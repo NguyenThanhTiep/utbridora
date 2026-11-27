@@ -51,6 +51,35 @@ class DemandDomainTest {
         assertEquals(422,e.status());
         assertEquals("quantity",e.fields().getFirst().field());
     }
+    @ParameterizedTest
+    @ValueSource(ints = {1, 5000})
+    void acceptsQuantityAtBothInclusiveLimits(int quantity) {
+        var draft = change("Java internship", quantity, input().required(), List.of());
+
+        assertEquals(quantity, DemandValidator.validate(draft).quantity());
+    }
+
+    @Test
+    void rejectsMajorCodesThatBecomeDuplicatesAfterTrimming() {
+        var original = input().required();
+        var required = new RequiredCriteria(List.of("IT", " IT "), original.skills(), original.dateRange());
+        var draft = change("Java internship", 5, required, List.of());
+
+        var error = assertThrows(DemandFailure.class, () -> DemandValidator.validate(draft));
+        assertEquals(422, error.status());
+        assertEquals("required.majorCodes", error.fields().getFirst().field());
+    }
+
+    @Test
+    void rejectsRequiredAndPreferredSkillOverlapAfterTrimming() {
+        var draft = change("Java internship", 5, input().required(),
+            List.of(new SkillCriterion(" JAVA ", null, null)));
+
+        var error = assertThrows(DemandFailure.class, () -> DemandValidator.validate(draft));
+        assertEquals(422, error.status());
+        assertEquals("preferred", error.fields().getFirst().field());
+    }
+
     @Test void rejectsSkillInBothRequiredAndPreferred() {
         assertThrows(DemandFailure.class,()->DemandValidator.validate(change("Title",5,input().required(),input().required().skills())));
     }

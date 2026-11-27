@@ -32,3 +32,18 @@ cd ..
 ```
 
 Trên Windows dùng `mvnw.cmd` thay cho `./mvnw`. Test dùng các tài khoản và hồ sơ thử nghiệm do `EnterpriseProposalIT` tạo. Kết quả Chromium nằm ở `target/qa05-week5-browser-results.xml`, log ở `target/qa05-week5-browser.log`.
+
+## Chạy unit test của QA05
+
+Bộ unit test dùng JUnit và Mockito, chạy với Java 21. Các ca gọi trực tiếp lớp cần kiểm và mô phỏng các phụ thuộc khi cần. Lệnh này chạy độc lập với MySQL, Docker và Chromium.
+
+```sh
+./mvnw -B "-Dtest=DemandDomainTest,VerificationFilePolicyTest,PlacementActivationWorkerTest,PlacementOutboxWorkerTest" test
+```
+
+Trên Windows dùng `mvnw.cmd`. Kết quả theo từng ca nằm trong `target/surefire-reports/`.
+
+- `DemandDomainTest` kiểm hai đầu giới hạn chỉ tiêu, mã ngành trùng và kỹ năng bắt buộc/ưu tiên trùng sau khi bỏ khoảng trắng.
+- `VerificationFilePolicyTest` kiểm mục đích file, quyền doanh nghiệp và trạng thái hồ sơ cho phép tải minh chứng.
+- `PlacementActivationWorkerTest` kiểm worker bỏ qua khi chưa có hồ sơ đến hạn và xử lý tiếp hồ sơ sau khi một hồ sơ đổi trạng thái.
+- `PlacementOutboxWorkerTest` kiểm khoảng chờ giữa các lần thử, xử lý khi hết lượt thử, lệnh từ chối và xác nhận sự kiện trùng.
