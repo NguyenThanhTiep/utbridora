@@ -7,10 +7,12 @@ from integration_shards import check_reports, discover, partition
 class IntegrationShardsTest(unittest.TestCase):
     def test_complete_disjoint_balanced_partition_including_new_classes(self):
         classes = ['p.SlowIT', 'p.MediumIT', 'p.NewIT', 'p.OtherIT']
-        groups = partition(classes, {'p.SlowIT': 90, 'p.MediumIT': 50}, 3)
-        self.assertEqual(sorted(classes), sorted(name for group in groups for name in group))
-        self.assertTrue(all(groups))
-        self.assertEqual(groups, partition(list(reversed(classes)), {'p.SlowIT': 90, 'p.MediumIT': 50}, 3))
+        for count in (3, 4):
+            with self.subTest(shards=count):
+                groups = partition(classes, {'p.SlowIT': 90, 'p.MediumIT': 50}, count)
+                self.assertEqual(sorted(classes), sorted(name for group in groups for name in group))
+                self.assertTrue(all(groups))
+                self.assertEqual(groups, partition(list(reversed(classes)), {'p.SlowIT': 90, 'p.MediumIT': 50}, count))
 
     def test_discovery_matches_failsafe_defaults(self):
         with tempfile.TemporaryDirectory() as directory:

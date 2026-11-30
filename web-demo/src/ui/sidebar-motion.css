@@ -7,9 +7,128 @@
   --u417-pill-glow: rgba(11, 146, 124, 0.35);
 }
 
-#root .workspace:is(.workspace-admin, .workspace-t5, .workspace-student) {
+#root .workspace:is(.workspace-admin, .workspace-t5, .workspace-student, .workspace-partner) {
   --u417-pill: #8cf2db;
   --u417-pill-glow: rgba(140, 242, 219, 0.72);
+}
+
+/* Unified dark-teal sidebar & shell for pending/discovery/partner accounts */
+#root .workspace.workspace-partner {
+  background: #f3f6fb;
+  --brand: #0b927c;
+  --brand-dark: #087b68;
+  --brand-light: #e7f6f0;
+  --ink: #142f40;
+  --muted: #64788a;
+  --line: #e3eaf2;
+}
+
+#root .workspace.workspace-partner .sidebar {
+  background:
+    radial-gradient(circle at 115% 6%, #1a9b8d22 0 150px, transparent 151px),
+    radial-gradient(circle at -20% 100%, #c5ede326 0 140px, transparent 141px),
+    linear-gradient(94deg, #102f3d 0%, #0c4c4f 92%);
+  border-color: #1d5556;
+  padding: 24px 14px;
+}
+
+#root .workspace.workspace-partner .sidebar > nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px;
+  margin: -4px -4px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #5e9791 transparent;
+}
+
+#root .workspace.workspace-partner .sidebar .nav {
+  min-height: 44px;
+  border-radius: 8px;
+  color: #d2e8e9;
+  padding: 10px 12px;
+  margin: 2px 0;
+  font-size: 14px;
+}
+
+#root .workspace.workspace-partner .sidebar .nav:hover {
+  background: #ffffff1f;
+  color: #fff;
+}
+
+#root .workspace.workspace-partner .sidebar .nav.active {
+  background: #0b927c;
+  color: #fff;
+  box-shadow: 0 6px 16px #0b927c45, inset 0 0 0 1px #82f0d673;
+}
+
+#root .workspace.workspace-partner .sidebar .nav .icon {
+  color: #b9eadb;
+}
+
+#root .workspace.workspace-partner .sidebar .nav:is(:hover, .active) .icon {
+  color: #fff;
+}
+
+#root .workspace.workspace-partner .sidebar .nav-group-label {
+  color: #b8d5d7;
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin: 20px 12px 10px;
+}
+
+#root .workspace.workspace-partner .sidebar-brand {
+  flex-shrink: 0;
+  margin-bottom: 4px;
+  padding-bottom: 16px;
+}
+
+#root .workspace.workspace-partner .sidebar .brand-lockup.inverse {
+  color: #0b927c;
+}
+
+#root .workspace.workspace-partner .sidebar .brand-lockup.inverse .brand-dot {
+  color: #56dabb;
+}
+
+#root .workspace.workspace-partner .sidebar-user b {
+  color: #fff;
+}
+
+#root .workspace.workspace-partner .sidebar .brand-lockup.inverse .brand-caption,
+#root .workspace.workspace-partner .sidebar-user small,
+#root .workspace.workspace-partner .sidebar-caption {
+  color: #c6d8dc;
+}
+
+#root .workspace.workspace-partner .sidebar-user .avatar {
+  background: #0b927c;
+  color: #fff;
+  border-color: rgba(130, 240, 214, 0.45);
+  box-shadow: 0 2px 8px rgba(11, 146, 124, 0.35);
+}
+
+#root .workspace.workspace-partner .sidebar-bottom {
+  flex-shrink: 0;
+  padding-top: 16px;
+  border-color: #ffffff26;
+}
+
+#root .workspace.workspace-partner .sidebar .sidebar-close {
+  background: #ffffff18;
+  color: #fff;
+}
+
+#root .workspace.workspace-partner .sidebar :is(button, a):focus-visible {
+  outline: 2px solid #8cf2db;
+  outline-offset: 3px;
+}
+
+@media (min-width: 901px) {
+  #root .workspace.workspace-partner:not(.is-rail) {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
 }
 
 /* Interactive pointer aurora glow across dark-teal sidebars */
@@ -25,7 +144,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #root .workspace:is(.workspace-admin, .workspace-t5, .workspace-student) .sidebar[data-u417-glow="true"]::before {
+  #root .workspace:is(.workspace-admin, .workspace-t5, .workspace-student, .workspace-partner) .sidebar[data-u417-glow="true"]::before {
     opacity: 1;
   }
   #root .workspace .sidebar-brand > a:hover :is(.brand-symbol, .admin-brand > span:first-child) {
@@ -50,7 +169,7 @@
   min-width: 0;
 }
 
-#root .workspace:is(.workspace-admin, .workspace-t5, .workspace-student) .u417-nav-track {
+#root .workspace:is(.workspace-admin, .workspace-t5, .workspace-student, .workspace-partner) .u417-nav-track {
   gap: 4px;
 }
 

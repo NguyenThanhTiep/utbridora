@@ -294,3 +294,53 @@ test('clicking a function keeps sidebar ready, clicking into the page auto-colla
   await page.locator('.workspace-main').locator('h2', { hasText: 'Đối chiếu hồ sơ' }).click();
   await expect(workspace).toHaveClass(/is-rail/);
 });
+
+test('pending/discovery representative accounts share the unified dark-teal sidebar and collapsible rail', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/api/v1/**', route => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    if (path === '/auth/me') {
+      return route.fulfill({
+        json: {
+          userId: 'pending-rep-user',
+          displayName: 'Nguyễn Thu Hà',
+          email: 'utb20261128.tdt.canbo@demo.utbridora.test',
+          memberships: [],
+        },
+      });
+    }
+    if (path === '/auth/me/permissions') return route.fulfill({ json: [] });
+    if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'pending-csrf' } });
+    if (path === '/partner-discovery/eligibility') {
+      return route.fulfill({ json: { emailVerified: true, verifiedRepresentative: false, eligibilityState: 'EMAIL_VERIFIED_ONLY' } });
+    }
+    if (path === '/partner-discovery/references') return route.fulfill({ json: pageOf([]) });
+    if (path === '/partner-discovery') return route.fulfill({ json: pageOf([]) });
+    return route.fulfill({ status: 404, json: { error: 'RESOURCE_NOT_FOUND' } });
+  });
+
+  await page.goto('/partners/discovery');
+  const workspace = page.locator('.workspace');
+  const sidebar = page.locator('#main-navigation');
+
+  await expect(workspace).toHaveClass(/\bworkspace-partner\b/);
+  await expect(page.locator('.workspace-t5')).toHaveCount(0);
+  await expect(sidebar.locator('.brand-lockup')).toHaveClass(/\binverse\b/);
+
+  const sidebarBg = await sidebar.evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(sidebarBg).toContain('linear-gradient');
+  expect(sidebarBg).toContain('rgb(16, 47, 61)');
+  expect(sidebarBg).toContain('rgb(12, 76, 79)');
+
+  await expect(sidebar.getByRole('button', { name: 'Khám phá đối tác', exact: true })).toHaveCSS('background-color', 'rgb(11, 146, 124)');
+  await expect(sidebar.locator('.sidebar-caption')).toHaveCSS('color', 'rgb(198, 216, 220)');
+
+  await page.locator('.workspace-main').locator('h1', { hasText: 'Khám phá đối tác' }).click();
+  await expect(workspace).toHaveClass(/\bis-rail\b/);
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
