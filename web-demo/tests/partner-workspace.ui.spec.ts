@@ -243,17 +243,25 @@ test('system pagination sends zero-based pages, preserves scope and fits long pa
   for(const [name,url,apiPath]of cases){
     await page.setViewportSize({width:1440,height:900});await page.goto(url);
     const pager=page.locator('.u-pager');await expect(pager).toBeVisible();
+    // React can render the selected page before its effect sends the read request.
+    // Wait for every observed transition before advancing or inspecting its scope.
+    const requestedPages=()=>{
+      const pages=sent.filter(r=>r.path===apiPath).map(r=>r.page);
+      return pages.filter((value,index)=>index===0||value!==pages[index-1]);
+    };
+    await expect.poll(requestedPages).toEqual([0]);
     await expect(pager.getByRole('button',{name:'Trước',exact:true})).toBeDisabled();
     await pager.getByRole('button',{name:'Sau',exact:true}).click();
     await expect(pager.getByRole('button',{name:'Trang 2',exact:true})).toHaveAttribute('aria-current','page');
+    await expect.poll(requestedPages).toEqual([0,1]);
     await pager.getByRole('button',{name:'Trang 13',exact:true}).click();
     await expect(pager.getByRole('button',{name:'Trang 13',exact:true})).toHaveAttribute('aria-current','page');
+    await expect.poll(requestedPages).toEqual([0,1,12]);
     await expect(pager.getByRole('button',{name:'Sau',exact:true})).toBeDisabled();
     await pager.getByRole('button',{name:'Trước',exact:true}).click();
     await expect(pager.getByRole('button',{name:'Trang 12',exact:true})).toHaveAttribute('aria-current','page');
-    const requestedPages=sent.filter(r=>r.path===apiPath).map(r=>r.page);
     // Development remounts can repeat a read; page transitions must still use the same zero-based sequence.
-    expect(requestedPages.filter((value,index)=>index===0||value!==requestedPages[index-1])).toEqual([0,1,12,11]);
+    await expect.poll(requestedPages).toEqual([0,1,12,11]);
     expect(sent.filter(r=>r.path===apiPath).every(r=>r.workspace===(name==='full'?org:undefined))).toBe(true);
     for(const width of [390,320]){await page.setViewportSize({width,height:900});await noOverflow(page);await expect.poll(()=>pager.locator('.u-pager-sl').evaluate(node=>node.scrollWidth-node.clientWidth)).toBeLessThanOrEqual(1);await pager.screenshot({path:`test-results/partner-system-pager-${name}-${width}.png`,animations:'disabled'});}
   }
