@@ -1,0 +1,157 @@
+{
+  "at": "2026-11-30T03:42:23.413Z",
+  "scope": "ISOLATED_DOCKER_LOCAL_DEV_CHECK_NOT_QA",
+  "counts": {
+    "media": 50,
+    "users": 2081,
+    "flyway": 49,
+    "pending": 10,
+    "mandates": 25,
+    "prepared": 1,
+    "students": 2000,
+    "cleanFiles": 100,
+    "placements": 200,
+    "connections": 4,
+    "scopePinned": 1,
+    "cooperations": 120,
+    "fullProfiles": 25,
+    "verifiedDemo": 25,
+    "earlyProfiles": 18,
+    "organizations": 35
+  },
+  "connectionStates": {
+    "PENDING": 1,
+    "ACCEPTED": 1,
+    "DECLINED": 1,
+    "NEEDS_INFORMATION": 1
+  },
+  "mailpitMessages": 0,
+  "containers": [
+    {
+      "name": "utbridora-partner-docker-20261130-frontend-1",
+      "id": "c2021b3da2d0348c909e4a1cde69f7e0fa5ed499f99365aa85e08495217a5a15",
+      "imageId": "sha256:9380b171bf6084a9ada8519a739b77c969ebe70af2770e05dd13ed59d0f9c10d",
+      "startedAt": "2026-11-30T03:40:16.947041897Z",
+      "status": "running",
+      "exitCode": 0,
+      "health": "healthy",
+      "user": "101",
+      "readOnly": true,
+      "ports": {
+        "8080/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "15189"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "utbridora-partner-docker-20261130-backend-1",
+      "id": "81f49ca99fa0579dc76a57be89bc1860b90a92b67d747b4d90c89b6b770bc13e",
+      "imageId": "sha256:075570a563673edf35dfd0a7dc4ef470efa36e67a9d8346219068c30bb308ce0",
+      "startedAt": "2026-11-30T03:39:45.055259459Z",
+      "status": "running",
+      "exitCode": 0,
+      "health": "healthy",
+      "user": "10001:10001",
+      "readOnly": true,
+      "ports": {},
+      "mounts": [
+        {
+          "type": "volume",
+          "name": "utbridora-partner-docker-20261130_partner_files",
+          "destination": "/data/files",
+          "rw": true
+        },
+        {
+          "type": "volume",
+          "name": "utbridora-partner-docker-20261130_partner_runtime",
+          "destination": "/data/partner-demo",
+          "rw": true
+        }
+      ]
+    },
+    {
+      "name": "utbridora-partner-docker-20261130-dataset-init-1",
+      "id": "765086f26d4c7a8ab9c75eba3a5e7c36cc481a420239b692277e6c5096ea6a77",
+      "imageId": "sha256:075570a563673edf35dfd0a7dc4ef470efa36e67a9d8346219068c30bb308ce0",
+      "startedAt": "2026-11-30T03:41:23.044169183Z",
+      "status": "exited",
+      "exitCode": 0,
+      "health": null,
+      "user": "10001:10001",
+      "readOnly": true,
+      "ports": {},
+      "mounts": [
+        {
+          "type": "volume",
+          "name": "utbridora-partner-docker-20261130_partner_runtime",
+          "destination": "/data/partner-demo",
+          "rw": true
+        }
+      ]
+    },
+    {
+      "name": "utbridora-partner-docker-20261130-scanner-1",
+      "id": "6ddd5efb671cb765855ee00ce1d84b3e77b9c8be88c1ce9c97386e73170b57c4",
+      "imageId": "sha256:14efa1231ffcfe43d6986a861ef98154f804318fcbd30b5831a687118f94284d",
+      "startedAt": "2026-11-30T03:32:38.122205786Z",
+      "status": "running",
+      "exitCode": 0,
+      "health": "healthy",
+      "user": "",
+      "readOnly": true,
+      "ports": {},
+      "mounts": [
+        {
+          "type": "bind",
+          "destination": "/demo",
+          "rw": false
+        }
+      ]
+    },
+    {
+      "name": "utbridora-partner-docker-20261130-mailpit-1",
+      "id": "283a8cef379f0f7b006f2f344654b14cae26daca87a6ae6e0e094dbdfc6d0940",
+      "imageId": "sha256:0790692be935ea4420d085694f7985b1f692ca6a8771ab0e0bd8ba75ac180498",
+      "startedAt": "2026-11-30T03:32:38.155247812Z",
+      "status": "running",
+      "exitCode": 0,
+      "health": "healthy",
+      "user": "",
+      "readOnly": false,
+      "ports": {
+        "8025/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18189"
+          }
+        ]
+      },
+      "mounts": []
+    },
+    {
+      "name": "utbridora-partner-docker-20261130-mysql-1",
+      "id": "4a2465664435535d7bd371cb95f513d8847848f635c6ede58ae09f093a386491",
+      "imageId": "sha256:c831a0f11348d402b43d77453e17d770be2eef356615a2823fe0f5a0d6c8b9af",
+      "startedAt": "2026-11-30T03:32:38.127066951Z",
+      "status": "running",
+      "exitCode": 0,
+      "health": "healthy",
+      "user": "",
+      "readOnly": false,
+      "ports": {},
+      "mounts": [
+        {
+          "type": "volume",
+          "name": "utbridora-partner-docker-20261130_partner_mysql",
+          "destination": "/var/lib/mysql",
+          "rw": true
+        }
+      ]
+    }
+  ],
+  "mismatches": []
+}

@@ -1,0 +1,182 @@
+{
+  "version": "1.0",
+  "date": "2026-11-29",
+  "status": "APPROVED_FOR_CONTRACT_DESIGN_BY_DELEGATION",
+  "reviewer": "Codex",
+  "authority": {
+    "kind": "USER_DELEGATION",
+    "userMessage": "tôi cho bạn thấy cái nào ok thì duyệt",
+    "interpretation": "Người dùng giao Codex tự rà và duyệt các phương án phù hợp trong SRS đang trao đổi.",
+    "userDelegatedApproval": true,
+    "userDirectApprovalOfEachDecision": false
+  },
+  "scope": "Product requirements and DEC-01..11; G0 complete, permits G1 contract design against these requirements",
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "decision": "Danh bạ đầy đủ chỉ mở cho workspace tổ chức VERIFIED có membership và authority hiện hành; Admin cần mục đích quản trị riêng",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Danh bạ phục vụ kết nối trong mạng lưới có tổ chức xác định; cùng guard ở list, detail và asset để không lộ hồ sơ qua deep link.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-02",
+      "decision": "Tổ chức tự chọn công bố hồ sơ; kích hoạt tổ chức không tự công khai logo, mô tả hoặc tên cán bộ",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Kích hoạt phục vụ vận hành và công bố giới thiệu là hai việc riêng. Opt-in/preview/gỡ công bố cho tổ chức kiểm soát nội dung.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-03",
+      "decision": "Admin quyết định kích hoạt và quyền đại diện; không tự approve bằng MST, OCR, email hoặc điểm tương đồng",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "MST hoặc quyền kiểm soát email không đủ chứng minh quyền đại diện. Giữ người chịu trách nhiệm xét checklist và căn cứ.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-04",
+      "decision": "Chấp nhận kết nối là tùy chọn trước T5; đối tác đã quen biết đi thẳng vào quy trình T5 hợp lệ",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Đối tác đã quen biết vẫn dùng T5 hiện hành; không thêm bước bắt buộc chỉ để sử dụng tính năng khám phá mới.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-05",
+      "decision": "Một đề nghị đang mở cho mỗi cặp school–enterprise; thời hạn 30 ngày kể từ lần gửi đầu; bổ sung không tự kéo dài",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Một đề nghị mở tránh trùng hai chiều. Hạn 30 ngày đủ cho phối hợp ban đầu; hạn cố định ngăn kéo dài vô hạn bằng bổ sung.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-06",
+      "decision": "Sau DECLINED, mở đề nghị mới cho cùng cặp sau 7 ngày; tối đa 10 đề nghị mới/tổ chức trong rolling 24 giờ, dùng bộ đếm dùng chung",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Cooldown 7 ngày giảm lặp sau từ chối; quota 10 đề nghị mới/rolling 24 giờ giảm spam. Đây là giá trị khởi đầu có version, sẽ đánh giá bằng dữ liệu sử dụng; retry không tính thêm.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-07",
+      "decision": "Nhắc đề nghị chưa phản hồi vào ngày 7 và 21, tối đa một sự kiện/mốc; quá hạn không tự đồng ý",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Hai mốc nhắc 7 và 21 ngày tạo cơ hội xử lý trước hạn mà không gửi mỗi ngày; outbox chống trùng và trạng thái hiện hành chặn nhắc muộn.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-08",
+      "decision": "LIVE thiếu cấu hình hoặc provider lỗi trả chưa xác minh được; không rơi ngầm về MOCK. MOCK có kết quả mô phỏng và cách trình bày riêng",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Fallback LIVE sang dữ liệu mô phỏng làm người xét hiểu sai nguồn. Thiếu cấu hình hoặc lỗi nguồn phải thể hiện chưa đối chiếu được.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-09",
+      "decision": "Logo/ảnh bìa PNG hoặc JPEG, tối đa 2 MiB/ảnh; ảnh được kiểm và phục vụ qua API theo phạm vi partner profile",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "PNG/JPEG 2 MiB phù hợp logo/ảnh bìa của phiên bản đầu; quét, loại metadata và kiểm root/visibility bảo vệ luồng ảnh.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-10",
+      "decision": "Chưa mở bảng sao hay điểm uy tín. Tổ chức mới hiển thị chưa có lịch sử, không bị gán chất lượng thấp",
+      "disposition": "APPROVED_AS_DRAFTED",
+      "reason": "Chưa có tiêu chí và bằng chứng để quy đổi uy tín thành điểm. Lịch sử có nguồn và nhãn chưa có lịch sử tránh đánh giá sai tổ chức mới.",
+      "status": "APPROVED_BY_DELEGATION"
+    },
+    {
+      "id": "DEC-11",
+      "decision": "Thay/thu hồi đại diện chính, đình chỉ theo quy trình thường, khôi phục và phân xử tranh chấp quyền cần hai người đủ authority, độc lập và cùng snapshot. Khẩn cấp có căn cứ: một Admin được phân quyền riêng chỉ tạm khóa phạm vi tối thiểu; ghi lý do/bằng chứng/audit và yêu cầu người độc lập rà trong 24 giờ. Quá hạn phải cảnh báo/chuyển cấp, không tự mở khóa; ngoại lệ không được cấp/khôi phục quyền hoặc thay đại diện",
+      "disposition": "APPROVED_WITH_AMENDMENT",
+      "reason": "Hai người cần cho quyết định quyền nhạy cảm, nhưng chờ đủ hai người mới chặn sự cố đang diễn ra sẽ chậm. Bổ sung ngoại lệ chỉ giảm quyền với căn cứ, phạm vi tối thiểu, rà độc lập 24 giờ và chuyển cấp quá hạn; cấp/khôi phục quyền vẫn theo hai người.",
+      "status": "APPROVED_BY_DELEGATION"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.0.md",
+      "sha256": "f7a6cb886f49c8c18cb6510164b535f9d5a7fdc5b1fe7f25960f239b5fadef0b"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.md",
+      "sha256": "b66f1e1c8ebc2f13b2b04fce73db2bbc857fc664a031fc1fed79ec34af1148d7"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.json",
+      "sha256": "08203a021d48bdc6dd20ffb5304b19f22aab8011a3f1259d8490870f696d7939"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/TRACEABILITY.json",
+      "sha256": "48dccae405d6f7326da77236d9d5635ed833eea9eddccc0873b2b792b88fe11b"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/DEPENDENCIES.json",
+      "sha256": "3fc6a2c240b24a17e640b435d42d34d33615e553210e80dd91d7635b7dc7d7b1"
+    }
+  ],
+  "draftPreservation": {
+    "sourceVersion": "0.1",
+    "files": [
+      {
+        "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v0.1.md",
+        "sha256": "b34b3f205dc2ebcd54d86a734d2530acd98ec2fe6372b80b7dc8af59c7641c40",
+        "bytes": 74447
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/README.md",
+        "sha256": "47ac8a340b5b4217ddb7c5337c68a536b5b44d79b062af73ac132d151036dbaa",
+        "bytes": 3667
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/ACCEPTANCE.md",
+        "sha256": "e4864605fe1e0e240368acd9919418b4cd689ece3b0947912ed83bb79ec2588c",
+        "bytes": 26601
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/ACCEPTANCE.json",
+        "sha256": "78a49c83f9f4d7787932d5a4e238cc8546246495c31d3be43ad7f3303628ea18",
+        "bytes": 44524
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/TRACEABILITY.json",
+        "sha256": "c565a6e288542ed2cea794852a7e602985e9981e6a39572566cc4b52e58070f9",
+        "bytes": 43208
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/DEPENDENCIES.json",
+        "sha256": "3fc6a2c240b24a17e640b435d42d34d33615e553210e80dd91d7635b7dc7d7b1",
+        "bytes": 8733
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/verify.mjs",
+        "sha256": "60abdd11cce9bf298bac6f7a8e2930ff0d0484afd61f2d865f95a9b5a6628940",
+        "bytes": 6579
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/MANIFEST.json",
+        "sha256": "40dac65efdc1db83482ea44130798ea8749ea8a2129033a3cbbde49cd54f362c"
+      },
+      {
+        "path": "docs/srs/extensions/organization-network-v0.1/VALIDATION.json",
+        "sha256": "7a303005db1ca93ab9ada0e1c3c71866e33111becffaa7ec8474884582b60096"
+      }
+    ],
+    "catalogOriginalPath": "docs/srs/README.md",
+    "catalogSnapshotPath": "docs/srs/extensions/organization-network-v1.0/DRAFT_CATALOG_SNAPSHOT.txt",
+    "catalogSha256": "254772ce9ce749b48ed1e9c3ed30015338966226f0b44a97ec47d89a5806107d",
+    "explanation": "v0.1 kept byte-for-byte; its catalog entry is a point-in-time snapshot. The mutable catalog is updated for v1.0; use the preserved catalog bytes when checking the historical v0.1 manifest."
+  },
+  "gates": {
+    "G0": "COMPLETE_DESIGN_BY_DELEGATION",
+    "G1": "NOT_STARTED",
+    "G2": "NOT_STARTED_AGAINST_THIS_SRS",
+    "G3": "NOT_STARTED_AGAINST_THIS_SRS",
+    "G4": "NOT_STARTED",
+    "G5": "NOT_STARTED",
+    "G6": "NOT_RUN"
+  },
+  "runtimeAcceptance": false,
+  "qaAcceptance": false,
+  "providerLiveVerified": false,
+  "deploymentAuthorizedByThisReceipt": false,
+  "applicationTestsRunByThisReview": false,
+  "changeControl": "Keep approved bytes; issue a new version and decision receipt for subsequent scope or policy changes. No permission repeat for DEC-01..11 within this design."
+}

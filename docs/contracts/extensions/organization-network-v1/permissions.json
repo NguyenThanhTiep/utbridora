@@ -1,0 +1,110 @@
+{
+  "status": "SPECIFIED_NOT_RUNTIME_CATALOG",
+  "added": [
+    {
+      "code": "partner:directory:read",
+      "roles": [
+        "SCHOOL_STAFF",
+        "ENTERPRISE"
+      ],
+      "scope": "ORGANIZATION",
+      "owner": "T5",
+      "guard": "ACTIVE membership; organization VERIFIED and unrestricted; valid representative mandate with this capability",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "partner:profile:manage",
+      "roles": [
+        "SCHOOL_STAFF",
+        "ENTERPRISE"
+      ],
+      "scope": "ORGANIZATION",
+      "owner": "T5",
+      "guard": "Own org; current representative mandate; no HR/Mentor inference",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "partner:connection:manage",
+      "roles": [
+        "SCHOOL_STAFF",
+        "ENTERPRISE"
+      ],
+      "scope": "ORGANIZATION",
+      "owner": "T5",
+      "guard": "Current representative mandate; sender/receiver relation and transition scope",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "organization:concern:review",
+      "roles": [
+        "ADMIN"
+      ],
+      "scope": "GLOBAL_CASE",
+      "owner": "T1",
+      "guard": "Assigned independent reviewer; purpose and conflict-of-interest check",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "organization:sensitive:propose",
+      "roles": [
+        "ADMIN"
+      ],
+      "scope": "GLOBAL_TARGET",
+      "owner": "T1",
+      "guard": "Existing action-specific administration permission also required",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "organization:sensitive:confirm",
+      "roles": [
+        "ADMIN"
+      ],
+      "scope": "GLOBAL_TARGET",
+      "owner": "T1",
+      "guard": "Different user from maker; both current action-specific authority; no conflict",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "organization:emergency:restrict",
+      "roles": [
+        "ADMIN"
+      ],
+      "scope": "GLOBAL_TARGET",
+      "owner": "T1",
+      "guard": "Explicit emergency grant plus target-specific administration authority; evidence; no conflict",
+      "runtimeCatalogImplemented": false
+    },
+    {
+      "code": "organization:emergency:review",
+      "roles": [
+        "ADMIN"
+      ],
+      "scope": "GLOBAL_TARGET",
+      "owner": "T1",
+      "guard": "Independent current reviewer; purpose; cannot lift by review",
+      "runtimeCatalogImplemented": false
+    }
+  ],
+  "inheritedSource": "docs/contracts/extensions/organization-lifecycle-v1/permissions.csv",
+  "guards": {
+    "SELF": "Current ACTIVE authenticated identity; own projection only",
+    "APP_OWNER": "T1 application owner/email proof; may operate before organization/role activation; never require ENTERPRISE role",
+    "APP_REVIEWER": "organization:admin:review plus independent application scope, not applicant/nominee/beneficiary",
+    "ORG_PROFILE": "partner:profile:manage via current representative mandate; header/path organization equal; VERIFIED and unrestricted",
+    "ORG_DIRECTORY": "partner:directory:read via mandate; ACTIVE membership, current org; only published unrestricted target projections",
+    "ORG_CONNECTION": "partner:connection:manage via mandate; current sender/receiver relation; both operational organizations for mutation",
+    "CONCERN_OWNER": "Own draft/case, or related party explicitly allowed by case projection; possession of ID is insufficient",
+    "CONCERN_REVIEWER": "organization:concern:review; independent conflict check; queue metadata/TAKE/assignment allowed within admin purpose, private dossier only assigned current reviewer",
+    "SENSITIVE_MAKER": "organization:sensitive:propose AND underlying action authority; no personal interest",
+    "SENSITIVE_CHECKER": "organization:sensitive:confirm AND underlying action authority; different user from maker; both still authorized at apply",
+    "SENSITIVE_READER": "Maker/checker or independent assigned administrator with target-purpose authority",
+    "EMERGENCY": "organization:emergency:restrict AND underlying target authority, current target version, evidence; no conflict",
+    "EMERGENCY_REVIEWER": "organization:emergency:review, independent from restricting actor, valid target purpose",
+    "EMERGENCY_READER": "Current restricting actor with target authority, or independent emergency reviewer with current target-purpose authority; exact evidence only",
+    "T5_REVIEWER": "enterprise_verification:school:review through current school/term delegation and submitted school-enterprise scope",
+    "T5_OWNER": "Existing enterprise verification owner/current enterprise permission; no cross-school access",
+    "SUBMISSION_STUDENT": "Existing T3 student self/assignment/Case/Placement guard; file mode adds real T1 validation",
+    "SUBMISSION_READER": "Existing current student/Mentor/authorized handover read policy for exact assignment/version",
+    "FILE_POLICY": "Existing FileResourceAuthorizer + explicit resource adapter + attachment membership + CLEAN + current scope; no ADMIN bypass"
+  }
+}

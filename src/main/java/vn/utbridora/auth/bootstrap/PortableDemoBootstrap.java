@@ -10,7 +10,7 @@ import javax.sql.DataSource;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.*;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
@@ -25,7 +25,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.JSON;
 /** Local-only, atomic snapshot import after Flyway. A completed fixture is never replayed. */
 @Configuration(proxyBeanMethods=false)
 @Profile("local")
-@ConditionalOnProperty(name="app.demo.portable.enabled",havingValue="true")
+@ConditionalOnExpression("${app.demo.portable.enabled:false} and !${app.demo.dataset.enabled:false}")
 public class PortableDemoBootstrap {
     static final String ID="UTBRIDORA_FULL_CYCLE_20261120_V1";
     static final String ROOT="demo/portable/";

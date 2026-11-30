@@ -30,25 +30,29 @@ public class FileAccess implements FileResourceAuthorizer {
         }
     }
     @Transactional(propagation=Propagation.MANDATORY)
-    public FileResourcePolicy.Grant require(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action) {
+    public FileResourcePolicy.Grant require(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action) {return require(actor,resource,purpose,action,null);}
+    private FileResourcePolicy.Grant require(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,FileReviewContextPort.Context context) {
         if(actor==null || !actor.authentication().isAuthenticated()) throw failure(401,"SESSION_EXPIRED");
         if(jdbc.queryForList("SELECT id FROM users WHERE id=? AND status='ACTIVE' AND security_version=? AND (locked_until IS NULL OR locked_until<=UTC_TIMESTAMP(6)) FOR SHARE",
                 String.class,actor.actorId(),actor.currentSecurityVersion()).isEmpty()) throw failure(401,"SESSION_EXPIRED");
         String permission=action==Action.UPLOAD?"file:upload":"file:download";
-        if(jdbc.queryForList("SELECT m.id FROM memberships m JOIN role_permissions p ON p.role=m.role WHERE m.user_id=? AND m.active=true AND p.permission_code=? FOR SHARE",
+        if(resource.resourceType()!=ResourceType.ORGANIZATION_APPLICATION && resource.resourceType()!=ResourceType.PARTNER_PROFILE && resource.resourceType()!=ResourceType.REVIEW_CASE && jdbc.queryForList("SELECT m.id FROM memberships m JOIN role_permissions p ON p.role=m.role WHERE m.user_id=? AND m.active=true AND p.permission_code=? FOR SHARE",
                 String.class,actor.actorId(),permission).isEmpty())
             throw action==Action.UPLOAD?failure(403,"ACCESS_DENIED"):failure(404,"RESOURCE_NOT_FOUND");
         var policy=policies.get(resource.resourceType());
         if(policy==null) throw failure(404,"RESOURCE_NOT_FOUND");
-        var grant=policy.check(actor,resource,purpose,action,Instant.now());
+        var grant=context==null?policy.check(actor,resource,purpose,action,Instant.now()):policy.checkForReview(actor,resource,purpose,action,Instant.now(),context);
         if(grant==null || !grant.authorization().allowed() || grant.authorization().resourceVersion()==null
             || grant.authorization().validUntil()!=null && !Instant.now().isBefore(grant.authorization().validUntil())) throw failure(404,"RESOURCE_NOT_FOUND");
         return grant;
     }
     @Transactional(propagation=Propagation.MANDATORY)
     public FileResourcePolicy.Grant requireRead(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,String fileId,String owner) {
-        var grant=require(actor,resource,purpose,action);
-        if(!policies.get(resource.resourceType()).mayReadFile(actor,fileId,owner,resource,purpose)) throw failure(404,"RESOURCE_NOT_FOUND");
+        return requireRead(actor,resource,purpose,action,fileId,owner,null);
+    }
+    @Transactional(propagation=Propagation.MANDATORY) public FileResourcePolicy.Grant requireRead(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,String fileId,String owner,FileReviewContextPort.Context context){
+        var grant=require(actor,resource,purpose,action,context);
+        if(!(context==null?policies.get(resource.resourceType()).mayReadFile(actor,fileId,owner,resource,purpose):policies.get(resource.resourceType()).mayReadFileForReview(actor,fileId,owner,resource,purpose,context))) throw failure(404,"RESOURCE_NOT_FOUND");
         return grant;
     }
 }

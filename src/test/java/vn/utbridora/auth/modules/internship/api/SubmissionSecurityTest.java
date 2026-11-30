@@ -36,6 +36,7 @@ class SubmissionSecurityTest {
         @Bean UserRepository users(){return mock(UserRepository.class);}
         @Bean UserDetailsService userDetails(){return mock(UserDetailsService.class);}
         @Bean AuditService audit(){return mock(AuditService.class);}
+        @Bean vn.utbridora.auth.authorization.EmergencyAuthority emergency(){return mock(vn.utbridora.auth.authorization.EmergencyAuthority.class);}
         @Bean SubmissionService submissions(){return mock(SubmissionService.class);}
     }
     private AnnotationConfigWebApplicationContext context;

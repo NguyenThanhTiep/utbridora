@@ -151,7 +151,7 @@ public class AuditService {
     }
     private AuditLog store(String actor,String action,String resourceType,String resourceId,
                        String result,String organizationId,String reasonCode) {
-        if(!AdvisoryAuditAction.supported(action)) AuditAction.valueOf(action);
+        if(!AdvisoryAuditAction.supported(action) && !OrganizationAuditAction.supported(action)) AuditAction.valueOf(action);
         if(resourceType==null || !resourceType.matches("[a-z][a-z0-9_]{0,79}")
             || !java.util.Set.of("SUCCESS","FAILURE","DENIED").contains(result)
             || reasonCode!=null && !reasonCode.matches("[A-Z0-9_]{3,64}"))

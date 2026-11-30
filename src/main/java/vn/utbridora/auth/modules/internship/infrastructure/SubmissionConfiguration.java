@@ -27,12 +27,18 @@ public class SubmissionConfiguration {
 
     @Bean SubmissionService submissionService(PlatformTransactionManager manager, JdbcSubmissionSession session,
             AuthorizationPolicy core, WorkspaceAuthority authority, CaseRuntime cases,
+            vn.utbridora.auth.files.FileReadPort fileReader,
             @Qualifier("submissionClock") Clock clock) {
         var work = new TransactionalSubmissionUnitOfWork(manager, () -> {
             session.requireBaseline();
             return session;
         });
         return new SubmissionService(work, new CoreSubmissionAccess(core, new CoreWorkspaceAccess(core, authority), authority), cases,
-                clock, UUID::randomUUID);
+                clock, UUID::randomUUID, (auth, assignment, ids) -> {
+                    var actor=vn.utbridora.auth.contracts.ActorContext.fromAuthenticatedWorkflow(auth,null);
+                    for(var id:ids.stream().sorted().toList()) fileReader.requireCleanBound(id.toString(),
+                        new vn.utbridora.auth.files.FileContracts.ResourceRef(vn.utbridora.auth.files.FileContracts.ResourceType.TASK_ASSIGNMENT,assignment.toString()),
+                        vn.utbridora.auth.files.FileContracts.FilePurpose.SUBMISSION,actor);
+                });
     }
 }

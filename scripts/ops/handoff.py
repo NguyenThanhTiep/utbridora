@@ -17,14 +17,19 @@ import uuid
 MARKER = '.utbridora-demo-scope.json'
 SCHEMA = re.compile(r'utbridora_pkg9_[a-f0-9]{16,32}\Z')
 UTC = dt.timezone.utc
-# Reviewed nullable back-references from V24/V42. Clear only these references inside
+# Reviewed nullable back-references from V24/V42/V46–V49. Clear only these references inside
 # the retirement transaction; forward owner records remain FK-checked until deleted.
 CYCLE_BREAKS = {('demands', 'cooperations', 'cooperation_id'),
                 ('invitation_claims', 'one_time_tokens', 'current_token_id'),
                 ('invitation_claims', 'mentor_invitation_refs', 'invitation_ref_id'),
                 ('internship_task_assignments', 'internship_submissions', 'current_submission_id'),
                 ('internship_evaluations', 'internship_evaluation_versions', 'current_version'),
-                ('internship_evaluations', 'internship_evaluation_versions', 'published_version')}
+                ('internship_evaluations', 'internship_evaluation_versions', 'published_version'),
+                ('org_member_invitations', 'one_time_tokens', 'token_id'),
+                ('network_emergency_restrictions', 'network_sensitive_decisions', 'lift_decision_id'),
+                ('partner_profiles', 'partner_publications', 'published_version'),
+                ('partner_profiles', 'partner_audience_release_sets', 'current_release_version'),
+                ('network_connection_pairs', 'network_connections', 'latest_request_id')}
 
 
 def digest(data):

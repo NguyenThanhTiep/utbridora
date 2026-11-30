@@ -1,0 +1,576 @@
+{
+  "status": "DTO_EXAMPLES_ONLY_NOT_API_CALLS",
+  "examples": [
+    {
+      "id": "profile-save",
+      "schema": "NetProfileDraftInput",
+      "value": {
+        "expectedVersion": 1,
+        "data": {
+          "summary": "Doanh nghiệp phát triển phần mềm",
+          "description": "Tìm đối tác hướng dẫn sinh viên thực tập.",
+          "conditions": "",
+          "locationCodes": [
+            "VN-HCM"
+          ],
+          "sectorRefs": [
+            {
+              "namespace": "UTB-SECTOR-1",
+              "code": "SOFTWARE"
+            }
+          ],
+          "periods": [
+            {
+              "startDate": "2027-01-01",
+              "endDate": "2027-06-30"
+            }
+          ],
+          "workItems": [
+            "Kiểm thử ứng dụng"
+          ],
+          "mentorSupport": null,
+          "expectedPlaces": 5,
+          "website": "https://example.test",
+          "contacts": [],
+          "acceptingConnections": true,
+          "logoFileId": null,
+          "coverFileId": null
+        }
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "profile-save-incomplete-draft",
+      "schema": "NetProfileDraftInput",
+      "value": {
+        "expectedVersion": 1,
+        "data": {
+          "summary": "",
+          "description": "",
+          "conditions": "",
+          "locationCodes": [
+            "VN-HCM"
+          ],
+          "sectorRefs": [
+            {
+              "namespace": "UTB-SECTOR-1",
+              "code": "SOFTWARE"
+            }
+          ],
+          "periods": [
+            {
+              "startDate": "2027-01-01",
+              "endDate": "2027-06-30"
+            }
+          ],
+          "workItems": [
+            "Kiểm thử ứng dụng"
+          ],
+          "mentorSupport": null,
+          "expectedPlaces": 5,
+          "website": "https://example.test",
+          "contacts": [],
+          "acceptingConnections": true,
+          "logoFileId": null,
+          "coverFileId": null
+        }
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "connection-send",
+      "schema": "NetConnectionSend",
+      "value": {
+        "receiverOrganizationId": "10000000-0000-4000-8000-000000000002",
+        "expectedSenderPublicationVersion": 1,
+        "expectedReceiverPublicationVersion": 2,
+        "data": {
+          "purpose": "Trao đổi kế hoạch thực tập",
+          "message": "Đề nghị trao đổi chương trình hướng dẫn.",
+          "workItems": [
+            "Kiểm thử"
+          ],
+          "sectorRefs": [],
+          "period": {
+            "startDate": "2027-01-01",
+            "endDate": "2027-06-30"
+          },
+          "expectedPlaces": 5,
+          "location": "TP Hồ Chí Minh"
+        }
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "connection-request-info",
+      "schema": "NetConnectionReply",
+      "value": {
+        "expectedVersion": 1,
+        "decision": "REQUEST_INFO",
+        "reason": "Cần làm rõ lịch hướng dẫn."
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "connection-reason-missing",
+      "schema": "NetConnectionReply",
+      "value": {
+        "expectedVersion": 1,
+        "decision": "REQUEST_INFO",
+        "reason": null
+      },
+      "schemaValid": true,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "connection-student-injection",
+      "schema": "NetConnectionSend",
+      "value": {
+        "receiverOrganizationId": "10000000-0000-4000-8000-000000000002",
+        "expectedSenderPublicationVersion": 1,
+        "expectedReceiverPublicationVersion": 2,
+        "data": {
+          "purpose": "Trao đổi kế hoạch thực tập",
+          "message": "Đề nghị trao đổi chương trình hướng dẫn.",
+          "workItems": [
+            "Kiểm thử"
+          ],
+          "sectorRefs": [],
+          "period": {
+            "startDate": "2027-01-01",
+            "endDate": "2027-06-30"
+          },
+          "expectedPlaces": 5,
+          "location": "TP Hồ Chí Minh"
+        },
+        "studentIds": [
+          "10000000-0000-4000-8000-000000000099"
+        ]
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "profile-legal-name-injection",
+      "schema": "NetProfileDraftInput",
+      "value": {
+        "expectedVersion": 1,
+        "data": {
+          "summary": "Doanh nghiệp phát triển phần mềm",
+          "description": "Tìm đối tác hướng dẫn sinh viên thực tập.",
+          "conditions": "",
+          "locationCodes": [
+            "VN-HCM"
+          ],
+          "sectorRefs": [
+            {
+              "namespace": "UTB-SECTOR-1",
+              "code": "SOFTWARE"
+            }
+          ],
+          "periods": [
+            {
+              "startDate": "2027-01-01",
+              "endDate": "2027-06-30"
+            }
+          ],
+          "workItems": [
+            "Kiểm thử ứng dụng"
+          ],
+          "mentorSupport": null,
+          "expectedPlaces": 5,
+          "website": "https://example.test",
+          "contacts": [],
+          "acceptingConnections": true,
+          "logoFileId": null,
+          "coverFileId": null,
+          "legalName": "Tên tự thay"
+        }
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "url-artifact",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [],
+        "url": "https://example.test/project",
+        "note": null
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "file-artifact",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [
+          "10000000-0000-4000-8000-000000000005",
+          "10000000-0000-4000-8000-000000000006"
+        ],
+        "url": null,
+        "note": "Bản nộp đầu"
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "both-artifacts",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [
+          "10000000-0000-4000-8000-000000000005"
+        ],
+        "url": "https://example.test/project",
+        "note": null
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "empty-artifacts",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [],
+        "url": null,
+        "note": null
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "duplicate-files",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [
+          "10000000-0000-4000-8000-000000000005",
+          "10000000-0000-4000-8000-000000000005"
+        ],
+        "url": null,
+        "note": null
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "too-many-files",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [
+          "10000000-0000-4000-8000-000000000100",
+          "10000000-0000-4000-8000-000000000101",
+          "10000000-0000-4000-8000-000000000102",
+          "10000000-0000-4000-8000-000000000103",
+          "10000000-0000-4000-8000-000000000104",
+          "10000000-0000-4000-8000-000000000105",
+          "10000000-0000-4000-8000-000000000106",
+          "10000000-0000-4000-8000-000000000107",
+          "10000000-0000-4000-8000-000000000108",
+          "10000000-0000-4000-8000-000000000109",
+          "10000000-0000-4000-8000-000000000110",
+          "10000000-0000-4000-8000-000000000111",
+          "10000000-0000-4000-8000-000000000112",
+          "10000000-0000-4000-8000-000000000113",
+          "10000000-0000-4000-8000-000000000114",
+          "10000000-0000-4000-8000-000000000115",
+          "10000000-0000-4000-8000-000000000116",
+          "10000000-0000-4000-8000-000000000117",
+          "10000000-0000-4000-8000-000000000118",
+          "10000000-0000-4000-8000-000000000119",
+          "10000000-0000-4000-8000-000000000120"
+        ],
+        "url": null,
+        "note": null
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "http-artifact",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [],
+        "url": "http://example.test",
+        "note": null
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "url-userinfo",
+      "schema": "NetSubmissionInput",
+      "value": {
+        "expectedAssignmentVersion": 1,
+        "fileIds": [],
+        "url": "https://name:password@example.test",
+        "note": null
+      },
+      "schemaValid": true,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "profile-invalid-period",
+      "schema": "NetProfileDraftInput",
+      "value": {
+        "expectedVersion": 1,
+        "data": {
+          "summary": "Doanh nghiệp phát triển phần mềm",
+          "description": "Tìm đối tác hướng dẫn sinh viên thực tập.",
+          "conditions": "",
+          "locationCodes": [
+            "VN-HCM"
+          ],
+          "sectorRefs": [
+            {
+              "namespace": "UTB-SECTOR-1",
+              "code": "SOFTWARE"
+            }
+          ],
+          "periods": [
+            {
+              "startDate": "2027-06-30",
+              "endDate": "2027-01-01"
+            }
+          ],
+          "workItems": [
+            "Kiểm thử ứng dụng"
+          ],
+          "mentorSupport": null,
+          "expectedPlaces": 5,
+          "website": "https://example.test",
+          "contacts": [],
+          "acceptingConnections": true,
+          "logoFileId": null,
+          "coverFileId": null
+        }
+      },
+      "schemaValid": true,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "suspend-proposal",
+      "schema": "NetSensitiveProposal",
+      "value": {
+        "plan": {
+          "action": "SUSPEND_ORGANIZATION",
+          "targetId": "10000000-0000-4000-8000-000000000002",
+          "payload": {
+            "expectedVersion": 3,
+            "reasonCode": "SECURITY_INCIDENT",
+            "decisionRef": "REVIEW-2026-001"
+          }
+        },
+        "evidenceRefs": [
+          {
+            "referenceType": "FILE",
+            "referenceId": "10000000-0000-4000-8000-000000000005",
+            "entrySequence": null
+          }
+        ],
+        "reason": "Căn cứ đã được kiểm tra."
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "sensitive-confirm",
+      "schema": "NetSensitiveConfirm",
+      "value": {
+        "expectedVersion": 1,
+        "snapshotSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "decision": "CONFIRM",
+        "reason": "Đã kiểm tra độc lập."
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "wrong-plan-payload",
+      "schema": "NetSensitiveProposal",
+      "value": {
+        "plan": {
+          "action": "SUSPEND_ORGANIZATION",
+          "targetId": "10000000-0000-4000-8000-000000000002",
+          "payload": {
+            "expectedVersion": 3,
+            "reason": "Không đúng schema action"
+          }
+        },
+        "evidenceRefs": [
+          {
+            "referenceType": "FILE",
+            "referenceId": "10000000-0000-4000-8000-000000000005",
+            "entrySequence": null
+          }
+        ],
+        "reason": "Căn cứ."
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "emergency-deny",
+      "schema": "NetEmergencyInput",
+      "value": {
+        "targetType": "MANDATE",
+        "targetId": "10000000-0000-4000-8000-000000000003",
+        "expectedTargetVersion": 2,
+        "reason": "Có căn cứ chiếm quyền đang tiếp diễn.",
+        "evidenceRefs": [
+          {
+            "referenceType": "FILE",
+            "referenceId": "10000000-0000-4000-8000-000000000005",
+            "entrySequence": null
+          }
+        ],
+        "affectedReviewCaseId": null
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "emergency-cannot-grant",
+      "schema": "NetEmergencyInput",
+      "value": {
+        "targetType": "MANDATE",
+        "targetId": "10000000-0000-4000-8000-000000000003",
+        "expectedTargetVersion": 2,
+        "reason": "Có căn cứ chiếm quyền đang tiếp diễn.",
+        "evidenceRefs": [
+          {
+            "referenceType": "FILE",
+            "referenceId": "10000000-0000-4000-8000-000000000005",
+            "entrySequence": null
+          }
+        ],
+        "affectedReviewCaseId": null,
+        "grantRole": "ADMIN"
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "emergency-audit-reference",
+      "schema": "NetEmergencyInput",
+      "value": {
+        "targetType": "MANDATE",
+        "targetId": "10000000-0000-4000-8000-000000000003",
+        "expectedTargetVersion": 2,
+        "reason": "Có căn cứ chiếm quyền đang tiếp diễn.",
+        "evidenceRefs": [
+          {
+            "referenceType": "AUDIT_EVENT",
+            "referenceId": "10000000-0000-4000-8000-000000000009",
+            "entrySequence": null
+          }
+        ],
+        "affectedReviewCaseId": null
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "emergency-arbitrary-evidence-type",
+      "schema": "NetEmergencyInput",
+      "value": {
+        "targetType": "MANDATE",
+        "targetId": "10000000-0000-4000-8000-000000000003",
+        "expectedTargetVersion": 2,
+        "reason": "Có căn cứ chiếm quyền đang tiếp diễn.",
+        "evidenceRefs": [
+          {
+            "referenceType": "ANY_URL",
+            "referenceId": "10000000-0000-4000-8000-000000000009",
+            "entrySequence": null
+          }
+        ],
+        "affectedReviewCaseId": null
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "review-case",
+      "schema": "NetReviewDraftCreate",
+      "value": {
+        "kind": "APPLICATION",
+        "contextId": "10000000-0000-4000-8000-000000000007",
+        "message": "Đề nghị xem xét lại quyết định của hồ sơ tôi."
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "review-info",
+      "schema": "NetReviewAction",
+      "value": {
+        "expectedVersion": 2,
+        "action": "REQUEST_INFO",
+        "publicReason": "Cần làm rõ căn cứ.",
+        "internalNote": "",
+        "requestedParty": "REQUESTER",
+        "recipientOrganizationId": null
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "lookup-context-only",
+      "schema": "NetCheckRequest",
+      "value": {
+        "expectedVersion": 1
+      },
+      "schemaValid": true,
+      "semanticValid": true,
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "arbitrary-tax-code",
+      "schema": "NetCheckRequest",
+      "value": {
+        "expectedVersion": 1,
+        "taxCode": "ARBITRARY"
+      },
+      "schemaValid": false,
+      "semanticValid": false,
+      "runtimeStatus": "NOT_RUN"
+    }
+  ]
+}

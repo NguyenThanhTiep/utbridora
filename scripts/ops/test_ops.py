@@ -4,13 +4,43 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import MagicMock, patch
 import uuid
-from handoff import config, inventory, private_json, safe_root
+from handoff import config, deletion_order, inventory, private_json, safe_root
 from load import nearest_rank, summarize
 from rtm import build
 
 
 class OperationsSafetyTest(unittest.TestCase):
+    def test_reviewed_partner_backrefs_break_cycles_without_disabling_foreign_keys(self):
+        cycles = [
+            ('org_member_invitations','one_time_tokens','token_id'),
+            ('network_emergency_restrictions','network_sensitive_decisions','lift_decision_id'),
+            ('partner_profiles','partner_publications','published_version'),
+            ('partner_profiles','partner_audience_release_sets','current_release_version'),
+            ('network_connection_pairs','network_connections','latest_request_id'),
+        ]
+        rows=[]
+        for index,(child,parent,column) in enumerate(cycles):
+            rows.extend([(child,parent,column,'synthetic','back_'+str(index),'id'),
+                         (parent,child,'owner_id','synthetic','forward_'+str(index),'id')])
+        cursor=MagicMock();cursor.fetchone.side_effect=[('synthetic',),(0,)];cursor.fetchall.return_value=rows
+        conn=MagicMock();conn.cursor.return_value.__enter__.return_value=cursor
+        names={name for child,parent,_ in cycles for name in (child,parent)}
+        with patch('handoff.tables',return_value=sorted(names)):
+            order,breaks,_=deletion_order(conn)
+        self.assertEqual(names,set(order))
+        self.assertEqual({(child,column) for child,_,column in cycles},set(breaks))
+        for child,parent,_ in cycles:self.assertLess(order.index(parent),order.index(child))
+
+    def test_unreviewed_new_foreign_key_cycle_still_refuses_retirement(self):
+        cursor=MagicMock();cursor.fetchone.side_effect=[('synthetic',),(0,)]
+        cursor.fetchall.return_value=[('unknown_a','unknown_b','pointer','synthetic','a_b','id'),
+                                     ('unknown_b','unknown_a','owner','synthetic','b_a','id')]
+        conn=MagicMock();conn.cursor.return_value.__enter__.return_value=cursor
+        with patch('handoff.tables',return_value=['unknown_a','unknown_b']):
+            with self.assertRaisesRegex(ValueError,'Unreviewed FK cycle'):deletion_order(conn)
+
     def test_percentile_includes_timeouts_and_errors(self):
         data=[{'elapsedMs':10,'ok':True} for _ in range(94)]+[{'elapsedMs':60000,'ok':False} for _ in range(6)]
         report=summarize(data,2000)

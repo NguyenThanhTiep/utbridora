@@ -1,0 +1,935 @@
+{
+  "status": "DOCUMENT_CONSISTENCY_PASS",
+  "requirements": 36,
+  "operations": 48,
+  "schemas": 64,
+  "acceptanceCasesDesigned": 94,
+  "checksPassed": 230,
+  "scope": "Offline structural references, emitted-schema subset examples, registries, traceability and baseline hashes only",
+  "openapiExternalLinterRun": false,
+  "sqlExecuted": false,
+  "applicationTestsRun": false,
+  "runtimeAcceptance": false,
+  "checks": [
+    {
+      "name": "unique_requirement_ids",
+      "pass": true
+    },
+    {
+      "name": "frozen_sha256:docs/srs/UTBridora_SRS_Tong_The_v1.2.4.docx",
+      "pass": true
+    },
+    {
+      "name": "frozen_sha256:docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md",
+      "pass": true
+    },
+    {
+      "name": "unique_operation_ids",
+      "pass": true
+    },
+    {
+      "name": "all_local_refs_resolve:openapi.json",
+      "pass": true
+    },
+    {
+      "name": "all_local_refs_resolve:schemas.json",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:registerApplicant",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:registerApplicant",
+      "pass": true
+    },
+    {
+      "name": "csrf:registerApplicant",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:verifyApplicantEmail",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:verifyApplicantEmail",
+      "pass": true
+    },
+    {
+      "name": "csrf:verifyApplicantEmail",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:resendApplicantEmail",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:resendApplicantEmail",
+      "pass": true
+    },
+    {
+      "name": "csrf:resendApplicantEmail",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:startOwnEmailProof",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:startOwnEmailProof",
+      "pass": true
+    },
+    {
+      "name": "csrf:startOwnEmailProof",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:getOnboardingStatus",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:getOnboardingStatus",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:createApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:createApplication",
+      "pass": true
+    },
+    {
+      "name": "csrf:createApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnApplications",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnApplications",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:getOwnApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:getOwnApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:updateApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:updateApplication",
+      "pass": true
+    },
+    {
+      "name": "csrf:updateApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:submitApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:submitApplication",
+      "pass": true
+    },
+    {
+      "name": "csrf:submitApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:withdrawApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:withdrawApplication",
+      "pass": true
+    },
+    {
+      "name": "csrf:withdrawApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnHistory",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnHistory",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnSubmissions",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnSubmissions",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnNotifications",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnNotifications",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:getNomination",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:getNomination",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:consentNomination",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:consentNomination",
+      "pass": true
+    },
+    {
+      "name": "csrf:consentNomination",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:resendNominationNotice",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:resendNominationNotice",
+      "pass": true
+    },
+    {
+      "name": "csrf:resendNominationNotice",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnNominations",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnNominations",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listAdminApplications",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listAdminApplications",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:getAdminApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:getAdminApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:saveReviewChecks",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:saveReviewChecks",
+      "pass": true
+    },
+    {
+      "name": "csrf:saveReviewChecks",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:decideApplication",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:decideApplication",
+      "pass": true
+    },
+    {
+      "name": "csrf:decideApplication",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listAdminHistory",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listAdminHistory",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listApplicationNotifications",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listApplicationNotifications",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:retryFailedNotification",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:retryFailedNotification",
+      "pass": true
+    },
+    {
+      "name": "csrf:retryFailedNotification",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:suspendOrganization",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:suspendOrganization",
+      "pass": true
+    },
+    {
+      "name": "csrf:suspendOrganization",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnOrganizationReferences",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnOrganizationReferences",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:getOrganizationReadiness",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:getOrganizationReadiness",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnMandates",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnMandates",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listAdminMandates",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listAdminMandates",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:revokeMandate",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:revokeMandate",
+      "pass": true
+    },
+    {
+      "name": "csrf:revokeMandate",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:inviteOrganizationMember",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:inviteOrganizationMember",
+      "pass": true
+    },
+    {
+      "name": "csrf:inviteOrganizationMember",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listMemberInvitations",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listMemberInvitations",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:acceptMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:acceptMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "csrf:acceptMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:declineMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:declineMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "csrf:declineMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOwnMemberInvitations",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOwnMemberInvitations",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:revokeMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:revokeMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "csrf:revokeMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:resendMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:resendMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "csrf:resendMemberInvitation",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listOrganizationMembers",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listOrganizationMembers",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:revokeOrganizationMember",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:revokeOrganizationMember",
+      "pass": true
+    },
+    {
+      "name": "csrf:revokeOrganizationMember",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:createSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:createSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "csrf:createSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:listSchoolTerms",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:listSchoolTerms",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:updateSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:updateSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "csrf:updateSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:activateSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:activateSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "csrf:activateSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:closeSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:closeSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "csrf:closeSchoolTerm",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:getSchoolCatalog",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:getSchoolCatalog",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:replaceSchoolCatalog",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:replaceSchoolCatalog",
+      "pass": true
+    },
+    {
+      "name": "csrf:replaceSchoolCatalog",
+      "pass": true
+    },
+    {
+      "name": "op_requirements:issueRootDelegation",
+      "pass": true
+    },
+    {
+      "name": "path_parameters:issueRootDelegation",
+      "pass": true
+    },
+    {
+      "name": "csrf:issueRootDelegation",
+      "pass": true
+    },
+    {
+      "name": "openapi_matches_operation_registry",
+      "pass": true
+    },
+    {
+      "name": "authority_matrix_covers_every_operation",
+      "pass": true
+    },
+    {
+      "name": "closed_object:Message",
+      "pass": true
+    },
+    {
+      "name": "closed_object:Accepted",
+      "pass": true
+    },
+    {
+      "name": "closed_object:VersionInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:RegisterInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:VerifyEmailInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:EmptyInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:OnboardingStatus",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ResendInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:EvidenceRef",
+      "pass": true
+    },
+    {
+      "name": "closed_object:IdentityKey",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ApplicationData",
+      "pass": true
+    },
+    {
+      "name": "closed_object:CreateApplicationInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:UpdateApplicationInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ApplicationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ReviewCheck",
+      "pass": true
+    },
+    {
+      "name": "closed_object:AdminApplicationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ReviewInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:MandatePlan",
+      "pass": true
+    },
+    {
+      "name": "closed_object:DecisionInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:HistoryItem",
+      "pass": true
+    },
+    {
+      "name": "closed_object:SubmissionView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:NominationConsentInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:NominationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:OrganizationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:SuspendInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:MandateView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:RevokeInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:InviteMemberInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:MemberInviteView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:AcceptMemberInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:DeclineMemberInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:MemberView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:MemberRevokeInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:TermInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:TermUpdateInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:TermView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:CatalogEntry",
+      "pass": true
+    },
+    {
+      "name": "closed_object:CatalogInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:CatalogView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:DelegationInput",
+      "pass": true
+    },
+    {
+      "name": "closed_object:DelegationAck",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ReadinessView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:NotificationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:MandateStamp",
+      "pass": true
+    },
+    {
+      "name": "closed_object:DependencySnapshot",
+      "pass": true
+    },
+    {
+      "name": "closed_object:ProvisionResult",
+      "pass": true
+    },
+    {
+      "name": "closed_object:FieldError",
+      "pass": true
+    },
+    {
+      "name": "closed_object:Error",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageApplicationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageAdminApplicationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageHistoryItem",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageSubmissionView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageOrganizationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageMandateView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageMemberView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageTermView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageMemberInviteView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageNotificationView",
+      "pass": true
+    },
+    {
+      "name": "closed_object:PageNominationView",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-REGISTER",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-VERIFY-NEW",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-VERIFY-EXISTING",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-NEW-SCHOOL",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-APPROVE",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-TERM",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-CATALOG",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-UNKNOWN-FIELD",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-VERSION-FLOAT",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-VERSION-ZERO",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-VERSION-MISSING",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-INVALID-EMAIL",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-TOKEN-LENGTH",
+      "pass": true
+    },
+    {
+      "name": "schema_example:EX-WRONG-ROLE",
+      "pass": true
+    },
+    {
+      "name": "applicant_projection_excludes_admin_notes",
+      "pass": true
+    },
+    {
+      "name": "acceptance_ids_unique",
+      "pass": true
+    },
+    {
+      "name": "every_requirement_has_positive_negative",
+      "pass": true
+    },
+    {
+      "name": "runtime_evidence_not_fabricated",
+      "pass": true
+    },
+    {
+      "name": "trace_covers_requirements",
+      "pass": true
+    },
+    {
+      "name": "trace_links_real_operations_and_cases",
+      "pass": true
+    },
+    {
+      "name": "srs_contains_each_requirement_heading",
+      "pass": true
+    },
+    {
+      "name": "registry_unique:permissions.csv",
+      "pass": true
+    },
+    {
+      "name": "registry_unique:audit.csv",
+      "pass": true
+    },
+    {
+      "name": "registry_unique:errors.csv",
+      "pass": true
+    },
+    {
+      "name": "ddl_reference_tables_known",
+      "pass": true
+    },
+    {
+      "name": "trace_tables_known",
+      "pass": true
+    },
+    {
+      "name": "ddl_is_not_runtime_migration",
+      "pass": true
+    },
+    {
+      "name": "delegable_permission_codes_exist",
+      "pass": true
+    },
+    {
+      "name": "utf8_and_fences:CONTRACT.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:CONTRACT.md:../../../srs/extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md",
+      "pass": true
+    },
+    {
+      "name": "utf8_and_fences:IMPLEMENTATION.md",
+      "pass": true
+    },
+    {
+      "name": "utf8_and_fences:ORGANIZATION_LIFECYCLE_SRS_v1.0.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_LIFECYCLE_SRS_v1.0.md:../../contracts/extensions/organization-lifecycle-v1/CONTRACT.md",
+      "pass": true
+    },
+    {
+      "name": "utf8_and_fences:ORGANIZATION_ONBOARDING_FULL_FLOW.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_ONBOARDING_FULL_FLOW.md:../srs/extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_ONBOARDING_FULL_FLOW.md:../contracts/extensions/organization-lifecycle-v1/CONTRACT.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_ONBOARDING_FULL_FLOW.md:../contracts/extensions/organization-lifecycle-v1/README.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_ONBOARDING_FULL_FLOW.md:../contracts/extensions/organization-lifecycle-v1/IMPLEMENTATION.md",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_ONBOARDING_FULL_FLOW.md:../contracts/extensions/organization-lifecycle-v1/traceability.csv",
+      "pass": true
+    },
+    {
+      "name": "relative_link:ORGANIZATION_ONBOARDING_FULL_FLOW.md:../contracts/extensions/organization-lifecycle-v1/acceptance.json",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "version": "1.0.0",
+  "date": "2026-11-29",
+  "status": "SPECIFIED_FOR_IMPLEMENTATION",
+  "scope": "Contract bundle and generator; mutable catalogs and circular receipts excluded",
+  "files": [
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/ACCEPTANCE.json",
+      "sha256": "1d355f8245180f54adf6fd7db377116eedb5d403ab7195452408cd621f299706",
+      "bytes": 7998
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/AMENDMENTS.md",
+      "sha256": "50dff5f9c1bb3e9d461da04b6020047a3e9c071cbebc7b12023fe4850aa30f56",
+      "bytes": 3875
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/AUDIT_ERRORS.json",
+      "sha256": "01294d5f60c4df9393c17552004d7a1c6dbe342e3183d475f4c9afbbfab3d58e",
+      "bytes": 23381
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/CONTRACT.md",
+      "sha256": "6453e8b1c4d7d3c049f3f3431dea77e988259a4a85c1c3e05162489967999608",
+      "bytes": 36435
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/DATA_MODEL.md",
+      "sha256": "42b656fab6b16293601fe22aa057088b3e3930e7e4a3c93fb389e5cba393da2a",
+      "bytes": 6131
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/DELIVERY.json",
+      "sha256": "42a89592344d7b62d035f8b22d6d35e85c47ed437fdd572c68a66762ae36c91d",
+      "bytes": 923
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/IMPLEMENTATION.md",
+      "sha256": "98affe7a28268931ad0eead546adccce769dae4810cb0fbb4f1772d60b168ddc",
+      "bytes": 6931
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/README.md",
+      "sha256": "b85b8ded5bda7a4f4ba8f04224193f1e34827ccd4a1f36cdbbd1d17eb3bfd6ec",
+      "bytes": 3044
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/SOURCES.json",
+      "sha256": "781d8d30afec15d569ad4d729b91d9483de8ebc12dfd52b3d7f74d1223afe9ad",
+      "bytes": 5120
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/TRACEABILITY.json",
+      "sha256": "76922f38c00f9e82771da4f4971fd3bf29f3a82beaa19b09c5b8b00362008d4e",
+      "bytes": 27327
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/UI_CONTRACT.md",
+      "sha256": "f29719a50664fdf6f65a952a8297b610dfea6b19cf582a448eebe6d8856044d4",
+      "bytes": 6417
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/examples.json",
+      "sha256": "8ed7aad0b411bf9b74aff5a62d0efe453803d7ab050cf78291cff067758c3d9d",
+      "bytes": 16385
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/openapi.json",
+      "sha256": "cdb1cd5fcca6f1797fd9f419b8283f786f64a358442a70c0534824a9f5de078a",
+      "bytes": 379188
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/operations.json",
+      "sha256": "5247c640a4e913c92876bef0b92f3ffe5be481e52e49b0ffafed3a90a53cc756",
+      "bytes": 48019
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/permissions.json",
+      "sha256": "496c4fbc4d80becb65368732339975269b002ccdc8deaffe9142962833025f7c",
+      "bytes": 5065
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/policy.json",
+      "sha256": "15ba722fe1b3bca04fded4cdc5bcea3e56b101e3547d5065bd82feae9a50c760",
+      "bytes": 4929
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/ports.json",
+      "sha256": "fb36b7badebc6597f135f50d2ea823cdafc3e0eacbdac50c96c7d471d12a6e8f",
+      "bytes": 7740
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/schema.contract.sql",
+      "sha256": "01970ffb1b8c17a95c2d23122e0055f7efeb74ab9378863b5555c2903e139a0c",
+      "bytes": 17644
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/schemas.json",
+      "sha256": "b934e4f1a00b274cbef826d3e8aa6d8395c67c02c875af3e3ad0dc59dd504cd5",
+      "bytes": 147202
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/states.json",
+      "sha256": "8c8b00bbc30408527857580928dcbc45c34abaf43fb3d8167b2717f380f8c6e1",
+      "bytes": 5944
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/verify.mjs",
+      "sha256": "9f04f174409d59c1df44e4401d3dc5f92a5e2158d2fc7082f0a6078842c6ea46",
+      "bytes": 14545
+    },
+    {
+      "path": "scripts/contracts/build_org_network_spec.mjs",
+      "sha256": "b9328bc6c21b99fd48da456cc4e0dcfd77d5ac822471721105cdbeab082ecfdc",
+      "bytes": 63100
+    }
+  ]
+}

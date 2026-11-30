@@ -1,0 +1,383 @@
+{
+  "version": "1.0.0",
+  "packagedAt": "2026-11-30T03:21:10.545Z",
+  "scope": "PUBLIC_SYNTHETIC_DEMO_HANDOFF_NO_CREDENTIALS",
+  "provenance": [
+    {
+      "source": "outputs/partner-demo-dev-handoff-20261130/CHECKLIST.json",
+      "sourceSha256": "bab0a6f6e36a7d2e3f29029de6d6af957823a9293167ab453b7435e390d5bbf7",
+      "destination": "docs/handoff/partner-demo-dev-handoff-20261130/CHECKLIST.json",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-dev-handoff-20261130/READ_ONLY_OBSERVATIONS.json",
+      "sourceSha256": "ed563c9e81a1f194c1cd1d0229e30849f9ac7a67bdd9529b0fbec937b7b8dcd9",
+      "destination": "docs/handoff/partner-demo-dev-handoff-20261130/READ_ONLY_OBSERVATIONS.json",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-dev-handoff-20261130/SOURCE_MAP.json",
+      "sourceSha256": "7aea6665285c171d9636a584fec8ad3a97ab44cb43ba1086bd799043321c32a1",
+      "destination": "docs/handoff/partner-demo-dev-handoff-20261130/SOURCE_MAP.json",
+      "transformed": true
+    },
+    {
+      "source": "outputs/partner-demo-dev-handoff-20261130/HUONG_DAN_DEMO_VA_BAN_GIAO_UI.html",
+      "sourceSha256": "f9b9eeee72e8e30977024ac207fe71523f9398032f8e375a8d5936fce75cdf42",
+      "destination": "docs/handoff/partner-demo-dev-handoff-20261130/HUONG_DAN_DEMO_VA_BAN_GIAO_UI.html",
+      "transformed": true
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/gallery.html",
+      "sourceSha256": "fb7991836630e2ea1f4c1b86e39e67d4f928243a2001e600afc0eb180faa8163",
+      "destination": "docs/handoff/partner-demo-integration-20261130/gallery.html",
+      "transformed": true
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/01-guest-390.png",
+      "sourceSha256": "55bf23c738248a31d7302232b84fc693e67b9cad9596deba6f122cfe34d7034f",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/01-guest-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/01-guest-desktop.png",
+      "sourceSha256": "ad871b647e28efd219118b3ef7e8369e6f217cac6d415fc7423823161ac1e9fb",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/01-guest-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/02-discovery-390.png",
+      "sourceSha256": "64d8f72579e63b5a636e9c35ddd2b8c3c2d6d4091826bfc68bde1d8971c1a760",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/02-discovery-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/02-discovery-desktop.png",
+      "sourceSha256": "f5086272a8a26c7bee9a695d260a441a9f2fdee780073ade63028ed492fd9874",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/02-discovery-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/02-pending-no-full-authority.png",
+      "sourceSha256": "b3f96b8f0636e7e0da61bd20d92f155863a7d3226b8ea74be0b6e5106744fd1b",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/02-pending-no-full-authority.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/03-verified-desktop.png",
+      "sourceSha256": "19d1fdd78a9ee4e228693a91149ff4a7d885d7df474bec2c063badbdbdf07951",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/03-verified-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/03-verified-profile-390.png",
+      "sourceSha256": "e755990f8a21cf8183b226f0c7ee0d093b2ed3eeb0ecaa540af95194b62c3061",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/03-verified-profile-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-demo-integration-20261130/screenshots/03-verified-profile.png",
+      "sourceSha256": "50d8095be17c3f74667d648d3d4f5413c796c96455eb8ef5ed2fac7702343ee2",
+      "destination": "docs/handoff/partner-demo-integration-20261130/screenshots/03-verified-profile.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/gallery.html",
+      "sourceSha256": "9bbd674a2074554a362031665bf10c9dbce22de07c1d3b693ecd6411be4d0649",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/gallery.html",
+      "transformed": true
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/clean-task-files-390.png",
+      "sourceSha256": "3531489fc27dbe40cdb59fbd0fce67f48ef4127a79c293a1ebabd8ae3a73c9ea",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/clean-task-files-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/clean-task-mentor-desktop.png",
+      "sourceSha256": "b3696cd552552fdfe565b5481901b5bd83ba1c597c476283d0f29b904348b6b0",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/clean-task-mentor-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-accepted-390.png",
+      "sourceSha256": "b95ca376e5251d352ff6d2f510205dd088988cf64a5168a96bd35a477cac023a",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-accepted-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-activity-320.png",
+      "sourceSha256": "528712bf352e0247243a3607a19d1162b7fb6a4ca9b7e75b2a5fae2e9d5fa8f8",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-activity-320.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-activity-desktop.png",
+      "sourceSha256": "cc5e5a64393ef606054f5fd72b9659f9dcf9df0ddce649a59c6520136bc253bc",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-activity-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-case-affected-390.png",
+      "sourceSha256": "19e0144b3be3e16b16d0308ebfc43baf9386ae3ce87fb3752c1436f5d54a0bbe",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-case-affected-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-case-draft-desktop.png",
+      "sourceSha256": "5aae80aecbd75b9c16e40c921005212fd70df30052072da8a63a709e0ce32e03",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-case-draft-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-case-resolved-desktop.png",
+      "sourceSha256": "e73933fd6e7e5d8a4e8e0aa29316df204dbef09337bb35db06f570b64ffd9e06",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-case-resolved-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-case-review-desktop.png",
+      "sourceSha256": "4901b699747f0d48d94a24fb8de046822fbaa0147e96ead5fc49a9e26fea8529",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-case-review-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-compose-desktop.png",
+      "sourceSha256": "277769b68c0ed8c105e1764358094713c788d1321cf5ed8835752230a2f54d6b",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-compose-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-history-desktop.png",
+      "sourceSha256": "5c488a4d6a3ceb75dc50031934239650a6c9e90c5d2f240ef771c5d1e0b1b604",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-history-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-notifications-desktop.png",
+      "sourceSha256": "59a6e08b01a16af6f002aee48feb55bd3a8672fe5c0f06f11e2dfd21b24295e1",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-notifications-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/organization-onboarding-batch-04-20261129/screenshots/network-request-info-390.png",
+      "sourceSha256": "e80e7a40eab08c4f17710a209fce345bb38d34665d7034ffe5a4465dea4b4ccd",
+      "destination": "docs/handoff/organization-onboarding-batch-04-20261129/screenshots/network-request-info-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-directory-contract-rc2-review-20261129/mockup.html",
+      "sourceSha256": "c26eb56eba524d91b6e89dd310079c7ebe3af2eed6dd073376a854c1ff45ae07",
+      "destination": "docs/handoff/partner-directory-contract-rc2-review-20261129/mockup.html",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-connections-ui-fix-20261130/VERIFICATION.json",
+      "sourceSha256": "c3b9fcfbb023258e6f87b9deaae861cc742c2b55f9077e545e32b2fcf53b0c78",
+      "destination": "docs/handoff/partner-connections-ui-fix-20261130/VERIFICATION.json",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-connections-ui-fix-20261130/CHANGE_REPORT.json",
+      "sourceSha256": "5f31968b9c15043317b33574e96de8889b268a9b77ded014a54e78cad68c04c4",
+      "destination": "docs/handoff/partner-connections-ui-fix-20261130/CHANGE_REPORT.json",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-connections-ui-fix-20261130/school-fixed-desktop.png",
+      "sourceSha256": "1344b8e323e806ae9644d9b7bed4a9e109b14c5eff30ca49e4014bee214b124f",
+      "destination": "docs/handoff/partner-connections-ui-fix-20261130/school-fixed-desktop.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-connections-ui-fix-20261130/school-fixed-390.png",
+      "sourceSha256": "f9e823502821a247cbd647c5b5fe362179f7c3e6a459b3e3de65add1028d3d16",
+      "destination": "docs/handoff/partner-connections-ui-fix-20261130/school-fixed-390.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-connections-ui-fix-20261130/student-fixed.png",
+      "sourceSha256": "d4d364dd28d146a1f14c14c8d86fc5d0dbd7cf747d3cb7497bb852ab0f665dda",
+      "destination": "docs/handoff/partner-connections-ui-fix-20261130/student-fixed.png",
+      "transformed": false
+    },
+    {
+      "source": "outputs/partner-connections-ui-fix-20261130/pending-fixed.png",
+      "sourceSha256": "a9eeb29117d1a176e24f0ac5c8ee7d849337716c217e9bab7f18bb9dd37b6b4b",
+      "destination": "docs/handoff/partner-connections-ui-fix-20261130/pending-fixed.png",
+      "transformed": false
+    }
+  ],
+  "files": [
+    {
+      "file": "organization-onboarding-batch-04-20261129/gallery.html",
+      "bytes": 3959,
+      "sha256": "270b9934848ef08a2d6f29cd2d2cabee24184d3a6d7866f36055869d5f66d1b6"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/clean-task-files-390.png",
+      "bytes": 211386,
+      "sha256": "3531489fc27dbe40cdb59fbd0fce67f48ef4127a79c293a1ebabd8ae3a73c9ea"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/clean-task-mentor-desktop.png",
+      "bytes": 235821,
+      "sha256": "b3696cd552552fdfe565b5481901b5bd83ba1c597c476283d0f29b904348b6b0"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-accepted-390.png",
+      "bytes": 106822,
+      "sha256": "b95ca376e5251d352ff6d2f510205dd088988cf64a5168a96bd35a477cac023a"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-activity-320.png",
+      "bytes": 138844,
+      "sha256": "528712bf352e0247243a3607a19d1162b7fb6a4ca9b7e75b2a5fae2e9d5fa8f8"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-activity-desktop.png",
+      "bytes": 253451,
+      "sha256": "cc5e5a64393ef606054f5fd72b9659f9dcf9df0ddce649a59c6520136bc253bc"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-case-affected-390.png",
+      "bytes": 84933,
+      "sha256": "19e0144b3be3e16b16d0308ebfc43baf9386ae3ce87fb3752c1436f5d54a0bbe"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-case-draft-desktop.png",
+      "bytes": 154692,
+      "sha256": "5aae80aecbd75b9c16e40c921005212fd70df30052072da8a63a709e0ce32e03"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-case-resolved-desktop.png",
+      "bytes": 253833,
+      "sha256": "e73933fd6e7e5d8a4e8e0aa29316df204dbef09337bb35db06f570b64ffd9e06"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-case-review-desktop.png",
+      "bytes": 295406,
+      "sha256": "4901b699747f0d48d94a24fb8de046822fbaa0147e96ead5fc49a9e26fea8529"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-compose-desktop.png",
+      "bytes": 153971,
+      "sha256": "277769b68c0ed8c105e1764358094713c788d1321cf5ed8835752230a2f54d6b"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-history-desktop.png",
+      "bytes": 300309,
+      "sha256": "5c488a4d6a3ceb75dc50031934239650a6c9e90c5d2f240ef771c5d1e0b1b604"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-notifications-desktop.png",
+      "bytes": 258623,
+      "sha256": "59a6e08b01a16af6f002aee48feb55bd3a8672fe5c0f06f11e2dfd21b24295e1"
+    },
+    {
+      "file": "organization-onboarding-batch-04-20261129/screenshots/network-request-info-390.png",
+      "bytes": 100850,
+      "sha256": "e80e7a40eab08c4f17710a209fce345bb38d34665d7034ffe5a4465dea4b4ccd"
+    },
+    {
+      "file": "partner-connections-ui-fix-20261130/CHANGE_REPORT.json",
+      "bytes": 1954,
+      "sha256": "5f31968b9c15043317b33574e96de8889b268a9b77ded014a54e78cad68c04c4"
+    },
+    {
+      "file": "partner-connections-ui-fix-20261130/pending-fixed.png",
+      "bytes": 74022,
+      "sha256": "a9eeb29117d1a176e24f0ac5c8ee7d849337716c217e9bab7f18bb9dd37b6b4b"
+    },
+    {
+      "file": "partner-connections-ui-fix-20261130/school-fixed-390.png",
+      "bytes": 54916,
+      "sha256": "f9e823502821a247cbd647c5b5fe362179f7c3e6a459b3e3de65add1028d3d16"
+    },
+    {
+      "file": "partner-connections-ui-fix-20261130/school-fixed-desktop.png",
+      "bytes": 120384,
+      "sha256": "1344b8e323e806ae9644d9b7bed4a9e109b14c5eff30ca49e4014bee214b124f"
+    },
+    {
+      "file": "partner-connections-ui-fix-20261130/student-fixed.png",
+      "bytes": 114363,
+      "sha256": "d4d364dd28d146a1f14c14c8d86fc5d0dbd7cf747d3cb7497bb852ab0f665dda"
+    },
+    {
+      "file": "partner-connections-ui-fix-20261130/VERIFICATION.json",
+      "bytes": 821,
+      "sha256": "c3b9fcfbb023258e6f87b9deaae861cc742c2b55f9077e545e32b2fcf53b0c78"
+    },
+    {
+      "file": "partner-demo-dev-handoff-20261130/CHECKLIST.json",
+      "bytes": 7845,
+      "sha256": "bab0a6f6e36a7d2e3f29029de6d6af957823a9293167ab453b7435e390d5bbf7"
+    },
+    {
+      "file": "partner-demo-dev-handoff-20261130/HUONG_DAN_DEMO_VA_BAN_GIAO_UI.html",
+      "bytes": 52346,
+      "sha256": "9964ac0283d2edf6b74e26f996b552f8b3666fa26ad16320adfbedcce43e596f"
+    },
+    {
+      "file": "partner-demo-dev-handoff-20261130/READ_ONLY_OBSERVATIONS.json",
+      "bytes": 3199,
+      "sha256": "ed563c9e81a1f194c1cd1d0229e30849f9ac7a67bdd9529b0fbec937b7b8dcd9"
+    },
+    {
+      "file": "partner-demo-dev-handoff-20261130/SOURCE_MAP.json",
+      "bytes": 3380,
+      "sha256": "8de1f98129dcb3d9b4898872da13e79a68341c7be1798d4e88aed41d1266ea13"
+    },
+    {
+      "file": "partner-demo-integration-20261130/gallery.html",
+      "bytes": 3223,
+      "sha256": "35807b21d32ab56396eba3925491f44f5075503640d34155e8148fe47a016255"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/01-guest-390.png",
+      "bytes": 138355,
+      "sha256": "55bf23c738248a31d7302232b84fc693e67b9cad9596deba6f122cfe34d7034f"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/01-guest-desktop.png",
+      "bytes": 200419,
+      "sha256": "ad871b647e28efd219118b3ef7e8369e6f217cac6d415fc7423823161ac1e9fb"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/02-discovery-390.png",
+      "bytes": 884599,
+      "sha256": "64d8f72579e63b5a636e9c35ddd2b8c3c2d6d4091826bfc68bde1d8971c1a760"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/02-discovery-desktop.png",
+      "bytes": 998589,
+      "sha256": "f5086272a8a26c7bee9a695d260a441a9f2fdee780073ade63028ed492fd9874"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/02-pending-no-full-authority.png",
+      "bytes": 101034,
+      "sha256": "b3f96b8f0636e7e0da61bd20d92f155863a7d3226b8ea74be0b6e5106744fd1b"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/03-verified-desktop.png",
+      "bytes": 1231480,
+      "sha256": "19d1fdd78a9ee4e228693a91149ff4a7d885d7df474bec2c063badbdbdf07951"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/03-verified-profile-390.png",
+      "bytes": 159603,
+      "sha256": "e755990f8a21cf8183b226f0c7ee0d093b2ed3eeb0ecaa540af95194b62c3061"
+    },
+    {
+      "file": "partner-demo-integration-20261130/screenshots/03-verified-profile.png",
+      "bytes": 342201,
+      "sha256": "50d8095be17c3f74667d648d3d4f5413c796c96455eb8ef5ed2fac7702343ee2"
+    },
+    {
+      "file": "partner-directory-contract-rc2-review-20261129/mockup.html",
+      "bytes": 51008,
+      "sha256": "c26eb56eba524d91b6e89dd310079c7ebe3af2eed6dd073376a854c1ff45ae07"
+    }
+  ]
+}

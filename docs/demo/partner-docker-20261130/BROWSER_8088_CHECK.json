@@ -1,0 +1,36 @@
+{
+  "at": "2026-11-30T03:54:42.566Z",
+  "scope": "LOCAL_DOCKER_BROWSER_NOT_QA",
+  "apiMocked": false,
+  "businessMutations": false,
+  "checks": [
+    {
+      "role": "guest",
+      "privateApiStatus": 401
+    },
+    {
+      "role": "student",
+      "items": 18,
+      "projectionCorrect": true,
+      "mediaLoaded": true,
+      "navigationCorrect": true,
+      "noPageErrors": true
+    },
+    {
+      "role": "pending",
+      "items": 18,
+      "projectionCorrect": true,
+      "mediaLoaded": true,
+      "navigationCorrect": true,
+      "noPageErrors": true
+    },
+    {
+      "role": "school",
+      "items": 25,
+      "projectionCorrect": true,
+      "mediaLoaded": true,
+      "navigationCorrect": true,
+      "noPageErrors": true
+    }
+  ]
+}

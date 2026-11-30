@@ -1,0 +1,22 @@
+{
+  "version": "1.0.1",
+  "scope": "ADDITIVE_TECHNICAL_READ_PROJECTIONS_NO_PRODUCT_POLICY_CHANGE",
+  "algorithm": "SHA-256",
+  "files": [
+    {
+      "file": "README.md",
+      "bytes": 2234,
+      "sha256": "55c48c33f85454f26a86d7d03b167d9d215b4e3f150d54ab4ca6ef0deb0aaabc"
+    },
+    {
+      "file": "openapi.json",
+      "bytes": 4981,
+      "sha256": "985ff2edc0d41a0450c53cd65198dc12afeefc439151533ea3b4877b914cf3c4"
+    },
+    {
+      "file": "schemas.json",
+      "bytes": 848,
+      "sha256": "dcb0a5fddf5489f036e334df966340010463cf8afa87132964f6968265b10938"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "at": "2026-11-30T03:14:56.428Z",
+  "scope": "LOCAL_DEMO_FRONTEND_FIX_NOT_QA",
+  "cause": [
+    "Hai workspace render hai menu riêng: network thiếu Hồ sơ tổ chức của tôi và không có aria-current.",
+    "Link chuyển tab bỏ workspace đang chọn.",
+    "Empty state dùng chung câu chọn tổ chức cho cả actor chưa có quyền và actor có quyền chưa chọn tổ chức."
+  ],
+  "changes": [
+    "Dùng chung PartnerNavigation với đủ sáu mục và active tab.",
+    "Giữ workspace khi chuyển giữa danh bạ đầy đủ, quản lý hồ sơ và kết nối; discovery giữ SELF route không workspace.",
+    "Phân biệt chưa chọn tổ chức với chưa có quyền xử lý kết nối."
+  ],
+  "frontendBuild": {
+    "command": "npm run build",
+    "exitCode": 0,
+    "typecheck": true,
+    "testTypecheck": true,
+    "notes": "Cảnh báo bundle >500 kB và static/dynamic api import overlap còn hiện hữu."
+  },
+  "developerBrowserChecks": "VERIFICATION.json",
+  "initialHarnessFailure": "Lần đầu assertion count chạy trước nav mount (0 thay vì 6); thêm waitFor nav, ba actor kiểm tra lại đạt.",
+  "databaseModified": false,
+  "backendModified": false,
+  "deployed": false,
+  "qaAccepted": false,
+  "files": [
+    {
+      "path": ".work/organization-onboarding-partners-20261129/repo/web-demo/src/modules/partners/PartnerNavigation.tsx",
+      "sha256": "3c1334df9672448561b8c85bbc1b978ad5442b1df22b85cd19dd653eef1fdcfc"
+    },
+    {
+      "path": ".work/organization-onboarding-partners-20261129/repo/web-demo/src/modules/partners/PartnerWorkspace.tsx",
+      "sha256": "22f989389508e893b0b65700f40c97787f577a596260393020cd7d4a7688061e"
+    },
+    {
+      "path": ".work/organization-onboarding-partners-20261129/repo/web-demo/src/modules/partners/PartnerNetworkWorkspace.tsx",
+      "sha256": "5fe537f6fb3bcc88e6f304292583eb9f8ff61683f1103e8f34db0cab43f82fe5"
+    }
+  ]
+}

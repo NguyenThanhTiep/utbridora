@@ -1,5 +1,7 @@
 # Bộ demo đầy đủ cho Docker local
 
+> Tài liệu lịch sử cho bộ 406 tài khoản. Launcher hiện chọn [dataset 2.000 sinh viên](DATASET_20261128.md); `seed-demo` cũ không còn được hỗ trợ. Để xem danh bạ mới mà không reset database đang dùng, đọc [demo riêng ngày 30/11](PARTNER_DEMO_20261130.md). Các số lượng và lệnh nạp bên dưới mô tả bản cũ.
+
 Bộ tổng hợp hai đợt 14/11 và 20/11/2026 gồm **406 tài khoản demo, 3 trường, 6 doanh nghiệp**, dữ liệu tuyển chọn, thực tập, bài nộp, nhận xét, báo cáo tuần, đánh giá, công bố điểm và kết thúc Case. Đây là dữ liệu DEMO/SYNTHETIC, không phải hồ sơ hoặc quyết định của trường thật.
 
 ## Dev mới: pull code rồi chạy

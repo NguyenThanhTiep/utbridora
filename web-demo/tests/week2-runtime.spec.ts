@@ -80,6 +80,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await mentor.page.getByRole('button', { name: 'Bảng Kanban', exact: true }).click();
   await expect(mentor.page.getByRole('button', { name: 'W2 browser task', exact: true }).first()).toBeVisible();
   await mentor.page.getByRole('button', { name: 'Lịch công việc', exact: true }).click();
+  await mentor.page.getByLabel('Tháng', { exact: true }).fill(due.toISOString().slice(0, 7));
   await expect(mentor.page.getByRole('grid', { name: 'Lịch hạn công việc' }).getByRole('button', { name: 'W2 browser task', exact: true })).toBeVisible();
   await mentor.page.screenshot({ path: '../target/week2-browser-mentor.png', fullPage: true }); await mentor.context.close();
 
@@ -89,6 +90,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await card.getByRole('button', { name: 'Bắt đầu làm', exact: true }).click();
   await expect(card.getByRole('button', { name: 'Bắt đầu làm', exact: true })).toHaveCount(0);
   await expect(intern.page.getByRole('heading', { name: 'Lịch công việc', exact: true })).toBeVisible();
+  await intern.page.getByLabel('Tháng', { exact: true }).fill(due.toISOString().slice(0, 7));
   await expect(intern.page.getByRole('grid', { name: 'Lịch hạn công việc' }).getByRole('button', { name: 'W2 browser task: Đang làm', exact: true })).toBeVisible();
   await intern.page.screenshot({ path: '../target/week2-browser-student-tasks.png', fullPage: true });
   await intern.context.close();

@@ -1,0 +1,250 @@
+{
+  "date": "2026-11-29",
+  "batch": 1,
+  "scope": "Read-only branch, tooling and migration inventory; no app implementation or runtime startup",
+  "status": "INVENTORY_COMPLETE_FOUNDATION_NOT_ACCEPTED",
+  "branch": "feature/organization-onboarding-partners",
+  "baseCommit": "86c029285d1364bdf444f1edff2c0547ad6c8300",
+  "highestLocalMigration": 45,
+  "migrations": [
+    {
+      "path": "src/main/resources/db/migration/base/V10__student_roster_eligibility.sql",
+      "name": "V10__student_roster_eligibility.sql",
+      "version": 10
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V11__t2_student_profiles.sql",
+      "name": "V11__t2_student_profiles.sql",
+      "version": 11
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V12__skill_taxonomy_catalog.sql",
+      "name": "V12__skill_taxonomy_catalog.sql",
+      "version": 12
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V13__taxonomy_access.sql",
+      "name": "V13__taxonomy_access.sql",
+      "version": 13
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V14__taxonomy_alias_and_disabled_implies.sql",
+      "name": "V14__taxonomy_alias_and_disabled_implies.sql",
+      "version": 14
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V15__audit_metadata.sql",
+      "name": "V15__audit_metadata.sql",
+      "version": 15
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V16__demand_drafts.sql",
+      "name": "V16__demand_drafts.sql",
+      "version": 16
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V17__scoped_delegations_and_file_bindings.sql",
+      "name": "V17__scoped_delegations_and_file_bindings.sql",
+      "version": 17
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V18__enterprise_school_verification.sql",
+      "name": "V18__enterprise_school_verification.sql",
+      "version": 18
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V19__academic_catalogs.sql",
+      "name": "V19__academic_catalogs.sql",
+      "version": 19
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V1__foundation.sql",
+      "name": "V1__foundation.sql",
+      "version": 1
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V20__placement_read_and_delivery.sql",
+      "name": "V20__placement_read_and_delivery.sql",
+      "version": 20
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V21__internship_runtime.sql",
+      "name": "V21__internship_runtime.sql",
+      "version": 21
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V22__week2_permission_ceilings.sql",
+      "name": "V22__week2_permission_ceilings.sql",
+      "version": 22
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V23__student_matching_snapshots.sql",
+      "name": "V23__student_matching_snapshots.sql",
+      "version": 23
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V24__cooperation_proposals_invitations.sql",
+      "name": "V24__cooperation_proposals_invitations.sql",
+      "version": 24
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V25__consent_and_profile_sharing.sql",
+      "name": "V25__consent_and_profile_sharing.sql",
+      "version": 25
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V26__mentor_onboarding_references.sql",
+      "name": "V26__mentor_onboarding_references.sql",
+      "version": 26
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V27__explicit_mentor_handovers.sql",
+      "name": "V27__explicit_mentor_handovers.sql",
+      "version": 27
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V2__spring_sessions.sql",
+      "name": "V2__spring_sessions.sql",
+      "version": 2
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V33__placement_system_activation_history.sql",
+      "name": "V33__placement_system_activation_history.sql",
+      "version": 33
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V34__profile_years_exact_decimal.sql",
+      "name": "V34__profile_years_exact_decimal.sql",
+      "version": 34
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V35__mentor_onboarding_claims.sql",
+      "name": "V35__mentor_onboarding_claims.sql",
+      "version": 35
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V36__proposal_reservation_lifecycle.sql",
+      "name": "V36__proposal_reservation_lifecycle.sql",
+      "version": 36
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V37__exact_numeric_document_storage.sql",
+      "name": "V37__exact_numeric_document_storage.sql",
+      "version": 37
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V3__permissions_and_membership_integrity.sql",
+      "name": "V3__permissions_and_membership_integrity.sql",
+      "version": 3
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V41__student_roster_provisioning.sql",
+      "name": "V41__student_roster_provisioning.sql",
+      "version": 41
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V42__student_import_claims_jobs_and_mail.sql",
+      "name": "V42__student_import_claims_jobs_and_mail.sql",
+      "version": 42
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V43__t3_operations_and_case_closure.sql",
+      "name": "V43__t3_operations_and_case_closure.sql",
+      "version": 43
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V44__school_ai_advisory.sql",
+      "name": "V44__school_ai_advisory.sql",
+      "version": 44
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V45__verification_tax_checks.sql",
+      "name": "V45__verification_tax_checks.sql",
+      "version": 45
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V4__audit_expansion.sql",
+      "name": "V4__audit_expansion.sql",
+      "version": 4
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V5__files_metadata.sql",
+      "name": "V5__files_metadata.sql",
+      "version": 5
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V6__membership_status_audit.sql",
+      "name": "V6__membership_status_audit.sql",
+      "version": 6
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V7__administration_lock_and_query_indexes.sql",
+      "name": "V7__administration_lock_and_query_indexes.sql",
+      "version": 7
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V8__common_operation_records.sql",
+      "name": "V8__common_operation_records.sql",
+      "version": 8
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V9__term_references.sql",
+      "name": "V9__term_references.sql",
+      "version": 9
+    },
+    {
+      "path": "src/main/resources/db/migration/main/V28__private_file_service.sql",
+      "name": "V28__private_file_service.sql",
+      "version": 28
+    },
+    {
+      "path": "src/main/resources/db/migration/main/V29__t3_submission_review_comment.sql",
+      "name": "V29__t3_submission_review_comment.sql",
+      "version": 29
+    },
+    {
+      "path": "src/main/resources/db/migration/main/V31__t3_weekly_reports.sql",
+      "name": "V31__t3_weekly_reports.sql",
+      "version": 31
+    },
+    {
+      "path": "src/main/resources/db/migration/week4-t3/V38__t3_rubric_evaluation_history.sql",
+      "name": "V38__t3_rubric_evaluation_history.sql",
+      "version": 38
+    },
+    {
+      "path": "src/main/resources/db/migration/week4-t3/V39__t3_grade_visibility.sql",
+      "name": "V39__t3_grade_visibility.sql",
+      "version": 39
+    },
+    {
+      "path": "src/main/java/db/migration/base/V32__converge_week3_lineages.java",
+      "name": "V32__converge_week3_lineages.java",
+      "version": 32
+    },
+    {
+      "path": "src/main/java/db/migration/base/V40__converge_week4_file_and_grade_lineages.java",
+      "name": "V40__converge_week4_file_and_grade_lineages.java",
+      "version": 40
+    }
+  ],
+  "tools": {
+    "java": "21.0.11",
+    "node": "24.16.0",
+    "mavenWrapperPresent": true,
+    "mavenExecutedThisBatch": false,
+    "dockerClientPresent": true,
+    "dockerServer": "NOT_REACHABLE_FROM_TOOL_ENVIRONMENT",
+    "frontendDependenciesInThisWorktree": false
+  },
+  "packageLockSha256": "00ec588de915302f711e5f8aefc7bcd3df8c452f33abe180c95a18963f3e4612",
+  "packageLockMatchesReviewedCheckout": true,
+  "applicationFilesChanged": false,
+  "databaseAccessed": false,
+  "scannerTested": false,
+  "mailTested": false,
+  "unitTestsRunThisBatch": false,
+  "e2eRun": false,
+  "qaAccepted": false,
+  "nextBatch": "Prepare isolated build dependencies and run focused baseline build/unit checks in this worktree; no shared DB changes"
+}

@@ -1,0 +1,42 @@
+name: utbridora-partner-demo-20261130
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: utbridora
+      MYSQL_USER: bridora
+      MYSQL_PASSWORD: ${PARTNER_DEMO_DB_PASSWORD:?Use start-partner-demo.ps1}
+      MYSQL_ROOT_PASSWORD: ${PARTNER_DEMO_ROOT_PASSWORD:?Use start-partner-demo.ps1}
+      TZ: UTC
+    ports: ["127.0.0.1:13379:3306"]
+    volumes: ["partner_mysql:/var/lib/mysql"]
+    command: ["--default-time-zone=+00:00", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u$$MYSQL_USER -Dutbridora -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 3s
+      retries: 45
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:11079:1025", "127.0.0.1:18079:8025"]
+  scanner:
+    image: clamav/clamav:1.4.6_base
+    entrypoint: ["clamd"]
+    command: ["--foreground=true", "--config-file=/demo/clamd.conf"]
+    ports: ["127.0.0.1:13380:3310"]
+    volumes: ["./scripts/partner-demo/scanner:/demo:ro"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "clamdscan", "--config-file=/demo/clamd.conf", "--ping=1:1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+volumes:
+  partner_mysql:
+networks:
+  default:
+    driver: bridge

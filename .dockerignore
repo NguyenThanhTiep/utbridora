@@ -5,3 +5,7 @@ web-demo
 docs
 *.log
 .local-demo-backups
+.local-data
+.work
+outputs
+*.private.*

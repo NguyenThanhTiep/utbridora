@@ -1,0 +1,48 @@
+{
+  "version": "0.1",
+  "date": "2026-11-29",
+  "status": "DRAFT_FOR_USER_REVIEW",
+  "scope": "New design documents, source receipt and document checker; circular validation receipts excluded",
+  "files": [
+    {
+      "path": "docs/srs/README.md",
+      "sha256": "254772ce9ce749b48ed1e9c3ed30015338966226f0b44a97ec47d89a5806107d",
+      "bytes": 3020
+    },
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v0.1.md",
+      "sha256": "b34b3f205dc2ebcd54d86a734d2530acd98ec2fe6372b80b7dc8af59c7641c40",
+      "bytes": 74447
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v0.1/README.md",
+      "sha256": "47ac8a340b5b4217ddb7c5337c68a536b5b44d79b062af73ac132d151036dbaa",
+      "bytes": 3667
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v0.1/ACCEPTANCE.md",
+      "sha256": "e4864605fe1e0e240368acd9919418b4cd689ece3b0947912ed83bb79ec2588c",
+      "bytes": 26601
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v0.1/ACCEPTANCE.json",
+      "sha256": "78a49c83f9f4d7787932d5a4e238cc8546246495c31d3be43ad7f3303628ea18",
+      "bytes": 44524
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v0.1/TRACEABILITY.json",
+      "sha256": "c565a6e288542ed2cea794852a7e602985e9981e6a39572566cc4b52e58070f9",
+      "bytes": 43208
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v0.1/DEPENDENCIES.json",
+      "sha256": "3fc6a2c240b24a17e640b435d42d34d33615e553210e80dd91d7635b7dc7d7b1",
+      "bytes": 8733
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v0.1/verify.mjs",
+      "sha256": "60abdd11cce9bf298bac6f7a8e2930ff0d0484afd61f2d865f95a9b5a6628940",
+      "bytes": 6579
+    }
+  ]
+}

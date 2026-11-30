@@ -1,0 +1,1809 @@
+{
+  "status": "DESIGNED_NOT_EXECUTED",
+  "cases": [
+    {
+      "id": "AT-ORG-01-P",
+      "requirement": "ORG-01",
+      "kind": "POSITIVE",
+      "operations": [
+        "registerApplicant",
+        "verifyApplicantEmail",
+        "getOnboardingStatus"
+      ],
+      "given": "Email mới chỉ tạo challenge, chưa tạo user, membership hoặc organization. Chấp nhận token kèm tên và mật khẩu mới tạo ACTIVE identity không có business role.",
+      "when": "Đăng ký người nộp",
+      "then": "Email chưa xác thực không lập application; sau accept có một identity, không có membership.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-01-N",
+      "requirement": "ORG-01",
+      "kind": "NEGATIVE",
+      "operations": [
+        "registerApplicant",
+        "verifyApplicantEmail",
+        "getOnboardingStatus"
+      ],
+      "given": "Email chưa proof, user chưa có role",
+      "when": "POST createApplication",
+      "then": "403; không application",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-02-P",
+      "requirement": "ORG-02",
+      "kind": "POSITIVE",
+      "operations": [
+        "registerApplicant",
+        "startOwnEmailProof"
+      ],
+      "given": "Email canonical là LOWER(TRIM), không bỏ dấu chấm/plus Gmail. ACTIVE identity phải đăng nhập; tài khoản khóa hoặc pending ROSTER/MENTOR/LEGACY không được đăng ký đè.",
+      "when": "Email đã tồn tại và claim đang chờ",
+      "then": "Response đăng ký chung 202; không đổi password, claim/token mời cũ hoặc membership; race cùng email chỉ một identity.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-02-N",
+      "requirement": "ORG-02",
+      "kind": "NEGATIVE",
+      "operations": [
+        "registerApplicant",
+        "startOwnEmailProof"
+      ],
+      "given": "Email có pending ROSTER token",
+      "when": "POST registerApplicant rồi đọc DB bằng QA",
+      "then": "202 chung; claim/token/user/password cũ giữ nguyên",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-03-P",
+      "requirement": "ORG-03",
+      "kind": "POSITIVE",
+      "operations": [
+        "verifyApplicantEmail",
+        "resendApplicantEmail",
+        "startOwnEmailProof",
+        "resendMemberInvitation"
+      ],
+      "given": "ORG_EMAIL_VERIFY và ORG_MEMBER_INVITE là purpose riêng; token 48 giờ, current generation duy nhất, hash SHA-256, entropy 256 bit. Resend 5 phút, tối đa 3 lần/24h/purpose/email.",
+      "when": "Token và gửi lại",
+      "then": "Token cũ sau rotation bị từ chối; replay accept không tạo hiệu ứng mới; expired/consumed/revoked có lỗi xác định.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-03-N",
+      "requirement": "ORG-03",
+      "kind": "NEGATIVE",
+      "operations": [
+        "verifyApplicantEmail",
+        "resendApplicantEmail",
+        "startOwnEmailProof",
+        "resendMemberInvitation"
+      ],
+      "given": "Token generation cũ đã rotate",
+      "when": "POST verifyApplicantEmail",
+      "then": "409 TOKEN_REVOKED; không user mới",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-04-P",
+      "requirement": "ORG-04",
+      "kind": "POSITIVE",
+      "operations": [
+        "createApplication"
+      ],
+      "given": "Owner đã xác thực email tạo NEW_ORGANIZATION, JOIN_REPRESENTATIVE, CHANGE_REPRESENTATIVE, CHANGE_IDENTITY hoặc RESTORE. Không chuyển purpose hoặc owner sau tạo.",
+      "when": "Hồ sơ và loại yêu cầu",
+      "then": "Mỗi purpose dùng đúng target/previous/nominee; trường sai schema400; ID ngoài scope404.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-04-N",
+      "requirement": "ORG-04",
+      "kind": "NEGATIVE",
+      "operations": [
+        "createApplication"
+      ],
+      "given": "Body có role ADMIN ngoài schema",
+      "when": "POST createApplication",
+      "then": "400 SCHEMA_VALIDATION; không role",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-05-P",
+      "requirement": "ORG-05",
+      "kind": "POSITIVE",
+      "operations": [
+        "updateApplication",
+        "submitApplication",
+        "listOwnSubmissions"
+      ],
+      "given": "DRAFT/NEEDS_CHANGES được sửa; SUBMITTED giữ snapshot bất biến. Submit cần đủ trường, evidence CLEAN đúng binding và consent nhận tư cách/quyền được đề nghị.",
+      "when": "Soạn và gửi hồ sơ",
+      "then": "Sửa nháp không đổi snapshot đã nộp; submit tăng submissionNo đúng một lần.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-05-N",
+      "requirement": "ORG-05",
+      "kind": "NEGATIVE",
+      "operations": [
+        "updateApplication",
+        "submitApplication",
+        "listOwnSubmissions"
+      ],
+      "given": "Application SUBMITTED version hiện hành",
+      "when": "PATCH updateApplication",
+      "then": "409 STATE_CONFLICT; snapshot giữ nguyên",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-06-P",
+      "requirement": "ORG-06",
+      "kind": "POSITIVE",
+      "operations": [
+        "withdrawApplication"
+      ],
+      "given": "Rút DRAFT/SUBMITTED/NEEDS_CHANGES; APPROVED/REJECTED/WITHDRAWN/EXPIRED bất biến. Nộp lại tạo ID mới có previousApplicationId.",
+      "when": "Rút và nộp lại",
+      "then": "Withdraw với approve chỉ một lệnh thắng; không tái mở bản terminal.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-06-N",
+      "requirement": "ORG-06",
+      "kind": "NEGATIVE",
+      "operations": [
+        "withdrawApplication"
+      ],
+      "given": "Application APPROVED",
+      "when": "POST withdrawApplication",
+      "then": "409 STATE_CONFLICT; không xóa grant",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-07-P",
+      "requirement": "ORG-07",
+      "kind": "POSITIVE",
+      "operations": [
+        "createApplication",
+        "listOwnOrganizationReferences"
+      ],
+      "given": "Một key (organizationType,namespace,normalizedCode) chỉ thuộc một organization. Tên gần giống chỉ hỗ trợ review; applicant không được tự bind identity người khác.",
+      "when": "Chống trùng và identity key",
+      "then": "Hai approval cùng key không tạo hai org; trùng chuyển hồ sơ sang retry purpose đúng, không auto-merge.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-07-N",
+      "requirement": "ORG-07",
+      "kind": "NEGATIVE",
+      "operations": [
+        "createApplication",
+        "listOwnOrganizationReferences"
+      ],
+      "given": "Key đã thuộc organization khác",
+      "when": "APPROVE NEW_ORGANIZATION",
+      "then": "409 IDENTITY_KEY_CONFLICT; không org thứ hai",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-08-P",
+      "requirement": "ORG-08",
+      "kind": "POSITIVE",
+      "operations": [
+        "listOwnApplications",
+        "getOwnApplication",
+        "listOwnHistory",
+        "listAdminApplications",
+        "getAdminApplication"
+      ],
+      "given": "Applicant chỉ xem hồ sơ sở hữu và history công bố; reviewer xem qua quyền admin riêng. Không trả reviewer note hoặc check nội bộ trong applicant DTO.",
+      "when": "Xem hồ sơ đúng phạm vi",
+      "then": "Đổi applicationId/fileId/historyId/replay scope không lấy được dữ liệu người khác.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-08-N",
+      "requirement": "ORG-08",
+      "kind": "NEGATIVE",
+      "operations": [
+        "listOwnApplications",
+        "getOwnApplication",
+        "listOwnHistory",
+        "listAdminApplications",
+        "getAdminApplication"
+      ],
+      "given": "Applicant B biết ID hồ sơ A",
+      "when": "GET getOwnApplication",
+      "then": "404 RESOURCE_NOT_FOUND; không leak note/evidence",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-09-P",
+      "requirement": "ORG-09",
+      "kind": "POSITIVE",
+      "operations": [
+        "submitApplication",
+        "saveReviewChecks"
+      ],
+      "given": "PolicyVersion cố định trên application: pháp danh/định danh, liên hệ, căn cứ đại diện, minh chứng theo loại và nguồn kiểm tra. Email hoặc mã hợp lệ định dạng không tự chứng minh quyền đại diện.",
+      "when": "Tiêu chí xét duyệt",
+      "then": "Không đủ evidence category hoặc check bắt buộc chưa đạt thì APPROVE422; không có kết quả tra cứu giả.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-09-N",
+      "requirement": "ORG-09",
+      "kind": "NEGATIVE",
+      "operations": [
+        "submitApplication",
+        "saveReviewChecks"
+      ],
+      "given": "Thiếu evidence REPRESENTATIVE_AUTHORITY",
+      "when": "POST submitApplication hoặc APPROVE",
+      "then": "422 APPLICATION_DATA_INVALID; không effect",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-10-P",
+      "requirement": "ORG-10",
+      "kind": "POSITIVE",
+      "operations": [
+        "listAdminApplications",
+        "getAdminApplication",
+        "decideApplication"
+      ],
+      "given": "Chỉ SUBMITTED; expectedVersion/submissionNo; APPROVE, REQUEST_INFO hoặc REJECT. Người nộp/nominee không tự duyệt.",
+      "when": "Duyệt bổ sung và từ chối",
+      "then": "REQUEST_INFO cần missingFields+reason; REJECT cần reason; quyết định gắn đúng snapshot.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-10-N",
+      "requirement": "ORG-10",
+      "kind": "NEGATIVE",
+      "operations": [
+        "listAdminApplications",
+        "getAdminApplication",
+        "decideApplication"
+      ],
+      "given": "Admin là nominee của chính application",
+      "when": "POST decideApplication APPROVE",
+      "then": "403 ACCESS_DENIED; không provision",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-11-P",
+      "requirement": "ORG-11",
+      "kind": "POSITIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "Decision, organization, identity key, membership, representative/mandate, history, audit và notification outbox cùng transaction. Không có APPROVED nhưng provisioning chưa xong.",
+      "when": "Approval nguyên tử",
+      "then": "Inject lỗi ở từng bước rollback hết; mail delivery thất bại sau commit không đảo approval.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-11-N",
+      "requirement": "ORG-11",
+      "kind": "NEGATIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "Audit repository inject failure sau provision",
+      "when": "POST decideApplication",
+      "then": "500; rollback mọi business write/outbox",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-12-P",
+      "requirement": "ORG-12",
+      "kind": "POSITIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "NEW/JOIN beneficiary là owner đã consent. Role chỉ SCHOOL_STAFF cho UNIVERSITY hoặc ENTERPRISE cho ENTERPRISE. Không cấp ADMIN, STUDENT, HR/Mentor bằng approval.",
+      "when": "Tư cách đại diện ban đầu",
+      "then": "Một membership phù hợp; thay đổi securityVersion buộc phiên cũ đăng nhập lại; không mở PII cho admin.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-12-N",
+      "requirement": "ORG-12",
+      "kind": "NEGATIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "UNIVERSITY approval cố role ENTERPRISE trong body",
+      "when": "POST decideApplication",
+      "then": "400 unknown field; role do server suy từ type",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-13-P",
+      "requirement": "ORG-13",
+      "kind": "POSITIVE",
+      "operations": [
+        "listOwnMandates",
+        "listAdminMandates",
+        "revokeMandate",
+        "createSchoolTerm"
+      ],
+      "given": "School mandate gốc có thời hạn, ceiling quyền và field mask, độc lập term; cho thiết lập trường và ủy quyền theo kỳ. Một primary mandate ACTIVE tại một thời điểm/trường.",
+      "when": "Mandate trường không phụ thuộc kỳ",
+      "then": "Trường chưa có term vẫn tạo được term; root hết hạn/revoke khiến descendants mất quyền ngay request sau.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-13-N",
+      "requirement": "ORG-13",
+      "kind": "NEGATIVE",
+      "operations": [
+        "listOwnMandates",
+        "listAdminMandates",
+        "revokeMandate",
+        "createSchoolTerm"
+      ],
+      "given": "School mandate hết validUntil",
+      "when": "POST createSchoolTerm",
+      "then": "404 hoặc403 theo scope policy; không term",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-14-P",
+      "requirement": "ORG-14",
+      "kind": "POSITIVE",
+      "operations": [
+        "issueRootDelegation"
+      ],
+      "given": "Delegation được cấp cho người khác theo subset mandate/parent; cùng trường/kỳ; thời hạn con không vượt cha. Cấm tự cấp business delegation.",
+      "when": "Phân công theo kỳ",
+      "then": "Vượt ceiling/date/mask, cross-school hoặc self grant bị từ chối; revoke cha chặn cả T3 descendants.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-14-N",
+      "requirement": "ORG-14",
+      "kind": "NEGATIVE",
+      "operations": [
+        "issueRootDelegation"
+      ],
+      "given": "Mandate A cấp delegation cho A",
+      "when": "POST issueRootDelegation",
+      "then": "422 MANDATE_SCOPE_INVALID; không self grant",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-15-P",
+      "requirement": "ORG-15",
+      "kind": "POSITIVE",
+      "operations": [
+        "createSchoolTerm",
+        "listSchoolTerms",
+        "updateSchoolTerm",
+        "activateSchoolTerm",
+        "closeSchoolTerm"
+      ],
+      "given": "T5 sở hữu DRAFT→ACTIVE→CLOSED; code duy nhất theo trường; startDate<endDate. Chỉ sửa DRAFT; ACTIVE cần danh mục hợp lệ và mandate hiện hành.",
+      "when": "Kỳ thực tập",
+      "then": "Không sửa ngày kỳ ACTIVE; đóng kỳ có dependents nonterminal bị chặn và trả counts không có PII.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-15-N",
+      "requirement": "ORG-15",
+      "kind": "NEGATIVE",
+      "operations": [
+        "createSchoolTerm",
+        "listSchoolTerms",
+        "updateSchoolTerm",
+        "activateSchoolTerm",
+        "closeSchoolTerm"
+      ],
+      "given": "Kỳ ACTIVE có placement nonterminal",
+      "when": "POST closeSchoolTerm",
+      "then": "409 TERM_DEPENDENCIES_EXIST; giữ ACTIVE",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-16-P",
+      "requirement": "ORG-16",
+      "kind": "POSITIVE",
+      "operations": [
+        "getSchoolCatalog",
+        "replaceSchoolCatalog"
+      ],
+      "given": "T2 quản MAJOR/SUBJECT/ORIENTATION của term DRAFT; replacement atomic versioned, codes unique và subject/orientation chỉ tham chiếu major ACTIVE. ACTIVE term chỉ được thêm/deprecate qua version mới, không đổi nghĩa code đã dùng.",
+      "when": "Danh mục học vụ",
+      "then": "Import cầm catalogVersion cũ bị PREVIEW_STALE; không xóa code đã được hồ sơ/demand tham chiếu.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-16-N",
+      "requirement": "ORG-16",
+      "kind": "NEGATIVE",
+      "operations": [
+        "getSchoolCatalog",
+        "replaceSchoolCatalog"
+      ],
+      "given": "Catalog ACTIVE term sửa nghĩa code đã publish",
+      "when": "PUT replaceSchoolCatalog",
+      "then": "422 APPLICATION_DATA_INVALID; không đổi code lịch sử",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-17-P",
+      "requirement": "ORG-17",
+      "kind": "POSITIVE",
+      "operations": [
+        "inviteOrganizationMember",
+        "listMemberInvitations",
+        "acceptMemberInvitation",
+        "declineMemberInvitation",
+        "listOwnMemberInvitations",
+        "revokeMemberInvitation",
+        "resendMemberInvitation",
+        "listOrganizationMembers",
+        "revokeOrganizationMember"
+      ],
+      "given": "Representative mandate cho mời SCHOOL_STAFF/ENTERPRISE đúng tổ chức; acceptance của người nhận trước membership. Không cấp STUDENT qua màn này.",
+      "when": "Quản lý thành viên",
+      "then": "Không đổi role/org trong invite; token cho org SUSPENDED hoặc mandate revoked bị chặn; không đổi credential ACTIVE user.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-17-N",
+      "requirement": "ORG-17",
+      "kind": "NEGATIVE",
+      "operations": [
+        "inviteOrganizationMember",
+        "listMemberInvitations",
+        "acceptMemberInvitation",
+        "declineMemberInvitation",
+        "listOwnMemberInvitations",
+        "revokeMemberInvitation",
+        "resendMemberInvitation",
+        "listOrganizationMembers",
+        "revokeOrganizationMember"
+      ],
+      "given": "ENTERPRISE rep mời ADMIN",
+      "when": "POST inviteOrganizationMember",
+      "then": "400 SCHEMA_VALIDATION; không invitation",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-18-P",
+      "requirement": "ORG-18",
+      "kind": "POSITIVE",
+      "operations": [
+        "getNomination",
+        "consentNomination",
+        "resendNominationNotice",
+        "listOwnNominations",
+        "decideApplication"
+      ],
+      "given": "Nominee đăng nhập và consent nomination trước SUBMITTED. Approval recheck nominee, revoke mandate cũ và tạo mới atomic; giữ lịch sử, membership cũ chỉ revoke nếu requested và an toàn.",
+      "when": "Thay người đại diện",
+      "then": "Nominee rút consent trước approval khiến quyết định fail; không để hai primary school mandates; descendants cũ mất quyền.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-18-N",
+      "requirement": "ORG-18",
+      "kind": "NEGATIVE",
+      "operations": [
+        "getNomination",
+        "consentNomination",
+        "resendNominationNotice",
+        "listOwnNominations",
+        "decideApplication"
+      ],
+      "given": "Nominee đã rút consent sau submit",
+      "when": "POST decideApplication",
+      "then": "409 VERSION_CONFLICT hoặc422 APPLICATION_DATA_INVALID; không chuyển mandate",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-19-P",
+      "requirement": "ORG-19",
+      "kind": "POSITIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "CHANGE_IDENTITY phải qua xét duyệt; loại tổ chức immutable. Key cũ thành alias đã giữ chỗ cho cùng org, không tái dùng. Đổi type phải tạo tổ chức mới và không tự chuyển dữ liệu.",
+      "when": "Đổi identity tổ chức",
+      "then": "Key trùng bị chặn; tên mới không đổi owner/history ID; không auto-migrate placement.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-19-N",
+      "requirement": "ORG-19",
+      "kind": "NEGATIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "CHANGE_IDENTITY đề nghị type khác target",
+      "when": "POST submitApplication",
+      "then": "422 APPLICATION_DATA_INVALID; không đổi type",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-20-P",
+      "requirement": "ORG-20",
+      "kind": "POSITIVE",
+      "operations": [
+        "suspendOrganization"
+      ],
+      "given": "VERIFIED→SUSPENDED có reason/ref/version. Tăng org version; mọi mutation cần org vận hành đọc trạng thái hiện tại; worker không tin quyền cache.",
+      "when": "Đình chỉ",
+      "then": "Sau commit request kế bị chặn, user ở org khác vẫn dùng được; profile/file riêng cũng kiểm org/consent theo policy.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-20-N",
+      "requirement": "ORG-20",
+      "kind": "NEGATIVE",
+      "operations": [
+        "suspendOrganization"
+      ],
+      "given": "Actor chỉ có organization:admin:review",
+      "when": "POST suspendOrganization",
+      "then": "403 ACCESS_DENIED; org không bị đình chỉ",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-21-P",
+      "requirement": "ORG-21",
+      "kind": "POSITIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "RESTORE có evidence và review; chỉ SUSPENDED→VERIFIED. Không hồi sinh revoked/expired authority, gia hạn consent hoặc mở case terminal.",
+      "when": "Khôi phục",
+      "then": "Chỉ scope còn mọi điều kiện hợp lệ được dùng lại; lịch sử suspend/restore đọc được theo quyền.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-21-N",
+      "requirement": "ORG-21",
+      "kind": "NEGATIVE",
+      "operations": [
+        "decideApplication"
+      ],
+      "given": "RESTORE org đang VERIFIED",
+      "when": "POST decideApplication APPROVE",
+      "then": "409 STATE_CONFLICT; không gia hạn mandate",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-22-P",
+      "requirement": "ORG-22",
+      "kind": "POSITIVE",
+      "operations": [
+        "createApplication",
+        "listOwnNominations",
+        "listOwnOrganizationReferences"
+      ],
+      "given": "Người mới nộp JOIN/CHANGE_REPRESENTATIVE bằng bằng chứng độc lập; không cần quyền của người đã mất hiệu lực để nộp. Admin hai chủ thể độc lập duyệt.",
+      "when": "Khả năng phục hồi khi mất người phụ trách",
+      "then": "Trường không có mandate còn hiệu lực vẫn có đường recovery; requester không tự giành quyền bằng email.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-22-N",
+      "requirement": "ORG-22",
+      "kind": "NEGATIVE",
+      "operations": [
+        "createApplication",
+        "listOwnNominations",
+        "listOwnOrganizationReferences"
+      ],
+      "given": "Recovery requester chỉ biết mã tổ chức",
+      "when": "GET member/history nghiệp vụ của target",
+      "then": "404/403; chưa được cấp quyền trước xét duyệt",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-23-P",
+      "requirement": "ORG-23",
+      "kind": "POSITIVE",
+      "operations": [
+        "submitApplication"
+      ],
+      "given": "Resource ORGANIZATION_APPLICATION có owner capability, tách quyền file theo role. PDF/PNG/JPEG, 1..10MiB/file, 1..20 refs khác nhau/submission. Có ít nhất REGISTRATION và REPRESENTATIVE_AUTHORITY.",
+      "when": "File application",
+      "then": "Identity không role upload đúng root được; file ngoài root, giả MIME, scan chưa CLEAN, file xóa đều không submit/approve.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-23-N",
+      "requirement": "ORG-23",
+      "kind": "NEGATIVE",
+      "operations": [
+        "submitApplication"
+      ],
+      "given": "File từ application khác hoặc scan PENDING",
+      "when": "POST submitApplication",
+      "then": "422 FILE_BINDING_INVALID; không submission mới",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-24-P",
+      "requirement": "ORG-24",
+      "kind": "POSITIVE",
+      "operations": [
+        "listOwnNotifications",
+        "resendNominationNotice",
+        "listApplicationNotifications",
+        "retryFailedNotification",
+        "resendMemberInvitation"
+      ],
+      "given": "Token mail dùng outbox hiện hữu qua adapter; thông báo không token dùng notification outbox cùng dispatcher/budget. Decision và mail state tách biệt.",
+      "when": "Thông báo và lỗi gửi thư",
+      "then": "Không gửi SMTP trong DB TX; QUEUED không hiển thị SENT; retry có lease, bounded attempts và idempotency.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-24-N",
+      "requirement": "ORG-24",
+      "kind": "NEGATIVE",
+      "operations": [
+        "listOwnNotifications",
+        "resendNominationNotice",
+        "listApplicationNotifications",
+        "retryFailedNotification",
+        "resendMemberInvitation"
+      ],
+      "given": "Notification FAILED đã hết3retry cycles",
+      "when": "POST retryFailedNotification",
+      "then": "429 RESEND_RATE_LIMITED; không business duplicate",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-25-P",
+      "requirement": "ORG-25",
+      "kind": "POSITIVE",
+      "operations": [],
+      "given": "Mutation mới dùng C.0 ledger; auth hiện tại trước replay; UNIQUE/version bảo vệ độc lập cache. Secret token/password không vào payloadHash/replay.",
+      "when": "Idempotency và concurrency",
+      "then": "Cùng key/payload một effect; key khác sameVersion một winner; secret endpoints không lưu response/token vào ledger.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-25-N",
+      "requirement": "ORG-25",
+      "kind": "NEGATIVE",
+      "operations": [],
+      "given": "Cùng Idempotency-Key khác payload",
+      "when": "Lặp mutation không secret",
+      "then": "409 IDEMPOTENCY_KEY_REUSED; không effect lần hai",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-26-P",
+      "requirement": "ORG-26",
+      "kind": "POSITIVE",
+      "operations": [
+        "listOwnHistory",
+        "listAdminHistory"
+      ],
+      "given": "History snapshot và audit tách riêng. Audit chỉ allowlist IDs/version/reason/ref; file content, contact, password/token không vào audit.",
+      "when": "Audit và dữ liệu riêng tư",
+      "then": "Audit lỗi rollback SUCCESS; applicant không đọc note nội bộ; nội dung mail không lọt log.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-26-N",
+      "requirement": "ORG-26",
+      "kind": "NEGATIVE",
+      "operations": [
+        "listOwnHistory",
+        "listAdminHistory"
+      ],
+      "given": "Audit metadata có email/password",
+      "when": "Gọi typed owner audit adapter",
+      "then": "Reject/rollback; không ghi secret",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-27-P",
+      "requirement": "ORG-27",
+      "kind": "POSITIVE",
+      "operations": [
+        "registerApplicant",
+        "resendApplicantEmail"
+      ],
+      "given": "Giữ CSRF cho browser mutations kể cả register/accept; limit register5/IP/giờ, recipient3/24h và accept10/IP/phút; shared counters nhiều instance.",
+      "when": "Rate limit và CSRF",
+      "then": "429 có Retry-After; generic202 chống dò identity; link token ở fragment, không query/log/referrer.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-27-N",
+      "requirement": "ORG-27",
+      "kind": "NEGATIVE",
+      "operations": [
+        "registerApplicant",
+        "resendApplicantEmail"
+      ],
+      "given": "Browser mutation thiếu CSRF hoặc vượt recipient quota",
+      "when": "POST register/accept/resend",
+      "then": "403 hoặc429; Retry-After đúng khi429",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-28-P",
+      "requirement": "ORG-28",
+      "kind": "POSITIVE",
+      "operations": [],
+      "given": "Draft/NEEDS_CHANGES không hoạt động90ngày→EXPIRED; không tự expire SUBMITTED. Demo hồ sơ/file giữ30ngày sau kết thúc đợt, audit90ngày; legal hold theo policy vận hành được cấu hình.",
+      "when": "Hết hạn và retention",
+      "then": "Cleanup không xóa file còn binding/history tham chiếu, không xóa evidence đang review; dry-run counts trước purge.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-28-N",
+      "requirement": "ORG-28",
+      "kind": "NEGATIVE",
+      "operations": [],
+      "given": "SUBMITTED quá90ngày, file còn snapshot reference",
+      "when": "Chạy expiry/purge worker",
+      "then": "Không expire SUBMITTED; không purge file được giữ",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-29-P",
+      "requirement": "ORG-29",
+      "kind": "POSITIVE",
+      "operations": [
+        "getOnboardingStatus",
+        "listOwnApplications",
+        "getOrganizationReadiness"
+      ],
+      "given": "Me/permissions vẫn trả identity+grants hiện hành; thêm onboarding status/own applications qua API riêng. Account không role có landing riêng; org pending có thông báo nguyên nhân.",
+      "when": "Quyền sau đăng nhập",
+      "then": "Refresh/deep link/back đúng trạng thái; không hiển thị chức năng dựa role do client gửi.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-29-N",
+      "requirement": "ORG-29",
+      "kind": "NEGATIVE",
+      "operations": [
+        "getOnboardingStatus",
+        "listOwnApplications",
+        "getOrganizationReadiness"
+      ],
+      "given": "Identity không role hoặc org PENDING",
+      "when": "Reload workspace nghiệp vụ",
+      "then": "Onboarding/notice đúng; API nghiệp vụ vẫn deny",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-30-P",
+      "requirement": "ORG-30",
+      "kind": "POSITIVE",
+      "operations": [],
+      "given": "UI chọn workspace rõ role+org từ grants server; selector không tự cấp quyền. ADMIN đang làm applicant vẫn chịu cấm tự review.",
+      "when": "Nhiều vai trò và tổ chức",
+      "then": "Switch scope xóa cache private; không tự chọn membership đầu tiên; STUDENT không có đường vào PII DN khác.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-30-N",
+      "requirement": "ORG-30",
+      "kind": "NEGATIVE",
+      "operations": [],
+      "given": "Client đổi header org/role ngoài grants",
+      "when": "Đổi workspace và gọi API",
+      "then": "404/403; không tin selector để cấp quyền",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-31-P",
+      "requirement": "ORG-31",
+      "kind": "POSITIVE",
+      "operations": [],
+      "given": "Giữ hashes baseline, ID và liên kết; additive migration, không fake VERIFIED/CLEAN hoặc schoolApproved. Root DEMO cũ giữ guard cũ; root MANDATE mới có explicit discriminator.",
+      "when": "Tương thích dữ liệu và contract cũ",
+      "then": "Clean+upgrade lineage tests; dataset2080 và bootstrap admin không bị reset; existing invite/reset/roster/Mentor regression đạt.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-31-N",
+      "requirement": "ORG-31",
+      "kind": "NEGATIVE",
+      "operations": [],
+      "given": "Migration gặp context CHECK không đúng baseline",
+      "when": "Chạy upgrade trên copy có drift",
+      "then": "Fail trước unsafe replacement; không sửa history hoặc seed quyền",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-32-P",
+      "requirement": "ORG-32",
+      "kind": "POSITIVE",
+      "operations": [],
+      "given": "Luồng đăng ký tự phục vụ, review, trường, doanh nghiệp, replacement, suspend/restore cùng scope release; contract checks không thay runtime QA.",
+      "when": "Triển khai đầy đủ và phân biệt chứng cứ",
+      "then": "E2E tạo school và enterprise từ rỗng, file scanner+Mailpit+MySQL thật; không SQL seed quyền/kỳ để vượt điểm nối.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-32-N",
+      "requirement": "ORG-32",
+      "kind": "NEGATIVE",
+      "operations": [],
+      "given": "E2E mới chỉ có mock scanner hoặc seed root SQL",
+      "when": "Chốt release acceptance",
+      "then": "NOT_ACCEPTED; cần full runtime evidence",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-33-P",
+      "requirement": "ORG-33",
+      "kind": "POSITIVE",
+      "operations": [
+        "saveReviewChecks"
+      ],
+      "given": "Policy version bất biến, có hai bộ DEMO/OPERATIONAL. Thay version không đổi application đã gửi; review bổ sung quy định mới phải REQUEST_INFO/rebase có consent rõ.",
+      "when": "Policy và amendment",
+      "then": "Không đổi checklist dưới một snapshot để auto-approve; bản DEMO không trở thành xác nhận ngoài đời.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-33-N",
+      "requirement": "ORG-33",
+      "kind": "NEGATIVE",
+      "operations": [
+        "saveReviewChecks"
+      ],
+      "given": "Reviewer đổi policyVersion của snapshot SUBMITTED",
+      "when": "PATCH review hoặc approve",
+      "then": "400/409; không tự thay chính sách đã nộp",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-34-P",
+      "requirement": "ORG-34",
+      "kind": "POSITIVE",
+      "operations": [
+        "listOwnMandates",
+        "listAdminMandates",
+        "revokeMandate",
+        "revokeOrganizationMember"
+      ],
+      "given": "Revoke mandate không xóa membership/history, không cho self revoke primary cuối qua màn member; successor qua workflow. Business authority kiểm cả account, membership, org, mandate.",
+      "when": "Thu hồi và hết hạn đại diện",
+      "then": "Đại diện bị khóa mất quyền ở request kế; user khác cùng org không được kế thừa mandate ngầm.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-34-N",
+      "requirement": "ORG-34",
+      "kind": "NEGATIVE",
+      "operations": [
+        "listOwnMandates",
+        "listAdminMandates",
+        "revokeMandate",
+        "revokeOrganizationMember"
+      ],
+      "given": "Revoke mandate gốc xong dùng old child assignment",
+      "when": "POST mutation bằng session cũ",
+      "then": "Deny request kế; không tự kế thừa mandate khác",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-35-P",
+      "requirement": "ORG-35",
+      "kind": "POSITIVE",
+      "operations": [
+        "inviteOrganizationMember",
+        "acceptMemberInvitation",
+        "declineMemberInvitation",
+        "listOwnMemberInvitations"
+      ],
+      "given": "ACTIVE invitee đăng nhập accept; người mới dùng purpose ORG_MEMBER_INVITE, password chỉ lúc tạo identity. Đồng ý mời không chấp thuận chức năng khác.",
+      "when": "Chấp thuận thành viên đã có account",
+      "then": "Tài khoản khóa/pending claim khác cần review; không reset password khi nhận membership.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-35-N",
+      "requirement": "ORG-35",
+      "kind": "NEGATIVE",
+      "operations": [
+        "inviteOrganizationMember",
+        "acceptMemberInvitation",
+        "declineMemberInvitation",
+        "listOwnMemberInvitations"
+      ],
+      "given": "ACTIVE invitee gửi newPassword khi accept",
+      "when": "POST acceptMemberInvitation",
+      "then": "400/422; hash mật khẩu giữ nguyên",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-36-P",
+      "requirement": "ORG-36",
+      "kind": "POSITIVE",
+      "operations": [
+        "issueRootDelegation"
+      ],
+      "given": "Mandate mặc định fieldMask=[]; muốn cấp school profile read phải có mask explicit được admin duyệt và không vượt ceiling. Root không phải quyền đọc trực tiếp.",
+      "when": "PII của trường",
+      "then": "Root quản lý kỳ không đọc được hồ sơ sinh viên; delegation đọc profile thiếu mask bị422; revoke vẫn chặn download/Range.",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-36-N",
+      "requirement": "ORG-36",
+      "kind": "NEGATIVE",
+      "operations": [
+        "issueRootDelegation"
+      ],
+      "given": "Root có mask[] muốn cấp student_profile:school:read",
+      "when": "POST issueRootDelegation",
+      "then": "422 MANDATE_SCOPE_INVALID; không PII grant",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "actorScope",
+        "requestResponseRedacted",
+        "databaseEffectCounts"
+      ]
+    },
+    {
+      "id": "AT-ORG-IDOR",
+      "requirement": "ORG-08",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Applicant B đọc application/evidence/submission của A",
+      "when": "GET theo ID của A",
+      "then": "404; không trả metadata/contact/review note",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-SELF-REVIEW",
+      "requirement": "ORG-10",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Admin đồng thời là owner/nominee của application SUBMITTED",
+      "when": "APPROVE bằng chính identity đó",
+      "then": "403; không status/membership/mandate effect",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-FILE-PENDING",
+      "requirement": "ORG-23",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Một file CLEAN và một file PENDING đúng application",
+      "when": "submit",
+      "then": "422 FILE_BINDING_INVALID; submissionNo không tăng",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-ROLELESS-FILE",
+      "requirement": "ORG-23",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Identity email-proved không membership, own DRAFT",
+      "when": "Upload ORGANIZATION_APPLICATION và tải metadata của chính file",
+      "then": "202 PENDING; roleless không upload STUDENT_PROFILE của người khác",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-TOKEN-CROSS-CONTEXT",
+      "requirement": "ORG-03",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Email có pending ROSTER generation hiện tại",
+      "when": "register, rồi dùng token ORG ở invitations/accept",
+      "then": "generic202 không takeover; token purpose sai bị từ chối, invitation cũ nguyên vẹn",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-APPROVE-RACE",
+      "requirement": "ORG-25",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Hai admin độc lập cùng expectedVersion/submissionNo",
+      "when": "Hai quyết định khác key đồng thời",
+      "then": "Một commit, một409; một organization, membership, mandate và success audit",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-DUPLICATE-KEY-RACE",
+      "requirement": "ORG-07",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Hai owner có SUBMITTED NEW cùng identity key",
+      "when": "Approve đồng thời",
+      "then": "Một org key; loser409 IDENTITY_KEY_CONFLICT; không duplicate hoặc partial grant",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-WITHDRAW-RACE",
+      "requirement": "ORG-06",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "SUBMITTED current version",
+      "when": "Owner withdraw đồng thời admin approve",
+      "then": "Một transition thắng, bên kia409; không WITHDRAWN kèm grant mới",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-AUDIT-ROLLBACK",
+      "requirement": "ORG-11",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Approval đủ điều kiện; inject lỗi audit persist",
+      "when": "Approve",
+      "then": "500 rollback toàn bộ org/key/membership/mandate/history/outbox/effect",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-SMTP-FAIL",
+      "requirement": "ORG-24",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Approval đã commit, SMTP timeout",
+      "when": "Dispatch notification bốn lần",
+      "then": "Application vẫn APPROVED; mail FAILED, không SENT giả hoặc cấp quyền lặp",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-MANDATE-REVOKE-RACE",
+      "requirement": "ORG-14",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Root còn hiệu lực và delegation con đang được issue",
+      "when": "Revoke root đồng thời issue",
+      "then": "Serialize; sau commit revoke mọi action descendant deny; không leak grant sau parent revoke",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-SUSPEND-IN-FLIGHT",
+      "requirement": "ORG-20",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Business mutation đang kiểm org VERIFIED",
+      "when": "Admin suspend cùng lúc",
+      "then": "Hoặc mutation commit trước suspend hoặc deny; sau suspend request kế deny",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-RESTORE-EXPIRED",
+      "requirement": "ORG-21",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Org SUSPENDED, consent/mandate expired, case terminal",
+      "when": "RESTORE approved",
+      "then": "Org VERIFIED nhưng quyền expired không dùng được, case không mở lại",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-EXISTING-PASSWORD",
+      "requirement": "ORG-35",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "ACTIVE invitee có password hash hiện tại",
+      "when": "Accept member invitation bằng session",
+      "then": "Membership mới đúng org; password hash giữ nguyên; securityVersion tăng theo policy",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-ROOT-SELF-GRANT",
+      "requirement": "ORG-14",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "School primary A có mandate, term ACTIVE",
+      "when": "Issue root delegation cho A",
+      "then": "422 MANDATE_SCOPE_INVALID; A chỉ cấp cho staff khác",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-TERM-CLOSE-RACE",
+      "requirement": "ORG-15",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Term ACTIVE, một import còn confirm được",
+      "when": "Close đồng thời confirm/import placement create",
+      "then": "409 dependency hoặc close serialize và writer deny; không business effect vào CLOSED",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-CATALOG-STALE",
+      "requirement": "ORG-16",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Import preview dùng catalogVersion v1",
+      "when": "Publish v2 rồi confirm preview",
+      "then": "409 PREVIEW_STALE hoặc baseline catalog error; không provision sai ngành",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-SCOPE-SWITCH",
+      "requirement": "ORG-30",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Một user có hai org/role",
+      "when": "Chuyển workspace và reload deep link org cũ ngoài quyền",
+      "then": "Xóa dữ liệu cũ; backend scope đúng; header giả không cấp quyền",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-MIGRATION-UPGRADE",
+      "requirement": "ORG-31",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "DB local2081 users cùng lineage base+legacy/t5; copy isolated",
+      "when": "Chạy migration extension trên copy và kiểm baseline",
+      "then": "IDs/counts giữ nguyên, không VERIFIED/CLEAN tự tạo; old invite/reset/roster/Mentor tests vẫn đạt",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-DECLINE-NEW-INVITEE",
+      "requirement": "ORG-35",
+      "kind": "BOUNDARY_OR_RACE",
+      "given": "Email mới nhận ORG_MEMBER_INVITE, chưa có user",
+      "when": "Decline bằng token/version đúng",
+      "then": "DECLINED, token revoked; không user/membership; chỉ release đúng ORG_MEMBER claim của lời mời đó để sau này đăng ký được",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-NEW-SCHOOL-E2E",
+      "requirement": "ORG-32",
+      "kind": "E2E",
+      "given": "Chỉ admin bootstrap, taxonomy kỹ thuật; MySQL/scanner/Mailpit thật",
+      "when": "Register A→verify→submit2CLEAN→review→approve→login lại→invite B→accept→create term DRAFT→catalog→activate→root delegate B→B import SV→SV activate→B approve eligibility",
+      "then": "Tất cả qua API/UI; trường/kỳ/quyền/SV đúng scope; không SQL seed mandate hoặc term",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    },
+    {
+      "id": "AT-ORG-NEW-ENTERPRISE-E2E",
+      "requirement": "ORG-32",
+      "kind": "E2E",
+      "given": "Trường mới từ E2E trước; DN chưa có identity",
+      "when": "Register→verify→application→approve→member invite→T5 verification submit/review→cooperation→proposal→student consent/share→enterprise accept→Placement→Coordinator/HR/Mentor",
+      "then": "Đi được đến student tasks URL flow theo chức năng hiện hữu; không claim file submission đã hoàn tất",
+      "runtimeStatus": "NOT_RUN",
+      "evidenceRequired": [
+        "commit",
+        "runId",
+        "requestResponseRedacted",
+        "databaseEffectCounts",
+        "browserEvidenceIfApplicable"
+      ]
+    }
+  ]
+}

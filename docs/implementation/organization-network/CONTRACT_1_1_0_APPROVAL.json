@@ -1,0 +1,15 @@
+{
+  "version": "1.1.0",
+  "status": "USER_APPROVED_FOR_BATCH_03_IMPLEMENTATION",
+  "date": "2026-11-29",
+  "source": "USER_MESSAGE_IN_CURRENT_CONVERSATION",
+  "verbatim": "ok tôi duyệt",
+  "context": "Approval follows the final1.1.0 delivery and links; IDE RC1/RC2 tabs do not replace the final delivered approval target.",
+  "manifest": "docs/contracts/extensions/partner-directory-v1.1-delta-final/MANIFEST.json",
+  "manifestSha256": "b63ee16a46ea5bc1fe8688240a3a2a9e7f83a420addcda3444885607621f0590",
+  "scope": "Entire final contract bundle plus Batch3 implementation/tests/report; stop before Batch4",
+  "productDecisions": "QD-01..07 unchanged",
+  "deployAuthorized": false,
+  "qaAcceptance": false,
+  "previousReceiptsRemainImmutable": true
+}

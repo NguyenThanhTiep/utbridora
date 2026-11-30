@@ -1,5 +1,9 @@
 # Contract và ma trận quyền
 
+## Contract tổ chức và mạng lưới đối tác ngày 29/11/2026
+
+[Contract organization network v1.0](extensions/organization-network-v1/README.md) cụ thể hóa SRS mạng lưới v1.0 đã chốt theo quyền người dùng giao: API/DTO, phân quyền, owner ports, state/policy, dữ liệu, giao dịch và migration. Trạng thái SPECIFIED_FOR_IMPLEMENTATION; kiểm tài liệu và các ca runtime được theo dõi riêng trong bundle. [Các amendment](extensions/organization-network-v1/AMENDMENTS.md) giữ nguyên bytes của baseline và chỉ rõ thay đổi hiệu lực mới.
+
 ## Cập nhật quyết định ngày 13/11/2026
 
 Người dùng đã xác nhận **SRS v1.2.4 và Contract Pack v1.1 được duyệt làm căn cứ triển khai**. Quyết định gắn với SRS SHA-256 `92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4` và Contract v1.1 SHA-256 `805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012`. Tên Candidate và các ghi chú chưa duyệt bên trong snapshot là trạng thái lịch sử, không yêu cầu người dùng duyệt lại hai phiên bản này. Nội dung/hash snapshot giữ nguyên; bản ghi này cập nhật trạng thái quyết định, không thay các kết quả QA/Lead hoặc xác nhận code đã hoàn thành mọi yêu cầu. Các thay đổi nội dung tài liệu sau hai hash này cần được quản lý riêng.
