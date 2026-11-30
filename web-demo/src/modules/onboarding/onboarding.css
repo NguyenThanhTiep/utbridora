@@ -1,0 +1,37 @@
+/* Organization surfaces only. Public registration keeps its dedicated stylesheet. */
+.org-page{--org-teal:#0b927c;--org-teal-dark:#087664;--org-line:#dce5ec;--org-ink:#102f3d;--org-muted:#607587;width:100%;max-width:1200px;min-width:0;margin:0 auto;padding:8px 0 36px;color:var(--org-ink);overflow-wrap:anywhere}
+.org-page *,.org-public *{box-sizing:border-box}
+.org-page :where(section,article,form,fieldset,div){min-width:0}
+.org-public{min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at top right,#d9eee8,transparent 60%),#f3f6fb;padding:24px}
+.org-public>.org-card{width:min(100%,600px)}
+:is(.org-page,.org-public) .org-card{background:#fff;border:1px solid #dce5ec;border-radius:14px;padding:24px;margin:18px 0;overflow-wrap:anywhere;box-shadow:0 3px 12px #102f3d05}
+.org-page :is(h2,h3,h4){color:var(--org-ink);line-height:1.45}
+.org-page h2{font-size:clamp(1.25rem,2vw,1.65rem);margin:0 0 10px;letter-spacing:-.02em}.org-page h3{font-size:1.08rem;margin:0 0 12px}.org-page h4{font-size:.98rem;margin:22px 0 12px}
+.org-page p{font-size:.92rem;line-height:1.7;margin:8px 0 14px}.org-page a{color:var(--org-teal-dark);text-underline-offset:3px}
+:is(.org-page,.org-public) .org-brand{font-weight:800;font-size:24px;color:#087664}
+:is(.org-page,.org-public) .org-form fieldset{border:0;padding:0;margin:0;display:grid;gap:18px;min-width:0}
+:is(.org-page,.org-public) .org-form label,.org-page>label{display:grid;gap:7px;font-size:.86rem;line-height:1.5;font-weight:600;margin:0;color:#304b5b}
+:is(.org-page,.org-public) .org-form :is(input,select,textarea),.org-page>label select{width:100%;max-width:100%;min-width:0;margin:0;box-sizing:border-box;background:#fff;border:1px solid #dce5ec;border-radius:9px;padding:10px 12px;font:inherit;font-weight:400;line-height:1.5;color:#102f3d}
+:is(.org-page,.org-public) .org-form select{padding-right:32px;text-overflow:ellipsis}
+:is(.org-page,.org-public) .org-form textarea{min-height:96px;resize:vertical}
+:is(.org-page,.org-public) .org-form input[type=file]{font:inherit;padding:10px;background:#f8fbfa;border-style:dashed}
+:is(.org-page,.org-public) .org-form input[type=checkbox]{width:17px;min-width:17px;height:17px;padding:0;margin:3px 0 0;justify-self:start;accent-color:#0b927c}
+:is(.org-page,.org-public) .org-form small{font-size:.8rem;font-weight:400;line-height:1.55;color:#607587}
+:is(.org-page,.org-public) .org-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:18px 0}
+.org-page>.org-actions:first-child{margin-top:0;padding-bottom:16px;border-bottom:1px solid var(--org-line)}
+:is(.org-page,.org-public) .org-actions h2{flex:1;margin:0}
+.org-page :is(button,.org-actions>a),.org-public:not(.org-registration) button{display:inline-flex;justify-content:center;align-items:center;gap:7px;min-height:42px;padding:10px 15px;border:1px solid #dce5ec;border-radius:9px;background:#0b927c;color:#fff;font-size:.86rem;font-weight:600;line-height:1.45;text-decoration:none;cursor:pointer;transition:background .18s,border-color .18s,box-shadow .18s}
+.org-page .org-actions>a{color:var(--org-teal-dark);background:#fff}.org-page button:hover,.org-public:not(.org-registration) button:hover{background:#087664;box-shadow:0 3px 8px #0b927c18}.org-page .org-actions>a:hover{background:#e7f6f0;border-color:#b9ded3}
+.org-page button:disabled,.org-public:not(.org-registration) button:disabled{cursor:not-allowed;opacity:.5;box-shadow:none}
+.org-page :focus-visible,.org-public:not(.org-registration) :focus-visible{outline:3px solid #25b89c;outline-offset:3px}
+:is(.org-page,.org-public) .org-error{padding:14px 16px;background:#fff0ef;color:#9b2820;border:1px solid #f2d5cf;border-radius:10px;line-height:1.65}
+:is(.org-page,.org-public) .org-message{padding:14px 16px;background:#e7f6f0;color:#087664;border:1px solid #cee9df;border-radius:10px;line-height:1.65}
+:is(.org-page,.org-public) .org-muted{color:#607587;font-size:.84rem;line-height:1.65}
+.org-page li{margin:10px 0;overflow-wrap:anywhere;line-height:1.7}.org-page li button{margin:5px}
+.org-page article.org-card{border-left:3px solid #b9ded3}.org-page article.org-card h3 a{text-decoration:none}.org-page article.org-card h3 a:hover{text-decoration:underline}
+.org-page .org-card>form+.org-actions{padding:14px 0;border-bottom:1px solid #edf1f4}
+.org-page label:has(>input[type=checkbox]){display:flex;flex-direction:row;align-items:flex-start;gap:10px;font-weight:500;line-height:1.6;padding:10px 12px;background:#f8fafb;border:1px solid #e5ecef;border-radius:9px}
+.org-page label:has(>input[type=checkbox]:checked){background:#e7f6f0;border-color:#b7ddd0;color:#087664}
+.org-public:not(.org-registration)>.org-card{box-shadow:0 18px 60px #102f3d0b;border-top:3px solid #0b927c}.org-public:not(.org-registration) .org-card>a{display:inline-block;margin:12px 16px 0 0;color:#087664}
+@media(max-width:650px){.org-page{padding-top:0}:is(.org-page,.org-public) .org-card{padding:18px}.org-public{padding:12px}.org-page .org-actions{gap:10px}.org-page .org-actions>*{max-width:100%;min-width:0}.org-page .org-actions>button{flex:1 1 auto}.org-page>.org-actions:first-child{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.org-page *,.org-public:not(.org-registration) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

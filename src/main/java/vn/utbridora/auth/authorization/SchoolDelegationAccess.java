@@ -54,7 +54,12 @@ public class SchoolDelegationAccess {
             (r,n)->new Grant(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6)),id,permission);
         if(rows.size()!=1) return false;Grant grant=rows.getFirst();
         if(!school.equals(grant.school()) || term!=null && !term.equals(grant.term())) return false;
-        if(grant.parent()==null) return jdbc.queryForObject("SELECT COUNT(*) FROM memberships WHERE user_id=? AND active=true AND ((role='ADMIN' AND organization_id IS NULL) OR (role='SCHOOL_STAFF' AND organization_id=?))",Integer.class,grant.grantor(),school)>0;
+        if(grant.parent()==null) {
+            var root=jdbc.queryForMap("SELECT root_kind,root_mandate_id FROM school_delegations WHERE id=?"+lockSuffix(),id);
+            if("MANDATE".equals(root.get("root_kind")))return jdbc.queryForObject("SELECT COUNT(*) FROM organization_mandates d JOIN users u ON u.id=d.subject_user_id JOIN memberships m ON m.user_id=u.id AND m.organization_id=d.organization_id AND m.role='SCHOOL_STAFF' AND m.active=true JOIN organizations o ON o.id=d.organization_id WHERE d.id=? AND d.organization_id=? AND d.subject_user_id=? AND d.state='ACTIVE' AND d.valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<d.valid_until AND u.status='ACTIVE' AND o.status='VERIFIED' AND NOT EXISTS(SELECT 1 FROM network_emergency_restrictions r WHERE r.restriction_state='ACTIVE' AND (r.mandate_id=d.id OR r.account_id=u.id OR r.organization_id=o.id))",Integer.class,root.get("root_mandate_id"),school,grant.grantor())==1;
+            if(!"LEGACY".equals(root.get("root_kind")))return false;
+            return jdbc.queryForObject("SELECT COUNT(*) FROM memberships WHERE user_id=? AND active=true AND ((role='ADMIN' AND organization_id IS NULL) OR (role='SCHOOL_STAFF' AND organization_id=?))",Integer.class,grant.grantor(),school)>0;
+        }
         var parent=jdbc.queryForList("SELECT user_id FROM school_delegations WHERE id=? AND valid_from<=(SELECT valid_from FROM school_delegations WHERE id=?) AND valid_until>=(SELECT valid_until FROM school_delegations WHERE id=?)"+lockSuffix(),String.class,grant.parent(),id,id);
         return parent.size()==1 && grant.grantor().equals(parent.getFirst()) && current(grant.parent(),school,grant.term(),permission,seen,depth+1);
     }

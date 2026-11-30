@@ -1,0 +1,113 @@
+{
+  "id": "PARTNER-DIRECTORY-1.1",
+  "status": "DRAFT_PENDING_CONTRACT_APPROVAL",
+  "projectionVersion": "PARTNER-PROJECTION-1.1",
+  "profileLimitsInherited": true,
+  "discoveryGroupsDefault": [],
+  "profileDefaultUnpublished": true,
+  "readBudget": {
+    "maxRequests": 60,
+    "windowSeconds": 60,
+    "shared": true,
+    "algorithm": "Atomic rolling window (now-60s, now]; server time; one token per inbound JSON/metadata read, no per-row token",
+    "identityKey": "Current userId across all sessions and instances, independent of workspace/audience",
+    "operationIds": [
+      "directorySelfEligibility",
+      "directoryDiscover",
+      "directoryDiscoveryDetail",
+      "directoryDiscoveryReferences",
+      "directoryFullList",
+      "directoryFullDetail"
+    ],
+    "legacyOperationIds": [
+      "networkListPartners",
+      "networkPartnerDetail",
+      "networkReferences"
+    ],
+    "legacyPublishedMediaMetadataOperationId": "networkFileMetadata",
+    "excludes": [
+      "Owner draft/preview/admin/invitation APIs use inherited operation-specific limits",
+      "Binary media GET/HEAD/Range use current File Service guards/transport; not charged as JSON reads; no new claim of a numeric binary-rate budget"
+    ],
+    "failure": "429 RATE_LIMITED + Retry-After ceil(seconds until oldest counted request expires), min1; shared store unavailable503, never per-instance fallback",
+    "scopeReason": "RC1 already shared directory/discovery/detail/references/media metadata; RC2 names exact operations and aliases to prevent bypass while not spending JSON budget on image bytes."
+  },
+  "page": {
+    "default": 25,
+    "max": 100,
+    "sort": "NFC legalName ASC, organizationId ASC; stable collation pinned per DB deployment"
+  },
+  "preview": {
+    "ttlSeconds": 900,
+    "bindActor": true,
+    "bindAuthority": true,
+    "oneUseEffect": true
+  },
+  "invitation": {
+    "ttlSeconds": 2592000,
+    "campaignTtlSeconds": 2592000,
+    "queueBatchMax": 100,
+    "dedupe": "campaignId+organizationId+EMAIL_VERIFIED_DISCOVERY",
+    "repeatReminder": false,
+    "dispatchPerCampaignPerOrganization": 1,
+    "dispatchPerOperatorRollingDayMax": 100,
+    "sharedOutboxAttempts": 4,
+    "backoffSeconds": [
+      60,
+      300,
+      1800
+    ],
+    "emailExactlyOnce": false,
+    "recipientResolve": "current manager at dispatch and current email/notification eligibility; never stored legacy recipient"
+  },
+  "activity": {
+    "maxAgeSeconds": 86400,
+    "defaultNumericPublication": false,
+    "releaseBindsSourceArtifact": true,
+    "rebuildNeverPublishes": true
+  },
+  "retention": {
+    "policy": "INHERIT_NETWORK_DRY_RUN_UNTIL_APPROVED_RETENTION_POLICY",
+    "newAutomaticPurge": false
+  },
+  "rollback": "Disable new readers/campaign dispatch, preserve all publications/releases/history, never roll back to code that bypasses current withdrawal gates",
+  "query": {
+    "nameMaxCodePoints": 200,
+    "codeMaxCodePoints": 64,
+    "pageMin": 0,
+    "pageMax": 1000000,
+    "sizeDefault": 25,
+    "sizeMax": 100,
+    "unknownQuery": "400 INVALID_REQUEST",
+    "repeatedQueryKeys": "400 INVALID_REQUEST",
+    "booleanLexemes": [
+      "true",
+      "false"
+    ],
+    "integerLexemes": "0 or non-zero decimal digits; no float/exponent/sign",
+    "sectorPair": "namespace and code both present or both absent",
+    "dates": "Valid ISO dates; if both present fromDate<=toDate; one bound is open-ended. Period overlap; no periods does not match date filter.",
+    "combine": "AND after audience visibility, before count/facets/page",
+    "acceptingConnections": "true iff effective state ACCEPTING; false iff confirmed PAUSED; when readiness source is unavailable a query using this filter returns503 rather than a fabricated count.",
+    "pageBoundReason": "RC1 technical bound retained for bounded integer/offset parsing, not a new SRS business filter or performance guarantee"
+  },
+  "effectiveReception": {
+    "source": "ConnectionReceiverReadinessPort.current",
+    "inputs": [
+      "current org VERIFIED/unrestricted",
+      "lawful current full publication",
+      "stored acceptingConnections=true",
+      "at least one current capable receiver",
+      "connection feature/current receiver source available"
+    ],
+    "publicState": [
+      "ACCEPTING",
+      "PAUSED",
+      "UNAVAILABLE"
+    ],
+    "draftPreferenceIsNotPublicReadiness": true,
+    "legacyPublicBoolean": "data.acceptingConnections = (effective state == ACCEPTING); unknown is false plus no SEND_CONNECTION action",
+    "queryOrder": "visibility -> effective receiver source -> receiving filter -> other filters -> count/facets/page",
+    "create": "Recheck under source/pair/quota fences; snapshot read never guarantees later write"
+  }
+}

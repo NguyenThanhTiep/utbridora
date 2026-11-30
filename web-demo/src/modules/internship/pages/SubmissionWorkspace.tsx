@@ -5,6 +5,7 @@ import { httpsArtifact, textWithin, validVersion } from '../workflow';
 import { assignmentStateLabel, formatEntityShort, formatUserLabel } from '../displayLabels';
 import { accessLost, workflowError, workflowPages, workflowRead } from '../workflow-api';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
+import {BoundFiles,BoundDownload} from '../../files/BoundFiles';
 
 export function SubmissionWorkspace({ taskId, assignment, contextId, student, mentor, denied, updated, taskSummary }: {
   taskSummary?: React.ReactNode; taskId: string; assignment: TaskAssignment; contextId?: string; student: boolean; mentor: boolean;
@@ -15,6 +16,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   const [historyError, setHistoryError] = useState(''), [commentError, setCommentError] = useState(''), [currentError, setCurrentError] = useState('');
   const [loading, setLoading] = useState(true), [currentReady, setCurrentReady] = useState(false);
   const [url, setUrl] = useState(''), [note, setNote] = useState(''), [comment, setComment] = useState('');
+  const [artifactMode,setArtifactMode]=useState<'url'|'files'>('url'),[fileIds,setFileIds]=useState<string[]>([]),[filesReady,setFilesReady]=useState(false);
   const [verdict, setVerdict] = useState<Review['verdict']>('REQUEST_REVISION'), [reviewText, setReviewText] = useState('');
   const [selectedReview, setSelectedReview] = useState('');
   const command = useWorkflowCommand(contextId, denied);
@@ -60,15 +62,16 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
       onClick={() => command.run('/t3/assignments/' + current.assignmentId + '/status',
         { expectedVersion: current.version, state: 'IN_PROGRESS' }, reload, 'PATCH')}>Bắt đầu bản làm tiếp theo</button>}
     {student && current.state === 'IN_PROGRESS' && <form onSubmit={event => {
-      event.preventDefault(); if (!httpsArtifact(url) || !textWithin(note, 0, 2000)) return;
+      event.preventDefault(); if (!(artifactMode==='url'?httpsArtifact(url):fileIds.length>0&&filesReady) || !textWithin(note, 0, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/submissions',
-        { expectedAssignmentVersion: current.version, fileIds: [], url, note: note.trim() || null }, () => { setUrl(''); setNote(''); setSelectedReview(''); reload(); });
-    }}><fieldset disabled={blocked}><legend>Nộp bài bằng URL</legend>
-      <label>Đường dẫn bài nộp HTTPS<input type="url" required value={url} onChange={event => setUrl(event.target.value)} /></label>
-      {url && !httpsArtifact(url) && <p role="alert">Dùng URL https:// hợp lệ, không chứa tài khoản hoặc mật khẩu.</p>}
+        { expectedAssignmentVersion: current.version, fileIds:artifactMode==='files'?fileIds:[], url:artifactMode==='url'?url:null, note: note.trim() || null }, () => { setUrl('');setFileIds([]);setNote('');setSelectedReview('');reload(); });
+    }}><fieldset disabled={blocked}><legend>Nộp sản phẩm nhiệm vụ</legend>
+      <label>Hình thức bài nộp<select value={artifactMode} onChange={e=>setArtifactMode(e.target.value as 'url'|'files')}><option value="url">Đường dẫn HTTPS</option><option value="files">Bộ tệp PDF/ZIP</option></select></label>
+      {artifactMode==='url'?<><label>Đường dẫn bài nộp HTTPS<input type="url" required value={url} onChange={event => setUrl(event.target.value)} /></label>
+      {url && !httpsArtifact(url) && <p role="alert">Dùng URL https:// hợp lệ, không chứa tài khoản hoặc mật khẩu.</p>}</>:<BoundFiles key={current.assignmentId+(contextId||'')} scope={{resourceType:'TASK_ASSIGNMENT',resourceId:current.assignmentId,purpose:'SUBMISSION',contextId}} ids={fileIds} onChange={setFileIds} onReady={setFilesReady} onDenied={denied} disabled={blocked}/>}
       <label>Ghi chú bài nộp<textarea value={note} onChange={event => setNote(event.target.value)} /></label>
       {!textWithin(note, 0, 2000) && <p role="alert">Ghi chú tối đa 2.000 ký tự.</p>}
-      <button disabled={!httpsArtifact(url) || !textWithin(note, 0, 2000)}>Gửi bài nộp</button>
+      <button disabled={!(artifactMode==='url'?httpsArtifact(url):fileIds.length>0&&filesReady) || !textWithin(note, 0, 2000)}>Gửi bài nộp</button>
     </fieldset></form>}
     <Layout {...(student ? {} : { className: 't3-submission-layout' })}>
     <Column {...(student ? {} : { className: 'stack t3-submission-history' })}>
@@ -80,7 +83,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
         <p>{new Date(item.submittedAt).toLocaleString('vi-VN')} · {item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</p>
         {item.url && (httpsArtifact(item.url) ? <a href={item.url} target="_blank" rel="noopener noreferrer">Mở URL bản v{item.versionNo}</a> : <p>URL không hợp lệ; không mở liên kết.</p>)}
         {item.note && <p className="t3-preserve-text">{item.note}</p>}
-        {item.fileIds.length > 0 && <p>Bài nộp có {item.fileIds.length} tệp. Chức năng mở tệp đang chờ tích hợp.</p>}
+        {item.fileIds.length > 0 && <div><p>Bộ tệp bản v{item.versionNo} · {item.fileIds.length} tệp</p>{item.fileIds.map((id,i)=><BoundDownload key={id} id={id} contextId={contextId} onDenied={denied} label={'Tải tệp '+(i+1)+' · bản v'+item.versionNo}/>)}</div>}
         <button type="button" className="secondary" aria-pressed={reviewedSubmission?.submissionId === item.submissionId}
           onClick={() => setSelectedReview(item.submissionId)}>Xem nhận xét bản v{item.versionNo}</button>
         {reviewedSubmission?.submissionId === item.submissionId && <SubmissionFeedback key={item.submissionId}

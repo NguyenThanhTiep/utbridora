@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 // Browser behavior tests: API responses are isolated fixtures, not real integration evidence.
 const org = '11111111-1111-4111-8111-111111111111';
@@ -124,8 +125,7 @@ for (const width of [1440, 390, 320]) test(`demand row opens details with click 
   await row.locator('[data-label="Chỉ tiêu"]').click();
   await expect(detail).toBeVisible();
   await expect(detail.getByRole('heading', { name: record.data.title, exact: true })).toBeFocused();
-  await row.locator('[data-label="Chỉ tiêu"]').click();
-  await expect(detail).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chi tiết nhu cầu thực tập', exact: true })).toBeVisible();
   await detail.getByRole('button', { name: 'Đóng chi tiết nhu cầu', exact: true }).click();
   await expect(row).toBeFocused();
   for (const key of ['Enter', 'Space']) {
@@ -325,6 +325,7 @@ test('organization cannot switch during save and successful switch clears previo
 
 test('verified enterprise sees workspace; missing effective grant hides it', async ({ page }) => {
   await session(page, false); await page.goto('/');
+  await openWorkspacePage(page, 'Tài khoản của tôi');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true })).toHaveCount(0);
 });

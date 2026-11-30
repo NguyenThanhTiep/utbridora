@@ -1,0 +1,1896 @@
+[
+  {
+    "operationId": "registerApplicant",
+    "method": "post",
+    "path": "/api/v1/onboarding/registrations",
+    "request": "RegisterInput",
+    "response": "Accepted",
+    "actor": "PUBLIC",
+    "requirements": [],
+    "status": 202,
+    "query": [],
+    "guard": "INHERITED_PUBLIC",
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-01",
+      "ORG-02",
+      "ORG-27"
+    ]
+  },
+  {
+    "operationId": "verifyApplicantEmail",
+    "method": "post",
+    "path": "/api/v1/onboarding/email-verifications/accept",
+    "request": "VerifyEmailInput",
+    "response": "Message",
+    "actor": "TOKEN_OR_SELF",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_TOKEN_OR_SELF",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-01",
+      "ORG-03"
+    ]
+  },
+  {
+    "operationId": "resendApplicantEmail",
+    "method": "post",
+    "path": "/api/v1/onboarding/email-verifications/resend",
+    "request": "ResendInput",
+    "response": "Accepted",
+    "actor": "PUBLIC_OR_SELF",
+    "requirements": [],
+    "status": 202,
+    "query": [],
+    "guard": "INHERITED_PUBLIC_OR_SELF",
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-03",
+      "ORG-27"
+    ]
+  },
+  {
+    "operationId": "startOwnEmailProof",
+    "method": "post",
+    "path": "/api/v1/onboarding/email-verifications/start",
+    "request": "EmptyInput",
+    "response": "Accepted",
+    "actor": "SELF",
+    "requirements": [],
+    "status": 202,
+    "query": [],
+    "guard": "INHERITED_SELF",
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-02",
+      "ORG-03"
+    ]
+  },
+  {
+    "operationId": "getOnboardingStatus",
+    "method": "get",
+    "path": "/api/v1/onboarding/status",
+    "request": null,
+    "response": "OnboardingStatus",
+    "actor": "SELF",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SELF",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-01",
+      "ORG-29"
+    ]
+  },
+  {
+    "operationId": "createApplication",
+    "method": "post",
+    "path": "/api/v1/organization-applications",
+    "request": "CreateApplicationInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 201,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-04",
+      "ORG-07",
+      "ORG-22"
+    ]
+  },
+  {
+    "operationId": "listOwnApplications",
+    "method": "get",
+    "path": "/api/v1/organization-applications",
+    "request": null,
+    "response": "PageApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [
+      "state",
+      "purpose"
+    ],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-08",
+      "ORG-29"
+    ]
+  },
+  {
+    "operationId": "getOwnApplication",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}",
+    "request": null,
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-08"
+    ]
+  },
+  {
+    "operationId": "updateApplication",
+    "method": "patch",
+    "path": "/api/v1/organization-applications/{applicationId}",
+    "request": "UpdateApplicationInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-05"
+    ]
+  },
+  {
+    "operationId": "submitApplication",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/submit",
+    "request": "VersionInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-05",
+      "ORG-09",
+      "ORG-23"
+    ]
+  },
+  {
+    "operationId": "withdrawApplication",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/withdraw",
+    "request": "VersionInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-06"
+    ]
+  },
+  {
+    "operationId": "listOwnHistory",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/history",
+    "request": null,
+    "response": "PageHistoryItem",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-08",
+      "ORG-26"
+    ]
+  },
+  {
+    "operationId": "listOwnSubmissions",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/submissions",
+    "request": null,
+    "response": "PageSubmissionView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-05"
+    ]
+  },
+  {
+    "operationId": "listOwnNotifications",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/notifications",
+    "request": null,
+    "response": "PageNotificationView",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-24"
+    ]
+  },
+  {
+    "operationId": "getNomination",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/nomination",
+    "request": null,
+    "response": "NominationView",
+    "actor": "NOMINEE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_NOMINEE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-18"
+    ]
+  },
+  {
+    "operationId": "consentNomination",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/nomination",
+    "request": "NominationConsentInput",
+    "response": "NominationView",
+    "actor": "NOMINEE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_NOMINEE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-18"
+    ]
+  },
+  {
+    "operationId": "resendNominationNotice",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/nomination/resend",
+    "request": "VersionInput",
+    "response": "Accepted",
+    "actor": "APPLICANT",
+    "requirements": [],
+    "status": 202,
+    "query": [],
+    "guard": "INHERITED_APPLICANT",
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-18",
+      "ORG-24"
+    ]
+  },
+  {
+    "operationId": "listOwnNominations",
+    "method": "get",
+    "path": "/api/v1/organization-nominations/me",
+    "request": null,
+    "response": "PageNominationView",
+    "actor": "SELF",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SELF",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-18",
+      "ORG-22"
+    ]
+  },
+  {
+    "operationId": "listAdminApplications",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications",
+    "request": null,
+    "response": "PageAdminApplicationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [],
+    "status": 200,
+    "query": [
+      "state",
+      "purpose",
+      "organizationType"
+    ],
+    "guard": "INHERITED_ADMIN_REVIEW",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-08",
+      "ORG-10"
+    ]
+  },
+  {
+    "operationId": "getAdminApplication",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}",
+    "request": null,
+    "response": "AdminApplicationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_REVIEW",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-08",
+      "ORG-10"
+    ]
+  },
+  {
+    "operationId": "saveReviewChecks",
+    "method": "patch",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/review",
+    "request": "ReviewInput",
+    "response": "AdminApplicationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_REVIEW",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-09",
+      "ORG-33"
+    ]
+  },
+  {
+    "operationId": "decideApplication",
+    "method": "post",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/decision",
+    "request": "DecisionInput",
+    "response": "AdminApplicationView",
+    "actor": "ADMIN_BY_PURPOSE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_BY_PURPOSE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-10",
+      "ORG-11",
+      "ORG-12",
+      "ORG-18",
+      "ORG-19",
+      "ORG-21"
+    ]
+  },
+  {
+    "operationId": "listAdminHistory",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/history",
+    "request": null,
+    "response": "PageHistoryItem",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_REVIEW",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-26"
+    ]
+  },
+  {
+    "operationId": "listApplicationNotifications",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/notifications",
+    "request": null,
+    "response": "PageNotificationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_REVIEW",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-24"
+    ]
+  },
+  {
+    "operationId": "retryFailedNotification",
+    "method": "post",
+    "path": "/api/v1/admin/organization-notifications/{notificationId}/retry",
+    "request": "VersionInput",
+    "response": "NotificationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [],
+    "status": 202,
+    "query": [],
+    "guard": "INHERITED_ADMIN_REVIEW",
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-24"
+    ]
+  },
+  {
+    "operationId": "suspendOrganization",
+    "method": "post",
+    "path": "/api/v1/admin/organizations/{organizationId}/suspend",
+    "request": "SuspendInput",
+    "response": "OrganizationView",
+    "actor": "ADMIN_SUSPEND",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_SUSPEND",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-20"
+    ]
+  },
+  {
+    "operationId": "listOwnOrganizationReferences",
+    "method": "get",
+    "path": "/api/v1/onboarding/organizations",
+    "request": null,
+    "response": "PageOrganizationView",
+    "actor": "SELF_MEMBERSHIP_OR_REP",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SELF_MEMBERSHIP_OR_REP",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-07",
+      "ORG-22"
+    ]
+  },
+  {
+    "operationId": "getOrganizationReadiness",
+    "method": "get",
+    "path": "/api/v1/onboarding/organizations/{organizationId}/readiness",
+    "request": null,
+    "response": "ReadinessView",
+    "actor": "SELF_MEMBERSHIP_OR_REP",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SELF_MEMBERSHIP_OR_REP",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-29"
+    ]
+  },
+  {
+    "operationId": "listOwnMandates",
+    "method": "get",
+    "path": "/api/v1/organization-mandates",
+    "request": null,
+    "response": "PageMandateView",
+    "actor": "SELF",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SELF",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-13",
+      "ORG-34"
+    ]
+  },
+  {
+    "operationId": "listAdminMandates",
+    "method": "get",
+    "path": "/api/v1/admin/organization-mandates",
+    "request": null,
+    "response": "PageMandateView",
+    "actor": "ADMIN_MANDATE",
+    "requirements": [],
+    "status": 200,
+    "query": [
+      "organizationId"
+    ],
+    "guard": "INHERITED_ADMIN_MANDATE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-13",
+      "ORG-34"
+    ]
+  },
+  {
+    "operationId": "revokeMandate",
+    "method": "post",
+    "path": "/api/v1/admin/organization-mandates/{mandateId}/revoke",
+    "request": "RevokeInput",
+    "response": "MandateView",
+    "actor": "ADMIN_MANDATE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ADMIN_MANDATE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-13",
+      "ORG-34"
+    ]
+  },
+  {
+    "operationId": "inviteOrganizationMember",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations",
+    "request": "InviteMemberInput",
+    "response": "MemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [],
+    "status": 201,
+    "query": [],
+    "guard": "INHERITED_ORG_REP",
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17",
+      "ORG-35"
+    ]
+  },
+  {
+    "operationId": "listMemberInvitations",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations",
+    "request": null,
+    "response": "PageMemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ORG_REP",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17"
+    ]
+  },
+  {
+    "operationId": "acceptMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organization-member-invitations/{invitationId}/accept",
+    "request": "AcceptMemberInput",
+    "response": "Message",
+    "actor": "INVITEE_OR_TOKEN",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_INVITEE_OR_TOKEN",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17",
+      "ORG-35"
+    ]
+  },
+  {
+    "operationId": "declineMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organization-member-invitations/{invitationId}/decline",
+    "request": "DeclineMemberInput",
+    "response": "MemberInviteView",
+    "actor": "INVITEE_OR_TOKEN",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_INVITEE_OR_TOKEN",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17",
+      "ORG-35"
+    ]
+  },
+  {
+    "operationId": "listOwnMemberInvitations",
+    "method": "get",
+    "path": "/api/v1/organization-member-invitations/me",
+    "request": null,
+    "response": "PageMemberInviteView",
+    "actor": "SELF",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SELF",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17",
+      "ORG-35"
+    ]
+  },
+  {
+    "operationId": "revokeMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations/{invitationId}/revoke",
+    "request": "VersionInput",
+    "response": "MemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ORG_REP",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17"
+    ]
+  },
+  {
+    "operationId": "resendMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations/{invitationId}/resend",
+    "request": "VersionInput",
+    "response": "MemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [],
+    "status": 202,
+    "query": [],
+    "guard": "INHERITED_ORG_REP",
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-03",
+      "ORG-17",
+      "ORG-24"
+    ]
+  },
+  {
+    "operationId": "listOrganizationMembers",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/members",
+    "request": null,
+    "response": "PageMemberView",
+    "actor": "ORG_REP",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ORG_REP",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17"
+    ]
+  },
+  {
+    "operationId": "revokeOrganizationMember",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/members/{membershipId}/revoke",
+    "request": "MemberRevokeInput",
+    "response": "Message",
+    "actor": "ORG_REP",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_ORG_REP",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-17",
+      "ORG-34"
+    ]
+  },
+  {
+    "operationId": "createSchoolTerm",
+    "method": "post",
+    "path": "/api/v1/school/terms",
+    "request": "TermInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [],
+    "status": 201,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_MANDATE",
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-13",
+      "ORG-15"
+    ]
+  },
+  {
+    "operationId": "listSchoolTerms",
+    "method": "get",
+    "path": "/api/v1/school/terms",
+    "request": null,
+    "response": "PageTermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [],
+    "status": 200,
+    "query": [
+      "schoolOrgId"
+    ],
+    "guard": "INHERITED_SCHOOL_MANDATE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": true,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-15"
+    ]
+  },
+  {
+    "operationId": "updateSchoolTerm",
+    "method": "patch",
+    "path": "/api/v1/school/terms/{termId}",
+    "request": "TermUpdateInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_MANDATE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-15"
+    ]
+  },
+  {
+    "operationId": "activateSchoolTerm",
+    "method": "post",
+    "path": "/api/v1/school/terms/{termId}/activate",
+    "request": "VersionInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_MANDATE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-15"
+    ]
+  },
+  {
+    "operationId": "closeSchoolTerm",
+    "method": "post",
+    "path": "/api/v1/school/terms/{termId}/close",
+    "request": "VersionInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_MANDATE",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-15"
+    ]
+  },
+  {
+    "operationId": "getSchoolCatalog",
+    "method": "get",
+    "path": "/api/v1/school/terms/{termId}/academic-catalog",
+    "request": null,
+    "response": "CatalogView",
+    "actor": "SCHOOL_CATALOG",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_CATALOG",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-16"
+    ]
+  },
+  {
+    "operationId": "replaceSchoolCatalog",
+    "method": "put",
+    "path": "/api/v1/school/terms/{termId}/academic-catalog",
+    "request": "CatalogInput",
+    "response": "CatalogView",
+    "actor": "SCHOOL_CATALOG",
+    "requirements": [],
+    "status": 200,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_CATALOG",
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-16"
+    ]
+  },
+  {
+    "operationId": "issueRootDelegation",
+    "method": "post",
+    "path": "/api/v1/school/terms/{termId}/root-delegations",
+    "request": "DelegationInput",
+    "response": "DelegationAck",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [],
+    "status": 201,
+    "query": [],
+    "guard": "INHERITED_SCHOOL_MANDATE",
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "page": false,
+    "origin": "INHERITED_SPECIFIED",
+    "inheritedRequirements": [
+      "ORG-14",
+      "ORG-36"
+    ]
+  },
+  {
+    "operationId": "networkCreateProfile",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile",
+    "request": "NetEmpty",
+    "response": "NetOwnProfile",
+    "guard": "ORG_PROFILE",
+    "requirements": [
+      "NET-PRF-01"
+    ],
+    "successStatus": 201,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkOwnProfile",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile",
+    "request": null,
+    "response": "NetOwnProfile",
+    "guard": "ORG_PROFILE",
+    "requirements": [
+      "NET-PRF-01",
+      "NET-PRF-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkSaveProfile",
+    "method": "put",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/draft",
+    "request": "NetProfileDraftInput",
+    "response": "NetOwnProfile",
+    "guard": "ORG_PROFILE",
+    "requirements": [
+      "NET-PRF-02",
+      "NET-PRF-03",
+      "NET-PRF-04",
+      "NET-PRF-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkPreviewProfile",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/preview",
+    "request": "NetVersion",
+    "response": "NetProfilePreview",
+    "guard": "ORG_PROFILE",
+    "requirements": [
+      "NET-PRF-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkPublishProfile",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/publish",
+    "request": "NetPublish",
+    "response": "NetOwnProfile",
+    "guard": "ORG_PROFILE",
+    "requirements": [
+      "NET-PRF-01",
+      "NET-PRF-04",
+      "NET-PRF-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkUnpublishProfile",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/unpublish",
+    "request": "NetVersion",
+    "response": "NetOwnProfile",
+    "guard": "ORG_PROFILE",
+    "requirements": [
+      "NET-PRF-06"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkListPartners",
+    "method": "get",
+    "path": "/api/v1/partners",
+    "request": null,
+    "response": "PageNetPartner",
+    "guard": "ORG_DIRECTORY",
+    "requirements": [
+      "NET-DIR-01",
+      "NET-DIR-02",
+      "NET-DIR-03",
+      "NET-DIR-04",
+      "NET-DIR-05",
+      "NET-PRF-08"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true,
+    "query": [
+      "name",
+      "organizationType",
+      "locationCode",
+      "sectorNamespace",
+      "sectorCode",
+      "fromDate",
+      "toDate",
+      "acceptingConnections"
+    ]
+  },
+  {
+    "operationId": "networkPartnerDetail",
+    "method": "get",
+    "path": "/api/v1/partners/{organizationId}",
+    "request": null,
+    "response": "NetPartner",
+    "guard": "ORG_DIRECTORY",
+    "requirements": [
+      "NET-PRF-03",
+      "NET-PRF-06",
+      "NET-DIR-01",
+      "NET-PRF-07",
+      "NET-GOV-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReferences",
+    "method": "get",
+    "path": "/api/v1/partner-references",
+    "request": null,
+    "response": "PageNetReference",
+    "guard": "ORG_DIRECTORY",
+    "requirements": [
+      "NET-DIR-02"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true,
+    "query": [
+      "kind",
+      "namespace"
+    ]
+  },
+  {
+    "operationId": "networkSendConnection",
+    "method": "post",
+    "path": "/api/v1/connections",
+    "request": "NetConnectionSend",
+    "response": "NetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-01",
+      "NET-CON-02",
+      "NET-CON-03",
+      "NET-CON-05"
+    ],
+    "successStatus": 201,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkListConnections",
+    "method": "get",
+    "path": "/api/v1/connections",
+    "request": null,
+    "response": "PageNetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true,
+    "query": [
+      "direction",
+      "state"
+    ]
+  },
+  {
+    "operationId": "networkReadConnection",
+    "method": "get",
+    "path": "/api/v1/connections/{connectionId}",
+    "request": null,
+    "response": "NetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-04",
+      "NET-CON-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkConnectionHistory",
+    "method": "get",
+    "path": "/api/v1/connections/{connectionId}/history",
+    "request": null,
+    "response": "PageNetConnectionHistory",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-02",
+      "NET-CON-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkRespondConnection",
+    "method": "post",
+    "path": "/api/v1/connections/{connectionId}/response",
+    "request": "NetConnectionReply",
+    "response": "NetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-04",
+      "NET-CON-08"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkSupplementConnection",
+    "method": "post",
+    "path": "/api/v1/connections/{connectionId}/supplements",
+    "request": "NetConnectionSupplement",
+    "response": "NetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-02",
+      "NET-CON-04"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkWithdrawConnection",
+    "method": "post",
+    "path": "/api/v1/connections/{connectionId}/withdraw",
+    "request": "NetReason",
+    "response": "NetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-04"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkCloseConnection",
+    "method": "post",
+    "path": "/api/v1/connections/{connectionId}/close",
+    "request": "NetReason",
+    "response": "NetConnection",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-06",
+      "NET-CON-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReadRelation",
+    "method": "get",
+    "path": "/api/v1/organization-relations/{counterpartOrganizationId}",
+    "request": null,
+    "response": "NetRelation",
+    "guard": "ORG_CONNECTION",
+    "requirements": [
+      "NET-CON-06"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "description": "Read link references only through existing T5 authority. Connection is optional; never creates verification/cooperation/Placement."
+  },
+  {
+    "operationId": "networkApplicationLookup",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/tax-lookups",
+    "request": "NetCheckRequest",
+    "response": "NetCheck",
+    "guard": "APP_OWNER",
+    "requirements": [
+      "NET-VER-01",
+      "NET-VER-03",
+      "NET-VER-05"
+    ],
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkApplicationCheck",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/checks/current",
+    "request": null,
+    "response": "NetCheck",
+    "guard": "APP_OWNER",
+    "requirements": [
+      "NET-VER-02",
+      "NET-VER-04",
+      "NET-VER-06"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkApplicantAttempts",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/check-attempts",
+    "request": null,
+    "response": "PageNetCheckAttempt",
+    "guard": "APP_OWNER",
+    "requirements": [
+      "NET-VER-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkReviewerCheck",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/checks/current",
+    "request": null,
+    "response": "NetCheck",
+    "guard": "APP_REVIEWER",
+    "requirements": [
+      "NET-VER-02",
+      "NET-VER-04",
+      "NET-VER-06"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReviewerRecheck",
+    "method": "post",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/checks/recheck",
+    "request": "NetCheckRequest",
+    "response": "NetCheck",
+    "guard": "APP_REVIEWER",
+    "requirements": [
+      "NET-VER-07",
+      "NET-VER-10"
+    ],
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkSchoolCheckHistory",
+    "method": "get",
+    "path": "/api/v1/school/verifications/{verificationId}/tax-check-history",
+    "request": null,
+    "response": "PageNetCheckAttempt",
+    "guard": "T5_REVIEWER",
+    "requirements": [
+      "NET-VER-06",
+      "NET-VER-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkEnterpriseCheckHistory",
+    "method": "get",
+    "path": "/api/v1/enterprise/verifications/{verificationId}/tax-check-history",
+    "request": null,
+    "response": "PageNetCheckAttempt",
+    "guard": "T5_OWNER",
+    "requirements": [
+      "NET-VER-06",
+      "NET-VER-07"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": true,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkCreateConcernDraft",
+    "method": "post",
+    "path": "/api/v1/review-cases",
+    "request": "NetReviewDraftCreate",
+    "response": "NetReviewCase",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-04"
+    ],
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkSaveConcernDraft",
+    "method": "put",
+    "path": "/api/v1/review-cases/{caseId}/draft",
+    "request": "NetReviewDraftUpdate",
+    "response": "NetReviewCase",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-04"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkSubmitConcern",
+    "method": "post",
+    "path": "/api/v1/review-cases/{caseId}/submit",
+    "request": "NetVersion",
+    "response": "NetReviewCase",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-04"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReadConcern",
+    "method": "get",
+    "path": "/api/v1/review-cases/{caseId}",
+    "request": null,
+    "response": "NetReviewCase",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-04",
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkListConcerns",
+    "method": "get",
+    "path": "/api/v1/review-cases",
+    "request": null,
+    "response": "PageNetReviewCase",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-04"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkConcernSupplement",
+    "method": "post",
+    "path": "/api/v1/review-cases/{caseId}/responses",
+    "request": "NetReviewResponse",
+    "response": "NetReviewCase",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkAdminConcerns",
+    "method": "get",
+    "path": "/api/v1/admin/review-cases",
+    "request": null,
+    "response": "PageNetReviewQueueItem",
+    "guard": "CONCERN_REVIEWER",
+    "requirements": [
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true,
+    "query": [
+      "state"
+    ]
+  },
+  {
+    "operationId": "networkAdminConcern",
+    "method": "get",
+    "path": "/api/v1/admin/review-cases/{caseId}",
+    "request": null,
+    "response": "NetAdminReviewCase",
+    "guard": "CONCERN_REVIEWER",
+    "requirements": [
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkConcernEntries",
+    "method": "get",
+    "path": "/api/v1/review-cases/{caseId}/entries",
+    "request": null,
+    "response": "PageNetReviewEntry",
+    "guard": "CONCERN_OWNER",
+    "requirements": [
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkAdminConcernEntries",
+    "method": "get",
+    "path": "/api/v1/admin/review-cases/{caseId}/entries",
+    "request": null,
+    "response": "PageNetReviewEntry",
+    "guard": "CONCERN_REVIEWER",
+    "requirements": [
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkDecideConcern",
+    "method": "post",
+    "path": "/api/v1/admin/review-cases/{caseId}/actions",
+    "request": "NetReviewAction",
+    "response": "NetAdminReviewCase",
+    "guard": "CONCERN_REVIEWER",
+    "requirements": [
+      "NET-GOV-05",
+      "NET-GOV-03"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkAssignConcern",
+    "method": "post",
+    "path": "/api/v1/admin/review-cases/{caseId}/assignment",
+    "request": "NetReviewAssignment",
+    "response": "NetAdminReviewCase",
+    "guard": "CONCERN_REVIEWER",
+    "requirements": [
+      "NET-GOV-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkProposeSensitive",
+    "method": "post",
+    "path": "/api/v1/admin/sensitive-decisions",
+    "request": "NetSensitiveProposal",
+    "response": "NetSensitiveDecision",
+    "guard": "SENSITIVE_MAKER",
+    "requirements": [
+      "NET-GOV-02",
+      "NET-ONB-04"
+    ],
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReadSensitive",
+    "method": "get",
+    "path": "/api/v1/admin/sensitive-decisions/{decisionId}",
+    "request": null,
+    "response": "NetSensitiveDecisionDetail",
+    "guard": "SENSITIVE_READER",
+    "requirements": [
+      "NET-GOV-02",
+      "NET-GOV-03"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkConfirmSensitive",
+    "method": "post",
+    "path": "/api/v1/admin/sensitive-decisions/{decisionId}/confirmation",
+    "request": "NetSensitiveConfirm",
+    "response": "NetSensitiveDecision",
+    "guard": "SENSITIVE_CHECKER",
+    "requirements": [
+      "NET-GOV-02",
+      "NET-GOV-06"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkCancelSensitive",
+    "method": "post",
+    "path": "/api/v1/admin/sensitive-decisions/{decisionId}/cancel",
+    "request": "NetReason",
+    "response": "NetSensitiveDecision",
+    "guard": "SENSITIVE_MAKER",
+    "requirements": [
+      "NET-GOV-02"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkRestrictEmergency",
+    "method": "post",
+    "path": "/api/v1/admin/emergency-restrictions",
+    "request": "NetEmergencyInput",
+    "response": "NetEmergency",
+    "guard": "EMERGENCY",
+    "requirements": [
+      "NET-GOV-08",
+      "NET-GOV-06"
+    ],
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReadEmergency",
+    "method": "get",
+    "path": "/api/v1/admin/emergency-restrictions/{restrictionId}",
+    "request": null,
+    "response": "NetEmergencyDetail",
+    "guard": "EMERGENCY_READER",
+    "requirements": [
+      "NET-GOV-08"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReviewEmergency",
+    "method": "post",
+    "path": "/api/v1/admin/emergency-restrictions/{restrictionId}/review",
+    "request": "NetEmergencyReview",
+    "response": "NetEmergency",
+    "guard": "EMERGENCY_REVIEWER",
+    "requirements": [
+      "NET-GOV-08"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkOverdueEmergencies",
+    "method": "get",
+    "path": "/api/v1/admin/emergency-restrictions",
+    "request": null,
+    "response": "PageNetEmergency",
+    "guard": "EMERGENCY_REVIEWER",
+    "requirements": [
+      "NET-GOV-08"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true,
+    "query": [
+      "reviewState"
+    ]
+  },
+  {
+    "operationId": "networkNotifications",
+    "method": "get",
+    "path": "/api/v1/network-notifications",
+    "request": null,
+    "response": "PageNetNotification",
+    "guard": "SELF",
+    "requirements": [
+      "NET-CON-08",
+      "NET-UX-01"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION",
+    "page": true
+  },
+  {
+    "operationId": "networkMarkNotification",
+    "method": "post",
+    "path": "/api/v1/network-notifications/{notificationId}/read",
+    "request": "NetEmpty",
+    "response": "NetNotification",
+    "guard": "SELF",
+    "requirements": [
+      "NET-UX-01"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkReadiness",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/network-readiness",
+    "request": null,
+    "response": "NetReadiness",
+    "guard": "SELF",
+    "requirements": [
+      "NET-ONB-05",
+      "NET-ONB-06",
+      "NET-UX-03"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "NETWORK_EXTENSION"
+  },
+  {
+    "operationId": "networkSubmitTaskArtifact",
+    "method": "post",
+    "path": "/api/v1/t3/assignments/{assignmentId}/submissions",
+    "request": "NetSubmissionInput",
+    "response": "NetSubmission",
+    "guard": "SUBMISSION_STUDENT",
+    "requirements": [
+      "NET-SUB-01",
+      "NET-SUB-02",
+      "NET-SUB-03",
+      "NET-SUB-04"
+    ],
+    "successStatus": 201,
+    "workspaceHeader": false,
+    "idempotency": true,
+    "origin": "EXISTING_RUNTIME_AMENDMENT"
+  },
+  {
+    "operationId": "networkTaskArtifactHistory",
+    "method": "get",
+    "path": "/api/v1/t3/assignments/{assignmentId}/submissions",
+    "request": null,
+    "response": "PageNetSubmission",
+    "guard": "SUBMISSION_READER",
+    "requirements": [
+      "NET-SUB-04",
+      "NET-SUB-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "EXISTING_RUNTIME_AMENDMENT",
+    "page": true
+  },
+  {
+    "operationId": "networkUploadFile",
+    "method": "post",
+    "path": "/api/v1/files",
+    "request": "NetUpload",
+    "response": "NetFileDto",
+    "guard": "FILE_POLICY",
+    "requirements": [
+      "NET-VER-08",
+      "NET-PRF-04",
+      "NET-GOV-04",
+      "NET-SUB-02"
+    ],
+    "successStatus": 202,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "EXISTING_RUNTIME_AMENDMENT",
+    "contentType": "multipart/form-data"
+  },
+  {
+    "operationId": "networkFileMetadata",
+    "method": "get",
+    "path": "/api/v1/files/{fileId}/metadata",
+    "request": null,
+    "response": "NetFileDto",
+    "guard": "FILE_POLICY",
+    "requirements": [
+      "NET-VER-08",
+      "NET-SUB-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "EXISTING_RUNTIME_AMENDMENT"
+  },
+  {
+    "operationId": "networkFileContent",
+    "method": "get",
+    "path": "/api/v1/files/{fileId}/content",
+    "request": null,
+    "response": null,
+    "guard": "FILE_POLICY",
+    "requirements": [
+      "NET-VER-08",
+      "NET-PRF-04",
+      "NET-PRF-06",
+      "NET-SUB-05"
+    ],
+    "successStatus": 200,
+    "workspaceHeader": false,
+    "idempotency": false,
+    "origin": "EXISTING_RUNTIME_AMENDMENT",
+    "binary": true
+  }
+]

@@ -1,0 +1,103 @@
+{
+  "version": "1.1-rc1",
+  "timezone": "Asia/Ho_Chi_Minh",
+  "states": [
+    "AVAILABLE",
+    "NO_RECORDED_ACTIVITY",
+    "NOT_PUBLISHED",
+    "SOURCE_INCOMPLETE",
+    "TEMPORARILY_UNAVAILABLE",
+    "WITHHELD",
+    "STALE"
+  ],
+  "unavailableValue": null,
+  "sourceMaxAgeSeconds": 86400,
+  "metrics": [
+    {
+      "key": "platformActivatedSince",
+      "definitionVersion": "ACTIVATION-DATE-1",
+      "label": "Được kích hoạt trên UT.Bridora từ",
+      "unit": "DATE",
+      "classification": "READY_TO_IMPLEMENT_SOURCE_GATED",
+      "batch": 4,
+      "owner": "T1 organization lifecycle",
+      "source": "NEW_ORGANIZATION application APPROVED, exact target organization and immutable ORG_APPLICATION_DECIDED history in src/main/resources/onboarding/schema-v46.sql; source history occurred_at, successful creation transaction in OrganizationReview.approve",
+      "definition": "First proven successful NEW_ORGANIZATION activation; date in Asia/Ho_Chi_Minh. RESTORE/JOIN/CHANGE do not reset. Must prove original activation lineage, never MIN(created_at) or importedAt.",
+      "zeroAllowed": false,
+      "publication": "ACTIVITY group + explicit metricKey + exact source artifact + audience release; no private source refs",
+      "coverage": "FIRST_ACTIVATION_PROVEN else SOURCE_INCOMPLETE",
+      "correction": "Source-owner correction invalidates artifact/release; recapture and preview before new publication"
+    },
+    {
+      "key": "distinctApprovedCooperationPartners",
+      "definitionVersion": "APPROVED-PARTNERS-1",
+      "label": "Đối tác có hợp tác được duyệt",
+      "unit": "ORGANIZATIONS",
+      "classification": "DEFERRED_PRIVACY_RELEASE_PROTOCOL",
+      "batch": 4,
+      "owner": "T5 cooperation",
+      "source": "cooperations + cooperation_history, base/V24__cooperation_proposals_invitations.sql",
+      "definition": "COUNT DISTINCT counterpartOrgId among current APPROVED cooperations for org, cumulative up to source asOf, all terms; CANCELLED excluded. Same counterpart across three cooperations counts once. This is approval, not performance or completion.",
+      "zeroAllowed": false,
+      "publication": "Do not serve value until bilateral/counterpart and inference privacy release contract is separately approved; neither one-sided opt-in nor hidden-subset count suffices",
+      "coverage": "Must cover complete authoritative cumulative source, no undocumented legacy gap",
+      "correction": "Rebuild at watermark on cancel/correction; no decrement guessed from notifications"
+    },
+    {
+      "key": "completedActivities",
+      "definitionVersion": "COMPLETED-ACTIVITIES-UNAVAILABLE",
+      "label": "Hoạt động đã hoàn thành",
+      "unit": "ACTIVITIES",
+      "classification": "DEFERRED_NO_AUTHORITATIVE_DEFINITION",
+      "batch": 4,
+      "owner": "T3/T5 definition pending",
+      "source": "No agreed unit-of-activity completion source in current delta",
+      "definition": "Unavailable: ConnectionRequest ACCEPTED != Cooperation APPROVED != completed internship period; Case/Placement completion does not define a complete multi-student activity unit.",
+      "zeroAllowed": false,
+      "publication": "WITHHELD or SOURCE_INCOMPLETE; never number",
+      "coverage": "UNPROVEN",
+      "correction": "Requires separately approved unit, completion, reversal, dedup and privacy contract"
+    },
+    {
+      "key": "activeActivities",
+      "definitionVersion": "ACTIVE-ACTIVITIES-UNAVAILABLE",
+      "label": "Hoạt động đang diễn ra",
+      "unit": "ACTIVITIES",
+      "classification": "DEFERRED_NO_AUTHORITATIVE_DEFINITION",
+      "batch": 4,
+      "owner": "T3/T5 definition pending",
+      "source": "No agreed actual-start unit/event",
+      "definition": "Self-declared schedule or APPROVED cooperation is insufficient evidence of actual commencement.",
+      "zeroAllowed": false,
+      "publication": "No value",
+      "coverage": "UNPROVEN",
+      "correction": "Requires source definition and privacy contract"
+    },
+    {
+      "key": "recordedActivityTimeline",
+      "definitionVersion": "ACTIVATION-TIMELINE-1",
+      "label": "Dấu mốc được hệ thống ghi nhận",
+      "unit": "EVENTS",
+      "classification": "READY_TO_IMPLEMENT_ACTIVATION_ONLY",
+      "batch": 4,
+      "owner": "T1 lifecycle with T5 projection",
+      "source": "Exact same proven activation event as platformActivatedSince",
+      "definition": "Allowlist only PLATFORM_ACTIVATED; dedupe organizationId+ACTIVATION-DATE-1. No logins, mail, profile update, request acceptance or cooperation completion narrative.",
+      "zeroAllowed": false,
+      "publication": "ACTIVITY + explicit metricKey + exact release artifact; no partner names/logos or student data",
+      "coverage": "FIRST_ACTIVATION_PROVEN else SOURCE_INCOMPLETE",
+      "correction": "Revoke artifact serving on correction; new owner preview required"
+    }
+  ],
+  "certification": {
+    "contentHashBinds": [
+      "sourceEventIdentity",
+      "sourceVersion",
+      "effectiveAt",
+      "metricValue"
+    ],
+    "asOf": "Source-certified cutoff only. Refresh certification for unchanged identity/version/value without expanding release; never browser time.",
+    "sourceCorrection": "Suppress previous value pending new preview/release",
+    "dataMode": "Explicit DEMO/OPERATIONAL. DEMO or MOCK always labeled simulated; LEGACY_UNKNOWN cannot become AVAILABLE activation proof."
+  }
+}

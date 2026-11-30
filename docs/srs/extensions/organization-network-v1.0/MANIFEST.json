@@ -1,0 +1,58 @@
+{
+  "version": "1.0",
+  "date": "2026-11-29",
+  "status": "APPROVED_FOR_CONTRACT_DESIGN_BY_DELEGATION",
+  "scope": "Approved design, delegated approval receipt, historical catalog snapshot and read-only checker; mutable catalog and circular receipts excluded",
+  "files": [
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.0.md",
+      "sha256": "f7a6cb886f49c8c18cb6510164b535f9d5a7fdc5b1fe7f25960f239b5fadef0b",
+      "bytes": 81997
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/README.md",
+      "sha256": "6453316d453ccdf45c285ddb3f7ac2579f77cf4efd5b25ac0c7589bda23cfce8",
+      "bytes": 2853
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.md",
+      "sha256": "b66f1e1c8ebc2f13b2b04fce73db2bbc857fc664a031fc1fed79ec34af1148d7",
+      "bytes": 27845
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.json",
+      "sha256": "08203a021d48bdc6dd20ffb5304b19f22aab8011a3f1259d8490870f696d7939",
+      "bytes": 46161
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/TRACEABILITY.json",
+      "sha256": "48dccae405d6f7326da77236d9d5635ed833eea9eddccc0873b2b792b88fe11b",
+      "bytes": 49529
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/DEPENDENCIES.json",
+      "sha256": "3fc6a2c240b24a17e640b435d42d34d33615e553210e80dd91d7635b7dc7d7b1",
+      "bytes": 8733
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/DESIGN_APPROVAL.md",
+      "sha256": "1454a8d82e63de297d275c2118b270e8bc332503f15dc7b4947b3e32d365c67e",
+      "bytes": 6020
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/DESIGN_APPROVAL.json",
+      "sha256": "85302231659c9f422a08026e6e5f00ba6c3be2f02d9365cce4a8ea342ab9f1e9",
+      "bytes": 10193
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/DRAFT_CATALOG_SNAPSHOT.txt",
+      "sha256": "254772ce9ce749b48ed1e9c3ed30015338966226f0b44a97ec47d89a5806107d",
+      "bytes": 3020
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/verify.mjs",
+      "sha256": "0e34be600dd105aceed1f90e8cb3a80ed4be4b8f7afb8b65e4454f9eb0740ba3",
+      "bytes": 12036
+    }
+  ]
+}

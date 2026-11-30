@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 import type { ConsentGrant, EvaluationDto, InternshipInvitation, OpportunityView, PreferenceView, SelfProfileView, StudentResultDto } from '../src/modules/student/types';
 test.beforeEach(async ({ page }) => {
   const empty = { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 };
@@ -19,6 +20,7 @@ async function signIn(page: Page, email: string, landing = 'Tổng quan') {
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(fixture('E2E_PASSWORD'));
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  if (landing === 'Tài khoản của tôi') await openWorkspacePage(page, landing);
   await expect(page.getByRole('heading', { name: landing, exact: true })).toBeVisible();
 }
 async function navigate(page: Page, title: string) {

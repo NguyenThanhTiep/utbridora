@@ -1,0 +1,21 @@
+{
+  "version": "1.1.1",
+  "algorithm": "SHA-256",
+  "files": [
+    {
+      "name": "APPROVAL.json",
+      "size": 997,
+      "sha256": "d3b8617a0967f4cb42131b7e6bd3d11bf25d2b8f997d482ee6ed02b6def6e3ba"
+    },
+    {
+      "name": "SCHEMA_OVERLAY.json",
+      "size": 709,
+      "sha256": "e0d956dafa4914c76ec3802c0b5a9ee5160e32c572ca0d8a5b916660140cbcbb"
+    },
+    {
+      "name": "CONTRACT.md",
+      "size": 2131,
+      "sha256": "9f1066db68dcd49124cf54aea25f959de49270fc2fa016bc65283464348c3839"
+    }
+  ]
+}

@@ -2,7 +2,15 @@
 
 | Tài liệu | Trạng thái | Contract đi kèm |
 |---|---|---|
-| [UTBridora SRS tổng thể v1.2.4](UTBridora_SRS_Tong_The_v1.2.4.docx) | Đề xuất hợp nhất; chưa có signoff đầy đủ | [Contract Pack B01–B06 v1.0 Candidate](../contracts/UTBridora_Contract_Pack_B01_B06_v1.0_Candidate.md) |
+| [UTBridora SRS tổng thể v1.2.4](UTBridora_SRS_Tong_The_v1.2.4.docx) | Người dùng đã duyệt làm căn cứ ngày 13/11/2026; không đồng nghĩa QA/nghiệm thu | [Contract Pack B01–B06 v1.1](../contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md), giữ v1.0 để truy vết |
+| [Bổ sung xác minh MST và tải minh chứng ngày 28/11/2026](SRS_T5_XAC_MINH_MST_VA_TAI_MINH_CHUNG_2026_11_28.md) | Phiên bản 0.1 theo phần triển khai DEV11/DEV12; chờ Leader/QA rà soát | Giữ nguyên DTO hiện có; đối chiếu Contract v1.1 trong tài liệu bổ sung |
+| [Vòng đời tổ chức v1.0](extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md) | SPECIFIED; nhập nguyên trạng từ thiết kế ngày 28/11, chưa triển khai | [Contract vòng đời tổ chức](../contracts/extensions/organization-lifecycle-v1/CONTRACT.md) |
+| [Đăng ký tổ chức xác minh và kết nối đối tác v1.0](extensions/ORGANIZATION_NETWORK_SRS_v1.0.md) | Thiết kế được Codex duyệt theo quyền người dùng giao ngày 29/11/2026; G0 hoàn tất | [Quyết định và lý do](extensions/organization-network-v1.0/DESIGN_APPROVAL.md) |
+| [Đặc tả tích hợp bốn lượt v1.1 DRAFT](extensions/ORGANIZATION_NETWORK_SRS_v1.1_DRAFT.md) | Hợp nhất yêu cầu khám phá sớm, hồ sơ và hoạt động theo chỉ đạo mới; chưa thay bản v1.0 đã niêm phong | [Bàn giao bốn lượt](extensions/partner-directory-design-v0.1/FOUR_BATCH_DELIVERY_SPEC.md), [112 mã truy vết](extensions/partner-directory-design-v0.1/FOUR_BATCH_TRACEABILITY.json) |
+| [Đặc tả tích hợp v1.1 REVIEW02](extensions/ORGANIZATION_NETWORK_SRS_v1.1_REVIEW_02.md) | Bản review mới nhất: audience, nội dung hữu ích, ba predicate độc lập, mời opt-in và backlog; chưa có hiệu lực delta triển khai | [Sáu thay đổi](extensions/partner-directory-design-v0.2/REVIEW_CHANGES.md), [bàn giao bốn lượt](extensions/partner-directory-design-v0.2/FOUR_BATCH_DELIVERY_SPEC.md) |
+| [Bản nháp mạng lưới v0.1](extensions/ORGANIZATION_NETWORK_SRS_v0.1.md) | Lịch sử bản trình duyệt, giữ nguyên bytes; v1.0 là căn cứ hiện hành | [Bộ nháp](extensions/organization-network-v0.1/README.md) |
+
+Quyết định của người dùng ngày 13/11/2026 áp dụng cho đúng SRS SHA256 `92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4` và Contract v1.1 SHA256 `805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012`. Nhãn chờ duyệt trong bytes hoặc ghi chú lịch sử bên dưới không phủ định quyết định này; phần bổ sung mới có trạng thái riêng. Hai file nền giữ nguyên nội dung.
 
 SRS v1.2.4 là phiên bản tổng thể hiện có trong repository. Mục §25.9 bổ sung các đề xuất B01–B06, không chứng minh source đã triển khai hoặc kiểm thử chức năng mới.
 

@@ -1,0 +1,37 @@
+{
+  "status": "READ_ONLY_SOURCE_SNAPSHOTS",
+  "sources": [
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.1_REVIEW_02.md",
+      "sha256": "b3818011ea4b952e445386e9e5188aa0866a32f4214bb9c21daa6667f73d9f2c"
+    },
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.0.md",
+      "sha256": "f7a6cb886f49c8c18cb6510164b535f9d5a7fdc5b1fe7f25960f239b5fadef0b"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-network-v1/MANIFEST.json",
+      "sha256": "2f6718c3bc96e6caa38f55fe5af2a9107ccf9c6c95a6337275f72807cd722534"
+    },
+    {
+      "path": "src/main/resources/onboarding/schema-v46.sql",
+      "sha256": "435da18332d9b0035ec7e46299d8e02745cb91d155ee03c76835d108b959f3c2"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/onboarding/OrganizationReview.java",
+      "sha256": "c04a1a9fb166e9868eb4793cac2b2f0588d5451de855db1b52151f998ce219a7"
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V24__cooperation_proposals_invitations.sql",
+      "sha256": "f6254ea28e15f6abc142158aa886a6cd2ac57327ea06d52db49740c6e924eba8"
+    },
+    {
+      "path": "docs/srs/UTBridora_SRS_Tong_The_v1.2.4.docx",
+      "sha256": "92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4"
+    },
+    {
+      "path": "docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md",
+      "sha256": "805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012"
+    }
+  ]
+}

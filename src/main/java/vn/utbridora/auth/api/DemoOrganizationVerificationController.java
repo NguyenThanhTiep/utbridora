@@ -13,6 +13,7 @@ import vn.utbridora.auth.security.AppPrincipal;
 @RestController @RequestMapping("/api/v1/demo/admin")
 @ConditionalOnProperty(prefix="app.demo", name="allow-org-verification", havingValue="true")
 public class DemoOrganizationVerificationController {
+    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.authorization.OrganizationMutationBoundary boundary;
     private final OrganizationRepository organizations;private final AuditService audit;
     public DemoOrganizationVerificationController(OrganizationRepository organizations,AuditService audit){
         this.organizations=organizations;this.audit=audit;
@@ -21,6 +22,7 @@ public class DemoOrganizationVerificationController {
     @org.springframework.transaction.annotation.Transactional
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'organization:admin:create')")
     public Message verify(Authentication authentication,@PathVariable String id) {
+        boundary.demoVerify(id);
         Organization o=organizations.findById(id).orElseThrow(()->new IllegalArgumentException("Organization not found"));
         o.status=Organization.Status.VERIFIED;organizations.save(o);
         audit.write(((AppPrincipal)authentication.getPrincipal()).userId(),"ORG_DEMO_VERIFIED","organization",id,"SUCCESS");

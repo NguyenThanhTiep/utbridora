@@ -6,7 +6,23 @@ Repository: [NguyenThanhTiep/utbridora](https://github.com/NguyenThanhTiep/utbri
 
 **Công nghệ:** Java 21 · Spring Boot 4.1.2 · MySQL 8.4 · Flyway · React/TypeScript. Kiến trúc Modular Monolith, Spring Security, session JDBC, cookie HttpOnly và CSRF.
 
-## Chạy nhanh trên Windows
+## Demo danh bạ đầy đủ bằng Docker
+
+Chỉ cần Docker Desktop (Linux containers) và Windows PowerShell; Java/Maven/Node đều chạy trong quá trình build container:
+
+```powershell
+.\run-partner-demo.cmd start
+```
+
+Mở **http://localhost:8080/** sau khi lệnh báo ready. Job riêng nạp fixture 2.000 sinh viên / 2.080 tài khoản, rồi backend chuẩn bị 25 tổ chức VERIFIED mô phỏng, 10 PENDING, 18 hồ sơ khám phá, 25 hồ sơ đầy đủ và 4 đề nghị kết nối. Toàn bộ giao diện dùng chung cổng 8080 và database Docker này; không cần reset database cũ. Lần build đầu cần Internet và có thể mất vài phút.
+
+Máy đã tạo demo Docker ở cổng 15189 hoặc 8088: chạy `.\run-partner-demo.cmd start -HttpPort 8080` để chuyển cổng, giữ nguyên volume và mật khẩu. `run-local.cmd start` điều khiển stack/database cũ; dùng launcher Docker ở trên cho bộ demo đầy đủ. Database cũ vẫn được giữ riêng, không tự gộp hoặc ghi đè.
+
+Mật khẩu nằm trong `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` của checkout trên máy đang chạy. Dừng và giữ dữ liệu: `.\run-partner-demo.cmd stop`; kiểm tra: `.\run-partner-demo.cmd status`; log: `.\run-partner-demo.cmd logs`. [Chi tiết Docker demo](docs/guides/PARTNER_DEMO_20261130.md#docker-local-đầy-đủ).
+
+## Stack local cũ cho phát triển
+
+Để demo toàn bộ dataset và danh bạ trên 8080, dùng `run-partner-demo.cmd` ở trên. Các lệnh `run-local.cmd` trong mục này điều khiển stack/database cũ; không điều khiển bản Docker demo mới.
 
 Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mục chứa `pom.xml`:
 
@@ -14,11 +30,13 @@ Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mụ
 .\run-local.cmd start
 ```
 
-Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới tự nạp **bộ demo 406 tài khoản, 3 trường, 6 doanh nghiệp và chu kỳ thực tập đầy đủ có điểm**. Database/cấu hình cũ được giữ nguyên khi `start`. Có thể nhấp đúp `run-local.cmd`.
+Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới dùng **bộ 2.000 sinh viên, 2.080 tài khoản dataset, 5 trường và 30 doanh nghiệp**. Database/cấu hình cũ được giữ nguyên khi `start`. Có thể nhấp đúp `run-local.cmd`.
 
-Xem **[hướng dẫn bộ demo đầy đủ cho dev](docs/guides/PORTABLE_DEMO.md)** và **[danh sách từng tài khoản](docs/demo/full-cycle-accounts.csv)**. 406 tài khoản demo, kể cả `admin@demo.utbridora.test`, dùng `DEMO_PASSWORD` trong `.env.local` của máy dev. Admin bootstrap `admin@example.test` dùng `BOOTSTRAP_ADMIN_PASSWORD` riêng; cấu hình mặc định có407 tài khoản/2 ADMIN.
+Xem **[dataset mới](docs/guides/DATASET_20261128.md)**. Tài khoản dataset dùng `DEMO_PASSWORD`; Admin bootstrap dùng mật khẩu riêng, mặc định tổng 2.081 tài khoản. Bộ 406 và CSV cũ chỉ còn là tài liệu lịch sử. **[Demo danh bạ riêng](docs/guides/PARTNER_DEMO_20261130.md)** bổ sung 25 tổ chức VERIFIED mô phỏng và 10 PENDING trên nền dataset này, không reset database đang dùng.
 
-Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. Muốn **thay toàn bộ dữ liệu dev bằng bộ này**, chạy `.\run-local.cmd reset-demo`; lệnh build, tạo backup SQL/SHA-256 rồi tạo lại schema local và tự nạp demo. Không xóa volume/config. Lệnh `seed-demo` cũ vẫn dành cho bộ nhỏ cũ, không dùng để nạp bộ đầy đủ.
+Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI trên 8080](docs/demo/partner-docker-20261130/HUONG_DAN_DEMO.html)**. Dùng `run-partner-demo.cmd start` cho bản Docker đầy đủ ở 8080. Launcher `scripts/start-partner-demo.ps1` cũ ở 15179 vẫn dành cho phát triển bằng Java/Node trên host, yêu cầu JDK 21 và Node/npm.
+
+Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. `reset-demo` là thao tác thay dữ liệu có backup/restore riêng, không phải bước bắt buộc của tích hợp danh bạ. Không chạy lệnh đó chỉ để xem demo mới. `seed-demo` cũ không còn được hỗ trợ.
 
 | Nội dung | Thông tin mặc định |
 |---|---|

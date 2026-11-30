@@ -1,0 +1,150 @@
+{
+  "version": "1.1.0-rc1",
+  "status": "DRAFT_PENDING_CONTRACT_APPROVAL",
+  "files": [
+    {
+      "file": "ACCEPTANCE.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\ACCEPTANCE.md",
+      "bytes": 2631,
+      "sha256": "6c78b0bfcc0a936a0c3e8ca4801a6ea290ee35397e85044e4311e02617e29f5b"
+    },
+    {
+      "file": "AUDIT_ERRORS.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\AUDIT_ERRORS.json",
+      "bytes": 2245,
+      "sha256": "80532fe9da7701181acd0e832bee53867b49aa2d0763ff9f4f705214d0de21e3"
+    },
+    {
+      "file": "BASELINE_OVERLAY.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\BASELINE_OVERLAY.json",
+      "bytes": 2563,
+      "sha256": "91df99ae7beb650d4b1b570f611eb985b5dbe33f0e7c82db8bbc016a0681daf7"
+    },
+    {
+      "file": "CONTRACT.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\CONTRACT.md",
+      "bytes": 16099,
+      "sha256": "ab5956198ef735417b255299d09791153bf802844ed144366199d826e27503a2"
+    },
+    {
+      "file": "DATA_MODEL_AND_MIGRATION.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\DATA_MODEL_AND_MIGRATION.md",
+      "bytes": 7296,
+      "sha256": "092f49802938651f059d3b47b3950a5085dfb7b935184c0496cb9cb9d164f9ce"
+    },
+    {
+      "file": "METRIC_DICTIONARY.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\METRIC_DICTIONARY.md",
+      "bytes": 8065,
+      "sha256": "ca82546b336d4a9383ea17c0f8effd8ed0592ff378b99745b2cdedb455f6ace8"
+    },
+    {
+      "file": "PRIVACY_AND_PROJECTIONS.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\PRIVACY_AND_PROJECTIONS.md",
+      "bytes": 5534,
+      "sha256": "55253f72d964efdd6055da8001362e6be85d18b4ed2766840c2178f2e22a1809"
+    },
+    {
+      "file": "PRODUCT_DECISIONS_AND_ERRATA.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\PRODUCT_DECISIONS_AND_ERRATA.md",
+      "bytes": 4997,
+      "sha256": "9d92114afb22a453df4d0868074767fda228e4c380bcab173bc98576d16c240f"
+    },
+    {
+      "file": "README.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\README.md",
+      "bytes": 2906,
+      "sha256": "76a2b30442087805dd1da6c47cbf22a150618c519bd04602ef22cb2cf72cf3fc"
+    },
+    {
+      "file": "SOURCES.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\SOURCES.json",
+      "bytes": 1449,
+      "sha256": "771262aa38a0c8e1633c8152bec5efe944ac3c941508dcc3ec5204646dbaee70"
+    },
+    {
+      "file": "TRACEABILITY.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\TRACEABILITY.json",
+      "bytes": 60773,
+      "sha256": "9d3ce2891f91bfc5199b8652165735a3d0c7b14683e0a366d74a6bc201425a37"
+    },
+    {
+      "file": "UI_CONTRACT.md",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\UI_CONTRACT.md",
+      "bytes": 4762,
+      "sha256": "6e3f6f50fd70d570d734204a30f34d45dfe1fd3060d0efd975426113019a36e6"
+    },
+    {
+      "file": "acceptance.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\acceptance.json",
+      "bytes": 44595,
+      "sha256": "cbccf6f7dd692658957a53f650bfb11171e89dfffcb2a31060ef912080971070"
+    },
+    {
+      "file": "examples.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\examples.json",
+      "bytes": 3195,
+      "sha256": "004e3fd5d5ef44c5550c557eee45d66928d7e2f0b5256ea40a75c667ca6cedd5"
+    },
+    {
+      "file": "metrics.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\metrics.json",
+      "bytes": 5443,
+      "sha256": "610b08d2a103c6fb05494fb724f27b775915b78826a5e3c5463dc5d8b57c4396"
+    },
+    {
+      "file": "openapi.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\openapi.json",
+      "bytes": 175486,
+      "sha256": "275e01c04d08f4b4970ca39a8cc863a8e9f3628326a11efa2f09eab3cd6b0eae"
+    },
+    {
+      "file": "operations.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\operations.json",
+      "bytes": 8364,
+      "sha256": "8fa3d9b318b6e1ed02f634b2cc0e7fb123c0ad0b7b03da2106bd30b232981ed0"
+    },
+    {
+      "file": "permissions.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\permissions.json",
+      "bytes": 1734,
+      "sha256": "b13c5d94a1cf0e9d64ba7e7f17c56d6b344f323bf8a7b61828ba8cda62e7645e"
+    },
+    {
+      "file": "policy.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\policy.json",
+      "bytes": 1733,
+      "sha256": "c5afbbb110f0613ed8d5da27150c952cc798aea525d963cf8b33812c6c288c2b"
+    },
+    {
+      "file": "ports.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\ports.json",
+      "bytes": 3965,
+      "sha256": "0c271a1390fa5cad4c0b36beb6fdad19d1b376ea1479df242d21cc8651342eba"
+    },
+    {
+      "file": "schema.contract.sql",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\schema.contract.sql",
+      "bytes": 6557,
+      "sha256": "a6dab753fbc2f952a4dc564361cc917ffed6d03f324ee831c44d746928117e42"
+    },
+    {
+      "file": "schemas.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\schemas.json",
+      "bytes": 60043,
+      "sha256": "1aaeea12d26b89e71b794c8b3b449e4b077a86c20514a68e146f81de63e33f85"
+    },
+    {
+      "file": "states.json",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\states.json",
+      "bytes": 1730,
+      "sha256": "90e0e1265cdabbaef41f3083378dea48982d38fbd74b4eb3227f2f386343863a"
+    },
+    {
+      "file": "verify.mjs",
+      "path": "D:\\HKDN-TTTV-UTH\\.work\\organization-onboarding-partners-20261129\\repo\\docs\\contracts\\extensions\\partner-directory-v1.1-delta-rc1\\verify.mjs",
+      "bytes": 8878,
+      "sha256": "d22c558ce3d0aadb0375fff15aca35e958576b9f69ab4b8f2325167ff379906d"
+    }
+  ]
+}

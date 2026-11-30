@@ -1,0 +1,324 @@
+{
+  "enums": {
+    "application": [
+      "DRAFT",
+      "SUBMITTED",
+      "NEEDS_CHANGES",
+      "APPROVED",
+      "REJECTED",
+      "WITHDRAWN",
+      "EXPIRED"
+    ],
+    "organization": [
+      "PENDING",
+      "VERIFIED",
+      "SUSPENDED"
+    ],
+    "purpose": [
+      "NEW_ORGANIZATION",
+      "JOIN_REPRESENTATIVE",
+      "CHANGE_REPRESENTATIVE",
+      "CHANGE_IDENTITY",
+      "RESTORE"
+    ],
+    "challenge": [
+      "PENDING",
+      "CONSUMED",
+      "REVOKED",
+      "EXPIRED"
+    ],
+    "memberInvitation": [
+      "PENDING",
+      "ACCEPTED",
+      "DECLINED",
+      "REVOKED",
+      "EXPIRED"
+    ],
+    "mandate": [
+      "ACTIVE",
+      "REVOKED"
+    ],
+    "term": [
+      "DRAFT",
+      "ACTIVE",
+      "CLOSED"
+    ],
+    "evidenceCategory": [
+      "REGISTRATION",
+      "REPRESENTATIVE_AUTHORITY",
+      "CONTACT",
+      "RESTORE_REMEDIATION"
+    ],
+    "emailPurpose": [
+      "ORG_EMAIL_VERIFY",
+      "ORG_MEMBER_INVITE"
+    ]
+  },
+  "creationRules": [
+    {
+      "entity": "application",
+      "initialState": "DRAFT",
+      "guard": "email-proved owner; schema/purpose valid"
+    },
+    {
+      "entity": "organization",
+      "initialState": "VERIFIED",
+      "guard": "NEW application approval only; atomic full provisioning"
+    },
+    {
+      "entity": "organization",
+      "initialState": "PENDING",
+      "guard": "baseline admin create remains compatible"
+    },
+    {
+      "entity": "mandate",
+      "initialState": "ACTIVE",
+      "guard": "approved beneficiary consent and independent decision"
+    },
+    {
+      "entity": "term",
+      "initialState": "DRAFT",
+      "guard": "current school mandate"
+    },
+    {
+      "entity": "challenge",
+      "initialState": "PENDING",
+      "guard": "shared email claim lock and no context takeover"
+    }
+  ],
+  "transitions": [
+    {
+      "entity": "application",
+      "event": "SAVE",
+      "fromState": "DRAFT",
+      "toState": null,
+      "guard": "owner; version; immutable purpose/owner",
+      "requirement": "ORG-05"
+    },
+    {
+      "entity": "application",
+      "event": "SAVE",
+      "fromState": "NEEDS_CHANGES",
+      "toState": null,
+      "guard": "owner; version; immutable purpose/owner",
+      "requirement": "ORG-05"
+    },
+    {
+      "entity": "application",
+      "event": "SUBMIT",
+      "fromState": "DRAFT",
+      "toState": "SUBMITTED",
+      "guard": "owner; clean evidence; policy; current consent; snapshot++",
+      "requirement": "ORG-05"
+    },
+    {
+      "entity": "application",
+      "event": "SUBMIT",
+      "fromState": "NEEDS_CHANGES",
+      "toState": "SUBMITTED",
+      "guard": "owner; clean evidence; policy; current consent; snapshot++",
+      "requirement": "ORG-05"
+    },
+    {
+      "entity": "application",
+      "event": "APPROVE",
+      "fromState": "SUBMITTED",
+      "toState": "APPROVED",
+      "guard": "admin; not applicant/nominee; version/submission; checks and TX",
+      "requirement": "ORG-10"
+    },
+    {
+      "entity": "application",
+      "event": "REQUEST_INFO",
+      "fromState": "SUBMITTED",
+      "toState": "NEEDS_CHANGES",
+      "guard": "admin; not applicant/nominee; version/submission; checks and TX",
+      "requirement": "ORG-10"
+    },
+    {
+      "entity": "application",
+      "event": "REJECT",
+      "fromState": "SUBMITTED",
+      "toState": "REJECTED",
+      "guard": "admin; not applicant/nominee; version/submission; checks and TX",
+      "requirement": "ORG-10"
+    },
+    {
+      "entity": "application",
+      "event": "WITHDRAW",
+      "fromState": "DRAFT",
+      "toState": "WITHDRAWN",
+      "guard": "owner; version; atomic race with decision",
+      "requirement": "ORG-06"
+    },
+    {
+      "entity": "application",
+      "event": "WITHDRAW",
+      "fromState": "SUBMITTED",
+      "toState": "WITHDRAWN",
+      "guard": "owner; version; atomic race with decision",
+      "requirement": "ORG-06"
+    },
+    {
+      "entity": "application",
+      "event": "WITHDRAW",
+      "fromState": "NEEDS_CHANGES",
+      "toState": "WITHDRAWN",
+      "guard": "owner; version; atomic race with decision",
+      "requirement": "ORG-06"
+    },
+    {
+      "entity": "application",
+      "event": "EXPIRE",
+      "fromState": "DRAFT",
+      "toState": "EXPIRED",
+      "guard": "90 days inactive; server clock; current version",
+      "requirement": "ORG-28"
+    },
+    {
+      "entity": "application",
+      "event": "EXPIRE",
+      "fromState": "NEEDS_CHANGES",
+      "toState": "EXPIRED",
+      "guard": "90 days inactive; server clock; current version",
+      "requirement": "ORG-28"
+    },
+    {
+      "entity": "application",
+      "event": "SAVE_REVIEW",
+      "fromState": "SUBMITTED",
+      "toState": null,
+      "guard": "admin review; version; checks tied to current submission",
+      "requirement": "ORG-09"
+    },
+    {
+      "entity": "application",
+      "event": "NOMINATION_CHANGED",
+      "fromState": "SUBMITTED",
+      "toState": "NEEDS_CHANGES",
+      "guard": "exact nominee; consent changed; invalidate submitted consent snapshot",
+      "requirement": "ORG-18"
+    },
+    {
+      "entity": "application",
+      "event": "NOMINATION_CHANGED",
+      "fromState": "DRAFT",
+      "toState": null,
+      "guard": "exact nominee; version; no identity or mandate effect",
+      "requirement": "ORG-18"
+    },
+    {
+      "entity": "application",
+      "event": "NOMINATION_CHANGED",
+      "fromState": "NEEDS_CHANGES",
+      "toState": null,
+      "guard": "exact nominee; version; no identity or mandate effect",
+      "requirement": "ORG-18"
+    },
+    {
+      "entity": "organization",
+      "event": "ACTIVATE",
+      "fromState": "PENDING",
+      "toState": "VERIFIED",
+      "guard": "approved NEW or JOIN activation; actor permission; no suspend bypass",
+      "requirement": "ORG-11"
+    },
+    {
+      "entity": "organization",
+      "event": "SUSPEND",
+      "fromState": "VERIFIED",
+      "toState": "SUSPENDED",
+      "guard": "admin; reason; decisionRef; version",
+      "requirement": "ORG-20"
+    },
+    {
+      "entity": "organization",
+      "event": "RESTORE",
+      "fromState": "SUSPENDED",
+      "toState": "VERIFIED",
+      "guard": "approved RESTORE; current suspended version",
+      "requirement": "ORG-21"
+    },
+    {
+      "entity": "term",
+      "event": "ACTIVATE",
+      "fromState": "DRAFT",
+      "toState": "ACTIVE",
+      "guard": "school mandate; active major; date range",
+      "requirement": "ORG-15"
+    },
+    {
+      "entity": "term",
+      "event": "CLOSE",
+      "fromState": "ACTIVE",
+      "toState": "CLOSED",
+      "guard": "no nonterminal placement/case or ongoing import/cooperation/proposal; server counts",
+      "requirement": "ORG-15"
+    },
+    {
+      "entity": "mandate",
+      "event": "REVOKE",
+      "fromState": "ACTIVE",
+      "toState": "REVOKED",
+      "guard": "owner administration; version; dependent authority fail-closed",
+      "requirement": "ORG-34"
+    },
+    {
+      "entity": "memberInvitation",
+      "event": "ACCEPT",
+      "fromState": "PENDING",
+      "toState": "ACCEPTED",
+      "guard": "current invitee proof or issuer mandate, or system expiry; exact token/version and no cross-context effect",
+      "requirement": "ORG-17"
+    },
+    {
+      "entity": "memberInvitation",
+      "event": "DECLINE",
+      "fromState": "PENDING",
+      "toState": "DECLINED",
+      "guard": "current invitee proof or issuer mandate, or system expiry; exact token/version and no cross-context effect",
+      "requirement": "ORG-17"
+    },
+    {
+      "entity": "memberInvitation",
+      "event": "REVOKE",
+      "fromState": "PENDING",
+      "toState": "REVOKED",
+      "guard": "current invitee proof or issuer mandate, or system expiry; exact token/version and no cross-context effect",
+      "requirement": "ORG-17"
+    },
+    {
+      "entity": "memberInvitation",
+      "event": "EXPIRE",
+      "fromState": "PENDING",
+      "toState": "EXPIRED",
+      "guard": "current invitee proof or issuer mandate, or system expiry; exact token/version and no cross-context effect",
+      "requirement": "ORG-17"
+    },
+    {
+      "entity": "challenge",
+      "event": "CONSUME",
+      "fromState": "PENDING",
+      "toState": "CONSUMED",
+      "guard": "purpose/context/generation/expiry and current proof; serialize with user/claim",
+      "requirement": "ORG-03"
+    },
+    {
+      "entity": "challenge",
+      "event": "ROTATE",
+      "fromState": "PENDING",
+      "toState": "REVOKED",
+      "guard": "purpose/context/generation/expiry and current proof; serialize with user/claim",
+      "requirement": "ORG-03"
+    },
+    {
+      "entity": "challenge",
+      "event": "EXPIRE",
+      "fromState": "PENDING",
+      "toState": "EXPIRED",
+      "guard": "purpose/context/generation/expiry and current proof; serialize with user/claim",
+      "requirement": "ORG-03"
+    }
+  ],
+  "default": "DENY_UNLISTED_TRANSITION"
+}

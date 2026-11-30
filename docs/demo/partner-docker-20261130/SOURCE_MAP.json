@@ -1,0 +1,83 @@
+{
+  "recordedAt": "2026-11-30T02:47:30.559Z",
+  "worktree": ".work/organization-onboarding-partners-20261129/repo",
+  "sourceUnchangedByThisHandoff": true,
+  "files": [
+    {
+      "path": "web-demo/src/routing/routes.ts",
+      "sha256": "f2827b5af2d5ff7c69cc37fdd0098a8a1aceda9e5f02b4f87b4dbb2a455a7ebd"
+    },
+    {
+      "path": "web-demo/src/modules/partners/PartnerWorkspace.tsx",
+      "sha256": "4ccfeafcb3732d1d69c96cff32d875a1c10a44ac1c4cb87f5a699ebe729fe3de"
+    },
+    {
+      "path": "web-demo/src/modules/partners/ProfileView.tsx",
+      "sha256": "1bb1ab7dbd96819f0eb16378cecc7a70eea0cb4c4ea8824848aa2f1701116806"
+    },
+    {
+      "path": "web-demo/src/modules/partners/PartnerManager.tsx",
+      "sha256": "ac0ced7e908574ffc80625a0fd1baf8554be609ba3158c3344e632ae9d5f46d2"
+    },
+    {
+      "path": "web-demo/src/modules/partners/ConnectionWorkspace.tsx",
+      "sha256": "1473289cd879bdbc22dce8d15ea4f981351239058321bd4d9425b418092dcf10"
+    },
+    {
+      "path": "web-demo/src/modules/partners/PartnerNetworkWorkspace.tsx",
+      "sha256": "9410ce03eb8e6c41391fd7e46912a7bab0314cd19a62e9b33ecc0c88d5aada25"
+    },
+    {
+      "path": "web-demo/src/modules/partners/ConcernWorkspace.tsx",
+      "sha256": "880bfa0a5c732144540f117f934658a63acb8cdb24ead51278e3501bb18d7700"
+    },
+    {
+      "path": "web-demo/src/modules/partners/partners.css",
+      "sha256": "9642e70b76d5045f55e64f2bb2f24fd6999b6bbe59dd3ec87b3e762babe1e689"
+    },
+    {
+      "path": "web-demo/src/modules/onboarding/OrganizationOnboarding.tsx",
+      "sha256": "f0465aa9fe972413f41facc7aa58ed4697d05b35b268e67eaa6215cf1969a4eb"
+    },
+    {
+      "path": "web-demo/src/modules/onboarding/OrganizationOperations.tsx",
+      "sha256": "773e43fd8b02c3bb5acc58cd739b67868df93fdb0b0a9d5da3b2fc04b92fd2cd"
+    },
+    {
+      "path": "web-demo/src/modules/cooperation/workflow/CooperationSkillCriteria.tsx",
+      "sha256": "c0c0ba47ea8b693a2db024a425f01fbf393ce19997080b6fd3ec73c35f837305"
+    },
+    {
+      "path": "web-demo/src/modules/cooperation/proposals/SharedProfileView.tsx",
+      "sha256": "db184295b622648ef85ed8807cd822127513a0d36e0f6540b2f3f5d70977e889"
+    },
+    {
+      "path": "web-demo/src/modules/cooperation/proposals/EnterpriseMatchingSummary.tsx",
+      "sha256": "1acc43d0dc18d23b6bcea09c9398def658628f8b66f6034b62167fbc1432a1e3"
+    },
+    {
+      "path": "web-demo/src/modules/matching/MatchingWorkspace.tsx",
+      "sha256": "06cb7dcfd5db907eb3bc144521eca8ca121efcd1fd12c09d3b009e45c19e376f"
+    },
+    {
+      "path": "web-demo/src/modules/cooperation/demand/skillCatalog.ts",
+      "sha256": "072dc530c6d6734652451b413f4e5d7746863a03ed4613f7c67fbb197d534a0f"
+    },
+    {
+      "path": "web-demo/src/modules/cooperation/portal/navigation.ts",
+      "sha256": "4984cd55a73d8d336edfe2bd8d9802006a03fc5fda2d38e99c8cfcabb52db4be"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/bootstrap/PartnerDemoBootstrap.java",
+      "sha256": "6153072a7a6c75a9440c6a5ac52facfdcf00ff3e0d427719eacce5f39b55baad"
+    },
+    {
+      "path": "docs/contracts/extensions/partner-directory-v1.1-delta-final/METRIC_DICTIONARY.md",
+      "sha256": "c3bb91b741c3c4db96a8324f81f64dd14cd18d7170a5355200a18fbfe02f2b39"
+    },
+    {
+      "path": "docs/guides/PARTNER_DEMO_20261130.md",
+      "sha256": "2cb2a79d4c8a977cf50f0585af3b6d515b165b60234334f366b0b28e45964db5"
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+[
+  {
+    "operationId": "directorySelfEligibility",
+    "method": "get",
+    "path": "/api/v1/partner-discovery/eligibility",
+    "request": null,
+    "response": "Eligibility",
+    "guard": "SELF",
+    "decisions": [
+      "QD-01"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryDiscover",
+    "method": "get",
+    "path": "/api/v1/partner-discovery",
+    "request": null,
+    "response": "DiscoveryPage",
+    "guard": "SELF_PROOF",
+    "decisions": [
+      "QD-01",
+      "QD-02",
+      "QD-03",
+      "QD-04",
+      "QD-05"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "page": true,
+    "directoryFilters": true
+  },
+  {
+    "operationId": "directoryDiscoveryDetail",
+    "method": "get",
+    "path": "/api/v1/partner-discovery/{organizationId}",
+    "request": null,
+    "response": "DiscoveryProfile",
+    "guard": "SELF_PROOF",
+    "decisions": [
+      "QD-01",
+      "QD-02",
+      "QD-03",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryDiscoveryReferences",
+    "method": "get",
+    "path": "/api/v1/partner-discovery/references",
+    "request": null,
+    "response": "ReferencePage",
+    "guard": "SELF_PROOF",
+    "decisions": [
+      "QD-01",
+      "QD-03"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "page": true,
+    "referenceFilters": true
+  },
+  {
+    "operationId": "directoryFullList",
+    "method": "get",
+    "path": "/api/v1/partner-directory",
+    "request": null,
+    "response": "FullPage",
+    "guard": "FULL_READER",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04",
+      "QD-05"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "page": true,
+    "directoryFilters": true
+  },
+  {
+    "operationId": "directoryFullDetail",
+    "method": "get",
+    "path": "/api/v1/partner-directory/{organizationId}",
+    "request": null,
+    "response": "FullProfile",
+    "guard": "FULL_READER",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04",
+      "QD-06"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryOwnProfile",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/audiences",
+    "request": null,
+    "response": "OwnProfile",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryAudiencePreview",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/audience-preview",
+    "request": "PreviewInput",
+    "response": "PreviewReceipt",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04",
+      "QD-06"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryPublish",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/publications",
+    "request": "PublishInput",
+    "response": "OwnProfile",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryReplaceReleases",
+    "method": "put",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/audience-releases",
+    "request": "ReleaseInput",
+    "response": "OwnProfile",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04",
+      "QD-06"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryWithdrawGroups",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/audience-releases/withdraw",
+    "request": "WithdrawInput",
+    "response": "OwnProfile",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryUnpublish",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-profile/unpublish-all",
+    "request": "UnpublishInput",
+    "response": "OwnProfile",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryMediaDiscovery",
+    "method": "get",
+    "path": "/api/v1/partner-media/discovery/{organizationId}/{publicationVersion}/{slot}",
+    "request": null,
+    "response": null,
+    "guard": "SELF_PROOF",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "binary": true
+  },
+  {
+    "operationId": "directoryMediaVerified",
+    "method": "get",
+    "path": "/api/v1/partner-media/verified/{organizationId}/{publicationVersion}/{slot}",
+    "request": null,
+    "response": null,
+    "guard": "FULL_READER",
+    "decisions": [
+      "QD-02",
+      "QD-03",
+      "QD-04"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "binary": true
+  },
+  {
+    "operationId": "directoryCreateCampaign",
+    "method": "post",
+    "path": "/api/v1/admin/partner-publication-campaigns",
+    "request": "CampaignInput",
+    "response": "Campaign",
+    "guard": "LAUNCH_ADMIN",
+    "decisions": [
+      "QD-02",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 201,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryCampaignCommand",
+    "method": "post",
+    "path": "/api/v1/admin/partner-publication-campaigns/{campaignId}/commands",
+    "request": "CampaignCommand",
+    "response": "Campaign",
+    "guard": "LAUNCH_ADMIN",
+    "decisions": [
+      "QD-02",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryCampaignCandidates",
+    "method": "get",
+    "path": "/api/v1/admin/partner-publication-campaigns/{campaignId}/candidates",
+    "request": null,
+    "response": "CandidatePage",
+    "guard": "LAUNCH_ADMIN",
+    "decisions": [
+      "QD-02",
+      "QD-04",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "page": true
+  },
+  {
+    "operationId": "directoryQueueInvitations",
+    "method": "post",
+    "path": "/api/v1/admin/partner-publication-campaigns/{campaignId}/invitations",
+    "request": "InvitationQueue",
+    "response": "QueueResult",
+    "guard": "LAUNCH_ADMIN",
+    "decisions": [
+      "QD-02",
+      "QD-04",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 202,
+    "idempotency": true
+  },
+  {
+    "operationId": "directoryCampaignSummary",
+    "method": "get",
+    "path": "/api/v1/admin/partner-publication-campaigns/{campaignId}/summary",
+    "request": null,
+    "response": "LaunchSummary",
+    "guard": "LAUNCH_ADMIN",
+    "decisions": [
+      "QD-02",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryOwnInvitations",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/partner-publication-invitations",
+    "request": null,
+    "response": "InvitationPage",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-04",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false,
+    "page": true
+  },
+  {
+    "operationId": "directoryReadInvitation",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/partner-publication-invitations/{invitationId}",
+    "request": null,
+    "response": "Invitation",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-04",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": false
+  },
+  {
+    "operationId": "directoryRespondInvitation",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/partner-publication-invitations/{invitationId}/response",
+    "request": "InvitationResponse",
+    "response": "Invitation",
+    "guard": "MANAGER",
+    "decisions": [
+      "QD-02",
+      "QD-04",
+      "QD-07"
+    ],
+    "batch": 3,
+    "successStatus": 200,
+    "idempotency": true
+  }
+]

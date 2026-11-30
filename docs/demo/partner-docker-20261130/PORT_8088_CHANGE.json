@@ -1,0 +1,39 @@
+{
+  "at": "2026-11-30T03:55:17.440Z",
+  "scope": "LOCAL_DOCKER_PORT_CHANGE_DEV_CHECK_NOT_QA",
+  "url": "http://localhost:8088/",
+  "previousPort": 15189,
+  "previousPortClosed": true,
+  "rootHttpStatus": 200,
+  "counts": {
+    "media": 50,
+    "users": 2081,
+    "flyway": 49,
+    "pending": 10,
+    "mandates": 25,
+    "prepared": 1,
+    "students": 2000,
+    "cleanFiles": 100,
+    "placements": 200,
+    "connections": 4,
+    "scopePinned": 1,
+    "cooperations": 120,
+    "fullProfiles": 25,
+    "verifiedDemo": 25,
+    "earlyProfiles": 18,
+    "organizations": 35
+  },
+  "connectionStates": {
+    "PENDING": 1,
+    "ACCEPTED": 1,
+    "DECLINED": 1,
+    "NEEDS_INFORMATION": 1
+  },
+  "countsAndStatesPreserved": true,
+  "databaseAndFileVolumesPreserved": true,
+  "credentialsPreserved": true,
+  "mysqlScannerMailpitNotRestarted": true,
+  "browserRolesChecked": 4,
+  "sourceRebuildNeeded": false,
+  "deployVps": false
+}

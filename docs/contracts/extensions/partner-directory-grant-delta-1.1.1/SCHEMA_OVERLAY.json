@@ -1,0 +1,28 @@
+{
+  "base": "../organization-lifecycle-v1/schemas.json",
+  "patches": [
+    {
+      "path": "/$defs/MandatePlan/properties/partnerPermissionCeiling",
+      "value": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "partner:profile:manage",
+            "partner:directory:read",
+            "partner:connection:manage"
+          ]
+        },
+        "minItems": 0,
+        "maxItems": 3,
+        "uniqueItems": true,
+        "default": []
+      }
+    }
+  ],
+  "sensitivePlanUsesSameSchema": true,
+  "appliesTo": [
+    "../organization-lifecycle-v1/schemas.json#/$defs/MandatePlan",
+    "../organization-network-v1/schemas.json#/$defs/MandatePlan"
+  ]
+}

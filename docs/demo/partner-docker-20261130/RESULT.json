@@ -1,0 +1,44 @@
+{
+  "status": "ALL_DOCKER_LOCAL_READY",
+  "at": "2026-11-30T03:43:24.093Z",
+  "url": "http://127.0.0.1:15189/mang-luoi-doi-tac",
+  "entrypoint": ".\\run-partner-demo.cmd start",
+  "hostRequirements": "Docker Desktop Linux containers + Windows PowerShell; no Java/Maven/Node runtime on host",
+  "counts": {
+    "media": 50,
+    "users": 2081,
+    "flyway": 49,
+    "pending": 10,
+    "mandates": 25,
+    "prepared": 1,
+    "students": 2000,
+    "cleanFiles": 100,
+    "placements": 200,
+    "connections": 4,
+    "scopePinned": 1,
+    "cooperations": 120,
+    "fullProfiles": 25,
+    "verifiedDemo": 25,
+    "earlyProfiles": 18,
+    "organizations": 35
+  },
+  "tests": {
+    "dockerUnit": 9,
+    "browserRoles": 4,
+    "actualApi": true,
+    "replay": true
+  },
+  "privateLoginFile": ".local-data/utbridora-partner-docker-20261130/LOGIN.private.txt",
+  "qaAccepted": false,
+  "vpsDeployed": false,
+  "otherDatabaseModified": false,
+  "limitations": [
+    "Demo-only ClamAV signature database, not operational AV coverage.",
+    "Mail/AI/campaign workers and LIVE tax remain off.",
+    "No production load/independent QA acceptance.",
+    "PowerShell/Compose first attempt completed services but returned a misleading exit status; launcher now exits 0 explicitly after successful operations.",
+    "Offline unit attempt lacked Surefire provider; online container rerun completed nine checks.",
+    "Browser first attempt required 403 but privacy guard returned valid 404; harness now accepts both.",
+    "Importer replay initially cleared a running backend readiness marker; fixed so only the backend entrypoint clears its marker."
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "version": "1.0.0",
+  "createdDate": "2026-11-28",
+  "status": "SPECIFIED_NOT_IMPLEMENTED",
+  "files": [
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/acceptance.json",
+      "sha256": "cfd4e1f6672b4bbaafec96546e4a6c30dcb473c39addad2ad755024e4c2d7bae",
+      "bytes": 62306
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/audit.csv",
+      "sha256": "d3aa5f659223aab900a9a8841a7c4301940bfe1e95db0065d79bd62e4daca212",
+      "bytes": 5831
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/authority_matrix.csv",
+      "sha256": "5ef3b3501fa2e348ca1b9b1668e1134ee99a77759799e7c84998cd91963e0cbc",
+      "bytes": 9043
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/CONTRACT.md",
+      "sha256": "1109de5d5b579c22e87888d6bdf25887b60e6be01d5bb5bbd2a90f445f91c9e1",
+      "bytes": 34019
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/errors.csv",
+      "sha256": "325a276c4dc9d70fc220441146a06dae0a56bc53c5d5e1a7533885f1ae25c11b",
+      "bytes": 1839
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/examples.json",
+      "sha256": "ec08e2ad1bb74ff9dd418004f85eee47de4608bf437d4ef37655cae83d9c3401",
+      "bytes": 5135
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/IMPLEMENTATION.md",
+      "sha256": "dff597d66eaf580a56f68690fce6a7a490466e715803fa7329356bd6b10da95f",
+      "bytes": 8604
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/openapi.json",
+      "sha256": "ae687c37c38086df39c7cdcc09999585a7391056c32b3743d1a3562f1cd4fabe",
+      "bytes": 167761
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/operations.json",
+      "sha256": "c606e8ab30aaaa7d034ed72df9aafd2ea1140ba4a888ddd4b47cd44b3e02499c",
+      "bytes": 16124
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/permissions.csv",
+      "sha256": "d53f79639d43edb382532d9f1bce63c21960fb19338bc6c2345a0900bca9507a",
+      "bytes": 979
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/policy.json",
+      "sha256": "1e912f3e5dc193a689664f7d5b30cb061e1afa5ba61cd1f61c0874ca45f296be",
+      "bytes": 3147
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/ports.json",
+      "sha256": "ae7e8be4c30577aee7ae0d56f275fc2c7aaa85e80f771ce92a79a4f4af5bc49a",
+      "bytes": 2881
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/README.md",
+      "sha256": "43e9c84a5cd8aecf771a00ce9b4a6c3efd32efd71017e87dae7fee52d838aa23",
+      "bytes": 2879
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/requirements.json",
+      "sha256": "7a323d809ebfddf3e80ad5d5e2ae7ffa363b470313dad32539c208b73dcf63e8",
+      "bytes": 17564
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/schema.contract.sql",
+      "sha256": "2cfe2bc97cc982915aacc4ef4e2b5b140ad84403b107e72534097301701534b2",
+      "bytes": 14847
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/schemas.json",
+      "sha256": "de2894214b72102b6e50f106c1ec3a8f869393b2d6e44c780bf218c141e27b2f",
+      "bytes": 65067
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/source-map.json",
+      "sha256": "41aa4a0594c143e3fa51bc2fc8521ca7bd7e55753a5b01f46e75603b94ec9c30",
+      "bytes": 1417
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/states.json",
+      "sha256": "6f4774e0d3aa0a85b786759b8b5dbd370fc132f15d992832e63696e5dbcd60f3",
+      "bytes": 9200
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/traceability.csv",
+      "sha256": "56209bc953969bd19c4cebb3ea7056615de3c7a902e0843b5680278c2fc04a56",
+      "bytes": 8476
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/UI_ROUTES.md",
+      "sha256": "a2664393ea38f8c164ce007ee60b31a222c648e3e0fd5f0eaa6fc2c3d758375d",
+      "bytes": 5065
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/VALIDATION.json",
+      "sha256": "9fa979b553c036fdd6fbaf5992d9b55c80bbfbd054a9380f2045bfe7077f71c9",
+      "bytes": 20723
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/verify_bundle.py",
+      "sha256": "78013009e0ccda1405aaf559160115ea83e69c39b5ee14264a0670ac0ef4b242",
+      "bytes": 8893
+    },
+    {
+      "path": "docs/contracts/README.md",
+      "sha256": "12c8493678e3fbd24fc9373c315fdb97830b0f460d2d6e0d0dec5622f1ebe44b",
+      "bytes": 6452
+    },
+    {
+      "path": "docs/guides/ORGANIZATION_ONBOARDING_FULL_FLOW.md",
+      "sha256": "e2b2b0e65dac22c8026bc637e642c76167c8f1e88387a27ae7d7684f50fae492",
+      "bytes": 4711
+    },
+    {
+      "path": "docs/README.md",
+      "sha256": "0d9465b9a882e706378026b5d4e9aad7ff785cc3abbce563cefd5db87f77fb60",
+      "bytes": 10770
+    },
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md",
+      "sha256": "c16679851914994c6eb08ab1f9ec42d120ffc8660d1fa5cf83880341e7bf2e81",
+      "bytes": 20672
+    },
+    {
+      "path": "docs/srs/README.md",
+      "sha256": "27139d9e8695bb9f8355aee605cbefdc16a12cb66bf7699ed7e9ac3ffa7391b6",
+      "bytes": 2782
+    },
+    {
+      "path": "scripts/contracts/build_org_lifecycle_spec.py",
+      "sha256": "25a5fef399e53ca08ce9779c30f9a55fc6337d85bb89ca8d1ffe57ee46ee85d0",
+      "bytes": 73848
+    }
+  ],
+  "protectedFiles": {
+    "docs/srs/UTBridora_SRS_Tong_The_v1.2.4.docx": {
+      "before": "92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4",
+      "after": "92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4",
+      "unchanged": true
+    },
+    "docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md": {
+      "before": "805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012",
+      "after": "805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012",
+      "unchanged": true
+    },
+    "docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.0_Candidate.md": {
+      "before": "9c62f229908f3c66f300455e33bdde6aef127f8e6edd99b286def0687ff9f2ef",
+      "after": "9c62f229908f3c66f300455e33bdde6aef127f8e6edd99b286def0687ff9f2ef",
+      "unchanged": true
+    },
+    "docs/plans/UTBridora_Plan.xlsx": {
+      "before": "6e12b1b21e1c58e9f1111499721058da461d24bb310f2036f2bc863f847d0819",
+      "after": "6e12b1b21e1c58e9f1111499721058da461d24bb310f2036f2bc863f847d0819",
+      "unchanged": true
+    },
+    "src/main/resources/demo/dataset-20261128/manifest.json": {
+      "before": "268e87a59a62731b98cafb0da2449a74441f25bdbbc03ca1aa456ba5136e4f29",
+      "after": "268e87a59a62731b98cafb0da2449a74441f25bdbbc03ca1aa456ba5136e4f29",
+      "unchanged": true
+    },
+    "src/main/resources/demo/dataset-20261128/dataset-v1.json.gz": {
+      "before": "834248b194c0b6ec393960d1770423682e27b2e0fd6da535521ee7cfb65b5573",
+      "after": "834248b194c0b6ec393960d1770423682e27b2e0fd6da535521ee7cfb65b5573",
+      "unchanged": true
+    }
+  },
+  "noDatabaseOrVpsChange": true
+}

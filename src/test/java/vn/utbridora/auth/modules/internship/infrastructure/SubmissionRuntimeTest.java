@@ -487,6 +487,7 @@ class SubmissionRuntimeTest {
             beans.getBeanFactory().registerSingleton("authorizationPolicy",core);
             beans.getBeanFactory().registerSingleton("workspaceAuthority",mock(WorkspaceAuthority.class));
             beans.getBeanFactory().registerSingleton("caseRuntime",mock(CaseRuntime.class));
+            beans.getBeanFactory().registerSingleton("fileReadPort",mock(vn.utbridora.auth.files.FileReadPort.class));
             beans.registerBean(PlatformTransactionManager.class,TransactionalWorkspaceUnitOfWorkTest.Manager::new);
             beans.register(SubmissionConfiguration.class);beans.refresh();
             assertInstanceOf(JdbcSubmissionSession.class,beans.getBean(JdbcSubmissionSession.class));
@@ -517,7 +518,8 @@ class SubmissionRuntimeTest {
         });
         if(stage.equals("cas")) when(jdbc.update(startsWith("UPDATE internship_task_assignments"),any(),any(),any())).thenReturn(0);
         if(stage.equals("audit")) doThrow(failure(500,"AUDIT_WRITE_FAILED")).when(audit).workflow(anyString(),anyString(),anyString(),anyString(),anyMap());
-        var service=new SubmissionConfiguration().submissionService(manager,session,core,authority,cases,new SubmissionConfiguration().submissionClock());
+        var fileReader=mock(vn.utbridora.auth.files.FileReadPort.class);
+        var service=new SubmissionConfiguration().submissionService(manager,session,core,authority,cases,fileReader,new SubmissionConfiguration().submissionClock());
         Supplier<SubmissionDto> submit=()->service.submitUrlV1(actor,ASSIGNMENT,id(20).toString(),new SubmissionInput(2L,List.of(),"https://example.test/v1",null));
         if(stage.equals("success")) {
             var result=submit.get();assertEquals(1,result.versionNo());assertEquals(ASSIGNMENT,result.assignmentId());

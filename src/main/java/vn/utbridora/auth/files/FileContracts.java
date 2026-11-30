@@ -5,8 +5,8 @@ import java.time.Instant;
 /** CP-FILE1 public values. Storage paths and authorization context never enter FileDto. */
 public final class FileContracts {
     private FileContracts() {}
-    public enum ResourceType { STUDENT_PROFILE, TASK_ASSIGNMENT, WEEKLY_REPORT, EVALUATION, ENTERPRISE_VERIFICATION, IMPORT_JOB, COHORT }
-    public enum FilePurpose { CV, EVIDENCE, SUBMISSION, WEEKLY_REPORT, VERIFICATION, ROSTER_IMPORT, PLACEMENT_IMPORT }
+    public enum ResourceType { STUDENT_PROFILE, TASK_ASSIGNMENT, WEEKLY_REPORT, EVALUATION, ENTERPRISE_VERIFICATION, IMPORT_JOB, COHORT, ORGANIZATION_APPLICATION, PARTNER_PROFILE, REVIEW_CASE }
+    public enum FilePurpose { CV, EVIDENCE, SUBMISSION, WEEKLY_REPORT, VERIFICATION, ROSTER_IMPORT, PLACEMENT_IMPORT, PARTNER_MEDIA, CONCERN_EVIDENCE }
     public enum Action { UPLOAD, READ_METADATA, DOWNLOAD }
     public record ResourceRef(ResourceType resourceType,String resourceId) {}
     public record FileDto(String fileId,ResourceRef resource,FilePurpose purpose,String originalName,String contentType,

@@ -13,6 +13,7 @@ import vn.utbridora.auth.tokens.OneTimeToken.Purpose;
 
 @Service
 public class AccountTokenService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private vn.utbridora.auth.authorization.OrganizationMutationBoundary lifecycleBoundary;
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.beans.factory.ObjectProvider<MentorActivationPort> mentorActivation;
     @org.springframework.beans.factory.annotation.Autowired private InvitationClaims invitationClaims;
@@ -29,6 +30,7 @@ public class AccountTokenService {
     @Transactional
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
     public void invite(String senderId,String requestedEmail,Role role,String organizationId) {
+        if(lifecycleBoundary!=null&&(role==Role.SCHOOL_STAFF||role==Role.ENTERPRISE))lifecycleBoundary.membership(null,organizationId,false);
         String addr=requestedEmail.trim().toLowerCase(java.util.Locale.ROOT);
         if(invitationClaims!=null) invitationClaims.forbidPendingRosterTakeover(addr);
         if(users.existsByEmailIgnoreCase(addr)) throw new IllegalStateException("Email already registered: use role-assignment workflow");

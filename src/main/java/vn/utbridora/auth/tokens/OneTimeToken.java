@@ -7,7 +7,7 @@ import vn.utbridora.auth.user.Role;
 
 @Entity @Table(name="one_time_tokens")
 public class OneTimeToken {
-    public enum Purpose { INVITATION, PASSWORD_RESET }
+    public enum Purpose { INVITATION, PASSWORD_RESET, ORG_EMAIL_VERIFY, ORG_MEMBER_INVITE }
     @Id @Column(length=36) public String id;
     @Column(name="token_hash", nullable=false, unique=true, length=64) public String tokenHash;
     @Enumerated(EnumType.STRING) @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR) @Column(nullable=false) public Purpose purpose;

@@ -19,6 +19,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class FileService implements FileReadPort {
+    @org.springframework.beans.factory.annotation.Autowired private FileReviewContextPort reviewContexts;
     private final JdbcTemplate jdbc;
     private final FileAccess access;
     private final FileStorage storage;
@@ -28,18 +29,26 @@ public class FileService implements FileReadPort {
         this.jdbc=jdbc;this.access=access;this.storage=storage;this.ledger=ledger;this.audit=audit;
     }
     private record Stored(FileDto dto,String owner,String organization,String storageKey) {}
+    @Transactional public FileDto metadata(Authentication auth,String file,FileReviewContextPort.Context context){return metadata(auth,file,context,null);}
+    @Transactional public FileDto metadata(Authentication auth,String file,FileReviewContextPort.Context context,String workspace){if(context!=null){if(reviewContexts==null)throw failure(503,"DEPENDENCY_UNAVAILABLE");reviewContexts.require(auth,file,context);}return metadata(ActorContext.fromAuthenticatedWorkflow(auth,workspace),file,context);}
+    @Transactional public Download download(Authentication auth,String file,String range,FileReviewContextPort.Context context){return download(auth,file,range,context,null);}
+    @Transactional public Download download(Authentication auth,String file,String range,FileReviewContextPort.Context context,String workspace){if(context!=null){if(reviewContexts==null)throw failure(503,"DEPENDENCY_UNAVAILABLE");reviewContexts.require(auth,file,context);}return download(ActorContext.fromAuthenticatedWorkflow(auth,workspace),file,range,context);}
     public record Download(FileDto file,SeekableByteChannel channel,long start,long length,boolean partial) implements AutoCloseable {
         @Override public void close() {PrivateFileStorage.close(channel);}
     }
     @Transactional
     public FileDto upload(Authentication authentication,String key,ResourceRef input,FilePurpose purpose,MultipartFile file) {
+        return upload(authentication,key,input,purpose,file,null);
+    }
+    @Transactional
+    public FileDto upload(Authentication authentication,String key,ResourceRef input,FilePurpose purpose,MultipartFile file,String workspace) {
         var resource=reference(input);var policy=FileUploadPolicy.forResource(resource,purpose);uuid(key);
-        var actor=ActorContext.fromAuthenticatedWorkflow(authentication,null);
+        var actor=ActorContext.fromAuthenticatedWorkflow(authentication,workspace);
         var grant=access.require(actor,resource,purpose,Action.UPLOAD);
         if(file==null || file.isEmpty()) throw failure(422,"BUSINESS_VALIDATION");
         if(file.getSize()>policy.maximumBytes()) throw failure(413,"FILE_TOO_LARGE");
         String name=FileUploadPolicy.name(file.getOriginalFilename()),type=file.getContentType();
-        try(var inputStream=file.getInputStream();var staged=storage.stage(inputStream,policy.maximumBytes())) {
+        try(var inputStream=purpose==FilePurpose.PARTNER_MEDIA?new java.io.ByteArrayInputStream(PartnerImageSanitizer.sanitize(file)):file.getInputStream();var staged=storage.stage(inputStream,policy.maximumBytes())) {
             FileUploadPolicy.content(staged,policy,type,name,purpose);
             var payload=Map.of("resource",resource,"purpose",purpose,"originalName",name,"contentType",type,"sizeBytes",staged.size(),"sha256",staged.sha256());
             return ledger.execute(new OperationLedger.Command(actor.actorId(),grant.organizationId(),"FILE_UPLOAD",key,payload,202),FileDto.class,()->{
@@ -62,8 +71,12 @@ public class FileService implements FileReadPort {
     }
     @Transactional
     public FileDto metadata(Authentication authentication,String fileId) {
-        var actor=ActorContext.fromAuthenticatedWorkflow(authentication,null);var file=stored(fileId);
-        var grant=authorized(actor,file,Action.READ_METADATA);return publicDto(file.dto(),grant);
+        return metadata(ActorContext.fromAuthenticatedWorkflow(authentication,null),fileId);
+    }
+    private FileDto metadata(ActorContext actor,String fileId) {return metadata(actor,fileId,null);}
+    private FileDto metadata(ActorContext actor,String fileId,FileReviewContextPort.Context context) {
+        var file=stored(fileId);
+        var grant=authorized(actor,file,Action.READ_METADATA,context);return publicDto(file.dto(),grant);
     }
     @Override @Transactional
     public FileDto requireCleanBound(String fileId,ResourceRef expected,FilePurpose purpose,ActorContext actor) {
@@ -76,8 +89,12 @@ public class FileService implements FileReadPort {
     }
     @Transactional
     public Download download(Authentication authentication,String fileId,String rangeHeader) {
-        var actor=ActorContext.fromAuthenticatedWorkflow(authentication,null);var file=stored(fileId);
-        var grant=authorized(actor,file,Action.DOWNLOAD);requireClean(file);
+        return download(ActorContext.fromAuthenticatedWorkflow(authentication,null),fileId,rangeHeader);
+    }
+    private Download download(ActorContext actor,String fileId,String rangeHeader) {return download(actor,fileId,rangeHeader,null);}
+    private Download download(ActorContext actor,String fileId,String rangeHeader,FileReviewContextPort.Context context) {
+        var file=stored(fileId);
+        var grant=authorized(actor,file,Action.DOWNLOAD,context);requireClean(file);
         var range=FileByteRange.parse(rangeHeader,file.dto().sizeBytes());
         var channel=storage.open(file.storageKey(),file.dto().sizeBytes(),file.dto().sha256());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -94,8 +111,9 @@ public class FileService implements FileReadPort {
         } catch(IOException error) {PrivateFileStorage.close(channel);throw failure(503,"FILE_STORAGE_UNAVAILABLE");}
         catch(RuntimeException error) {PrivateFileStorage.close(channel);throw error;}
     }
-    private FileResourcePolicy.Grant authorized(ActorContext actor,Stored file,Action action) {
-        var grant=access.requireRead(actor,file.dto().resource(),file.dto().purpose(),action,file.dto().fileId(),file.owner());
+    private FileResourcePolicy.Grant authorized(ActorContext actor,Stored file,Action action) {return authorized(actor,file,action,null);}
+    private FileResourcePolicy.Grant authorized(ActorContext actor,Stored file,Action action,FileReviewContextPort.Context context) {
+        var grant=context==null?access.requireRead(actor,file.dto().resource(),file.dto().purpose(),action,file.dto().fileId(),file.owner()):access.requireRead(actor,file.dto().resource(),file.dto().purpose(),action,file.dto().fileId(),file.owner(),context);
         if(file.organization()!=null && !Objects.equals(file.organization(),grant.organizationId())) throw failure(404,"RESOURCE_NOT_FOUND");
         return grant;
     }

@@ -1,0 +1,209 @@
+{
+  "scope": "DEV_UI_REVIEW_NOT_QA",
+  "createdAt": "2026-11-30T02:47:30.515Z",
+  "notes": "Kịch bản từ source, biên nhận cũ và SELECT read-only; không tự chạy tương tác hay gán QA PASS.",
+  "scenarios": [
+    {
+      "id": "D01",
+      "title": "Khách chưa đăng nhập — trang giới thiệu mạng lưới",
+      "mode": "CHỈ XEM",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D02",
+      "title": "Người đã xác thực email — khám phá giới hạn",
+      "mode": "CHỈ XEM",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D03",
+      "title": "Đại diện chưa xác minh — hồ sơ đăng ký và giới hạn quyền",
+      "mode": "CHỈ XEM; lưu nếu chủ động thử",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D04",
+      "title": "Đại diện trường — danh bạ đầy đủ và chi tiết đối tác",
+      "mode": "CHỈ XEM",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D05",
+      "title": "Đại diện doanh nghiệp — chọn đúng tổ chức trước khi thao tác",
+      "mode": "CHỈ XEM",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D06",
+      "title": "Chỉnh hồ sơ, lưu nháp và xem trước hai audience",
+      "mode": "THAY ĐỔI DEMO nếu lưu; chưa cần công bố",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D07",
+      "title": "Logo và ảnh bìa — upload, chờ quét và preview",
+      "mode": "THAY ĐỔI DEMO; tùy chọn",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D08",
+      "title": "Công bố, đổi audience và gỡ công bố",
+      "mode": "THAY ĐỔI DEMO — làm cuối buổi",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D09",
+      "title": "Bốn đề nghị có sẵn — mở đúng tài khoản, đúng cặp",
+      "mode": "CHỈ XEM",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D10",
+      "title": "Thực hành gửi → yêu cầu bổ sung → gửi lại → đồng ý",
+      "mode": "THAY ĐỔI DEMO — kịch bản riêng",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D11",
+      "title": "Thông báo mạng lưới",
+      "mode": "CHỈ XEM; đánh dấu đã xem sẽ ghi dữ liệu",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D12",
+      "title": "Yêu cầu xem xét riêng — người yêu cầu và Admin",
+      "mode": "CHƯA CÓ DỮ LIỆU SEED; tạo sẽ thay đổi demo",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D13",
+      "title": "Admin — xem hồ sơ đã duyệt và quyền đại diện",
+      "mode": "CHỈ XEM; không duyệt lại để lấy ảnh",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D14",
+      "title": "T5, dữ liệu 2.000 sinh viên và lỗi mã AQUA/CHEM",
+      "mode": "CHỈ XEM; nghiệp vụ cũ có guard riêng",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    },
+    {
+      "id": "D15",
+      "title": "Tổ chức mới, tổ chức lâu năm, dữ liệu thiếu và mobile",
+      "mode": "CHỈ XEM; một số tình huống cần fixture riêng",
+      "manualStatus": "NOT_RUN_IN_THIS_HANDOFF",
+      "result": null,
+      "evidence": null
+    }
+  ],
+  "issues": [
+    {
+      "id": "UI-01",
+      "priority": "P1",
+      "title": "Tên kỹ năng ở BM-02 và các màn liên quan",
+      "source": "CooperationSkillCriteria.tsx; SharedProfileView.tsx; EnterpriseMatchingSummary.tsx; MatchingWorkspace.tsx",
+      "expected": "Tên từ taxonomy/version làm nhãn chính; giữ code phụ/fallback; không hardcode.",
+      "status": "Xác nhận qua source + ảnh người dùng; chưa sửa"
+    },
+    {
+      "id": "UI-02",
+      "priority": "P1",
+      "title": "Lựa chọn audience khi mở editor",
+      "source": "PartnerManager.tsx",
+      "expected": "Phân biệt release đang áp dụng với selection sắp confirm; preview đúng audience; không vô tình mất early.",
+      "status": "Cần tái hiện UX; source khởi tạo selections full-only"
+    },
+    {
+      "id": "UI-03",
+      "priority": "P1",
+      "title": "Chuyển vai trò và tổ chức",
+      "source": "PartnerWorkspace.tsx; PartnerNetworkWorkspace.tsx; App.tsx",
+      "expected": "Selector dễ thấy, tên org rõ, link giữ workspace; không suy quyền từ email/role.",
+      "status": "Có actor 3 mandate trong DB demo"
+    },
+    {
+      "id": "UI-04",
+      "priority": "P1",
+      "title": "Trạng thái nhận kết nối và CTA",
+      "source": "ProfileView.tsx; PartnerWorkspace.tsx; ConnectionWorkspace.tsx",
+      "expected": "Bám connectionAvailability/actions; đang tạm ngừng không hiện gửi khả dụng; kết nối không đồng nghĩa hợp tác.",
+      "status": "Quy tắc đã chốt; cần kiểm thủ công sau sửa UI"
+    },
+    {
+      "id": "UI-05",
+      "priority": "P1",
+      "title": "Hai audience và media riêng",
+      "source": "ProfileView.tsx; partners/api.ts; BoundFiles.tsx",
+      "expected": "Early không email/phone; file qua protected API; sanitize/CLEAN; preview/withdraw không lộ field.",
+      "status": "Giữ policy hiện hữu"
+    },
+    {
+      "id": "UI-06",
+      "priority": "P2",
+      "title": "Card, chi tiết, tìm kiếm responsive",
+      "source": "partners.css; PartnerWorkspace.tsx; ProfileView.tsx",
+      "expected": "Desktop/mobile đẹp, tên dài, ảnh fallback; search/sort chỉ hứa đúng API hiện có.",
+      "status": "So ảnh runtime với ảnh tham chiếu"
+    },
+    {
+      "id": "UI-07",
+      "priority": "P2",
+      "title": "Thông báo lỗi/nháp/file/loading",
+      "source": "PartnerManager.tsx; ConnectionWorkspace.tsx; OrganizationOnboarding.tsx",
+      "expected": "Giữ input, chỉ retry đúng thao tác, giải thích nút disabled, tách lỗi nguồn với empty.",
+      "status": "Cần review sau chỉnh"
+    },
+    {
+      "id": "UI-08",
+      "priority": "P2",
+      "title": "Nhãn tiếp nhận và accessibility",
+      "source": "PartnerWorkspace.tsx; partners.css",
+      "expected": "Sửa chuỗi alt ảnh bìa đang có ký tự ?; label/focus/contrast/keyboard rõ.",
+      "status": "Chuỗi alt thấy lỗi trong source; chưa sửa"
+    },
+    {
+      "id": "UI-09",
+      "priority": "P2",
+      "title": "Tên đối tác ở danh sách đề nghị",
+      "source": "ConnectionWorkspace.tsx",
+      "expected": "Kiểm tên chung “Đối tác trao đổi”; chỉ resolve qua endpoint cho phép.",
+      "status": "Cần tái hiện trên UI"
+    },
+    {
+      "id": "UI-10",
+      "priority": "P2",
+      "title": "Hồ sơ không có hoạt động và consent",
+      "source": "ProfileView.tsx; Metric Dictionary",
+      "expected": "Không dựng thành tích/đếm 0 giả; đầy đủ source/asOf/audience nếu có dữ liệu.",
+      "status": "Dataset demo hiện không seed activity"
+    }
+  ]
+}
