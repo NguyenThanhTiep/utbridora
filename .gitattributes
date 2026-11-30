@@ -16,4 +16,6 @@ docs/contracts/extensions/partner-*/** -text
 docs/srs/extensions/** -text
 docs/implementation/** -text
 docs/handoff/** -text
+docs/demo/** -text
 scripts/partner-demo/scanner/** -text
+docker/partner-demo/*.sh text eol=lf

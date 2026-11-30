@@ -59,6 +59,7 @@ public class PartnerDemoBootstrap {
             try(var result=statement.executeQuery("SELECT GET_LOCK('PARTNER_DEMO_20261130',0)")){result.next();if(result.getInt(1)!=1)throw new IllegalStateException("Another demo initializer owns the lock");}
             try{prepareLocked();}finally{statement.executeQuery("SELECT RELEASE_LOCK('PARTNER_DEMO_20261130')").close();}
         }
+        PartnerDemoDockerRuntime.prepared();
     }
     private void prepareLocked()throws Exception {
         jdbc.execute("CREATE TABLE IF NOT EXISTS partner_demo_steps(step_key VARCHAR(100) PRIMARY KEY,payload JSON NOT NULL,completed_at DATETIME(6) NOT NULL)");

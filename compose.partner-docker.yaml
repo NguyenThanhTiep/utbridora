@@ -1,0 +1,151 @@
+name: ${PARTNER_DOCKER_PROJECT:-utbridora-partner-docker-20261130}
+
+x-app-environment: &app-environment
+  DB_URL: jdbc:mysql://mysql:3306/utbridora?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&rewriteBatchedStatements=true
+  DB_USER: bridora
+  DB_PASSWORD: ${PARTNER_DOCKER_DB_PASSWORD:?Use run-partner-demo.cmd}
+  DEMO_PASSWORD: ${PARTNER_DOCKER_ACCOUNT_PASSWORD:?Use run-partner-demo.cmd}
+  BOOTSTRAP_ADMIN_EMAIL: admin@partner-docker.example.test
+  BOOTSTRAP_ADMIN_PASSWORD: ${PARTNER_DOCKER_ADMIN_PASSWORD:?Use run-partner-demo.cmd}
+  DATASET_EMAIL_MODE: test
+  DATASET_GMAIL_BASE: ''
+  SPRING_FLYWAY_LOCATIONS: classpath:db/migration
+  SPRING_PROFILES_ACTIVE: local
+  SPRING_CONFIG_IMPORT: optional:file:/data/partner-demo/partner-demo.properties
+  PARTNER_DEMO_DOCKER_RUNTIME: 'true'
+  APP_PUBLIC_URL: http://127.0.0.1:${PARTNER_DOCKER_HTTP_PORT:-15189}
+  COOKIE_SECURE: 'false'
+  SERVER_PORT: '8080'
+  APP_DEMO_LOCAL_ENABLED: 'false'
+  APP_DEMO_PORTABLE_ENABLED: 'false'
+  APP_DEMO_DATASET_ENABLED: 'false'
+  APP_DEMO_PARTNER_ENABLED: 'true'
+  APP_PARTNER_DIRECTORY_ENABLED: 'true'
+  APP_PARTNER_NETWORK_ENABLED: 'true'
+  APP_PARTNER_NETWORK_ACTIVITY_ENABLED: 'true'
+  APP_PARTNER_NETWORK_WORKER_ENABLED: 'false'
+  APP_ONBOARDING_MAIL_WORKER_ENABLED: 'false'
+  APP_ONBOARDING_CHECK_WORKER_ENABLED: 'false'
+  APP_ONBOARDING_IMPORT_WORKER_ENABLED: 'false'
+  APP_ONBOARDING_ACTIVATION_EVENTS_ENABLED: 'false'
+  APP_PARTNER_DIRECTORY_CAMPAIGN_DISPATCH_ENABLED: 'false'
+  APP_ONBOARDING_MAIL_KEY_ID: docker-partner-demo
+  APP_ONBOARDING_MAIL_KEYS: '{"docker-partner-demo":"${PARTNER_DOCKER_MAIL_KEY:?Use run-partner-demo.cmd}"}'
+  FILE_STORAGE_ROOT: /data/files
+  FILE_SCAN_ENABLED: 'true'
+  FILE_SCAN_HOST: scanner
+  FILE_SCAN_PORT: '3310'
+  TAX_VERIFICATION_MODE: mock
+  TAX_AUTOMATIC_CHECK_ENABLED: 'false'
+  TAX_LIVE_APP_ID: ''
+  TAX_LIVE_APP_SECRET: ''
+  AI_ADVISORY_ENABLED: 'false'
+  AI_ADVISORY_WORKER_ENABLED: 'false'
+  AI_MATCHING_ENABLED: 'false'
+  MAIL_HOST: mailpit
+  MAIL_PORT: '1025'
+  MAIL_AUTH: 'false'
+  MAIL_STARTTLS: 'false'
+  LOGGING_LEVEL_ROOT: INFO
+  LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_JDBC: INFO
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: utbridora
+      MYSQL_USER: bridora
+      MYSQL_PASSWORD: ${PARTNER_DOCKER_DB_PASSWORD:?Use run-partner-demo.cmd}
+      MYSQL_ROOT_PASSWORD: ${PARTNER_DOCKER_ROOT_PASSWORD:?Use run-partner-demo.cmd}
+      TZ: UTC
+    command: ["--default-time-zone=+00:00", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes: [partner_mysql:/var/lib/mysql]
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u$$MYSQL_USER -Dutbridora -e "SELECT 1" >/dev/null 2>&1']
+      interval: 3s
+      timeout: 3s
+      retries: 60
+    mem_limit: 1g
+    restart: unless-stopped
+  scanner:
+    image: clamav/clamav:1.4.6_base
+    entrypoint: [clamd]
+    command: [--foreground=true, --config-file=/demo/clamd.conf]
+    volumes: ["./scripts/partner-demo/scanner:/demo:ro"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, clamdscan, --config-file=/demo/clamd.conf, --ping=1:1]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+    restart: unless-stopped
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["127.0.0.1:${PARTNER_DOCKER_MAIL_PORT:-18189}:8025"]
+    mem_limit: 128m
+    restart: unless-stopped
+  dataset-init:
+    image: ${PARTNER_DOCKER_PROJECT:-utbridora-partner-docker-20261130}-backend:local
+    entrypoint: [java, -Xmx1536m, -Dloader.main=vn.utbridora.auth.bootstrap.DatasetImportCli, -cp, /app/app.jar, org.springframework.boot.loader.launch.PropertiesLauncher]
+    command: [--partner-demo]
+    environment:
+      <<: *app-environment
+      DATASET_IMPORT_APPROVAL: EMPTY_SCHEMA_ONLY_20261128
+    depends_on:
+      mysql: {condition: service_healthy}
+    volumes: [partner_runtime:/data/partner-demo]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 2g
+    restart: 'no'
+    healthcheck: {disable: true}
+  backend:
+    image: ${PARTNER_DOCKER_PROJECT:-utbridora-partner-docker-20261130}-backend:local
+    build:
+      context: .
+      args: {SOURCE_REVISION: '${PARTNER_DOCKER_SOURCE_REVISION:-unknown}'}
+    entrypoint: [sh, /app/partner-demo-backend.sh]
+    environment: *app-environment
+    depends_on:
+      mysql: {condition: service_healthy}
+      scanner: {condition: service_healthy}
+      mailpit: {condition: service_started}
+      dataset-init: {condition: service_completed_successfully}
+    volumes: [partner_files:/data/files, partner_runtime:/data/partner-demo]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD-SHELL, 'test -s /data/partner-demo/ready && curl -fsS http://127.0.0.1:8080/actuator/health/readiness >/dev/null']
+      interval: 5s
+      timeout: 5s
+      start_period: 600s
+      retries: 6
+    mem_limit: 2g
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+  frontend:
+    image: ${PARTNER_DOCKER_PROJECT:-utbridora-partner-docker-20261130}-frontend:local
+    build:
+      context: ./web-demo
+      args: {SOURCE_REVISION: '${PARTNER_DOCKER_SOURCE_REVISION:-unknown}'}
+    depends_on:
+      backend: {condition: service_healthy}
+    ports: ["127.0.0.1:${PARTNER_DOCKER_HTTP_PORT:-15189}:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    restart: unless-stopped
+volumes:
+  partner_mysql:
+  partner_files:
+  partner_runtime:

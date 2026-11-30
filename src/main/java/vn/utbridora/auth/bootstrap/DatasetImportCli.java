@@ -34,6 +34,7 @@ public final class DatasetImportCli {
         if(partnerDemo){
             if(tables==0){jdbc.execute("CREATE TABLE partner_demo_scope(id INT PRIMARY KEY,scope_id VARCHAR(64) NOT NULL,server_uuid VARCHAR(64) NOT NULL,created_at DATETIME(6) NOT NULL)");jdbc.update("INSERT INTO partner_demo_scope VALUES(1,'PARTNER_DEMO_20261130',@@server_uuid,UTC_TIMESTAMP(6))");}
             if(jdbc.queryForObject("SELECT COUNT(*) FROM partner_demo_scope WHERE id=1 AND scope_id='PARTNER_DEMO_20261130' AND server_uuid=@@server_uuid",Integer.class)!=1)throw new IllegalStateException("Partner demo scope does not match server");
+            PartnerDemoDockerRuntime.imported(jdbc.queryForObject("SELECT @@server_uuid",String.class));
         }
         System.out.println("DATASET_IMPORT_RESULT status="+result.status()+" accounts="+result.accounts()+" rows="+result.rows()+" mailSent=0");
     }

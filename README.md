@@ -6,6 +6,18 @@ Repository: [NguyenThanhTiep/utbridora](https://github.com/NguyenThanhTiep/utbri
 
 **Công nghệ:** Java 21 · Spring Boot 4.1.2 · MySQL 8.4 · Flyway · React/TypeScript. Kiến trúc Modular Monolith, Spring Security, session JDBC, cookie HttpOnly và CSRF.
 
+## Demo danh bạ đầy đủ bằng Docker
+
+Chỉ cần Docker Desktop (Linux containers) và Windows PowerShell; Java/Maven/Node đều chạy trong quá trình build container:
+
+```powershell
+.\run-partner-demo.cmd start
+```
+
+Mở **http://127.0.0.1:15189/mang-luoi-doi-tac** sau khi lệnh báo ready. Job riêng nạp fixture 2.000 sinh viên / 2.080 tài khoản, rồi backend chuẩn bị 25 tổ chức VERIFIED mô phỏng, 10 PENDING, 18 hồ sơ khám phá, 25 hồ sơ đầy đủ và 4 đề nghị kết nối. Đây là database/volume mới, tách bản 8088 và 15179; không cần reset database cũ. Lần build đầu cần Internet và có thể mất vài phút.
+
+Mật khẩu nằm trong `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` của checkout trên máy đang chạy. Dừng và giữ dữ liệu: `.\run-partner-demo.cmd stop`; kiểm tra: `.\run-partner-demo.cmd status`; log: `.\run-partner-demo.cmd logs`. [Chi tiết Docker demo](docs/guides/PARTNER_DEMO_20261130.md#docker-local-đầy-đủ).
+
 ## Chạy nhanh trên Windows
 
 Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mục chứa `pom.xml`:
@@ -18,7 +30,7 @@ Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn
 
 Xem **[dataset mới](docs/guides/DATASET_20261128.md)**. Tài khoản dataset dùng `DEMO_PASSWORD`; Admin bootstrap dùng mật khẩu riêng, mặc định tổng 2.081 tài khoản. Bộ 406 và CSV cũ chỉ còn là tài liệu lịch sử. **[Demo danh bạ riêng](docs/guides/PARTNER_DEMO_20261130.md)** bổ sung 25 tổ chức VERIFIED mô phỏng và 10 PENDING trên nền dataset này, không reset database đang dùng.
 
-Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI](docs/handoff/partner-demo-dev-handoff-20261130/HUONG_DAN_DEMO_VA_BAN_GIAO_UI.html)**. Chạy `powershell -ExecutionPolicy Bypass -File scripts/start-partner-demo.ps1` để mở đầy đủ demo danh bạ tại cổng 15179; mật khẩu sinh riêng trong `.local-data/partner-demo-20261130/LOGIN.private.txt` của máy dev. Máy cần JDK 21, Node/npm và Docker Desktop; Maven Wrapper đi kèm repo.
+Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI](docs/handoff/partner-demo-dev-handoff-20261130/HUONG_DAN_DEMO_VA_BAN_GIAO_UI.html)**. Dùng `run-partner-demo.cmd start` cho bản Docker đầy đủ ở 15189. Launcher `scripts/start-partner-demo.ps1` cũ ở 15179 vẫn dành cho phát triển bằng Java/Node trên host, yêu cầu JDK 21 và Node/npm.
 
 Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. `reset-demo` là thao tác thay dữ liệu có backup/restore riêng, không phải bước bắt buộc của tích hợp danh bạ. Không chạy lệnh đó chỉ để xem demo mới. `seed-demo` cũ không còn được hỗ trợ.
 

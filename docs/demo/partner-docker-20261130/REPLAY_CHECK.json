@@ -1,0 +1,35 @@
+{
+  "pass": true,
+  "at": "2026-11-30T03:43:09.438Z",
+  "countsPreserved": true,
+  "connectionStatesPreserved": true,
+  "privateConfigAndPasswordsUnchanged": true,
+  "runningBackendNotRestartedOnReplay": true,
+  "readinessRetained": true,
+  "backendUser": "10001:10001",
+  "privateVolumeOwnership": "10001\n10001\n10001:10001 700\n10001:10001 700",
+  "loopbackOnly": true,
+  "databaseBackendScannerNotPublished": true,
+  "mailpitMessages": 0,
+  "oldContainerIdsAndStartTimesPreserved": [
+    {
+      "id": "30c5b952f60c6c9d522deea878bb23ab3bad1734a861625809721b62d0c2a6e2",
+      "name": "/utbridora-partner-demo-20261130-mysql-1",
+      "startedAt": "2026-11-30T01:54:13.985872409Z",
+      "status": "running"
+    },
+    {
+      "id": "bf089fa221e539e39576eba000982cd8098ed7b7528eb39a18855ee7a858df77",
+      "name": "/utbridora-partner-demo-20261130-mailpit-1",
+      "startedAt": "2026-11-30T01:54:13.990790331Z",
+      "status": "running"
+    },
+    {
+      "id": "dd9160be332fe628628546e14acd2f666af4b78b001277e7d4c0acce6978cea3",
+      "name": "/utbridora-partner-demo-20261130-scanner-1",
+      "startedAt": "2026-11-30T01:54:13.995493865Z",
+      "status": "running"
+    }
+  ],
+  "scope": "LOCAL_DOCKER_DEV_CHECK_NOT_QA"
+}
