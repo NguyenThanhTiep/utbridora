@@ -32,8 +32,8 @@ const isFieldError = (value: unknown): value is FieldError => typeof value === '
 async function errorOf(response: Response): Promise<ApiError> {
   const parsed: unknown = await response.json().catch(() => null);
   const body = (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {}) as
-    { error?: unknown; errorCode?: unknown; requestId?: unknown; fieldErrors?: unknown };
-  const code = reasonOf(body.errorCode) || reasonOf(body.error);
+    { code?: unknown; traceId?: unknown; error?: unknown; errorCode?: unknown; requestId?: unknown; fieldErrors?: unknown };
+  const code = reasonOf(body.code) || reasonOf(body.errorCode) || reasonOf(body.error);
   const message = response.status === 401 ? messages[code || 'SESSION_EXPIRED'] || messages.SESSION_EXPIRED
     : response.status === 403 ? code === 'CSRF_INVALID'
       ? 'Mã bảo vệ đã hết hạn. Thử lưu lại để lấy mã mới; nội dung nhập vẫn được giữ.'
@@ -45,7 +45,7 @@ async function errorOf(response: Response): Promise<ApiError> {
   const fields: ApiFieldError[] = Array.isArray(body.fieldErrors) ? body.fieldErrors.filter((field): field is ApiFieldError =>
     field != null && typeof field.field === 'string' && typeof field.code === 'string' && typeof field.message === 'string') : [];
   const wait = Number(response.headers.get('Retry-After'));
-  return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), response.headers.has('Retry-After') && Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
+  return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.traceId === 'string' ? body.traceId : typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), response.headers.has('Retry-After') && Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
 }
 export async function getCsrf(): Promise<Csrf> {
   const response = await fetch('/api/v1/auth/csrf', { credentials: 'include', cache: 'no-store' });

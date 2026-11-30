@@ -1,0 +1,19 @@
+{
+    "status":  "DOCUMENT_CONSISTENCY_PASS",
+    "scope":  "Document IDs, source text, traceability, local links and hashes only",
+    "newRequirements":  64,
+    "inheritedLifecycleRequirements":  36,
+    "requirementCasesDesigned":  128,
+    "endToEndScenariosDesigned":  6,
+    "proposedProductDecisions":  11,
+    "importedFilesVerified":  26,
+    "checksPassed":  440,
+    "userApproved":  false,
+    "applicationTestsRun":  false,
+    "runtimeAcceptance":  false,
+    "networkAccessed":  false,
+    "sqlExecuted":  false,
+    "filesWritten":  false,
+    "receiptDate":  "2026-11-29",
+    "receiptWrittenBy":  "Authoring workflow after successful read-only checker"
+}

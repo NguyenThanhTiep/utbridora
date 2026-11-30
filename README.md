@@ -14,11 +14,13 @@ Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mụ
 .\run-local.cmd start
 ```
 
-Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới tự nạp **bộ demo 406 tài khoản, 3 trường, 6 doanh nghiệp và chu kỳ thực tập đầy đủ có điểm**. Database/cấu hình cũ được giữ nguyên khi `start`. Có thể nhấp đúp `run-local.cmd`.
+Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới dùng **bộ 2.000 sinh viên, 2.080 tài khoản dataset, 5 trường và 30 doanh nghiệp**. Database/cấu hình cũ được giữ nguyên khi `start`. Có thể nhấp đúp `run-local.cmd`.
 
-Xem **[hướng dẫn bộ demo đầy đủ cho dev](docs/guides/PORTABLE_DEMO.md)** và **[danh sách từng tài khoản](docs/demo/full-cycle-accounts.csv)**. 406 tài khoản demo, kể cả `admin@demo.utbridora.test`, dùng `DEMO_PASSWORD` trong `.env.local` của máy dev. Admin bootstrap `admin@example.test` dùng `BOOTSTRAP_ADMIN_PASSWORD` riêng; cấu hình mặc định có407 tài khoản/2 ADMIN.
+Xem **[dataset mới](docs/guides/DATASET_20261128.md)**. Tài khoản dataset dùng `DEMO_PASSWORD`; Admin bootstrap dùng mật khẩu riêng, mặc định tổng 2.081 tài khoản. Bộ 406 và CSV cũ chỉ còn là tài liệu lịch sử. **[Demo danh bạ riêng](docs/guides/PARTNER_DEMO_20261130.md)** bổ sung 25 tổ chức VERIFIED mô phỏng và 10 PENDING trên nền dataset này, không reset database đang dùng.
 
-Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. Muốn **thay toàn bộ dữ liệu dev bằng bộ này**, chạy `.\run-local.cmd reset-demo`; lệnh build, tạo backup SQL/SHA-256 rồi tạo lại schema local và tự nạp demo. Không xóa volume/config. Lệnh `seed-demo` cũ vẫn dành cho bộ nhỏ cũ, không dùng để nạp bộ đầy đủ.
+Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI](docs/handoff/partner-demo-dev-handoff-20261130/HUONG_DAN_DEMO_VA_BAN_GIAO_UI.html)**. Chạy `powershell -ExecutionPolicy Bypass -File scripts/start-partner-demo.ps1` để mở đầy đủ demo danh bạ tại cổng 15179; mật khẩu sinh riêng trong `.local-data/partner-demo-20261130/LOGIN.private.txt` của máy dev. Máy cần JDK 21, Node/npm và Docker Desktop; Maven Wrapper đi kèm repo.
+
+Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. `reset-demo` là thao tác thay dữ liệu có backup/restore riêng, không phải bước bắt buộc của tích hợp danh bạ. Không chạy lệnh đó chỉ để xem demo mới. `seed-demo` cũ không còn được hỗ trợ.
 
 | Nội dung | Thông tin mặc định |
 |---|---|

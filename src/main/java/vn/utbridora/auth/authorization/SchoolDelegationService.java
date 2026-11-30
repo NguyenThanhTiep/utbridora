@@ -14,6 +14,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class SchoolDelegationService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private OrganizationMutationBoundary lifecycleBoundary;
     public record Grant(String userId,List<String> permissionCodes,List<String> profileReadFields,
                         Instant validFrom,Instant validUntil,String decisionRef) {}
     public record Bootstrap(String userId,String schoolOrgId,String termId,List<String> permissionCodes,
@@ -38,6 +39,7 @@ public class SchoolDelegationService {
         String user=actor(auth),school=uuid(request.schoolOrgId()),term=uuid(request.termId());
         if(!core.hasGlobal(auth,"membership:admin:write") || user.equals(request.userId())) throw failure(403,"ACCESS_DENIED");
         administration.lockAndCheckActor(user,"membership:admin:write");
+        if(lifecycleBoundary!=null)lifecycleBoundary.legacyRoot(school);
         // Explicitly labelled operational demo bootstrap; ordinary grants require an existing parent.
         if(!text(request.decisionRef(),120).startsWith("DEMO-")) throw failure(422,"DEMO_DECISION_REQUIRED");
         Grant grant=new Grant(request.userId(),request.permissionCodes(),request.profileReadFields(),request.validFrom(),request.validUntil(),request.decisionRef());

@@ -69,9 +69,10 @@ class LiveTaxAuthorityAdapterTest {
         clock.now = clock.now.plusSeconds(11); response.set("{\"code\":\"52\"}");
         assertInstanceOf(NotFound.class, adapter.lookup("0101248141"));
     }
-    @Test void missingCredentialsFallBackToClearlyMarkedMock() {
+    @Test void missingLiveCredentialsRemainUnavailableWithoutMockFallback() {
         var properties = new TaxVerificationProperties("live", false, new TaxVerificationProperties.Live("casso", null, "", "", 2500), 86400, 30);
-        assertInstanceOf(MockTaxAuthorityAdapter.class, new TaxVerificationConfiguration().taxAuthorityLookupPort(properties));
+        var result=assertInstanceOf(Unavailable.class,new TaxVerificationConfiguration().taxAuthorityLookupPort(properties).lookup("0101248141"));
+        assertEquals("LIVE_NOT_CONFIGURED",result.reasonCode());assertEquals("casso",result.provider());assertEquals(0,reads.get());
         assertFalse(properties.toString().contains("test-private-token"));
     }
     @Test void readTimeoutFailsOpenAndExpiredAuthorizationRetriesOnlyOnce() {

@@ -1,0 +1,6504 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "UTBridora partner directory delta for review",
+    "version": "1.1.0-rc1",
+    "description": "DRAFT_PENDING_CONTRACT_APPROVAL. Product QD-01..07 approved; no runtime or QA authorization."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/partner-discovery/eligibility": {
+      "get": {
+        "operationId": "directorySelfEligibility",
+        "summary": "directorySelfEligibility",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "SELF",
+        "x-decisions": [
+          "QD-01"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Eligibility"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-discovery": {
+      "get": {
+        "operationId": "directoryDiscover",
+        "summary": "directoryDiscover",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "SELF_PROOF",
+        "x-decisions": [
+          "QD-01",
+          "QD-02",
+          "QD-03",
+          "QD-04",
+          "QD-05"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "in": "query",
+            "name": "organizationType",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UNIVERSITY",
+                "ENTERPRISE"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "locationCode",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "sectorNamespace",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "sectorCode",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "fromDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "toDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "acceptingConnections",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-discovery/{organizationId}": {
+      "get": {
+        "operationId": "directoryDiscoveryDetail",
+        "summary": "directoryDiscoveryDetail",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "SELF_PROOF",
+        "x-decisions": [
+          "QD-01",
+          "QD-02",
+          "QD-03",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-discovery/references": {
+      "get": {
+        "operationId": "directoryDiscoveryReferences",
+        "summary": "directoryDiscoveryReferences",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "SELF_PROOF",
+        "x-decisions": [
+          "QD-01",
+          "QD-03"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOCATION",
+                "SECTOR",
+                "MAJOR_MAPPING"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "namespace",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferencePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-directory": {
+      "get": {
+        "operationId": "directoryFullList",
+        "summary": "directoryFullList",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "FULL_READER",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04",
+          "QD-05"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "in": "query",
+            "name": "organizationType",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UNIVERSITY",
+                "ENTERPRISE"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "locationCode",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "sectorNamespace",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "sectorCode",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          {
+            "in": "query",
+            "name": "fromDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "toDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "in": "query",
+            "name": "acceptingConnections",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-directory/{organizationId}": {
+      "get": {
+        "operationId": "directoryFullDetail",
+        "summary": "directoryFullDetail",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "FULL_READER",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04",
+          "QD-06"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FullProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-profile/audiences": {
+      "get": {
+        "operationId": "directoryOwnProfile",
+        "summary": "directoryOwnProfile",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-profile/audience-preview": {
+      "post": {
+        "operationId": "directoryAudiencePreview",
+        "summary": "directoryAudiencePreview",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04",
+          "QD-06"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-profile/publications": {
+      "post": {
+        "operationId": "directoryPublish",
+        "summary": "directoryPublish",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-profile/audience-releases": {
+      "put": {
+        "operationId": "directoryReplaceReleases",
+        "summary": "directoryReplaceReleases",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04",
+          "QD-06"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleaseInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-profile/audience-releases/withdraw": {
+      "post": {
+        "operationId": "directoryWithdrawGroups",
+        "summary": "directoryWithdrawGroups",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-profile/unpublish-all": {
+      "post": {
+        "operationId": "directoryUnpublish",
+        "summary": "directoryUnpublish",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnpublishInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-media/discovery/{organizationId}/{publicationVersion}/{slot}": {
+      "get": {
+        "operationId": "directoryMediaDiscovery",
+        "summary": "directoryMediaDiscovery",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "SELF_PROOF",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "path",
+            "name": "publicationVersion",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slot",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOGO",
+                "COVER"
+              ]
+            }
+          },
+          {
+            "in": "header",
+            "name": "Range",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanitized CLEAN current publication media",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Sanitized CLEAN current publication media",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Unsatisfiable Range after current authorization; private no-store"
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/partner-media/verified/{organizationId}/{publicationVersion}/{slot}": {
+      "get": {
+        "operationId": "directoryMediaVerified",
+        "summary": "directoryMediaVerified",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "FULL_READER",
+        "x-decisions": [
+          "QD-02",
+          "QD-03",
+          "QD-04"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "path",
+            "name": "publicationVersion",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Version"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slot",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "LOGO",
+                "COVER"
+              ]
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Range",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanitized CLEAN current publication media",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Sanitized CLEAN current publication media",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Unsatisfiable Range after current authorization; private no-store"
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-publication-campaigns": {
+      "post": {
+        "operationId": "directoryCreateCampaign",
+        "summary": "directoryCreateCampaign",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "LAUNCH_ADMIN",
+        "x-decisions": [
+          "QD-02",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-publication-campaigns/{campaignId}/commands": {
+      "post": {
+        "operationId": "directoryCampaignCommand",
+        "summary": "directoryCampaignCommand",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "LAUNCH_ADMIN",
+        "x-decisions": [
+          "QD-02",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Campaign"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignCommand"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-publication-campaigns/{campaignId}/candidates": {
+      "get": {
+        "operationId": "directoryCampaignCandidates",
+        "summary": "directoryCampaignCandidates",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "LAUNCH_ADMIN",
+        "x-decisions": [
+          "QD-02",
+          "QD-04",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidatePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-publication-campaigns/{campaignId}/invitations": {
+      "post": {
+        "operationId": "directoryQueueInvitations",
+        "summary": "directoryQueueInvitations",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "LAUNCH_ADMIN",
+        "x-decisions": [
+          "QD-02",
+          "QD-04",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationQueue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/partner-publication-campaigns/{campaignId}/summary": {
+      "get": {
+        "operationId": "directoryCampaignSummary",
+        "summary": "directoryCampaignSummary",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "LAUNCH_ADMIN",
+        "x-decisions": [
+          "QD-02",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaignId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-publication-invitations": {
+      "get": {
+        "operationId": "directoryOwnInvitations",
+        "summary": "directoryOwnInvitations",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-04",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-publication-invitations/{invitationId}": {
+      "get": {
+        "operationId": "directoryReadInvitation",
+        "summary": "directoryReadInvitation",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-04",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organizations/{organizationId}/partner-publication-invitations/{invitationId}/response": {
+      "post": {
+        "operationId": "directoryRespondInvitation",
+        "summary": "directoryRespondInvitation",
+        "x-status": "DRAFT_NOT_IMPLEMENTED",
+        "x-guard": "MANAGER",
+        "x-decisions": [
+          "QD-02",
+          "QD-04",
+          "QD-07"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organizationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitationId",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Organization-Id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UUID"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-TOKEN",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "description": "Use headerName returned by GET /api/v1/auth/csrf; current configured name is X-CSRF-TOKEN."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "private, no-store"
+                }
+              },
+              "Vary": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "See AUDIT_ERRORS.json and CONTRACT.md; no private target detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationResponse"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SESSION"
+      }
+    },
+    "schemas": {
+      "UUID": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      },
+      "Version": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      },
+      "Instant": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+      },
+      "Date": {
+        "type": "string",
+        "format": "date"
+      },
+      "CodeRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "namespace",
+          "code"
+        ]
+      },
+      "Period": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "startDate": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "endDate": {
+            "$ref": "#/components/schemas/Date"
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate"
+        ]
+      },
+      "Contact": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "EMAIL",
+              "PHONE",
+              "WEBSITE"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "value"
+        ]
+      },
+      "Reference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "LOCATION",
+              "SECTOR",
+              "MAJOR_MAPPING"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "namespace",
+          "code",
+          "label",
+          "kind",
+          "source"
+        ]
+      },
+      "ProfileDraftData": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 300
+          },
+          "description": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 5000
+          },
+          "conditions": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 3000
+          },
+          "locationCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "sectorRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeRef"
+            },
+            "minItems": 0,
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            },
+            "minItems": 0,
+            "maxItems": 20
+          },
+          "workItems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "mentorSupport": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedPlaces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://[^\\s@]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "minItems": 0,
+            "maxItems": 10
+          },
+          "acceptingConnections": {
+            "type": "boolean"
+          },
+          "logoFileId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UUID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverFileId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UUID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "description",
+          "conditions",
+          "locationCodes",
+          "sectorRefs",
+          "periods",
+          "workItems",
+          "mentorSupport",
+          "expectedPlaces",
+          "website",
+          "contacts",
+          "acceptingConnections",
+          "logoFileId",
+          "coverFileId"
+        ]
+      },
+      "ProfileData": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "conditions": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 3000
+          },
+          "locationCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "sectorRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeRef"
+            },
+            "minItems": 0,
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            },
+            "minItems": 0,
+            "maxItems": 20
+          },
+          "workItems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "mentorSupport": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedPlaces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://[^\\s@]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "minItems": 0,
+            "maxItems": 10
+          },
+          "acceptingConnections": {
+            "type": "boolean"
+          },
+          "logoFileId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UUID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverFileId": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UUID"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "description",
+          "conditions",
+          "locationCodes",
+          "sectorRefs",
+          "periods",
+          "workItems",
+          "mentorSupport",
+          "expectedPlaces",
+          "website",
+          "contacts",
+          "acceptingConnections",
+          "logoFileId",
+          "coverFileId"
+        ]
+      },
+      "Empty": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {},
+        "required": []
+      },
+      "VersionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "AudienceSelection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "VERIFIED_PARTNER",
+              "EMAIL_VERIFIED_DISCOVERY"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CORE",
+                "WEBSITE",
+                "EXPECTED_PLACES",
+                "ACTIVITY"
+              ]
+            },
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "metricKeys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "platformActivatedSince",
+                "distinctApprovedCooperationPartners",
+                "completedActivities",
+                "activeActivities",
+                "recordedActivityTimeline"
+              ]
+            },
+            "maxItems": 5,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "audience",
+          "groups",
+          "metricKeys"
+        ]
+      },
+      "SelectionSet": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/AudienceSelection"
+        },
+        "maxItems": 2,
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "PreviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CURRENT_PUBLICATION"
+            ]
+          },
+          "expectedDraftVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedPublicationVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Version"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedReleaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedOrganizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "selections": {
+            "$ref": "#/components/schemas/SelectionSet"
+          }
+        },
+        "required": [
+          "source",
+          "expectedDraftVersion",
+          "expectedPublicationVersion",
+          "expectedReleaseVersion",
+          "expectedOrganizationVersion",
+          "selections"
+        ]
+      },
+      "PreviewReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "previewId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "previewSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "CURRENT_PUBLICATION"
+            ]
+          },
+          "draftVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "publicationVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Version"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "releaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "organizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "policyVersion": {
+            "const": "PARTNER-DIRECTORY-1.1"
+          },
+          "projectionVersion": {
+            "const": "PARTNER-PROJECTION-1.1"
+          },
+          "validUntil": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 50
+          },
+          "views": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudiencePreview"
+            },
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "previewId",
+          "previewSha256",
+          "source",
+          "draftVersion",
+          "publicationVersion",
+          "releaseVersion",
+          "organizationVersion",
+          "policyVersion",
+          "projectionVersion",
+          "validUntil",
+          "canConfirm",
+          "missingFields",
+          "views"
+        ]
+      },
+      "PublishInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedPublicationVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Version"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedReleaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedOrganizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "previewId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "previewSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "confirmContentRights": {
+            "const": true
+          },
+          "confirmAudienceNotice": {
+            "const": true
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedPublicationVersion",
+          "expectedReleaseVersion",
+          "expectedOrganizationVersion",
+          "previewId",
+          "previewSha256",
+          "confirmContentRights",
+          "confirmAudienceNotice"
+        ]
+      },
+      "ReleaseInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedPublicationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedReleaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedOrganizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "previewId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "previewSha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "confirmContentRights": {
+            "const": true
+          },
+          "confirmAudienceNotice": {
+            "const": true
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedPublicationVersion",
+          "expectedReleaseVersion",
+          "expectedOrganizationVersion",
+          "previewId",
+          "previewSha256",
+          "confirmContentRights",
+          "confirmAudienceNotice"
+        ]
+      },
+      "WithdrawInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedPublicationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedReleaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "EMAIL_VERIFIED_DISCOVERY"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CORE",
+                "WEBSITE",
+                "EXPECTED_PLACES",
+                "ACTIVITY"
+              ]
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedPublicationVersion",
+          "expectedReleaseVersion",
+          "audience",
+          "groups"
+        ]
+      },
+      "UnpublishInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedPublicationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "expectedReleaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedPublicationVersion",
+          "expectedReleaseVersion"
+        ]
+      },
+      "Readiness": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "canManageProfile": {
+            "type": "boolean"
+          },
+          "canReceiveNewConnections": {
+            "type": "boolean"
+          },
+          "fullVisible": {
+            "type": "boolean"
+          },
+          "discoveryVisible": {
+            "type": "boolean"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_MANAGEMENT_AUTHORITY",
+                "ORG_RESTRICTED",
+                "NO_CURRENT_PUBLICATION",
+                "NO_DISCOVERY_RELEASE",
+                "NOT_ACCEPTING",
+                "NO_CURRENT_RECEIVER",
+                "SOURCE_UNAVAILABLE"
+              ]
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "canManageProfile",
+          "canReceiveNewConnections",
+          "fullVisible",
+          "discoveryVisible",
+          "blockers"
+        ]
+      },
+      "ReleaseView": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "audience": {
+            "type": "string",
+            "enum": [
+              "VERIFIED_PARTNER",
+              "EMAIL_VERIFIED_DISCOVERY"
+            ]
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "CORE",
+                "WEBSITE",
+                "EXPECTED_PLACES",
+                "ACTIVITY"
+              ]
+            },
+            "maxItems": 4
+          },
+          "metricKeys": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "maxItems": 5
+          },
+          "grantedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revokedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publicationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "EXPLICIT_COMMAND",
+              "LEGACY_FULL_MAPPING"
+            ]
+          }
+        },
+        "required": [
+          "audience",
+          "groups",
+          "metricKeys",
+          "grantedAt",
+          "revokedAt",
+          "publicationVersion",
+          "provenance"
+        ]
+      },
+      "OwnProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "profileId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "draftVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileDraftData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publishedVersion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Version"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "releaseVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "releases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseView"
+            },
+            "maxItems": 20
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/Readiness"
+          },
+          "organizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          }
+        },
+        "required": [
+          "profileId",
+          "organizationId",
+          "draftVersion",
+          "draft",
+          "publishedVersion",
+          "publishedAt",
+          "releaseVersion",
+          "releases",
+          "readiness",
+          "organizationVersion"
+        ]
+      },
+      "ReaderCore": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "conditions": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 3000
+          },
+          "locationCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "sectorRefs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeRef"
+            },
+            "minItems": 0,
+            "maxItems": 50,
+            "uniqueItems": true
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            },
+            "minItems": 0,
+            "maxItems": 20
+          },
+          "workItems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "mentorSupport": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "summary",
+          "description",
+          "conditions",
+          "locationCodes",
+          "sectorRefs",
+          "periods",
+          "workItems",
+          "mentorSupport"
+        ]
+      },
+      "Signal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "PLATFORM_ACTIVATION",
+              "SELF_DECLARED"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "sourceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "sourceMode": {
+            "type": "string",
+            "enum": [
+              "LIVE",
+              "MANUAL",
+              "MOCK",
+              "LEGACY_UNKNOWN"
+            ]
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Instant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "sourceLabel",
+          "sourceMode",
+          "checkedAt"
+        ]
+      },
+      "MetricHidden": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metricKey": {
+            "type": "string",
+            "enum": [
+              "platformActivatedSince",
+              "distinctApprovedCooperationPartners",
+              "completedActivities",
+              "activeActivities",
+              "recordedActivityTimeline"
+            ]
+          },
+          "definitionVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "NOT_PUBLISHED",
+              "SOURCE_INCOMPLETE",
+              "TEMPORARILY_UNAVAILABLE",
+              "WITHHELD",
+              "STALE"
+            ]
+          },
+          "value": {
+            "type": "null"
+          },
+          "asOf": {
+            "type": "null"
+          },
+          "sourceLabel": {
+            "type": "null"
+          },
+          "coverage": {
+            "type": "null"
+          }
+        },
+        "required": [
+          "metricKey",
+          "definitionVersion",
+          "state",
+          "value",
+          "asOf",
+          "sourceLabel",
+          "coverage"
+        ]
+      },
+      "MetricAvailable": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "metricKey": {
+            "const": "platformActivatedSince"
+          },
+          "definitionVersion": {
+            "const": "ACTIVATION-DATE-1"
+          },
+          "state": {
+            "const": "AVAILABLE"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "asOf": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "sourceLabel": {
+            "const": "Quyết định kích hoạt UT.Bridora"
+          },
+          "coverage": {
+            "const": "FIRST_ACTIVATION_PROVEN"
+          },
+          "dataMode": {
+            "type": "string",
+            "enum": [
+              "OPERATIONAL",
+              "DEMO"
+            ]
+          },
+          "sourceMode": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "MOCK"
+            ]
+          }
+        },
+        "required": [
+          "metricKey",
+          "definitionVersion",
+          "state",
+          "value",
+          "asOf",
+          "sourceLabel",
+          "coverage",
+          "dataMode",
+          "sourceMode"
+        ]
+      },
+      "MetricView": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/MetricHidden"
+          },
+          {
+            "$ref": "#/components/schemas/MetricAvailable"
+          }
+        ]
+      },
+      "Activity": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "NO_RECORDED_ACTIVITY",
+              "NOT_PUBLISHED",
+              "SOURCE_INCOMPLETE",
+              "TEMPORARILY_UNAVAILABLE",
+              "WITHHELD",
+              "STALE"
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricView"
+            },
+            "maxItems": 5
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimelineItem"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "state",
+          "metrics",
+          "timeline"
+        ]
+      },
+      "TimelineItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "PLATFORM_ACTIVATED"
+          },
+          "effectiveDate": {
+            "$ref": "#/components/schemas/Date"
+          },
+          "title": {
+            "const": "Được kích hoạt trên UT.Bridora"
+          },
+          "sourceLabel": {
+            "const": "Quyết định kích hoạt UT.Bridora"
+          },
+          "dataMode": {
+            "type": "string",
+            "enum": [
+              "OPERATIONAL",
+              "DEMO"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "effectiveDate",
+          "title",
+          "sourceLabel",
+          "dataMode"
+        ]
+      },
+      "MediaSlot": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": [
+              "LOGO",
+              "COVER"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "alternativeText": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "slot",
+          "url",
+          "alternativeText"
+        ]
+      },
+      "DiscoveryProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "UNIVERSITY",
+              "ENTERPRISE"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "organizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "publicationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "publishedAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "projectionVersion": {
+            "const": "PARTNER-PROJECTION-1.1"
+          },
+          "core": {
+            "$ref": "#/components/schemas/ReaderCore"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaSlot"
+            },
+            "maxItems": 2
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "maxItems": 10
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://[^\\s@]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedPlaces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "connectionAvailability": {
+            "type": "string",
+            "enum": [
+              "ACCEPTING",
+              "PAUSED",
+              "UNAVAILABLE"
+            ]
+          },
+          "audience": {
+            "const": "EMAIL_VERIFIED_DISCOVERY"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "START_OR_TRACK_VERIFICATION",
+                "NO_ACTION"
+              ]
+            },
+            "maxItems": 1
+          }
+        },
+        "required": [
+          "organizationId",
+          "organizationType",
+          "legalName",
+          "organizationVersion",
+          "publicationVersion",
+          "publishedAt",
+          "projectionVersion",
+          "core",
+          "media",
+          "signals",
+          "website",
+          "expectedPlaces",
+          "activity",
+          "connectionAvailability",
+          "audience",
+          "actions"
+        ]
+      },
+      "FullProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "UNIVERSITY",
+              "ENTERPRISE"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "organizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "publicationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "publishedAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "projectionVersion": {
+            "const": "PARTNER-PROJECTION-1.1"
+          },
+          "core": {
+            "$ref": "#/components/schemas/ReaderCore"
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaSlot"
+            },
+            "maxItems": 2
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "maxItems": 10
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://[^\\s@]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedPlaces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "connectionAvailability": {
+            "type": "string",
+            "enum": [
+              "ACCEPTING",
+              "PAUSED",
+              "UNAVAILABLE"
+            ]
+          },
+          "audience": {
+            "const": "VERIFIED_PARTNER"
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "maxItems": 10
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "SEND_CONNECTION",
+                "OPEN_CONNECTION",
+                "OPEN_T5",
+                "NO_ACTION",
+                "CONNECTION_NOT_YET_AVAILABLE"
+              ]
+            },
+            "maxItems": 4
+          }
+        },
+        "required": [
+          "organizationId",
+          "organizationType",
+          "legalName",
+          "organizationVersion",
+          "publicationVersion",
+          "publishedAt",
+          "projectionVersion",
+          "core",
+          "media",
+          "signals",
+          "website",
+          "expectedPlaces",
+          "activity",
+          "connectionAvailability",
+          "audience",
+          "contacts",
+          "actions"
+        ]
+      },
+      "AudiencePreview": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "audience": {
+                "const": "EMAIL_VERIFIED_DISCOVERY"
+              },
+              "selectedGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "CORE",
+                    "WEBSITE",
+                    "EXPECTED_PLACES",
+                    "ACTIVITY"
+                  ]
+                },
+                "maxItems": 4
+              },
+              "preview": {
+                "const": true
+              },
+              "projection": {
+                "$ref": "#/components/schemas/DiscoveryPreviewProjection"
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "audience",
+              "selectedGroups",
+              "preview",
+              "projection",
+              "warnings"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "audience": {
+                "const": "VERIFIED_PARTNER"
+              },
+              "selectedGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "CORE",
+                    "WEBSITE",
+                    "EXPECTED_PLACES",
+                    "ACTIVITY"
+                  ]
+                },
+                "maxItems": 4
+              },
+              "preview": {
+                "const": true
+              },
+              "projection": {
+                "$ref": "#/components/schemas/FullPreviewProjection"
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "audience",
+              "selectedGroups",
+              "preview",
+              "projection",
+              "warnings"
+            ]
+          }
+        ]
+      },
+      "DiscoveryPreviewProjection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "UNIVERSITY",
+              "ENTERPRISE"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "organizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "projectionVersion": {
+            "const": "PARTNER-PROJECTION-1.1"
+          },
+          "core": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 300
+              },
+              "description": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 5000
+              },
+              "conditions": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 3000
+              },
+              "locationCodes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "minItems": 0,
+                "maxItems": 20,
+                "uniqueItems": true
+              },
+              "sectorRefs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CodeRef"
+                },
+                "minItems": 0,
+                "maxItems": 50,
+                "uniqueItems": true
+              },
+              "periods": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Period"
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "workItems": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 0,
+                "maxItems": 20,
+                "uniqueItems": true
+              },
+              "mentorSupport": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "summary",
+              "description",
+              "conditions",
+              "locationCodes",
+              "sectorRefs",
+              "periods",
+              "workItems",
+              "mentorSupport"
+            ]
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaSlot"
+            },
+            "maxItems": 2
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "maxItems": 10
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://[^\\s@]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedPlaces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "connectionAvailability": {
+            "type": "string",
+            "enum": [
+              "ACCEPTING",
+              "PAUSED",
+              "UNAVAILABLE"
+            ]
+          },
+          "audience": {
+            "const": "EMAIL_VERIFIED_DISCOVERY"
+          }
+        },
+        "required": [
+          "organizationId",
+          "organizationType",
+          "legalName",
+          "organizationVersion",
+          "projectionVersion",
+          "core",
+          "media",
+          "signals",
+          "website",
+          "expectedPlaces",
+          "activity",
+          "connectionAvailability",
+          "audience"
+        ]
+      },
+      "FullPreviewProjection": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "UNIVERSITY",
+              "ENTERPRISE"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "organizationVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "projectionVersion": {
+            "const": "PARTNER-PROJECTION-1.1"
+          },
+          "core": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "summary": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 300
+              },
+              "description": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 5000
+              },
+              "conditions": {
+                "type": "string",
+                "minLength": 0,
+                "maxLength": 3000
+              },
+              "locationCodes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "minItems": 0,
+                "maxItems": 20,
+                "uniqueItems": true
+              },
+              "sectorRefs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CodeRef"
+                },
+                "minItems": 0,
+                "maxItems": 50,
+                "uniqueItems": true
+              },
+              "periods": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Period"
+                },
+                "minItems": 0,
+                "maxItems": 20
+              },
+              "workItems": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "minItems": 0,
+                "maxItems": 20,
+                "uniqueItems": true
+              },
+              "mentorSupport": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "summary",
+              "description",
+              "conditions",
+              "locationCodes",
+              "sectorRefs",
+              "periods",
+              "workItems",
+              "mentorSupport"
+            ]
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaSlot"
+            },
+            "maxItems": 2
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "maxItems": 10
+          },
+          "website": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "format": "uri",
+                "pattern": "^https://[^\\s@]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expectedPlaces": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity": {
+            "$ref": "#/components/schemas/Activity"
+          },
+          "connectionAvailability": {
+            "type": "string",
+            "enum": [
+              "ACCEPTING",
+              "PAUSED",
+              "UNAVAILABLE"
+            ]
+          },
+          "audience": {
+            "const": "VERIFIED_PARTNER"
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "organizationId",
+          "organizationType",
+          "legalName",
+          "organizationVersion",
+          "projectionVersion",
+          "core",
+          "media",
+          "signals",
+          "website",
+          "expectedPlaces",
+          "activity",
+          "connectionAvailability",
+          "audience",
+          "contacts"
+        ]
+      },
+      "Facet": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ORGANIZATION_TYPE",
+              "LOCATION",
+              "SECTOR"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "count"
+        ]
+      },
+      "DiscoveryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryProfile"
+            },
+            "maxItems": 100
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "emptyReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_RELEASED_PROFILES",
+                  "NO_FILTER_MATCH"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "emptyReason",
+          "facets"
+        ]
+      },
+      "FullPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FullProfile"
+            },
+            "maxItems": 100
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "emptyReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_RELEASED_PROFILES",
+                  "NO_FILTER_MATCH"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "emptyReason",
+          "facets"
+        ]
+      },
+      "ReferencePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            },
+            "maxItems": 100
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "emptyReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_RELEASED_PROFILES",
+                  "NO_FILTER_MATCH"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "emptyReason",
+          "facets"
+        ]
+      },
+      "Eligibility": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "const": "SELF"
+          },
+          "eligible": {
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "EMAIL_PROOF_REQUIRED",
+                  "ACCOUNT_RESTRICTED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "VERIFY_CURRENT_EMAIL",
+                "START_OR_TRACK_VERIFICATION",
+                "OPEN_DISCOVERY"
+              ]
+            },
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "mode",
+          "eligible",
+          "reason",
+          "actions"
+        ]
+      },
+      "CampaignInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "purpose": {
+            "const": "PARTNER_DIRECTORY_VOLUNTARY_PUBLICATION"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "purpose",
+          "label"
+        ]
+      },
+      "Campaign": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "campaignId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "ACTIVE",
+              "CLOSED"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/Instant"
+          }
+        },
+        "required": [
+          "campaignId",
+          "version",
+          "state",
+          "label",
+          "createdAt",
+          "expiresAt"
+        ]
+      },
+      "CampaignCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "ACTIVATE",
+              "CLOSE"
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "action"
+        ]
+      },
+      "InvitationQueue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "organizationIds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UUID"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "organizationIds"
+        ]
+      },
+      "QueueResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "blocked": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "alreadyExists": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "queued",
+          "blocked",
+          "alreadyExists"
+        ]
+      },
+      "Invitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "invitationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "campaignId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "QUEUED",
+              "INVITED",
+              "VIEWED",
+              "DEFERRED",
+              "DECLINED",
+              "EXPIRED",
+              "COMPLETED",
+              "CANCELLED"
+            ]
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "OPEN_PROFILE_PREVIEW",
+                "LATER",
+                "DECLINE_CAMPAIGN"
+              ]
+            },
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "invitationId",
+          "campaignId",
+          "organizationId",
+          "version",
+          "state",
+          "expiresAt",
+          "actions"
+        ]
+      },
+      "InvitationResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "VIEW",
+              "LATER",
+              "DECLINE_CAMPAIGN"
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "action"
+        ]
+      },
+      "InvitationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            },
+            "maxItems": 100
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "emptyReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_RELEASED_PROFILES",
+                  "NO_FILTER_MATCH"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "emptyReason",
+          "facets"
+        ]
+      },
+      "Candidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "organizationId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "legalName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "UNIVERSITY",
+              "ENTERPRISE"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ELIGIBLE",
+              "NO_CURRENT_MANAGER",
+              "OPTED_OUT",
+              "ALREADY_SHARED",
+              "ORG_UNAVAILABLE"
+            ]
+          }
+        },
+        "required": [
+          "organizationId",
+          "legalName",
+          "organizationType",
+          "state"
+        ]
+      },
+      "CandidatePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "maxItems": 100
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "emptyReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_RELEASED_PROFILES",
+                  "NO_FILTER_MATCH"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Facet"
+            },
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "size",
+          "totalElements",
+          "emptyReason",
+          "facets"
+        ]
+      },
+      "LaunchSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "campaignId": {
+            "$ref": "#/components/schemas/UUID"
+          },
+          "generatedAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "visibleDiscoveryProfiles": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "queuedInvitations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingInvitations": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "failedDeliveries": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          }
+        },
+        "required": [
+          "campaignId",
+          "generatedAt",
+          "visibleDiscoveryProfiles",
+          "queuedInvitations",
+          "pendingInvitations",
+          "failedDeliveries",
+          "campaign"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "traceId"
+        ]
+      }
+    }
+  }
+}

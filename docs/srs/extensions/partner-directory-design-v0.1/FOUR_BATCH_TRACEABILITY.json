@@ -1,0 +1,2480 @@
+{
+  "version": "1.1-DRAFT",
+  "status": "INTEGRATED_SPEC_FOR_REVIEW_NOT_RUNTIME_ACCEPTANCE",
+  "baselineSrs": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.0.md",
+  "integratedSrs": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.1_DRAFT.md",
+  "batches": 4,
+  "requirements": 112,
+  "counts": {
+    "inheritedOrAmendedNet": 65,
+    "inheritedOrg": 36,
+    "newDelta": 11
+  },
+  "runtimeEvidenceDoesNotImplyRequirementSignoff": true,
+  "rows": [
+    {
+      "id": "NET-ONB-01",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-ONB-01-P",
+        "AT-NET-ONB-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-ONB-02",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-ONB-02-P",
+        "AT-NET-ONB-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-ONB-03",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-ONB-03-P",
+        "AT-NET-ONB-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-ONB-04",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-ONB-04-P",
+        "AT-NET-ONB-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-ONB-05",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-ONB-05-P",
+        "AT-NET-ONB-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-ONB-06",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-ONB-06-P",
+        "AT-NET-ONB-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-01",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-01-P",
+        "AT-NET-VER-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-02",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-02-P",
+        "AT-NET-VER-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-03",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-03-P",
+        "AT-NET-VER-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-04",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-04-P",
+        "AT-NET-VER-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-05",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-05-P",
+        "AT-NET-VER-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-06",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-06-P",
+        "AT-NET-VER-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-07",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-07-P",
+        "AT-NET-VER-07-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-08",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-08-P",
+        "AT-NET-VER-08-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-09",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-09-P",
+        "AT-NET-VER-09-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-VER-10",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-VER-10-P",
+        "AT-NET-VER-10-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-01",
+      "owner": "T5/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-01-P",
+        "AT-NET-PRF-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-02",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-02-P",
+        "AT-NET-PRF-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-03",
+      "owner": "T5/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-03-P",
+        "AT-NET-PRF-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-04",
+      "owner": "T1/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-04-P",
+        "AT-NET-PRF-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-05",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "AMENDED_IN_1_1_DRAFT",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-05-P",
+        "AT-NET-PRF-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-06",
+      "owner": "T5/T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "AMENDED_IN_1_1_DRAFT",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-06-P",
+        "AT-NET-PRF-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-07",
+      "owner": "T5/T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-07-P",
+        "AT-NET-PRF-07-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-PRF-08",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "AMENDED_IN_1_1_DRAFT",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-PRF-08-P",
+        "AT-NET-PRF-08-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Batch3 delivers all data states; Batch4 implements only source-ready activities/metrics; missing metrics explicitly withheld"
+    },
+    {
+      "id": "NET-DIR-01",
+      "owner": "T5/T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "AMENDED_IN_1_1_DRAFT",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-DIR-01-P",
+        "AT-NET-DIR-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-DIR-02",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-DIR-02-P",
+        "AT-NET-DIR-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-DIR-03",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "AMENDED_IN_1_1_DRAFT",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-DIR-03-P",
+        "AT-NET-DIR-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-DIR-04",
+      "owner": "FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-DIR-04-P",
+        "AT-NET-DIR-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-DIR-05",
+      "owner": "T5/T4",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "AMENDED_IN_1_1_DRAFT",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-DIR-05-P",
+        "AT-NET-DIR-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-01",
+      "owner": "T5/T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-01-P",
+        "AT-NET-CON-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-02",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-02-P",
+        "AT-NET-CON-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-03",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-03-P",
+        "AT-NET-CON-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-04",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-04-P",
+        "AT-NET-CON-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-05",
+      "owner": "T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-05-P",
+        "AT-NET-CON-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-06",
+      "owner": "T5/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-06-P",
+        "AT-NET-CON-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-07",
+      "owner": "T5/T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-07-P",
+        "AT-NET-CON-07-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-CON-08",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-CON-08-P",
+        "AT-NET-CON-08-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-01",
+      "owner": "Vận hành/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-01-P",
+        "AT-NET-GOV-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-02",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-02-P",
+        "AT-NET-GOV-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-03",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-03-P",
+        "AT-NET-GOV-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-04",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-04-P",
+        "AT-NET-GOV-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-05",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-05-P",
+        "AT-NET-GOV-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-06",
+      "owner": "T1/T5/T3",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-06-P",
+        "AT-NET-GOV-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-GOV-07",
+      "owner": "T5/T4",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-07-P",
+        "AT-NET-GOV-07-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Batch3 delivers all data states; Batch4 implements only source-ready activities/metrics; missing metrics explicitly withheld"
+    },
+    {
+      "id": "NET-GOV-08",
+      "owner": "T1",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-GOV-08-P",
+        "AT-NET-GOV-08-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-01",
+      "owner": "FE/T1–T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-01-P",
+        "AT-NET-UX-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-02",
+      "owner": "FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-02-P",
+        "AT-NET-UX-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-03",
+      "owner": "FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-03-P",
+        "AT-NET-UX-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-04",
+      "owner": "T2/T3/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-04-P",
+        "AT-NET-UX-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-05",
+      "owner": "T2/T5/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-05-P",
+        "AT-NET-UX-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-06",
+      "owner": "T5/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-06-P",
+        "AT-NET-UX-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-07",
+      "owner": "T2/T3/T5/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-07-P",
+        "AT-NET-UX-07-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-UX-08",
+      "owner": "FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-UX-08-P",
+        "AT-NET-UX-08-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-SUB-01",
+      "owner": "T3/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-SUB-01-P",
+        "AT-NET-SUB-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-SUB-02",
+      "owner": "T1/T3/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-SUB-02-P",
+        "AT-NET-SUB-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-SUB-03",
+      "owner": "T1/T3",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-SUB-03-P",
+        "AT-NET-SUB-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-SUB-04",
+      "owner": "T3",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-SUB-04-P",
+        "AT-NET-SUB-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-SUB-05",
+      "owner": "T1/T3/FE",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-SUB-05-P",
+        "AT-NET-SUB-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-01",
+      "owner": "T1–T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-01-P",
+        "AT-NET-NFR-01-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-02",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-02-P",
+        "AT-NET-NFR-02-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-03",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-03-P",
+        "AT-NET-NFR-03-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-04",
+      "owner": "T1/T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-04-P",
+        "AT-NET-NFR-04-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-05",
+      "owner": "T1/Vận hành",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-05-P",
+        "AT-NET-NFR-05-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-06",
+      "owner": "T1–T5",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-06-P",
+        "AT-NET-NFR-06-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "NET-NFR-07",
+      "owner": "DEV/QA",
+      "source": "SRS_NETWORK_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "baselineAcceptance": [
+        "AT-NET-NFR-07-P",
+        "AT-NET-NFR-07-N"
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Implement/reuse in relevant batch and verify integration in Batch4"
+    },
+    {
+      "id": "ORG-01",
+      "title": "Đăng ký người nộp",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-02",
+      "title": "Email đã tồn tại và claim đang chờ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-03",
+      "title": "Token và gửi lại",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-04",
+      "title": "Hồ sơ và loại yêu cầu",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-05",
+      "title": "Soạn và gửi hồ sơ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-06",
+      "title": "Rút và nộp lại",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-07",
+      "title": "Chống trùng và identity key",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-08",
+      "title": "Xem hồ sơ đúng phạm vi",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-09",
+      "title": "Tiêu chí xét duyệt",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-10",
+      "title": "Duyệt bổ sung và từ chối",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-11",
+      "title": "Approval nguyên tử",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-12",
+      "title": "Tư cách đại diện ban đầu",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-13",
+      "title": "Mandate trường không phụ thuộc kỳ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-14",
+      "title": "Phân công theo kỳ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-15",
+      "title": "Kỳ thực tập",
+      "owner": "T5",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-16",
+      "title": "Danh mục học vụ",
+      "owner": "T2",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-17",
+      "title": "Quản lý thành viên",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-18",
+      "title": "Thay người đại diện",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-19",
+      "title": "Đổi identity tổ chức",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-20",
+      "title": "Đình chỉ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-21",
+      "title": "Khôi phục",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-22",
+      "title": "Khả năng phục hồi khi mất người phụ trách",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-23",
+      "title": "File application",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-24",
+      "title": "Thông báo và lỗi gửi thư",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-25",
+      "title": "Idempotency và concurrency",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-26",
+      "title": "Audit và dữ liệu riêng tư",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-27",
+      "title": "Rate limit và CSRF",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-28",
+      "title": "Hết hạn và retention",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-29",
+      "title": "Quyền sau đăng nhập",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-30",
+      "title": "Nhiều vai trò và tổ chức",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-31",
+      "title": "Tương thích dữ liệu và contract cũ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-32",
+      "title": "Triển khai đầy đủ và phân biệt chứng cứ",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 4,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-33",
+      "title": "Policy và amendment",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 1,
+      "appliesInBatches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-34",
+      "title": "Thu hồi và hết hạn đại diện",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-35",
+      "title": "Chấp thuận thành viên đã có account",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "ORG-36",
+      "title": "PII của trường",
+      "owner": "T1",
+      "source": "ORG_LIFECYCLE_1_0",
+      "specStatus": "INHERITED",
+      "leadBatch": 2,
+      "appliesInBatches": [
+        2,
+        3,
+        4
+      ],
+      "runtimeStatus": "REFER_TO_BATCH_RECEIPTS_NOT_REQUIREMENT_SIGNOFF",
+      "deliveryNote": "Keep Batch1/2 receipts; add only new integration adapters/guards and regression in Batch3/4"
+    },
+    {
+      "id": "DPR-01",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-02",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-03",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-04",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-05",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-06",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-07",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-08",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-09",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-10",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 implementation after G1 delta, Batch4 integration/regression"
+    },
+    {
+      "id": "DPR-11",
+      "source": "SRS_NETWORK_1_1_DELTA_DRAFT",
+      "specStatus": "PROPOSED_NOT_EFFECTIVE",
+      "leadBatch": 3,
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "runtimeStatus": "NOT_RUN",
+      "deliveryNote": "Batch3 activity UX/ownership states; Batch4 authoritative source gate; AI remains optional outside required four-batch scope"
+    }
+  ],
+  "deltaAcceptance": [
+    {
+      "id": "DP-AC-01",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-02",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-03",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-04",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-05",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-06",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-07",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "RELEASE_COMPATIBILITY"
+    },
+    {
+      "id": "DP-AC-08",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "RELEASE_COMPATIBILITY"
+    },
+    {
+      "id": "DP-AC-09",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-10",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-11",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-12",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "AUTHORIZATION"
+    },
+    {
+      "id": "DP-AC-13",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CTA_AND_CONNECTION_GUARD"
+    },
+    {
+      "id": "DP-AC-14",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CTA_AND_CONNECTION_GUARD"
+    },
+    {
+      "id": "DP-AC-15",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CTA_AND_CONNECTION_GUARD"
+    },
+    {
+      "id": "DP-AC-16",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CTA_AND_CONNECTION_GUARD"
+    },
+    {
+      "id": "DP-AC-17",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CTA_AND_CONNECTION_GUARD"
+    },
+    {
+      "id": "DP-AC-18",
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "QUERY_SCOPE_AND_QUOTA"
+    },
+    {
+      "id": "DP-AC-19",
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "QUERY_SCOPE_AND_QUOTA"
+    },
+    {
+      "id": "DP-AC-20",
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "QUERY_SCOPE_AND_QUOTA"
+    },
+    {
+      "id": "DP-AC-21",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "PUBLICATION_RACE_AND_REVOCATION"
+    },
+    {
+      "id": "DP-AC-22",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "PUBLICATION_RACE_AND_REVOCATION"
+    },
+    {
+      "id": "DP-AC-23",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "PUBLICATION_RACE_AND_REVOCATION"
+    },
+    {
+      "id": "DP-AC-24",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "PUBLICATION_RACE_AND_REVOCATION"
+    },
+    {
+      "id": "DP-AC-25",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "PUBLICATION_RACE_AND_REVOCATION"
+    },
+    {
+      "id": "DP-AC-26",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CURRENT_AUTHORITY"
+    },
+    {
+      "id": "DP-AC-27",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CURRENT_AUTHORITY"
+    },
+    {
+      "id": "DP-AC-28",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CURRENT_AUTHORITY"
+    },
+    {
+      "id": "DP-AC-29",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "CURRENT_AUTHORITY"
+    },
+    {
+      "id": "DP-AC-30",
+      "requirementIds": [
+        "NET-PRF-04",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "MEDIA_PIPELINE"
+    },
+    {
+      "id": "DP-AC-31",
+      "requirementIds": [
+        "NET-PRF-04",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "MEDIA_PIPELINE"
+    },
+    {
+      "id": "DP-AC-32",
+      "requirementIds": [
+        "NET-PRF-08",
+        "DPR-11"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "FAIR_PROFILE_PRESENTATION"
+    },
+    {
+      "id": "DP-AC-33",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-34",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-35",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-36",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-37",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-38",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-39",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-40",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-41",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-42",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "ACTIVITY_SOURCE_PRIVACY_AND_LABELS",
+      "batch3": "UI state/projection contract without fabricated values",
+      "batch4": "Only source-ready metrics/adapters; withheld metrics have no numeric implementation"
+    },
+    {
+      "id": "DP-AC-43",
+      "requirementIds": [
+        "NET-UX-02",
+        "NET-UX-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "USABILITY"
+    },
+    {
+      "id": "DP-AC-44",
+      "requirementIds": [
+        "NET-UX-02",
+        "NET-UX-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "USABILITY"
+    },
+    {
+      "id": "DP-AC-45",
+      "requirementIds": [
+        "DPR-11"
+      ],
+      "appliesInBatches": [],
+      "status": "NOT_RUN",
+      "kind": "OPTIONAL_AI_ONLY_IF_IMPLEMENTED"
+    },
+    {
+      "id": "DP-AC-46",
+      "requirementIds": [
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "kind": "REVOCATION_RACE"
+    }
+  ]
+}

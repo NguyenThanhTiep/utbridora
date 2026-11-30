@@ -1,0 +1,252 @@
+{
+  "inherited": "docs/contracts/extensions/organization-lifecycle-v1/ports.json",
+  "ports": [
+    {
+      "name": "NetworkAuthorityPort.require",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "organizationId",
+        "capability",
+        "action"
+      ],
+      "output": [
+        "AuthorityStamp(user,membership,mandate,org versions; restriction stamp; validUntil)"
+      ],
+      "transaction": "Current source guard in caller transaction, deny absent. Lock source authority through commit. Read revalidates every request.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "ApplicationCheckContextPort.capture",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "applicationId",
+        "inputKind",
+        "expectedVersion"
+      ],
+      "output": [
+        "ImmutableCheckContext"
+      ],
+      "transaction": "Owner/reviewer authorization; capture normalized data and fingerprint in submit TX, no network I/O.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "TaxAuthorityLookupPort.lookup",
+      "owner": "T5",
+      "input": [
+        "normalizedCode",
+        "sourceMode",
+        "provider"
+      ],
+      "output": [
+        "Found|NotFound|Unavailable"
+      ],
+      "transaction": "Reuse existing lookup/normalizer; execute outside business transaction; source-qualified cache; no authorization granted by lookup.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "VerificationAttemptPort.append",
+      "owner": "T1/T5",
+      "input": [
+        "CheckContext",
+        "jobGeneration",
+        "leaseToken",
+        "attempt result"
+      ],
+      "output": [
+        "AttemptRef"
+      ],
+      "transaction": "Typed owner contexts; CAS lease; append only; never arbitrary cross-module FK.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "PartnerProfilePort.publish",
+      "owner": "T5",
+      "input": [
+        "ActorContext",
+        "organizationId",
+        "expectedVersion",
+        "orgVersion"
+      ],
+      "output": [
+        "PublicationRef"
+      ],
+      "transaction": "T1 authority + profile lock + T1 media validation, same TX; one current publication.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "ConnectionPort.transition",
+      "owner": "T5",
+      "input": [
+        "ActorContext",
+        "workspace",
+        "ConnectionCommand"
+      ],
+      "output": [
+        "ConnectionView"
+      ],
+      "transaction": "Pair fence then sender quota fence, domain/version/expiry, append snapshot, audit/outbox same TX.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "OrganizationRelationReadPort.read",
+      "owner": "T5",
+      "input": [
+        "ActorContext",
+        "workspace",
+        "counterpart"
+      ],
+      "output": [
+        "AuthorizedLinkRefs"
+      ],
+      "transaction": "No write; delegate existing verification/cooperation read policy; never shares student PII or bypasses T5.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "SensitiveDecisionPort.confirmAndApply",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "decisionId",
+        "expectedVersion",
+        "snapshotSha256"
+      ],
+      "output": [
+        "DecisionReceipt"
+      ],
+      "transaction": "GLOBAL_ADMIN and all current authority/target locks, maker+checker independent, current plan; effect/audit/outbox/receipt atomic.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "DecisionEvidencePort.resolve",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "reviewContext",
+        "typed evidence refs"
+      ],
+      "output": [
+        "ImmutableEvidenceStamps"
+      ],
+      "transaction": "Validate exact target/purpose, source type and permissions; FILE CLEAN+root, audit event authoritative, concern entry visible; reject student profile/task artifacts as verification proof. No external URL fetch.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "EmergencyRestrictionPort.requireUnrestricted",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "resource/authority ancestry"
+      ],
+      "output": [
+        "RestrictionStamp|DENY"
+      ],
+      "transaction": "Every authoritative T1 access chain and worker revalidate; source lock prevents concurrent unvalidated grant. Missing adapter deny.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "EmergencyRestrictionPort.applyOrLift",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "typed target",
+        "expectedVersion",
+        "decision proof"
+      ],
+      "output": [
+        "RestrictionReceipt"
+      ],
+      "transaction": "Apply may only deny. Lift requires applied dual decision; no identity/mandate grant or org lifecycle restoration.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "NetworkFilePolicy.check",
+      "owner": "T1 with T5/T3 providers",
+      "input": [
+        "ActorContext",
+        "resourceRef",
+        "purpose",
+        "fileId",
+        "action",
+        "ReviewContext|null"
+      ],
+      "output": [
+        "FileAuthorization"
+      ],
+      "transaction": "Root policy, attached snapshot, CLEAN and current visibility on metadata/content/Range; optional typed review context checked by DecisionEvidencePort, never a global ADMIN bypass.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "PartnerMediaTransformPort.sanitize",
+      "owner": "T1",
+      "input": [
+        "BoundUpload",
+        "PNG_OR_JPEG_BYTES",
+        "maxBytes"
+      ],
+      "output": [
+        "SanitizedMedia(bytes,mime,sha256,size)"
+      ],
+      "transaction": "Before immutable file metadata is committed; finite decode/memory limits, strip metadata, scan final bytes; no network or public original.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "SubmissionFilesPort.requireAndBindAll",
+      "owner": "T1",
+      "input": [
+        "ActorContext",
+        "assignmentId",
+        "submissionId",
+        "orderedFileIds"
+      ],
+      "output": [
+        "ValidatedFileSetStamp"
+      ],
+      "transaction": "Called by T3 in same transaction after current Placement/Case/assignment locks; lock file IDs sorted, validate whole set, persist ordered bindings; one failure rolls all back.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "SubmissionArtifactPort.append",
+      "owner": "T3",
+      "input": [
+        "ActorContext",
+        "assignmentVersion",
+        "URL_OR_FILES"
+      ],
+      "output": [
+        "SubmissionDto"
+      ],
+      "transaction": "Reuse existing CP-WS2 ledger, guards/review version and tables; ordered immutable file refs reconstructed on read.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "NetworkNotificationPort.append",
+      "owner": "T1",
+      "input": [
+        "eventId",
+        "eventType",
+        "recipient scope",
+        "targetRef"
+      ],
+      "output": [
+        "OutboxRef"
+      ],
+      "transaction": "Business transaction outbox dedupe; dispatcher rechecks recipient scope; retry finite; no token needed.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    },
+    {
+      "name": "NetworkReadinessPort.read",
+      "owner": "T1/T5",
+      "input": [
+        "ActorContext",
+        "organizationId"
+      ],
+      "output": [
+        "ReadinessView"
+      ],
+      "transaction": "Self membership/history for blocked org; grants/blockers only, not directory or PII authorization.",
+      "visibility": "INTERNAL_ONLY_NOT_HTTP"
+    }
+  ]
+}

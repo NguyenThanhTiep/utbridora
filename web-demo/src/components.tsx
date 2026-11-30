@@ -189,6 +189,12 @@ export function Pagination({ page, change, busy }: { page: Page<unknown> | null;
 export const roleNames: Record<string, string> = { STUDENT: 'Sinh viên', ENTERPRISE: 'Đại diện doanh nghiệp', SCHOOL_STAFF: 'Cán bộ trường', ADMIN: 'Quản trị viên' };
 export const statusNames: Record<string, string> = { ACTIVE: 'Đang hoạt động', SUSPENDED: 'Tạm khóa', DEACTIVATED: 'Đã vô hiệu hóa', PENDING_ACTIVATION: 'Chờ kích hoạt', PENDING: 'Chờ xác thực', VERIFIED: 'Đã xác thực' };
 export const permissionNames: Record<string, string> = {
+  'schoolRosterImport:manage':'Nhập danh sách sinh viên',
+  'organization:admin:review':'Xét duyệt hồ sơ tổ chức',
+  'organization:members:manage':'Quản lý thành viên tổ chức',
+  'school:term:manage':'Quản lý kỳ thực tập',
+  'school:catalog:manage':'Quản lý danh mục học vụ',
+  'school:delegation:root_issue':'Cấp phân công từ mandate',
   'school:delegation:manage': 'Quản lý phân công quyền cán bộ',
   'enterprise_verification:school:review': 'Xét duyệt xác minh doanh nghiệp',
   'matching:run:execute': 'Chạy đối chiếu hồ sơ và nhu cầu',

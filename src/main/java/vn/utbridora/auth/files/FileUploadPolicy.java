@@ -17,13 +17,16 @@ final class FileUploadPolicy {
             case TASK_ASSIGNMENT -> purpose==FilePurpose.SUBMISSION;
             case WEEKLY_REPORT -> purpose==FilePurpose.WEEKLY_REPORT;
             case EVALUATION -> purpose==FilePurpose.EVIDENCE;
-            case ENTERPRISE_VERIFICATION -> purpose==FilePurpose.VERIFICATION;
+            case ENTERPRISE_VERIFICATION, ORGANIZATION_APPLICATION -> purpose==FilePurpose.VERIFICATION;
             case IMPORT_JOB -> purpose==FilePurpose.ROSTER_IMPORT;
             case COHORT -> purpose==FilePurpose.PLACEMENT_IMPORT;
+            case PARTNER_PROFILE -> purpose==FilePurpose.PARTNER_MEDIA;
+            case REVIEW_CASE -> purpose==FilePurpose.CONCERN_EVIDENCE;
         };
         if(!supported) throw failure(422,"BUSINESS_VALIDATION");
         return switch(purpose) {
             case SUBMISSION -> new Policy(20L*1024*1024,Set.of("application/pdf","application/zip"));
+            case PARTNER_MEDIA -> new Policy(2L*1024*1024,Set.of("image/png","image/jpeg"));
             case ROSTER_IMPORT,PLACEMENT_IMPORT -> new Policy(5L*1024*1024,Set.of("text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
             default -> new Policy(10L*1024*1024,DOCUMENTS);
         };

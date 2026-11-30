@@ -1,0 +1,3 @@
+package vn.utbridora.auth.partner;
+import org.springframework.scheduling.annotation.Scheduled;import org.springframework.stereotype.Component;import org.springframework.beans.factory.annotation.Value;
+@Component public class PartnerNetworkWorker {private final PartnerConnections connections;private final NetworkReviewCases reviews;private final boolean enabled;public PartnerNetworkWorker(PartnerConnections c,NetworkReviewCases r,@Value("${app.partner-network.worker-enabled:false}")boolean e){connections=c;reviews=r;enabled=e;}@Scheduled(fixedDelay=60000)public void tick(){if(enabled){PartnerController.retry(()->{connections.tick();return null;});PartnerController.retry(()->{reviews.expireDrafts();return null;});}}}

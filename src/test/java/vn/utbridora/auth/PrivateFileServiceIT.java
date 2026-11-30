@@ -47,6 +47,8 @@ class PrivateFileServiceIT {
     @Autowired JdbcTemplate jdbc;@Autowired AuthorizationPolicy core;@Autowired FileService files;@Autowired FileResourceAuthorizer authorizer;
     @Autowired vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime workspace;
     @Autowired vn.utbridora.auth.modules.internship.infrastructure.WorkspaceTaskActions taskActions;
+    @Autowired vn.utbridora.auth.modules.internship.application.SubmissionService submissions;
+    @Autowired vn.utbridora.auth.modules.cooperation.application.VerificationService verifications;
     @AfterEach void context() {SecurityContextHolder.clearContext();org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();}
     @AfterAll static void cleanup() throws IOException {
         // Only direct children of this JVM-created test directory; never a shared storage root.
@@ -188,6 +190,17 @@ class PrivateFileServiceIT {
         var zipped=files.upload(intern,key(),resource,FilePurpose.SUBMISSION,new MockMultipartFile("file","work.zip","application/zip",archive.toByteArray()));
         assertEquals(FileMetadata.ScanStatus.PENDING,zipped.scanStatus());
         assertEquals("FILE_NOT_CLEAN",assertThrows(OperationFailure.class,()->files.requireCleanBound(zipped.fileId(),resource,FilePurpose.SUBMISSION,ActorContext.fromAuthenticatedWorkflow(intern,null))).code);
+        var fileInput=new vn.utbridora.auth.modules.internship.api.SubmissionDtos.SubmissionInput(2L,List.of(UUID.fromString(uploaded.fileId()),UUID.fromString(zipped.fileId())),null,null);
+        assertEquals("FILE_NOT_CLEAN",assertThrows(OperationFailure.class,()->submissions.submitUrl(intern,UUID.fromString(assignment),key(),fileInput)).code);
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM internship_submissions WHERE assignment_id=?",Integer.class,assignment));
+        syntheticClean(zipped.fileId()); // Explicit clean-state fixture; this test does not run antivirus.
+        var first=submissions.submitUrl(intern,UUID.fromString(assignment),key(),fileInput);
+        assertEquals(List.of(uploaded.fileId(),zipped.fileId()),jdbc.queryForList("SELECT file_id FROM internship_submission_files WHERE submission_id=? ORDER BY ordinal",String.class,first.submissionId().toString()));
+        try(var download=files.download(as(5),zipped.fileId(),null)){assertEquals(zipped.sizeBytes(),download.length());}
+        submissions.review(as(5),first.submissionId(),key(),new vn.utbridora.auth.modules.internship.api.SubmissionDtos.ReviewInput(3L,vn.utbridora.auth.modules.internship.api.SubmissionDtos.ReviewVerdict.REQUEST_REVISION,"Synthetic revision request"));
+        taskActions.start(as(7),assignment,key(),new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceTaskActions.StartAssignment(4L,"IN_PROGRESS"));
+        var second=submissions.submitUrl(as(7),UUID.fromString(assignment),key(),new vn.utbridora.auth.modules.internship.api.SubmissionDtos.SubmissionInput(5L,List.of(UUID.fromString(uploaded.fileId())),null,null));
+        assertEquals(2,second.versionNo());assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM internship_submission_files WHERE submission_id=?",Integer.class,first.submissionId().toString()));
         jdbc.update("UPDATE placements SET state='CANCELLED',cancelled_at=UTC_TIMESTAMP(6) WHERE id=?",id(99));
         try {
             assertEquals(409,assertThrows(OperationFailure.class,()->files.upload(intern,key(),resource,FilePurpose.SUBMISSION,part(PDF))).status);
@@ -196,6 +209,20 @@ class PrivateFileServiceIT {
         assertFalse(authorizer.authorize(ActorContext.fromAuthenticatedWorkflow(as(6),null),resource,FilePurpose.SUBMISSION,Action.DOWNLOAD,Instant.now()).allowed());
     }
     private record Session(HttpClient client,String header,String token) {}
+    @Test void schoolEvidenceUsesTheSubmittedSnapshotWhileEnterpriseDraftChanges()throws Exception{
+        String verification=jdbc.queryForObject("SELECT id FROM enterprise_verifications WHERE enterprise_org_id=?",String.class,id(12)),school=jdbc.queryForObject("SELECT school_org_id FROM enterprise_verifications WHERE id=?",String.class,verification);
+        String oldData=jdbc.queryForObject("SELECT evidence_file_ids_json FROM enterprise_verifications WHERE id=?",String.class,verification);jdbc.update("UPDATE enterprise_verifications SET state='DRAFT' WHERE id=?",verification);
+        var enterprise=core.currentSubject(jdbc.queryForObject("SELECT id FROM users WHERE email='hr@example.test'",String.class)).orElseThrow();var schoolActor=core.currentSubject(jdbc.queryForObject("SELECT id FROM users WHERE email='school@example.test'",String.class)).orElseThrow();SecurityContextHolder.getContext().setAuthentication(enterprise);
+        try{
+            var resource=new ResourceRef(ResourceType.ENTERPRISE_VERIFICATION,verification);var first=files.upload(enterprise,key(),resource,FilePurpose.VERIFICATION,part(PDF),id(12));syntheticClean(first.fileId());var before=verifications.detail(enterprise,id(12),verification,false);var d=before.data();
+            var updated=verifications.update(enterprise,id(12),verification,key(),new vn.utbridora.auth.modules.cooperation.api.CooperationDtos.UpdateVerificationData(before.version(),new vn.utbridora.auth.modules.cooperation.api.CooperationDtos.VerificationInput(school,d.previousVerificationId(),d.registrationCode(),d.registeredName(),d.address(),d.contactName(),d.contactEmail(),d.contactPhone(),List.of(first.fileId()))));
+            var submitted=verifications.submit(enterprise,id(12),verification,key(),new vn.utbridora.auth.modules.cooperation.api.CooperationDtos.SubmitVerification(updated.version()));SecurityContextHolder.getContext().setAuthentication(schoolActor);
+            assertEquals(first.fileId(),files.metadata(schoolActor,first.fileId(),null,school).fileId());try(var read=files.download(schoolActor,first.fileId(),"bytes=0-3",null,school)){assertEquals(4,read.length());}
+            var needs=verifications.decide(schoolActor,school,verification,key(),new vn.utbridora.auth.modules.cooperation.api.CooperationDtos.VerificationDecision(submitted.version(),vn.utbridora.auth.modules.cooperation.api.CooperationDtos.DecisionType.REQUEST_INFO,"INCOMPLETE_DOCUMENTS","SYNTHETIC-FILE-REVIEW",List.of("evidenceFileIds")));SecurityContextHolder.getContext().setAuthentication(enterprise);
+            var second=files.upload(enterprise,key(),resource,FilePurpose.VERIFICATION,part(PDF),id(12));syntheticClean(second.fileId());verifications.update(enterprise,id(12),verification,key(),new vn.utbridora.auth.modules.cooperation.api.CooperationDtos.UpdateVerificationData(needs.version(),new vn.utbridora.auth.modules.cooperation.api.CooperationDtos.VerificationInput(school,d.previousVerificationId(),d.registrationCode(),d.registeredName(),d.address(),d.contactName(),d.contactEmail(),d.contactPhone(),List.of(second.fileId()))));
+            assertEquals(first.fileId(),files.metadata(schoolActor,first.fileId(),null,school).fileId());assertEquals(404,assertThrows(OperationFailure.class,()->files.metadata(schoolActor,second.fileId(),null,school)).status);
+        }finally{jdbc.update("UPDATE enterprise_verifications SET state='APPROVED',evidence_file_ids_json=? WHERE id=?",oldData,verification);}
+    }
     private Session login(String account) throws Exception {
         var client=HttpClient.newBuilder().cookieHandler(new CookieManager(null,CookiePolicy.ACCEPT_ALL)).connectTimeout(Duration.ofSeconds(10)).build();
         var csrf=json(client.send(HttpRequest.newBuilder(uri("/auth/csrf")).GET().build(),HttpResponse.BodyHandlers.ofByteArray()));

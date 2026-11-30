@@ -5,6 +5,7 @@ import { fieldLabels, states, type Verification } from './types';
 import { TaxAssessmentPanel } from './TaxAssessmentPanel';
 import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
 import { recordRow } from '../ui/recordRow';
+import { BoundDownload } from '../../files/BoundFiles';
 
 const schoolStateLabels: Record<string, string> = {
   SUBMITTED: 'Chờ duyệt',
@@ -507,7 +508,7 @@ export function SchoolVerificationView({
                               <Icon name="file" size={15} />
                               <span>Giấy phép ĐKKD / Minh chứng #{index + 1}</span>
                             </span>
-                            <code className="bm03-file-id bm03-mono">…{fileId.slice(-8)}</code>
+                            <BoundDownload id={fileId} workspace={org} label={'Tải minh chứng '+(index+1)} onDenied={()=>{setSelectedId(null);onReload();}} />
                           </li>
                         ))}
                       </ul>

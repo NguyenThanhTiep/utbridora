@@ -73,6 +73,13 @@ public final class SubmissionPorts {
         void requireReview(Authentication actor, AssignmentContext target);
     }
 
+    /** T1 owns file content/binding/scan authority; called in the submission transaction.
+     * Implementation locks the complete set in canonical order and rejects atomically.
+     */
+    public interface Files {
+        void requireCleanBound(Authentication actor, UUID assignmentId, List<UUID> fileIds);
+    }
+
     public interface Session {
         /** Read stored assignment + original Task/group/cohort scope; null means not found. */
         AssignmentContext assignment(UUID assignmentId);

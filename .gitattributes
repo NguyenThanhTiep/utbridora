@@ -9,3 +9,11 @@ deploy/clamav/*.sh text eol=lf
 docs/contracts/extensions/T3_HIRING_INTEREST_PROPOSAL.md -text
 docs/contracts/extensions/ai-advisory-v1/** -text
 scripts/contracts/check_ai_advisory.py -text
+# Preserve sealed extension manifests and their referenced document bytes.
+docs/contracts/extensions/organization-lifecycle-v1/** -text
+docs/contracts/extensions/organization-network-v1/** -text
+docs/contracts/extensions/partner-*/** -text
+docs/srs/extensions/** -text
+docs/implementation/** -text
+docs/handoff/** -text
+scripts/partner-demo/scanner/** -text

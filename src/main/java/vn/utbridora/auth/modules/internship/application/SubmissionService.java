@@ -29,14 +29,20 @@ public final class SubmissionService {
     private final CaseChecks cases;
     private final Clock clock;
     private final Supplier<UUID> identifiers;
+    private final Files files;
 
     public SubmissionService(UnitOfWork transactions, Access access, CaseChecks cases, Clock clock,
                              Supplier<UUID> identifiers) {
+        this(transactions, access, cases, clock, identifiers, (actor, assignment, ids) -> {throw unavailable();});
+    }
+    public SubmissionService(UnitOfWork transactions, Access access, CaseChecks cases, Clock clock,
+                             Supplier<UUID> identifiers, Files files) {
         this.transactions = Objects.requireNonNull(transactions);
         this.access = Objects.requireNonNull(access);
         this.cases = Objects.requireNonNull(cases);
         this.clock = Objects.requireNonNull(clock);
         this.identifiers = Objects.requireNonNull(identifiers);
+        this.files = Objects.requireNonNull(files);
     }
 
     /** Compatibility entry point for the earlier M2A consumer; uses the same versioned flow. */
@@ -52,10 +58,7 @@ public final class SubmissionService {
             var target = load(session.assignment(assignmentId), assignmentId);
             requireOwner(actorId, target);
             access.requireSubmit(auth, target); // Current auth is required even for cached replay.
-            if (input.url() == null || !input.fileIds().isEmpty()) {
-                // Valid file input must wait for CLEAN/binding integration, never pretend it is clean.
-                throw failure(503, "DEPENDENCY_UNAVAILABLE");
-            }
+            // File source locks are acquired after the Case/assignment fences inside the effect.
             var command = new OperationLedger.Command(actorId.toString(), target.cohort().scope().schoolOrgId().toString(),
                     "T3_SUBMISSION_CREATE", key, Map.of("assignmentId", assignmentId, "request", input), 201);
             return session.idempotent(command, SubmissionDto.class, () -> {
@@ -69,6 +72,7 @@ public final class SubmissionService {
                 access.requireSubmit(auth, current);
                 var assignment = current.assignment();
                 SubmissionPolicy.requireSubmission(assignment.state(), assignment.version(), input.expectedAssignmentVersion());
+                if (!input.fileIds().isEmpty()) files.requireCleanBound(auth, assignmentId, input.fileIds());
                 SubmissionDto previous = null;
                 int versionNo = 1;
                 if (assignment.currentSubmissionId() == null) {
@@ -91,17 +95,17 @@ public final class SubmissionService {
                 var now = clock.instant(); // Deadline uses server time after guards/lock waits.
                 boolean late = SubmissionPolicy.lateFlag(task.dueAt(), task.lateAllowed(), now);
                 var created = new SubmissionDto(Objects.requireNonNull(identifiers.get()), assignmentId, versionNo,
-                        List.of(), input.url(), input.note(), now, late);
+                        input.fileIds(), input.url(), input.note(), now, late);
                 if (previous == null) {
                     session.appendFirst(assignment, created);
                     session.audit(AuditAction.SUBMISSION_CREATED.name(), actorId, current.cohort().scope().schoolOrgId(),
                             created.submissionId(), Map.of("assignmentId", assignmentId.toString(), "versionNo", versionNo,
-                                    "fileIds", List.of(), "lateFlag", late));
+                                    "fileIds", input.fileIds().stream().map(UUID::toString).toList(), "lateFlag", late));
                 } else {
                     session.appendRevision(assignment, previous, created);
                     session.audit(AuditAction.SUBMISSION_REVISED.name(), actorId, current.cohort().scope().schoolOrgId(),
                             created.submissionId(), Map.of("assignmentId", assignmentId.toString(), "versionNo", versionNo,
-                                    "previousSubmissionId", previous.submissionId().toString(), "fileIds", List.of(), "lateFlag", late));
+                                    "previousSubmissionId", previous.submissionId().toString(), "fileIds", input.fileIds().stream().map(UUID::toString).toList(), "lateFlag", late));
                 }
                 return created;
             }, result -> result.submissionId().toString());

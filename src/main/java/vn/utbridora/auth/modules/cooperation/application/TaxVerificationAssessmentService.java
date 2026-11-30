@@ -61,37 +61,7 @@ public class TaxVerificationAssessmentService {
         if (current.version() != view.version()) throw failure(409, "VERSION_CONFLICT");
         return result;
     }
-    TaxAssessmentView assess(String raw, String name, String address) {
-        if (raw == null || raw.length() > 64) throw failure(400, "SCHEMA_VALIDATION");
-        var validation = TaxCodeValidator.validate(raw);
-        LookupResult result = null;
-        if (validation.validEnterprise()) {
-            try { result = lookup.lookup(validation.normalizedTaxCode()); }
-            catch (RuntimeException outage) { result = new Unavailable(validation.normalizedTaxCode(), "UPSTREAM_UNAVAILABLE", "unknown", clock.instant()); }
-        }
-        var status = result instanceof Found ? FOUND : result instanceof NotFound ? NOT_FOUND : result instanceof Unavailable ? UNAVAILABLE : SKIPPED;
-        Found found = result instanceof Found value ? value : null;
-        var nameMatch = found == null || name == null ? null : VietnameseBusinessTextNormalizer.companyName(name, found.officialName());
-        var addressMatch = found == null || address == null ? null : VietnameseBusinessTextNormalizer.address(address, found.officialAddress());
-        List<String> fields = new ArrayList<>(), reasons = new ArrayList<>();
-        reasons.add(validation.message());
-        if (nameMatch != null && !nameMatch.matches()) fields.add("registeredName");
-        if (addressMatch != null && !addressMatch.matches()) fields.add("address");
-        var verdict = UNVERIFIED_OFFLINE;
-        if (Boolean.FALSE.equals(validation.checksumValid()) || found != null && (found.status() == TaxpayerStatus.SUSPENDED || found.status() == TaxpayerStatus.DISSOLVED)) {
-            verdict = INACTIVE_OR_INVALID; reasons.add("MST không hợp lệ hoặc trạng thái thuế không hoạt động. Cần đối chiếu minh chứng trước khi quyết định.");
-        } else if (found != null && found.status() == TaxpayerStatus.ACTIVE) {
-            verdict = fields.isEmpty() ? MATCHED_ACTIVE : INFO_MISMATCH;
-            reasons.add(fields.isEmpty() ? "Thông tin tra cứu phù hợp; kết quả chỉ hỗ trợ, không thay thế quyết định của nhà trường." : "Tên hoặc địa chỉ khai báo khác dữ liệu tra cứu. Cần kiểm tra lại minh chứng.");
-        } else reasons.add("Chưa xác minh trực tuyến được. Vui lòng kiểm tra thủ công giấy phép/PDF đính kèm.");
-        String provider = found != null ? found.provider() : result instanceof NotFound n ? n.provider() : result instanceof Unavailable u ? u.provider() : null;
-        Instant checked = found != null ? found.checkedAt() : result instanceof NotFound n ? n.checkedAt() : result instanceof Unavailable u ? u.checkedAt() : clock.instant();
-        if ("mock".equals(provider)) reasons.add("Đây là dữ liệu minh họa ngoại tuyến, không phải xác nhận từ cơ quan thuế.");
-        return new TaxAssessmentView(raw, validation.normalizedTaxCode(), validation.codeKind(), validation.checksumValid(), status,
-            found == null ? TaxpayerStatus.UNKNOWN : found.status(), found == null ? null : found.statusLabel(), found == null ? null : found.officialName(),
-            found == null ? null : found.officialAddress(), found == null ? null : found.taxDepartment(), provider, checked, verdict,
-            nameMatch, addressMatch, List.copyOf(fields), List.copyOf(reasons));
-    }
+    TaxAssessmentView assess(String raw,String name,String address) {return new TaxAssessmentEngine(lookup,clock).assess(raw,name,address);}
     private String actor(Authentication auth) {
         if (auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof AppPrincipal principal)
             || users.findById(principal.userId()).filter(u -> u.status == AccountStatus.ACTIVE && u.securityVersion == principal.securityVersion()).isEmpty())

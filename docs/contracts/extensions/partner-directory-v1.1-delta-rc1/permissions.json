@@ -1,0 +1,31 @@
+{
+  "status": "DRAFT_NOT_RUNTIME_CATALOG",
+  "inherited": [
+    "partner:profile:manage",
+    "partner:directory:read",
+    "partner:connection:manage"
+  ],
+  "added": [
+    {
+      "code": "partner:discovery:read",
+      "scope": "SELF",
+      "kind": "DERIVED_NOT_PERSISTED_ROLE_GRANT",
+      "condition": "ACTIVE session + current email proof + no applicable account restriction; no application/membership/mandate"
+    },
+    {
+      "code": "partner:publication-campaign:manage",
+      "scope": "GLOBAL_PURPOSE",
+      "kind": "EXPLICIT_ADMIN_GRANT",
+      "condition": "ADMIN + organization:admin:review + explicit grant + purpose PARTNER_DIRECTORY_VOLUNTARY_PUBLICATION; no publisher authority"
+    }
+  ],
+  "guards": {
+    "SELF": "Authenticated ACTIVE current identity; no workspace required",
+    "SELF_PROOF": "SELF + proof bound to current normalized email and current account version; no X-Organization-Id accepted",
+    "FULL_READER": "Current X-Organization-Id, active membership, VERIFIED unrestricted viewer org and partner:directory:read via current mandate; target visibility separately",
+    "MANAGER": "Path org equals validated X-Organization-Id; current partner:profile:manage mandate/membership/account/org, no grace",
+    "LAUNCH_ADMIN": "Current explicit partner:publication-campaign:manage and organization:admin:review, exact purpose; never opt-in on behalf of org"
+  },
+  "targetPublicationGuard": "VERIFIED target org + lawful current publication + current audience release where required + relevant org/content/file policies. NO current target mandate or primary requirement.",
+  "receiverGuard": "Any current eligible partner:connection:manage receiver. NO implicit grant and no publication removal."
+}

@@ -1,0 +1,2957 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:utbridora:partner-directory:1.1-rc2",
+  "$defs": {
+    "UUID": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "Version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "Instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?Z$"
+    },
+    "Date": {
+      "type": "string",
+      "format": "date"
+    },
+    "CodeRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "namespace",
+        "code"
+      ]
+    },
+    "Period": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startDate": {
+          "$ref": "#/$defs/Date"
+        },
+        "endDate": {
+          "$ref": "#/$defs/Date"
+        }
+      },
+      "required": [
+        "startDate",
+        "endDate"
+      ]
+    },
+    "Contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "EMAIL",
+            "PHONE",
+            "WEBSITE"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        }
+      },
+      "required": [
+        "label",
+        "kind",
+        "value"
+      ]
+    },
+    "Reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "LOCATION",
+            "SECTOR",
+            "MAJOR_MAPPING"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "namespace",
+        "code",
+        "label",
+        "kind",
+        "source"
+      ]
+    },
+    "ProfileDraftData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "conditions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "locationCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "minItems": 0,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "sectorRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CodeRef"
+          },
+          "minItems": 0,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Period"
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "workItems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 0,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "mentorSupport": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedPlaces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^https://[^\\s@]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "minItems": 0,
+          "maxItems": 10
+        },
+        "acceptingConnections": {
+          "type": "boolean"
+        },
+        "logoFileId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverFileId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "summary",
+        "description",
+        "conditions",
+        "locationCodes",
+        "sectorRefs",
+        "periods",
+        "workItems",
+        "mentorSupport",
+        "expectedPlaces",
+        "website",
+        "contacts",
+        "acceptingConnections",
+        "logoFileId",
+        "coverFileId"
+      ]
+    },
+    "ProfileData": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "conditions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "locationCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "minItems": 0,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "sectorRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CodeRef"
+          },
+          "minItems": 0,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Period"
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "workItems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 0,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "mentorSupport": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedPlaces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^https://[^\\s@]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "minItems": 0,
+          "maxItems": 10
+        },
+        "acceptingConnections": {
+          "type": "boolean"
+        },
+        "logoFileId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "coverFileId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UUID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "summary",
+        "description",
+        "conditions",
+        "locationCodes",
+        "sectorRefs",
+        "periods",
+        "workItems",
+        "mentorSupport",
+        "expectedPlaces",
+        "website",
+        "contacts",
+        "acceptingConnections",
+        "logoFileId",
+        "coverFileId"
+      ]
+    },
+    "Empty": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {},
+      "required": []
+    },
+    "VersionInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "required": [
+        "expectedVersion"
+      ]
+    },
+    "AudienceSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audience": {
+          "type": "string",
+          "enum": [
+            "VERIFIED_PARTNER",
+            "EMAIL_VERIFIED_DISCOVERY"
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "CORE",
+              "WEBSITE",
+              "EXPECTED_PLACES",
+              "ACTIVITY"
+            ]
+          },
+          "maxItems": 4,
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "metricKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "platformActivatedSince",
+              "distinctApprovedCooperationPartners",
+              "completedActivities",
+              "activeActivities",
+              "recordedActivityTimeline"
+            ]
+          },
+          "maxItems": 5,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "audience",
+        "groups",
+        "metricKeys"
+      ],
+      "allOf": [
+        {
+          "properties": {
+            "groups": {
+              "contains": {
+                "const": "CORE"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "groups": {
+                "not": {
+                  "contains": {
+                    "const": "ACTIVITY"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "metricKeys": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "SelectionSet": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AudienceSelection"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "audience": {
+                "const": "VERIFIED_PARTNER"
+              }
+            },
+            "required": [
+              "audience"
+            ]
+          },
+          "minContains": 1,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": {
+              "audience": {
+                "const": "EMAIL_VERIFIED_DISCOVERY"
+              }
+            },
+            "required": [
+              "audience"
+            ]
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    },
+    "PreviewInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "CURRENT_PUBLICATION"
+          ]
+        },
+        "expectedDraftVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedPublicationVersion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedReleaseVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedOrganizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "selections": {
+          "$ref": "#/$defs/SelectionSet"
+        }
+      },
+      "required": [
+        "source",
+        "expectedDraftVersion",
+        "expectedPublicationVersion",
+        "expectedReleaseVersion",
+        "expectedOrganizationVersion",
+        "selections"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "CURRENT_PUBLICATION"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expectedPublicationVersion": {
+                "$ref": "#/$defs/Version"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "PreviewReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "previewId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "previewSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "CURRENT_PUBLICATION"
+          ]
+        },
+        "draftVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "publicationVersion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "releaseVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "organizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "policyVersion": {
+          "const": "PARTNER-DIRECTORY-1.1"
+        },
+        "projectionVersion": {
+          "const": "PARTNER-PROJECTION-1.1"
+        },
+        "validUntil": {
+          "$ref": "#/$defs/Instant"
+        },
+        "canConfirm": {
+          "type": "boolean"
+        },
+        "missingFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "maxItems": 50
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AudiencePreview"
+          },
+          "maxItems": 2,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "previewId",
+        "previewSha256",
+        "source",
+        "draftVersion",
+        "publicationVersion",
+        "releaseVersion",
+        "organizationVersion",
+        "policyVersion",
+        "projectionVersion",
+        "validUntil",
+        "canConfirm",
+        "missingFields",
+        "views"
+      ]
+    },
+    "PublishInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedPublicationVersion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedReleaseVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedOrganizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "previewId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "previewSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "confirmContentRights": {
+          "const": true
+        },
+        "confirmAudienceNotice": {
+          "const": true
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedPublicationVersion",
+        "expectedReleaseVersion",
+        "expectedOrganizationVersion",
+        "previewId",
+        "previewSha256",
+        "confirmContentRights",
+        "confirmAudienceNotice"
+      ]
+    },
+    "ReleaseInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedPublicationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedReleaseVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedOrganizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "previewId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "previewSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "confirmContentRights": {
+          "const": true
+        },
+        "confirmAudienceNotice": {
+          "const": true
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedPublicationVersion",
+        "expectedReleaseVersion",
+        "expectedOrganizationVersion",
+        "previewId",
+        "previewSha256",
+        "confirmContentRights",
+        "confirmAudienceNotice"
+      ]
+    },
+    "WithdrawInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedPublicationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedReleaseVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "audience": {
+          "type": "string",
+          "enum": [
+            "EMAIL_VERIFIED_DISCOVERY"
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "CORE",
+              "WEBSITE",
+              "EXPECTED_PLACES",
+              "ACTIVITY"
+            ]
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedPublicationVersion",
+        "expectedReleaseVersion",
+        "audience",
+        "groups"
+      ]
+    },
+    "UnpublishInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedPublicationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "expectedReleaseVersion": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "expectedPublicationVersion",
+        "expectedReleaseVersion"
+      ]
+    },
+    "Readiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "canManageProfile": {
+          "type": "boolean"
+        },
+        "canReceiveNewConnections": {
+          "type": "boolean"
+        },
+        "fullVisible": {
+          "type": "boolean"
+        },
+        "discoveryVisible": {
+          "type": "boolean"
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "NO_MANAGEMENT_AUTHORITY",
+              "ORG_RESTRICTED",
+              "NO_CURRENT_PUBLICATION",
+              "NO_DISCOVERY_RELEASE",
+              "NOT_ACCEPTING",
+              "NO_CURRENT_RECEIVER",
+              "SOURCE_UNAVAILABLE"
+            ]
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "canManageProfile",
+        "canReceiveNewConnections",
+        "fullVisible",
+        "discoveryVisible",
+        "blockers"
+      ]
+    },
+    "ReleaseView": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audience": {
+          "type": "string",
+          "enum": [
+            "VERIFIED_PARTNER",
+            "EMAIL_VERIFIED_DISCOVERY"
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "CORE",
+              "WEBSITE",
+              "EXPECTED_PLACES",
+              "ACTIVITY"
+            ]
+          },
+          "maxItems": 4
+        },
+        "metricKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "maxItems": 5
+        },
+        "grantedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revokedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "publicationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "provenance": {
+          "type": "string",
+          "enum": [
+            "EXPLICIT_COMMAND",
+            "LEGACY_FULL_MAPPING"
+          ]
+        }
+      },
+      "required": [
+        "audience",
+        "groups",
+        "metricKeys",
+        "grantedAt",
+        "revokedAt",
+        "publicationVersion",
+        "provenance"
+      ]
+    },
+    "OwnProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "profileId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "draftVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProfileDraftData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "publishedVersion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "publishedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "releaseVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "releases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ReleaseView"
+          },
+          "maxItems": 20
+        },
+        "readiness": {
+          "$ref": "#/$defs/Readiness"
+        },
+        "organizationVersion": {
+          "$ref": "#/$defs/Version"
+        }
+      },
+      "required": [
+        "profileId",
+        "organizationId",
+        "draftVersion",
+        "draft",
+        "publishedVersion",
+        "publishedAt",
+        "releaseVersion",
+        "releases",
+        "readiness",
+        "organizationVersion"
+      ]
+    },
+    "ReaderCore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "conditions": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 3000
+        },
+        "locationCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "minItems": 0,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "sectorRefs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CodeRef"
+          },
+          "minItems": 0,
+          "maxItems": 50,
+          "uniqueItems": true
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Period"
+          },
+          "minItems": 0,
+          "maxItems": 20
+        },
+        "workItems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 0,
+          "maxItems": 20,
+          "uniqueItems": true
+        },
+        "mentorSupport": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "summary",
+        "description",
+        "conditions",
+        "locationCodes",
+        "sectorRefs",
+        "periods",
+        "workItems",
+        "mentorSupport"
+      ]
+    },
+    "Signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "PLATFORM_ACTIVATION",
+            "SELF_DECLARED"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "sourceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sourceMode": {
+          "type": "string",
+          "enum": [
+            "LIVE",
+            "MANUAL",
+            "MOCK",
+            "LEGACY_UNKNOWN"
+          ]
+        },
+        "checkedAt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Instant"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "sourceLabel",
+        "sourceMode",
+        "checkedAt"
+      ]
+    },
+    "MetricHidden": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metricKey": {
+          "type": "string",
+          "enum": [
+            "platformActivatedSince",
+            "distinctApprovedCooperationPartners",
+            "completedActivities",
+            "activeActivities",
+            "recordedActivityTimeline"
+          ]
+        },
+        "definitionVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "NOT_PUBLISHED",
+            "SOURCE_INCOMPLETE",
+            "TEMPORARILY_UNAVAILABLE",
+            "WITHHELD",
+            "STALE"
+          ]
+        },
+        "value": {
+          "type": "null"
+        },
+        "asOf": {
+          "type": "null"
+        },
+        "sourceLabel": {
+          "type": "null"
+        },
+        "coverage": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "metricKey",
+        "definitionVersion",
+        "state",
+        "value",
+        "asOf",
+        "sourceLabel",
+        "coverage"
+      ]
+    },
+    "MetricAvailable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "metricKey": {
+          "const": "platformActivatedSince"
+        },
+        "definitionVersion": {
+          "const": "ACTIVATION-DATE-1"
+        },
+        "state": {
+          "const": "AVAILABLE"
+        },
+        "value": {
+          "$ref": "#/$defs/Date"
+        },
+        "asOf": {
+          "$ref": "#/$defs/Instant"
+        },
+        "sourceLabel": {
+          "const": "Quyết định kích hoạt UT.Bridora"
+        },
+        "coverage": {
+          "const": "FIRST_ACTIVATION_PROVEN"
+        },
+        "dataMode": {
+          "type": "string",
+          "enum": [
+            "OPERATIONAL",
+            "DEMO"
+          ]
+        },
+        "sourceMode": {
+          "type": "string",
+          "enum": [
+            "MANUAL",
+            "MOCK"
+          ]
+        }
+      },
+      "required": [
+        "metricKey",
+        "definitionVersion",
+        "state",
+        "value",
+        "asOf",
+        "sourceLabel",
+        "coverage",
+        "dataMode",
+        "sourceMode"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sourceMode": {
+                "const": "MOCK"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dataMode": {
+                "const": "DEMO"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "MetricView": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MetricHidden"
+        },
+        {
+          "$ref": "#/$defs/MetricAvailable"
+        }
+      ]
+    },
+    "Activity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "AVAILABLE",
+            "NO_RECORDED_ACTIVITY",
+            "NOT_PUBLISHED",
+            "SOURCE_INCOMPLETE",
+            "TEMPORARILY_UNAVAILABLE",
+            "WITHHELD",
+            "STALE"
+          ]
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricView"
+          },
+          "maxItems": 5
+        },
+        "timeline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TimelineItem"
+          },
+          "maxItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "state",
+        "metrics",
+        "timeline"
+      ],
+      "allOf": [
+        {
+          "not": {
+            "properties": {
+              "state": {
+                "const": "NO_RECORDED_ACTIVITY"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "AVAILABLE"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "properties": {
+                  "metrics": {
+                    "contains": {
+                      "$ref": "#/$defs/MetricAvailable"
+                    },
+                    "minContains": 1
+                  }
+                }
+              },
+              {
+                "properties": {
+                  "timeline": {
+                    "minItems": 1
+                  }
+                }
+              }
+            ]
+          },
+          "else": {
+            "properties": {
+              "timeline": {
+                "maxItems": 0
+              },
+              "metrics": {
+                "items": {
+                  "$ref": "#/$defs/MetricHidden"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "NOT_PUBLISHED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "metrics": {
+                "maxItems": 0
+              },
+              "timeline": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "TimelineItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "PLATFORM_ACTIVATED"
+        },
+        "effectiveDate": {
+          "$ref": "#/$defs/Date"
+        },
+        "title": {
+          "const": "Được kích hoạt trên UT.Bridora"
+        },
+        "sourceLabel": {
+          "const": "Quyết định kích hoạt UT.Bridora"
+        },
+        "dataMode": {
+          "type": "string",
+          "enum": [
+            "OPERATIONAL",
+            "DEMO"
+          ]
+        },
+        "asOf": {
+          "$ref": "#/$defs/Instant"
+        },
+        "definitionVersion": {
+          "const": "ACTIVATION-TIMELINE-1"
+        },
+        "sourceMode": {
+          "type": "string",
+          "enum": [
+            "MANUAL",
+            "MOCK"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "effectiveDate",
+        "title",
+        "sourceLabel",
+        "dataMode",
+        "asOf",
+        "definitionVersion",
+        "sourceMode"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "sourceMode": {
+                "const": "MOCK"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dataMode": {
+                "const": "DEMO"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "MediaSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "type": "string",
+          "enum": [
+            "LOGO",
+            "COVER"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "alternativeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "slot",
+        "url",
+        "alternativeText"
+      ]
+    },
+    "DiscoveryProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "organizationType": {
+          "type": "string",
+          "enum": [
+            "UNIVERSITY",
+            "ENTERPRISE"
+          ]
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "organizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "publicationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "publishedAt": {
+          "$ref": "#/$defs/Instant"
+        },
+        "projectionVersion": {
+          "const": "PARTNER-PROJECTION-1.1"
+        },
+        "core": {
+          "$ref": "#/$defs/ReaderCore"
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MediaSlot"
+          },
+          "maxItems": 2
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          },
+          "maxItems": 10
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^https://[^\\s@]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedPlaces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activity": {
+          "$ref": "#/$defs/Activity"
+        },
+        "connectionAvailability": {
+          "type": "string",
+          "enum": [
+            "ACCEPTING",
+            "PAUSED",
+            "UNAVAILABLE"
+          ]
+        },
+        "audience": {
+          "const": "EMAIL_VERIFIED_DISCOVERY"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "START_OR_TRACK_VERIFICATION",
+              "NO_ACTION"
+            ]
+          },
+          "maxItems": 1
+        }
+      },
+      "required": [
+        "organizationId",
+        "organizationType",
+        "legalName",
+        "organizationVersion",
+        "publicationVersion",
+        "publishedAt",
+        "projectionVersion",
+        "core",
+        "media",
+        "signals",
+        "website",
+        "expectedPlaces",
+        "activity",
+        "connectionAvailability",
+        "audience",
+        "actions"
+      ]
+    },
+    "FullProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "organizationType": {
+          "type": "string",
+          "enum": [
+            "UNIVERSITY",
+            "ENTERPRISE"
+          ]
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "organizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "publicationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "publishedAt": {
+          "$ref": "#/$defs/Instant"
+        },
+        "projectionVersion": {
+          "const": "PARTNER-PROJECTION-1.1"
+        },
+        "core": {
+          "$ref": "#/$defs/ReaderCore"
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MediaSlot"
+          },
+          "maxItems": 2
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          },
+          "maxItems": 10
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^https://[^\\s@]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedPlaces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activity": {
+          "$ref": "#/$defs/Activity"
+        },
+        "connectionAvailability": {
+          "type": "string",
+          "enum": [
+            "ACCEPTING",
+            "PAUSED",
+            "UNAVAILABLE"
+          ]
+        },
+        "audience": {
+          "const": "VERIFIED_PARTNER"
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "maxItems": 10
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "SEND_CONNECTION",
+              "OPEN_CONNECTION",
+              "OPEN_T5",
+              "NO_ACTION",
+              "CONNECTION_NOT_YET_AVAILABLE"
+            ]
+          },
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "organizationId",
+        "organizationType",
+        "legalName",
+        "organizationVersion",
+        "publicationVersion",
+        "publishedAt",
+        "projectionVersion",
+        "core",
+        "media",
+        "signals",
+        "website",
+        "expectedPlaces",
+        "activity",
+        "connectionAvailability",
+        "audience",
+        "contacts",
+        "actions"
+      ]
+    },
+    "AudiencePreview": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audience": {
+              "const": "EMAIL_VERIFIED_DISCOVERY"
+            },
+            "selectedGroups": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "CORE",
+                  "WEBSITE",
+                  "EXPECTED_PLACES",
+                  "ACTIVITY"
+                ]
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "uniqueItems": true,
+              "contains": {
+                "const": "CORE"
+              }
+            },
+            "preview": {
+              "const": true
+            },
+            "projection": {
+              "$ref": "#/$defs/DiscoveryPreviewProjection"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "maxItems": 30
+            },
+            "metricKeys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "platformActivatedSince",
+                  "distinctApprovedCooperationPartners",
+                  "completedActivities",
+                  "activeActivities",
+                  "recordedActivityTimeline"
+                ]
+              },
+              "maxItems": 5,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "audience",
+            "selectedGroups",
+            "preview",
+            "projection",
+            "warnings",
+            "metricKeys"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "audience": {
+              "const": "VERIFIED_PARTNER"
+            },
+            "selectedGroups": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "CORE",
+                  "WEBSITE",
+                  "EXPECTED_PLACES",
+                  "ACTIVITY"
+                ]
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "uniqueItems": true,
+              "contains": {
+                "const": "CORE"
+              }
+            },
+            "preview": {
+              "const": true
+            },
+            "projection": {
+              "$ref": "#/$defs/FullPreviewProjection"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "maxItems": 30
+            },
+            "metricKeys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "platformActivatedSince",
+                  "distinctApprovedCooperationPartners",
+                  "completedActivities",
+                  "activeActivities",
+                  "recordedActivityTimeline"
+                ]
+              },
+              "maxItems": 5,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "audience",
+            "selectedGroups",
+            "preview",
+            "projection",
+            "warnings",
+            "metricKeys"
+          ]
+        }
+      ]
+    },
+    "DiscoveryPreviewProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "organizationType": {
+          "type": "string",
+          "enum": [
+            "UNIVERSITY",
+            "ENTERPRISE"
+          ]
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "organizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "projectionVersion": {
+          "const": "PARTNER-PROJECTION-1.1"
+        },
+        "core": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "summary": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 300
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "conditions": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 3000
+            },
+            "locationCodes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "minItems": 0,
+              "maxItems": 20,
+              "uniqueItems": true
+            },
+            "sectorRefs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CodeRef"
+              },
+              "minItems": 0,
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "periods": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "minItems": 0,
+              "maxItems": 20
+            },
+            "workItems": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "minItems": 0,
+              "maxItems": 20,
+              "uniqueItems": true
+            },
+            "mentorSupport": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "summary",
+            "description",
+            "conditions",
+            "locationCodes",
+            "sectorRefs",
+            "periods",
+            "workItems",
+            "mentorSupport"
+          ]
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MediaSlot"
+          },
+          "maxItems": 2
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          },
+          "maxItems": 10
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^https://[^\\s@]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedPlaces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activity": {
+          "$ref": "#/$defs/Activity"
+        },
+        "connectionAvailability": {
+          "type": "string",
+          "enum": [
+            "ACCEPTING",
+            "PAUSED",
+            "UNAVAILABLE"
+          ]
+        },
+        "audience": {
+          "const": "EMAIL_VERIFIED_DISCOVERY"
+        }
+      },
+      "required": [
+        "organizationId",
+        "organizationType",
+        "legalName",
+        "organizationVersion",
+        "projectionVersion",
+        "core",
+        "media",
+        "signals",
+        "website",
+        "expectedPlaces",
+        "activity",
+        "connectionAvailability",
+        "audience"
+      ]
+    },
+    "FullPreviewProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "organizationType": {
+          "type": "string",
+          "enum": [
+            "UNIVERSITY",
+            "ENTERPRISE"
+          ]
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "organizationVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "projectionVersion": {
+          "const": "PARTNER-PROJECTION-1.1"
+        },
+        "core": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "summary": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 300
+            },
+            "description": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 5000
+            },
+            "conditions": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 3000
+            },
+            "locationCodes": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "minItems": 0,
+              "maxItems": 20,
+              "uniqueItems": true
+            },
+            "sectorRefs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/CodeRef"
+              },
+              "minItems": 0,
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "periods": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "minItems": 0,
+              "maxItems": 20
+            },
+            "workItems": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "minItems": 0,
+              "maxItems": 20,
+              "uniqueItems": true
+            },
+            "mentorSupport": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "summary",
+            "description",
+            "conditions",
+            "locationCodes",
+            "sectorRefs",
+            "periods",
+            "workItems",
+            "mentorSupport"
+          ]
+        },
+        "media": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MediaSlot"
+          },
+          "maxItems": 2
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Signal"
+          },
+          "maxItems": 10
+        },
+        "website": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "format": "uri",
+              "pattern": "^https://[^\\s@]+$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expectedPlaces": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "activity": {
+          "$ref": "#/$defs/Activity"
+        },
+        "connectionAvailability": {
+          "type": "string",
+          "enum": [
+            "ACCEPTING",
+            "PAUSED",
+            "UNAVAILABLE"
+          ]
+        },
+        "audience": {
+          "const": "VERIFIED_PARTNER"
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Contact"
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "organizationId",
+        "organizationType",
+        "legalName",
+        "organizationVersion",
+        "projectionVersion",
+        "core",
+        "media",
+        "signals",
+        "website",
+        "expectedPlaces",
+        "activity",
+        "connectionAvailability",
+        "audience",
+        "contacts"
+      ]
+    },
+    "Facet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ORGANIZATION_TYPE",
+            "LOCATION",
+            "SECTOR"
+          ]
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "kind",
+        "key",
+        "count"
+      ]
+    },
+    "DiscoveryPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DiscoveryProfile"
+          },
+          "maxItems": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "totalElements": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "emptyReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "NO_RELEASED_PROFILES",
+                "NO_FILTER_MATCH"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Facet"
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "size",
+        "totalElements",
+        "emptyReason",
+        "facets"
+      ]
+    },
+    "FullPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FullProfile"
+          },
+          "maxItems": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "totalElements": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "emptyReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "NO_RELEASED_PROFILES",
+                "NO_FILTER_MATCH"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Facet"
+          },
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "size",
+        "totalElements",
+        "emptyReason",
+        "facets"
+      ]
+    },
+    "ReferencePage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reference"
+          },
+          "maxItems": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "totalElements": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "emptyReason": {
+          "anyOf": [
+            {
+              "const": "NO_RESULTS"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Facet"
+          },
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "size",
+        "totalElements",
+        "emptyReason",
+        "facets"
+      ]
+    },
+    "Eligibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "SELF"
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "EMAIL_PROOF_REQUIRED",
+                "ACCOUNT_RESTRICTED"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "VERIFY_CURRENT_EMAIL",
+              "START_OR_TRACK_VERIFICATION",
+              "OPEN_DISCOVERY"
+            ]
+          },
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "mode",
+        "eligible",
+        "reason",
+        "actions"
+      ]
+    },
+    "CampaignInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "purpose": {
+          "const": "PARTNER_DIRECTORY_VOLUNTARY_PUBLICATION"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "purpose",
+        "label"
+      ]
+    },
+    "Campaign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "campaignId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "ACTIVE",
+            "CLOSED"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "$ref": "#/$defs/Instant"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Instant"
+        }
+      },
+      "required": [
+        "campaignId",
+        "version",
+        "state",
+        "label",
+        "createdAt",
+        "expiresAt"
+      ]
+    },
+    "CampaignCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "ACTIVATE",
+            "CLOSE"
+          ]
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "action"
+      ]
+    },
+    "InvitationQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "organizationIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/UUID"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "organizationIds"
+      ]
+    },
+    "QueueResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "queued": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "blocked": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "alreadyExists": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "queued",
+        "blocked",
+        "alreadyExists"
+      ]
+    },
+    "Invitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invitationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "campaignId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "QUEUED",
+            "INVITED",
+            "VIEWED",
+            "DEFERRED",
+            "DECLINED",
+            "EXPIRED",
+            "COMPLETED",
+            "CANCELLED"
+          ]
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/Instant"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "OPEN_PROFILE_PREVIEW",
+              "LATER",
+              "DECLINE_CAMPAIGN"
+            ]
+          },
+          "maxItems": 3
+        }
+      },
+      "required": [
+        "invitationId",
+        "campaignId",
+        "organizationId",
+        "version",
+        "state",
+        "expiresAt",
+        "actions"
+      ]
+    },
+    "InvitationResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "VIEW",
+            "LATER",
+            "DECLINE_CAMPAIGN"
+          ]
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "action"
+      ]
+    },
+    "InvitationPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Invitation"
+          },
+          "maxItems": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "totalElements": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "emptyReason": {
+          "anyOf": [
+            {
+              "const": "NO_RESULTS"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Facet"
+          },
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "size",
+        "totalElements",
+        "emptyReason",
+        "facets"
+      ]
+    },
+    "Candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organizationId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "organizationType": {
+          "type": "string",
+          "enum": [
+            "UNIVERSITY",
+            "ENTERPRISE"
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "ELIGIBLE",
+            "NO_CURRENT_MANAGER",
+            "OPTED_OUT",
+            "ALREADY_SHARED",
+            "ORG_UNAVAILABLE"
+          ]
+        }
+      },
+      "required": [
+        "organizationId",
+        "legalName",
+        "organizationType",
+        "state"
+      ]
+    },
+    "CandidatePage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Candidate"
+          },
+          "maxItems": 100
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "totalElements": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "emptyReason": {
+          "anyOf": [
+            {
+              "const": "NO_RESULTS"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Facet"
+          },
+          "maxItems": 0
+        }
+      },
+      "required": [
+        "items",
+        "page",
+        "size",
+        "totalElements",
+        "emptyReason",
+        "facets"
+      ]
+    },
+    "LaunchSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "campaignId": {
+          "$ref": "#/$defs/UUID"
+        },
+        "generatedAt": {
+          "$ref": "#/$defs/Instant"
+        },
+        "visibleDiscoveryProfiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queuedInvitations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pendingInvitations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedDeliveries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "campaign": {
+          "$ref": "#/$defs/Campaign"
+        }
+      },
+      "required": [
+        "campaignId",
+        "generatedAt",
+        "visibleDiscoveryProfiles",
+        "queuedInvitations",
+        "pendingInvitations",
+        "failedDeliveries",
+        "campaign"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "requestId": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "fieldErrors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              }
+            },
+            "required": [
+              "field",
+              "code",
+              "message"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 50
+        },
+        "retryAfterSeconds": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "errorCode",
+        "error",
+        "message",
+        "requestId",
+        "fieldErrors",
+        "retryAfterSeconds"
+      ]
+    }
+  }
+}

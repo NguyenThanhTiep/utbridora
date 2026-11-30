@@ -18,11 +18,12 @@ services:
       retries: 30
   mailpit:
     image: axllent/mailpit:latest
-    ports: ["127.0.0.1:${MAILPIT_HTTP_PORT:-8026}:8025"]
+    ports: ["127.0.0.1:${MAILPIT_HTTP_PORT:-8026}:8025", "127.0.0.1:${LOCAL_SMTP_PORT:-1026}:1025"]
   backend:
     build: .
     environment:
-      DB_URL: jdbc:mysql://mysql:3306/utbridora?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_URL: jdbc:mysql://mysql:3306/utbridora?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&rewriteBatchedStatements=true
+      SPRING_FLYWAY_LOCATIONS: ${SPRING_FLYWAY_LOCATIONS:-classpath:db/migration}
       DB_USER: bridora
       DB_PASSWORD: ${DB_PASSWORD:?Run run-local.cmd first}
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?Set local admin email}
@@ -35,9 +36,12 @@ services:
       FILE_SCAN_PORT: ${FILE_SCAN_PORT:-3310}
       ALLOW_DEMO_VERIFICATION: 'false'
       SPRING_PROFILES_ACTIVE: local
-      # The portable full-cycle fixture supersedes the small first-start fixture.
+      # Dataset import is completed by the launcher job before web startup.
       APP_DEMO_LOCAL_ENABLED: 'false'
-      APP_DEMO_PORTABLE_ENABLED: ${LOCAL_PORTABLE_DEMO_ENABLED:-true}
+      APP_DEMO_PORTABLE_ENABLED: 'false'
+      APP_DEMO_DATASET_ENABLED: ${LOCAL_DATASET_DEMO_ENABLED:-true}
+      DATASET_EMAIL_MODE: ${DATASET_EMAIL_MODE:-test}
+      DATASET_GMAIL_BASE: ${DATASET_GMAIL_BASE:-}
       APP_DEMO_LOCAL_PRIVACY_RELEASE_ENABLED: ${LOCAL_DEMO_PRIVACY_RELEASE_ENABLED:-false}
       APP_DEMO_LOCAL_ALLOW_EXISTING_ADMIN: ${LOCAL_DEMO_ALLOW_EXISTING_ADMIN:-false}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
@@ -75,3 +79,4 @@ services:
 volumes:
   local_mysql:
   local_files:
+    name: ${LOCAL_FILES_VOLUME_NAME:-${COMPOSE_PROJECT_NAME}_local_files}

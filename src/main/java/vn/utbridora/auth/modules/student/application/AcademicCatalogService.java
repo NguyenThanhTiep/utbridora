@@ -42,7 +42,7 @@ public class AcademicCatalogService implements DemandMajorCatalogPort {
             if(expectedVersion!=null && !expectedVersion.equals(version)) throw failure(409,"CATALOG_CHANGED");
             long total=jdbc.queryForObject("SELECT COUNT(*) FROM academic_catalog_entries WHERE term_id=? AND kind=?",Long.class,termId,kind.name());
             var entries=jdbc.query("SELECT code,name,major_codes,status FROM academic_catalog_entries WHERE term_id=? AND kind=? ORDER BY code LIMIT ? OFFSET ?",
-                (r,n)->new Item(r.getString("code"),r.getString("name"),List.of(json.readValue(r.getString("major_codes"),String[].class)),r.getString("status")),termId,kind.name(),size,page*size);
+                (r,n)->new Item(r.getString("code"),r.getString("name"),List.of(json.readValue(r.getString("major_codes"),String[].class)),r.getString("status").equals("DEPRECATED")?"INACTIVE":r.getString("status")),termId,kind.name(),size,page*size);
             return new CatalogPage(school,termId,kind,version,new Page<>(entries,page,size,total,(int)((total+size-1)/size)));
         } catch(org.springframework.dao.DataAccessException unavailable) {throw failure(503,"DEPENDENCY_UNAVAILABLE");}
     }

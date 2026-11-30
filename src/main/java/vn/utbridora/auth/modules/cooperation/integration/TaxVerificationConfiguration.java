@@ -10,7 +10,8 @@ import vn.utbridora.auth.modules.cooperation.port.TaxAuthorityLookupPort;
 public class TaxVerificationConfiguration {
     @Bean @ConditionalOnMissingBean(TaxAuthorityLookupPort.class)
     TaxAuthorityLookupPort taxAuthorityLookupPort(TaxVerificationProperties properties) {
-        return properties.mode().equals("live") && properties.live().configured()
-            ? new LiveTaxAuthorityAdapter(properties) : new MockTaxAuthorityAdapter();
+        if (!properties.mode().equals("live")) return new MockTaxAuthorityAdapter();
+        if (properties.live().configured()) return new LiveTaxAuthorityAdapter(properties);
+        return code -> new TaxAuthorityLookupPort.Unavailable(code,"LIVE_NOT_CONFIGURED",properties.live().provider(),java.time.Instant.now());
     }
 }

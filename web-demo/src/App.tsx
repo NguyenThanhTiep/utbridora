@@ -1,3 +1,8 @@
+import {OrganizationOnboarding,OrganizationRegistration} from './modules/onboarding/OrganizationOnboarding';
+import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspace';
+import {PartnerLanding} from './modules/partners/PartnerLanding';
+import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
+import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api, send, login, logout, whoAmI, ApiError, type Me, type Grant } from './api';
 import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
@@ -42,6 +47,20 @@ import { BrowserRouting, useBrowserRouting } from './routing/BrowserRouting';
 import { view, routeHref, type ViewRoute } from './routing/routes';
 
 const screens = [
+  {id:'network-connections',title:'Đề nghị kết nối',description:'Trao đổi hai chiều theo quyền đại diện hiện hành.',icon:'building',permission:null},
+  {id:'network-cases',title:'Yêu cầu xem xét',description:'Theo dõi nội dung riêng của vụ việc có liên quan.',icon:'shield',permission:null},
+  {id:'network-notifications',title:'Thông báo mạng lưới',description:'Cập nhật và công việc theo quyền hiện hành.',icon:'mail',permission:null},
+  {id:'network-case-admin',title:'Xử lý vụ việc',description:'Tiếp nhận, phản hồi và phân xử độc lập.',icon:'shield',permission:'organization:concern:review'},
+  {id:'partner-discovery',title:'Khám phá đối tác',description:'Tìm hiểu tổ chức chủ động chia sẻ sau xác thực email.',icon:'building',permission:null},
+  {id:'partner-full',title:'Danh bạ đối tác',description:'Hồ sơ đối tác theo tổ chức và quyền đại diện hiện hành.',icon:'building',permission:null},
+  {id:'partner-manage',title:'Hồ sơ tổ chức của tôi',description:'Soạn, xem trước và chủ động công bố hồ sơ giới thiệu.',icon:'building',permission:null},
+  {id:'partner-campaigns',title:'Mời công bố hồ sơ',description:'Chiến dịch mời tổ chức tự nguyện giới thiệu trong mạng lưới.',icon:'mail',permission:'organization:admin:review'},
+  {id:'organization-review',title:'Xét duyệt tổ chức',description:'Kiểm tra hồ sơ, minh chứng và cấp quyền theo quyết định.',icon:'building',permission:'organization:admin:review'},
+  {id:'organization-governance',title:'Duyệt hai Admin',description:'Xem căn cứ và xác nhận các quyết định nhạy cảm.',icon:'shield',permission:'organization:sensitive:confirm'},
+  {id:'organization-lifecycle',title:'Vòng đời tổ chức',description:'Đại diện, đình chỉ, khôi phục và rà soát khẩn cấp.',icon:'building',permission:'organization:admin:review'},
+  {id:'organization-operations',title:'Vận hành tổ chức',description:'Thiết lập kỳ, danh mục và thành viên theo mandate hiện hành.',icon:'building',permission:null},
+  {id:'organization-nominations',title:'Đề nghị đại diện',description:'Chấp thuận tư cách đại diện được đề nghị.',icon:'user',permission:null},
+  {id:'organization-invitations',title:'Lời mời thành viên',description:'Nhận hoặc từ chối lời mời tham gia tổ chức.',icon:'mail',permission:null},
   { id: 'matching-statistics', title: 'Thống kê Matching', description: 'Tra cứu số lượt đối chiếu hoàn tất trong nhật ký hệ thống.', icon: 'activity', permission: 'audit:global:read' },
   { id: 'school-preferences', title: 'Rà soát nguyện vọng', description: 'Ghi nhận rà soát ý định sinh viên trong phạm vi ủy nhiệm.', icon: 'graduation', permission: null },
   { id: 'sent-mentor-invitations', title: 'Lời mời Mentor đã gửi', description: 'Tra cứu, gửi lại và thu hồi lời mời do HR cấp.', icon: 'mail', permission: null },
@@ -51,6 +70,7 @@ const screens = [
   { id: 'internship-case', title: 'Hồ sơ thực tập', description: 'Hồ sơ trong phạm vi được phân công.', icon: 'briefcase', permission: null },
   { id: 'school-internship-cases', title: 'Theo dõi hồ sơ thực tập', description: 'Tra cứu trạng thái hồ sơ trong phạm vi nhà trường được ủy quyền.', icon: 'briefcase', permission: null },
   { id: 'school', title: 'Hợp tác doanh nghiệp', description: 'Không gian phối hợp thực tập dành cho nhà trường.', icon: 'building', permission: null },
+  { id: 'onboarding', title: 'Hồ sơ đăng ký tổ chức', description: 'Đăng ký và theo dõi hồ sơ trường, doanh nghiệp.', icon: 'building', permission: null },
   { id: 'account', title: 'Tài khoản của tôi', description: 'Thông tin cá nhân, vai trò và bảo mật tài khoản.', icon: 'grid', permission: null },
   { id: 'mentor-invitations', title: 'Lời mời hướng dẫn', description: 'Xem và chấp thuận phân công hướng dẫn thực tập.', icon: 'mail', permission: null },
   { id: 'internship', title: 'Không gian thực tập', description: 'Theo dõi đợt và nhóm thực tập trong phạm vi HR/Mentor được phân công.', icon: 'briefcase', permission: null },
@@ -79,7 +99,7 @@ const internshipSections: { id: HrSection; label: string; icon: string }[] = [
   { id: 'groups', label: 'Nhóm thực tập', icon: 'users' },
   { id: 'mentors', label: 'Người hướng dẫn', icon: 'user' }
 ];
-const utilityScreens = ['school-preferences', 'sent-mentor-invitations', 'account', 'mentor-invitations', 'internship', 'internship-operations', 'evaluations', 'school-internship-cases', 'demands', 'school', 'taxonomy', 'assignment-management'];
+const utilityScreens = ['network-connections','network-cases','network-notifications','partner-discovery','partner-full','partner-manage','organization-operations','organization-nominations','organization-invitations','onboarding', 'school-preferences', 'sent-mentor-invitations', 'account', 'mentor-invitations', 'internship', 'internship-operations', 'evaluations', 'school-internship-cases', 'demands', 'school', 'taxonomy', 'assignment-management'];
 function initials(name: string) {
   const words = name.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
   return (words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : words[0]?.slice(0, 2) || 'UB').toUpperCase();
@@ -107,9 +127,9 @@ function defaultDestination(user:Me, grants:Grant[]):ViewRoute {
   const side=defaultPortalSide(grants);
   return side ? view(side==='school'?'school':'demands',{portalPage:'overview'})
     : isInternshipShell(grants) && canDiscoverWorkspace(user) ? view('internship',{section:'overview'})
-    : studentGrants(grants).length ? view('student-overview') : view('account');
+    : studentGrants(grants).length ? view('student-overview') : view(grants.length?'account':'partner-discovery');
 }
-export default function App() { return <BrowserRouting><AppShell /></BrowserRouting>; }
+export default function App() { if(location.pathname.replace(/\/+$/,'')==='/mang-luoi-doi-tac')return <PartnerLanding/>;return <BrowserRouting><AppShell /></BrowserRouting>; }
 function AppShell() {
   const router=useBrowserRouting()!,route=router.route;
   const destination=route.kind==='workspace'?route:view('account');
@@ -124,6 +144,7 @@ function AppShell() {
   const [grants, setGrants] = useState<Grant[]>([]);
   const [initializing, setInitializing] = useState(true);
   const [token, setToken] = useState(() => new URLSearchParams(location.hash.slice(1)).get('token') || '');
+  const [memberInvitationVersion] = useState(()=>Number(new URLSearchParams(location.hash.slice(1)).get('version')||'1'));
   const mailAction=route.kind==='auth' && ['reset','activate'].includes(route.auth) && !!token;
   const [sessionMessage, setSessionMessage] = useState('');
   const [context, setContext] = useState('0');
@@ -154,7 +175,7 @@ function AppShell() {
     && (g.permissions.includes('t3:grades:publish') || g.permissions.includes('t3:result_policy:manage')));
   const schoolCaseAccess = grants.some(g => g.role === 'SCHOOL_STAFF' && !!g.organizationId && g.permissions.includes('t3:workspace:read'));
   const nestedEvaluations = enterpriseInternship || schoolGradeAccess;
-  const menus = screens.filter(item => item.id === 'admin-overview' ? isAdmin : item.id === 'internship-case' ? !!caseId
+  const menus = screens.filter(item => item.id === 'organization-lifecycle' ? !!destination.orgId && isAdmin : item.id === 'admin-overview' ? isAdmin : item.id === 'internship-case' ? !!caseId
     : item.id === 'school-preferences' ? grants.some(g => g.role === 'SCHOOL_STAFF' && !!g.organizationId && g.permissions.includes('student:preference:school:review'))
     : item.id === 'sent-mentor-invitations' ? grants.some(g => g.role === 'ENTERPRISE' && !!g.organizationId && g.permissions.includes('t3:mentor:invite'))
     : item.id === 'assignment-management' ? grants.some(g => !!g.organizationId && (g.role === 'SCHOOL_STAFF' && g.permissions.includes('t3:coordinator:confirm') || g.role === 'ENTERPRISE' && (g.permissions.includes('t3:hr:manage') || g.permissions.includes('t3:mentors:manage'))))
@@ -425,21 +446,24 @@ function AppShell() {
   });
   const signedIn = async (user: Me) => {
     const effective = await api<Grant[]>('/auth/me/permissions');
+    const primary = await api<{content:{effective:boolean;kind:string}[]}>('/organization-mandates?size=100').catch(()=>({content:[]}));
     generation.current += 1;
     setJustSignedOut(false); setJustSignedIn(true);
     setGrants(effective); setMe(user);
     setInternshipKind(null);
-    router.go(route.kind==='workspace'?route:requestedDestination.current || defaultDestination(user,effective),{replace:true,guard:false});
+    router.go(route.kind==='workspace'?route:requestedDestination.current || (primary.content.some(m=>m.effective)?view('organization-operations'):defaultDestination(user,effective)),{replace:true,guard:false});
     requestedDestination.current=null;setContext('0');setSessionMessage('');
   };
   const navigateAuth = (next:string) => { if(['login','forgot','reset','activate'].includes(next) && router.go({kind:'auth',auth:next as 'login'|'forgot'|'reset'|'activate'})){setJustSignedOut(false);action.setMessage('');setSessionMessage('');} };
 
   if (initializing || route.kind==='home' || me && route.kind==='auth' && !mailAction) return <main className="startup"><Brand /><div className="startup-status" role="status"><span className="spinner" />Đang chuẩn bị không gian của bạn…</div></main>;
   if(!me && route.kind==='not-found')return <main className="content"><section className="panel stack"><h1>Không tìm thấy trang</h1><p>Đường dẫn không tương ứng với một màn hình của hệ thống.</p><button onClick={()=>router.go({kind:'auth',auth:'login'})}>Đến trang đăng nhập</button></section></main>;
+  if(route.kind==='organization-auth')return <OrganizationRegistration key={String(route.verify)+String(!!me)} verify={route.verify} token={token} clearToken={()=>setToken('')} me={me}/>;
+  if(route.kind==='organization-member')return <OrganizationMemberAcceptance id={route.id} version={memberInvitationVersion} token={token} clearToken={()=>setToken('')} me={me}/>;
   if (!me) return <>
     {justSignedOut && <SessionFeedback variant="logout" title="Đã đăng xuất an toàn" subtitle="Phiên làm việc đã được đóng" />}
-    <AuthLayout screen={authScreen} justSignedOut={justSignedOut}><AuthForm screen={authScreen} token={token} clearToken={() => setToken('')}
-      navigate={navigateAuth} signedIn={signedIn} />
+    <AuthLayout screen={authScreen} justSignedOut={justSignedOut}><p><a href="/mang-luoi-doi-tac">← Tìm hiểu mạng lưới đối tác</a></p><AuthForm screen={authScreen} token={token} clearToken={() => setToken('')}
+      navigate={navigateAuth} signedIn={signedIn} /><p><a href="/dang-ky-to-chuc">Đăng ký trường / doanh nghiệp</a></p>
       <div className={sessionMessage ? 'auth-warning' : undefined}>
         <Notice message={sessionMessage || action.message} tone={sessionMessage ? 'info' : action.error ? 'error' : 'info'} />
       </div>
@@ -690,7 +714,7 @@ function AppShell() {
         </div>}
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
-        {(!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
+        {(!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
           <h1 ref={heading} tabIndex={-1}>{nativeInternship ? screenTitle : current.title}</h1><p className="page-description">{current.description}</p></div>
           <span className="workspace-label"><span className="live-dot" />UT.Bridora</span></div>}
         <Notice message={action.message} tone={action.error ? 'error' : 'info'} />
@@ -703,6 +727,15 @@ function AppShell() {
             {screen === 'account' && me.memberships.some(m => m.role === 'ENTERPRISE') && !grants.some(canAuthorDemands) && !internshipShell
               && <Notice message="Tài khoản có vai trò doanh nghiệp nhưng chưa được cấp quyền quản lý nhu cầu. Nhờ quản trị viên kiểm tra trạng thái xác minh tổ chức và liên kết vai trò." />}
             {route.kind==='not-found' ? <section className="panel"><EmptyState icon="alert" title="Không tìm thấy trang" description="Chọn một chức năng trong menu để tiếp tục." /></section> : !menus.some(item => item.id === screen) ? <section className="panel"><EmptyState icon="lock" title="Không có quyền truy cập" description="Chọn một chức năng trong menu để tiếp tục." /></section>
+              : screen.startsWith('network-') ? <PartnerNetworkWorkspace key={me.userId+screen} me={me}/>
+              : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me}/>
+              : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
+              : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me}/>
+              : screen === 'organization-operations' ? <OrganizationOperationWorkspace key={me.userId} me={me}/>
+              : screen === 'organization-nominations' ? <OrganizationConsents key={me.userId} me={me} nominations/>
+              : screen === 'organization-invitations' ? <OrganizationConsents key={me.userId} me={me}/>
+              : screen === 'organization-governance' ? <OrganizationGovernanceWorkspace key={me.userId} me={me}/>
+              : screen === 'organization-lifecycle' ? <OrganizationLifecycleWorkspace key={me.userId} me={me}/>
               : screen === 'admin-overview' ? <AdminOverview permissions={permissions} navigate={navigate} />
               : screen === 'users' ? <UserManagement me={me} permissions={permissions} invite={() => { navigate('organizations'); setOrganizationForm('invite'); }} />
               : screen === 'organizations' ? <OrganizationManagement permissions={permissions} initialForm={organizationForm} />

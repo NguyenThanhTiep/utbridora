@@ -1,0 +1,217 @@
+{
+  "enums": {
+    "connection": [
+      "PENDING",
+      "NEEDS_INFORMATION",
+      "ACCEPTED",
+      "DECLINED",
+      "WITHDRAWN",
+      "EXPIRED",
+      "CLOSED"
+    ],
+    "sensitiveDecision": [
+      "PROPOSED",
+      "APPLIED",
+      "DECLINED",
+      "CANCELLED",
+      "STALE",
+      "EXPIRED"
+    ],
+    "reviewCase": [
+      "DRAFT",
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "NEEDS_INFORMATION",
+      "RESOLVED",
+      "DISMISSED"
+    ]
+  },
+  "transitions": [
+    {
+      "entity": "connection",
+      "event": "SEND",
+      "from": "NONE",
+      "to": "PENDING",
+      "actor": "sender",
+      "guard": "Both orgs VERIFIED/unrestricted, both publications current, receiver accepting; pair/cooldown/quota"
+    },
+    {
+      "entity": "connection",
+      "event": "ACCEPT",
+      "from": "PENDING",
+      "to": "ACCEPTED",
+      "actor": "receiver",
+      "guard": "Version, now < expiresAt, current counterpart scope"
+    },
+    {
+      "entity": "connection",
+      "event": "REQUEST_INFO",
+      "from": "PENDING",
+      "to": "NEEDS_INFORMATION",
+      "actor": "receiver",
+      "guard": "Reason required"
+    },
+    {
+      "entity": "connection",
+      "event": "SUPPLEMENT",
+      "from": "NEEDS_INFORMATION",
+      "to": "PENDING",
+      "actor": "sender",
+      "guard": "New immutable snapshot, original expiresAt unchanged"
+    },
+    {
+      "entity": "connection",
+      "event": "DECLINE",
+      "from": "PENDING",
+      "to": "DECLINED",
+      "actor": "receiver",
+      "guard": "Reason, version, not expired"
+    },
+    {
+      "entity": "connection",
+      "event": "WITHDRAW",
+      "from": "PENDING",
+      "to": "WITHDRAWN",
+      "actor": "sender",
+      "guard": "Reason, version, not expired"
+    },
+    {
+      "entity": "connection",
+      "event": "EXPIRE",
+      "from": "PENDING",
+      "to": "EXPIRED",
+      "actor": "worker",
+      "guard": "now >= expiresAt under pair lock"
+    },
+    {
+      "entity": "connection",
+      "event": "DECLINE",
+      "from": "NEEDS_INFORMATION",
+      "to": "DECLINED",
+      "actor": "receiver",
+      "guard": "Reason, version, not expired"
+    },
+    {
+      "entity": "connection",
+      "event": "WITHDRAW",
+      "from": "NEEDS_INFORMATION",
+      "to": "WITHDRAWN",
+      "actor": "sender",
+      "guard": "Reason, version, not expired"
+    },
+    {
+      "entity": "connection",
+      "event": "EXPIRE",
+      "from": "NEEDS_INFORMATION",
+      "to": "EXPIRED",
+      "actor": "worker",
+      "guard": "now >= expiresAt under pair lock"
+    },
+    {
+      "entity": "connection",
+      "event": "CLOSE",
+      "from": "ACCEPTED",
+      "to": "CLOSED",
+      "actor": "either capable counterpart",
+      "guard": "Reason; no T5 effects"
+    },
+    {
+      "entity": "sensitiveDecision",
+      "event": "CONFIRM",
+      "from": "PROPOSED",
+      "to": "APPLIED",
+      "actor": "checker",
+      "guard": "Current target/authority; same snapshot; CONFIRM applies whole effect in same transaction"
+    },
+    {
+      "entity": "sensitiveDecision",
+      "event": "DECLINE",
+      "from": "PROPOSED",
+      "to": "DECLINED",
+      "actor": "checker",
+      "guard": "Current target/authority; same snapshot; CONFIRM applies whole effect in same transaction"
+    },
+    {
+      "entity": "sensitiveDecision",
+      "event": "CANCEL",
+      "from": "PROPOSED",
+      "to": "CANCELLED",
+      "actor": "maker",
+      "guard": "Current target/authority; same snapshot; CONFIRM applies whole effect in same transaction"
+    },
+    {
+      "entity": "sensitiveDecision",
+      "event": "INVALIDATE",
+      "from": "PROPOSED",
+      "to": "STALE",
+      "actor": "worker",
+      "guard": "Current target/authority; same snapshot; CONFIRM applies whole effect in same transaction"
+    },
+    {
+      "entity": "sensitiveDecision",
+      "event": "EXPIRE",
+      "from": "PROPOSED",
+      "to": "EXPIRED",
+      "actor": "worker",
+      "guard": "Current target/authority; same snapshot; CONFIRM applies whole effect in same transaction"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "SUBMIT",
+      "from": "DRAFT",
+      "to": "SUBMITTED",
+      "actor": "owner",
+      "guard": "Version/scope/CLEAN evidence; response version immutable"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "TAKE",
+      "from": "SUBMITTED",
+      "to": "UNDER_REVIEW",
+      "actor": "assigned reviewer",
+      "guard": "Version/scope/CLEAN evidence; response version immutable"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "REQUEST_INFO",
+      "from": "UNDER_REVIEW",
+      "to": "NEEDS_INFORMATION",
+      "actor": "assigned reviewer",
+      "guard": "Version/scope/CLEAN evidence; response version immutable"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "SUPPLEMENT",
+      "from": "NEEDS_INFORMATION",
+      "to": "UNDER_REVIEW",
+      "actor": "owner",
+      "guard": "Version/scope/CLEAN evidence; response version immutable"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "RESOLVE",
+      "from": "UNDER_REVIEW",
+      "to": "RESOLVED",
+      "actor": "assigned reviewer",
+      "guard": "Version/scope/CLEAN evidence; response version immutable"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "DISMISS",
+      "from": "UNDER_REVIEW",
+      "to": "DISMISSED",
+      "actor": "assigned reviewer",
+      "guard": "Version/scope/CLEAN evidence; response version immutable"
+    },
+    {
+      "entity": "reviewCase",
+      "event": "EXPIRE_DRAFT",
+      "from": "DRAFT",
+      "to": "DISMISSED",
+      "actor": "worker",
+      "guard": "90 days inactive draft only; reason DRAFT_EXPIRED; no allegation reviewed or publicized"
+    }
+  ],
+  "emergency": "restrictionState ACTIVE -> LIFTED only by APPLIED dual-review action. reviewState PENDING -> REVIEWED or OVERDUE -> REVIEWED; review and overdue do not lift restriction.",
+  "inherited": "docs/contracts/extensions/organization-lifecycle-v1/states.json"
+}

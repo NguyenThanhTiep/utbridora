@@ -1,0 +1,117 @@
+{
+  "baseCommit": "86c029285d1364bdf444f1edff2c0547ad6c8300",
+  "integrationBranch": "feature/organization-onboarding-partners",
+  "srsApprovalStatus": "APPROVED_FOR_CONTRACT_DESIGN_BY_DELEGATION",
+  "envFilesCopied": false,
+  "files": [
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.0.md",
+      "sha256": "f7a6cb886f49c8c18cb6510164b535f9d5a7fdc5b1fe7f25960f239b5fadef0b"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/DESIGN_APPROVAL.json",
+      "sha256": "85302231659c9f422a08026e6e5f00ba6c3be2f02d9365cce4a8ea342ab9f1e9"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/TRACEABILITY.json",
+      "sha256": "48dccae405d6f7326da77236d9d5635ed833eea9eddccc0873b2b792b88fe11b"
+    },
+    {
+      "path": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.json",
+      "sha256": "08203a021d48bdc6dd20ffb5304b19f22aab8011a3f1259d8490870f696d7939"
+    },
+    {
+      "path": "docs/srs/UTBridora_SRS_Tong_The_v1.2.4.docx",
+      "sha256": "92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4"
+    },
+    {
+      "path": "docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md",
+      "sha256": "805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/CONTRACT.md",
+      "sha256": "1109de5d5b579c22e87888d6bdf25887b60e6be01d5bb5bbd2a90f445f91c9e1"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/schemas.json",
+      "sha256": "de2894214b72102b6e50f106c1ec3a8f869393b2d6e44c780bf218c141e27b2f"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/operations.json",
+      "sha256": "c606e8ab30aaaa7d034ed72df9aafd2ea1140ba4a888ddd4b47cd44b3e02499c"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/ports.json",
+      "sha256": "ae7e8be4c30577aee7ae0d56f275fc2c7aaa85e80f771ce92a79a4f4af5bc49a"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/policy.json",
+      "sha256": "1e912f3e5dc193a689664f7d5b30cb061e1afa5ba61cd1f61c0874ca45f296be"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/states.json",
+      "sha256": "6f4774e0d3aa0a85b786759b8b5dbd370fc132f15d992832e63696e5dbcd60f3"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/permissions.csv",
+      "sha256": "d53f79639d43edb382532d9f1bce63c21960fb19338bc6c2345a0900bca9507a"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/schema.contract.sql",
+      "sha256": "2cfe2bc97cc982915aacc4ef4e2b5b140ad84403b107e72534097301701534b2"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/acceptance.json",
+      "sha256": "cfd4e1f6672b4bbaafec96546e4a6c30dcb473c39addad2ad755024e4c2d7bae"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/files/FileContracts.java",
+      "sha256": "90cdb8afdbf436c954239192fc0eb5da90a100e9f599757049d1ad0097eb5f49"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/files/FileResourcePolicy.java",
+      "sha256": "7b622b6a3d53303312ac8f7dfe4d67da7ab3f2ab3ae99d4e690ed1087fd7135b"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/modules/cooperation/integration/TaxVerificationConfiguration.java",
+      "sha256": "2fad1df0ec60f12b365a44501955eaf9ce2b10b7d71ddde30f00963c5797ec21"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/modules/internship/api/SubmissionDtos.java",
+      "sha256": "7cac80234ec5ea336ea61111a58d55422ddd0f28a83598cd6ebb118561ab8d05"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/modules/internship/api/SubmissionController.java",
+      "sha256": "28716139ba698a5396b450972be352d082d29f15e9b392d81177b819f666ec42"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcSubmissionSession.java",
+      "sha256": "17a6cfa478dcd11ec5d70f0b8fa09ecae6b8f002e31e032b9165eb1b6ad0a0ac"
+    },
+    {
+      "path": "src/main/resources/db/migration/base/V45__verification_tax_checks.sql",
+      "sha256": "1bd1859680c95ad18c2eab03449b81e99af1132d22c55e72655c7b4a50ae4078"
+    },
+    {
+      "path": "src/main/resources/db/migration/main/V29__t3_submission_review_comment.sql",
+      "sha256": "07c65ce97f59deabf373a450c0b2188aa064244b7581f3174fa1090e16a2a48a"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/security/SecurityConfig.java",
+      "sha256": "bdfbbd29ac2bd410195b36aa6671f8246ea98e55c2f34360a134864a8c6290a5"
+    },
+    {
+      "path": "src/main/java/vn/utbridora/auth/api/AuthController.java",
+      "sha256": "f246b446c93c96bbf876c289ac57a641305ea78edf6e19cb5b86bd3e2e43884e"
+    },
+    {
+      "path": "src/main/resources/application.yml",
+      "sha256": "3370e4b29d5df78862fe06b6789259f10d8d5aedaf2f6b004ac7a24385c70fc9"
+    },
+    {
+      "path": "web-demo/src/api.ts",
+      "sha256": "11dadd4112929acd4b756b192d2fc3454e6af64954ebb1997297b8c8fdd40353"
+    }
+  ],
+  "runtimeSourceProves": "Source/API/table shapes only; no runtime execution by this task"
+}

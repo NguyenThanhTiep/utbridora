@@ -9,6 +9,7 @@ import vn.utbridora.auth.user.*;
 /** Never authorize by role alone for organization-scoped resources. */
 @Component("authorizationPolicy")
 public class AuthorizationPolicy {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private EmergencyAuthority emergency;
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final PermissionCatalog catalog;
@@ -23,6 +24,7 @@ public class AuthorizationPolicy {
     }
     private String userId(Authentication auth) {
         if(auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof AppPrincipal p)) return null;
+        if(emergency!=null&&emergency.denied(p.userId(),null,null))return null;
         return users.findById(p.userId()).filter(u -> u.status==AccountStatus.ACTIVE
             && u.securityVersion==p.securityVersion()).map(u -> u.id).orElse(null);
     }
@@ -40,9 +42,11 @@ public class AuthorizationPolicy {
     @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
     public boolean holdOrganization(Authentication auth,String organizationId,Role role,String permission) {
         if(!(auth!=null && auth.getPrincipal() instanceof AppPrincipal p) || role==null || role==Role.ADMIN) return false;
-        return !entityManager.createNativeQuery("SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id JOIN organizations o ON o.id=m.organization_id JOIN role_permissions rp ON rp.role=m.role WHERE u.id=?1 AND u.status='ACTIVE' AND u.security_version=?2 AND m.organization_id=?3 AND m.role=?4 AND m.active=true AND o.status='VERIFIED' AND o.type=?5 AND rp.permission_code=?6 FOR SHARE",String.class)
+        if(emergency!=null&&emergency.denied(p.userId(),organizationId,null))return false;
+        boolean granted=!entityManager.createNativeQuery("SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id JOIN organizations o ON o.id=m.organization_id JOIN role_permissions rp ON rp.role=m.role WHERE u.id=?1 AND u.status='ACTIVE' AND u.security_version=?2 AND m.organization_id=?3 AND m.role=?4 AND m.active=true AND o.status='VERIFIED' AND o.type=?5 AND rp.permission_code=?6 FOR SHARE",String.class)
             .setParameter(1,p.userId()).setParameter(2,p.securityVersion()).setParameter(3,organizationId).setParameter(4,role.name())
             .setParameter(5,role==Role.ENTERPRISE?"ENTERPRISE":"UNIVERSITY").setParameter(6,permission).getResultList().isEmpty();
+        return granted&&(emergency==null||!emergency.denied(p.userId(),organizationId,null));
     }
     public boolean hasGlobal(Authentication auth,String permission) {
         String actor=userId(auth);
@@ -53,6 +57,7 @@ public class AuthorizationPolicy {
     public boolean hasOrganization(Authentication auth,String organizationId,Role role,String permission) {
         String actor=userId(auth);
         if(actor==null || organizationId==null || organizationId.isBlank() || role==null || role==Role.ADMIN) return false;
+        if(emergency!=null&&emergency.denied(actor,organizationId,null))return false;
         if(!memberships.existsByUserIdAndOrganizationIdAndRoleAndActiveTrue(actor,organizationId,role)
             || !catalog.granted(role,permission)) return false;
         return organizations.findById(organizationId)

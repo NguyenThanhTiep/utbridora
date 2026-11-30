@@ -36,7 +36,7 @@ public class SecurityConfig {
             new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrfTokens)));
     }
     @Bean SecurityFilterChain filterChain(HttpSecurity http, UserRepository users,
-            SecurityContextRepository contexts, CsrfTokenRepository csrfRepository, AuditService audit) throws Exception {
+            SecurityContextRepository contexts, CsrfTokenRepository csrfRepository, AuditService audit,vn.utbridora.auth.authorization.EmergencyAuthority restrictions) throws Exception {
         http
            .csrf(csrf->csrf.csrfTokenRepository(csrfRepository))
            .securityContext(ctx->ctx.securityContextRepository(contexts))
@@ -50,14 +50,21 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/onboarding/registrations","/api/v1/onboarding/email-verifications/resend","/api/v1/onboarding/email-verifications/accept").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/organization-member-invitations/*/accept","/api/v1/organization-member-invitations/*/decline").permitAll()
+               .requestMatchers("/api/v1/organization-mandates","/api/v1/organization-nominations/me","/api/v1/organization-member-invitations/me","/api/v1/organizations/*/members","/api/v1/organizations/*/members/*/revoke","/api/v1/organizations/*/member-invitations","/api/v1/organizations/*/member-invitations/*/resend","/api/v1/organizations/*/member-invitations/*/revoke","/api/v1/school/terms","/api/v1/school/terms/*/activate","/api/v1/school/terms/*/close","/api/v1/school/terms/*/academic-catalog","/api/v1/school/terms/*/root-delegations").authenticated()
+               .requestMatchers(HttpMethod.PATCH,"/api/v1/school/terms/*").authenticated()
+               .requestMatchers("/api/v1/onboarding/**","/api/v1/organization-applications","/api/v1/organization-applications/**").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/taxonomy/**").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/taxonomy/categories","/api/v1/taxonomy/skills","/api/v1/taxonomy/skills/resolve","/api/v1/taxonomy/skills/*/aliases").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/taxonomy/categories/*","/api/v1/taxonomy/skills/*").authenticated()
                .requestMatchers(HttpMethod.DELETE,"/api/v1/taxonomy/skills/*/aliases/*").authenticated()
                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+               .requestMatchers("/api/v1/connections","/api/v1/connections/**","/api/v1/organization-relations/**","/api/v1/review-cases","/api/v1/review-cases/**","/api/v1/network-notifications","/api/v1/network-notifications/**","/api/v1/partner-discovery/**","/api/v1/partner-directory/**","/api/v1/partner-media/**","/api/v1/partners/**","/api/v1/partner-references","/api/v1/organizations/*/partner-profile","/api/v1/organizations/*/partner-profile/**","/api/v1/organizations/*/partner-publication-invitations","/api/v1/organizations/*/partner-publication-invitations/**").authenticated()
                .requestMatchers("/api/v1/auth/**", "/api/v1/demo/**").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/files").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/files/*/metadata","/api/v1/files/*/content").authenticated()
+               .requestMatchers(HttpMethod.HEAD,"/api/v1/files/*/metadata","/api/v1/files/*/content").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/cooperation/organizations").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/terms","/api/v1/terms/*").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/t3/**").authenticated()
@@ -140,7 +147,7 @@ public class SecurityConfig {
                    res.setContentType("application/json");
                    res.getWriter().write("{\"error\":\"ACCESS_DENIED\",\"message\":\"Access denied or invalid CSRF token\"}");
                }))
-           .addFilterAfter(new AccountGuardFilter(users), SecurityContextHolderFilter.class);
+           .addFilterAfter(new AccountGuardFilter(users,restrictions), SecurityContextHolderFilter.class);
         return http.build();
     }
 }
