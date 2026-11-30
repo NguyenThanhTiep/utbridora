@@ -20,6 +20,10 @@ Máy đã tạo demo Docker ở cổng 15189 hoặc 8088: chạy `.\run-partner-
 
 Mật khẩu nằm trong `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` của checkout trên máy đang chạy. Dừng và giữ dữ liệu: `.\run-partner-demo.cmd stop`; kiểm tra: `.\run-partner-demo.cmd status`; log: `.\run-partner-demo.cmd logs`. [Chi tiết Docker demo](docs/guides/PARTNER_DEMO_20261130.md#docker-local-đầy-đủ).
 
+## Bổ sung tám tình huống demo mã số thuế
+
+Sau khi Docker demo báo ready, chạy `.\run-tax-demo.cmd apply`. Công cụ bổ sung tám hồ sơ MST mô phỏng qua API, upload/quét PDF thật và để worker MOCK tính kết quả; giữ bộ 2.000 sinh viên và volume hiện có. Máy đã có các ca này được kiểm tra để dùng lại. Không cần reset database. [Hướng dẫn xem từng tình huống và tài khoản](docs/demo/tax-verification/README.md).
+
 ## Stack local cũ cho phát triển
 
 Để demo toàn bộ dataset và danh bạ trên 8080, dùng `run-partner-demo.cmd` ở trên. Các lệnh `run-local.cmd` trong mục này điều khiển stack/database cũ; không điều khiển bản Docker demo mới.

@@ -36,7 +36,8 @@ x-app-environment: &app-environment
   FILE_SCAN_HOST: scanner
   FILE_SCAN_PORT: '3310'
   TAX_VERIFICATION_MODE: mock
-  TAX_AUTOMATIC_CHECK_ENABLED: 'false'
+  # Isolated local demo only: assessments are computed by the real worker using MOCK.
+  TAX_AUTOMATIC_CHECK_ENABLED: 'true'
   TAX_LIVE_APP_ID: ''
   TAX_LIVE_APP_SECRET: ''
   AI_ADVISORY_ENABLED: 'false'

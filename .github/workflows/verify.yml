@@ -55,6 +55,11 @@ jobs:
         with: {distribution: temurin, java-version: '21', cache: maven}
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm, cache-dependency-path: web-demo/package-lock.json}
+      - name: Verify isolated MST demo seeder with mocked HTTP
+        run: node --test scripts/tax-demo/seed.test.cjs
+      - name: Verify MST launcher guards with mocked Docker
+        shell: pwsh
+        run: ./scripts/tax-demo/wrapper.test.ps1
       - run: npm ci && npm run build
         working-directory: web-demo
       - run: mvn -B -DskipITs verify
