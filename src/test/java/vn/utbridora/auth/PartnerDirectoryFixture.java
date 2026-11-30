@@ -11,7 +11,7 @@ import static vn.utbridora.auth.onboarding.OrganizationJson.*;
 
 /** Real isolated T1 approvals, MySQL transactions, SMTP and scanner; all identities/content are synthetic. */
 @TestPropertySource(properties={"app.partner-directory.enabled=true","app.partner-directory.campaign-dispatch-enabled=true"})
-abstract class PartnerDirectoryFixture extends OrganizationOnboardingIT {
+abstract class PartnerDirectoryFixture extends OrganizationOnboardingFixture {
     @Autowired PartnerProfiles partners;@Autowired PublicationCampaigns campaigns;@Autowired PartnerPublicationNotices notices;
     record Publisher(String email,Authentication actor,String org){}
     String fixtureName;
