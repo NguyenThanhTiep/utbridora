@@ -60,4 +60,9 @@ try{
     Invoke-TaxDocker @('run','--rm','--network',"container:$($taxBackend.Id)",'--read-only','--cap-drop=ALL','--security-opt=no-new-privileges:true','--memory=256m','--cpus=1','--env','TAX_DEMO_PASSWORD','--env','TAX_DEMO_SERVER','--mount',"type=bind,source=$(Join-Path $PSScriptRoot 'tax-demo'),target=/seed,readonly",'--mount',"type=bind,source=$taxSeedState,target=/state",'node:24-alpine','node','/seed/seed.cjs','--apply')
     Write-Host "MST demo ready: http://localhost:$($taxConfig.httpPort)/school/verifications"
     Write-Host "Private resume journal: $taxSeedState (retain this directory). Guide: docs/demo/tax-verification/README.md"
-}finally{foreach($key in $taxPrevious.Keys){[Environment]::SetEnvironmentVariable($key,$taxPrevious[$key],'Process')}}
+}finally{
+    foreach($key in $taxPrevious.Keys){
+        if($null -eq $taxPrevious[$key]){Remove-Item -LiteralPath "Env:$key" -ErrorAction SilentlyContinue}
+        else{[Environment]::SetEnvironmentVariable($key,$taxPrevious[$key],'Process')}
+    }
+}

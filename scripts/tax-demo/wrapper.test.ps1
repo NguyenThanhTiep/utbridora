@@ -47,6 +47,14 @@ try{
     $beforePassword=$env:TAX_DEMO_PASSWORD
     & (Join-Path $testRoot 'scripts/run-tax-demo.ps1') apply -ProjectName $testProject | Out-Null
     if($global:taxWrapperTestRuns -ne 1 -or $env:TAX_DEMO_PASSWORD -ne $beforePassword){throw 'Scoped invocation or environment restoration failed.'}
+    $env:TAX_DEMO_PASSWORD='PREEXISTING-UNIT-TEST-VALUE'
+    try{
+        & (Join-Path $testRoot 'scripts/run-tax-demo.ps1') apply -ProjectName $testProject | Out-Null
+        if($global:taxWrapperTestRuns -ne 2 -or $env:TAX_DEMO_PASSWORD -ne 'PREEXISTING-UNIT-TEST-VALUE'){throw 'Existing environment value was not restored.'}
+    }finally{
+        if($null -eq $beforePassword){Remove-Item -LiteralPath Env:TAX_DEMO_PASSWORD -ErrorAction SilentlyContinue}
+        else{$env:TAX_DEMO_PASSWORD=$beforePassword}
+    }
     Write-Host 'WRAPPER_MOCK_CHECKS_PASS: LIVE/import/server refusal, scoped invocation and secret restoration.'
 }finally{
     # Only files/directories this test created; no recursive removal.
