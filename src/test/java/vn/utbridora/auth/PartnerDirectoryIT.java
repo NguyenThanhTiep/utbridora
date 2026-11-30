@@ -93,4 +93,31 @@ class PartnerDirectoryIT extends PartnerDirectoryFixture {
         var legacy=partners.legacyCommand(p.actor(),p.org(),key(),partner(Map.of("expectedVersion",2,"expectedOrganizationVersion",1),"NetPublish"),true);PartnerJson.require(PartnerJson.tree(legacy),"NetOwnProfile");assertEquals(2L,((Number)legacy.get("publishedVersion")).longValue());assertCode(404,"RESOURCE_NOT_FOUND",()->partners.detail(reader,null,p.org(),true,true));var full=partners.detail(p.actor(),p.org(),p.org(),false,true);PartnerJson.require(PartnerJson.tree(partners.legacyProjection(full)),"NetPartner");assertEquals(false,((Map<?,?>)partners.legacyProjection(full).get("data")).get("acceptingConnections"));
         partners.legacyCommand(p.actor(),p.org(),key(),partner(Map.of("expectedVersion",2),"NetVersion"),false);assertCode(404,"RESOURCE_NOT_FOUND",()->partners.detail(p.actor(),p.org(),p.org(),false,true));assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM partner_publications u JOIN partner_profiles p ON p.id=u.profile_id WHERE p.organization_id=?",Integer.class,p.org()));
     }
+    @Test @SuppressWarnings("unchecked") void multipleDirectorySelectionsKeepCountsPagingAndAudienceBoundaries()throws Exception{
+        String ns="FILTER-"+key(),other="OTHER-"+key();
+        for(String namespace:List.of(ns,other))for(String code:List.of("IT","EDU"))jdbc.update("INSERT INTO partner_reference_catalog(id,kind,namespace,code,label,source_label,source_version,early_allowed) VALUES(?,'SECTOR',?,?,?,?,?,true)",key(),namespace,code,"Synthetic "+code,"Synthetic filter fixture","1");
+        var enterprise=publisher(false);var school=publisher(true);var collision=publisher(false);var fullOnly=publisher(false);
+        var selectedA=Map.of("namespace",ns,"code","IT");var selectedB=Map.of("namespace",ns,"code","EDU");
+        var publishers=List.of(enterprise,school,collision,fullOnly);
+        var sectors=List.of(List.of(selectedA,selectedB),List.of(selectedB),List.of(Map.of("namespace",other,"code","IT")),List.of(selectedB));
+        for(int i=0;i<publishers.size();i++){
+            var publisher=publishers.get(i);var data=draft();data.put("sectorRefs",sectors.get(i));createDraft(publisher,data);
+            partners.confirm(publisher.actor(),publisher.org(),key(),confirmation(preview(publisher,i!=3)),true);
+        }
+        var reader=auth(account());var filters=Map.of("organizationTypes","[\"UNIVERSITY\",\"ENTERPRISE\"]","sectorRefs",encode(List.of(selectedA,selectedB)));
+        var first=partners.list(reader,null,true,filters,0,1);var second=partners.list(reader,null,true,filters,1,1);
+        assertEquals(2,((Number)first.get("totalElements")).intValue());assertEquals(2,((Number)second.get("totalElements")).intValue());
+        var ids=new HashSet<String>();for(var result:List.of(first,second)){
+            var items=(List<Map<String,Object>>)result.get("items");assertEquals(1,items.size());assertTrue(ids.add(items.getFirst().get("organizationId").toString()));
+            assertFalse(encode(items).contains("private-contact@synthetic.test"));
+        }
+        assertEquals(Set.of(enterprise.org(),school.org()),ids);
+        var facets=(List<Map<String,Object>>)first.get("facets");assertEquals(2,facets.size());assertTrue(facets.stream().allMatch(f->((Number)f.get("count")).intValue()==1));
+        var onlySchool=new HashMap<>(filters);onlySchool.remove("organizationTypes");onlySchool.put("organizationType","UNIVERSITY");
+        assertEquals(1,((Number)partners.list(reader,null,true,onlySchool,0,25).get("totalElements")).intValue());
+        var legacy=Map.of("organizationType","ENTERPRISE","sectorNamespace",ns,"sectorCode","IT");
+        assertEquals(1,((Number)partners.list(reader,null,true,legacy,0,25).get("totalElements")).intValue());
+        assertEquals(3,((Number)partners.list(school.actor(),school.org(),false,filters,0,25).get("totalElements")).intValue());
+        var empty=partners.list(reader,null,true,filters,2,1);assertEquals(2,((Number)empty.get("totalElements")).intValue());assertTrue(((List<?>)empty.get("items")).isEmpty());
+    }
 }

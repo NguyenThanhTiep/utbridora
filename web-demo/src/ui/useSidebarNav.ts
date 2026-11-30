@@ -56,7 +56,7 @@ export function useSidebarNav(
     const py = targetRect.top - trackRect.top + (targetRect.height - pillHeight) / 2;
 
     const workspace = track.closest('.workspace');
-    const darkSidebar = !!workspace?.matches('.workspace-admin, .workspace-t5, .workspace-student');
+    const darkSidebar = !!workspace?.matches('.workspace-admin, .workspace-t5, .workspace-student, .workspace-partner');
     const leftOffset = targetRect.left - trackRect.left;
 
     let px: number;

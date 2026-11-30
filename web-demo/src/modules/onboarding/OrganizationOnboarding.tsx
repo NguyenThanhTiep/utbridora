@@ -1,8 +1,11 @@
+import {PagerNav} from '../../ui/PagerNav';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {api,apiBlob,ApiError,type Me} from '../../api';
 import {useBrowserRouting} from '../../routing/BrowserRouting';
 import {view} from '../../routing/routes';
+import {Icon} from '../../components';
 import './onboarding.css';
+import './registration.css';
 
 type Evidence={fileId:string;category:string};
 type Data={registeredName:string;identityKey:{namespace:string;code:string};address:string;website:string|null;contactName:string;contactEmail:string;contactPhone:string;representativeBasis:string;evidence:Evidence[];policyVersion:string;representationConsent:boolean};
@@ -31,21 +34,45 @@ export function OrganizationRegistration({verify,token,clearToken,me}:{verify:bo
       setMessage(result.message);setComplete(true);setPassword('');if(verify)clearToken();
     }catch(e){setError(true);setMessage(errorText(e));}finally{setBusy(false);}
   }
-  return <main className="org-public"><section className="org-card"><a className="org-brand" href="/dang-nhap">UT.Bridora</a><h1>{verify?'Xác thực email tổ chức':'Đăng ký trường / doanh nghiệp'}</h1>
-    <p>{verify?'Liên kết có hiệu lực 48 giờ và chỉ dùng một lần.':'Bắt đầu bằng email của bạn. Sau khi xác thực, bạn có thể gửi hồ sơ và minh chứng quyền đại diện.'}</p>
-    {message&&<p role={error?'alert':'status'} className={error?'org-error':'org-message'}>{message}</p>}
-    {!complete&&<form onSubmit={e=>void submit(e)} className="org-form"><fieldset disabled={busy}>
-      {!verify?<label>Email<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>:<>
-        {!token?<p role="alert">Không có mã xác thực. Hãy mở liên kết trong email hoặc yêu cầu gửi lại.</p>:<>
-          <label><input type="checkbox" checked={existing} onChange={e=>{setExisting(e.target.checked);setPassword('');}}/> Tôi đã có tài khoản UT.Bridora</label>
-          {existing?<p>{me?`Đang xác thực cho ${me.email}.`:'Hãy đăng nhập, vào Hồ sơ đăng ký tổ chức và yêu cầu liên kết mới cho đúng tài khoản.'}</p>:<><label>Họ tên<input required minLength={2} maxLength={150} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label><label>Mật khẩu<input aria-label="Mật khẩu" required type="password" minLength={12} maxLength={128} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/><small>Tối thiểu 12 ký tự, tối đa 72 byte UTF-8.</small></label></>}
-        </>}
-      </>}
-      <button disabled={verify&&(!token||existing&&!me)}>{busy?'Đang xử lý…':verify?'Xác thực email':'Gửi hướng dẫn qua email'}</button>
-    </fieldset></form>}
-    <nav className="org-actions"><a href="/dang-nhap">Đăng nhập</a>{me&&<a href="/onboarding">Hồ sơ của tôi</a>}{verify&&<a href="/dang-ky-to-chuc">Yêu cầu liên kết mới</a>}</nav>
-    <p className="org-muted">Xác thực email chưa cấp vai trò tổ chức. Hồ sơ cần được quản trị viên xét duyệt.</p>
-  </section></main>;
+  return <main className="org-public org-registration">
+    <header className="org-registration-header">
+      <a className="org-registration-brand" href="/mang-luoi-doi-tac"><span className="org-registration-monogram" aria-hidden="true">U</span><span><b>UT.Bridora</b><small>Kết nối đào tạo và thực tiễn</small></span></a>
+      <a className="org-registration-back" href="/mang-luoi-doi-tac" aria-label="Về mạng lưới đối tác"><Icon name="arrow-left" size={17}/><span>Mạng lưới đối tác</span></a>
+    </header>
+    <div className="org-registration-layout">
+      <aside className="org-registration-story" aria-label="Giới thiệu đăng ký tổ chức">
+        <p className="org-registration-kicker">NHÀ TRƯỜNG & DOANH NGHIỆP</p>
+        <h2>Kết nối hôm nay.<br/><span>Cùng phát triển ngày mai.</span></h2>
+        <p className="org-registration-story-copy">Giới thiệu tổ chức, khám phá đối tác và mở ra cơ hội hợp tác trên UT.Bridora.</p>
+        <ul className="org-registration-benefits">
+          <li><span className="org-registration-feature-icon"><Icon name="mail" size={21}/></span><div><b>Xác thực email an toàn</b><p>Liên kết dùng một lần, có hiệu lực trong 48 giờ.</p></div></li>
+          <li><span className="org-registration-feature-icon"><Icon name="building" size={21}/></span><div><b>Chủ động giới thiệu tổ chức</b><p>Cung cấp thông tin và minh chứng quyền đại diện.</p></div></li>
+          <li><span className="org-registration-feature-icon"><Icon name="shield" size={21}/></span><div><b>Quyền truy cập minh bạch</b><p>Hồ sơ tổ chức được quản trị viên xem xét riêng.</p></div></li>
+        </ul>
+      </aside>
+      <section className="org-card org-registration-card" aria-labelledby="org-registration-title">
+        <div className="org-registration-card-top"><span className="org-registration-card-icon" aria-hidden="true"><Icon name={complete?'check-circle':verify?'shield':'mail'} size={23}/></span><span className="org-registration-kicker">{verify?'XÁC THỰC EMAIL':'THAM GIA MẠNG LƯỚI'}</span></div>
+        <h1 id="org-registration-title">{verify?'Xác thực email tổ chức':'Đăng ký trường / doanh nghiệp'}</h1>
+        <p className="org-registration-description">{verify?'Liên kết có hiệu lực 48 giờ và chỉ dùng một lần.':'Bắt đầu bằng email của bạn. Sau khi xác thực, bạn có thể gửi hồ sơ và minh chứng quyền đại diện.'}</p>
+        {message&&<p role={error?'alert':'status'} className={error?'org-error':'org-message'}><Icon name={error?'alert':'check-circle'} size={19}/><span>{message}</span></p>}
+        {!complete&&<form onSubmit={e=>void submit(e)} className="org-form" aria-busy={busy} aria-label={verify?'Biểu mẫu xác thực email tổ chức':'Biểu mẫu đăng ký tổ chức'}><fieldset disabled={busy}>
+          {!verify?<label>Email<span className="org-registration-input"><input required type="email" maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="ban@tochuc.vn" value={email} onChange={e=>setEmail(e.target.value)}/><Icon name="mail" size={19}/></span></label>:<>
+            {!token?<p role="alert" className="org-registration-guidance">Không có mã xác thực. Hãy mở liên kết trong email hoặc yêu cầu gửi lại.</p>:<>
+              <label className="org-registration-existing"><input type="checkbox" checked={existing} onChange={e=>{setExisting(e.target.checked);setPassword('');}}/> Tôi đã có tài khoản UT.Bridora</label>
+              {existing?<p className="org-registration-guidance">{me?`Đang xác thực cho ${me.email}.`:'Hãy đăng nhập, vào Hồ sơ đăng ký tổ chức và yêu cầu liên kết mới cho đúng tài khoản.'}</p>:<>
+                <label>Họ tên<span className="org-registration-input"><input required minLength={2} maxLength={150} autoComplete="name" placeholder="Nhập họ và tên" value={name} onChange={e=>setName(e.target.value)}/><Icon name="user" size={19}/></span></label>
+                <label>Mật khẩu<span className="org-registration-input"><input aria-label="Mật khẩu" required type="password" minLength={12} maxLength={128} autoComplete="new-password" placeholder="Tạo mật khẩu của bạn" value={password} onChange={e=>setPassword(e.target.value)}/><Icon name="lock" size={19}/></span><small>Tối thiểu 12 ký tự, tối đa 72 byte UTF-8.</small></label>
+              </>}
+            </>}
+          </>}
+          <button className={'org-registration-submit'+(busy?' is-busy':'')} disabled={verify&&(!token||existing&&!me)}><span>{busy?'Đang xử lý…':verify?'Xác thực email':'Gửi hướng dẫn qua email'}</span><Icon name={busy?'refresh':'arrow-right'} size={18}/></button>
+        </fieldset></form>}
+        <nav className="org-actions" aria-label="Điều hướng đăng ký"><a href="/dang-nhap"><Icon name="logout" size={18}/>Đăng nhập</a>{me&&<a href="/onboarding">Hồ sơ của tôi</a>}{verify&&<a href="/dang-ky-to-chuc">Yêu cầu liên kết mới</a>}</nav>
+        <p className="org-muted org-registration-policy"><Icon name="shield" size={17}/><span>Xác thực email chưa cấp vai trò tổ chức. Hồ sơ cần được quản trị viên xét duyệt.</span></p>
+      </section>
+    </div>
+    <footer className="org-registration-footer">UT.Bridora · Kết nối đào tạo và thực tiễn</footer>
+  </main>;
 }
 
 export function OrganizationOnboarding({me}:{me:Me}) {
@@ -65,7 +92,7 @@ export function OrganizationOnboarding({me}:{me:Me}) {
     {loaded&&!verified&&<section className="org-card"><h3>Xác thực email trước khi tạo hồ sơ</h3><p>Hướng dẫn sẽ được gửi đến {me.email}.</p><button disabled={busy} onClick={()=>{setBusy(true);void command<{message:string}>('/onboarding/email-verifications/start','POST',{}).then(r=>setMessage(r.message)).catch(e=>setMessage(errorText(e))).finally(()=>setBusy(false));}}>Gửi liên kết xác thực</button></section>}
     {loaded&&items.length===0&&<p>Bạn chưa có hồ sơ đăng ký tổ chức.</p>}
     {items.map(a=><article className="org-card" key={a.id}><h3><a href={'/onboarding/applications/'+a.id}>{a.data.registeredName}</a></h3><p>{a.organizationType==='UNIVERSITY'?'Nhà trường':'Doanh nghiệp'} · {states[a.state]} · Bản nộp {a.submissionNo}</p>{a.publicReasonCode&&<p>{a.publicReasonCode}</p>}</article>)}
-    {pages>1&&<nav className="org-actions" aria-label="Phân trang hồ sơ"><button disabled={page===0} onClick={()=>setPage(page-1)}>Trước</button><span>Trang {page+1} / {pages}</span><button disabled={page+1>=pages} onClick={()=>setPage(page+1)}>Sau</button></nav>}
+    {pages>1&&<PagerNav page={page} totalPages={pages} onChange={setPage} busy={!loaded} summary={<>Trang {page+1} / {pages}</>} ariaLabel="Phân trang hồ sơ"/>}
   </section>;
 }
 

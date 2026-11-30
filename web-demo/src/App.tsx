@@ -206,12 +206,13 @@ function AppShell() {
   const portalSide = screen === 'demands' ? 'enterprise' : screen === 'school' ? 'school' : rolePortalSide;
   const adminShell = isAdmin && !portalSide;
   const studentShell = !adminShell && !t5Shell && menus.some(item => item.group === 'student');
+  const partnerShell = !adminShell && !studentShell && !t5Shell;
   const internshipMotion = nativeInternship && !studentShell && !adminShell;
   const workspaceReady=!!me && !initializing && (route.kind==='workspace' || route.kind==='not-found');
   const adminSurface = useAdminSpotlight(adminShell && workspaceReady);
   const workspaceSurface = useSurfaceSpotlight<HTMLElement>(
-    workspaceReady && ((t5Shell && !portalScreen && !adminShell && !nativeInternship) || studentShell || internshipMotion),
-    studentShell ? studentSpotlightTargets : internshipMotion ? internshipSpotlightTargets : workspaceFrames + ', .t3-report-row-btn',
+    workspaceReady && ((t5Shell && !portalScreen && !adminShell && !nativeInternship) || studentShell || partnerShell || internshipMotion),
+    studentShell ? studentSpotlightTargets : internshipMotion ? internshipSpotlightTargets : workspaceFrames + ', .t3-report-row-btn, .partner-card',
     'portal',
   );
   const portalEntry = portalSide === 'enterprise' ? 'demands' : 'school';
@@ -462,8 +463,8 @@ function AppShell() {
   if(route.kind==='organization-member')return <OrganizationMemberAcceptance id={route.id} version={memberInvitationVersion} token={token} clearToken={()=>setToken('')} me={me}/>;
   if (!me) return <>
     {justSignedOut && <SessionFeedback variant="logout" title="Đã đăng xuất an toàn" subtitle="Phiên làm việc đã được đóng" />}
-    <AuthLayout screen={authScreen} justSignedOut={justSignedOut}><p><a href="/mang-luoi-doi-tac">← Tìm hiểu mạng lưới đối tác</a></p><AuthForm screen={authScreen} token={token} clearToken={() => setToken('')}
-      navigate={navigateAuth} signedIn={signedIn} /><p><a href="/dang-ky-to-chuc">Đăng ký trường / doanh nghiệp</a></p>
+    <AuthLayout screen={authScreen} justSignedOut={justSignedOut}><AuthForm screen={authScreen} token={token} clearToken={() => setToken('')}
+      navigate={navigateAuth} signedIn={signedIn} />
       <div className={sessionMessage ? 'auth-warning' : undefined}>
         <Notice message={sessionMessage || action.message} tone={sessionMessage ? 'info' : action.error ? 'error' : 'info'} />
       </div>
@@ -483,7 +484,7 @@ function AppShell() {
     <button className="text-button full" disabled={action.busy} onClick={() => { setToken(''); router.go(defaultDestination(me,grants),{replace:true,guard:false}); }}>Về tài khoản của tôi</button>
   </AuthLayout>;
 
-  return <div className={'workspace' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
+  return <div className={'workspace' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
     {justSignedIn && <SessionFeedback variant="login" title="Đăng nhập thành công" subtitle={`Chào mừng ${me.displayName}`} />}
     <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
     {mobileOpen && <button className="sidebar-backdrop" aria-label="Đóng phần nền menu" onClick={() => setMobileOpen(false)} tabIndex={-1} />}
@@ -496,7 +497,7 @@ function AppShell() {
       onFocusCapture={handleSidebarFocus}
       onBlurCapture={handleSidebarBlur}
     >
-      <div className="sidebar-brand"><a href={routeHref(defaultDestination(me,grants))} aria-label="UT.Bridora trang chủ">{adminShell ? <span className="admin-brand"><span>U</span><span><b>UT.BRIDORA</b><small>Quản trị hệ thống</small></span></span> : <Brand inverse={t5Shell || studentShell} />}</a>
+      <div className="sidebar-brand"><a href={routeHref(defaultDestination(me,grants))} aria-label="UT.Bridora trang chủ">{adminShell ? <span className="admin-brand"><span>U</span><span><b>UT.BRIDORA</b><small>Quản trị hệ thống</small></span></span> : <Brand inverse={t5Shell || studentShell || partnerShell} />}</a>
         <button className="btn-icon sidebar-close" aria-label="Đóng menu điều hướng" onClick={() => setMobileOpen(false)}><Icon name="close" /></button></div>
       <button
         type="button"
@@ -999,6 +1000,7 @@ function AuthForm({ screen, token, clearToken, navigate, signedIn }: {
   };
   return <form ref={formRef} key={screen} noValidate className={'auth-form' + (screen === 'login' ? ' auth-form-login' : '')} onSubmit={submit} aria-busy={action.busy} aria-label={'Biểu mẫu ' + titles[screen]}>
     <span className="auth-form-icon" aria-hidden="true"><Icon name="check" size={16} /></span>
+    {screen === 'login' && <a className="auth-network-link" href="/mang-luoi-doi-tac"><Icon name="arrow-left" size={14} />Tìm hiểu mạng lưới đối tác</a>}
     <p className="auth-overline">{overlines[screen]}</p>
     <h2 className="auth-title" id="auth-title">{titles[screen]}</h2><p className="auth-description">{descriptions[screen]}</p>
     <div className="auth-fields">
@@ -1040,6 +1042,7 @@ function AuthForm({ screen, token, clearToken, navigate, signedIn }: {
     {guidance[screen] && <div className="auth-guidance"><b>{guidanceTitles[screen]}</b><p>{guidance[screen]}</p></div>}
     {screen !== 'login' && <button className="text-button auth-back full" type="button" disabled={action.busy} onClick={changeScreen}><Icon name="arrow-left" size={16} />Quay lại đăng nhập</button>}
     {screen === 'login' && <p className="auth-invitation-note">Sau khi đăng nhập, hệ thống đưa bạn đến không gian phù hợp với quyền truy cập.</p>}
+    {screen === 'login' && <a className="auth-organization-link" href="/dang-ky-to-chuc"><span className="auth-organization-icon"><Icon name="building" size={18} /></span><span>Đăng ký trường / doanh nghiệp</span><Icon name="arrow-right" size={17} /></a>}
   </form>;
 }
 

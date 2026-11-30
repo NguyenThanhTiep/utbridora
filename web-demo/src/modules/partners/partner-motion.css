@@ -1,0 +1,194 @@
+/* All motion stays inside the public partner landing page. */
+@media (prefers-reduced-motion: no-preference) {
+  .partner-public .public-hero-copy > :is(.public-kicker, h1, .public-description, .public-actions, .public-note) {
+    animation: public-partner-reveal .65s cubic-bezier(.2, .7, .3, 1) both;
+  }
+  .partner-public .public-hero-copy > h1 { animation-delay: .07s; }
+  .partner-public .public-hero-copy > .public-description { animation-delay: .14s; }
+  .partner-public .public-hero-copy > .public-actions { animation-delay: .21s; }
+  .partner-public .public-hero-copy > .public-note { animation-delay: .28s; }
+  .partner-public .public-hero-copy > .public-heading-rule {
+    transform-origin: left;
+    animation: public-partner-draw .7s cubic-bezier(.2, .7, .3, 1) .1s both;
+  }
+
+  .partner-public .public-reveal-item.is-revealed {
+    animation: public-partner-reveal .55s cubic-bezier(.2, .7, .3, 1) both;
+    animation-delay: var(--public-reveal-delay, 0ms);
+  }
+  .partner-public :is(.public-benefit, .public-steps li):nth-child(2) { --public-reveal-delay: 65ms; }
+  .partner-public :is(.public-benefit, .public-steps li):nth-child(3) { --public-reveal-delay: 130ms; }
+  .partner-public :is(.public-benefit, .public-steps li):nth-child(4) { --public-reveal-delay: 195ms; }
+
+  .partner-public .public-button { position: relative; isolation: isolate; overflow: hidden; }
+  .partner-public .public-button::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -60%;
+    left: -55%;
+    width: 42%;
+    height: 220%;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(100deg, transparent, #ffffff5e, transparent);
+    transform: translateX(-100%) skewX(-18deg);
+  }
+  .partner-public :is(.public-button-light, .public-button-secondary)::after {
+    background: linear-gradient(100deg, transparent, #0b927c24, transparent);
+  }
+  .partner-public :where(.public-hero, .public-cta) :where(.public-actions) > .public-button:where(:first-child)::after {
+    animation: public-partner-sheen 8s ease-in-out 1.2s infinite;
+  }
+  .partner-public .public-nav-actions > .public-button::after {
+    animation: public-partner-sheen 9s ease-in-out 2.4s infinite;
+  }
+  .partner-public .public-button:is(:hover, :focus-visible)::after {
+    animation: public-partner-sweep .8s ease-out both;
+  }
+  .partner-public .public-button > .icon { transition: transform .24s ease; }
+  .partner-public .public-button:is(:hover, :focus-visible) > .icon[data-icon="arrow-right"] { transform: translateX(3px); }
+  .partner-public .public-button:is(:hover, :focus-visible) > .icon:not([data-icon="arrow-right"]) { transform: scale(1.08); }
+  .partner-public .public-nav nav > a > .icon { transition: transform .22s ease; }
+  .partner-public .public-nav nav > a:is(:hover, :focus-visible) > .icon { transform: scale(1.1); }
+  .partner-public .public-nav nav > a:active { transform: scale(.97); transition-duration: .08s; }
+  .partner-public .public-button:active { transform: translateY(0) scale(.98); transition-duration: .08s; }
+
+  .partner-public .public-network-node::before,
+  .partner-public .public-network-node::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2px solid rgba(255, 255, 255, .92);
+    border-radius: 50%;
+    background: radial-gradient(circle, transparent 58%, rgba(145, 249, 224, .26) 86%, rgba(255, 255, 255, .44) 100%);
+    box-shadow: 0 0 18px rgba(17, 196, 162, .36), inset 0 0 10px rgba(255, 255, 255, .52);
+    pointer-events: none;
+    animation: public-partner-ripple 4.2s cubic-bezier(.22, .68, .28, 1) infinite;
+  }
+  .partner-public .public-network-node::after { animation-delay: -2.1s; }
+  .partner-public .public-network-orbit { animation-duration: 28s; }
+  .partner-public .public-network-orbit::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 11px 4px #baffebe0;
+  }
+  .partner-public .public-network-ring {
+    position: absolute;
+    inset: -16px;
+    border: 1.5px solid transparent;
+    border-top-color: rgba(255, 255, 255, .82);
+    border-right-color: rgba(132, 244, 218, .55);
+    border-radius: 50%;
+    pointer-events: none;
+    animation: public-partner-orbit-reverse 18s linear infinite;
+  }
+  .partner-public .public-network-ring::after {
+    content: '';
+    position: absolute;
+    bottom: 14%;
+    right: 6%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #dffef6;
+    box-shadow: 0 0 8px 3px rgba(132, 244, 218, .85);
+  }
+  .partner-public .public-bubbles {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .partner-public .public-bubble {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .68);
+    background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, .92) 0%, rgba(176, 248, 232, .34) 45%, rgba(11, 146, 124, .08) 78%, rgba(255, 255, 255, .42) 100%);
+    box-shadow: 0 6px 18px rgba(11, 146, 124, .18), inset 0 1px 4px rgba(255, 255, 255, .82);
+    animation: public-partner-bubble var(--bubble-duration, 4.8s) ease-in-out var(--bubble-delay, 0s) infinite;
+  }
+  .partner-public .public-bubble-1 { left: 49%; top: 18%; width: 34px; height: 34px; --bubble-duration: 4.4s; --bubble-delay: -.4s; }
+  .partner-public .public-bubble-2 { left: 57%; top: 68%; width: 22px; height: 22px; --bubble-duration: 5.2s; --bubble-delay: -1.8s; }
+  .partner-public .public-bubble-3 { left: 61%; top: 12%; width: 18px; height: 18px; --bubble-duration: 4.1s; --bubble-delay: -2.4s; }
+  .partner-public .public-bubble-4 { left: 74%; top: 16%; width: 38px; height: 38px; --bubble-duration: 5.5s; --bubble-delay: -1.1s; }
+  .partner-public .public-bubble-5 { left: 84%; top: 22%; width: 20px; height: 20px; --bubble-duration: 4.6s; --bubble-delay: -3.0s; }
+  .partner-public .public-bubble-6 { left: 78%; top: 63%; width: 30px; height: 30px; --bubble-duration: 5.0s; --bubble-delay: -0.9s; }
+  .partner-public .public-bubble-7 { left: 89%; top: 52%; width: 42px; height: 42px; --bubble-duration: 5.8s; --bubble-delay: -2.6s; }
+  .partner-public .public-bubble-8 { left: 53%; top: 44%; width: 15px; height: 15px; --bubble-duration: 3.9s; --bubble-delay: -1.5s; }
+
+  .partner-public :is(.public-icon-tile, .public-step-icon, .public-step-number) {
+    transition: transform .28s ease, background-color .28s ease, box-shadow .28s ease;
+  }
+  .partner-public .public-benefit { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+  .partner-public .public-benefit:hover { transform: translateY(-5px); border-color: #b5dfd5; box-shadow: 0 10px 26px #142f4010; }
+  .partner-public .public-benefit:hover .public-icon-tile { transform: rotate(-5deg) scale(1.04); background: #d5f3e9; }
+  .partner-public .public-steps li:hover .public-step-icon { transform: translateY(-3px); background: #d5f3e9; box-shadow: 0 5px 16px #0b927c12; }
+  .partner-public .public-steps li:hover .public-step-number { transform: scale(1.08); }
+  .partner-public .public-nav nav > a { position: relative; }
+  .partner-public .public-nav nav > a::after {
+    content: '';
+    position: absolute;
+    inset: auto 12px 5px;
+    height: 2px;
+    border-radius: 2px;
+    background: #86e6ce;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .22s ease;
+  }
+  .partner-public .public-nav nav > a:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+  .partner-public .public-cta::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -80% -20%;
+    pointer-events: none;
+    background: radial-gradient(ellipse at center, #4ce4bd22, transparent 62%);
+    animation: public-partner-aura 12s ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 761px) and (hover: hover) {
+  .partner-public .public-hero-artwork { transform-origin: 68% 50%; animation: public-partner-artwork 18s ease-in-out infinite alternate; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 600px) {
+  .partner-public .public-reveal-item.is-revealed { animation-duration: .4s; }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 760px) {
+  .partner-public .public-bubble { scale: .72; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partner-public :is(.public-bubbles, .public-network-ring) { display: none; }
+}
+
+@keyframes public-partner-reveal { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+@keyframes public-partner-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes public-partner-sheen {
+  0%, 64% { transform: translateX(-100%) skewX(-18deg); opacity: 0; }
+  68% { opacity: 1; }
+  84%, 100% { transform: translateX(500%) skewX(-18deg); opacity: 0; }
+}
+@keyframes public-partner-sweep {
+  0% { transform: translateX(-100%) skewX(-18deg); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateX(500%) skewX(-18deg); opacity: 0; }
+}
+@keyframes public-partner-ripple {
+  0% { transform: scale(.94); opacity: .92; }
+  65% { opacity: .38; }
+  100% { transform: scale(1.88); opacity: 0; }
+}
+@keyframes public-partner-orbit-reverse { to { transform: rotate(-360deg); } }
+@keyframes public-partner-bubble {
+  0%, 100% { transform: translate3d(0, 6px, 0) scale(.68); opacity: .48; }
+  50% { transform: translate3d(0, -10px, 0) scale(1.22); opacity: .96; }
+}
+@keyframes public-partner-aura { from { transform: translateX(-14%); } to { transform: translateX(14%); } }
+@keyframes public-partner-artwork { from { transform: scale(1); } to { transform: scale(1.025); } }
