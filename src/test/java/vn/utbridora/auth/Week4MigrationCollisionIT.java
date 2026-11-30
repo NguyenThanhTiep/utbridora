@@ -36,7 +36,8 @@ class Week4MigrationCollisionIT {
         }
         Files.copy(Path.of("src/test/resources/migration-collision/t1/V38__durable_private_file_scans.sql"),temporary.resolve("V38__durable_private_file_scans.sql"));
         return configuration().locations("filesystem:"+temporary.toAbsolutePath().toString().replace('\\','/'))
-            .javaMigrations(new db.migration.base.V32__converge_week3_lineages()).load();
+            .javaMigrations(new db.migration.base.V32__converge_week3_lineages(),
+                new db.migration.base.V46__organization_onboarding()).load();
     }
     private String history() throws Exception {
         var value=new StringBuilder();

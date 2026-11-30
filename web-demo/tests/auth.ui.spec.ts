@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 // Isolated browser contracts; live account/token coverage stays in core.spec.ts.
 const sessionExpired = 'Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.';
@@ -347,6 +348,7 @@ test('a successful login restores its account and session expiry returns to the 
   await page.getByLabel('Email', { exact: true }).fill('login@example.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await openWorkspacePage(page, 'Tài khoản của tôi');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
   await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
@@ -458,6 +460,7 @@ test('login floating labels, eye toggle, error shake and morphing pill CTA anima
     await expect(submitBtn).toHaveCSS('border-radius', '24px');
   } finally { release(); }
 
+  await openWorkspacePage(page, 'Tài khoản của tôi');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
 });
 

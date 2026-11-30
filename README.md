@@ -14,15 +14,15 @@ Chỉ cần Docker Desktop (Linux containers) và Windows PowerShell; Java/Maven
 .\run-partner-demo.cmd start
 ```
 
-Mở **http://localhost:8088/** sau khi lệnh báo ready. Job riêng nạp fixture 2.000 sinh viên / 2.080 tài khoản, rồi backend chuẩn bị 25 tổ chức VERIFIED mô phỏng, 10 PENDING, 18 hồ sơ khám phá, 25 hồ sơ đầy đủ và 4 đề nghị kết nối. Toàn bộ giao diện dùng chung cổng 8088 và database Docker này; không cần reset database cũ. Lần build đầu cần Internet và có thể mất vài phút.
+Mở **http://localhost:8080/** sau khi lệnh báo ready. Job riêng nạp fixture 2.000 sinh viên / 2.080 tài khoản, rồi backend chuẩn bị 25 tổ chức VERIFIED mô phỏng, 10 PENDING, 18 hồ sơ khám phá, 25 hồ sơ đầy đủ và 4 đề nghị kết nối. Toàn bộ giao diện dùng chung cổng 8080 và database Docker này; không cần reset database cũ. Lần build đầu cần Internet và có thể mất vài phút.
 
-Máy đã tạo demo Docker ở cổng 15189: chạy `.\run-partner-demo.cmd start -HttpPort 8088` để chuyển cổng, giữ nguyên volume và mật khẩu. Không chạy đồng thời `run-local.cmd start` (stack cũ cũng dùng 8088). Database cũ vẫn được giữ riêng, không tự gộp hoặc ghi đè.
+Máy đã tạo demo Docker ở cổng 15189 hoặc 8088: chạy `.\run-partner-demo.cmd start -HttpPort 8080` để chuyển cổng, giữ nguyên volume và mật khẩu. `run-local.cmd start` điều khiển stack/database cũ; dùng launcher Docker ở trên cho bộ demo đầy đủ. Database cũ vẫn được giữ riêng, không tự gộp hoặc ghi đè.
 
 Mật khẩu nằm trong `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` của checkout trên máy đang chạy. Dừng và giữ dữ liệu: `.\run-partner-demo.cmd stop`; kiểm tra: `.\run-partner-demo.cmd status`; log: `.\run-partner-demo.cmd logs`. [Chi tiết Docker demo](docs/guides/PARTNER_DEMO_20261130.md#docker-local-đầy-đủ).
 
 ## Stack local cũ cho phát triển
 
-Để demo toàn bộ dataset và danh bạ trên 8088, dùng `run-partner-demo.cmd` ở trên. Các lệnh `run-local.cmd` trong mục này điều khiển stack/database cũ; không chạy đồng thời với bản demo Docker trên cùng cổng.
+Để demo toàn bộ dataset và danh bạ trên 8080, dùng `run-partner-demo.cmd` ở trên. Các lệnh `run-local.cmd` trong mục này điều khiển stack/database cũ; không điều khiển bản Docker demo mới.
 
 Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mục chứa `pom.xml`:
 
@@ -34,7 +34,7 @@ Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn
 
 Xem **[dataset mới](docs/guides/DATASET_20261128.md)**. Tài khoản dataset dùng `DEMO_PASSWORD`; Admin bootstrap dùng mật khẩu riêng, mặc định tổng 2.081 tài khoản. Bộ 406 và CSV cũ chỉ còn là tài liệu lịch sử. **[Demo danh bạ riêng](docs/guides/PARTNER_DEMO_20261130.md)** bổ sung 25 tổ chức VERIFIED mô phỏng và 10 PENDING trên nền dataset này, không reset database đang dùng.
 
-Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI trên 8088](docs/demo/partner-docker-20261130/HUONG_DAN_DEMO.html)**. Dùng `run-partner-demo.cmd start` cho bản Docker đầy đủ ở 8088. Launcher `scripts/start-partner-demo.ps1` cũ ở 15179 vẫn dành cho phát triển bằng Java/Node trên host, yêu cầu JDK 21 và Node/npm.
+Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI trên 8080](docs/demo/partner-docker-20261130/HUONG_DAN_DEMO.html)**. Dùng `run-partner-demo.cmd start` cho bản Docker đầy đủ ở 8080. Launcher `scripts/start-partner-demo.ps1` cũ ở 15179 vẫn dành cho phát triển bằng Java/Node trên host, yêu cầu JDK 21 và Node/npm.
 
 Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. `reset-demo` là thao tác thay dữ liệu có backup/restore riêng, không phải bước bắt buộc của tích hợp danh bạ. Không chạy lệnh đó chỉ để xem demo mới. `seed-demo` cũ không còn được hỗ trợ.
 

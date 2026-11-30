@@ -1,7 +1,7 @@
 param(
     [ValidateSet('start','stop','status','logs')][string]$Action='start',
     [ValidatePattern('^utbridora-partner-docker-[a-z0-9-]+$')][string]$ProjectName='utbridora-partner-docker-20261130',
-    [ValidateRange(1024,65535)][int]$HttpPort=8088,
+    [ValidateRange(1024,65535)][int]$HttpPort=8080,
     [ValidateRange(1024,65535)][int]$MailPort=18189,
     [switch]$SkipBuild
 )

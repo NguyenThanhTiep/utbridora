@@ -723,6 +723,9 @@ button.profile-shortcut { display: flex; gap: 9px; min-height: 40px; padding: 4p
   .connection-node > span { width: 48px; height: 48px; }
   .connection-center { width: 80px; height: 80px; }
 }
+@media (min-width: 701px) and (max-height: 620px) {
+  .auth-entry-body { padding-top: 8px; padding-bottom: 8px; }
+}
 /* Align the brand, message, illustration and footer on the same centered rail. */
 @media (min-width: 701px) {
   .auth-story { padding-inline: clamp(24px, 4vw, 64px); }

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "note": "Guide now uses localhost:8088. PORT_8088_CHANGE and BROWSER_8088_CHECK record the move. Other runtime/browser results and screenshots retain their original pre-move provenance.",
+  "version": "1.0.2",
+  "note": "Current guide updated for localhost:8080 and Docker-specific private login file. Connection links use organization-scoped lists, not machine-specific request IDs. Historical evidence remains unchanged.",
   "files": [
     {
       "file": "BROWSER_8088_CHECK.json",
@@ -19,8 +19,8 @@
     },
     {
       "file": "HUONG_DAN_DEMO.html",
-      "bytes": 53030,
-      "sha256": "159555e6597d623f43f66dd7f61c6faf61877984fe68f85f5b1b2dfc83d62328"
+      "bytes": 53717,
+      "sha256": "940f31a7ef6013a3951857bad39beb98be090679067718f44ab8cb97496a8b80"
     },
     {
       "file": "PORT_8088_CHANGE.json",
@@ -97,5 +97,6 @@
       "bytes": 54916,
       "sha256": "f9e823502821a247cbd647c5b5fe362179f7c3e6a459b3e3de65add1028d3d16"
     }
-  ]
+  ],
+  "updatedAt": "2026-11-30T04:40:31.769Z"
 }
