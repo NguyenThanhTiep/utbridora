@@ -1,7 +1,7 @@
 param(
     [ValidateSet('start','stop','status','logs')][string]$Action='start',
     [ValidatePattern('^utbridora-partner-docker-[a-z0-9-]+$')][string]$ProjectName='utbridora-partner-docker-20261130',
-    [ValidateRange(1024,65535)][int]$HttpPort=15189,
+    [ValidateRange(1024,65535)][int]$HttpPort=8088,
     [ValidateRange(1024,65535)][int]$MailPort=18189,
     [switch]$SkipBuild
 )
@@ -31,7 +31,23 @@ if(-not (Test-Path -LiteralPath $dockerDemoAccess)){
 }
 $dockerDemoConfig=Get-Content -LiteralPath $dockerDemoAccess -Raw | ConvertFrom-Json
 if($dockerDemoConfig.project -ne $ProjectName){throw 'Demo private configuration scope mismatch.'}
-if($PSBoundParameters.ContainsKey('HttpPort') -and $HttpPort -ne $dockerDemoConfig.httpPort -or $PSBoundParameters.ContainsKey('MailPort') -and $MailPort -ne $dockerDemoConfig.mailPort){throw 'Ports were selected when this demo was created. Use the existing configuration or a different ProjectName.'}
+$dockerDemoNextHttpPort=$dockerDemoConfig.httpPort
+$dockerDemoNextMailPort=$dockerDemoConfig.mailPort
+if($PSBoundParameters.ContainsKey('HttpPort')){$dockerDemoNextHttpPort=$HttpPort}
+if($PSBoundParameters.ContainsKey('MailPort')){$dockerDemoNextMailPort=$MailPort}
+if($dockerDemoNextHttpPort -eq $dockerDemoNextMailPort){throw 'HTTP and Mailpit ports must be different.'}
+$dockerDemoPortChanged=($dockerDemoNextHttpPort -ne $dockerDemoConfig.httpPort -or $dockerDemoNextMailPort -ne $dockerDemoConfig.mailPort)
+if($dockerDemoPortChanged){
+    if($Action -ne 'start'){throw 'Use start with explicit -HttpPort / -MailPort to change ports. Data and passwords are retained.'}
+    foreach($candidatePort in @($dockerDemoNextHttpPort,$dockerDemoNextMailPort)){
+        if($candidatePort -in @($dockerDemoConfig.httpPort,$dockerDemoConfig.mailPort)){continue}
+        $portProbe=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,[int]$candidatePort)
+        try{$portProbe.Start()}catch{throw "Local port $candidatePort is occupied. Stop the conflicting service or choose another port; no data was changed."}finally{$portProbe.Stop()}
+    }
+    $dockerDemoConfig.httpPort=$dockerDemoNextHttpPort
+    $dockerDemoConfig.mailPort=$dockerDemoNextMailPort
+    $dockerDemoConfig | ConvertTo-Json | Set-Content -LiteralPath $dockerDemoAccess -Encoding UTF8
+}
 $dockerDemoRevision='unknown'
 if(Get-Command git -ErrorAction SilentlyContinue){$dockerDemoRevision=(& git -c "safe.directory=$dockerDemoRoot" -C $dockerDemoRoot rev-parse HEAD 2>$null);if($LASTEXITCODE -ne 0){$dockerDemoRevision='unknown'}}
 @(
@@ -47,7 +63,7 @@ if(Get-Command git -ErrorAction SilentlyContinue){$dockerDemoRevision=(& git -c 
 ) | Set-Content -LiteralPath $dockerDemoEnv -Encoding ASCII
 @(
  'LOCAL DOCKER DEMO ONLY - do not commit or share generated credentials.',
- "Open http://127.0.0.1:$($dockerDemoConfig.httpPort)/dang-nhap",
+ "Open http://localhost:$($dockerDemoConfig.httpPort)/dang-nhap",
  'Discovery student: utb20261128.sv000001@demo.utbridora.test',
  'Pending representative: utb20261128.tdt.canbo@demo.utbridora.test',
  'Verified school representative: utb20261128.ctu.canbo@demo.utbridora.test',
@@ -66,7 +82,7 @@ try{
       'start'{
         if(-not $SkipBuild){Invoke-PartnerDocker ($dockerDemoCompose+@('build','backend','frontend'))}
         Invoke-PartnerDocker ($dockerDemoCompose+@('up','-d','--wait','--wait-timeout','1200'))
-        Write-Host "Docker demo ready: http://127.0.0.1:$($dockerDemoConfig.httpPort)/mang-luoi-doi-tac"
+        Write-Host "Docker demo ready: http://localhost:$($dockerDemoConfig.httpPort)/mang-luoi-doi-tac"
         Write-Host '2000 students, 2080 dataset accounts, 25 mock verified / 10 pending organizations, 18 early / 25 full profiles.'
         Write-Host "Generated login instructions: $(Join-Path $dockerDemoState 'LOGIN.private.txt')"
       }

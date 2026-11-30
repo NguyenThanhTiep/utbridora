@@ -12,9 +12,9 @@ Phạm vi người dùng đã chấp thuận: ghép importer, giữ nền datase
 .\run-partner-demo.cmd start
 ```
 
-Lần đầu tải image/dependencies, build BE/FE, nạp dataset bằng job `dataset-init`, rồi chạy quy trình chuẩn bị hồ sơ/mandate/publication/media/kết nối. Readiness chờ `ALL_DONE` cùng health backend; frontend chỉ khởi động sau khi backend healthy. Mở `http://127.0.0.1:15189/mang-luoi-doi-tac` khi lệnh báo ready. Bộ dữ liệu và nghiệp vụ mô phỏng giống mô tả bên dưới, không phải dữ liệu thật của các tổ chức được đặt tên.
+Lần đầu tải image/dependencies, build BE/FE, nạp dataset bằng job `dataset-init`, rồi chạy quy trình chuẩn bị hồ sơ/mandate/publication/media/kết nối. Readiness chờ `ALL_DONE` cùng health backend; frontend chỉ khởi động sau khi backend healthy. Mở `http://localhost:8088/` khi lệnh báo ready; trang mạng lưới ở `/mang-luoi-doi-tac`, đăng nhập ở `/dang-nhap`. Bộ dữ liệu và nghiệp vụ mô phỏng giống mô tả bên dưới, không phải dữ liệu thật của các tổ chức được đặt tên.
 
-Project mặc định `utbridora-partner-docker-20261130`, ba volume riêng cho MySQL, tệp riêng và thông tin scope/readiness. Không công bố cổng MySQL, backend hoặc scanner ra host; UI 15189 và Mailpit 18189 chỉ bind 127.0.0.1. Bản này không đọc hoặc thay `.env.local`, database 8088 hay bản hybrid 15179. Chưa triển khai VPS/production; HTTP/Cookie Secure=false chỉ phù hợp loopback local.
+Project mặc định `utbridora-partner-docker-20261130`, ba volume riêng cho MySQL, tệp riêng và thông tin scope/readiness. Không công bố cổng MySQL, backend hoặc scanner ra host; UI 8088 và Mailpit 18189 chỉ bind 127.0.0.1. Tất cả màn hình ứng dụng và API dùng chung `http://localhost:8088`. Bản này không đọc hoặc thay `.env.local`, database stack cũ hay bản hybrid 15179. Không khởi động đồng thời stack `run-local.cmd` cũ trên 8088; database cũ giữ riêng, không tự gộp dữ liệu. Chưa triển khai VPS/production; HTTP/Cookie Secure=false chỉ phù hợp loopback local.
 
 Launcher tự sinh config và mật khẩu tại `.local-data/utbridora-partner-docker-20261130/`. Đọc `LOGIN.private.txt` ở đó, không dùng mật khẩu của bản hybrid 15179. Bốn vai trò chính dùng email dataset hiện hữu; Admin Docker là `admin@partner-docker.example.test` và dùng mật khẩu riêng. Thư mục `.local-data` bị Git/Docker build context ignore. Mất config khi volume còn dữ liệu thì launcher dừng để yêu cầu khôi phục, không tự đổi mật khẩu.
 
@@ -25,11 +25,11 @@ Launcher tự sinh config và mật khẩu tại `.local-data/utbridora-partner-
 .\run-partner-demo.cmd start -SkipBuild
 ```
 
-`stop` giữ toàn bộ volume. `start`/restart trên đúng volume chỉ replay receipt và giữ dữ liệu; không đưa publication đã rút hoặc đề nghị đã thay đổi về kịch bản ban đầu. Chỉ dùng `-SkipBuild` khi image đã khớp source. Khi tạo project lần đầu có thể chọn cổng khác, ví dụ `powershell -File scripts/run-partner-demo.ps1 start -ProjectName utbridora-partner-docker-review -HttpPort 15289 -MailPort 18289`. Cổng được lưu theo project; không đổi ngầm khi đã có config.
+`stop` giữ toàn bộ volume. `start`/restart trên đúng volume chỉ replay receipt và giữ dữ liệu; không đưa publication đã rút hoặc đề nghị đã thay đổi về kịch bản ban đầu. Chỉ dùng `-SkipBuild` khi image đã khớp source. Máy đã tạo bản Docker ở 15189: chạy `.\run-partner-demo.cmd start -HttpPort 8088` để chuyển sang 8088, giữ volume và mật khẩu. Launcher kiểm tra cổng mới trước khi đổi config và không tự dừng dịch vụ đang chiếm cổng. Các lần sau chỉ cần `start`; cổng được lưu theo project. Có thể dùng `-HttpPort`/`-MailPort` với action `start` để chọn rõ cổng khác.
 
 Không có action reset/xóa volume trong launcher Docker mới. Lệnh `run-local.cmd reset-demo` bên dưới chỉ thay bộ nền trong stack dev cũ, không bắt buộc và không điều khiển project Docker này. Không chạy `docker compose down -v` để chữa lỗi. Scanner dùng bộ chữ ký thử cho file mô phỏng; chưa phải cấu hình antivirus vận hành thật. Mail/AI/thuế LIVE/campaign worker vẫn tắt trong demo.
 
-Hướng dẫn từng chức năng và email vai trò không đổi, nhưng khi dùng bản Docker cần đổi gốc link từ `127.0.0.1:15179` sang `127.0.0.1:15189` hoặc cổng đã chọn. Mật khẩu theo file của đúng project. Không mở hai bản local bằng cùng phiên trình duyệt để tránh cookie theo hostname bị lẫn; dùng profile trình duyệt riêng khi đối chiếu hai bản.
+Hướng dẫn từng chức năng và email vai trò không đổi. Dùng bản [hướng dẫn Docker](../demo/partner-docker-20261130/HUONG_DAN_DEMO.html) với link `http://localhost:8088`; phần hybrid bên dưới chỉ lưu cách phát triển cũ. Mật khẩu theo file của đúng project. Không mở hai bản local bằng cùng phiên trình duyệt để tránh cookie theo hostname bị lẫn; dùng profile trình duyệt riêng khi đối chiếu hai bản.
 
 ## Mở demo riêng
 

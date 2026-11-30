@@ -13,7 +13,7 @@ x-app-environment: &app-environment
   SPRING_PROFILES_ACTIVE: local
   SPRING_CONFIG_IMPORT: optional:file:/data/partner-demo/partner-demo.properties
   PARTNER_DEMO_DOCKER_RUNTIME: 'true'
-  APP_PUBLIC_URL: http://127.0.0.1:${PARTNER_DOCKER_HTTP_PORT:-15189}
+  APP_PUBLIC_URL: http://localhost:${PARTNER_DOCKER_HTTP_PORT:-8088}
   COOKIE_SECURE: 'false'
   SERVER_PORT: '8080'
   APP_DEMO_LOCAL_ENABLED: 'false'
@@ -138,7 +138,7 @@ services:
       args: {SOURCE_REVISION: '${PARTNER_DOCKER_SOURCE_REVISION:-unknown}'}
     depends_on:
       backend: {condition: service_healthy}
-    ports: ["127.0.0.1:${PARTNER_DOCKER_HTTP_PORT:-15189}:8080"]
+    ports: ["127.0.0.1:${PARTNER_DOCKER_HTTP_PORT:-8088}:8080"]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
