@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 // No route.fulfill: Spring sessions/CSRF, T3 services and MySQL are provided by T312EvaluationBrowserIT.
 const cfg:Record<string,string>|null=process.env.E2E_T312_CONFIG?JSON.parse(process.env.E2E_T312_CONFIG):null;
@@ -17,7 +18,17 @@ async function actor(browser:Browser,role:string) {
 async function selectCase(page:Page) {await page.getByLabel('Mã hồ sơ thực tập',{exact:true}).fill(cfg!.caseId);await page.getByRole('button',{name:'Mở đánh giá hồ sơ',exact:true}).click();}
 async function policy(page:Page,title:string,enabled:boolean) {
   const panel=page.getByRole('region',{name:title,exact:true});await expect(panel).toBeVisible();
-  await expect(panel.getByRole('checkbox'),await panel.innerText()).toBeVisible();await panel.getByRole('checkbox').setChecked(enabled);
+  const checkbox = panel.getByRole('checkbox');
+  const conflict = panel.getByRole('alert').filter({ hasText: 'VERSION_CONFLICT' });
+  await expect(checkbox.or(conflict)).toBeVisible();
+  if (await conflict.isVisible()) {
+    const reloaded = page.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('visibility'));
+    await panel.getByRole('button', { name: 'Tải lại chính sách', exact: true }).click();
+    const response = await reloaded;
+    expect(response.ok(), await response.text()).toBe(true);
+  }
+  await expect(checkbox).toBeVisible();
+  await checkbox.setChecked(enabled);
   const saved=page.waitForResponse(r=>r.request().method()==='PUT' && r.url().includes('visibility'));
   await panel.getByRole('button',{name:'Lưu quyền xem điểm'}).click();expect((await saved).ok()).toBe(true);
   await expect(panel.getByRole('button',{name:'Lưu quyền xem điểm'})).toBeDisabled();
@@ -34,15 +45,67 @@ async function result(page:Page,total?:string) {
   if(total){expect(body.visibility).toBe('VISIBLE');expect(body.evaluation.state).toBe('PUBLISHED');await expect(page.getByRole('heading',{name:'Điểm tổng: '+total+' / 100',exact:true})).toBeVisible();}
   else {expect(body).toEqual({caseId:cfg!.caseId,visibility:'HIDDEN',evaluation:null,reasonCode:'NOT_AVAILABLE'});expect(await r.text()).not.toContain('total100');await expect(page.getByText('Kết quả chưa được phép hiển thị.',{exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Nội dung đánh giá'})).toHaveCount(0);}
 }
+type Submission = { submissionId: string; versionNo: number; url: string };
+
+async function prepareQa03Submissions(student: Page, mentor: Page, assignmentId: string) {
+  const assignment = '/api/v1/t3/assignments/' + assignmentId;
+  const history = assignment + '/submissions';
+
+  async function write(page: Page, path: string, method: 'POST' | 'PATCH', data: object, status: number, context?: string) {
+    const csrf = await page.request.get('/api/v1/auth/csrf');
+    expect(csrf.ok()).toBe(true);
+    const { headerName, token } = await csrf.json();
+    const headers: Record<string, string> = { [headerName]: token, 'Idempotency-Key': randomUUID() };
+    if (context) headers['X-Context-Assignment-Id'] = context;
+    const response = await page.request.fetch(path, { method, headers, data });
+    expect(response.status(), await response.text()).toBe(status);
+    return response.json();
+  }
+
+  const input = (version: number, url: string) => ({ expectedAssignmentVersion: version, url, fileIds: [], note: null });
+  const v1: Submission = await write(student, history, 'POST', input(2, 'https://example.test/qa03/v1'), 201);
+  const reviews = (id: string) => '/api/v1/t3/submissions/' + id + '/reviews';
+  await write(mentor, reviews(v1.submissionId), 'POST', {
+    expectedAssignmentVersion: 3, verdict: 'REQUEST_REVISION', comment: 'QA03 yêu cầu sửa v1',
+  }, 201, cfg!.mentorContext);
+  await write(student, assignment + '/status', 'PATCH', { expectedVersion: 4, state: 'IN_PROGRESS' }, 200);
+
+  const v2: Submission = await write(student, history, 'POST', input(5, 'https://example.test/qa03/v2'), 201);
+  const stale = await write(mentor, reviews(v1.submissionId), 'POST', {
+    expectedAssignmentVersion: 6, verdict: 'ACCEPT', comment: 'QA03 thử duyệt bản cũ',
+  }, 409, cfg!.mentorContext);
+  expect(stale.errorCode).toBe('STALE_SUBMISSION');
+  await write(mentor, reviews(v2.submissionId), 'POST', {
+    expectedAssignmentVersion: 6, verdict: 'ACCEPT', comment: 'QA03 chấp nhận v2',
+  }, 201, cfg!.mentorContext);
+
+  return async () => {
+    const response = await student.request.get(history);
+    expect(response.ok()).toBe(true);
+    const { content } = await response.json();
+    expect(content).toEqual([v2, v1]);
+    expect(content.map((row: Submission) => [row.versionNo, row.url]))
+      .toEqual([[2, 'https://example.test/qa03/v2'], [1, 'https://example.test/qa03/v1']]);
+    for (const [submission, verdict] of [[v1, 'REQUEST_REVISION'], [v2, 'ACCEPT']] as const) {
+      const review = await student.request.get(reviews(submission.submissionId));
+      expect(review.status()).toBe(200);
+      expect((await review.json()).verdict).toBe(verdict);
+    }
+  };
+}
+
 test('T3-12 real four-role rubric submit, triple gate, revision, publication and CASE override',async({browser})=>{
-  test.setTimeout(150000);const mentor=await actor(browser,'mentor'),school=await actor(browser,'school'),hr=await actor(browser,'hr'),student=await actor(browser,'student');
+  test.setTimeout(210000);const mentor=await actor(browser,'mentor'),school=await actor(browser,'school'),hr=await actor(browser,'hr'),student=await actor(browser,'student');
   const studentPaths:string[]=[];student.page.on('request',r=>{if(r.url().includes('/api/v1/t3/'))studentPaths.push(new URL(r.url()).pathname);});
   try {
+    const verifySubmissions = await prepareQa03Submissions(student.page, mentor.page, cfg!.qa03AssignmentId);
+    await verifySubmissions();
     await mentor.page.getByLabel('Rubric áp dụng').selectOption(cfg!.templateId+':1');
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('5');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('3');
     await mentor.page.getByLabel('Nhận xét Quality',{exact:true}).fill('Private mentor feedback');
     await expect(mentor.page.getByText('Điểm dự kiến: 76.00',{exact:true})).toBeVisible();await mentor.page.getByRole('button',{name:'Tạo bản nháp đánh giá',exact:true}).click();
     await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100',exact:true})).toBeVisible();
+    await mentor.page.screenshot({ path: '../target/qa03-week4-rubric.png', fullPage: true });
     await policy(hr.page,'Quyền xem điểm doanh nghiệp/kỳ',true);await policy(school.page,'Chính sách nhà trường',true);await result(student.page);
     await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Trạng thái: SUBMITTED/)).toBeVisible();await result(student.page);
     await publish(school.page);await result(student.page,'76.00');
@@ -61,6 +124,7 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await policy(school.page,'Chính sách nhà trường',false);await result(student.page);await policy(school.page,'Chính sách nhà trường',true);await result(student.page,'20.00');
     await mentor.page.getByLabel('Lịch sử đánh giá').selectOption('1');await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100',exact:true})).toBeVisible();
     await expect(mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toHaveCount(0);
+    await verifySubmissions();
     expect(studentPaths.some(p=>p.includes('/evaluations') || p.includes('/rubric-templates') || p.includes('visibility'))).toBe(false);
   } finally {for(const a of [mentor,school,hr,student])await a.context.close();}
 });
