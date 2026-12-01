@@ -89,6 +89,7 @@ class T312EvaluationBrowserIT {
         config.put("hrEmail",hr.email);config.put("schoolEmail",staff.email);config.put("outsiderEmail",outsider.email);
         config.put("mentorContext",mentorGrant);config.put("hrContext",hrGrant);config.put("schoolId",school);
         config.put("enterpriseId",enterprise);config.put("termId",term);config.put("caseId",caseId);config.put("templateId",template);
+        config.put("qa03AssignmentId", assignment);
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         var builder=windows?new ProcessBuilder("cmd.exe","/c","npm.cmd run test:e2e -- internship-week4-runtime.spec.ts"):
             new ProcessBuilder("npm","run","test:e2e","--","internship-week4-runtime.spec.ts");
@@ -105,5 +106,11 @@ class T312EvaluationBrowserIT {
         assertEquals("76.00",jdbc.queryForObject("SELECT total100 FROM internship_evaluation_versions WHERE evaluation_id=? AND version=1",java.math.BigDecimal.class,evaluation).toPlainString());
         assertEquals("20.00",jdbc.queryForObject("SELECT v.total100 FROM internship_evaluation_versions v JOIN internship_evaluations e ON e.id=v.evaluation_id AND e.published_version=v.version WHERE e.id=?",java.math.BigDecimal.class,evaluation).toPlainString());
         assertEquals("DRAFT",jdbc.queryForObject("SELECT v.state FROM internship_evaluation_versions v JOIN internship_evaluations e ON e.id=v.evaluation_id AND e.current_version=v.version WHERE e.id=?",String.class,evaluation));
+        assertEquals(List.of(1, 2), jdbc.queryForList("""
+            SELECT version_no FROM internship_submissions WHERE assignment_id=? ORDER BY version_no
+            """, Integer.class, assignment));
+        assertEquals("COMPLETED", jdbc.queryForObject("""
+            SELECT state FROM internship_task_assignments WHERE id=?
+            """, String.class, assignment));
     }
 }

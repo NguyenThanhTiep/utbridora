@@ -1,0 +1,11 @@
+Base SHA: c024274b13e4d8e9fb94716311f8c3bbddefc4f3
+Java 21, Chromium, MySQL Testcontainers
+
+Playwright PASS: T3-12 real four-role rubric submit, triple gate, revision, publication and CASE override
+Playwright PASS: T3-12 real evidence PENDING draft cannot submit or leak into published student result
+Playwright PASS: T3-12 real outsider denied and logout clears private result
+
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 97.36 s -- in vn.utbridora.auth.modules.internship.api.T312EvaluationBrowserIT
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-01T14:52:40+07:00
