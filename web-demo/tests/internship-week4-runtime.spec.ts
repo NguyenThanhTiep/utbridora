@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { openWorkspacePage, signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 // No route.fulfill: Spring sessions/CSRF, T3 services and MySQL are provided by T312EvaluationBrowserIT.
@@ -54,10 +55,91 @@ async function result(page:Page,total?:string) {
   if(total){expect(body.visibility).toBe('VISIBLE');expect(body.evaluation.state).toBe('PUBLISHED');await expect(page.getByRole('heading',{name:'Điểm tổng: '+total+' / 100',exact:true})).toBeVisible();}
   else {expect(body).toEqual({caseId:cfg!.caseId,visibility:'HIDDEN',evaluation:null,reasonCode:'NOT_AVAILABLE'});expect(await r.text()).not.toContain('total100');await expect(page.getByText('Kết quả chưa được phép hiển thị.',{exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Nội dung đánh giá'})).toHaveCount(0);}
 }
-test('T3-12 real four-role rubric submit, triple gate, revision, publication and CASE override',async({browser})=>{
-  test.setTimeout(150000);const mentor=await actor(browser,'mentor'),school=await actor(browser,'school'),hr=await actor(browser,'hr'),student=await actor(browser,'student');
+async function exerciseTaskLifecycle(student:Page, mentor:Page, groupId:string) {
+  const taskTitle='QA03 week 5 regression task';
+  const caseId=cfg!.caseId;
+  async function write(page:Page, path:string, method:'POST'|'PATCH', data:object, status:number, context?:string) {
+    const csrf=await page.request.get('/api/v1/auth/csrf');
+    expect(csrf.ok()).toBe(true);
+    const {headerName,token}=await csrf.json();
+    const headers:Record<string,string>={[headerName]:token,'Idempotency-Key':randomUUID()};
+    if(context)headers['X-Context-Assignment-Id']=context;
+    const response=await page.request.fetch(path,{method,headers,data});
+    expect(response.status(),await response.text()).toBe(status);
+    return response.json();
+  }
+  const task=await write(mentor,'/api/v1/t3/tasks','POST',{
+    groupId,title:taskTitle,description:'Synthetic cross-role regression',
+    dueAt:new Date(Date.now()+86400000).toISOString(),priority:'NORMAL',caseIds:[caseId],
+  },201,cfg!.mentorContext);
+  expect(task.assignments).toHaveLength(1);
+  const assignment=task.assignments[0];
+  expect(assignment).toMatchObject({caseId,state:'NEW',version:1});
+  const endpoint='/api/v1/t3/assignments/'+assignment.assignmentId;
+  const history=endpoint+'/submissions';
+  const reviews=(id:string)=>'/api/v1/t3/submissions/'+id+'/reviews';
+  async function state(expected:string,version:number) {
+    const response=await student.request.get('/api/v1/t3/tasks/'+task.taskId);
+    expect(response.ok()).toBe(true);
+    expect((await response.json()).assignments).toEqual([
+      expect.objectContaining({assignmentId:assignment.assignmentId,caseId,state:expected,version}),
+    ]);
+  }
+  const submit=(version:number, url:string, status=201)=>write(student,history,'POST',{
+    expectedAssignmentVersion:version,url,fileIds:[],note:null,
+  },status);
+  const review=(id:string,version:number,verdict:string,status=201)=>write(mentor,reviews(id),'POST',{
+    expectedAssignmentVersion:version,verdict,comment:'QA03 '+verdict,
+  },status,cfg!.mentorContext);
+  const v1Url='https://example.test/qa03-week5/v1',v2Url='https://example.test/qa03-week5/v2';
+
+  await submit(1,v1Url,409);
+  const beforeStart=await student.request.get(history);
+  expect(beforeStart.ok()).toBe(true);
+  expect((await beforeStart.json()).content).toEqual([]);
+  await write(student,endpoint+'/status','PATCH',{expectedVersion:1,state:'IN_PROGRESS'},200);
+  await state('IN_PROGRESS',2);
+  const v1=await submit(2,v1Url);
+  await state('SUBMITTED',3);
+  await review(v1.submissionId,3,'REQUEST_REVISION');
+  await state('REVISION_REQUIRED',4);
+  await write(student,endpoint+'/status','PATCH',{expectedVersion:4,state:'IN_PROGRESS'},200);
+  await state('IN_PROGRESS',5);
+  const v2=await submit(5,v2Url);
+  await state('SUBMITTED',6);
+  expect(await review(v1.submissionId,6,'ACCEPT',409)).toMatchObject({errorCode:'STALE_SUBMISSION'});
+  await review(v2.submissionId,6,'ACCEPT');
+  await state('COMPLETED',7);
+
+  return async (capture=false)=>{
+    const response=await student.request.get(history);
+    expect(response.ok()).toBe(true);
+    expect((await response.json()).content).toEqual([v2,v1]);
+    expect(v1).toMatchObject({versionNo:1,url:v1Url});
+    expect(v2).toMatchObject({versionNo:2,url:v2Url});
+    for(const [id,verdict] of [[v1.submissionId,'REQUEST_REVISION'],[v2.submissionId,'ACCEPT']]) {
+      const feedback=await student.request.get(reviews(id));
+      expect(feedback.ok()).toBe(true);
+      expect(await feedback.json()).toMatchObject({verdict});
+    }
+    if(capture) {
+      await openWorkspacePage(student,'Nhiệm vụ & sản phẩm');
+      await student.locator('article').getByRole('button',{name:taskTitle,exact:true}).click();
+      await expect(student.getByRole('link',{name:'Mở URL bản v1',exact:true})).toHaveAttribute('href',v1Url);
+      await expect(student.getByRole('link',{name:'Mở URL bản v2',exact:true})).toHaveAttribute('href',v2Url);
+      await student.getByRole('link',{name:'Mở URL bản v1',exact:true}).scrollIntoViewIfNeeded();
+      await student.screenshot({path:'../target/qa03-week5-history.png',fullPage:true,animations:'disabled'});
+    }
+  };
+}
+
+test(cfg?.qa03GroupId ? 'QA03_TUAN_5 same Case keeps both submissions through publication' :
+  'T3-12 real four-role rubric submit, triple gate, revision, publication and CASE override',async({browser})=>{
+  test.setTimeout(cfg?.qa03GroupId ? 220000 : 150000);const mentor=await actor(browser,'mentor'),school=await actor(browser,'school'),hr=await actor(browser,'hr'),student=await actor(browser,'student');
   const studentPaths:string[]=[];student.page.on('request',r=>{if(r.url().includes('/api/v1/t3/'))studentPaths.push(new URL(r.url()).pathname);});
   try {
+    const verifyHistory=cfg!.qa03GroupId ? await exerciseTaskLifecycle(student.page,mentor.page,cfg!.qa03GroupId) : undefined;
+    await verifyHistory?.();
     await mentor.page.getByLabel('Rubric áp dụng').selectOption(cfg!.templateId+':1');
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('5');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('3');
     await mentor.page.getByLabel('Nhận xét Quality',{exact:true}).fill('Private mentor feedback');
@@ -99,6 +181,16 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await policy(school.page,'Chính sách nhà trường',false);await result(student.page);await policy(school.page,'Chính sách nhà trường',true);await result(student.page,'20.00');
     await mentor.page.getByLabel('Lịch sử đánh giá').selectOption('1');await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100',exact:true})).toBeVisible();
     await expect(mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toHaveCount(0);
+    if(verifyHistory) {
+      await student.page.screenshot({path:'../target/qa03-week5-published.png',fullPage:true,animations:'disabled'});
+      await policy(school.page,'Chính sách nhà trường',false);
+      await result(student.page);
+      await student.page.screenshot({path:'../target/qa03-week5-hidden.png',fullPage:true,animations:'disabled'});
+      await policy(school.page,'Chính sách nhà trường',true);
+      await result(student.page,'20.00');
+      await student.page.reload();
+      await verifyHistory(true);
+    }
     expect(studentPaths.some(p=>p.includes('/evaluations') || p.includes('/rubric-templates') || p.includes('visibility'))).toBe(false);
   } finally {for(const a of [mentor,school,hr,student])await a.context.close();}
 });

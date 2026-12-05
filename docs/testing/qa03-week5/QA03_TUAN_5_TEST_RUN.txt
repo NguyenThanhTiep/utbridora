@@ -1,0 +1,13 @@
+QA03 TUAN 5 | Base SHA: 079ca77749bffb7da8443a17b58bb9b5f6a06286
+Java 21 | Chromium | Spring Boot | MySQL Testcontainers
+
+PASS | QA03_TUAN_5 same Case keeps both submissions through publication
+PASS | T3-12 real four-role rubric submit, triple gate, revision, publication and CASE override
+PASS | T3-12 real evidence PENDING draft cannot submit or leak into published student result
+PASS | T3-12 real outsider denied and logout clears private result
+PASS | week 5 S08 opens an owner case without tasks and clears a withdrawn result on focus
+
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 299.4 s -- in vn.utbridora.auth.modules.internship.api.T312EvaluationBrowserIT
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-05T10:57:32+07:00
