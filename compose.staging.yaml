@@ -38,6 +38,9 @@ services:
       TAX_LIVE_BASE_URL: ${TAX_LIVE_BASE_URL:-https://openapi.casso.vn}
       TAX_LIVE_APP_ID: ${TAX_LIVE_APP_ID:-}
       TAX_LIVE_APP_SECRET: ${TAX_LIVE_APP_SECRET:-}
+      SIGNATURE_VERIFICATION_MODE: ${SIGNATURE_VERIFICATION_MODE:-live}
+      SIGNATURE_ATTESTATION_SECRET: ${SIGNATURE_ATTESTATION_SECRET:?Set a private SIGNATURE_ATTESTATION_SECRET}
+      SIGNATURE_TRUST_ANCHORS_DIR: /app/trust-anchors
       MAIL_HOST: ${MAIL_HOST:?Set staging SMTP host}
       MAIL_FROM: ${MAIL_FROM:?Set verified staging sender address}
       MAIL_PORT: ${MAIL_PORT:-587}
@@ -50,7 +53,7 @@ services:
     depends_on:
       mysql: {condition: service_healthy}
     read_only: true
-    volumes: ["staging_files:/data/files"]
+    volumes: ["staging_files:/data/files", "./deploy/trust-anchors:/app/trust-anchors:ro"]
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

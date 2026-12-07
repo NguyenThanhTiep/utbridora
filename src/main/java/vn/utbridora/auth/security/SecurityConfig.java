@@ -121,6 +121,8 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.GET,"/api/v1/school/student-imports","/api/v1/school/student-imports/*","/api/v1/school/student-imports/*/rows","/api/v1/school/student-rosters").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/verifications/tax-lookup","/api/v1/school/verifications/*/tax-assessment","/api/v1/school/verifications/*/tax-check").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/school/verifications/*/tax-check").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/verifications/*/attestation","/api/v1/enterprise/verifications/*/attestation/demo-signed",
+                   "/api/v1/enterprise/verifications/*/signature-check","/api/v1/school/verifications/*/signature-check").authenticated()
                .anyRequest().denyAll())
            .exceptionHandling(ex->ex
                .authenticationEntryPoint((req,res,error)->{
