@@ -44,7 +44,7 @@ class PartnerDatasetDemoIT {
  @Autowired ConfigurableApplicationContext context;@Autowired AuthorizationPolicy authority;@Autowired PartnerProfiles profiles;@LocalServerPort int port;
  @Test void fullDatasetPreparesThroughCurrentServicesWithoutResetForgedMetricsOrDuplicateEffects()throws Exception{
   var importer=new SyntheticDatasetImporter(jdbc,tx,ds,encoder);var outcome=importer.load("Synthetic-demo-test-password-20261130",new SyntheticDatasetImporter.EmailBinding("test",""));assertEquals("NEW_DATASET_IMPORTED",outcome.status());
-  assertEquals(49,jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history",Integer.class));assertEquals(35,jdbc.queryForObject("SELECT COUNT(*) FROM organizations WHERE status='PENDING'",Integer.class));
+  assertEquals(50,jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history",Integer.class));assertEquals(35,jdbc.queryForObject("SELECT COUNT(*) FROM organizations WHERE status='PENDING'",Integer.class));
   String preservedUser=jdbc.queryForObject("SELECT id FROM users ORDER BY id LIMIT 1",String.class);String passwordHash=jdbc.queryForObject("SELECT password_hash FROM users WHERE id=?",String.class,preservedUser);
   new AdminBootstrap().createAdminIfConfigured(users,memberships,encoder,"admin@dataset-demo.example.test","Synthetic-admin-test-password-20261130",tx,jdbc,audit).run();
   jdbc.execute("CREATE TABLE partner_demo_scope(id INT PRIMARY KEY,scope_id VARCHAR(64),server_uuid VARCHAR(64),created_at DATETIME(6))");jdbc.update("INSERT INTO partner_demo_scope VALUES(1,?,@@server_uuid,UTC_TIMESTAMP(6))",PartnerDemoBootstrap.SCOPE);

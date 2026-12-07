@@ -20,9 +20,14 @@ async function setup(page: Page, initial: Term[] = [], multipleOrganizations = f
       { id: school, name: 'Trường kiểm thử', type: 'UNIVERSITY', status: 'VERIFIED' },
       ...multipleOrganizations ? [{ id: otherSchool, name: 'Trường thứ hai', type: 'UNIVERSITY', status: 'VERIFIED' }] : [],
     ]);
-    if (path === '/organization-mandates') return json(paged([{ id: user, organizationId: school, subjectUserId: user,
-      kind: 'SCHOOL_PRIMARY', state: 'ACTIVE', effective: true, version: 7, validFrom: '2020-01-01T00:00:00Z',
-      validUntil: '2099-12-31T00:00:00Z', permissionCeiling: ['school:term:manage'], profileFieldCeiling: [] }]));
+    if (path === '/organization-mandates') {
+      const primaryMandate = { id: user, organizationId: school, subjectUserId: user,
+        kind: 'SCHOOL_PRIMARY', state: 'ACTIVE', effective: true, version: 7, validFrom: '2020-01-01T00:00:00Z',
+        validUntil: '2099-12-31T00:00:00Z', permissionCeiling: ['school:term:manage'], profileFieldCeiling: [] };
+      return json(paged([primaryMandate, ...(multipleOrganizations ? [{
+        ...primaryMandate, id: otherSchool, organizationId: otherSchool,
+      }] : [])]));
+    }
     if (path.endsWith('/readiness')) return json({ missing: ['TERM_MISSING'] });
     if (path.endsWith('/members') || path.endsWith('/member-invitations')) return json(paged([]));
     if (path.endsWith('/academic-catalog')) return json({ catalogVersion: null, entries: [] });
