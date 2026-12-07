@@ -72,7 +72,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     await expect(hr.page.locator('.proposal-profile').getByText('student@example.test')).toHaveCount(0);
     await hr.page.getByRole('dialog').getByRole('button', {name: 'Thu gọn hồ sơ', exact: true}).click();
     await hr.page.getByRole('tab', {name: 'Lô đề xuất', exact: true}).click();
-    await expect(hr.page.getByRole('cell', {name: '1 hồ sơ được chia sẻ', exact: true})).toBeVisible();
+    await expect(hr.page.getByRole('cell', {name: '1 ứng viên sẵn sàng xem hồ sơ', exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Xem ứng viên trong lô', exact: true}).click();
     await hr.page.getByRole('button', {name: 'Xem hồ sơ', exact: true}).click();
     await expect(sharedJava).toBeVisible();await expect(sharedJava).toContainText(/Cấp độ\s+\d+/);

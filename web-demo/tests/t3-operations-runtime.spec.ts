@@ -44,7 +44,7 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
   await page.getByRole('button', { name: 'Xem trước nhóm', exact: true }).click();
   await expect(page.getByText('Nhóm 4: 10 hồ sơ', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận chia nhóm', exact: true }).click();
-  await expect(page.getByText('4 nhóm trong phạm vi đã chọn', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 nhóm thực tập', { exact: true })).toBeVisible();
   console.log('T3 runtime: student selection intake and grouping committed');
   await openWorkspacePage(page, 'Quản lý thực tập');
   await page.getByRole('combobox', { name: 'Phân công quản lý thực tập', exact: true }).selectOption(env('ASSIGNMENT'));await openCase(page);

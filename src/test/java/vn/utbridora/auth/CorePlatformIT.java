@@ -423,7 +423,7 @@ class CorePlatformIT {
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/frontend-e2e.log"));
         Process process=builder.start();
         // The full UI inventory now exceeds 600 cases; keep every case enabled on the sequential runner.
-        if(!process.waitFor(1200,TimeUnit.SECONDS)) {
+        if(!process.waitFor(1440,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }

@@ -211,8 +211,8 @@ class T311GradeRuntimeIT {
         String termCode = jdbc.queryForObject("SELECT term_code FROM terms WHERE id=?", String.class, term);
         jdbc.update("INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at) VALUES (?,?,'SV01',?,'Academic Name',?,'IT',?,UTC_TIMESTAMP(6))",
             roster, school, student.id, student.email, termCode);
-        jdbc.update("INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,school_approved,created_at) VALUES (?,?,?,?,?,?,true,UTC_TIMESTAMP(6))",
-            id(), roster, termCode, student.id, school, term);
+        jdbc.update("INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,school_approved,approved_by,approved_at,created_at) VALUES (?,?,?,?,?,?,true,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
+            id(), roster, termCode, student.id, school, term, staff.id);
         assertFalse(node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0).has("studentName"));
 
         jdbc.update("INSERT INTO school_delegation_permissions(assignment_id,permission_code) VALUES (?,'student_profile:school:read')", delegation);
