@@ -67,7 +67,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     await expect(school.page.getByText('Đã cấp chia sẻ', {exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Tải lại ứng viên', exact: true}).click();
     await hr.page.getByRole('button', {name: 'Xem hồ sơ', exact: true}).click();
-    const sharedJava = hr.page.locator('.proposal-profile .proposal-skills li').filter({has: hr.page.getByText('JAVA', {exact: true})});
+    const sharedJava = hr.page.locator('.proposal-profile .proposal-skills li').filter({has: hr.page.getByText(/^JAVA$/i)});
     await expect(sharedJava).toBeVisible();await expect(sharedJava).toContainText(/Cấp độ\s+\d+/);
     await expect(hr.page.locator('.proposal-profile').getByText('student@example.test')).toHaveCount(0);
     await hr.page.getByRole('dialog').getByRole('button', {name: 'Thu gọn hồ sơ', exact: true}).click();

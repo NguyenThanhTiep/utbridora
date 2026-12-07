@@ -489,7 +489,7 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
   await page.goto(`/workspace/cases/${caseId}`);
   await expect(page.getByText('Trạng thái: Đang thực tập', {exact: true})).toBeVisible();
   await expect(page.getByLabel('Phân công đang làm việc')).toHaveValue('current-scope');
-  await expect(page.getByText('TERM-FIXTURE', {exact: true})).toBeVisible();
+  await expect(page.getByText('Kỳ thực tập', {exact: true})).toBeVisible();
   expect(selected).toContain('');expect(selected.filter(Boolean)).toEqual(['other-scope', 'current-scope']);
   denied = true;await page.getByRole('button', {name: 'Tải lại hồ sơ thực tập'}).click();
   await expect(page.getByText('Không đọc được hồ sơ thực tập. Kiểm tra phân công và quyền truy cập hiện hành.', {exact: true})).toBeVisible();
