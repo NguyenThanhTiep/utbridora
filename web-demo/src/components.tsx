@@ -44,6 +44,7 @@ export function Icon({ name, size = 20, className = '' }: { name: string; size?:
     edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></>,
     trash: <><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></>,
     download: <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />,
+    copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
   };
   return <svg className={'icon ' + className} data-icon={name} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[name] || paths.grid}</svg>;
 }
@@ -55,7 +56,7 @@ export function Brand({ inverse = false }: { inverse?: boolean }) {
       <path d="M11 25V15m18 10V15M11 19c6.2 0 6.2 6 9 6s2.8-6 9-6M11 29h18" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="20" cy="12" r="2" fill="white" />
     </svg>
-    <span className="brand-wordmark"><span className="brand-name">UT<span className="brand-dot">.</span>Bridora</span><span className="brand-caption">KẾT NỐI ĐỂ PHÁT TRIỂN</span></span>
+    <span className="brand-wordmark"><span className="brand-name">UTBridora</span><span className="brand-caption">KẾT NỐI ĐỂ PHÁT TRIỂN</span></span>
   </span>;
 }
 
@@ -65,7 +66,7 @@ export function Notice({ message, tone = 'info' }: { message: string; tone?: 'in
   </div> : null;
 }
 
-function EyeToggleIcon() {
+export function EyeToggleIcon() {
   return <svg className="u-eye-svg" viewBox="0 0 20 20" aria-hidden="true">
     <g className="u-eye-lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z" /><circle cx="10" cy="10" r="2.4" /></g>
     <g className="u-eye-lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6" /></g>
@@ -75,9 +76,10 @@ function EyeToggleIcon() {
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & {
   label: string; value: string; onChange: (value: string) => void; hint?: string; icon?: string; error?: string;
   passwordVisible?: boolean; onPasswordVisibilityChange?: (visible: boolean) => void;
+  toggleTarget?: string;
   floating?: boolean; invalidHighlight?: boolean; shakeNonce?: number; dateRange?: DateInputRangeConfig;
 };
-export function Field({ label, value, onChange, type = 'text', required = true, hint, icon, error, passwordVisible, onPasswordVisibilityChange, floating = false, invalidHighlight = false, shakeNonce = 0, dateRange, onFocus, onBlur, ...props }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', required = true, hint, icon, error, passwordVisible, onPasswordVisibilityChange, toggleTarget = 'mật khẩu', floating = false, invalidHighlight = false, shakeNonce = 0, dateRange, onFocus, onBlur, ...props }: FieldProps) {
   const id = useId();
   const [localVisible, setLocalVisible] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -129,7 +131,7 @@ export function Field({ label, value, onChange, type = 'text', required = true, 
       {inputElement}
       {floating && <label htmlFor={id}>{label}</label>}
       {icon && <Icon name={icon} size={18} className="input-leading-icon" />}
-      {password && <button className="password-toggle" type="button" disabled={props.disabled} aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={visible}
+      {password && <button className="password-toggle" type="button" disabled={props.disabled} aria-label={visible ? `Ẩn ${toggleTarget}` : `Hiện ${toggleTarget}`} aria-pressed={visible}
         onClick={() => { setLocalVisible(!visible); onPasswordVisibilityChange?.(!visible); }}><EyeToggleIcon /></button>}
     </div>
     {hint && <p className="field-hint" id={id + '-hint'}>{hint}</p>}
@@ -206,6 +208,12 @@ export const permissionNames: Record<string, string> = {
   'student_profile:share:school:manage': 'Quản lý chia sẻ hồ sơ sinh viên',
   't3:workspace:read': 'Xem không gian thực tập được phân công',
   't3:coordinator:confirm': 'Xác nhận điều phối thực tập',
+  'student:preference:school:review': 'Rà soát nguyện vọng sinh viên',
+  't3:cases:close': 'Kết thúc hồ sơ thực tập',
+  't3:coordination:manage': 'Quản lý yêu cầu phối hợp',
+  't3:enterprise_quality:school:write': 'Đánh giá chất lượng doanh nghiệp',
+  't3:grades:publish': 'Công bố điểm thực tập',
+  't3:result_policy:manage': 'Quản lý quyền xem kết quả thực tập',
   'account:self:read': 'Xem tài khoản của tôi', 'account:self:password_change': 'Đổi mật khẩu của tôi',
   'account:admin:status': 'Quản lý trạng thái tài khoản', 'account:admin:revoke': 'Thu hồi phiên đăng nhập',
   'membership:admin:write': 'Quản lý vai trò theo tổ chức', 'organization:admin:create': 'Tạo tổ chức',

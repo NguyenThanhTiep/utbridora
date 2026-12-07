@@ -145,13 +145,26 @@ public class ProposalService implements InternshipInvitationPort {
         }).toList(),page,size,ids.size(),(ids.size()+size-1)/size);
     }
     @Transactional public NominationContext nominationCandidates(Authentication auth,String cooperationId,String runId,String status,int page,int size) {
+        return nominationCandidates(auth,cooperationId,runId,status,page,size,null);
+    }
+    @Transactional public NominationContext nominationCandidates(Authentication auth,String cooperationId,String runId,String status,int page,int size,List<String> studentUserIds) {
+        page(page,size);
+        if(!Set.of("MATCH","MISSING_DATA","NOT_MATCH").contains(status)) throw failure(400,"SCHEMA_VALIDATION");
+        if(studentUserIds!=null && (studentUserIds.isEmpty() || studentUserIds.size()>100 || new HashSet<>(studentUserIds).size()!=studentUserIds.size())) throw failure(400,"SCHEMA_VALIDATION");
+        if(studentUserIds!=null) studentUserIds.forEach(vn.utbridora.auth.operations.WorkflowValues::uuid);
         var c=cooperations.read(cooperationId);scope.require(auth,c.schoolOrgId(),c.termId(),"t5:proposal:manage");
         if(!"APPROVED".equals(c.state())) throw failure(409,"STATE_CONFLICT");
         var stored=matching.read(auth,runId,"matching:school:nominate");
         if(!c.demandId().equals(stored.run().demandId()) || !c.schoolOrgId().equals(stored.schoolOrgId()) || !c.termId().equals(stored.termId())) throw failure(404,"RESOURCE_NOT_FOUND");
         var demand=demands.findLocked(c.demandId(),c.enterpriseOrgId()).orElseThrow();
         if(stored.run().demandVersion()!=demand.version() || stored.run().criteriaVersion()!=demand.criteriaVersion() || !stored.run().criteriaHash().equals(demand.criteriaHash())) throw failure(409,"MATCH_RUN_STALE");
-        var details=matching.details(auth,runId,status,page,size);
+        MatchingService.Details details;
+        if(studentUserIds==null) details=matching.details(auth,runId,status,page,size);
+        else {
+            scope.require(auth,c.schoolOrgId(),c.termId(),"matching:school:detail_read");
+            var results=studentUserIds.stream().map(student->jdbc.query("SELECT data_json FROM match_results WHERE run_id=? AND student_user_id=? AND overall_status=?",(r,n)->JSON.readValue(r.getString(1),MatchResult.class),runId,student,status).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"))).toList();
+            details=new MatchingService.Details(stored.run(),new Page<>(results,0,results.size(),results.size(),1));
+        }
         var existing=new HashSet<>(jdbc.queryForList("SELECT i.student_user_id FROM proposal_items i JOIN proposal_batches b ON b.id=i.batch_id WHERE b.cooperation_id=?",String.class,c.cooperationId()));
         var batchVersion=jdbc.queryForList("SELECT version FROM proposal_batches WHERE cooperation_id=?",Long.class,c.cooperationId()).stream().findFirst().orElse(null);
         var candidates=details.results().content().stream().map(result->{

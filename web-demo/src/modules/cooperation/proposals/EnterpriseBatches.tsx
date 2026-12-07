@@ -43,16 +43,16 @@ export function EnterpriseBatches({ org, cooperationId, openCandidates }: { org:
   return <section className="portal-batches" aria-label="Lô đề xuất được chia sẻ">
     <div className="placement-header-bar candidate-batches-toolbar"><div className="workflow-section-heading"><h3>Lô đề xuất</h3>
       {result && result.totalElements > 0 && <span className="workflow-count-pill">{result.totalElements} lô</span>}</div><button type="button" className="secondary" disabled={loading}
-      onClick={() => {if (canLeaveDemand()) setRevision(value => value + 1);}}><Icon name="refresh" size={16} />Tải lại lô đề xuất</button></div>
-    <p className="candidate-batches-hint">Chỉ hiển thị lô có hồ sơ đang được nhà trường chia sẻ hợp lệ cho doanh nghiệp của bạn.</p>
+      onClick={() => {if (canLeaveDemand()) setRevision(value => value + 1);}}><Icon name="refresh" size={15} />Tải lại lô đề xuất</button></div>
+    <p className="candidate-batches-hint">Mỗi lô tương ứng một đợt nhà trường gửi danh sách sinh viên cho hợp tác này.</p>
     <Notice tone="error" message={error} />{loading && <p className="rc-loading-state" role="status">Đang tải lô đề xuất…</p>}
-    {result && (result.totalElements === 0 ? <EmptyState icon="users" title="Chưa có dữ liệu lô đề xuất"
-      description="Lô sẽ xuất hiện khi nhà trường chia sẻ ít nhất một hồ sơ hợp lệ cho hợp tác này." />
+    {result && (result.totalElements === 0 ? <div className="candidate-batches-empty-wrap"><EmptyState icon="users" title="Chưa có dữ liệu lô đề xuất"
+      description="Lô sẽ xuất hiện khi nhà trường chia sẻ ít nhất một hồ sơ hợp lệ cho hợp tác này." /><button type="button" className="secondary" onClick={() => {if (canLeaveDemand()) openCandidates();}}>Xem ứng viên được chia sẻ</button></div>
       : <div className="proposal-table candidate-batches-table"><table><caption>Lô đề xuất của hợp tác đang xem</caption>
-        <thead><tr><th>Lô đề xuất</th><th>Hồ sơ được phép xem</th><th>Thao tác</th></tr></thead>
-        <tbody>{result.content.map((batch, index) => <tr key={batch.batchId} {...recordRow(() => { if (canLeaveDemand()) openCandidates(); }, loading)}><th scope="row" data-label="Lô đề xuất"><div className="candidate-batch-name"><span className="candidate-batch-icon" aria-hidden="true"><Icon name="users" size={20} /></span><div>Lô đề xuất {page * 10 + index + 1}
-          <small className="proposal-batch-reference" title={batch.batchId}>{batch.batchId}</small></div></div></th><td data-label="Hồ sơ được phép xem"><strong className="candidate-batch-count">{batch.visibleProposalCount}</strong> hồ sơ được chia sẻ</td>
-          <td data-label="Thao tác"><button type="button" className="secondary" disabled={loading} onClick={() => {if (canLeaveDemand()) openCandidates();}}>Xem ứng viên trong lô<Icon name="arrow-right" size={16} /></button></td></tr>)}</tbody>
+        <thead><tr><th>Đợt đề xuất</th><th>Ứng viên trong đợt</th><th>Thao tác</th></tr></thead>
+        <tbody>{result.content.map((batch, index) => <tr key={batch.batchId} {...recordRow(() => { if (canLeaveDemand()) openCandidates(); }, loading)}><th scope="row" data-label="Đợt đề xuất"><div className="candidate-batch-name"><span className="candidate-batch-icon" aria-hidden="true"><Icon name="users" size={18} /></span><div><strong>Đợt đề xuất số {page * 10 + index + 1}</strong>
+          <small className="proposal-batch-reference" title="Mã đối chiếu đợt đề xuất với nhà trường"><span>Mã tra cứu:</span><code>{batch.batchId}</code></small></div></div></th><td data-label="Ứng viên trong đợt"><span className="candidate-batch-pill"><strong className="candidate-batch-count">{batch.visibleProposalCount}</strong><span>ứng viên sẵn sàng xem hồ sơ</span></span></td>
+          <td data-label="Thao tác"><button type="button" className="secondary" disabled={loading} onClick={() => {if (canLeaveDemand()) openCandidates();}}>Xem ứng viên trong lô<Icon name="arrow-right" size={15} /></button></td></tr>)}</tbody>
       </table></div>)}
     {result && result.totalPages > 1 && <PagerNav page={page} totalPages={result.totalPages} busy={loading} prevLabel="Trang lô trước" nextLabel="Trang lô sau" ariaLabel="Phân trang lô ứng viên" onChange={next => { if (canLeaveDemand()) setPage(next); }} />}
   </section>;

@@ -11,8 +11,8 @@ test('school imports one valid row, resends mail, and student activates the same
   if (await menu.isVisible()) await menu.click();
   const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await navigation.getByRole('button', { name: 'Sinh viên', exact: true }).click();
-  await navigation.getByRole('button', { name: 'Danh sách & kích hoạt', exact: true }).click();
-  const panel = page.getByRole('region', { name: 'Nhập danh sách & Kích hoạt sinh viên', exact: true });await expect(panel).toBeVisible();
+  await navigation.getByRole('button', { name: 'Danh sách và kích hoạt', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Nhập danh sách và Kích hoạt sinh viên', exact: true });await expect(panel).toBeVisible();
   await panel.getByLabel('Kỳ nhập danh sách', { exact: true }).selectOption(process.env.IMPORT_TERM!);
   const csv = 'studentCode,email,fullName,majorCode,termCode\n000UI,' + process.env.IMPORT_STUDENT_EMAIL + ',Synthetic UI Student,IT,' + process.env.IMPORT_TERM_CODE + '\n,bad,Invalid Name,IT,WRONG\n';
   await panel.getByLabel('Tệp danh sách sinh viên', { exact: true }).setInputFiles({ name: 'synthetic-students.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });

@@ -1,0 +1,1033 @@
+/* Unified "Tài khoản của tôi" presentation & Topbar Change-Password modal across all portals. */
+
+#root .workspace:not(.workspace-admin):has(.account-overview) .content > .page-header {
+  min-height: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#root .workspace:not(.workspace-admin):has(.account-overview) .content > .page-header :is(.section-kicker, .page-description, .workspace-label) {
+  display: none;
+}
+
+#root .workspace:not(.workspace-admin):has(.account-overview) .content > .page-header h1 {
+  margin: 0;
+  color: #142f40;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+#root .workspace .account-overview {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Compact Unified Dark-Teal Hero */
+#root .workspace .account-overview .account-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 160px;
+  padding: 22px 28px;
+  overflow: hidden;
+  border: 1px solid #1d5556;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 98% 12%, rgba(26, 155, 141, 0.24) 0 175px, transparent 176px),
+    radial-gradient(circle at -8% 110%, rgba(197, 237, 227, 0.14) 0 140px, transparent 141px),
+    linear-gradient(96deg, #102f3d 0%, #0d4a4d 58%, #0b635b 100%);
+  box-shadow: 0 10px 24px rgba(12, 76, 79, 0.13);
+}
+
+#root .workspace .account-overview .account-hero-content {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  max-width: 74%;
+}
+
+#root .workspace .account-overview .account-hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+#root .workspace .account-overview .hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  color: #b9eadb;
+}
+
+#root .workspace .account-overview .hero-eyebrow .live-dot {
+  background: #56dabb;
+  box-shadow: 0 0 0 3px rgba(86, 218, 187, 0.24);
+}
+
+#root .workspace .account-overview .account-portal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid rgba(140, 242, 219, 0.34);
+  border-radius: 999px;
+  background: rgba(11, 146, 124, 0.28);
+  color: #e6fbf5;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+#root .workspace .account-overview .account-hero h2 {
+  margin: 10px 0 6px;
+  color: #fff;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+#root .workspace .account-overview .hero-heading-dot {
+  color: #56dabb;
+}
+
+#root .workspace .account-overview .account-hero-subtitle {
+  margin: 0;
+  color: #cbe1e5;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+#root .workspace .account-overview .account-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+#root .workspace .account-overview .account-hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #eaf5f6;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+#root .workspace .account-overview .account-hero-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#root .workspace .account-overview .account-hero-chip.is-status {
+  border-color: rgba(86, 218, 187, 0.4);
+  background: rgba(11, 146, 124, 0.24);
+  color: #b9f7e7;
+  font-weight: 600;
+}
+
+#root .workspace .account-overview .account-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #56dabb;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .hero-art {
+  position: relative;
+  width: 196px;
+  height: 128px;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+#root .workspace .account-overview .hero-orbit {
+  border-color: rgba(86, 218, 187, 0.24);
+}
+
+#root .workspace .account-overview .orbit-one {
+  width: 124px;
+  height: 124px;
+}
+
+#root .workspace .account-overview .orbit-two {
+  width: 178px;
+  height: 178px;
+  border-color: rgba(86, 218, 187, 0.14);
+}
+
+#root .workspace .account-overview .hero-art-center {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: #0b6e61;
+  border-color: rgba(140, 242, 219, 0.5);
+  color: #8cf2db;
+  box-shadow: 0 10px 24px rgba(7, 36, 42, 0.28);
+}
+
+#root .workspace .account-overview .hero-art-node {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #12484e;
+  border-color: rgba(86, 218, 187, 0.34);
+  color: #d2e8e9;
+}
+
+/* Unified 3 Metric Cards */
+#root .workspace .account-overview .account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+#root .workspace .account-overview .stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 18px;
+  border: 1px solid #e3eaf2;
+  border-top: 3px solid #0b927c;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(20, 47, 64, 0.03);
+  min-width: 0;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.18s ease;
+}
+
+#root .workspace .account-overview .stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(16, 47, 61, 0.065);
+}
+
+#root .workspace .account-overview .stat-card .stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #cdece4;
+  border-radius: 11px;
+  background: #e7f6f0;
+  color: #087b68;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .stat-card:nth-child(2) {
+  border-top-color: #2868b0;
+}
+
+#root .workspace .account-overview .stat-card:nth-child(2) .stat-icon {
+  background: #e8f2ff;
+  border-color: #c3dbf6;
+  color: #2868b0;
+}
+
+#root .workspace .account-overview .stat-card:nth-child(3) {
+  border-top-color: #7750b9;
+}
+
+#root .workspace .account-overview .stat-card:nth-child(3) .stat-icon {
+  background: #f0eafa;
+  border-color: #dbcef2;
+  color: #7750b9;
+}
+
+#root .workspace .account-overview .stat-card p {
+  margin: 0 0 2px;
+  color: #64788a;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+#root .workspace .account-overview .stat-card strong {
+  display: block;
+  color: #142f40;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+#root .workspace .account-overview .stat-card small {
+  display: block;
+  margin-top: 3px;
+  color: #64788a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Balanced 2-Column Identity + Roles Grid */
+#root .workspace .account-overview .account-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+}
+
+#root .workspace .account-overview .panel {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+  border: 1px solid #e3eaf2;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(20, 47, 64, 0.03);
+}
+
+#root .workspace .account-overview :is(.identity-panel, .roles-panel, .access-panel) .section-heading {
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+#root .workspace .account-overview :is(.identity-panel, .roles-panel, .access-panel) .section-kicker {
+  margin: 0 0 3px;
+  color: #087b68;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+#root .workspace .account-overview :is(.identity-panel, .roles-panel, .access-panel) h2 {
+  margin: 0;
+  color: #142f40;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+#root .workspace .account-overview .identity-heading-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview :is(.profile-avatar, .section-icon, .membership-symbol) {
+  background: #e7f6f0;
+  border: 1px solid #cdece4;
+  color: #087b68;
+}
+
+#root .workspace .account-overview .profile-avatar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+#root .workspace .account-overview .section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .identity-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #edf2f6;
+}
+
+#root .workspace .account-overview .identity-item {
+  min-width: 0;
+  padding: 11px 13px;
+  border: 1px solid #e3eaf2;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+#root .workspace .account-overview .identity-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: #64788a;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+#root .workspace .account-overview .identity-label .icon {
+  color: #0b927c;
+}
+
+#root .workspace .account-overview .identity-item > strong {
+  display: block;
+  color: #142f40;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#root .workspace .account-overview .identity-id {
+  grid-column: 1 / -1;
+}
+
+#root .workspace .account-overview .identity-id-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+#root .workspace .account-overview .identity-id-head .identity-label {
+  margin-bottom: 0;
+}
+
+#root .workspace .account-overview button.account-copy-btn {
+  min-height: 28px;
+  height: 28px;
+  padding: 3px 9px;
+  border: 1px solid #cde4db;
+  border-radius: 8px;
+  background: #fff;
+  color: #087b68;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+#root .workspace .account-overview button.account-copy-btn:hover {
+  background: #e7f6f0;
+  border-color: #0b927c;
+  color: #087b68;
+}
+
+#root .workspace .account-overview .identity-id code {
+  display: inline-block;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid #e3eaf2;
+  border-radius: 7px;
+  background: #fff;
+  color: #476072;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Memberships & Security Callout inside Right Card */
+#root .workspace .account-overview .account-memberships {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid #edf2f6;
+}
+
+#root .workspace .account-overview .account-membership {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e3eaf2;
+  border-left: 3px solid #0b927c;
+  border-radius: 10px;
+  background: #f8fafc;
+  min-width: 0;
+}
+
+#root .workspace .account-overview .membership-symbol {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+
+#root .workspace .account-overview .account-membership > div {
+  flex: 1;
+  min-width: 0;
+}
+
+#root .workspace .account-overview .account-membership b {
+  display: block;
+  color: #142f40;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#root .workspace .account-overview .account-membership small {
+  display: block;
+  margin-top: 2px;
+  color: #64788a;
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+#root .workspace .account-overview .membership-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid #cdece4;
+  border-radius: 999px;
+  background: #e7f6f0;
+  color: #087b68;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .membership-check {
+  color: #0b927c;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .security-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 13px 14px;
+  border: 1px solid #cdece4;
+  border-left: 3px solid #0b927c;
+  border-radius: 11px;
+  background: #f4fbf8;
+  color: #142f40;
+}
+
+#root .workspace .account-overview .roles-panel .account-memberships + .security-note,
+#root .workspace .account-overview .roles-panel .empty-state + .security-note {
+  margin-top: 14px;
+}
+
+#root .workspace .account-overview .security-note > .icon {
+  color: #0b927c;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .security-note-body {
+  flex: 1;
+  min-width: 0;
+}
+
+#root .workspace .account-overview .security-note b {
+  display: block;
+  color: #142f40;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+#root .workspace .account-overview .security-note p {
+  margin-top: 2px;
+  color: #476072;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#root .workspace .account-overview button.account-security-btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #a8dfd0;
+  border-radius: 9px;
+  background: #fff;
+  color: #087b68;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#root .workspace .account-overview button.account-security-btn:hover {
+  background: #e7f6f0;
+  border-color: #0b927c;
+  color: #087b68;
+}
+
+/* Full-Width Compact Permissions Card */
+#root .workspace .account-overview .permissions-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #edf2f6;
+}
+
+#root .workspace .account-overview .permissions-bar-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#root .workspace .account-overview .permissions-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+#root .workspace .account-overview .permissions-count {
+  padding: 2px 9px;
+  border: 1px solid #cdece4;
+  border-radius: 999px;
+  background: #f4fbf8;
+  color: #087b68;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+#root .workspace .account-overview .context-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #476072;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+#root .workspace .account-overview .context-label select {
+  width: auto;
+  min-width: 220px;
+  min-height: 38px;
+  margin-top: 0;
+  padding: 7px 32px 7px 12px;
+  border-color: #d7e4ea;
+  border-radius: 9px;
+  background-color: #fff;
+  font-size: 13px;
+}
+
+#root .workspace .account-overview .permissions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+#root .workspace .account-overview .permissions li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid #e3eaf2;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #142f40;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#root .workspace .account-overview .permissions li.is-muted {
+  border-style: dashed;
+  background: #fbfdfe;
+  color: #5b7083;
+}
+
+#root .workspace .account-overview .permissions li .icon {
+  margin-top: 0;
+  color: #0b927c;
+  flex-shrink: 0;
+}
+
+#root .workspace .account-overview .permissions li.is-muted .icon {
+  color: #64788a;
+}
+
+#root .workspace .account-overview .permissions-toggle-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+#root .workspace .account-overview button.permissions-toggle-btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #d5e5e8;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #274454;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+#root .workspace .account-overview button.permissions-toggle-btn:hover {
+  border-color: #93d6c4;
+  background: #eef8f5;
+  color: #087b68;
+}
+
+#root .workspace .account-overview button.permissions-toggle-btn .icon {
+  transition: transform 0.18s ease;
+}
+
+#root .workspace .account-overview button.permissions-toggle-btn .icon.is-rotated {
+  transform: rotate(180deg);
+}
+
+#root .workspace .account-overview .permissions-empty {
+  color: #64788a;
+  font-size: 13.5px;
+}
+
+#root .workspace .account-overview .access-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 10px 13px;
+  border: 1px solid #cdece4;
+  border-radius: 10px;
+  background: #f4fbf8;
+  color: #476072;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+#root .workspace .account-overview .access-note .icon {
+  color: #0b927c;
+  flex-shrink: 0;
+}
+
+/* Keep eye toggle icon dead-center across all shells & dialogs */
+#root button.password-toggle,
+#root .workspace button.password-toggle:hover:not(:disabled),
+#root .workspace button.password-toggle:active {
+  top: 50%;
+  transform: translateY(-50%);
+  box-shadow: none;
+}
+
+/* Topbar Quick Change Password Dialog */
+dialog.account-password-dialog {
+  width: min(468px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid #d5e5e8;
+  border-radius: 18px;
+  background: #fff;
+  color: #142f40;
+  box-shadow:
+    0 24px 56px rgba(16, 47, 61, 0.26),
+    0 6px 18px rgba(16, 47, 61, 0.1);
+}
+
+dialog.account-password-dialog::backdrop {
+  background: rgba(16, 47, 61, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+dialog.account-password-dialog[open] {
+  animation: account-dialog-enter 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+@keyframes account-dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.account-dialog-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px;
+  background:
+    radial-gradient(circle at 102% -10%, rgba(26, 155, 141, 0.3) 0 92px, transparent 93px),
+    linear-gradient(105deg, #102f3d 0%, #0c4c4f 94%);
+  color: #fff;
+}
+
+.account-dialog-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #0b927c;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(130, 240, 214, 0.5);
+}
+
+.account-dialog-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-dialog-kicker {
+  margin: 0 0 2px;
+  color: #8cefd7;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+}
+
+.account-dialog-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.account-dialog-heading small {
+  margin-top: 2px;
+  color: #c2dae0;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.account-dialog-close {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+button.account-dialog-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.account-dialog-body {
+  padding: 20px 22px 22px;
+}
+
+.account-dialog-subtitle {
+  margin: 0 0 4px;
+  color: #5b7083;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+dialog.account-password-dialog .password-form .field {
+  margin-top: 14px;
+}
+
+dialog.account-password-dialog .password-form input:not([type="checkbox"]) {
+  min-height: 44px;
+  border-color: #d7e4ea;
+  border-radius: 10px;
+}
+
+dialog.account-password-dialog .password-form input:not([type="checkbox"]):focus {
+  border-color: #0b927c;
+  box-shadow: 0 0 0 3px #e7f6f0;
+}
+
+.account-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f6;
+}
+
+.account-dialog-actions > button {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+.account-dialog-actions > button[type="submit"] {
+  border-color: #0b927c;
+  background: #0b927c;
+  color: #fff;
+}
+
+.account-dialog-actions > button[type="submit"]:hover:not(:disabled) {
+  border-color: #087b68;
+  background: #087b68;
+}
+
+/* Harmonize Student #account-menu item styling with RoleAccountMenu */
+#root .workspace-topbar #account-menu .role-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #274454;
+  border-radius: 10px;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item .icon {
+  color: #5b7283;
+  flex-shrink: 0;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item:hover:not(:disabled) {
+  background: #eef8f5;
+  color: #087b68;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item:hover:not(:disabled) .icon {
+  color: #0b927c;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item.is-danger {
+  color: #c23b4e;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item.is-danger .icon {
+  color: #c23b4e;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item.is-danger:hover:not(:disabled) {
+  background: #fdecee;
+  color: #a9283b;
+}
+
+#root .workspace-topbar #account-menu .role-menu-item.is-danger:hover:not(:disabled) .icon {
+  color: #a9283b;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1120px) {
+  #root .workspace .account-overview .account-hero-content {
+    max-width: 100%;
+  }
+
+  #root .workspace .account-overview .hero-art {
+    display: none;
+  }
+
+  #root .workspace .account-overview .account-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .workspace .account-overview .permissions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  #root .workspace .account-overview .account-hero {
+    min-height: 0;
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  #root .workspace .account-overview .account-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #root .workspace .account-overview .stat-card {
+    padding: 14px 16px;
+  }
+
+  #root .workspace .account-overview .identity-grid,
+  #root .workspace .account-overview .permissions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #root .workspace .account-overview .identity-id {
+    grid-column: auto;
+  }
+
+  #root .workspace .account-overview .panel {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  #root .workspace .account-overview .security-note {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  #root .workspace .account-overview button.account-security-btn {
+    width: 100%;
+  }
+
+  #root .workspace .account-overview .context-label {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #root .workspace .account-overview .context-label select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #root .workspace .account-overview .account-membership {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .account-dialog-header {
+    padding: 16px;
+  }
+
+  .account-dialog-body {
+    padding: 16px;
+  }
+
+  .account-dialog-actions > button {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.account-password-dialog[open],
+  #root .workspace .account-overview .stat-card,
+  #root .workspace .account-overview button.permissions-toggle-btn .icon {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  #root .workspace .account-overview .stat-card:hover {
+    transform: none;
+  }
+}

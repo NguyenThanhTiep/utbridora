@@ -21,6 +21,7 @@ import { MatchingWorkspace } from '../../matching/MatchingWorkspace';
 import { useSurfaceSpotlight } from '../../../ui/useSurfaceSpotlight';
 import { portalSpotlightTargets } from '../../../ui/workspaceSurfaces';
 import { PortalPageHeader } from './PortalPageHeader';
+import { PortalChrome } from './PortalChrome';
 import { SchoolMatchingReport } from '../reports/SchoolMatchingReport';
 import './portal.css';
 import './features.css';
@@ -31,12 +32,15 @@ import './school-layout.css';
 import './enterprise-layout.css';
 import './enterprise-polish.css';
 import './typography.css';
+import './portal-chrome.css';
+import './summary-cards.css';
+import './school-cooperation-layout.css';
 
 const schoolPageMeta: Partial<Record<PortalPage, { kicker: string; subtitle: string }>> = {
   students: { kicker: 'QUẢN LÝ SINH VIÊN', subtitle: 'Nhập danh sách theo kỳ, đối soát dữ liệu hợp lệ và theo dõi kích hoạt tài khoản.' },
   verifications: { kicker: 'QUẢN LÝ NHÀ TRƯỜNG', subtitle: 'Kiểm tra hồ sơ xác minh doanh nghiệp và xử lý yêu cầu' },
   cooperations: { kicker: 'QUẢN LÝ NHÀ TRƯỜNG', subtitle: 'Xét duyệt đề nghị hợp tác thực tập.' },
-  matching: { kicker: 'SÀNG LỌC & CHẤM ĐIỂM', subtitle: 'Phân tích mức độ khớp tiêu chí & kỹ năng của sinh viên trước khi đề xuất.' },
+  matching: { kicker: 'SÀNG LỌC và CHẤM ĐIỂM', subtitle: 'Phân tích mức độ khớp tiêu chí và kỹ năng của sinh viên trước khi đề xuất.' },
   proposals: { kicker: 'ĐIỀU PHỐI ỨNG VIÊN', subtitle: 'Xét điều kiện thực tập, lập danh sách đề xuất, gửi lời mời và chia sẻ hồ sơ.' },
   placements: { kicker: 'QUẢN LÝ NHÀ TRƯỜNG', subtitle: 'Phê duyệt tiếp nhận và theo dõi thực tập.' },
   notifications: { kicker: 'QUẢN LÝ NHÀ TRƯỜNG', subtitle: 'Theo dõi cập nhật và hồ sơ cần xử lý.' },
@@ -49,7 +53,7 @@ const enterprisePageMeta: Partial<Record<PortalPage, { kicker: string; subtitle:
   statistics: { kicker: 'THỐNG KÊ ĐƯỢC BẢO VỆ', subtitle: 'Theo dõi số lượng ứng viên phù hợp, bảo đảm quyền riêng tư của sinh viên.' },
   cooperations: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Theo dõi đề nghị hợp tác và phản hồi từ nhà trường.' },
   proposals: { kicker: 'ĐIỀU PHỐI ỨNG VIÊN', subtitle: 'Xem hồ sơ ứng viên được chia sẻ theo từng hợp tác đã duyệt và phản hồi tiếp nhận.' },
-  placements: { kicker: 'THỰC TẬP & BÀN GIAO', subtitle: 'Theo dõi sinh viên được tiếp nhận và tiến độ thực tập.' },
+  placements: { kicker: 'THỰC TẬP và BÀN GIAO', subtitle: 'Theo dõi sinh viên được tiếp nhận và tiến độ thực tập.' },
   notifications: { kicker: 'TRUNG TÂM THÔNG BÁO', subtitle: 'Theo dõi cập nhật hồ sơ xác minh, hợp tác, ứng viên và tiếp nhận thực tập.' },
 };
 
@@ -58,6 +62,7 @@ export function PortalWorkspace({ organizations, side, page, navigate, viewerId,
   user?: { displayName: string; email?: string };
 }) {
   const [selected, setSelected] = useState(organizations[0] || '');
+  const [orgLogo, setOrgLogo] = useState<{ org: string; name: string; url: string } | null>(null);
   const routing=useViewRouting(side==='school'?'school':'demands');
   const requested=routing?.route.orgId;
   const scope = requested ? organizations.includes(requested)?requested:undefined : organizations.includes(selected) ? selected : organizations[0];
@@ -66,22 +71,35 @@ export function PortalWorkspace({ organizations, side, page, navigate, viewerId,
   const organizationNames = usePortalOrganizations(viewerId, side, organizations);
   if (!scope) return <section className="panel"><EmptyState icon="lock" title="Chưa có quyền truy cập"
     description={requested?'Tổ chức trong đường dẫn không thuộc phạm vi được cấp. Chọn lại chức năng hoặc sửa đường dẫn.':'Bạn cần vai trò và phạm vi tổ chức được cấp để sử dụng cổng này.'} /></section>;
+  const activeLogo = orgLogo?.org === scope ? orgLogo : null;
   return <div className={'cooperation-workspace portal-workspace has-portal-motion is-' + side} ref={surface}>
     <ScopedPortal key={scope + side} org={scope} side={side} page={page} navigate={navigate} viewerId={viewerId} grants={grants}
-      organizationPicker={<div className="portal-organization-field"><span className="portal-organization-icon"><Icon name={side === 'school' ? 'graduation' : 'building'} size={22} /></span>
+      onLogoChange={setOrgLogo}
+      organizationPicker={<div className="portal-organization-field">
+        <span className={'portal-organization-icon' + (activeLogo ? ' has-logo' : '')}>
+          {activeLogo ? (
+            <img className="portal-organization-logo" src={activeLogo.url} alt={activeLogo.name} onError={() => setOrgLogo(null)} />
+          ) : (
+            <Icon name={side === 'school' ? 'graduation' : 'building'} size={22} />
+          )}
+        </span>
         <div className="portal-context-select"><label htmlFor={id}>{side === 'school' ? 'Nhà trường' : 'Doanh nghiệp'} đang làm việc</label>
-          <select id={id} value={scope} title={organizationNames.names[scope] || (side === 'school' ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc')} aria-busy={organizationNames.loading}
+          {organizations.length === 1 ? <output id={id} className="portal-organization-name"
+            title={organizationNames.names[scope]} aria-busy={organizationNames.loading}>
+            {organizationNames.names[scope] || (organizationNames.loading ? 'Đang tải tên tổ chức…' : side === 'school' ? 'Nhà trường hiện tại' : 'Doanh nghiệp hiện tại')}
+          </output> : <select id={id} value={scope} title={organizationNames.names[scope] || (side === 'school' ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc')} aria-busy={organizationNames.loading}
             onChange={event => { if(canLeaveDemand()){if(routing)routing.go({...routing.route,orgId:event.target.value,schoolId:undefined,termId:undefined,recordId:undefined,cooperationId:undefined,proposalId:undefined});else setSelected(event.target.value);} }}>
             {organizations.map((org, index) => <option key={org} value={org}>
               {organizationNames.names[org] || (organizationNames.loading ? 'Đang tải tên tổ chức…' : `${side === 'school' ? 'Nhà trường' : 'Doanh nghiệp'} ${index + 1}`)}
             </option>)}
-          </select></div>
+          </select>}</div>
       </div>} />
   </div>;
 }
 
-function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker, grants }: {
+function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker, grants, onLogoChange }: {
   org: string; side: PortalSide; page: PortalPage; navigate: (page: PortalPage) => void; viewerId: string; organizationPicker: ReactNode; grants: Grant[];
+  onLogoChange: (logo: { org: string; name: string; url: string } | null) => void;
 }) {
   const school = side === 'school';
   const routing=useViewRouting(side==='school'?'school':'demands');
@@ -127,8 +145,7 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
       title={page === 'overview' ? school ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp' : page === 'notifications' ? 'Trung tâm thông báo' : meta.title}
       breadcrumb={meta.title} kicker={pageMeta?.kicker || (school ? 'CỔNG NHÀ TRƯỜNG' : 'CỔNG DOANH NGHIỆP')}
       description={pageMeta?.subtitle || (school ? 'Theo dõi hồ sơ, nhu cầu và các bước hợp tác với nhà trường.' : 'Theo dõi nhu cầu, hợp tác và tiến độ tiếp nhận sinh viên.')}
-      icon={page === 'overview' ? school ? 'graduation' : 'building' : meta.icon}
-      refresh={['overview', 'statistics', 'notifications'].includes(page) ? refresh : undefined} />;
+      icon={page === 'overview' ? school ? 'graduation' : 'building' : meta.icon} />;
   const pageContent = <>
     {page === 'overview' && <PortalDashboard side={side} organizationId={org} revision={data.revision} demands={data.demands} cooperations={data.cooperations} verifications={data.verifications} navigate={navigate} openTask={openTask} notifications={notifications} termId={termId} />}
     {page === 'students' && school && <StudentRosterPanel org={org} viewerId={viewerId} termId={termId} onTermChange={value => { if (canLeaveDemand()) changeScope(org, value); }} embedded />}
@@ -136,7 +153,9 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
     {page === 'statistics' && !school && <ProtectedStatistics org={org} demands={data.demands} navigate={navigate} />}
     {page === 'matching' && school && <MatchingWorkspace key={termId} organizationId={org} grants={grants} termId={termId} onOpenProposals={coopId => { setCooperationId(coopId); navigate('proposals'); }} />}
     {page === 'reports' && school && <SchoolMatchingReport org={org} termId={termId} openMatching={() => navigate('matching')} />}
-    {page === 'notifications' && <NotificationCenter store={notifications} open={openNotification} refresh={refresh} />}
+    {page === 'notifications' && <NotificationCenter store={notifications} open={openNotification} refresh={refresh} org={org} revision={revision}
+      source={routing ? routing.route.notificationTab || 'workflow' : undefined}
+      changeSource={routing ? source => { routing.go({ ...routing.route, notificationTab: source === 'network' ? 'network' : undefined }, { replace: true }); } : undefined} />}
     {page === 'verifications' && <>
       {!school && <div className="enterprise-info-banner" role="note"><Icon name="shield" size={20} /><div>
         <strong>Xác minh độc lập tại từng trường</strong><p>Kết quả xác minh chỉ áp dụng tại trường đã xét duyệt hồ sơ.</p>
@@ -149,18 +168,26 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
       <CooperationFlows key={'c:' + revision + ':' + termId} org={org} school={school} demands={data.demands.items} includeProgress={false} focusId={focus?.target.recordId} termId={termId} schoolOrgId={schoolOrgId} />
     </>}
     {(page === 'proposals' || page === 'placements') && <>
-      {!school && page === 'placements' && <div className="enterprise-info-banner" role="note"><Icon name="graduation" size={20} /><div>
-        <strong>Nhà trường quản lý việc tạo tiếp nhận</strong><p>Doanh nghiệp theo dõi kết quả tiếp nhận và bàn giao sau khi nhà trường phê duyệt.</p>
-      </div></div>}
       <ApprovedCooperations key={page + revision + ':' + termId} org={org} side={side} schoolOrgId={schoolOrgId} termId={termId}
         onTermChange={value => changeScope(schoolOrgId, value)} onSchoolChange={value => changeScope(value, '')}
         placements={page === 'placements'} records={data.cooperations} demands={data.demands.items} selected={cooperationId} select={setCooperationId} focusProposalId={focus?.target.proposalId} />
     </>}
   </>;
   return <>
+    <PortalChrome
+      org={org}
+      revision={revision}
+      fullDirectory={grants.some(grant => grant.organizationId === org && grant.permissions.includes('partner:directory:read'))}
+      notifications={<NotificationBell store={notifications} open={() => navigate('notifications')} />}
+      onLogoChange={onLogoChange}
+      actions={
+        <button type="button" className="secondary portal-refresh-btn" disabled={data.cooperations.loading || data.verifications.loading || (!school && data.demands.loading)} onClick={refresh}>
+          <Icon name="refresh" size={15} />Tải lại dữ liệu
+        </button>
+      }
+    />
     <div className={'portal-context-bar is-' + side}><div className="portal-context-group">{organizationPicker}
       <NotificationScopeFields org={org} side={side} {...scope} change={(schoolOrgId, value) => { if (canLeaveDemand()) changeScope(schoolOrgId, value); }} />
-    </div><div className="portal-context-actions"><NotificationBell store={notifications} open={() => navigate('notifications')} />
     </div></div>
     <div key={page + ':' + scopeKey} className={'portal-page-stage' + (page === 'overview' ? ' is-overview' : '')}>
       {pageHeader}

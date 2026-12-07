@@ -25,12 +25,14 @@ for (const school of [false, true]) test(`${school ? 'school' : 'enterprise'} pl
   await page.goto(fixture + (school ? '?school-placement' : '?enterprise-placement'));
   const row = page.locator(school ? '.school-placement-table tbody tr' : '.proposal-placement > .proposal-table tbody tr').nth(1);
   await row.locator('td').first().click();
-  await expect(page.getByRole('dialog').getByText('Tiếp nhận 2 · Đang thực tập', { exact: true })).toBeVisible();
+  const title = school ? 'Tiếp nhận 2 · Đang thực tập' : 'Hồ sơ tiếp nhận #2';
+  await expect(page.getByRole('dialog').getByText(title, { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');await row.focus();await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog').getByText('Tiếp nhận 2 · Đang thực tập', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText(title, { exact: true })).toBeVisible();
   expect(handoffs).toBe(0);await page.keyboard.press('Escape');
   if (!school) {
-    await row.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true }).click();
+    await row.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true }).click();
     await expect(page.getByRole('dialog').getByRole('link', { name: 'Mở hồ sơ thực tập', exact: true })).toBeVisible();
     expect(handoffs).toBe(1);
   }
@@ -81,8 +83,11 @@ for (const school of [true, false]) for (const status of [
   });
   await page.goto(fixture + (school ? '?school-placement' : '?enterprise-placement'));
   await expect(page.locator('.proposal-placement .proposal-capacity dd')).toHaveText([status.target, status.placed, status.pending, status.remaining].map(String));
-  await expect(page.getByRole('status', { name: 'Tình trạng chỉ tiêu tiếp nhận' })).toHaveText(status.label);
-  await expect(page.getByRole('status', { name: 'Tình trạng chỉ tiêu tiếp nhận' })).toHaveAttribute('data-state', status.code);
+  const quotaStatus = page.getByRole('status', { name: 'Tình trạng chỉ tiêu tiếp nhận' });
+  if (school) {
+    await expect(quotaStatus).toHaveText(status.label);
+    await expect(quotaStatus).toHaveAttribute('data-state', status.code);
+  } else await expect(quotaStatus).toHaveCount(0);
 });
 
 test('placement focus and visibility reload data while an open decision preserves input', async ({ page }) => {
@@ -186,7 +191,8 @@ for (const school of [true, false]) test(`${school ? 'school' : 'enterprise'} pl
   });
   await page.goto(fixture + (school ? '?school-placement' : '?enterprise-placement'));
   if (school) await page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true }).click();
-  await expect(page.getByText('Tiếp nhận 1 · Chờ trường phê duyệt', { exact: true })).toBeVisible();
+  const detail = school ? page.getByRole('dialog') : page.getByRole('row').filter({ hasText: 'Hồ sơ tiếp nhận #1' });
+  await expect(detail).toContainText('Chờ trường phê duyệt');
   if (school) await page.getByRole('button', { name: 'Đóng chi tiết tiếp nhận', exact: true }).click();
   await page.getByRole('combobox', { name: 'Trạng thái tiếp nhận', exact: true }).selectOption('ACTIVE');
   await page.getByLabel('Tìm kiếm tiếp nhận', { exact: true }).fill('p-page-two');
@@ -195,8 +201,8 @@ for (const school of [true, false]) test(`${school ? 'school' : 'enterprise'} pl
     demandId: 'demand-1', cooperationId: 'coop-1', termId: 'term-1', schoolOrgId: 'school-1', state: 'ACTIVE', q: 'p-page-two', page: '0',
   });
   if (school) await page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true }).click();
-  await expect(page.getByText('Tiếp nhận 1 · Đang thực tập', { exact: true })).toBeVisible();
-  await expect(page.getByText('Tiếp nhận 1 · Chờ trường phê duyệt', { exact: true })).toHaveCount(0);
+  await expect(detail).toContainText('Đang thực tập');
+  await expect(detail).not.toContainText('Chờ trường phê duyệt');
 });
 
 for (const school of [true, false]) test(`${school ? 'school' : 'enterprise'} overview filters all five statuses and search and selects an approved cooperation`, async ({ page }) => {
@@ -219,8 +225,8 @@ for (const school of [true, false]) test(`${school ? 'school' : 'enterprise'} ov
       await expect(page.getByText(label, { exact: true })).toHaveCount(0);
   }
   await page.getByRole('combobox', { name: 'Kỳ tiếp nhận', exact: true }).selectOption('term-1');
-  await page.getByLabel('Tìm nhu cầu và tiếp nhận', { exact: true }).fill('Backend Java');
-  await page.getByRole('button', { name: 'Tìm theo phạm vi', exact: true }).click();
+  await page.getByLabel(school ? 'Tìm nhu cầu và tiếp nhận' : 'Tìm vị trí tuyển', { exact: true }).fill('Backend Java');
+  await page.getByRole('button', { name: school ? 'Tìm theo phạm vi' : 'Tìm kiếm', exact: true }).click();
   for (const [status, label] of [['FULL', 'Đủ chỉ tiêu'], ['WAITING', 'Đang chờ xử lý'], ['SHORT', 'Còn thiếu chỉ tiêu'], ['NO_COOP', 'Chưa có hợp tác'], ['REJECTED', 'Hợp tác bị từ chối']]) {
     await page.getByRole('combobox', { name: 'Tình trạng chỉ tiêu', exact: true }).selectOption(status);
     await expect.poll(() => Object.fromEntries(requests.at(-1)!.searchParams)).toMatchObject({ status, termId: 'term-1', q: 'Backend Java', page: '0' });
@@ -247,8 +253,8 @@ test('enterprise overview keeps operational totals across pages and sends school
   await expect(totals).toHaveText(['12', '5', '4', '7']);
   await page.getByRole('combobox', { name: 'Trường tiếp nhận', exact: true }).selectOption('school-2');
   await page.getByRole('combobox', { name: 'Kỳ tiếp nhận', exact: true }).selectOption('term-1');
-  await page.getByLabel('Tìm nhu cầu và tiếp nhận').fill('Phiếu QD-42');
-  await page.getByRole('button', { name: 'Tìm theo phạm vi', exact: true }).click();
+  await page.getByLabel('Tìm vị trí tuyển').fill('Phiếu QD-42');
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
   await expect.poll(() => Object.fromEntries(requests.at(-1)!.searchParams)).toMatchObject({ schoolOrgId: 'school-2', termId: 'term-1', q: 'Phiếu QD-42', page: '0' });
   await page.screenshot({ path: '../target/t5-week4-progress-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -286,10 +292,10 @@ for (const provider of ['missing', 'denied', 'ready']) test(`school handoff load
   });
   await page.goto(fixture + '?school-placement');await page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true }).click();await page.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập' }).click();
   await expect(page.getByRole('link', { name: 'Mở hồ sơ thực tập', exact: true })).toHaveAttribute('href', path);
-  await page.getByRole('button', { name: 'Chi tiết bàn giao', exact: true }).click();await page.getByRole('button', { name: 'Tải đánh giá từ T3', exact: true }).click();
+  await page.getByRole('button', { name: 'Chi tiết bàn giao', exact: true }).click();
   if (provider === 'ready') {await expect(page.getByText('Đã công bố · Lần 1 · Điểm: 88/100')).toBeVisible();await expect(page.getByText(/Điểm: 99/)).toHaveCount(0);}
-  else await expect(page.getByText(provider === 'missing' ? /Đang chờ T3 cung cấp/ : /Bạn chưa được cấp quyền xem đánh giá/)).toBeVisible();
-  await expect(page.getByText(/Chưa có API audit dành cho trường/)).toBeVisible();
+  else await expect(page.getByText(provider === 'missing' ? /Chức năng tra cứu đánh giá theo trường và học kỳ hiện chưa sẵn sàng/ : /Bạn chưa được cấp quyền xem đánh giá/)).toBeVisible();
+  await expect(page.getByText(/Duyệt hợp tác/)).toBeVisible();
   expect(calls.some(call => call.includes('/admin/audit-logs'))).toBeFalsy();expect(calls.every(call => call.startsWith('GET '))).toBeTruthy();
 });
 
@@ -317,17 +323,18 @@ for (const mode of ['SUMMARY_ONLY', 'DETAILED']) test(`school post-handoff ignor
     visibilityMode: mode, comments: 'Nhận xét được cung cấp từ dịch vụ đánh giá.', publishedAt: null }]);
   await expect(panel.getByRole('heading', { name: 'Theo dõi sau bàn giao', exact: true })).toBeVisible();
   await expect(panel.locator('.t5-detail-grid > .t5-detail-card')).toHaveCount(4);
-  await panel.getByRole('button', { name: 'Tải đánh giá từ T3', exact: true }).click();
   await expect(panel.getByText('Đã công bố · Điểm: 86/100', { exact: true })).toBeVisible();
   await expect(panel.getByText('Nhận xét được cung cấp từ dịch vụ đánh giá.', { exact: true })).toBeVisible();
+  await expect(panel.getByText(/T3|ACTIVE/)).toHaveCount(0);
+  await expect(panel.getByText('Trạng thái tiếp nhận: Đang thực tập.')).toBeVisible();
   const policy = panel.getByRole('region', { name: 'Chính sách hiển thị điểm nhà trường', exact: true });
-  await expect(policy.getByRole('link', { name: 'Mở công bố điểm và chính sách T3', exact: true })).toHaveAttribute('href', '/workspace/cases/' + reviewCaseId + '?followup=policy');
-  await expect(policy).not.toContainText(mode === 'SUMMARY_ONLY' ? 'Chỉ xem điểm tổng kết' : 'Xem chi tiết tiêu chí & nhận xét');
+  await expect(policy.getByRole('link', { name: 'Mở chính sách và công bố điểm', exact: true })).toHaveAttribute('href', '/workspace/cases/' + reviewCaseId + '?followup=policy');
+  await expect(policy).not.toContainText(mode === 'SUMMARY_ONLY' ? 'Chỉ xem điểm tổng kết' : 'Xem chi tiết tiêu chí và nhận xét');
   await expect(panel.locator('.t5-detail-card').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(panel.locator('.t5-detail-card').first()).toHaveCSS('color', 'rgb(20, 47, 64)');
   await expect(panel.locator('.t5-detail-card').first()).toHaveCSS('border-top-color', 'rgb(227, 234, 242)');
-  await expect(panel.getByRole('link', { name: 'Mở chất lượng doanh nghiệp và phối hợp T3', exact: true })).toHaveAttribute('href', '/workspace/cases/' + reviewCaseId + '?followup=quality');
-  await expect(panel.getByRole('link', { name: 'Mở tổng kết và đóng Case T3', exact: true })).toHaveAttribute('href', '/workspace/cases/' + reviewCaseId + '?followup=close');
+  await expect(panel.getByRole('link', { name: 'Mở đánh giá chất lượng và phối hợp', exact: true })).toHaveAttribute('href', '/workspace/cases/' + reviewCaseId + '?followup=quality');
+  await expect(panel.getByRole('link', { name: 'Mở tổng kết và đóng hồ sơ', exact: true })).toHaveAttribute('href', '/workspace/cases/' + reviewCaseId + '?followup=close');
   await expect(panel.getByRole('button', { name: /Công bố điểm|Đóng hồ sơ|Chấm dứt sớm/ })).toHaveCount(0);
   expect(calls.every(call => call.startsWith('GET '))).toBeTruthy();expect(calls.some(call => call.includes('/admin/audit-logs'))).toBeFalsy();
   if (mode === 'SUMMARY_ONLY') {
@@ -339,20 +346,18 @@ for (const mode of ['SUMMARY_ONLY', 'DETAILED']) test(`school post-handoff ignor
 
 test('school post-handoff remains unconfirmed without evaluations or visibility policy', async ({ page }) => {
   const panel = await openSchoolFollowUp(page, []);
-  await panel.getByRole('button', { name: 'Tải đánh giá từ T3', exact: true }).click();
-  await expect(panel.getByText('Chưa có đánh giá đã công bố từ T3 cho hồ sơ thực tập này.', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('link', { name: 'Mở công bố điểm và chính sách T3', exact: true })).toBeVisible();
-  await expect(panel.getByLabel('Điều kiện công bố điểm').getByText('Chưa xác nhận', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Chưa có bản đánh giá nào được ghi nhận cho hồ sơ thực tập này.', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'Mở chính sách và công bố điểm', exact: true })).toBeVisible();
+  await expect(panel.getByLabel('Điều kiện công bố điểm').getByText('Chưa có đánh giá', { exact: true })).toBeVisible();
   await expect(panel.getByText(/Điểm: \d/)).toHaveCount(0);
 });
 
 test('school post-handoff ignores results for another case and rejects invalid published scores', async ({ page }) => {
   const panel = await openSchoolFollowUp(page, [{ evaluationId: 'foreign', caseId: 'another-case', state: 'PUBLISHED', total100: 99, comments: 'PRIVATE-OTHER-CASE' }]);
-  await panel.getByRole('button', { name: 'Tải đánh giá từ T3', exact: true }).click();
-  await expect(panel.getByText('Chưa có đánh giá đã công bố từ T3 cho hồ sơ thực tập này.', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Chưa có bản đánh giá nào được ghi nhận cho hồ sơ thực tập này.', { exact: true })).toBeVisible();
   await expect(page.getByText('PRIVATE-OTHER-CASE')).toHaveCount(0);
   await page.route('**/api/v1/t3/school/evaluations?*', route => route.fulfill({ json: { content: [{ evaluationId: 'invalid', caseId: reviewCaseId, state: 'PUBLISHED', total100: 180 }], totalPages: 1 } }));
-  await panel.getByRole('button', { name: 'Tải đánh giá từ T3', exact: true }).click();
+  await panel.getByRole('button', { name: 'Tải lại đánh giá', exact: true }).click();
   await expect(panel.getByText(/Chưa nhận được phản hồi từ máy chủ/)).toBeVisible();
   await expect(panel.getByText(/Điểm: 180/)).toHaveCount(0);
 });

@@ -371,7 +371,7 @@ test('verification evidence retry reuses its upload key and never attaches a rej
 });
 
 for (const schoolSide of [false, true]) for (const width of [1440, 390]) test(`${schoolSide ? 'school' : 'enterprise'} record rows open the selected cooperation by cell, button or keyboard at ${width}px`, async ({ page }) => {
-  await page.setViewportSize({ width, height: 900 });await page.emulateMedia({ reducedMotion: 'reduce' });await session(page, schoolSide);
+  await page.setViewportSize({ width, height: 900 });await page.emulateMedia({ reducedMotion: 'reduce' });await session(page, schoolSide, false, false);
   const details = [0, 1].map(n => {
     const id = `77777777-7777-4777-8777-77777777777${n}`;
     return { cooperation: { ...cooperation, cooperationId: id, demandId: `row-demand-${n}` }, feedback: null,
@@ -382,7 +382,9 @@ for (const schoolSide of [false, true]) for (const width of [1440, 390]) test(`$
   await page.route(`**/api/v1/${side}/cooperations?*`, route => route.fulfill({ json: rows(details.map(detail => detail.cooperation)) }));
   await page.route('**/api/v1/enterprise/demands?*', route => route.fulfill({ json: rows(details.map(detail => detail.demand)) }));
   for (const detail of details) await page.route(`**/api/v1/${side}/cooperations/${detail.cooperation.cooperationId}`, route => route.fulfill({ json: detail }));
-  await openWorkspacePage(page, schoolSide ? 'Duyệt hợp tác' : 'Hợp tác');
+  await page.goto('/');
+  if (schoolSide) await openWorkspacePage(page, 'Duyệt hợp tác');
+  else await openEnterpriseCooperations(page);
   const selected = page.locator(schoolSide ? '.school-cooperation-table tbody tr' : '.enterprise-cooperations-table tbody tr').nth(1);
   await expect(selected).toContainText(details[1].demand.data.title);
   await selected.dispatchEvent('click', { ctrlKey: true });await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -459,6 +461,12 @@ for (const schoolSide of [false, true]) for (const width of [1440, 390, 320]) te
   let dialog = page.getByRole('dialog');await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(dialog.locator(':scope > article')).toHaveCSS('border-top-width', '0px');
+  if (schoolSide) {
+    await expect(dialog.getByRole('heading', {name: 'Hồ sơ · ' + record.data.registeredName, exact: true})).toBeVisible();
+    await expect(dialog.locator('.bm03-meta-line .bm03-tax-code')).toHaveText('MST: ' + record.data.registrationCode);
+    await expect(dialog.locator('.bm03-meta-line .bm03-tax-code strong')).toHaveCSS('font-weight', '700');
+    await expect(dialog).not.toContainText('Phiên bản');
+  }
   const contact = dialog.locator(schoolSide ? '.bm03-dl-row' : '.placement-meta-item').first();
   await expect(contact).toHaveCSS('background-color', 'rgb(248, 250, 252)');
   if (!schoolSide) {
@@ -468,7 +476,8 @@ for (const schoolSide of [false, true]) for (const width of [1440, 390, 320]) te
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   await dialog.screenshot({ path: testInfo.outputPath('verification-dialog.png') });
   await page.keyboard.press('Escape');
-  await openWorkspacePage(page, schoolSide ? 'Duyệt hợp tác' : 'Hợp tác');
+  if (schoolSide) await openWorkspacePage(page, 'Duyệt hợp tác');
+  else await openEnterpriseCooperations(page);
   await page.locator(schoolSide ? '.school-cooperation-table' : '.enterprise-cooperations-table').getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
   dialog = page.getByRole('dialog');await expect(dialog).toBeVisible();
   await expect(dialog).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -491,7 +500,7 @@ test('school student roster and shared term selector stay synchronized without i
     const url = new URL(route.request().url());reads.push(url.searchParams.get('termId') || '');
     return route.fulfill({ json: url.pathname.endsWith('/majors') ? [] : rows([]) });
   });
-  await openWorkspacePage(page, 'Danh sách & kích hoạt');
+  await openWorkspacePage(page, 'Danh sách và kích hoạt');
   await expect(page.getByRole('combobox', { name: 'Kỳ nhập danh sách', exact: true })).toHaveValue(term);
   await page.getByRole('combobox', { name: 'Kỳ nhập danh sách', exact: true }).selectOption(nextTerm);
   await expect(page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true })).toHaveValue(nextTerm);
@@ -519,7 +528,7 @@ function progressRows(schoolSide: boolean, counters = { target: 3, placed: 0, pe
     page: 0, size: 10, totalElements: 1, totalPages: 1, totals, schools: [{ id: school, name: 'Trường A' }], terms: [{ id: term, name: 'HK1' }] };
 }
 
-async function session(page: Page, schoolSide = false, signedOut = false) {
+async function session(page: Page, schoolSide = false, signedOut = false, autoLoad = true) {
   let authenticated = !signedOut;
   await page.route('**/api/v1/**', async route => {
     const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '');
@@ -549,8 +558,10 @@ async function session(page: Page, schoolSide = false, signedOut = false) {
     if (path === `/${schoolSide ? 'school' : 'enterprise'}/placements`) return route.fulfill({ json: rows([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
-  if (!signedOut) await expect(page.getByRole('heading', { name: schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
+  if (autoLoad) {
+    await page.goto('/');
+    if (!signedOut) await expect(page.getByRole('heading', { name: schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
+  }
 }
 
 for (const schoolSide of [true, false]) for (const width of [320, 390]) test(`phone controls and drawer remain usable for ${schoolSide ? 'school' : 'enterprise'} at ${width}px`, async ({ page }) => {
@@ -575,7 +586,7 @@ for (const schoolSide of [true, false]) for (const width of [320, 390]) test(`ph
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
   const close = page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true });
   expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-  await page.getByRole('link', { name: 'UT.Bridora trang chủ', exact: true }).focus();
+  await page.getByRole('link', { name: 'UTBridora trang chủ', exact: true }).focus();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('#main-navigation').locator('button:not(:disabled):not([tabindex="-1"]):visible, a[href]:visible').last()).toBeFocused();
   await page.keyboard.press('Escape');
@@ -602,9 +613,9 @@ for (const schoolSide of [false, true]) {
   const title = schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp';
   test(`${schoolSide ? 'school' : 'enterprise'} opens its overview on session restore and keeps the portal navigation on the account page`, async ({ page }) => {
     await session(page, schoolSide);
-    await expect(page).toHaveTitle('Tổng quan | UT.Bridora');
+    await expect(page).toHaveTitle('Tổng quan | UTBridora');
     const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
-    if (schoolSide) await navigation.getByRole('button', { name: 'Tài khoản & Tiện ích', exact: true }).click();
+    if (schoolSide) await navigation.getByRole('button', { name: 'Tài khoản và Tiện ích', exact: true }).click();
     await navigation.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
     await expect(page.locator('.workspace-t5')).toBeVisible();
@@ -667,7 +678,7 @@ test('school overview keeps four scoped KPIs and student import is available onl
   await session(page, true);const imports: string[] = [];
   page.on('request', request => {if (/\/api\/v1\/.*(imports|roster|resend)/.test(request.url())) imports.push(request.url());});
   await expect(page.locator('.portal-stat')).toHaveCount(4);
-  const panel = page.getByRole('region', { name: 'Nhập danh sách & Kích hoạt sinh viên', exact: true });
+  const panel = page.getByRole('region', { name: 'Nhập danh sách và Kích hoạt sinh viên', exact: true });
   await expect(panel).toHaveCount(0);
   await page.screenshot({ path: '../target/t5-ui-school-overview.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -675,7 +686,7 @@ test('school overview keeps four scoped KPIs and student import is available onl
   await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await nav.getByRole('button', { name: 'Sinh viên', exact: true }).click();
-  await nav.getByRole('button', { name: 'Danh sách & kích hoạt', exact: true }).click();
+  await nav.getByRole('button', { name: 'Danh sách và kích hoạt', exact: true }).click();
   await expect(panel).toBeVisible();
   await expect(panel.getByText('studentCode,email,fullName,majorCode,termCode', { exact: true })).toBeVisible();
   await expect(panel.getByLabel('Kỳ nhập danh sách', { exact: true })).toHaveValue('');
@@ -732,13 +743,13 @@ test('school dashboard verification task opens and expands the exact dossier out
   const tasks = page.locator('.portal-dashboard-tasks');
   await tasks.getByRole('row').filter({ hasText: dossiers[1].data.registeredName }).getByRole('button', { name: 'Xem hồ sơ', exact: true }).click();
   const detail = page.getByRole('article', { name: 'Chi tiết hồ sơ xác minh BM-03', exact: true });
-  await expect(detail.getByRole('heading', { name: 'Hồ sơ BM-03 · ' + dossiers[1].data.registeredName, exact: true })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Hồ sơ · ' + dossiers[1].data.registeredName, exact: true })).toBeVisible();
   await expect(detail.locator('.bm03-expanded-section')).toBeVisible();
   await expect(detail).toContainText(dossiers[1].data.address);await expect(detail).not.toContainText(dossiers[0].data.registeredName);
   await expect(detail).toBeFocused();
   await detail.getByRole('button', { name: 'Đóng chi tiết hồ sơ', exact: true }).click();
   await page.getByRole('row').filter({ hasText: dossiers[0].data.registeredName }).click();
-  await expect(detail.getByRole('heading', { name: 'Hồ sơ BM-03 · ' + dossiers[0].data.registeredName, exact: true })).toBeVisible();
+  await expect(detail.getByRole('heading', { name: 'Hồ sơ · ' + dossiers[0].data.registeredName, exact: true })).toBeVisible();
   await expect(detail).not.toContainText(dossiers[1].data.registeredName);
   await page.route('**/api/v1/school/verifications/' + dossiers[1].verificationId, route => route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
   await detail.getByRole('button', { name: 'Đóng chi tiết hồ sơ', exact: true }).click();
@@ -764,7 +775,7 @@ test('dashboard task hides internal ids when title lookup fails and never opens 
 for (const schoolSide of [true, false]) test(`${schoolSide ? 'school' : 'enterprise'} dashboard shortcut opens the existing placement workspace`, async ({ page }) => {
   await session(page, schoolSide);
   await page.getByRole('region', { name: 'Truy cập nhanh', exact: true }).getByRole('button', {
-    name: schoolSide ? 'Theo dõi tiếp nhận thực tập' : 'Thực tập & bàn giao', exact: true,
+    name: schoolSide ? 'Theo dõi tiếp nhận thực tập' : 'Thực tập và bàn giao', exact: true,
   }).click();
   await expect(page.getByRole('region', { name: 'Tổng hợp tiếp nhận theo phạm vi', exact: true })).toBeVisible();
   if (!schoolSide) {
@@ -794,6 +805,22 @@ test('enterprise candidates use the approved cooperation API and switching organ
   await page.getByLabel('Doanh nghiệp đang làm việc', { exact: true }).selectOption(other);
   await expect(page.getByRole('heading', { name: 'Chưa có hợp tác được duyệt', exact: true })).toBeVisible();
   await expect(page.getByRole('option', { name: demand.data.title, exact: true })).toHaveCount(0);
+});
+
+for (const width of [1440, 390, 320]) test(`school cooperation renders synthetic term as a readable period at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await session(page, true, false, false);
+  await page.route('**/api/v1/terms?**', route => route.fulfill({ json: rows([{ termId: term, schoolOrgId: school,
+    termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07' }]) }));
+  await page.goto('/');
+  await openWorkspacePage(page, 'Duyệt hợp tác');
+  const cell = page.locator('.school-coop-term').first();
+  await expect(cell).toContainText('Kỳ thực tập 2026–2027');
+  await expect(cell).toContainText('20/08/2026 – 07/04/2027');
+  await expect(cell).not.toContainText('utb-synth-');
+  const options = page.getByLabel('Kỳ theo dõi', { exact: true });
+  await expect(options.locator(`option[value="${term}"]`)).toContainText('Kỳ thực tập 2026–2027');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('school cooperation presents the submitted details, real term label and readable mobile cards', async ({ page }) => {
@@ -892,13 +919,14 @@ for (const width of [1440, 390, 320]) test(`school cooperation supports long con
 });
 
 test('school cooperation title lookups are bounded, reusable and reject foreign data', async ({ page }) => {
-  await session(page, true);
+  await session(page, true, false, false);
   const entries = Array.from({ length: 5 }, (_, index) => ({ ...cooperation,
     cooperationId: '99999999-9999-4999-8999-' + String(index + 1).padStart(12, '0') }));
   let release!: () => void, started!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
   const firstWave = new Promise<void>(resolve => { started = resolve; });
   let active = 0, maximum = 0; const requested: string[] = [];
-  await page.route('**/api/v1/school/cooperations?**', route => route.fulfill({ json: rows(entries) }));
+  // Isolate the paged list from the separate overview/notification title readers.
+  await page.route('**/api/v1/school/cooperations?**', route => route.fulfill({ json: rows(new URL(route.request().url()).searchParams.get('size') === '25' ? entries : []) }));
   await page.route('**/api/v1/school/cooperations/*', async route => {
     const id = new URL(route.request().url()).pathname.split('/').pop()!;
     const index = entries.findIndex(item => item.cooperationId === id);
@@ -909,6 +937,7 @@ test('school cooperation title lookups are bounded, reusable and reject foreign 
     return route.fulfill({ json: { cooperation: entries[index], demand: { ...demand, data: { ...demand.data,
       schoolOrgId: index === 4 ? other : school, title: index === 4 ? 'PRIVATE-FOREIGN-TITLE' : 'Lập trình API ' + (index + 1) } }, feedback: null } });
   });
+  await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await nav.getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
   await nav.getByRole('button', { name: 'Duyệt hợp tác', exact: true }).click();
@@ -955,7 +984,8 @@ test('school portal opens real verification and nomination screens and fits a mo
   await expect(page.getByText('Chưa có hồ sơ xác minh trong phạm vi này.')).toBeVisible();
   await navigation.getByRole('button', { name: 'Đợt thực tập', exact: true }).click();
   await navigation.getByRole('button', { name: 'Đề xuất sinh viên', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Tìm sinh viên phù hợp', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tìm sinh viên phù hợp', exact: true })).toHaveCount(0);
+  await expect(page.locator('.proposal-workspace')).toBeVisible();
   await navigation.getByRole('button', { name: 'Tổng quan', exact: true }).click();
   await page.screenshot({ path: '../target/t5-school-portal.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -972,8 +1002,8 @@ for (const schoolSide of [true, false]) test(`${schoolSide ? 'school hides' : 'e
   await session(page, schoolSide);
   const side = schoolSide ? 'school' : 'enterprise';
   await page.route(`**/api/v1/${side}/cooperations?**`, route => route.fulfill({ json: rows([{ ...cooperation, state: 'DRAFT', submissionNo: 0 }]) }));
-  if (schoolSide) await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: schoolSide ? 'Duyệt hợp tác' : 'Hợp tác', exact: true }).click();
+  if (schoolSide) await openWorkspacePage(page, 'Duyệt hợp tác');
+  else await openEnterpriseCooperations(page);
   const filter = page.getByRole('combobox', { name: 'Lọc trạng thái đề nghị', exact: true });
   await expect(filter).toBeVisible();
   await expect(filter.locator('option[value="DRAFT"]')).toHaveCount(schoolSide ? 0 : 1);
@@ -1228,6 +1258,10 @@ test('school portal keeps the placement conflict visible while refreshing its ap
   });
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Đợt thực tập', exact: true }).click();
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Tiếp nhận thực tập', exact: true }).click();
+  const receptionList = page.getByRole('region', { name: 'Danh sách tiến độ tiếp nhận', exact: true });
+  await expect(receptionList).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true })).toHaveCount(0);
+  await receptionList.getByRole('button', { name: 'Xem tiếp nhận', exact: true }).click();
   await page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true }).click();
   await page.getByRole('button', { name: 'Phê duyệt tiếp nhận', exact: true }).click();
   await page.getByLabel('Căn cứ thao tác tiếp nhận').fill('QD-WEEK4');const beforeCandidates = candidateReads, beforeDetail = detailReads;
@@ -1266,7 +1300,7 @@ test('enterprise statistics consumes protected release and rejects raw-count pay
   await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ audience: 'ENTERPRISE', release: {
     releaseId: '00000000-0000-4000-8000-000000000077', matchRunId: '00000000-0000-4000-8000-000000000078', eligibleBand: '5-9', ...(unsafe ? { rawCount: 6 } : {}),
   } }) }));
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Thống kê bảo mật', exact: true }).click();
+  await page.goto('/enterprise/statistics');
   await expect(page.getByLabel('Nhu cầu xem thống kê')).toHaveValue(demand.demandId);
   await expect(page.getByRole('heading', { name: 'Nhu cầu đang áp dụng', exact: true })).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Xem nhu cầu', exact: true })).toBeVisible();
@@ -1292,7 +1326,7 @@ test('week 5 protected statistics forgets the previous release when the demand v
       releaseId: '00000000-0000-4000-8000-000000000077', matchRunId: '00000000-0000-4000-8000-000000000078', eligibleBand: '5-9',
     } } });
   });
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Thống kê bảo mật', exact: true }).click();
+  await page.goto('/enterprise/statistics');
   await page.getByRole('button', { name: 'Xem thống kê đối chiếu', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: '5–9 ứng viên' })).toBeVisible();
   current = { ...demand, version: 3, criteriaVersion: 2, data: { ...demand.data, title: 'Updated criteria' } };
@@ -1490,7 +1524,7 @@ test('cooperation composer preserves selection on rejection and sends only the s
   });
   await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
   await expect(page.locator('.portal-stat').filter({ hasText: 'Bản nháp nhu cầu' }).locator('strong')).toHaveText('1');
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Hợp tác', exact: true }).click();
+  await openEnterpriseCooperations(page);
   await page.getByRole('button', { name: 'Soạn từ nhu cầu', exact: true }).click();
   await expect(page.getByLabel('Nhu cầu gửi hợp tác')).toHaveValue(demand.demandId);
   await expect(page.getByLabel('Trường tiếp nhận', { exact: true })).toHaveValue('Trường từ API');
@@ -1524,6 +1558,9 @@ test('enterprise handoff detail uses the actual placement link and keeps placeme
   await session(page);
   const placementId = '88888888-8888-4888-8888-888888888888';
   const casePath = '/workspace/cases/99999999-9999-4999-8999-999999999999';
+  const progress = progressRows(false);
+  progress.content[0].termCode = 'utb-synth-20261128-v1-2026-2027';
+  await page.route('**/api/v1/enterprise/placements/progress?*', route => route.fulfill({ json: progress }));
   await page.route('**/api/v1/enterprise/placements?*', route => route.fulfill({ json: rows([{
     placementId, schoolOrgId: school, enterpriseOrgId: enterprise, cooperationId, proposalItemId: 'proposal-test', state: 'ACTIVE', version: 3,
     effectiveAt: '2026-11-01T00:00:00Z', startDate: demand.data.required.dateRange.startDate, endDate: demand.data.required.dateRange.endDate,
@@ -1531,22 +1568,49 @@ test('enterprise handoff detail uses the actual placement link and keeps placeme
   await page.route('**/api/v1/enterprise/placements/summary?*', route => route.fulfill({ json: {
     demandId: demand.demandId, cooperationId, target: 3, placed: 1, pending: 0, remaining: 2,
   } }));
+  await page.route('**/api/v1/enterprise/proposals/proposal-test/profile', route => route.fulfill({ json: {
+    profileVersion: 2, validUntil: '2099-01-01T00:00:00Z', allowedFields: ['displayName'],
+    data: { displayName: 'Sinh viên được chia sẻ', studentCode: 'MSSV-KHONG-DUOC-CHIA-SE' },
+  } }));
   await page.route('**/api/v1/enterprise/placements/' + placementId + '/internship-link', route => {
     expect(route.request().headers()['x-organization-id']).toBe(enterprise);
     return route.fulfill({ json: { state: 'AVAILABLE', route: casePath } });
   });
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Tiếp nhận thực tập', exact: true }).click();
+  await expect(page.getByRole('cell', { name: 'Kỳ thực tập 2026–2027', exact: true })).toBeVisible();
+  await expect(page.getByText('Nhà trường quản lý việc tạo tiếp nhận', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Xem tiếp nhận', exact: true }).click();
+  const openPlacement = page.getByRole('button', { name: 'Xem tiếp nhận', exact: true });
+  const overview = page.locator('.enterprise-placement-overview');
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(openPlacement).toHaveText('');
+    await expect(openPlacement.locator('svg')).toBeVisible();
+    await expect(overview.locator('thead th').nth(4)).toHaveCSS('text-align', 'center');
+    await expect(overview.locator('tbody tr').first().locator('td').nth(3)).toHaveCSS('text-align', 'center');
+    const termLines = await overview.locator('.placement-term-name').evaluate(label => {
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      return text.getClientRects().length;
+    });
+    expect(termLines).toBe(1);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPlacement.click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
   const modal = page.getByRole('dialog');
   await expect(modal).toBeVisible();
-  await expect(modal.getByRole('heading', { name: 'Tiếp nhận 1 · Đang thực tập', exact: true })).toBeVisible();
+  await expect(modal.getByRole('heading', { name: 'Hồ sơ tiếp nhận #1', exact: true })).toBeVisible();
+  await expect(modal.getByText('Sinh viên được chia sẻ', { exact: true })).toBeVisible();
+  await expect(modal.getByText('MSSV-KHONG-DUOC-CHIA-SE')).toHaveCount(0);
+  await expect(modal.getByText('Đang thực tập', { exact: true })).toBeVisible();
   await expect(page.locator('.proposal-placement > article.placement-item-card')).toHaveCount(0);
   await modal.getByRole('button', { name: 'Đóng chi tiết tiếp nhận', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+  await modal.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mở hồ sơ thực tập', exact: true })).toHaveAttribute('href', casePath);
   await page.getByRole('button', { name: 'Chi tiết bàn giao', exact: true }).click();
@@ -1564,12 +1628,16 @@ for (const schoolSide of [false, true]) {
     await session(page, schoolSide);
     const picker = page.getByLabel(schoolSide ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', { exact: true });
     const name = schoolSide ? 'Trường Đại học Giao thông vận tải TP.HCM' : 'Công ty FPT Software';
-    await expect(picker.locator('option:checked')).toHaveText(name);
+    if (schoolSide) {
+      await expect(picker).toHaveText(name);
+      await expect(picker).toHaveJSProperty('tagName', 'OUTPUT');
+      await expect(page.locator('.portal-organization-field :is(select, .select-trigger)')).toHaveCount(0);
+    } else await expect(picker.locator('option:checked')).toHaveText(name);
     await expect(picker).toHaveAttribute('title', name);
-    const boxes = await page.locator('.portal-context-bar select, .portal-context-bar .portal-notification-shortcut, .portal-context-bar .portal-role')
+    const boxes = await page.locator('.portal-context-bar select, .portal-context-bar .portal-organization-name')
       .evaluateAll(nodes => nodes.map(node => ({ y: node.getBoundingClientRect().y, height: node.getBoundingClientRect().height })));
     expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThan(1);
-    expect(boxes.every(box => Math.abs(box.height - 48) < 1)).toBeTruthy();
+    expect(boxes.every(box => Math.abs(box.height - boxes[0].height) < 1)).toBeTruthy();
     await page.screenshot({ path: `../target/t5-context-${schoolSide ? 'school' : 'enterprise'}.png`, fullPage: true, animations: 'disabled' });
     if (!schoolSide) {
       await picker.selectOption(other); await expect(picker.locator('option:checked')).toHaveText('Công ty đối tác từ API');
@@ -1582,14 +1650,59 @@ for (const schoolSide of [false, true]) {
   });
 }
 
-for (const width of [1440, 390, 320]) test(`school function frames separate scope, heading and content at ${width}px`, async ({ page }) => {
+async function expectCompactPortalActions(page: Page) {
+  const actions = page.locator('.portal-context-actions');
+  const refresh = actions.getByRole('button', { name: 'Tải lại dữ liệu', exact: true });
+  const topbar = page.locator('.workspace-main > .workspace-topbar');
+  const bell = topbar.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true });
+  await expect(refresh).toHaveCount(1);
+  await expect(bell).toBeVisible();
+  await expect(bell).not.toContainText('Thông báo');
+  await expect(page.locator('.portal-page-toolbar, .portal-breadcrumb')).toHaveCount(0);
+  await expect(actions.locator('.portal-notification-shortcut')).toHaveCount(0);
+  const account = (await topbar.locator('.role-menu-trigger').boundingBox())!, second = (await bell.boundingBox())!;
+  expect(Math.abs(account.y + account.height / 2 - second.y - second.height / 2)).toBeLessThanOrEqual(1);
+  expect(second.x + second.width).toBeLessThanOrEqual(account.x);
+  await expect(bell).toHaveCSS('border-top-width', '0px');
+  await expect(bell).toHaveCSS('box-shadow', 'none');
+  expect(await bell.evaluate(node=>getComputedStyle(node,'::before').content)).toBe('none');
+  expect(second.width).toBeLessThanOrEqual(48);
+  expect(second.width).toBeGreaterThanOrEqual(44);
+  const spacing = await page.locator('.workspace-main > .content').evaluate(node => {
+    const style = getComputedStyle(node);
+    return [Number.parseFloat(style.paddingLeft), Number.parseFloat(style.paddingRight), Number.parseFloat(style.paddingTop)];
+  });
+  expect(spacing[0]).toBeLessThanOrEqual(20);
+  expect(spacing[1]).toBe(spacing[0]);
+  expect(spacing[2]).toBeLessThanOrEqual(12);
+  await expect(page.locator('.portal-workspace')).toHaveCSS('row-gap', '12px');
+  const context = (await page.locator('.portal-context-bar').boundingBox())!;
+  if (page.viewportSize()!.width > 900) {
+    const header = (await topbar.boundingBox())!;
+    expect(Math.abs(context.x - header.x)).toBeLessThan(1);
+    expect(Math.abs(context.width - header.width)).toBeLessThan(1);
+  }
+  const cards = page.locator('.portal-page-stage:not(.is-overview) :is(.kpi-card,.matching-counts > button,.proposal-capacity > div,.placement-progress-counters > li,.roster-kpi)');
+  const compactCards = await cards.evaluateAll(nodes => nodes.filter(node => node.getBoundingClientRect().width > 0).map(node => {
+    const rect = node.getBoundingClientRect();
+    return {height:rect.height,left:rect.left,right:rect.right,overflow:node.scrollWidth > node.clientWidth + 1};
+  }));
+  for (const card of compactCards) {
+    expect(card.height).toBeLessThanOrEqual(144);
+    expect(card.left).toBeGreaterThanOrEqual(0);
+    expect(card.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(card.overflow).toBe(false);
+  }
+}
+
+for (const width of [1440, 390, 320]) test(`school function frames keep scope and content without duplicate title banners at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await session(page, true);
   const portal = page.locator('.portal-workspace.is-school');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   const screens = [
-    ['Sinh viên', 'Danh sách & kích hoạt', 'Danh sách & kích hoạt'],
+    ['Sinh viên', 'Danh sách và kích hoạt', 'Danh sách và kích hoạt'],
     ['Doanh nghiệp đối tác', 'Xác minh doanh nghiệp', 'Xác minh doanh nghiệp'],
     ['Doanh nghiệp đối tác', 'Duyệt hợp tác', 'Duyệt hợp tác'],
     ['Đợt thực tập', 'Đối chiếu hồ sơ', 'Đối chiếu hồ sơ'],
@@ -1603,15 +1716,23 @@ for (const width of [1440, 390, 320]) test(`school function frames separate scop
     const destination = nav.getByRole('button', { name: menu, exact: true });
     if (!await destination.isVisible() && group) await nav.getByRole('button', { name: group, exact: true }).click();
     await destination.click();
+    await expectCompactPortalActions(page);
     await expect(portal.getByRole('heading', { name: heading, level: 2, exact: true })).toHaveCount(1);
-    const title = portal.locator('.portal-page-heading');
-    await expect(title.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await expect(portal.locator('.portal-page-heading, .portal-welcome')).toHaveCount(0);
+    await expect(portal.locator('.portal-page-title')).toHaveCSS('clip-path', 'inset(50%)');
+    if (menu === 'Xác minh doanh nghiệp') {
+      const pendingCard = portal.locator('.workflow-kpi-grid > .kpi-card').first();
+      await pendingCard.click();
+      await expect(pendingCard).toHaveAttribute('aria-pressed', 'true');
+      await expect(portal.getByLabel('Lọc trạng thái xác minh', {exact:true})).toHaveValue('SUBMITTED');
+      await pendingCard.click();
+      await expect(portal.getByLabel('Lọc trạng thái xác minh', {exact:true})).toHaveValue('');
+      if(width===1440) await portal.locator('.workflow-kpi-grid').screenshot({path:testInfo.outputPath('compact-school-verification-cards.png')});
+    }
     await page.evaluate(() => window.scrollTo(0, 0));
     const scopeBox = (await portal.locator('.portal-context-bar').boundingBox())!;
-    const titleBox = (await title.boundingBox())!;
     const contentBox = (await portal.locator('.portal-subpage-sheet').boundingBox())!;
-    expect(titleBox.y).toBeGreaterThanOrEqual(scopeBox.y + scopeBox.height + 12);
-    expect(contentBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height + 12);
+    expect(contentBox.y).toBeGreaterThanOrEqual(scopeBox.y + scopeBox.height);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   }
 });
@@ -1633,12 +1754,16 @@ for (const width of [1440, 390, 320]) test(`enterprise page frames keep one head
     ['Thông báo', 'Trung tâm thông báo', 'notifications'],
   ];
   for (const [menu, heading, name] of screens) {
-    const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-    if (await toggle.isVisible()) await toggle.click();
-    await nav.getByRole('button', { name: menu, exact: true }).click();
+    if (name === 'cooperations' || name === 'statistics') {
+      await expect(nav.getByRole('button', { name: menu, exact: true, includeHidden: true })).toHaveCount(0);
+      await page.goto('/enterprise/' + name);
+    } else {
+      await openWorkspacePage(page, menu);
+    }
+    await expectCompactPortalActions(page);
     await expect(portal.getByRole('heading', { name: heading, exact: true })).toHaveCount(1);
-    await expect(portal.locator('.enterprise-page-heading').getByRole('heading', { name: heading, exact: true })).toBeVisible();
-    await expect(portal.locator('.portal-welcome')).toHaveCount(1);
+    await expect(portal.locator('.portal-page-heading, .portal-welcome')).toHaveCount(0);
+    await expect(portal.locator('.portal-page-title')).toHaveCSS('clip-path', 'inset(50%)');
     if (name !== 'overview') await expect(portal.locator('.portal-subpage-sheet .portal-page-header')).toHaveCount(0);
     if (name === 'demands' || name === 'cooperations') {
       const table = portal.locator(name === 'demands' ? '.portal-demands-table' : '.enterprise-cooperations-table');
@@ -1697,7 +1822,14 @@ test('demand redesign filters only the current page, opens saved details and pre
     schoolOrgId: school, termId: term, academicCatalogVersion: 'v1',
   } }));
   await page.route('**/api/v1/taxonomy/skills?*', route => route.fulfill({ json: {
-    taxonomyVersion: 'v1', skills: rows([]),
+    taxonomyVersion: 'skills-v2',
+    skills: rows([
+      { skillCode: 'CHEM_3', name: 'Excel' },
+      { skillCode: 'CHEM_4', name: 'An toàn hóa chất' },
+      { skillCode: 'REACT', name: 'React' },
+      { skillCode: 'JAVASCRIPT', name: 'JavaScript' },
+      { skillCode: 'JAVA', name: 'Java' },
+    ]),
   } }));
   const draft = { ...demand, demandId: 'draft-redesign', state: 'DRAFT', cooperationId: null,
     data: { ...demand.data, title: 'Thực tập sinh Frontend React', location: 'Thành phố Hồ Chí Minh', benefits: 'Được hướng dẫn bởi kỹ sư trong nhóm.',
@@ -1724,7 +1856,7 @@ test('demand redesign filters only the current page, opens saved details and pre
   await page.getByLabel('Tìm trong trang', { exact: true }).fill('không có trong trang');
   await expect(page.getByRole('heading', { name: 'Không tìm thấy nhu cầu phù hợp', exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: '0/3' })).toBeVisible();
-  await page.getByRole('button', { name: 'Xóa bộ lọc nhu cầu', exact: true }).click();
+  await page.locator('.demand-list-panel').getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
   await page.getByLabel('Tìm trong trang', { exact: true }).fill('Hồ Chí Minh');
   await expect(table.getByRole('rowheader')).toHaveCount(1);
   await table.getByRole('button', { name: 'Sửa bản nháp ' + draft.data.title, exact: true }).click();
@@ -1735,6 +1867,14 @@ test('demand redesign filters only the current page, opens saved details and pre
   const headingBox = (await editor.getByRole('heading', { name: 'Sửa bản nháp nhu cầu', exact: true }).boundingBox())!;
   const contextBox = (await page.locator('.portal-context-bar').boundingBox())!;
   expect(headingBox.y).toBeGreaterThanOrEqual(contextBox.y + contextBox.height + 8);
+  const catalogList = editor.getByRole('list', { name: 'Kết quả tra cứu kỹ năng', exact: true });
+  await expect(catalogList).toBeVisible();
+  const applyVersionBtn = editor.getByRole('button', { name: 'Áp dụng danh mục kỹ năng', exact: true });
+  const firstCatalogItem = catalogList.getByRole('listitem').first();
+  const applyBox = (await applyVersionBtn.boundingBox())!;
+  const firstItemBox = (await firstCatalogItem.boundingBox())!;
+  expect(firstItemBox.y).toBeGreaterThanOrEqual(applyBox.y + applyBox.height - 1);
+  await expect(editor.locator('.demand-skill-name-tag', { hasText: 'React' })).toBeVisible();
   await page.screenshot({ path: '../target/demand-editor-redesign-1440.png', fullPage: true, animations: 'disabled' });
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -1803,9 +1943,8 @@ test('enterprise candidate redesign uses authorized names, folds long lists and 
 });
 
 async function openEnterpriseCooperations(page: Page) {
-  const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Hợp tác', exact: true }).click();
+  const { search } = new URL(page.url());
+  await page.goto('/enterprise/cooperations' + search);
   await expect(page.locator('.enterprise-cooperation-workspace')).toBeVisible();
 }
 
@@ -2034,7 +2173,7 @@ for (const [band, value] of [['SUPPRESSED', 'Được bảo vệ'], ['5-9', '5�
       expect(route.request().postDataJSON()).toEqual({ demandId: demand.demandId, expectedDemandVersion: demand.version, expectedCriteriaVersion: demand.criteriaVersion });
       return route.fulfill({ json: { audience: 'ENTERPRISE', release: { releaseId: 'protected-release', matchRunId: 'protected-run', eligibleBand: band } } });
     });
-    await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Thống kê bảo mật', exact: true }).click();
+    await page.goto('/enterprise/statistics');
     const summary = page.locator('.p30-agg-section');
     await expect(summary.getByText('Chưa có kết quả. Bấm “Xem thống kê đối chiếu” để kiểm tra nhu cầu đang chọn.', { exact: true })).toBeVisible();
     expect(requests).toBe(0);
@@ -2050,7 +2189,7 @@ for (const [status, code] of [[503, 'PRIVACY_RELEASE_UNAVAILABLE'], [409, 'PRIVA
   test(`enterprise final review shows an unavailable statistic honestly for ${code}`, async ({ page }) => {
     await session(page);
     await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ status, json: { errorCode: code } }));
-    await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Thống kê bảo mật', exact: true }).click();
+    await page.goto('/enterprise/statistics');
     const summary = page.locator('.p30-agg-section');
     await summary.getByRole('button', { name: 'Xem thống kê đối chiếu', exact: true }).click();
     await expect(summary.locator('.p30-agg-band-value')).toHaveText('—');
@@ -2058,6 +2197,88 @@ for (const [status, code] of [[503, 'PRIVACY_RELEASE_UNAVAILABLE'], [409, 'PRIVA
     await expect(summary.getByRole('link', { name: 'Tải CSV tóm tắt', exact: true })).toHaveCount(0);
     await expect(summary.locator('.p30-band-step.is-active')).toHaveCount(0);
   });
+
+for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 320])
+  test(`portal title and scope stay pinned without overlap for ${schoolSide ? 'school' : 'enterprise'} at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await session(page, schoolSide);
+    const topbar = page.locator('.workspace-main > .workspace-topbar'), scope = page.locator('.portal-context-bar');
+    const initialHeader = (await topbar.boundingBox())!, initialScope = (await scope.boundingBox())!;
+    expect(initialScope.y).toBeGreaterThan(initialHeader.y + initialHeader.height);
+    expect(initialScope.y - initialHeader.y - initialHeader.height).toBeLessThanOrEqual(13);
+    await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
+    for (const offset of [40, 100, 200, 80, 0]) {
+      await page.evaluate(y => window.scrollTo(0, y), offset);
+      await expect.poll(async () => {
+        const header = (await topbar.boundingBox())!, context = (await scope.boundingBox())!;
+        return context.y - header.y - header.height;
+      }).toBeGreaterThanOrEqual(7);
+      const header = (await topbar.boundingBox())!;
+      expect(Math.abs(header.y - initialHeader.y)).toBeLessThan(1);
+      await expect(scope.getByLabel('Kỳ theo dõi', { exact: true })).toBeInViewport();
+    }
+    await expect(scope.getByLabel(schoolSide ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if(width===1920) {
+      await page.getByRole('button', {name:'Thu gọn thanh điều hướng',exact:true}).click();
+      await expect(page.locator('.workspace')).toHaveClass(/is-rail/);
+      await expectCompactPortalActions(page);
+      const main = (await page.locator('.workspace-main').boundingBox())!, context = (await scope.boundingBox())!;
+      expect(Math.abs(context.x - main.x - 20)).toBeLessThan(1);
+      expect(Math.abs(main.x + main.width - context.x - context.width - 20)).toBeLessThan(1);
+      await page.screenshot({path:testInfo.outputPath('portal-compact-spacing-wide.png')});
+    }
+    if(width===1440) await page.screenshot({path:testInfo.outputPath('portal-pinned-no-cover.png')});
+  });
+
+for (const schoolSide of [true, false]) for (const fullDirectory of [false,true]) test(`portal uses only the selected organization authorized cover for ${schoolSide ? 'school' : 'enterprise'} via ${fullDirectory ? 'directory' : 'discovery'}`, async ({ page }, testInfo) => {
+  await page.setViewportSize({width:1440,height:900});
+  await session(page,schoolSide);
+  const org=schoolSide?school:enterprise;
+  if(fullDirectory){
+    await page.route('**/api/v1/auth/me/permissions',route=>route.fulfill({json:[{role:schoolSide?'SCHOOL_STAFF':'ENTERPRISE',organizationId:org,permissions:['cooperation:enterprise:create','cooperation:school:review','partner:directory:read']}]}));
+    await page.reload();
+  }
+  let state:'cover'|'empty'|'denied'|'wrong-org'='cover';
+  const mediaPath=`/api/v1/partner-media/${fullDirectory?'verified':'discovery'}/${org}/1/COVER`;
+  const profilePath='/api/v1/'+(fullDirectory?'partner-directory/':'partner-discovery/')+org;
+  await page.route('**/api/v1/partner-media/workspace/'+org+'/logo', route=>{
+    expect(route.request().headers()['x-organization-id']).toBe(org);
+    return route.fulfill({contentType:'image/png',path:testInfo.project.testDir+'/../src/assets/partners/partner-campus.png'});
+  });
+  await page.route('**'+profilePath,route=>{
+    expect(route.request().headers()['x-organization-id']).toBe(fullDirectory?org:undefined);
+    expect(route.request().headers()['x-workspace-organization-id']).toBeUndefined();
+    return state==='denied'?route.fulfill({status:403,json:{errorCode:'ACCESS_DENIED'}}):route.fulfill({json:{organizationId:state==='wrong-org'?other:org,media:state==='empty'?[]:[{slot:'COVER',url:mediaPath}]}});
+  });
+  await page.route('**'+mediaPath,route=>{
+    expect(route.request().headers()['x-organization-id']).toBe(fullDirectory?org:undefined);
+    expect(route.request().headers()['x-workspace-organization-id']).toBeUndefined();
+    return route.fulfill({contentType:'image/png',path:testInfo.project.testDir+'/../src/assets/partners/partner-campus.png'});
+  });
+  await page.getByRole('button',{name:'Tải lại dữ liệu',exact:true}).click();
+  const image=page.locator('.workspace-topbar .portal-header-artwork img');
+  await expect(image).toBeVisible();
+  await expect.poll(()=>image.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('.portal-organization-logo')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('portal-pinned-with-cover.png')});
+  if(!schoolSide&&!fullDirectory){
+    await page.getByLabel('Doanh nghiệp đang làm việc',{exact:true}).selectOption(other);
+    await expect(image).toHaveCount(0);
+    await page.getByLabel('Doanh nghiệp đang làm việc',{exact:true}).selectOption(enterprise);
+    await expect(image).toBeVisible();
+  }
+  for(const next of ['empty','denied','wrong-org'] as const){
+    state=next;
+    const response=page.waitForResponse(result=>new URL(result.url()).pathname===profilePath);
+    await page.getByRole('button',{name:'Tải lại dữ liệu',exact:true}).click();
+    await response;
+    await expect(image).toHaveCount(0);
+    await expect(page.locator('.portal-context-bar')).toBeVisible();
+    await expect(page.locator('.workspace-topbar .role-menu-trigger')).toBeEnabled();
+  }
+});
 
 for (const schoolSide of [true, false]) for (const width of [1440, 1024, 768, 390, 320])
   test(`shared portal shell keeps identity, scope and motion usable for ${schoolSide ? 'school' : 'enterprise'} at ${width}px`, async ({ page }) => {
@@ -2093,3 +2314,482 @@ for (const schoolSide of [true, false]) for (const width of [1440, 1024, 768, 39
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: `../target/portal-theme-${schoolSide ? 'school' : 'enterprise'}-${width}.png`, fullPage: true, animations: 'disabled' });
   });
+
+test('school matching displays canonical major and skill names instead of raw codes', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await session(page, true);
+  const matchingDemand = {
+    ...demand,
+    state: 'READY',
+    data: {
+      ...demand.data,
+      title: 'Thực tập sinh Công nghệ sinh học',
+      required: {
+        majorCodes: ['7420201'],
+        skills: [
+          { skillCode: 'BIO_4', minLevel: 2, minYearsPractice: null },
+          { skillCode: 'CHEM_3', minLevel: 2, minYearsPractice: null },
+        ],
+        dateRange: demand.data.required.dateRange,
+      },
+    },
+  };
+  await page.route('**/api/v1/taxonomy/skills?*', route => route.fulfill({ json: {
+    taxonomyVersion: 'skills-v2',
+    skills: rows([
+      { skillCode: 'BIO_1', name: 'An toàn sinh học' },
+      { skillCode: 'BIO_2', name: 'Sinh học phân tử' },
+      { skillCode: 'CHEM_3', name: 'Excel' },
+      { skillCode: 'BIO_4', name: 'Công nghệ vi sinh' },
+    ]),
+  } }));
+  await page.route(`**/api/v1/school/terms/${term}/majors`, route => route.fulfill({ json: [
+    { code: '7420201', name: 'Công nghệ sinh học', status: 'ACTIVE' },
+  ] }));
+  await page.route('**/api/v1/school/cooperations?*', route => route.fulfill({ json: rows([cooperation]) }));
+  await page.route('**/api/v1/school/cooperations/' + cooperationId, route => route.fulfill({ json: { demand: matchingDemand, cooperation, feedback: null } }));
+  await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ json: {
+    audience: 'SCHOOL',
+    summary: {
+      run: {
+        matchRunId: 'run-canonical-1', demandId: demand.demandId, demandVersion: 1, criteriaVersion: 1,
+        criteriaHash: 'h', datasetSnapshotId: 'ds-1', profileSnapshotVersion: 'v1', ruleVersion: 'r1',
+        taxonomyVersion: 'skills-v2', scoringVersion: 's1', state: 'COMPLETED',
+      },
+      matched: 1, missingData: 0, notMatched: 0,
+    },
+  } }));
+  await page.route('**/api/v1/school/matching/runs/run-canonical-1/candidates?*', route => route.fulfill({ json: {
+    annotations: {}, capabilities: { canSearchNames: true, canReviewPreferences: true, canManageAcademics: false }, reviewedMatchingCount: 0,
+    run: {
+      matchRunId: 'run-canonical-1', demandId: demand.demandId, demandVersion: 1, criteriaVersion: 1,
+      criteriaHash: 'h', datasetSnapshotId: 'ds-1', profileSnapshotVersion: 'v1', ruleVersion: 'r1',
+      taxonomyVersion: 'skills-v2', scoringVersion: 's1', state: 'COMPLETED',
+    },
+    results: rows([{
+      studentUserId: 'student-bio-1',
+      profileSnapshotId: 'snap-1',
+      profileVersion: 1,
+      relevantHash: 'rh-1',
+      overallStatus: 'MATCH',
+      fitScore: 95,
+      details: [
+        { criterionCode: 'MAJOR', type: 'REQUIRED', kind: 'MAJOR', status: 'PASS', reasonCode: 'SATISFIED' },
+        { criterionCode: 'BIO_4', type: 'REQUIRED', kind: 'SKILL', status: 'PASS', reasonCode: 'SATISFIED' },
+        { criterionCode: 'AVAILABILITY', type: 'REQUIRED', kind: 'AVAILABILITY', status: 'PASS', reasonCode: 'SATISFIED' },
+        { criterionCode: 'CHEM_3', type: 'REQUIRED', kind: 'SKILL', status: 'PASS', reasonCode: 'SATISFIED' },
+      ],
+    }]),
+  } }));
+  await page.route('**/api/v1/students/student-bio-1/profile?*', route => route.fulfill({ json: {
+    studentUserId: 'student-bio-1',
+    allowedFields: ['studentCode', 'displayName', 'majorCode', 'skills'],
+    data: {
+      displayName: 'Nguyễn Thảo Vy',
+      studentCode: 'SV2026101',
+      majorCode: '7420201',
+      skills: [
+        { kind: 'CANONICAL', skill: { skillCode: 'BIO_1' } },
+        { kind: 'CANONICAL', skill: { skillCode: 'BIO_2' } },
+        { kind: 'CANONICAL', skill: { skillCode: 'CHEM_3' } },
+        { kind: 'CANONICAL', skill: { skillCode: 'BIO_4' } },
+      ],
+    },
+  } }));
+
+  await openWorkspacePage(page, 'Đối chiếu hồ sơ');
+  await page.getByRole('button', { name: 'Chạy Matching', exact: true }).click();
+
+  const row = page.locator('tbody tr.matching-candidate').first();
+  await expect(row).toBeVisible();
+  const criteria = row.locator('.matching-criteria-disclosure');
+  await expect(criteria.locator('summary')).toContainText('Đạt 4/4 tiêu chí');
+  await expect(criteria).not.toHaveAttribute('open', '');
+  await criteria.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  await expect(criteria).toHaveAttribute('open', '');
+  await expect(criteria.locator('li').first()).toContainText('Ngành Công nghệ sinh học');
+  await expect(row).toContainText('Công nghệ sinh học');
+  await expect(row).toContainText('An toàn sinh học, Sinh học phân tử, Excel, Công nghệ vi sinh');
+  await expect(row).toContainText('Ngành Công nghệ sinh học');
+  await expect(row).toContainText('Công nghệ vi sinh');
+  await expect(row).toContainText('Lịch thực tập');
+  await expect(row).toContainText('Excel');
+  await expect(row).not.toContainText(/BIO_1|BIO_2|CHEM_3|BIO_4|BIO 4|CHEM 3|7420201/);
+  await page.screenshot({ path: '../target/matching-standard-names-1440.png', fullPage: true, animations: 'disabled' });
+});
+
+for (const width of [1440, 390, 320]) test(`compact school matching keeps full skills, criterion outcomes and manual nomination at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ reducedMotion: 'reduce' });
+  await session(page, true);
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school,
+    permissions: ['cooperation:school:review', 'matching:run:execute', 'matching:school:detail_read', 'matching:school:nominate', 't5:proposal:manage'] }] }));
+  const run = { matchRunId: 'compact-run', demandId: demand.demandId, demandVersion: 2, criteriaVersion: 1, criteriaHash: 'h', datasetSnapshotId: 'ds',
+    profileSnapshotVersion: 'v', ruleVersion: 'strict-v1', taxonomyVersion: 'v1', scoringVersion: 'preferred-v1', state: 'COMPLETED' };
+  const criterion = (code: string, state = 'PASS', type = 'REQUIRED') => ({ criterionCode: code, kind: 'SKILL', type, status: state, reasonCode: state === 'PASS' ? 'SATISFIED' : state === 'FAIL' ? 'REQUIRED_NOT_SATISFIED' : 'DATA_NOT_DECLARED' });
+  const candidate = (id: string, state = 'MATCH') => ({ studentUserId: id, profileSnapshotId: 'snap-' + id, profileVersion: 1, relevantHash: 'h', overallStatus: state,
+    fitScore: state === 'MATCH' ? 100 : null, details: state === 'MATCH' ? [criterion('SKILL_1'), criterion('SKILL_2')]
+      : [criterion('SKILL_1', state === 'NOT_MATCH' ? 'FAIL' : 'UNKNOWN'), criterion('SKILL_2', 'PASS'), criterion('SKILL_3', 'FAIL', 'PREFERRED')] });
+  const labels = Array.from({ length: 12 }, (_, index) => `Kỹ năng phân tích và xử lý dữ liệu chuyên ngành ${index + 1}`);
+  await page.route('**/api/v1/taxonomy/skills?*', route => route.fulfill({ json: { taxonomyVersion: 'v1', skills: rows(labels.map((name, index) => ({ skillCode: 'SKILL_' + (index + 1), name }))) } }));
+  await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ json: { audience: 'SCHOOL', summary: { run, matched: 2, missingData: 1, notMatched: 1 } } }));
+  await page.route('**/api/v1/school/matching/runs/compact-run/candidates?*', route => {
+    const status = new URL(route.request().url()).searchParams.get('overallStatus') || 'MATCH';
+    return route.fulfill({ json: { run, results: rows(status === 'MATCH' ? [candidate('existing'), candidate('available')] : [candidate(status.toLowerCase(), status)]),
+      annotations: { existing: { reviewedPreference: true } }, capabilities: { canSearchNames: true, canReviewPreferences: true, canManageAcademics: true }, reviewedMatchingCount: 1 } });
+  });
+  let nominated = false, filled = false, eligibilityApproved = false;
+  await page.route('**/api/v1/school/cooperations/*/capacity', route => route.fulfill({ json: { quantity: 3, activeReservations: nominated && !filled ? 1 : 0, placedCount: filled ? 3 : 2, openForNomination: nominated ? 0 : 1, batchVersion: null } }));
+  await page.route('**/api/v1/school/cooperations/*/nomination-candidates?*', route => route.fulfill({ json: { candidates: rows([
+    { match: { studentUserId: 'existing' }, selectable: false, reasonCode: 'PROPOSAL_ALREADY_EXISTS' },
+    { match: { studentUserId: 'available' }, selectable: eligibilityApproved && !nominated, reasonCode: nominated ? 'PROPOSAL_ALREADY_EXISTS' : eligibilityApproved ? null : 'SCHOOL_APPROVAL_REQUIRED' },
+  ]) } }));
+  await page.route('**/api/v1/school/student-eligibilities/available?*',route=>{
+    expect(new URL(route.request().url()).searchParams.get('termId')).toBe(term);
+    expect(route.request().headers()['x-organization-id']).toBe(school);
+    return route.fulfill({json:{eligibility:{studentUserId:'available',termId:term,version:9,schoolApproved:false}}});
+  });
+  await page.route('**/api/v1/school/student-eligibilities/decisions',route=>{
+    expect(route.request().headers()['x-organization-id']).toBe(school);
+    expect(route.request().headers()['idempotency-key']).toBeTruthy();
+    expect(route.request().postDataJSON()).toEqual({studentUserId:'available',termId:term,expectedVersion:9,schoolApproved:true,reasonCode:'SCHOOL_ELIGIBLE',decisionRef:'QD-ELIGIBLE-01'});
+    eligibilityApproved=true;return route.fulfill({json:{studentUserId:'available',schoolApproved:true}});
+  });
+  await page.route('**/api/v1/students/*/profile?*', route => {
+    const student = new URL(route.request().url()).pathname.split('/').at(-2);
+    return route.fulfill({ json: { studentUserId: student, allowedFields: ['displayName', 'studentCode', 'majorCode', 'skills'], data: {
+      displayName: student === 'existing' ? 'Huỳnh Ngọc Mai' : student === 'available' ? 'Trần Hải Linh' : 'Vũ Gia Nhi', studentCode: student === 'existing' ? 'SV001' : 'SV002', majorCode: 'SE',
+      skills: labels.map((_, index) => ({ kind: 'CANONICAL', skill: { skillCode: 'SKILL_' + (index + 1) } })),
+    } } });
+  });
+  await page.route('**/api/v1/matching/runs/compact-run/nominate', route => {
+    expect(route.request().postDataJSON()).toEqual({ studentUserIds: ['available'], expectedDemandVersion: demand.version, expectedCriteriaVersion: demand.criteriaVersion,
+      expectedCooperationVersion: cooperation.version, expectedBatchVersion: null });
+    nominated = true; return route.fulfill({ json: { batchVersion: 2, items: [{ studentUserId: 'available' }] } });
+  });
+  await page.reload(); // Apply the nomination grant before opening the school workspace.
+  await openWorkspacePage(page, 'Đối chiếu hồ sơ');
+  const matchingFrame=page.locator('.school-page-matching'),matchingCard=matchingFrame.locator('.matching-workspace > .school-section-card');
+  await expect(matchingCard).toHaveCSS('border-top-width','0px');
+  const outerBox=(await matchingFrame.boundingBox())!,innerBox=(await matchingCard.boundingBox())!;
+  expect(innerBox.x-outerBox.x).toBeGreaterThanOrEqual(14);
+  expect(outerBox.x+outerBox.width-innerBox.x-innerBox.width).toBeGreaterThanOrEqual(14);
+  const matchingSections=await matchingCard.locator(':scope > .school-section-head, :scope > .matching-controls, :scope > .matching-demand-summary, :scope > .matching-counts, :scope > .matching-tabs').all();
+  let previousBottom=0;
+  for(const section of matchingSections) {
+    const box=(await section.boundingBox())!;
+    expect(Math.abs(box.x-innerBox.x)).toBeLessThan(1);
+    if(previousBottom)expect(box.y-previousBottom).toBeGreaterThanOrEqual(13);
+    previousBottom=box.y+box.height;
+  }
+  await matchingFrame.screenshot({path:testInfo.outputPath('matching-frame-spacing-'+width+'.png'),animations:'disabled'});
+  await page.getByRole('button', { name: 'Chạy Matching', exact: true }).click();
+  const table = page.locator('.matching-results-table'), first = table.locator('tbody tr').filter({ hasText: 'Huỳnh Ngọc Mai' });
+  await expect(first.getByRole('checkbox')).toBeDisabled(); await expect(first).toContainText('Đã có trong đề xuất');
+  const eligibleStudent=table.locator('tbody tr').filter({hasText:'Trần Hải Linh'});
+  await expect(eligibleStudent.getByRole('checkbox')).toBeDisabled();
+  await eligibleStudent.getByRole('button',{name:'Xác nhận điều kiện thực tập',exact:true}).click();
+  const eligibilityDialog=page.getByRole('dialog',{name:'Xác nhận điều kiện thực tập',exact:true});
+  await expect(eligibilityDialog.getByRole('button',{name:'Xác nhận sinh viên đủ điều kiện',exact:true})).toBeDisabled();
+  expect(eligibilityApproved).toBe(false);expect(nominated).toBe(false);
+  await eligibilityDialog.getByLabel('Căn cứ xác nhận điều kiện',{exact:true}).fill('QD-ELIGIBLE-01');
+  await eligibilityDialog.getByRole('button',{name:'Xác nhận sinh viên đủ điều kiện',exact:true}).click();
+  await expect(eligibilityDialog).toHaveCount(0);
+  await expect(eligibleStudent.getByRole('checkbox')).toBeEnabled();
+  expect(nominated).toBe(false);
+  await expect(first.locator('summary')).toContainText('Đạt 2/2 tiêu chí');
+  await expect(first.locator('.matching-skills-text')).toContainText(labels.at(-1)!);
+  await first.getByRole('button', { name: 'Xem thêm', exact: true }).click();
+  await expect(first.getByRole('button', { name: 'Thu gọn', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  expect(await first.locator('.matching-skills-text').evaluate(node => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+  await first.getByRole('button', { name: 'Thu gọn', exact: true }).click();
+  const scoreStyle = await first.locator('.matching-score').evaluate(node => ({ background: getComputedStyle(node).backgroundColor, border: getComputedStyle(node).borderTopWidth }));
+  expect(scoreStyle).toEqual({ background: 'rgba(0, 0, 0, 0)', border: '0px' });
+  await expect(first.locator('.matching-score-cell')).toHaveCSS('text-align', 'right');
+  if (width === 1440) {
+    expect((await first.boundingBox())!.height).toBeLessThan(160);
+    const alignment = await table.evaluate(node => {
+      const heading = node.querySelector('thead th:last-child')!;
+      const score = node.querySelector('.matching-score')!;
+      return { headingRight: heading.getBoundingClientRect().right - parseFloat(getComputedStyle(heading).paddingRight), scoreRight: score.getBoundingClientRect().right };
+    });
+    expect(Math.abs(alignment.headingRight - alignment.scoreRight)).toBeLessThan(2);
+    await table.screenshot({ path: testInfo.outputPath('matching-score-alignment.png'), animations: 'disabled' });
+  }
+  else expect((await first.getByRole('button', { name: 'Thông tin học vụ', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await first.screenshot({ path: testInfo.outputPath(`matching-compact-${width}.png`), animations: 'disabled' });
+  await page.getByRole('tab', { name: 'Thiếu dữ liệu (1)', exact: true }).click();
+  await expect(table.locator('summary')).toContainText('1 chưa rõ');
+  await expect(table.locator('.matching-criteria-issues')).toContainText(labels[0]);
+  await expect(table.getByRole('checkbox')).toHaveCount(0);
+  await table.locator('summary').click(); await expect(table.locator('.matching-criteria-group')).toHaveText(['Bắt buộc', 'Ưu tiên']);
+  await expect(table.locator('.matching-criterion-state.unknown')).toBeVisible();
+  await page.getByRole('tab', { name: 'Không đáp ứng (1)', exact: true }).click(); await expect(table.locator('summary')).toContainText('1 chưa đạt');
+  await page.getByRole('tab', { name: 'Đáp ứng (2)', exact: true }).click();
+  await table.locator('tbody tr').filter({ hasText: 'Trần Hải Linh' }).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Đề cử (1)', exact: true }).click();
+  await expect.poll(() => nominated).toBe(true);
+  await expect(page.locator('.matching-quota-hint')).toHaveText('Còn 0 / 3 vị trí · Đã xếp 2 · Đang giữ chỗ 1.');
+  filled = true;
+  await page.getByRole('button', { name: 'Chạy lại Matching', exact: true }).click();
+  await expect(page.locator('.matching-quota-hint')).toHaveText('Đã đủ chỉ tiêu · Đã xếp 3/3 sinh viên');
+  await expect(page.getByRole('button', { name: 'Đề cử sinh viên đã chọn', exact: true })).toBeDisabled();
+});
+
+for (const width of [1440, 390, 320]) test(`school matching automatic academic priority and global search controls at ${width}px`, async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await session(page, true);
+  const run = { matchRunId: 'matching-academic', demandId: demand.demandId, demandVersion: 2, criteriaVersion: 1,
+    criteriaHash: 'h', datasetSnapshotId: 'ds', profileSnapshotVersion: 'v', ruleVersion: 'strict-v1', taxonomyVersion: 'v1', scoringVersion: 'preferred-v1', state: 'COMPLETED' };
+  let evaluated: Record<string, unknown> | undefined, saved: Record<string, unknown> | undefined, lastQuery = new URLSearchParams();
+  await page.route('**/api/v1/matching/evaluate', async route => {
+    evaluated = route.request().postDataJSON();
+    expect(route.request().headers()['x-organization-id']).toBe(school);
+    return route.fulfill({ json: { audience: 'SCHOOL', summary: { run, matched: 26, missingData: 4, notMatched: 3 } } });
+  });
+  await page.route('**/api/v1/school/matching/runs/matching-academic/candidates?*', route => {
+    lastQuery = new URL(route.request().url()).searchParams;
+    const first = lastQuery.get('page') !== '1';
+    return route.fulfill({ json: { run, results: { content: [{ studentUserId: first ? 'student-reviewed' : 'student-second-page', profileSnapshotId: 'snap', profileVersion: 1, relevantHash: 'h', overallStatus: 'MATCH', fitScore: 85,
+      details: [{ criterionCode: 'JAVA', type: 'REQUIRED', kind: 'SKILL', status: 'PASS', reasonCode: 'SATISFIED' }] }], page: Number(lastQuery.get('page')), size: 25, totalElements: lastQuery.get('reviewed') === 'REVIEWED' ? 1 : 26, totalPages: lastQuery.get('reviewed') === 'REVIEWED' ? 1 : 2 },
+      annotations: { 'student-reviewed': { reviewedPreference: true, academicProgress: { studyYear: 3, accumulatedCredits: 100 } } },
+      capabilities: { canSearchNames: true, canReviewPreferences: true, canManageAcademics: true }, reviewedMatchingCount: 1,
+    } });
+  });
+  await page.route('**/api/v1/students/*/profile?*', route => route.fulfill({ json: { studentUserId: 'student-reviewed', allowedFields: ['displayName', 'studentCode'], data: { displayName: 'Nguyễn Thảo Vy', studentCode: 'SV001' } } }));
+  await page.route('**/api/v1/school/student-eligibilities/student-reviewed?*', route => route.fulfill({ json: {
+    eligibility: { studentUserId: 'student-reviewed', termId: term, version: 7, schoolApproved: false }, academicProgress: { studyYear: 3, accumulatedCredits: 100 },
+  } }));
+  await page.route('**/api/v1/school/student-eligibilities/decisions', route => { saved = route.request().postDataJSON();return route.fulfill({ json: {} }); });
+  await openWorkspacePage(page, 'Đối chiếu hồ sơ');
+  await expect(page.getByRole('group', { name: 'Điều kiện học vụ bổ sung', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Chạy Matching', exact: true }).click();
+  await expect(page.locator('.matching-reviewed-tag')).toHaveText('Nguyện vọng đã rà soát');
+  expect(evaluated).toEqual({ demandId: demand.demandId, expectedDemandVersion: demand.version, expectedCriteriaVersion: demand.criteriaVersion });
+  await expect(page.locator('.matching-browse-toolbar')).not.toContainText('khi điểm và nguyện vọng bằng nhau');
+  await expect(page.locator('.matching-counts')).toContainText('Nguyện vọng đã rà soát');
+  await page.getByLabel('Sắp xếp', { exact: true }).selectOption('SCORE_FIRST');
+  await expect.poll(() => lastQuery.get('sort')).toBe('SCORE_FIRST');
+  await page.getByLabel('Sắp xếp', { exact: true }).selectOption('NAME_ASC');
+  await expect.poll(() => lastQuery.get('sort')).toBe('NAME_ASC');
+  await page.getByLabel('Tìm sinh viên', { exact: true }).fill('Thảo Vy');
+  await page.getByRole('button', { name: 'Tìm kiếm', exact: true }).click();
+  await expect.poll(() => lastQuery.get('q')).toBe('Thảo Vy');
+  await page.getByLabel('Nguyện vọng', { exact: true }).selectOption('REVIEWED');
+  await expect.poll(() => lastQuery.get('reviewed')).toBe('REVIEWED');
+  expect(lastQuery.get('page')).toBe('0');
+  await expect(page.locator('.matching-candidate')).toContainText('Nguyễn Thảo Vy');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath(`matching-enhanced-${width}.png`), fullPage: true, animations: 'disabled' });
+  await page.getByRole('button', { name: 'Thông tin học vụ', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Thông tin học vụ', exact: true });
+  await expect(editor.getByLabel('Tín chỉ đã tích lũy', { exact: true })).toHaveValue('100');
+  await editor.getByLabel('Tín chỉ đã tích lũy', { exact: true }).fill('110.5');
+  await editor.getByLabel('Căn cứ xác nhận', { exact: true }).fill('Bảng điểm đã kiểm tra');
+  await editor.getByRole('button', { name: 'Lưu thông tin học vụ', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  expect(saved).toMatchObject({ expectedVersion: 7, schoolApproved: false, academicProgress: { studyYear: 3, accumulatedCredits: 110.5 } });
+  await expect(page.getByText('Đã lưu thông tin học vụ. Chạy lại Matching để cập nhật kết quả.', { exact: true })).toBeVisible();
+  await expect(page.locator('.matching-candidate')).toHaveCount(0);
+});
+
+test('school notifications resolve cooperation titles through scoped submitted details, without draft access or ID labels', async ({ page }, testInfo) => {
+  await session(page, true);
+  let version = 4, denied = false, wrongScope = false;
+  const label = 'Thực tập Công nghệ sinh học';
+  const submitted = () => ({ ...cooperation, state: 'SUBMITTED', version, submittedAt: '2026-12-02T12:00:00Z' });
+  const draftReads: string[] = [];
+  page.on('request', request => { if (request.url().includes('/enterprise/demands')) draftReads.push(request.url()); });
+  await page.route('**/api/v1/school/cooperations?*', route => route.fulfill({ json: rows([submitted()]) }));
+  await page.route('**/api/v1/school/cooperations/' + cooperationId, route => {
+    expect(route.request().headers()['x-organization-id']).toBe(school);
+    if (denied) return route.fulfill({ status: 403, json: { errorCode: 'ACCESS_DENIED' } });
+    return route.fulfill({ json: { cooperation: { ...submitted(), schoolOrgId: wrongScope ? other : school },
+      demand: { ...demand, data: { ...demand.data, schoolOrgId: wrongScope ? other : school, title: wrongScope ? 'Private foreign-school title' : label } }, feedback: null } });
+  });
+  await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
+  await page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true }).click();
+  const table = page.locator('.notification-table');
+  await expect(table.locator('.notification-related')).toHaveText(label);
+  await expect(table).not.toContainText(cooperationId.slice(0, 8));
+  await page.getByLabel('Tìm thông báo', { exact: true }).fill('Công nghệ sinh học');
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await page.getByLabel('Tìm thông báo', { exact: true }).fill('');
+  await table.getByRole('button', { name: /Đánh dấu đã đọc/ }).click();
+  await expect(table.locator('.notification-state')).toHaveText('Đã đọc');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await table.screenshot({ path: testInfo.outputPath('notification-title-390.png'), animations: 'disabled' });
+  // A newer record cannot reuse a cached title from a different school or from a now-denied detail.
+  wrongScope = true; version++;
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  await expect(table.locator('.notification-related')).toHaveText('Đề nghị hợp tác');
+  await expect(table).not.toContainText('Private foreign-school title');
+  wrongScope = false; denied = true; version++;
+  await page.getByRole('button', { name: 'Làm mới', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true })).toBeEnabled();
+  await expect(table.locator('.notification-related')).toHaveText('Đề nghị hợp tác');
+  await expect(table).not.toContainText(cooperationId.slice(0, 8));
+  expect(draftReads).toEqual([]);
+});
+
+test('school notification opens the submitted cooperation identified by its readable title', async ({ page }) => {
+  await session(page, true);
+  const submitted = { ...cooperation, state: 'SUBMITTED', version: 4, submittedAt: '2026-12-02T12:00:00Z' };
+  await page.route('**/api/v1/school/cooperations?*', route => route.fulfill({ json: rows([submitted]) }));
+  await page.route('**/api/v1/school/cooperations/' + cooperationId, route => route.fulfill({ json: { cooperation: submitted, demand, feedback: null } }));
+  await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
+  await page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true }).click();
+  const table = page.locator('.notification-table');
+  await expect(table.locator('.notification-related')).toHaveText(demand.data.title);
+  await table.getByRole('button', { name: /^Mở hồ sơ/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText(demand.data.title);
+});
+
+for (const schoolSide of [true, false]) for (const width of [1440,390,320]) test('overview task queue scrolls internally and balances summary for ' + (schoolSide ? 'school' : 'enterprise') + ' at ' + width + 'px', async ({page},testInfo) => {
+  await page.setViewportSize({width,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await session(page,schoolSide);
+  const side=schoolSide?'school':'enterprise';
+  const dossiers=Array.from({length:10},(_,i)=>({verificationId:'queue-'+i,enterpriseOrgId:enterprise,state:schoolSide?'SUBMITTED':'NEEDS_CHANGES',version:1,
+    missingFields:[],decisionRef:null,data:{schoolOrgId:school,registeredName:i%2?'Doanh nghiệp kiểm thử có tên dài để đối chiếu đầy đủ nội dung số '+(i+1):'Doanh nghiệp kiểm thử '+(i+1)}}));
+  await page.route('**/api/v1/'+side+'/verifications?*',route=>route.fulfill({json:rows(dossiers)}));
+  await page.getByRole('button',{name:'Tải lại dữ liệu',exact:true}).click();
+  const tasks=page.locator('.portal-dashboard-tasks'),scroll=tasks.getByRole('region',{name:'Danh sách công việc cần xử lý',exact:true}),shortcuts=page.getByRole('region',{name:'Truy cập nhanh',exact:true});
+  await expect(scroll.locator('tbody tr')).toHaveCount(10);
+  await expect(tasks.locator('.school-task-counter')).toHaveText('10 mục chờ');
+  const dimensions=await scroll.evaluate(node=>({height:node.clientHeight,scroll:node.scrollHeight}));
+  expect(dimensions.scroll).toBeGreaterThan(dimensions.height);expect(dimensions.height).toBeLessThanOrEqual(width===1440?396:480);
+  if(width===1440){
+    const bounds=(await tasks.boundingBox())!,otherBounds=(await page.locator('.overview-status').boundingBox())!;
+    expect(Math.abs(bounds.y-otherBounds.y)).toBeLessThan(2);expect(Math.abs(bounds.height-otherBounds.height)).toBeLessThan(2);
+    const firstFour=await scroll.locator('tbody tr').evaluateAll(nodes=>nodes.slice(0,4).map(node=>node.getBoundingClientRect().height));
+    expect(firstFour.reduce((sum,h)=>sum+h,0)).toBeLessThanOrEqual(dimensions.height);
+  }
+  await scroll.scrollIntoViewIfNeeded();await scroll.hover();
+  const before=await page.evaluate(()=>scrollY),titleTop=(await tasks.locator('.school-section-head').boundingBox())!.y;
+  await page.mouse.wheel(0,300);await expect.poll(()=>scroll.evaluate(node=>node.scrollTop)).toBeGreaterThan(100);
+  expect(await page.evaluate(()=>scrollY)).toBe(before);
+  expect(Math.abs((await tasks.locator('.school-section-head').boundingBox())!.y-titleTop)).toBeLessThan(1);
+  if(width===1440){const heading=await scroll.locator('thead').boundingBox(),frame=await scroll.boundingBox();
+    expect(heading!.y).toBeGreaterThanOrEqual(frame!.y);expect(heading!.y).toBeLessThanOrEqual(frame!.y+1.5);
+    const headerCoversRows=await scroll.locator('thead').evaluate(node=>{
+      const box=node.getBoundingClientRect();
+      return [.05,.5,.95].every(fraction=>{
+        const hit=document.elementFromPoint(box.x+box.width*fraction,box.y+1);
+        return hit!==null && node.contains(hit);
+      });
+    });
+    expect(headerCoversRows).toBe(true);
+    await scroll.screenshot({path:testInfo.outputPath('queue-fixed-header-'+side+'.png'),animations:'disabled'});
+  }
+  // Reaching either boundary must release scrolling to the surrounding page.
+  await page.evaluate(()=>{document.body.style.paddingBottom='900px';});
+  await scroll.evaluate(node=>{node.scrollTop=node.scrollHeight;});
+  await scroll.hover();
+  const pageAtEnd=await page.evaluate(()=>scrollY);
+  // Chromium latches wheel events to one scroller until the gesture ends.
+  await page.waitForTimeout(350);
+  await page.mouse.wheel(0,200);
+  await page.waitForTimeout(350);await page.mouse.wheel(0,200);
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(pageAtEnd+40);
+  await scroll.scrollIntoViewIfNeeded();await scroll.evaluate(node=>{node.scrollTop=0;});
+  await page.evaluate(()=>window.scrollBy({top:100,behavior:'instant'}));
+  const startBox=(await scroll.boundingBox())!;
+  await page.mouse.move(startBox.x+startBox.width/2,Math.min(startBox.y+startBox.height/2,900));
+  const pageAtStart=await page.evaluate(()=>scrollY);
+  expect(pageAtStart).toBeGreaterThan(0);
+  await page.waitForTimeout(350);
+  await page.mouse.wheel(0,-200);
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThan(pageAtStart);
+  await scroll.locator('tbody tr').last().getByRole('button',{name:'Xem hồ sơ',exact:true}).focus();
+  await expect(scroll.locator('tbody tr').last().getByRole('button',{name:'Xem hồ sơ',exact:true})).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  if(width===1440)await page.locator('.'+side+'-dashboard-grid').screenshot({path:testInfo.outputPath('overview-queue-'+side+'.png'),animations:'disabled'});
+});
+
+for(const schoolSide of [true,false]) test(`compact overview shows real record distribution and recent notifications for ${schoolSide?'school':'enterprise'}`,async({page},testInfo)=>{
+  await page.setViewportSize({width:1440,height:1000});await page.emulateMedia({reducedMotion:'reduce'});await session(page,schoolSide);
+  const side=schoolSide?'school':'enterprise';
+  const states=['SUBMITTED','SUBMITTED','APPROVED','NEEDS_CHANGES','REJECTED'];
+  await page.route('**/api/v1/'+side+'/verifications?*',route=>route.fulfill({json:rows(states.map((state,index)=>({verificationId:'overview-'+index,enterpriseOrgId:enterprise,state,version:1,missingFields:[],decisionRef:null,
+    submittedAt:'2026-12-04T01:00:00Z',data:{schoolOrgId:school,registeredName:'Doanh nghiệp kiểm thử '+(index+1)}})))}));
+  await page.getByRole('button',{name:'Tải lại dữ liệu',exact:true}).click();
+  const summary=page.getByRole('region',{name:'Tình hình hợp tác và xác minh',exact:true});
+  await expect(summary.locator('.overview-total b')).toHaveText('6');
+  await expect(summary.locator('.overview-donut')).toHaveAccessibleName('Đã duyệt: 2, Chờ xét duyệt: 2, Cần bổ sung: 1, Từ chối: 1, Bản nháp: 0');
+  await expect(summary.locator('.overview-legend dd b')).toHaveText(['2','2','1','1']);
+  expect(await summary.locator('.overview-donut').evaluate(node=>(node as HTMLElement).style.background)).toContain('rgb(255, 255, 255)');
+  const notices=page.getByRole('region',{name:'Thông báo gần đây',exact:true});
+  await expect(notices.locator('.overview-notification-list button').first()).toBeVisible();
+  expect(await notices.locator('.overview-notification-list button').count()).toBeLessThanOrEqual(3);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:testInfo.outputPath('compact-overview.png'),fullPage:true,animations:'disabled'});
+  await notices.getByRole('button',{name:'Xem tất cả',exact:true}).click();
+  await expect(page.locator('.topbar-title')).toHaveText('Thông báo');
+  await expect(page.locator('.portal-overview')).toHaveCount(0);
+});
+
+for (const width of [1440,390,320]) test(`school cooperation keeps six desktop records and scrolls remaining dossiers inside the list at ${width}px`, async ({page},testInfo) => {
+  await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await session(page,true);
+  const records = Array.from({length:15},(_,index)=>({...cooperation,cooperationId:`77777777-7777-4777-8777-${String(index+1).padStart(12,'0')}`,demandId:`88888888-8888-4888-8888-${String(index+1).padStart(12,'0')}`,state:'SUBMITTED'}));
+  await page.route('**/api/v1/school/cooperations?*',route=>route.fulfill({json:rows(records)}));
+  for (const [index,record] of records.entries()) await page.route('**/api/v1/school/cooperations/'+record.cooperationId,route=>route.fulfill({json:{cooperation:record,demand:{...demand,demandId:record.demandId,data:{...demand.data,title:'Hồ sơ hợp tác kiểm thử '+(index+1)}},feedback:null}}));
+  await openWorkspacePage(page,'Duyệt hợp tác');
+  const queue=page.getByRole('region',{name:'Danh sách hợp tác có thể cuộn',exact:true});
+  await expect(queue.locator('tbody tr')).toHaveCount(15);
+  await expect(queue.locator('tbody tr').last()).toContainText('Hồ sơ hợp tác kiểm thử 15');
+  const listCard=page.locator('.school-page-cooperations .school-section-card');
+  const frame=(await listCard.boundingBox())!,toolbar=(await listCard.locator('.workflow-section-header').boundingBox())!;
+  const filters=(await listCard.locator('.placement-filter-bar').boundingBox())!,list=(await queue.boundingBox())!;
+  const summary=(await page.locator('.school-page-cooperations .workflow-kpi-grid').boundingBox())!;
+  for (const box of [frame,toolbar,filters,list]) {
+    expect(Math.abs(box.x-summary.x)).toBeLessThan(1);
+    expect(Math.abs(box.x+box.width-summary.x-summary.width)).toBeLessThan(1);
+  }
+  expect(filters.y-toolbar.y-toolbar.height).toBeGreaterThanOrEqual(12);
+  expect(list.y-filters.y-filters.height).toBeGreaterThanOrEqual(12);
+  expect(Math.abs(filters.x-list.x)).toBeLessThan(1);
+  await listCard.screenshot({path:testInfo.outputPath('cooperation-list-spacing-'+width+'.png'),animations:'disabled'});
+  await queue.scrollIntoViewIfNeeded();
+  if(width===1440){
+    const box=(await queue.boundingBox())!, sixth=(await queue.locator('tbody tr').nth(5).boundingBox())!, seventh=(await queue.locator('tbody tr').nth(6).boundingBox())!;
+    expect(box.height).toBeLessThanOrEqual(522);expect(sixth.y+sixth.height).toBeLessThanOrEqual(box.y+box.height+2);expect(seventh.y).toBeGreaterThanOrEqual(box.y+box.height-2);
+  }
+  const pageY=await page.evaluate(()=>scrollY), headerY=(await queue.locator('thead').boundingBox())!.y;
+  await queue.hover();await page.mouse.wheel(0,250);
+  await expect.poll(()=>queue.evaluate(node=>node.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>scrollY)).toBe(pageY);
+  if(width===1440) expect(Math.abs((await queue.locator('thead').boundingBox())!.y-headerY)).toBeLessThan(1);
+  await page.evaluate(()=>{document.body.style.paddingBottom='900px';});
+  await queue.evaluate(node=>{node.scrollTop=node.scrollHeight;});await queue.hover();
+  const endPageY=await page.evaluate(()=>scrollY);
+  await page.waitForTimeout(350);await page.mouse.wheel(0,200);
+  await page.waitForTimeout(350);await page.mouse.wheel(0,200);
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(endPageY);
+  await queue.scrollIntoViewIfNeeded();await queue.evaluate(node=>{node.scrollTop=0;});await queue.hover();
+  const startPageY=await page.evaluate(()=>scrollY);
+  await page.waitForTimeout(350);await page.mouse.wheel(0,-200);
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThan(startPageY);
+  const last=queue.getByRole('button',{name:'Xem nội dung đề nghị 15',exact:true});
+  await last.focus();await page.keyboard.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Chi tiết đề nghị hợp tác',exact:true});
+  await expect(dialog).toBeVisible();await expect(dialog.getByRole('heading',{name:'Hồ sơ hợp tác kiểm thử 15',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Tải lịch sử các lần gửi',exact:true})).toBeVisible();
+  await expect(dialog.locator('.cooperation-submission-history > p')).toHaveCount(0);
+  await expect(dialog.locator('.review-reference-options')).not.toHaveAttribute('open');
+  await dialog.getByRole('combobox',{name:'Kết quả xét duyệt',exact:true}).selectOption('REQUEST_INFO');
+  await expect(dialog.getByRole('group',{name:'Thông tin cần bổ sung',exact:true})).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Lưu kết quả xét duyệt',exact:true})).toBeDisabled();
+  expect(await dialog.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true);
+  await dialog.screenshot({path:testInfo.outputPath('school-cooperation-review-'+width+'.png')});
+  const behindDialog=await page.evaluate(()=>scrollY);
+  await dialog.evaluate(node=>{node.scrollTop=node.scrollHeight;});await dialog.hover();
+  await page.mouse.wheel(0,200);await page.waitForTimeout(350);
+  expect(await page.evaluate(()=>scrollY)).toBe(behindDialog);
+  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
+  await page.getByLabel('Tìm kiếm đề nghị hợp tác',{exact:true}).fill('Hồ sơ hợp tác kiểm thử 15');
+  await expect(queue.locator('tbody tr')).toHaveCount(1);await expect.poll(()=>queue.evaluate(node=>node.scrollTop)).toBe(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

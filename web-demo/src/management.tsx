@@ -163,7 +163,7 @@ export function AdminOverview({ permissions, navigate }: { permissions: Set<stri
   const audit = useRemotePage<Audit>(permissions.has('audit:global:read') ? '/admin/audit-logs?page=0&size=5' : null, revision);
   const metrics = [
     { title: 'Tổng tài khoản', description: 'Tài khoản trong hệ thống', icon: 'ND', screen: 'users', read: users, allowed: permissions.has('account:admin:status') },
-    { title: 'Tổng tổ chức', description: 'Trường & doanh nghiệp', icon: 'TC', screen: 'organizations', read: organizations, allowed: permissions.has('membership:admin:write') },
+    { title: 'Tổng tổ chức', description: 'Trường và doanh nghiệp', icon: 'TC', screen: 'organizations', read: organizations, allowed: permissions.has('membership:admin:write') },
     { title: 'Tài khoản tạm ngưng', description: 'Đang bị tạm ngưng', icon: 'TN', screen: 'users', read: suspended, allowed: permissions.has('account:admin:status') },
     { title: 'Hoạt động hệ thống', description: 'Sự kiện đã ghi nhận', icon: 'HĐ', screen: 'audit', read: audit, allowed: permissions.has('audit:global:read') }
   ];
@@ -175,7 +175,7 @@ export function AdminOverview({ permissions, navigate }: { permissions: Set<stri
   ];
   return <div className="admin-overview stack">
     <section className="admin-welcome"><div>
-      <h2>Tổng quan Quản trị hệ thống</h2><p>Theo dõi tài khoản, tổ chức, danh mục và hoạt động trên nền tảng UT.Bridora.</p></div><span className="admin-welcome-icon"><Icon name="shield" size={44} /></span></section>
+      <h2>Tổng quan Quản trị hệ thống</h2><p>Theo dõi tài khoản, tổ chức, danh mục và hoạt động trên nền tảng UTBridora.</p></div><span className="admin-welcome-icon"><Icon name="shield" size={44} /></span></section>
     <div className="section-heading"><h2 className="admin-section-title">TÌNH HÌNH TỔNG QUAN</h2><button className="secondary" onClick={() => setRevision(value => value + 1)} disabled={metrics.some(item => item.read.loading)}><Icon name="refresh" size={16} />Tải lại dữ liệu</button></div>
     <div className="admin-metrics">{metrics.map((item, index) => <button key={item.title} className={'admin-metric metric-' + index + (item.read.loading ? ' is-sk-loading' : '')} style={{ '--d': `${index * 65}ms` } as CSSProperties} disabled={!item.allowed} onClick={() => navigate(item.screen)}>
       <span className="admin-metric-heading"><b>{item.title}</b></span><span className="admin-metric-value"><div className="u-sk-slot"><strong className="u-sk-real">{!item.read.loading && !item.read.error && item.read.data ? item.read.data.totalElements.toLocaleString('vi-VN') : '—'}</strong><i className="u-sk-ph u-sk-bar is-metric" aria-hidden="true" /></div><span>{item.icon}</span></span>

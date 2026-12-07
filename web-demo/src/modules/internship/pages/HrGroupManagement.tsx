@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../api';
 import { newIdempotencyKey } from '../../student/api';
 import type { CaseRef } from '../cases';
-import { caseStateLabel, formatEntityShort, formatGroupCode } from '../displayLabels';
+import { caseStateLabel, formatGroupCode } from '../displayLabels';
 import type { InternshipGroup, WorkspaceAssignment } from '../types';
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -13,8 +13,9 @@ function failureMessage(error: unknown) {
   return 'Không kết nối được máy chủ. Giữ nội dung đã nhập và thử lại.';
 }
 
-export function HrGroupManagement({ assignment, group, groups, changed }: {
-  assignment: WorkspaceAssignment; group: InternshipGroup; groups: InternshipGroup[]; changed: () => void;
+export function HrGroupManagement({ assignment, group, groups, groupLabels, changed }: {
+  assignment: WorkspaceAssignment; group: InternshipGroup; groups: InternshipGroup[];
+  groupLabels: ReadonlyMap<string, string>; changed: () => void;
 }) {
   const [caseId, setCaseId] = useState(''), [moveId, setMoveId] = useState('');
   const [targetId, setTargetId] = useState(''), [reason, setReason] = useState('');
@@ -32,9 +33,10 @@ export function HrGroupManagement({ assignment, group, groups, changed }: {
     return value;
   }
   const [query, setQuery] = useState('');
-  const members = group.caseIds.filter(id => id.toLowerCase().includes(query.trim().toLowerCase()));
-  async function inspect(id = inspectId) {
-    if (!id) return;
+  const roster = group.caseIds.map((id, index) => ({ id, label: 'Hồ sơ ' + (index + 1) }));
+  const search = query.trim().toLocaleLowerCase('vi');
+  const members = roster.filter(({ id, label }) => id.toLowerCase().includes(search) || label.toLocaleLowerCase('vi').includes(search));
+  async function inspect(id: string) {
     setInspectId(id);
     setBusy(true); setDetail(null); setDetailError('');
     try { setDetail(await readCase(id)); }
@@ -45,7 +47,7 @@ export function HrGroupManagement({ assignment, group, groups, changed }: {
     event.preventDefault();
     const id = (action === 'add' ? caseId : moveId).trim();
     if (!isUuid(id) || action === 'move' && (!targetId || !/^[A-Z0-9_]{3,64}$/.test(reason.trim()))) {
-      setFeedback('Kiểm tra Case ID, nhóm đích và mã lý do (3–64 ký tự A-Z, 0-9, _).'); return;
+      setFeedback('Kiểm tra mã hồ sơ, nhóm đích và mã lý do (3–64 ký tự A-Z, 0-9, _).'); return;
     }
     setBusy(true); setFeedback('');
     try {
@@ -78,51 +80,47 @@ export function HrGroupManagement({ assignment, group, groups, changed }: {
   }
   return <section className="panel stack t3-group-management">
     <div className="t3-group-mgmt-head"><h4>Hồ sơ trong nhóm</h4>
-      <p className="muted">Chọn hồ sơ để kiểm tra trạng thái hoặc chuyển sang nhóm khác trong đợt.</p></div>
+      <span className="t3-status-pill" data-tone="teal">{roster.length} hồ sơ</span></div>
     <div className={'t3-group-mgmt-grid' + (group.caseIds.length === 0 ? ' is-single' : '')}>
     {group.caseIds.length > 0 && <div className="stack t3-group-members-pane">
-      <label>Lọc theo mã hồ sơ<input type="search" value={query} placeholder="Tìm theo mã hồ sơ..." onChange={e=>setQuery(e.target.value)} /></label>
-      <div className="t3-table-scroll"><table><thead><tr><th>Hồ sơ</th><th>Nhóm</th><th>Thao tác</th></tr></thead><tbody>
-        {members.map(id=><tr key={id}>
-          <th scope="row" title={id}><span className="t3-code-pill">Hồ sơ {formatEntityShort(id)}</span></th><td title={group.code}>{formatGroupCode(group.code)}</td><td><button className="secondary" disabled={busy}
-          aria-label={'Xem hồ sơ ' + id} onClick={()=>void inspect(id)}>Xem hồ sơ</button></td></tr>)}
+      <label>Tìm hồ sơ<input type="search" value={query} placeholder="Số thứ tự hoặc mã hồ sơ" onChange={e=>setQuery(e.target.value)} /></label>
+      <div className="t3-table-scroll" role="region" aria-label="Danh sách hồ sơ trong nhóm" tabIndex={0}>
+      <table><thead><tr><th>Hồ sơ</th><th aria-label="Chi tiết" /></tr></thead><tbody>
+        {members.map(({id,label})=><tr key={id}>
+          <th scope="row">{label}</th><td><button type="button" className="secondary" disabled={busy}
+          aria-label={'Xem ' + label.toLocaleLowerCase('vi')} onClick={()=>void inspect(id)}>Xem hồ sơ</button></td></tr>)}
       </tbody></table></div>
-      {members.length === 0 && <p>Không tìm thấy hồ sơ phù hợp.</p>}
-      <details><summary>Tra cứu theo mã Case</summary><label>Kiểm tra trạng thái Case<select disabled={busy} value={inspectId} onChange={event => {
-        setInspectId(event.target.value); setDetail(null); setDetailError('');
-      }}>
-        <option value="">Chọn hồ sơ…</option>
-        {group.caseIds.map(id => <option key={id} value={id}>Hồ sơ {formatEntityShort(id)}</option>)}
-      </select></label>
-      <button type="button" className="secondary" disabled={busy || !inspectId} onClick={() => void inspect()}>Xem hồ sơ</button></details>
-      {detail && <dl className="internship-facts">
-        <div><dt>Trạng thái</dt><dd>{caseStateLabel(detail.state)}</dd></div>
-        <div><dt>Mã tiếp nhận</dt><dd><code title={detail.placementId}>{formatEntityShort(detail.placementId)}</code></dd></div>
-        <div><dt>Cập nhật</dt><dd>#{detail.version}</dd></div>
-      </dl>}
+      {members.length === 0 && <p role="status">Không tìm thấy hồ sơ phù hợp.</p>}
+      {detail && <section className="t3-group-record-detail" aria-label="Chi tiết hồ sơ đang xem">
+        <strong>{roster.find(item => item.id === inspectId)?.label || 'Hồ sơ thực tập'}</strong>
+        <span className="t3-case-state" data-state={detail.state}>{caseStateLabel(detail.state)}</span>
+        <details><summary>Mã tham chiếu</summary>
+          <dl><div><dt>Mã hồ sơ</dt><dd>{detail.caseId}</dd></div><div><dt>Mã tiếp nhận</dt><dd>{detail.placementId}</dd></div></dl>
+        </details>
+      </section>}
       {detailError && <p role="alert">{detailError}</p>}
     </div>}
     <div className="stack t3-group-forms-pane">
+    <details><summary>Thêm hồ sơ vào nhóm</summary>
     <form className="stack" onSubmit={event => void submit('add', event)}>
-      <h4>Thêm vào nhóm</h4>
-      <label>Case ID chưa có nhóm<input value={caseId} onChange={event => { setCaseId(event.target.value); pending.current = null; }} placeholder="UUID hồ sơ trong đợt" required /></label>
+      <label>Mã hồ sơ chưa có nhóm<input value={caseId} onChange={event => { setCaseId(event.target.value); pending.current = null; }} placeholder="Dán mã hồ sơ trong đợt" required /></label>
       <button disabled={busy || !isUuid(caseId.trim())}>Thêm vào nhóm</button>
-    </form>
-    {group.caseIds.length > 0 && groups.length > 1 && <form className="stack" onSubmit={event => void submit('move', event)}>
-      <h4>Chuyển hồ sơ sang nhóm khác</h4>
+    </form></details>
+    {group.caseIds.length > 0 && groups.length > 1 && <details><summary>Chuyển hồ sơ sang nhóm khác</summary>
+    <form className="stack" onSubmit={event => void submit('move', event)}>
       <label>Hồ sơ trong nhóm<select value={moveId} onChange={event => { setMoveId(event.target.value); pending.current = null; }} required>
         <option value="">Chọn hồ sơ…</option>
-        {group.caseIds.map(id => <option key={id} value={id}>Hồ sơ {formatEntityShort(id)}</option>)}
+        {roster.map(({id,label}) => <option key={id} value={id}>{label}</option>)}
       </select></label>
       <label>Nhóm đích<select value={targetId} onChange={event => { setTargetId(event.target.value); pending.current = null; }} required>
         <option value="">Chọn nhóm…</option>
         {groups.filter(item => item.groupId !== group.groupId).map(item =>
-          <option key={item.groupId} value={item.groupId}>{formatGroupCode(item.code)} · {item.caseIds.length} hồ sơ</option>)}
+          <option key={item.groupId} value={item.groupId}>{groupLabels.get(item.groupId) || formatGroupCode(item.code)} · {item.caseIds.length} hồ sơ</option>)}
       </select></label>
       <label>Mã lý do<input value={reason} onChange={event => { setReason(event.target.value.toUpperCase()); pending.current = null; }}
         minLength={3} maxLength={64} pattern="[A-Z0-9_]{3,64}" placeholder="GROUP_REBALANCE" required /></label>
       <button disabled={busy || !moveId || !targetId || !/^[A-Z0-9_]{3,64}$/.test(reason.trim())}>Chuyển hồ sơ</button>
-    </form>}
+    </form></details>}
     </div>
     </div>
     {feedback && <p role="status">{feedback}</p>}

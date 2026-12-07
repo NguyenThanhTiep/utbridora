@@ -1,7 +1,10 @@
 package vn.utbridora.auth.modules.cooperation.port;
 
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
 import vn.utbridora.auth.contracts.ActorContext;
+import org.springframework.security.core.Authentication;
 
 /** T5-owned publication metadata consumed by T2's preference workflow. */
 public interface OpportunityPort {
@@ -17,4 +20,6 @@ public interface OpportunityPort {
      * until commit. Unknown, unpublished and foreign-scope records return 404.
      */
     OpportunityReference readForPreference(ActorContext actor, String opportunityId);
+
+    Map<String, String> titlesForSchoolReview(Authentication actor, String school, String term, Set<String> opportunityIds);
 }

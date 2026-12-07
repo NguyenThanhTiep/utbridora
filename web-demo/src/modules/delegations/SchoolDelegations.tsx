@@ -1,8 +1,10 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Grant } from '../../api';
 import { EmptyState, Icon, LoadingState, Notice, permissionNames } from '../../components';
 import { PagerNav } from '../../ui/PagerNav';
 import { DateInput } from '../../ui/DateInput';
+import { academicTermScopeLabel } from '../../ui/academicTerms';
+import { assignmentDecisionLabel } from '../../ui/decisionReference';
 import { newIdempotencyKey } from '../student/api';
 import { recordRow } from '../cooperation/ui/recordRow';
 import { WorkflowDetailDialog } from '../cooperation/ui/WorkflowDetailDialog';
@@ -18,8 +20,14 @@ type Options = { scope: Scope; authorities: Delegation[]; permissionCodes: strin
 type Candidate = { userId: string; displayName: string; email: string };
 const fieldNames: Record<string, string> = { displayName: 'Họ tên', studentCode: 'Mã sinh viên', majorCode: 'Ngành',
   skills: 'Kỹ năng', projects: 'Dự án', certificates: 'Chứng chỉ', cv: 'CV', evidence: 'Minh chứng', email: 'Email', phone: 'Điện thoại' };
+const termStatusNames: Record<string, string> = { ACTIVE: 'Đang hoạt động', DRAFT: 'Bản nháp', CLOSED: 'Đã đóng' };
+const scopeLabel = (s: Scope) => `${s.schoolName} · ${academicTermScopeLabel(s.termCode)} · ${termStatusNames[s.termStatus] || s.termStatus}`;
 const localDate = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const stamp = (value: string) => new Date(value).toLocaleString('vi-VN');
+const dateTime = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hourCycle: 'h23' });
+const stamp = (value: string) => {
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? dateTime.format(timestamp) : '—';
+};
 const initials = (name: string) => {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return (words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : words[0]?.slice(0, 2) || 'UB').toUpperCase();
@@ -39,8 +47,9 @@ function useRead<T>(path: string, revision = 0) {
   }, [path, revision]);
   return { data, error, loading };
 }
-function Pager({ data, busy, inline = false, change }: { data: Page<unknown> | null; busy: boolean; inline?: boolean; change: (page: number) => void }) {
-  return data ? <PagerNav page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} busy={busy} inline={inline} onChange={change} /> : null;
+function Pager({ data, busy, inline = false, hideSingle = false, change }: { data: Page<unknown> | null; busy: boolean; inline?: boolean; hideSingle?: boolean; change: (page: number) => void }) {
+  if (!data || (hideSingle && data.totalPages <= 1)) return null;
+  return <PagerNav page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} busy={busy} inline={inline} onChange={change} />;
 }
 export function SchoolDelegations({ grants }: { grants: Grant[] }) {
   const admin = grants.some(g => g.role === 'ADMIN' && g.organizationId === null && g.permissions.includes('membership:admin:write'));
@@ -48,10 +57,13 @@ export function SchoolDelegations({ grants }: { grants: Grant[] }) {
   const [mode, setMode] = useState(admin ? 'admin' : 'school');
   if (!admin && !staff) return <EmptyState icon="lock" title="Chưa có quyền quản lý phân công" />;
   return <div className="stack delegation-workspace">
-    <section className="panel delegation-header"><p className="section-kicker">ỦY QUYỀN & PHẠM VI</p><h2>Phân công quyền cán bộ</h2>
-      {admin && staff && <label>Hình thức quản lý<select value={mode} onChange={e => setMode(e.target.value)}><option value="admin">Khởi tạo demo</option><option value="school">Ủy quyền nghiệp vụ</option></select></label>}
-      <div className="delegation-mode"><Icon name="shield" size={19} /><p>{mode === 'admin' ? 'Khởi tạo phân công demo bằng quyền quản trị. Căn cứ phải bắt đầu bằng DEMO-. Quyền này không cấp quyền truy cập hồ sơ sinh viên cho admin.'
-        : 'Ủy quyền trong trường và kỳ bạn đang được giao. Quyền, thông tin được xem và thời hạn phải nằm trong một phân công cấp quyền còn hiệu lực.'}</p></div>
+    <section className="delegation-banner">
+      <div className="delegation-mode">
+        <Icon name="shield" size={18} />
+        <p>{mode === 'admin' ? 'Khởi tạo phân công demo bằng quyền quản trị. Căn cứ phải bắt đầu bằng DEMO-. Quyền này không cấp quyền truy cập hồ sơ sinh viên cho admin.'
+          : 'Ủy quyền trong trường và kỳ bạn đang được giao. Quyền, thông tin được xem và thời hạn phải nằm trong một phân công cấp quyền còn hiệu lực.'}</p>
+      </div>
+      {admin && staff && <label className="delegation-mode-select"><span>Hình thức quản lý</span><select value={mode} onChange={e => setMode(e.target.value)}><option value="admin">Khởi tạo demo</option><option value="school">Ủy quyền nghiệp vụ</option></select></label>}
     </section>
     <ScopePicker key={mode} mode={mode} />
   </div>;
@@ -61,18 +73,32 @@ function ScopePicker({ mode }: { mode: string }) {
   const base = '/' + mode + '/school-delegations';
   const scopes = useRead<Page<Scope>>(base + '/scopes?page=' + page, revision);
   const current = scopes.data?.content.find(s => s.termId === selected) || scopes.data?.content[0];
+  const singleScope = scopes.data && scopes.data.totalElements === 1 && scopes.data.content.length === 1 ? scopes.data.content[0] : null;
   return <>
-    <section className="panel delegation-scope"><h2>Phạm vi quản lý</h2>
-      <Notice message={scopes.error} tone="error" />
-      <div className="delegation-scope-toolbar">
-      {scopes.loading ? <LoadingState /> : scopes.data?.content.length === 0
-        ? <EmptyState title="Chưa có kỳ được quản lý" description="Cần phân công có quyền quản lý còn hiệu lực trong đúng trường/kỳ. Vai trò cán bộ trường chưa đủ để ủy quyền." />
-        : scopes.data && <label>Trường và kỳ<select value={current?.termId || ''} onChange={e => setSelected(e.target.value)}>
-          {scopes.data.content.map(s => <option key={s.termId} value={s.termId}>{s.schoolName} · {s.termCode} · {s.termStatus}</option>)}
-        </select></label>}
-        <button type="button" className="secondary" onClick={() => setRevision(n => n + 1)}>Tải lại phạm vi</button>
+    <section className="panel delegation-scope">
+      <div className="delegation-scope-head">
+        <h2>Phạm vi quản lý</h2>
+        <button type="button" className="secondary delegation-reload-btn" onClick={() => setRevision(n => n + 1)}><Icon name="refresh" size={14} />Tải lại phạm vi</button>
       </div>
-      <Pager data={scopes.data} busy={scopes.loading} change={p => { setSelected(''); setPage(p); }} />
+      <Notice message={scopes.error} tone="error" />
+      <div className="delegation-scope-body">
+        {scopes.loading ? <LoadingState /> : scopes.data?.content.length === 0
+          ? <EmptyState title="Chưa có kỳ được quản lý" description="Cần phân công có quyền quản lý còn hiệu lực trong đúng trường/kỳ. Vai trò cán bộ trường chưa đủ để ủy quyền." />
+          : singleScope ? <div className="delegation-scope-fixed">
+              <span className="delegation-scope-icon" aria-hidden="true"><Icon name="building" size={18} /></span>
+              <div className="delegation-scope-copy">
+                <strong>{singleScope.schoolName}</strong>
+                <span>{academicTermScopeLabel(singleScope.termCode)}</span>
+              </div>
+              <span className={'delegation-status ' + (singleScope.termStatus === 'ACTIVE' ? 'is-effective' : singleScope.termStatus === 'DRAFT' ? 'is-partial' : 'is-inactive')}>
+                {termStatusNames[singleScope.termStatus] || singleScope.termStatus}
+              </span>
+            </div>
+          : scopes.data && <label>Trường và kỳ<select value={current?.termId || ''} onChange={e => setSelected(e.target.value)}>
+            {scopes.data.content.map(s => <option key={s.termId} value={s.termId}>{scopeLabel(s)}</option>)}
+          </select></label>}
+      </div>
+      <Pager data={scopes.data} busy={scopes.loading} hideSingle change={p => { setSelected(''); setPage(p); }} />
     </section>
     {current && !scopes.loading && !scopes.error && <ScopeEditor key={mode + current.termId + revision} mode={mode} scope={current} />}
   </>;
@@ -114,24 +140,26 @@ function ScopeEditor({ mode, scope }: { mode: string; scope: Scope }) {
     <section className="panel delegation-grant"><h2>{mode === 'admin' ? 'Khởi tạo phân công demo' : 'Cấp phân công nghiệp vụ'}</h2>
       <Notice message={message} tone="success" /><Notice message={error || options.error || candidates.error} tone="error" />
       {options.loading ? <LoadingState /> : options.data && <form onSubmit={e => { e.preventDefault(); void submit(); }}><fieldset disabled={busy} className="delegation-form">
-        {mode === 'school' && <label>Phân công cấp quyền<select value={authority?.id || ''} onChange={e => chooseAuthority(e.target.value)}>{options.data.authorities.map(a => <option key={a.id} value={a.id}>{a.decisionRef} · đến {stamp(a.validUntil)}</option>)}</select></label>}
+        {mode === 'school' && <label>Phân công cấp quyền<select value={authority?.id || ''} onChange={e => chooseAuthority(e.target.value)}>{options.data.authorities.map(a => <option key={a.id} value={a.id}>{assignmentDecisionLabel(a.decisionRef)} · đến {stamp(a.validUntil)}</option>)}</select></label>}
         <div className="delegation-candidates"><label>Tìm cán bộ theo tên hoặc email<input value={search} maxLength={150} onChange={e => { setSearch(e.target.value); setCandidatePage(0); setUserId(''); }} /></label>
         {candidates.loading ? <LoadingState label="Đang tìm cán bộ…" /> : <label>Cán bộ nhận quyền<select required value={chosenUser} onChange={e => setUserId(e.target.value)}><option value="">Chọn cán bộ thuộc trường</option>{candidates.data?.content.map(c => <option key={c.userId} value={c.userId}>{c.displayName} · {c.email}</option>)}</select></label>}
         </div>
-        <Pager data={candidates.data} busy={busy || candidates.loading} inline change={p => { setCandidatePage(p); setUserId(''); }} />
+        <Pager data={candidates.data} busy={busy || candidates.loading} inline hideSingle change={p => { setCandidatePage(p); setUserId(''); }} />
         <fieldset className="delegation-choices"><legend>Quyền được cấp</legend>{allowed.map(p => <label key={p}><input type="checkbox" checked={permissions.includes(p)} onChange={e => { setPermissions(e.target.checked ? [...permissions, p] : permissions.filter(v => v !== p)); if (p === 'student_profile:school:read') setFields([]); }} />{permissionNames[p] || p}</label>)}</fieldset>
         {permissions.includes('student_profile:school:read') && <fieldset className="delegation-choices"><legend>Thông tin hồ sơ được xem</legend>{allowedFields.map(f => <label key={f}><input type="checkbox" checked={fields.includes(f)} onChange={e => setFields(e.target.checked ? [...fields, f] : fields.filter(v => v !== f))} />{fieldNames[f] || f}</label>)}</fieldset>}
         <div className="delegation-dates"><label>Có hiệu lực từ<DateInput required type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label><label>Hết hiệu lực lúc<DateInput required type="datetime-local" value={until} onChange={e => setUntil(e.target.value)} /></label></div>
         <label>Căn cứ phân công<input required maxLength={120} value={reference} placeholder={mode === 'admin' ? 'DEMO-...' : 'Số quyết định hoặc căn cứ phân công'} onChange={e => setReference(e.target.value)} /></label>
-        <button className="delegation-submit" disabled={busy || candidates.loading || !!candidates.error || permissions.length === 0 || permissions.includes('student_profile:school:read') && fields.length === 0}>{busy ? 'Đang gửi…' : 'Cấp phân công'}</button>
+        <div className="delegation-form-foot">
+          <button className="delegation-submit" disabled={busy || candidates.loading || !!candidates.error || permissions.length === 0 || permissions.includes('student_profile:school:read') && fields.length === 0}>{busy ? 'Đang gửi…' : 'Cấp phân công'}</button>
+        </div>
       </fieldset></form>}
     </section>
     <section className="panel delegation-list"><div className="section-heading"><h2>Danh sách phân công</h2><button type="button" className="secondary" disabled={busy} onClick={() => { setRevision(n => n + 1); setDetailRevision(n => n + 1); }}>Tải lại phân công</button></div>
       <Notice message={listing.error} tone="error" />
       {listing.loading ? <LoadingState /> : listing.data?.content.length === 0 ? <p>Chưa có phân công trong kỳ này.</p> : <div className="table-wrap"><table className="data-table"><thead><tr><th>Cán bộ</th><th>Căn cứ</th><th>Hiệu lực</th><th>Thao tác</th></tr></thead><tbody>{listing.data?.content.map(d => <tr key={d.delegation.id} {...recordRow(() => openDetail(d.delegation.id), busy)}>
         <td><div className="delegation-person"><span className="delegation-avatar" aria-hidden="true">{initials(d.displayName)}</span><div><b>{d.displayName}</b><small>{d.email}</small></div></div></td>
-        <td>{d.delegation.decisionRef}</td><td><span className={'delegation-status ' + stateTone(d)}>{state(d)}</span><small className="delegation-validity">{stamp(d.delegation.validFrom)} – {stamp(d.delegation.validUntil)}</small></td>
-        <td><button type="button" className="secondary delegation-view" disabled={busy} aria-label={'Xem phân công ' + d.delegation.decisionRef} onClick={() => openDetail(d.delegation.id)}>Xem phân công</button></td>
+        <td>{assignmentDecisionLabel(d.delegation.decisionRef)}</td><td><span className={'delegation-status ' + stateTone(d)}>{state(d)}</span><small className="delegation-validity">{stamp(d.delegation.validFrom)} – {stamp(d.delegation.validUntil)}</small></td>
+        <td><button type="button" className="secondary delegation-view" disabled={busy} aria-label={'Xem phân công ' + assignmentDecisionLabel(d.delegation.decisionRef)} onClick={() => openDetail(d.delegation.id)}>Xem phân công</button></td>
       </tr>)}</tbody></table></div>}
       <Pager data={listing.data} busy={listing.loading || busy} change={setPage} />
     </section>
@@ -156,14 +184,28 @@ function DelegationDetail({ path, revision, changed, close }: { path: string; re
     try { await api('/school/delegations/' + d.delegation.id, { method: 'DELETE', headers: { 'Idempotency-Key': pending.current.key }, body: payload }); pending.current = null; setMessage('Đã thu hồi phân công và các phiên bị ảnh hưởng.'); changed(); }
     catch (problem) { setError(failure(problem)); } finally { setBusy(false); }
   };
-  return <WorkflowDetailDialog label="Chi tiết phân công" blocked={busy} onClose={close}><section className="panel delegation-detail" aria-label="Chi tiết phân công"><div className="section-heading delegation-detail-heading"><h2>Chi tiết phân công</h2><button type="button" className="secondary" disabled={busy} onClick={close}>Đóng chi tiết</button></div>
+  return <WorkflowDetailDialog label="Chi tiết phân công" compact className="delegation-dialog" blocked={busy} onClose={close}><section className="panel delegation-detail" aria-label="Chi tiết phân công">
+    <header className="delegation-detail-heading"><h2>Chi tiết phân công</h2><button type="button" className="secondary" aria-label="Đóng chi tiết" disabled={busy} onClick={close}><Icon name="close" size={16} />Đóng</button></header>
     <Notice message={detail.error || error} tone="error" /><Notice message={message} tone="success" />
-    {detail.loading ? <LoadingState /> : d && <><div className="delegation-person delegation-detail-person"><span className="delegation-avatar" aria-hidden="true">{initials(d.displayName)}</span><div><h3>{d.displayName}</h3><p>{d.email} · <span className={'delegation-status ' + stateTone(d)}>{state(d)}</span></p></div></div>
-      <dl className="delegation-meta"><div><dt>Căn cứ</dt><dd>{d.delegation.decisionRef}</dd></div><div><dt>Người cấp</dt><dd>{d.grantorName}</dd></div><div><dt>Thời hạn</dt><dd>{stamp(d.delegation.validFrom)} – {stamp(d.delegation.validUntil)}</dd></div><div><dt>Phiên bản</dt><dd>{d.delegation.version}</dd></div><div><dt>Phân công</dt><dd>{d.parentId ? 'Được ủy quyền từ phân công ' + d.parentId : 'Phân công gốc'}</dd></div></dl>
-      <h3>Quyền được cấp</h3><ul className="delegation-tags">{d.delegation.permissionCodes.map(p => <li className={!d.effectivePermissionCodes.includes(p) ? 'is-limited' : undefined} key={p}>{permissionNames[p] || p}{!d.effectivePermissionCodes.includes(p) && ' · Chưa có hoặc đã mất hiệu lực'}</li>)}</ul>
-      {d.delegation.profileReadFields.length > 0 && <p className="delegation-fields">Thông tin được xem: {d.delegation.profileReadFields.map((f, index) => <Fragment key={f}>{index > 0 && ', '}<span className="delegation-tag">{fieldNames[f] || f}</span></Fragment>)}</p>}
+    {detail.loading ? <LoadingState /> : d && <><div className="delegation-person delegation-detail-person"><span className="delegation-avatar" aria-hidden="true">{initials(d.displayName)}</span>
+      <div><h3>{d.displayName}</h3><p>{d.email}</p></div><span className={'delegation-status ' + stateTone(d)}>{state(d)}</span>
+    </div>
+      <dl className="delegation-meta">
+        <div><dt>Căn cứ quyết định</dt><dd>{assignmentDecisionLabel(d.delegation.decisionRef)}</dd></div>
+        <div><dt>Người cấp</dt><dd>{d.grantorName}</dd></div>
+        <div><dt>Thời hạn</dt><dd>{stamp(d.delegation.validFrom)} – {stamp(d.delegation.validUntil)}</dd></div>
+        <div><dt>Hình thức</dt><dd title={d.parentId || undefined}>{d.parentId ? 'Ủy quyền' : 'Phân công gốc'}</dd></div>
+      </dl>
+      <details className="delegation-permissions" key={d.delegation.id}>
+        <summary><span>Quyền được cấp</span><span className="delegation-permission-count">{d.delegation.permissionCodes.length} quyền</span><Icon name="chevron-down" size={16} /></summary>
+        {d.delegation.permissionCodes.length > 0 ? <ul className="delegation-tags">{d.delegation.permissionCodes.map(p => {
+          const limited = !d.effectivePermissionCodes.includes(p);
+          return <li className={limited ? 'is-limited' : undefined} key={p}>{permissionNames[p] || p}{limited && <small>Không có hiệu lực</small>}</li>;
+        })}</ul> : <p>Chưa có quyền được cấp.</p>}
+      </details>
+      {d.delegation.profileReadFields.length > 0 && <section className="delegation-fields"><h3>Thông tin được xem</h3><ul className="delegation-tags">{d.delegation.profileReadFields.map(f => <li key={f}>{fieldNames[f] || f}</li>)}</ul></section>}
       {d.canRevoke ? <form className="delegation-revoke" onSubmit={e => { e.preventDefault(); void revoke(); }}><label>Lý do thu hồi<select value={reason} disabled={busy} onChange={e => setReason(e.target.value)}><option value="ASSIGNMENT_ENDED">Kết thúc phân công</option><option value="SECURITY_REVIEW">Rà soát quyền truy cập</option><option value="SCOPE_CHANGED">Thay đổi phạm vi phụ trách</option></select></label><button className="danger" disabled={busy}>Thu hồi phân công</button></form>
-        : d.delegation.active && <p>Chỉ người đã cấp và còn thẩm quyền mới được thu hồi phân công này.</p>}
+        : null}
     </>}
   </section></WorkflowDetailDialog>;
 }

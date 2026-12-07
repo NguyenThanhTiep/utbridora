@@ -72,7 +72,12 @@ if(Get-Command git -ErrorAction SilentlyContinue){$dockerDemoRevision=(& git -c 
  'Admin: admin@partner-docker.example.test',
  "Admin password: $($dockerDemoConfig.adminPassword)"
 ) | Set-Content -LiteralPath (Join-Path $dockerDemoState 'LOGIN.private.txt') -Encoding UTF8
-$dockerDemoCompose=@('compose','--project-name',$ProjectName,'--env-file',$dockerDemoEnv,'-f',(Join-Path $dockerDemoRoot 'compose.partner-docker.yaml'))
+$dockerDemoCompose=@('compose','--project-name',$ProjectName)
+# Reuse configured tax credentials without copying them into generated login/config files.
+# This stack's database identity and passwords always take precedence.
+$dockerDemoLocalEnv=Join-Path $dockerDemoRoot '.env.local'
+if(Test-Path -LiteralPath $dockerDemoLocalEnv){$dockerDemoCompose+=@('--env-file',$dockerDemoLocalEnv)}
+$dockerDemoCompose+=@('--env-file',$dockerDemoEnv,'-f',(Join-Path $dockerDemoRoot 'compose.partner-docker.yaml'))
 $dockerDemoPrevious=@{}
 try{
     # Compose host environment must not override this stack's private env file.

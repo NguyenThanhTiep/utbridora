@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Icon } from '../../../components';
+import { academicTermDisplay } from '../../../ui/academicTerms';
 import { formatDateDMY } from '../../../ui/dateFormat';
 import type { CooperationRecord, VerificationRecord } from '../WorkflowViews';
 import { readAll, type Resource } from './data';
@@ -82,7 +83,7 @@ export function SchoolOverviewCards({ organizationId, revision, cooperations, ve
     {showTerms && references.terms && <section className="panel school-term-details" id={termsId} aria-label="Danh sách đợt thực tập">
       <div className="section-heading"><h2>Đợt thực tập của nhà trường</h2><button type="button" className="secondary" onClick={() => setShowTerms(false)}>Đóng danh sách đợt</button></div>
       {references.terms.length ? <div className="proposal-table"><table><thead><tr><th>Kỳ thực tập</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th></tr></thead>
-        <tbody>{references.terms.map(term => <tr key={term.termId}><th scope="row">{term.termCode}</th><td>{formatDateDMY(term.startDate)}</td><td>{formatDateDMY(term.endDate)}</td></tr>)}</tbody>
+        <tbody>{references.terms.map(term => <tr key={term.termId}><th scope="row" title={term.termCode}>{academicTermDisplay(term).name}</th><td>{formatDateDMY(term.startDate)}</td><td>{formatDateDMY(term.endDate)}</td></tr>)}</tbody>
       </table></div> : <p>Chưa có kỳ thực tập trong phạm vi nhà trường.</p>}
     </section>}
   </>;

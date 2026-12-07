@@ -86,7 +86,7 @@ test('Sinh viên thấy nhóm Sinh viên, mở Tổng quan và Thông tin chung'
 test('Quản trị viên không thấy nhóm Sinh viên', async ({ page }) => {
   await signIn(page, fixture('E2E_ADMIN_EMAIL'), 'Tài khoản của tôi');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(nav.getByRole('button', { name: 'Tài khoản & phân quyền', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Tài khoản và phân quyền', exact: true })).toBeVisible();
   await expect(nav.getByText('SINH VIÊN', { exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Thông tin chung', exact: true })).toHaveCount(0);
@@ -96,13 +96,13 @@ test('Các màn sinh viên vừa màn hình 320px và 390px', async ({ page }) =
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const title of ['Tổng quan', 'Thông tin chung', 'Năng lực', 'Cơ hội thực tập', 'Nhiệm vụ & sản phẩm', 'Báo cáo & đánh giá']) {
+    for (const title of ['Tổng quan', 'Thông tin chung', 'Năng lực', 'Cơ hội thực tập', 'Nhiệm vụ và sản phẩm', 'Báo cáo và đánh giá']) {
       await navigate(page, title);
       await expectNoPageOverflow(page);
     }
     await page.getByRole('tab', { name: 'Kết quả đánh giá', exact: true }).click();
     await expectNoPageOverflow(page);
-    await navigate(page, 'Lời mời & nguyện vọng');
+    await navigate(page, 'Lời mời và nguyện vọng');
     await expectNoPageOverflow(page);
     await page.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expectNoPageOverflow(page);
@@ -360,7 +360,7 @@ test('UX UI mock: lời mời hiện trạng thái tiếng Việt, quá hạn th
     return route.fulfill({ json: invitations[0] });
   });
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
-  await navigate(page, 'Lời mời & nguyện vọng');
+  await navigate(page, 'Lời mời và nguyện vọng');
   const open = invitationPanel(page, 'Thực tập Java thử nghiệm'), late = invitationPanel(page, 'Lời mời đã quá hạn');
   const declined = invitationPanel(page, 'Lời mời đã từ chối');
   await expect(open.getByText(/ · Chờ phản hồi$/)).toBeVisible();
@@ -387,7 +387,7 @@ test('UX UI mock: từ chối cần xác nhận; 409 INVITATION_EXPIRED báo rõ
     return route.fulfill({ status: 409, json: envelope('INVITATION_EXPIRED', 'Nội dung máy chủ không hiển thị') });
   });
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
-  await navigate(page, 'Lời mời & nguyện vọng');
+  await navigate(page, 'Lời mời và nguyện vọng');
   const panel = invitationPanel(page, 'Thực tập Java thử nghiệm');
   await panel.getByRole('button', { name: 'Từ chối', exact: true }).click();
   await confirmDialog(page, 'Từ chối lời mời?', 'Quay lại');
@@ -412,7 +412,7 @@ test('UX UI mock: tải lỗi thì báo và cho tải lại; quyền chia sẻ h
   await page.route('**/api/v1/invitations/me?**', route => fail ? route.fulfill({ status: 500, json: envelope('INTERNAL_ERROR', 'Lỗi') }) : route.fallback());
   await page.route('**/api/v1/invitations/' + accepted.invitationId, route => route.fulfill({ json: accepted }));
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
-  await navigate(page, 'Lời mời & nguyện vọng');
+  await navigate(page, 'Lời mời và nguyện vọng');
   await expect(page.getByText('Không tải được lời mời hoặc quyền chia sẻ.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Chưa có lời mời thực tập', exact: true })).toHaveCount(0);
   fail = false;
@@ -482,7 +482,7 @@ test('UX UI mock: cơ hội lọc theo kỳ và ngành, xem chi tiết, gửi ng
   expect(posts[0].body).toEqual({ action: 'SUBMIT', opportunityId: OPPORTUNITY_ID, message: 'Em mong muốn vị trí này', expectedIntentVersion: 0 });
   expect(posts[0].key).toMatch(UUID_V4);
   await page.getByRole('button', { name: 'Xem hoặc rút nguyện vọng', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lời mời & nguyện vọng', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lời mời và nguyện vọng', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(preferenceItem(page, 'Thực tập Java thử nghiệm').getByText('Đã gửi, chờ nhà trường xét', { exact: true })).toBeVisible();
 });
@@ -525,7 +525,7 @@ test('UX UI mock: nguyện vọng hiện trạng thái và lịch sử, chỉ r�
   await page.route('**/api/v1/opportunities/' + OPPORTUNITY_ID, route => route.fulfill({ json: opportunity(OPPORTUNITY_ID, 'Thực tập Java thử nghiệm', FUTURE) }));
   await page.route('**/api/v1/opportunities/' + other, route => route.fulfill({ status: 404, json: envelope('RESOURCE_NOT_FOUND', 'Không có') }));
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
-  await navigate(page, 'Lời mời & nguyện vọng');
+  await navigate(page, 'Lời mời và nguyện vọng');
   // Mặc định mở tab Lời mời; mũi tên phải chuyển sang tab Nguyện vọng và giữ focus trên tab.
   await page.getByRole('tab', { name: 'Lời mời', exact: true }).press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -571,7 +571,7 @@ async function mockInternship(page: Page, studentUserId: string, tasks = true) {
   await page.route('**/api/v1/terms?**', route => route.fulfill({ json: termsPage([term(TERM_ID, 'HK1-DEMO', 'ACTIVE')]) }));
 }
 async function openResults(page: Page) {
-  await navigate(page, 'Báo cáo & đánh giá');
+  await navigate(page, 'Báo cáo và đánh giá');
   await page.getByRole('tab', { name: 'Kết quả đánh giá', exact: true }).click();
   return page.getByRole('region', { name: 'Kết quả đánh giá', exact: true });
 }
@@ -580,7 +580,7 @@ test('UX UI mock: S07 thay Công việc của tôi, hiện vị trí đã chốt
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
   await mockInternship(page, await currentUserId(page));
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Công việc của tôi', exact: true })).toHaveCount(0);
-  await navigate(page, 'Nhiệm vụ & sản phẩm');
+  await navigate(page, 'Nhiệm vụ và sản phẩm');
   const mine = page.getByRole('region', { name: 'Thực tập của tôi', exact: true });
   await expect(mine.getByRole('heading', { name: 'Thực tập Java thử nghiệm', exact: true })).toBeVisible();
   await expect(mine.getByText('Doanh nghiệp thử nghiệm', { exact: true })).toBeVisible();
@@ -589,7 +589,7 @@ test('UX UI mock: S07 thay Công việc của tôi, hiện vị trí đã chốt
   await expect(page.locator('article').getByRole('button', { name: 'Nhiệm vụ thử nghiệm', exact: true })).toBeVisible();
   await expect(page.locator('article').getByRole('button', { name: 'Bắt đầu làm', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true })).toHaveCount(0);
-  await navigate(page, 'Báo cáo & đánh giá');
+  await navigate(page, 'Báo cáo và đánh giá');
   await expect(page.getByRole('tab', { name: 'Báo cáo tuần', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).locator('option', { hasText: 'Hồ sơ …000301' })).toHaveCount(1);
 });
@@ -600,9 +600,9 @@ test('UX UI mock: chưa có nhiệm vụ thì không đoán caseId và không g�
   await mockInternship(page, await currentUserId(page), false);
   await page.route('**/api/v1/invitations/me?**', route => route.fulfill({ json: termsPage([]) }));
   await page.route('**/api/v1/t3/me/results?**', route => { resultCalls.push(route.request().url()); return route.fulfill({ status: 500, json: envelope('INTERNAL_ERROR', 'Lỗi') }); });
-  await navigate(page, 'Nhiệm vụ & sản phẩm');
+  await navigate(page, 'Nhiệm vụ và sản phẩm');
   await expect(page.getByRole('heading', { name: 'Chưa có thông tin thực tập để hiển thị', exact: true })).toBeVisible();
-  await navigate(page, 'Báo cáo & đánh giá');
+  await navigate(page, 'Báo cáo và đánh giá');
   await page.getByRole('tab', { name: 'Kết quả đánh giá', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Chưa có hồ sơ thực tập', exact: true })).toBeVisible();
   expect(resultCalls).toEqual([]);

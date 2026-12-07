@@ -72,11 +72,11 @@ test('school publication, student preference and matching use real T5 and T2 pro
     const submitted = student.waitForResponse(r => r.url().endsWith('/students/me/preferences') && r.request().method() === 'POST');
     await student.getByRole('button', { name: 'Gửi nguyện vọng', exact: true }).click();
     expect((await submitted).status()).toBe(201);
-    await student.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+    await student.getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
     await student.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expect(student.getByText('Lời nhắn: Real provider week 3 browser', { exact: true })).toBeVisible();
     await student.reload();
-    await student.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+    await student.getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
     await student.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     const preference = student.locator('li.student-list-item').filter({ hasText: 'Real provider week 3 browser' });
     await preference.getByRole('button', { name: 'Rút nguyện vọng', exact: true }).click();

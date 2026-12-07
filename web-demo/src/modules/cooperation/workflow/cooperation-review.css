@@ -3,6 +3,7 @@
 #root .school-cooperation-table thead th { padding: 11px 16px; border: 0; border-bottom: 1px solid #e6edf4; border-radius: 0; background: #f8fafc; color: #475569; font-size: 12px; font-weight: 600; white-space: nowrap; text-transform: none; letter-spacing: 0; }
 #root .school-cooperation-table thead th:last-child { text-align: right; }
 #root .school-cooperation-table tbody td { padding: 13px 16px; border: 0; border-bottom: 1px solid #f1f5f9; border-radius: 0; background: transparent; color: #142f40; font-size: 14px; vertical-align: middle; }
+#root .school-cooperation-table tbody tr { cursor: pointer; }
 #root .school-cooperation-table tbody tr:last-child td { border-bottom: 0; }
 #root .school-cooperation-table tbody tr:hover td { background: #f8fbfa; }
 #root .school-cooperation-table tbody td:last-child { text-align: right; }
@@ -11,13 +12,14 @@
 #root .school-coop-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
 #root .school-coop-person > div { min-width: 0; }
 #root .school-coop-document { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border: 0; border-radius: 10px; background: #eaf1fe; color: #2563eb; }
-#root .school-cooperation-table .workflow-table-title { max-width: 420px; margin: 0 0 3px; font-size: 14px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; }
-#root .school-coop-person small { display: block; color: #64788a; font-size: 12.5px; }
-#root .school-coop-term > span:last-child { font-weight: 500; overflow-wrap: anywhere; }
+#root .school-cooperation-table .workflow-table-title { max-width: 440px; margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+#root .school-coop-person small { display: block; margin-top: 2px; color: #64788a; font-size: 12px; }
+#root .school-coop-term > span:last-child { display: block; max-width: 36ch; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
 #root .school-coop-cell-label { display: none; }
-#root .school-cooperation-table button.school-coop-open { min-height: 36px; padding: 7px 12px; gap: 6px; border-color: #e3eaf2; color: #425c6e; background: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
-#root .school-cooperation-table button.school-coop-open:hover:not(:disabled) { border-color: #a5d6c9; color: #087b68; background: #f4fbf8; }
-#root .school-cooperation-table .is-selected button.school-coop-open { border-color: #a5d6c9; color: #087b68; background: #fff; }
+#root .school-cooperation-table button.school-coop-open { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 8px; color: #94a3b8; background: transparent; box-shadow: none; }
+#root .school-cooperation-table tbody tr:hover button.school-coop-open,
+#root .school-cooperation-table button.school-coop-open:hover:not(:disabled),
+#root .school-cooperation-table .is-selected button.school-coop-open { color: #087b68; background: #eaf7f1; }
 #root .school-cooperation-table .school-coop-empty { padding: 28px 16px; text-align: center; color: #64788a; }
 #root .school-coop-empty > .icon { color: #91aaa3; }
 #root .school-coop-empty p { margin: 8px 0 0; }
@@ -91,3 +93,7 @@
   #root .school-coop-summary-header { gap: 12px; }
   #root .school-coop-feedback dl { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
+.portal-workspace.is-enterprise .statistics-demand-search { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr); gap: 12px; margin-bottom: 14px; }
+.portal-workspace.is-enterprise .statistics-demand-search label { display: grid; gap: 6px; min-width: 0; }
+.portal-workspace.is-enterprise .statistics-demand-search :is(input,select) { width: 100%; min-width: 0; box-sizing: border-box; }
+@media (max-width: 650px) { .portal-workspace.is-enterprise .statistics-demand-search { grid-template-columns: minmax(0,1fr); } }

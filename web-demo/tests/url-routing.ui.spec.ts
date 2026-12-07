@@ -29,13 +29,14 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
 for(const width of [1440,390])test(`enterprise routes follow menus, Reload, Back and Forward at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await session(page);
   await page.goto('/');await expect(page).toHaveURL(/\/enterprise\/overview$/);
-  if(width>=901){const length=await page.evaluate(()=>history.length);await page.getByRole('link',{name:'UT.Bridora trang chủ',exact:true}).click();expect(await page.evaluate(()=>history.length)).toBe(length);}
+  if(width>=901){const length=await page.evaluate(()=>history.length);await page.getByRole('link',{name:'UTBridora trang chủ',exact:true}).click();expect(await page.evaluate(()=>history.length)).toBe(length);}
   await openWorkspacePage(page,'Nhu cầu thực tập');await expect(page).toHaveURL(/\/enterprise\/demands$/);
-  await openWorkspacePage(page,'Hợp tác');await expect(page).toHaveURL(/\/enterprise\/cooperations$/);
-  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/demands$/);await expect(page.getByRole('heading',{level:1,name:'Nhu cầu thực tập',exact:true})).toBeVisible();
+  const before=await page.evaluate(()=>history.length);await openWorkspacePage(page,'Nhu cầu thực tập');expect(await page.evaluate(()=>history.length)).toBe(before);
+  await openWorkspacePage(page,'Tổng quan');
+  await page.getByRole('button',{name:'Gửi yêu cầu hợp tác',exact:true}).click();await expect(page).toHaveURL(/\/enterprise\/cooperations$/);
+  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/overview$/);await expect(page.getByRole('heading',{level:1,name:'Tổng quan',exact:true})).toBeVisible();
   await page.goForward();await expect(page).toHaveURL(/\/enterprise\/cooperations$/);await expect(page.getByRole('heading',{level:1,name:'Hợp tác',exact:true})).toBeVisible();
   await page.reload();await expect(page).toHaveURL(/\/enterprise\/cooperations$/);await expect(page.getByRole('heading',{level:1,name:'Hợp tác',exact:true})).toBeVisible();
-  const before=await page.evaluate(()=>history.length);await openWorkspacePage(page,'Hợp tác');expect(await page.evaluate(()=>history.length)).toBe(before);
 });
 test('school menu and term keep the same URL scope after Reload and Back',async({page})=>{
   await session(page,'SCHOOL_STAFF');await page.goto('/school/cooperations');await expect(page.getByRole('heading',{level:1,name:'Duyệt hợp tác',exact:true})).toBeVisible();
@@ -50,7 +51,7 @@ test('student SRS pages and capability/response tabs restore their destination',
   await page.getByRole('tab',{name:/Chứng chỉ/}).click();await expect(page).toHaveURL(/\?tab=chung-chi$/);
   await page.getByRole('tab',{name:/Chứng chỉ/}).press('ArrowRight');await expect(page.getByRole('tab',{name:'CV',exact:true})).toBeFocused();await expect(page).toHaveURL(/\?tab=cv$/);
   await page.getByRole('tab',{name:'CV',exact:true}).press('ArrowLeft');await expect(page.getByRole('tab',{name:/Chứng chỉ/})).toBeFocused();await page.reload();await expect(page.getByRole('tab',{name:/Chứng chỉ/})).toHaveAttribute('aria-selected','true');
-  await openWorkspacePage(page,'Lời mời & nguyện vọng');await expect(page).toHaveURL(/\/loi-moi$/);
+  await openWorkspacePage(page,'Lời mời và nguyện vọng');await expect(page).toHaveURL(/\/loi-moi$/);
   await page.getByRole('tab',{name:/Lời mời/}).press('ArrowRight');await expect(page.getByRole('tab',{name:/Nguyện vọng/})).toBeFocused();await expect(page).toHaveURL(/\/nguyen-vong$/);await page.reload();await expect(page.getByRole('tab',{name:/Nguyện vọng/})).toHaveAttribute('aria-selected','true');
   await page.goBack();await expect(page).toHaveURL(/\/loi-moi$/);await expect(page.getByRole('tab',{name:/Lời mời/})).toHaveAttribute('aria-selected','true');
 });
@@ -96,3 +97,22 @@ test('canceled popstate keeps the mounted editor, URL and Forward entries intact
   await page.goBack();await expect(page).toHaveURL('/enterprise/demands');await expect(page.locator('#routing-dirty-value')).toHaveValue('unsaved value');
   await page.evaluate(()=>{(window as any).__routingBlocked=false;});await page.goBack();await expect(page).toHaveURL('/enterprise/overview');await page.goForward();await expect(page).toHaveURL('/enterprise/demands');
 });
+
+for (const [role, expectedPath, expectedHeading] of [
+  ['ENTERPRISE', '/enterprise/overview', 'Tổng quan doanh nghiệp'],
+  ['SCHOOL_STAFF', '/school/overview', 'Tổng quan Nhà trường'],
+  ['STUDENT', '/tong-quan', 'Tổng quan'],
+] as const) {
+  test(`signing in from /dang-nhap opens ${role} overview first even with an active primary mandate`, async ({ page }) => {
+    await session(page, role, false);
+    await page.route('**/api/v1/organization-mandates?*', route =>
+      route.fulfill({ json: rows([{ id: 'mandate-1', organizationId: org, subjectUserId: 'routing-user', kind: role === 'SCHOOL_STAFF' ? 'SCHOOL_PRIMARY' : 'ENTERPRISE_PRIMARY', effective: true }]) }),
+    );
+    await page.goto('/dang-nhap');
+    await page.getByLabel('Email', { exact: true }).fill('routing@example.test');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('Synthetic-password-123!');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page).toHaveURL(expectedPath);
+    await expect(page.getByRole('heading', { name: expectedHeading, exact: true }).first()).toBeVisible();
+  });
+}

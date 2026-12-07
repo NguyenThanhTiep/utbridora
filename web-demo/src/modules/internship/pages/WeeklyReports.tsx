@@ -5,6 +5,10 @@ import { mondayDate, textWithin, uuidPattern, validVersion, type InternshipTask,
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { ReportEvidence } from './ReportEvidence';
 import { FileDropzone } from '../../../ui/FileDropzone';
+import { formatEntityShort } from '../displayLabels';
+
+const reportStates: Record<string, string> = { DRAFT: 'Bản nháp', SUBMITTED: 'Đã nộp', REVIEWED: 'Đã nhận xét' };
+const reportWeek = (date: string) => date.split('-').reverse().join('/');
 
 export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
   contextId?: string; caseIds?: string[]; student: boolean; mentor: boolean; denied: () => void;
@@ -30,10 +34,10 @@ export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
     }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } });
     return () => c.abort();
   }, [lookupId, attempt, student]);
-  return <section className="panel stack t3-workflow"><h3>Báo cáo tuần</h3>
+  return <section className={student ? 'panel stack t3-workflow' : 'stack t3-workflow t3-weekly-workflow'}>{student && <h3>Báo cáo tuần</h3>}
     {message && <p role="alert">{message}</p>}
     <label>Hồ sơ cho báo cáo<select value={caseId} onChange={event => setCaseId(event.target.value)}>
-      <option value="">Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}
+      <option value="">Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ {student ? '…' + id.slice(-6) : formatEntityShort(id)}</option>)}
     </select></label>
     {student && <details><summary>Tìm hồ sơ chưa có nhiệm vụ</summary><form onSubmit={event => { event.preventDefault();
       if (uuidPattern.test(lookup)) { setLookupId(lookup); setAttempt(n => n + 1); }
@@ -66,7 +70,10 @@ function ReportList({ caseId, contextId, student, mentor, denied }: {
     {loading && <p role="status">Đang tải báo cáo…</p>}{message && <p role="alert">{message}</p>}
     {!loading && !message && items.length === 0 && <p>Chưa có báo cáo cho hồ sơ này.</p>}
     {items.map(item => <button className={student ? 'secondary student-report-card' : 'secondary t3-week-choice'} key={item.reportId} onClick={() => { setSelected(item.reportId); if (student) reveal.request(); }}>
-      Tuần {item.weekStart} · Bản {item.revisionNo} · {student ? item.state : <span className="t3-grade-status" data-state={item.state}>{item.state}</span>}</button>)}
+      {student ? `Tuần ${item.weekStart} · Bản ${item.revisionNo} · ${item.state}` : <>
+        <span>Tuần từ {reportWeek(item.weekStart)} <small>· Bản {item.revisionNo}</small></span>
+        <span className={'t3-state t3-state-' + (item.state === 'REVIEWED' ? 'COMPLETED' : item.state)}>{reportStates[item.state] || 'Chưa rõ'}</span>
+      </>}</button>)}
     {selected && <ReportEditor key={selected} reportId={selected} caseId={caseId} contextId={contextId} student={student} mentor={mentor}
       denied={denied} changed={() => setRefresh(n => n + 1)} revealRef={student ? reveal.ref : undefined} />}
     {student && <form onSubmit={event => { event.preventDefault(); if (!valid) return;
@@ -128,7 +135,7 @@ function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, ch
         fileIds={student && isCurrent && view.state === 'DRAFT' ? evidence : view.evidenceFileIds}
         editable={student && isCurrent && view.state === 'DRAFT'} disabled={!!blocked}
         changed={ids => { setDirty(true); setEvidence(ids); }} denied={denied} />;
-  return <section className="panel stack" aria-label="Chi tiết báo cáo" ref={revealRef}>
+  return <section className={student ? 'panel stack' : 'panel stack t3-weekly-detail'} aria-label="Chi tiết báo cáo" ref={revealRef}>
     <h4>Chi tiết báo cáo tuần</h4>
     <button className="secondary" disabled={command.busy} onClick={() => setRefresh(n => n + 1)}>Tải phiên bản báo cáo hiện tại</button>
     <label>Phiên bản báo cáo<select disabled={command.busy || command.pending} value={revision} onChange={event => setRevision(event.target.value)}>
@@ -137,14 +144,16 @@ function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, ch
     </select></label>
     {loading && <p role="status">Đang tải phiên bản báo cáo…</p>}{message && <p role="alert">{message}</p>}
     <CommandFeedback command={command} />
-    {view && <><p>Tuần {view.weekStart} · Bản {view.revisionNo} · {view.state} · Version {view.version}</p>
-      <p>Hạn nộp: {new Date(view.dueAt).toLocaleString('vi-VN')} · {view.lateFlag ? 'Nộp trễ' : 'Chưa trễ'}</p>
+    {view && <><p>{student ? `Tuần ${view.weekStart} · Bản ${view.revisionNo} · ${view.state} · Version ${view.version}` : <>
+      <strong>Tuần từ {reportWeek(view.weekStart)}</strong> · Bản {view.revisionNo} · {reportStates[view.state] || 'Chưa rõ'}
+    </>}</p>
+      <p>Hạn nộp: {new Date(view.dueAt).toLocaleString('vi-VN')}{view.lateFlag ? ' · Nộp trễ' : student ? ' · Chưa trễ' : ''}</p>
       {view.submittedAt && <p>Đã nộp: {new Date(view.submittedAt).toLocaleString('vi-VN')}</p>}
       {view.reviewedAt && <p>Đã nhận xét: {new Date(view.reviewedAt).toLocaleString('vi-VN')}</p>}
       {student && evidencePanel}
       {reviewError && <p role="alert">Không tải được nhận xét đã lưu. {reviewError}</p>}
-      {review && <section aria-label="Nhận xét báo cáo đã lưu"><h5>Nhận xét của Mentor · Bản {review.revisionNo}</h5>
-        <p>Người nhận xét: {review.reviewerUserId} · {new Date(review.reviewedAt).toLocaleString('vi-VN')}</p>
+      {review && <section aria-label="Nhận xét báo cáo đã lưu"><h5>{student ? 'Nhận xét của Mentor' : 'Nhận xét của người hướng dẫn'} · Bản {review.revisionNo}</h5>
+        <p>{student ? 'Người nhận xét: ' + review.reviewerUserId + ' · ' : ''}{new Date(review.reviewedAt).toLocaleString('vi-VN')}</p>
         <p className="t3-preserve-text">{review.comment}</p></section>}
       {student && isCurrent && view.state === 'DRAFT' ? <>
         <form onSubmit={event => { event.preventDefault(); if (!current || !reportTextValid(completedWork, difficulties, nextPlan)) return;

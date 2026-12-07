@@ -15,7 +15,7 @@ const benefits = [
 const steps = [
   { icon: 'user', title: 'Đăng ký tài khoản', body: 'Tạo tài khoản và xác thực email để bắt đầu khám phá.' },
   { icon: 'file', title: 'Hoàn thiện hồ sơ tổ chức', body: 'Giới thiệu tổ chức, thế mạnh và nhu cầu hợp tác.' },
-  { icon: 'shield', title: 'Xác minh bởi trường & nền tảng', body: 'Quyền đại diện, xác minh theo trường và duyệt hợp tác được xét riêng.' },
+  { icon: 'shield', title: 'Xác minh bởi trường và nền tảng', body: 'Quyền đại diện, xác minh theo trường và duyệt hợp tác được xét riêng.' },
   { icon: 'handshake', title: 'Kết nối và hợp tác', body: 'Tìm đối tác phù hợp, trao đổi và triển khai chương trình hợp tác.' },
 ];
 const navigation = [
@@ -36,7 +36,7 @@ function ProcessIcon({ name }: { name: string }) {
 
 /** User-supplied artwork, bundled locally so the public page needs no image service. */
 function PartnerIllustration() {
-  return <div className="public-illustration" role="img" aria-label="Minh họa nhà trường và doanh nghiệp bắt tay hợp tác qua UT.Bridora">
+  return <div className="public-illustration" role="img" aria-label="Minh họa nhà trường và doanh nghiệp bắt tay hợp tác qua UTBridora">
     <img className="public-hero-artwork" src={connectionArtwork} alt="" width={2149} height={732} fetchPriority="high" decoding="async" />
     <div className="public-bubbles" aria-hidden="true">
       {Array.from({ length: 8 }, (_, index) => <span key={index} className={`public-bubble public-bubble-${index + 1}`} />)}
@@ -45,7 +45,7 @@ function PartnerIllustration() {
       <span className="public-network-orbit" />
       <span className="public-network-ring" />
       <span className="public-network-monogram">U</span>
-      <b>UT.Bridora</b>
+      <b>UTBridora</b>
     </div>
   </div>;
 }
@@ -61,7 +61,7 @@ export function PartnerLanding() {
       if (event.key === 'Escape' && menuOpen) { setMenuOpen(false); menuButton.current?.focus(); }
     }}>
       <div className="public-nav-inner">
-        <a className="public-brand" href="/mang-luoi-doi-tac"><span aria-hidden="true">U</span>UT.Bridora</a>
+        <a className="public-brand" href="/mang-luoi-doi-tac"><span aria-hidden="true">U</span>UTBridora</a>
         <button ref={menuButton} className="public-menu-toggle" type="button" aria-label="Điều hướng mạng lưới" aria-expanded={menuOpen} aria-controls="public-navigation" onClick={() => setMenuOpen(open => !open)}><Icon name={menuOpen ? 'close' : 'menu'} /></button>
         <nav id="public-navigation" className={menuOpen ? 'is-open' : ''} aria-label="Điều hướng mạng lưới">
           {navigation.map(item => <a key={item.href} href={item.href} aria-current={activeHref === item.href ? item.href.startsWith('#') ? 'location' : 'page' : undefined} onClick={event => {
@@ -87,7 +87,7 @@ export function PartnerLanding() {
     <main>
       <section id="tong-quan" className="public-hero" aria-labelledby="public-title">
         <div className="public-hero-copy">
-          <p className="public-kicker">UT.BRIDORA – KẾT NỐI ĐÀO TẠO VÀ THỰC TIỄN</p>
+          <p className="public-kicker">UTBridora – KẾT NỐI ĐÀO TẠO VÀ THỰC TIỄN</p>
           <h1 id="public-title">Mạng lưới đối tác<br /><span>Nhà trường – Doanh nghiệp</span></h1>
           <span className="public-heading-rule" aria-hidden="true" />
           <p className="public-description">Kết nối nhà trường và doanh nghiệp trong đào tạo, thực tập và dự án. Cùng phát triển nguồn nhân lực và mở rộng cơ hội hợp tác.</p>
@@ -106,7 +106,7 @@ export function PartnerLanding() {
         </div>
       </section>
       <section id="quy-trinh" className="public-steps" aria-labelledby="public-steps-title">
-        <div className="public-section-intro public-reveal-item"><h2 id="public-steps-title">Quy trình hợp tác trên UT.Bridora</h2><span className="public-heading-rule" aria-hidden="true" /><p>Đơn giản, minh bạch và hiệu quả.</p></div>
+        <div className="public-section-intro public-reveal-item"><h2 id="public-steps-title">Quy trình hợp tác trên UTBridora</h2><span className="public-heading-rule" aria-hidden="true" /><p>Đơn giản, minh bạch và hiệu quả.</p></div>
         <ol>
           {steps.map((item, index) => <li className="public-reveal-item" key={item.title}>
             <span className="public-step-icon"><ProcessIcon name={item.icon} /></span>
@@ -116,13 +116,13 @@ export function PartnerLanding() {
         </ol>
       </section>
       <section className="public-cta public-reveal-item" aria-labelledby="public-cta-title">
-        <div><h2 id="public-cta-title">Sẵn sàng trở thành đối tác của UT.Bridora?</h2><p>Đăng ký để kết nối, hợp tác và cùng phát triển nguồn nhân lực tương lai.</p></div>
+        <div><h2 id="public-cta-title">Sẵn sàng trở thành đối tác của UTBridora?</h2><p>Đăng ký để kết nối, hợp tác và cùng phát triển nguồn nhân lực tương lai.</p></div>
         <div className="public-actions">
           <a className="public-button public-button-light" href="/dang-ky-to-chuc"><Icon name="user" />Đăng ký miễn phí<Icon name="arrow-right" size={18} /></a>
           <a className="public-button public-button-outline" href="/dang-nhap"><Icon name="logout" />Đăng nhập</a>
         </div>
       </section>
     </main>
-    <footer className="public-footer"><Icon name="shield" size={15} /><p>UT.Bridora · Không công bố danh bạ riêng tư cho khách chưa đăng nhập.</p></footer>
+    <footer className="public-footer"><Icon name="shield" size={15} /><p>UTBridora · Không công bố danh bạ riêng tư cho khách chưa đăng nhập.</p></footer>
   </div>;
 }

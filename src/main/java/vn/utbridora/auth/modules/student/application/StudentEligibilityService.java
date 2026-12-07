@@ -15,19 +15,39 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class StudentEligibilityService implements StudentEligibilityPort {
-    public record EligibilityDecision(String studentUserId,String termId,Long expectedVersion,Boolean schoolApproved,String reasonCode,String decisionRef) {}
+    public record AcademicProgressInput(Integer studyYear,java.math.BigDecimal accumulatedCredits) {
+        public void validate() {
+            if(studyYear!=null && (studyYear<1 || studyYear>12)) throw failure(400,"SCHEMA_VALIDATION");
+            if(accumulatedCredits!=null && (accumulatedCredits.signum()<0 || accumulatedCredits.compareTo(new java.math.BigDecimal("1000"))>0 || accumulatedCredits.stripTrailingZeros().scale()>2)) throw failure(400,"SCHEMA_VALIDATION");
+        }
+    }
+    public record EligibilityDecision(String studentUserId,String termId,Long expectedVersion,Boolean schoolApproved,String reasonCode,String decisionRef,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) AcademicProgressInput academicProgress) {
+        public EligibilityDecision(String studentUserId,String termId,Long expectedVersion,Boolean schoolApproved,String reasonCode,String decisionRef) {
+            this(studentUserId,termId,expectedVersion,schoolApproved,reasonCode,decisionRef,null);
+        }
+    }
+    public record AcademicRecord(StudentTermEligibility eligibility,AcademicProgressInput academicProgress) {}
     public record StudentTermEligibility(String studentUserId,String schoolOrgId,String termId,String studentCode,String majorCode,boolean schoolApproved,long version,String approvedByUserId,Instant approvedAt,String decisionReasonCode) {}
     private final JdbcTemplate jdbc;private final SchoolDelegationAccess scope;private final AuthorizationPolicy core;private final AuditService audit;private final OperationLedger ledger;
     public StudentEligibilityService(JdbcTemplate jdbc,SchoolDelegationAccess scope,AuthorizationPolicy core,AuditService audit,OperationLedger ledger) {this.jdbc=jdbc;this.scope=scope;this.core=core;this.audit=audit;this.ledger=ledger;}
     @Transactional public StudentTermEligibility decide(Authentication auth,String key,EligibilityDecision request) {
         uuid(request.studentUserId());uuid(request.termId());version(request.expectedVersion());reason(request.reasonCode());text(request.decisionRef(),120);
         if(request.schoolApproved()==null) throw failure(400,"SCHEMA_VALIDATION");
+        if(request.academicProgress()!=null) request.academicProgress().validate();
         var before=read(request.studentUserId(),request.termId());scope.require(auth,before.schoolOrgId(),before.termId(),"student:eligibility:school:approve");
         return ledger.execute(new OperationLedger.Command(actor(auth),before.schoolOrgId(),"STUDENT_ELIGIBILITY_DECIDE",key,request,200),StudentTermEligibility.class,()->{
             var e=read(request.studentUserId(),request.termId());if(e.version()!=request.expectedVersion()) throw failure(409,"ELIGIBILITY_CHANGED");
             jdbc.update("UPDATE student_term_eligibilities SET school_approved=?,version=version+1,approved_by=?,approved_at=?,reason_code=? WHERE user_id=? AND term_id=?",request.schoolApproved(),request.schoolApproved()?actor(auth):null,request.schoolApproved()?utc(Instant.now()):null,request.reasonCode(),e.studentUserId(),e.termId());
+            if(request.academicProgress()!=null) jdbc.update("UPDATE student_term_eligibilities SET study_year=?,accumulated_credits=? WHERE user_id=? AND term_id=?",request.academicProgress().studyYear(),request.academicProgress().accumulatedCredits(),e.studentUserId(),e.termId());
             var result=read(e.studentUserId(),e.termId());audit.workflow(actor(auth),"STUDENT_ELIGIBILITY_CHANGED",jdbc.queryForObject("SELECT id FROM student_term_eligibilities WHERE user_id=? AND term_id=?",String.class,e.studentUserId(),e.termId()),e.schoolOrgId(),Map.of("schoolOrgId",e.schoolOrgId(),"termId",e.termId(),"fromApproved",e.schoolApproved(),"toApproved",result.schoolApproved(),"version",result.version(),"decisionRef",request.decisionRef()));return result;
         },r->null);
+    }
+    @Transactional public AcademicRecord academicRecord(Authentication auth,String school,String student,String term) {
+        uuid(school);uuid(student);uuid(term);scope.require(auth,school,term,"student:eligibility:school:approve");
+        var e=read(student,term);if(!school.equals(e.schoolOrgId())) throw failure(404,"RESOURCE_NOT_FOUND");
+        var progress=jdbc.queryForObject("SELECT study_year,accumulated_credits FROM student_term_eligibilities WHERE user_id=? AND term_id=?",(r,n)->new AcademicProgressInput(r.getObject(1,Integer.class),r.getBigDecimal(2)),student,term);
+        return new AcademicRecord(e,progress);
     }
     @Override @Transactional(propagation=Propagation.MANDATORY) public void assertEligibleForNomination(Authentication auth,String student,String school,String term) {
         var result=readForNomination(auth,student,school,term);

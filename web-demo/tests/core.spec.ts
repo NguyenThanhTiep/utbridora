@@ -14,7 +14,7 @@ async function signIn(page: Page, email: string, password = env('E2E_PASSWORD'))
 test('Quản trị viên đăng nhập, tra cứu tài khoản, audit và đăng xuất', async ({ page }) => {
   await signIn(page, env('E2E_ADMIN_EMAIL'));
   await page.screenshot({ path: 'test-results/dashboard.png', fullPage: true });
-  await page.getByRole('button', { name: 'Tài khoản & phân quyền' }).click();
+  await page.getByRole('button', { name: 'Tài khoản và phân quyền' }).click();
   await page.getByLabel('Tìm tên hoặc email').fill(env('E2E_STUDENT_EMAIL'));
   await expect(page.getByRole('cell', { name: new RegExp(env('E2E_STUDENT_EMAIL').replaceAll('.', '\\.')) })).toBeVisible();
   await page.getByRole('button', { name: 'Nhật ký hệ thống', exact: true }).click();
@@ -65,13 +65,13 @@ test('Đặt lại mật khẩu một lần, liên kết cũ bị từ chối', 
 test('Sinh viên bị chặn API quản trị và giao diện vừa màn hình di động', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await signIn(page, env('E2E_STUDENT_EMAIL'));
   expect((await page.request.get('/api/v1/admin/audit-logs')).status()).toBe(403);
-  await expect(page.getByRole('button', { name: 'Tài khoản & phân quyền' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tài khoản và phân quyền' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/mobile.png', fullPage: true });
   const cookies = await page.context().cookies(); expect(cookies.find(cookie => cookie.name === 'SESSION')?.httpOnly).toBe(true);
 });
 test('Khóa, mở tài khoản và quản lý membership trên giao diện', async ({ page }) => {
-  await signIn(page, env('E2E_ADMIN_EMAIL')); await page.getByRole('button', { name: 'Tài khoản & phân quyền' }).click();
+  await signIn(page, env('E2E_ADMIN_EMAIL')); await page.getByRole('button', { name: 'Tài khoản và phân quyền' }).click();
   await page.getByLabel('Tìm tên hoặc email').fill(env('E2E_ENTERPRISE_EMAIL'));
   await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
   // Hộp xác nhận của giao diện (confirm.tsx) thay cho window.confirm.
@@ -95,11 +95,12 @@ test('Phiên bị thu hồi đưa người dùng về đăng nhập khi gọi AP
   const studentPage = await studentContext.newPage();
   try {
     await signIn(studentPage, env('E2E_STUDENT_EMAIL')); await signIn(page, env('E2E_ADMIN_EMAIL'));
-    await page.getByRole('button', { name: 'Tài khoản & phân quyền' }).click();
+    await page.getByRole('button', { name: 'Tài khoản và phân quyền' }).click();
     await page.getByLabel('Tìm tên hoặc email').fill(env('E2E_STUDENT_EMAIL'));
     await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
     await page.getByRole('button', { name: 'Thu hồi phiên đăng nhập', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Đã thu hồi các phiên cũ');
+    await studentPage.getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click();
     await studentPage.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(env('E2E_PASSWORD'));
     await studentPage.getByLabel('Mật khẩu mới', { exact: true }).fill(env('E2E_NEW_PASSWORD'));
     await studentPage.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(env('E2E_NEW_PASSWORD'));

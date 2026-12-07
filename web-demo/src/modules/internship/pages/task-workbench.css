@@ -1,0 +1,172 @@
+#root .workspace-native-t3:not(.workspace-student) .content .t3-workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  & [hidden] { display: none !important; }
+  & > h3 { margin: 0; }
+
+  & .t3-view-nav {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  & .t3-view-nav button {
+    flex: 1 1 9rem;
+    height: auto;
+    min-height: 42px;
+    padding: 8px 10px;
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  & :is(.t3-task-detail, .t3-task-overview, .t3-task-reports, .t3-task-board, .t3-task-list, .t3-calendar, .t3-task-results) {
+    min-width: 0;
+    gap: 16px;
+  }
+
+  & .t3-card-heading { row-gap: 12px; }
+  & .t3-card-heading :is(h3, h4, p) { margin: 0; }
+  & .t3-card-heading p { margin-top: 4px; }
+
+  & .t3-task-detail > header {
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--t3-border);
+  }
+
+  & :is(.t3-task-assignee, .t3-weekly-workflow > label) {
+    width: min(100%, 32rem);
+  }
+
+  & .t3-submission-heading h4 small {
+    display: block;
+    margin-top: 4px;
+    color: var(--t3-muted);
+    font-weight: 500;
+  }
+
+  & .t3-submission-heading > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+
+  & .t3-submission-layout > * { min-width: 0; }
+  & .t3-submission-history .t3-submission-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+  & .t3-submission-record :is(h5, p) { margin: 0; }
+  & .t3-submission-record .t3-submission-files {
+    display: grid;
+    gap: 8px;
+  }
+  & .t3-submission-files > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  & .t3-submission-files small { display: block; }
+  & .t3-submission-record .t3-submission-feedback {
+    display: grid;
+    align-self: start;
+    justify-self: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--t3-border);
+    border-radius: 10px;
+    background: var(--t3-surface);
+  }
+  & .t3-task-summary .t3-task-facts { margin: 0; }
+  & .t3-task-summary .t3-task-facts svg { vertical-align: -2px; }
+
+  & .t3-task-overview .t3-metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+
+  & .t3-task-overview .t3-metrics > div {
+    grid-column: auto;
+    background: var(--t3-subtle);
+  }
+
+  & .t3-task-overview .t3-metrics > div:nth-child(2) { background: var(--t3-info-bg); }
+  & .t3-task-overview .t3-metrics > div:nth-child(3) { background: var(--t3-teal-soft); }
+  & .t3-task-overview .t3-metrics > div:nth-child(4) { background: var(--t3-warn-bg); }
+  & .t3-task-overview .t3-metrics > div:nth-child(5) { background: var(--t3-success-bg); }
+
+  & .t3-kanban {
+    grid-template-columns: repeat(5, minmax(11.5rem, 1fr));
+    padding: 2px 2px 10px;
+    overscroll-behavior-inline: contain;
+  }
+
+  & .t3-kanban-column { background: var(--t3-subtle); }
+  & .t3-kanban-column:not(:has(article))::after {
+    content: 'Chưa có nhiệm vụ';
+    color: var(--t3-muted);
+  }
+
+  & .t3-task-list { gap: 10px; }
+  & .t3-task-list .t3-task-card {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  & .t3-task-list .t3-task-card > div:first-child { flex: 1 1 15rem; min-width: 0; }
+  & .t3-task-list .t3-task-card .t3-task-facts { margin: 0; }
+  & .t3-task-list .t3-task-card p { margin: 4px 0 0; }
+
+  & .t3-calendar-layout { grid-template-columns: minmax(0, 1fr); }
+  & .t3-calendar-controls {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    max-width: 38rem;
+  }
+  & .t3-month-grid button.text-button {
+    display: grid;
+    height: auto;
+    gap: 3px;
+    white-space: normal;
+  }
+  & .t3-month-grid button small { color: var(--t3-muted); }
+
+  & .t3-weekly-workflow {
+    border-top: 1px solid var(--t3-border);
+    padding-top: 16px;
+    gap: 14px;
+  }
+  & .t3-weekly-workflow .t3-week-choice {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    text-align: left;
+    white-space: normal;
+  }
+  & .t3-week-choice small { color: var(--t3-muted); }
+  & .t3-weekly-detail .t3-preserve-text {
+    padding: 14px;
+    border: 1px solid var(--t3-border);
+    border-radius: 12px;
+    background: var(--t3-subtle);
+  }
+  & .t3-weekly-detail dt { font-weight: 700; }
+  & .t3-weekly-detail dd { margin: 4px 0 12px; }
+  & .t3-weekly-detail dd:last-child { margin-bottom: 0; }
+
+  @media (max-width: 560px) {
+    & { gap: 12px; }
+    & .t3-view-nav button { flex-basis: calc(50% - 8px); }
+    & :is(.t3-task-detail, .t3-workflow.panel, .t3-submission-thread) { padding: 12px; }
+  }
+}

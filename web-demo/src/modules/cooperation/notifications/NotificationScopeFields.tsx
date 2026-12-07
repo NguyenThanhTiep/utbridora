@@ -1,11 +1,12 @@
 import { useEffect, useId, useState } from 'react';
-import { Notice } from '../../../components';
+import { Icon, Notice } from '../../../components';
 import { readAll } from '../portal/data';
 import type { PortalSide } from '../portal/navigation';
 import { workflowError } from '../proposals/api';
+import { academicTermLabel, type AcademicTermReference } from '../../../ui/academicTerms';
 
 type School = { schoolOrgId: string; name: string };
-type Term = { termId: string; termCode: string; status?: string };
+type Term = AcademicTermReference & { termId: string; status?: string };
 const termStatusSuffix = (status?: string) => (status === 'CLOSED' ? ' (Đã đóng)' : status === 'DRAFT' ? ' (Nháp)' : '');
 export function NotificationScopeFields({ org, side, schoolOrgId, termId, change }: {
   org: string; side: PortalSide; schoolOrgId: string; termId: string; change: (school: string, term: string) => void;
@@ -32,9 +33,9 @@ export function NotificationScopeFields({ org, side, schoolOrgId, termId, change
       onChange={event => change(event.target.value, '')}><option value="">Tất cả trường</option>
       {schools.map(school => <option key={school.schoolOrgId} value={school.schoolOrgId}>{school.name}</option>)}
     </select></div>}
-    <div><label htmlFor={id + '-term'}>Kỳ theo dõi</label><select id={id + '-term'} value={termId} disabled={!schoolOrgId}
+    <div className="portal-term-field"><span className="portal-term-icon" aria-hidden="true"><Icon name="calendar" size={18} /></span><label htmlFor={id + '-term'}>Kỳ theo dõi</label><select id={id + '-term'} value={termId} disabled={!schoolOrgId}
       onChange={event => change(schoolOrgId, event.target.value)}><option value="">Tất cả kỳ</option>
-      {terms.map(term => <option key={term.termId} value={term.termId}>{term.termCode}{termStatusSuffix(term.status)}</option>)}
+      {terms.map(term => <option key={term.termId} value={term.termId} title={term.termCode}>{academicTermLabel(term)}{termStatusSuffix(term.status)}</option>)}
     </select></div></div></div>
     {error && <div className="portal-context-error"><Notice message={error} tone="error" /></div>}
   </>;

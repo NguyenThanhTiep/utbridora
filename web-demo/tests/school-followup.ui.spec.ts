@@ -21,11 +21,11 @@ test('preference review reloads version after conflict, retries exact uncertain 
   await identity(page,'SCHOOL_STAFF',['student:preference:school:review']);
   let version=1,reviewed=false,lost=false;
   const commands:{body:string|null;key:string|undefined}[]=[];
-  const value=()=>({preferenceId:preference,studentUserId:actor,schoolOrgId:school,termId:term,opportunityId:id(9),intentVersion:1,version,status:reviewed?'REVIEWED':'SUBMITTED',message:'Private synthetic intent',createdAt:'2026-11-25T01:00:00Z'});
+  const value=()=>({preferenceId:preference,studentUserId:actor,schoolOrgId:school,termId:term,opportunityId:id(9),intentVersion:1,version,status:reviewed?'REVIEWED':'SUBMITTED',message:'Private synthetic intent',createdAt:'2026-11-25T01:00:00Z',display:{fullName:'Nguyễn Minh Anh',studentCode:'SV001',opportunityTitle:'Thực tập phân tích dữ liệu'}});
   await page.route('**/api/v1/school/preferences**',route=>{
     const request=route.request(),path=new URL(request.url()).pathname;
     if(lost)return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});
-    if(path.endsWith('/scopes'))return route.fulfill({json:pageOf([{schoolOrgId:school,termId:term,termCode:'UI TERM'}])});
+    if(path.endsWith('/scopes'))return route.fulfill({json:pageOf([{schoolOrgId:school,termId:term,termCode:'utb-synth-20261128-v1-2026-2027'}])});
     if(request.method()==='POST'){
       commands.push({body:request.postData(),key:request.headers()['idempotency-key']});
       if(commands.length===1){version=2;return route.fulfill({status:409,json:{errorCode:'VERSION_CONFLICT'}});}
@@ -34,22 +34,66 @@ test('preference review reloads version after conflict, retries exact uncertain 
     }
     if(path.endsWith('/'+preference))return route.fulfill({json:value()});
     expect(request.headers()['x-organization-id']).toBe(school);
-    return route.fulfill({json:pageOf([value()])});
+    expect(new URL(request.url()).searchParams.has('status')).toBe(false);
+    const listPage = Number(new URL(request.url()).searchParams.get('page'));
+    const entries = listPage === 0
+      ? [value(), ...Array.from({ length: 24 }, (_, index) => ({ ...value(), preferenceId: id(100 + index), display: undefined }))]
+      : [{ ...value(), preferenceId: id(124), display: undefined }];
+    return route.fulfill({json:pageOf(entries, listPage, 26)});
   });
-  await page.goto('/');await openWorkspacePage(page,'Rà soát nguyện vọng');await page.getByLabel('Phạm vi rà soát nguyện vọng',{exact:true}).selectOption(school+':'+term);
-  await page.getByRole('button',{name:'Xem nguyện vọng',exact:true}).click();await page.getByLabel('Mã lý do rà soát',{exact:true}).fill('SCHOOL_REVIEWED');
+  await page.goto('/');await openWorkspacePage(page,'Rà soát nguyện vọng');
+  await expect(page.getByLabel('Phạm vi rà soát nguyện vọng',{exact:true})).toHaveValue(school+':'+term);
+  await expect(page.getByLabel('Trạng thái nguyện vọng',{exact:true})).toHaveValue('');
+  await expect(page.getByText('Kỳ thực tập 2026–2027',{exact:true})).toBeVisible();
+  const results = page.locator('.preference-review-results');
+  const stage = page.locator('.app-page-stage');
+  const topbar = page.locator('.workspace-topbar');
+  const contextBar = page.getByRole('region', { name: 'Phạm vi tổ chức' });
+  await expect.poll(async () => {
+    const top = await topbar.boundingBox(), context = await contextBar.boundingBox();
+    return Math.max(Math.abs(top!.x - context!.x), Math.abs(top!.width - context!.width),
+      Math.abs(top!.y + top!.height - context!.y));
+  }).toBeLessThan(2);
+  await expect.poll(async () => Math.abs((await results.boundingBox())!.width - (await stage.boundingBox())!.width)).toBeLessThan(2);
+  const scrollFrame = results.getByRole('region', { name: 'Bảng nguyện vọng' });
+  const namedRow = scrollFrame.getByRole('row').filter({ hasText: 'Nguyễn Minh Anh' });
+  await expect(namedRow).toContainText('MSSV SV001');
+  await expect(namedRow).toContainText('Thực tập phân tích dữ liệu');
+  await expect(namedRow).not.toContainText('…00000001');
+  const column = scrollFrame.getByRole('columnheader', { name: 'Ngày gửi' });
+  const initialOffset = (await column.boundingBox())!.y - (await scrollFrame.boundingBox())!.y;
+  await scrollFrame.evaluate(frame => { frame.scrollTop = 240; });
+  await expect.poll(() => scrollFrame.evaluate(frame => frame.scrollTop)).toBeGreaterThan(0);
+  expect(Math.abs((await column.boundingBox())!.y - (await scrollFrame.boundingBox())!.y - initialOffset)).toBeLessThan(2);
+  await results.getByRole('button', { name: 'Trang sau' }).click();
+  await expect(scrollFrame.getByRole('button', { name: 'Xem nguyện vọng' })).toHaveCount(1);
+  await expect(scrollFrame.getByText('Sinh viên …00000001')).toBeVisible();
+  await results.getByRole('button', { name: 'Trang trước' }).click();
+  await expect(scrollFrame.getByRole('button', { name: 'Xem nguyện vọng' })).toHaveCount(25);
+  const desktopViewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  const resultTable = results.getByRole('table');
+  await expect(resultTable).toBeVisible();
+  await expect.poll(() => resultTable.evaluate(table => table.scrollWidth - table.clientWidth)).toBeLessThan(2);
+  await page.setViewportSize(desktopViewport);
+  await page.getByRole('button',{name:'Xem nguyện vọng',exact:true}).first().click();await page.getByLabel('Mã lý do rà soát',{exact:true}).fill('SCHOOL_REVIEWED');
+  const details = page.getByRole('region', { name: 'Chi tiết nguyện vọng' });
+  await expect(details.getByText('Nguyễn Minh Anh')).toBeVisible();
+  await expect(details).not.toContainText('Mã và phiên bản');
+  await expect(details).not.toContainText(preference);
   const confirm=page.getByRole('checkbox',{name:'Tôi xác nhận đã rà soát ý định này.',exact:true}),send=page.getByRole('button',{name:'Ghi nhận đã rà soát',exact:true});await confirm.check();await send.click();
-  await expect(page.getByText('Tải phiên bản hiện tại trước khi rà soát lại.',{exact:true})).toBeVisible();await expect(send).toBeDisabled();
-  await page.getByRole('button',{name:'Tải phiên bản nguyện vọng hiện tại',exact:true}).click();await expect(page.getByRole('region',{name:'Chi tiết nguyện vọng'})).toContainText('1 / 2');await confirm.check();await send.click();
+  await expect(page.getByText('Nguyện vọng đã thay đổi. Hãy tải lại trước khi tiếp tục rà soát.',{exact:true})).toBeVisible();await expect(send).toBeDisabled();
+  const reload = page.getByRole('dialog').getByRole('button', { name: 'Tải lại nguyện vọng', exact: true });
+  await reload.click();await confirm.check();await send.click();
   await expect(page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true})).toBeVisible();await expect(page.getByLabel('Phạm vi rà soát nguyện vọng',{exact:true})).toBeDisabled();await expect(page.getByLabel('Mã lý do rà soát',{exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true}).click();await expect(page.getByText('Đã ghi nhận rà soát nguyện vọng.',{exact:true})).toBeVisible();
   expect(commands[1]).toEqual(commands[2]);expect(commands[0].key).not.toBe(commands[1].key);expect(JSON.parse(commands[1].body!)).toEqual({expectedVersion:2,reasonCode:'SCHOOL_REVIEWED'});
   // Wait for the successful command's automatic refresh before simulating a later revocation.
-  await expect(page.getByRole('region',{name:'Chi tiết nguyện vọng'})).toContainText('1 / 3');
-  lost=true;await page.getByRole('button',{name:'Tải phiên bản nguyện vọng hiện tại',exact:true}).click();await expect(page.getByText('Private synthetic intent',{exact:true})).toHaveCount(0);await expect(page.getByRole('region',{name:'Chi tiết nguyện vọng'})).toHaveCount(0);
+  await expect(details.getByText('Đã rà soát', { exact: true })).toBeVisible();
+  lost=true;await reload.click();await expect(page.getByText('Private synthetic intent',{exact:true})).toHaveCount(0);await expect(details).toHaveCount(0);
 });
 
-test('sent invitation pagination reads details, rejects stale revoke and preserves exact retry payload',async({page})=>{
+test('sent invitation pagination reads details, rejects stale revoke and preserves exact retry payload',async({page},testInfo)=>{
   await identity(page,'ENTERPRISE',['t3:mentor:invite','t3:mentors:manage','t3:workspace:read']);
   const assignment={id:grant,userId:actor,kind:'HR',active:true,validFrom:'2020-01-01T00:00:00Z',validUntil:'2099-01-01T00:00:00Z',scope:{schoolOrgId:school,enterpriseOrgId:enterprise,termId:term,groupId:null,caseId:null}};
   let version=1,state='ACCEPTED';const commands:{body:string|null;key:string|undefined}[]=[];
@@ -69,7 +113,15 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
     if(path.endsWith('/sent')){const p=Number(url.searchParams.get('page')||0);return route.fulfill({json:{...pageOf(p?[value()]:[],p,26),totalPages:2}});}
     return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});
   });
-  await page.goto('/');await openWorkspacePage(page,'Lời mời Mentor đã gửi');await page.getByLabel('Phân công HR quản lý lời mời',{exact:true}).selectOption(grant);await page.getByRole('button',{name:'Trang sau',exact:true}).click();
+  await page.goto('/');await openWorkspacePage(page,'Lời mời Mentor đã gửi');
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:900});
+    const scope=page.locator('.t3-sent-scope');await expect(scope).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    expect((await page.locator('#main-content>.page-header').boundingBox())!.height).toBeLessThan(170);
+    await scope.screenshot({path:testInfo.outputPath('mentor-scope-'+width+'.png'),animations:'disabled'});
+  }
+  await page.setViewportSize({width:1440,height:900});await page.getByLabel('Phân công HR quản lý lời mời',{exact:true}).selectOption(grant);await page.getByRole('button',{name:'Trang sau',exact:true}).click();
   await page.getByRole('button',{name:'Chi tiết lời mời',exact:true}).click();await expect(page.getByRole('region',{name:'Chi tiết lời mời'})).toContainText('mentor@example.test');
   const reason=page.getByLabel('Mã lý do thu hồi lời mời',{exact:true}),confirm=page.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời và các quyền phụ thuộc.',exact:true}),send=page.getByRole('button',{name:'Thu hồi lời mời đã chọn',exact:true});
   await reason.fill('MENTOR_CHANGED');await confirm.check();await send.click();await expect(send).toBeDisabled();await expect(page.getByText('Tải phiên bản hiện tại trước khi thu hồi.',{exact:true})).toBeVisible();

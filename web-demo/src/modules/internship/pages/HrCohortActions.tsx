@@ -2,16 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../api';
 import { newIdempotencyKey } from '../../student/api';
 import type { Cohort, WorkspaceAssignment } from '../types';
+import { CohortManagement } from './CohortManagement';
 
-type BatchResult = {
-  version: number;
-  items: { placementId: string; caseId: string | null; outcome: string; reasonCode: string | null }[];
-};
 type GroupingPlan = {
   planId: string; cohortVersion: number; expiresAt: string;
   groups: { ordinal: number; caseIds: string[] }[];
 };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -34,8 +30,8 @@ function usePendingRequest() {
   };
 }
 
-export function HrCreateCohort({ assignment, created, close }: {
-  assignment: WorkspaceAssignment; close?: () => void; created: (value: Cohort) => void;
+export function HrCreateCohort({ assignment, created, close, scopeSummary }: {
+  assignment: WorkspaceAssignment; close?: () => void; scopeSummary?: string; created: (value: Cohort) => void;
 }) {
   const [code, setCode] = useState(''), [name, setName] = useState('');
   const [busy, setBusy] = useState(false), [feedback, setFeedback] = useState('');
@@ -54,22 +50,27 @@ export function HrCreateCohort({ assignment, created, close }: {
     finally { setBusy(false); }
   }
   return <form className="panel stack t3-create-cohort" onSubmit={event => void submit(event)}>
-    <div className="t3-card-heading"><h3>Tạo đợt thực tập</h3>{close && <button type="button" className="secondary" disabled={busy} onClick={close}>Đóng</button>}</div>
-    <p className="muted">Trường và kỳ lấy từ phân công HR đang chọn.</p>
-    <label>Mã đợt<input required maxLength={64} value={code} onChange={event => setCode(event.target.value)} /></label>
-    <label>Tên đợt<input required maxLength={200} value={name} onChange={event => setName(event.target.value)} /></label>
-    <button disabled={busy || !code.trim() || !name.trim()}>Tạo đợt</button>
+    <div className="t3-card-heading">
+      <div><h3>Tạo đợt thực tập</h3>{scopeSummary ? <p className="t3-create-scope-pill">{scopeSummary}</p> : <p className="muted">Trường và kỳ lấy từ phân công HR đang chọn.</p>}</div>
+      {close && <button type="button" className="secondary" disabled={busy} onClick={close}>Đóng</button>}
+    </div>
+    <div className="t3-create-cohort-grid">
+      <label>Mã đợt<input required maxLength={64} placeholder="VD: DOT-2026-CNTT" value={code} onChange={event => setCode(event.target.value)} /></label>
+      <label>Tên đợt<input required maxLength={200} placeholder="VD: Đợt thực tập học kỳ 1 – Khối Kỹ thuật" value={name} onChange={event => setName(event.target.value)} /></label>
+    </div>
+    <div className="t3-create-cohort-actions">
+      <button disabled={busy || !code.trim() || !name.trim()}>Tạo đợt</button>
+    </div>
     {feedback && <p role="status">{feedback}</p>}
   </form>;
 }
 
-export function HrCohortManagement({ assignment, cohort, changed, versionChanged, section = 'all' }: {
+export function HrCohortManagement({ assignment, cohort, changed, denied = changed, section = 'all' }: {
   assignment: WorkspaceAssignment; cohort: Cohort; changed: () => void;
-  versionChanged: (version: number) => void; section?: 'all' | 'cohorts' | 'groups';
+  denied?: () => void; section?: 'all' | 'cohorts' | 'groups';
 }) {
-  const [ids, setIds] = useState(''), [size, setSize] = useState(10);
+  const [size, setSize] = useState(10);
   const [version, setVersion] = useState(cohort.version), [plan, setPlan] = useState<GroupingPlan | null>(null);
-  const [result, setResult] = useState<BatchResult | null>(null);
   const [busy, setBusy] = useState(false), [feedback, setFeedback] = useState('');
   const pending = usePendingRequest();
   const path = `/t3/cohorts/${encodeURIComponent(cohort.cohortId)}`;
@@ -92,17 +93,6 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
     } catch (error) { setFeedback(errorMessage(error)); return undefined; }
     finally { setBusy(false); }
   }
-  async function intake(event: FormEvent) {
-    event.preventDefault();
-    const values = ids.split(/[\s,;]+/).map(id => id.trim()).filter(Boolean);
-    if (!values.length || values.length > 1000 || values.some(id => !uuid.test(id)) || new Set(values).size !== values.length) {
-      setFeedback('Nhập 1–1000 Placement ID dạng UUID, không trùng nhau.'); return;
-    }
-    const value = await send<BatchResult>(path + '/members:batch', {
-      expectedVersion: version, placementIds: values, previewId: null, fileHash: null
-    });
-    if (value) { setVersion(value.version); versionChanged(value.version); setResult(value); setPlan(null); setIds(''); }
-  }
   async function preview() {
     if (!Number.isInteger(size) || size < 1 || size > 1000) {
       setFeedback('Sĩ số nhóm phải là số nguyên từ 1 đến 1000.'); return;
@@ -120,17 +110,7 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
     if (value) { setPlan(null); changed(); }
   }
   return <div className="stack t3-cohort-actions">
-    {(section === 'all' || section === 'cohorts') && <form className="panel stack" onSubmit={event => void intake(event)}>
-      <h3>Nhận Placement từ T5 vào {cohort.name}</h3>
-      <p className="muted">Dán Placement ID đã được cấp, mỗi dòng một ID. T3 chỉ đối chiếu nguồn T5; không tạo Placement mới.</p>
-      <label>Placement ID<textarea value={ids} onChange={event => setIds(event.target.value)} rows={4} placeholder="UUID mỗi dòng" /></label>
-      <button disabled={busy || !ids.trim()}>Đối chiếu và nhận hồ sơ</button>
-      {result && <ul aria-label="Kết quả nhận hồ sơ">{result.items.map(item => <li key={item.placementId}>
-        {item.placementId}: {item.outcome === 'ADDED' ? 'Đã nhận' :
-          item.outcome === 'ALREADY_PRESENT' ? 'Đã có trong đợt' : 'Không hợp lệ'}
-        {item.reasonCode && !['NONE', 'ALREADY_PRESENT'].includes(item.reasonCode) ? ` (${item.reasonCode})` : ''}
-      </li>)}</ul>}
-    </form>}
+    {(section === 'all' || section === 'cohorts') && <CohortManagement assignment={assignment} cohort={cohort} changed={changed} denied={denied} />}
     {(section === 'all' || section === 'groups') && <section className="panel t3-grouping-toolbar">
       <h3>Chia nhóm tự động</h3>
       <label>Số hồ sơ mỗi nhóm<input type="number" min="1" max="1000" step="1" value={size}

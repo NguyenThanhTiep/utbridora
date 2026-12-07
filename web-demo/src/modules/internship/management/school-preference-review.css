@@ -1,0 +1,280 @@
+#root #main-content:has(.school-preference-review),
+#root #main-content:has(.school-preference-review) > .app-page-stage {
+  align-content: start;
+  justify-items: stretch;
+}
+
+#root #main-content .school-preference-review {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 14px;
+}
+
+#root .school-preference-review > .panel {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: clamp(14px, 2vw, 22px);
+  gap: 16px;
+}
+
+.school-preference-review :is(h2, p),
+.preference-review-dialog :is(h2, h3, p) {
+  margin: 0;
+}
+
+.preference-review-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.preference-review-heading h2,
+.preference-review-dialog h2 {
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.preference-review-heading p {
+  color: #526a7a;
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.preference-review-icon {
+  display: grid;
+  flex: 0 0 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 10px;
+  color: #087968;
+  background: #e7f6f0;
+}
+
+.preference-review-total {
+  margin-inline-start: auto;
+  color: #476272;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preference-review-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.preference-review-results .preference-review-toolbar {
+  padding: 12px;
+  border: 1px solid #e3eaf2;
+  border-radius: 12px;
+  background: #f6f9fb;
+}
+
+.preference-review-toolbar label,
+.preference-review-form label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.preference-review-results .preference-review-toolbar label {
+  max-width: 22rem;
+}
+
+#root .preference-review-toolbar select,
+#root .preference-review-form input:not([type="checkbox"]) {
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  font-weight: 400;
+}
+
+#root .preference-review-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  margin: 0;
+  gap: 7px;
+}
+
+.preference-review-table {
+  max-height: min(29rem, 58dvh);
+  border: 1px solid #e0e9f0;
+  border-radius: 12px;
+  overflow: auto;
+}
+
+.preference-review-table table {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+}
+
+#root .preference-review-table :is(th, td) {
+  padding: 10px 14px;
+  border: 0;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.preference-review-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f5f8fa;
+  box-shadow: 0 1px #e0e9f0;
+  color: #476272;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#root .preference-review-table tbody tr + tr td {
+  border-top: 1px solid #e7edf3;
+}
+
+.preference-review-table tbody tr:is(:hover, :focus-within) {
+  background: #f4faf7;
+}
+
+.preference-review-table td:first-child {
+  width: 50%;
+  overflow-wrap: anywhere;
+}
+
+.preference-review-table td:last-child {
+  width: 1%;
+}
+
+.preference-review-labels {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.preference-review-labels :is(small, span) {
+  display: block;
+  color: #526a7a;
+}
+
+.preference-review-table time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#root .preference-review-open {
+  display: grid;
+  width: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0;
+  place-items: center;
+  color: #087968;
+}
+
+.preference-review-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #eef3f7;
+  color: #435e70;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.preference-review-badge[data-status="SUBMITTED"] { background: #fff3dc; color: #895302; }
+.preference-review-badge[data-status="REVIEWED"] { background: #e5f5ed; color: #08715b; }
+
+.preference-review-empty {
+  display: grid;
+  min-height: 120px;
+  padding: 16px;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  border: 1px solid #e3eaf2;
+  border-radius: 12px;
+  text-align: center;
+  color: #526a7a;
+}
+
+.preference-review-empty svg { color: #087968; }
+
+.preference-review-detail,
+.preference-review-record,
+.preference-review-form fieldset {
+  display: grid;
+  gap: 12px;
+}
+
+.preference-review-record-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  color: #526a7a;
+  font-size: 13px;
+}
+
+.preference-review-note,
+.preference-review-form {
+  padding: 14px;
+  border: 1px solid #e3eaf2;
+  border-radius: 12px;
+  background: #f6f9fb;
+}
+
+.preference-review-note h3 {
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.preference-review-note p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.preference-review-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.preference-review-form .preference-review-confirm { display: flex; align-items: center; }
+#root .preference-review-confirm input { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; margin: 0; }
+.preference-review-form button,
+.preference-review-detail > .preference-review-button { justify-self: start; }
+
+.preference-review-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .preference-review-toolbar { grid-template-columns: minmax(0, 1fr); }
+  .preference-review-toolbar button { justify-self: start; }
+  .preference-review-results .preference-review-toolbar label { max-width: none; }
+  .preference-review-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .preference-review-table :is(table, tbody) { display: block; }
+  .preference-review-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px;
+  }
+  .preference-review-table tbody tr + tr { border-top: 1px solid #e7edf3; }
+  #root .preference-review-table tbody tr + tr td { border-top: 0; }
+  #root .preference-review-table td { padding: 0; width: auto; }
+  .preference-review-table td:first-child { grid-column: 1 / -2; }
+  .preference-review-table td:last-child { grid-column: 3; grid-row: 1 / span 2; }
+}

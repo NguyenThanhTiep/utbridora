@@ -1,0 +1,142 @@
+/* Overview only: retain existing data, shell and all other workspace pages. */
+#root .workspace-t5.workspace-role-portal #main-content .portal-page-stage.is-overview .portal-overview:is(.overview-school,.overview-enterprise) {
+  display:grid;gap:18px;min-width:0;
+  & .overview-sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  & .portal-overview-kpis {min-width:0}
+  & .portal-stat-grid {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  & .portal-stat {
+    display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto auto;
+    align-content:center;column-gap:14px;row-gap:4px;min-height:118px;padding:18px;
+    border:1px solid var(--stat-border,#d5e8e1);border-radius:14px;background:linear-gradient(115deg,#fff 0%,var(--stat-soft,#f3fbf7) 100%);
+    box-shadow:0 2px 8px #142f4006;transform:none;
+  }
+  & .portal-stat::before,& .portal-stat::after {display:none}
+  & .portal-stat.tone-mint {--stat-soft:#f1fbf7;--stat-border:#d4eee3;--stat-ink:#087b68}
+  & .portal-stat.tone-blue {--stat-soft:#f0f7ff;--stat-border:#d6e6fc;--stat-ink:#2266b5}
+  & .portal-stat.tone-violet {--stat-soft:#f8f3ff;--stat-border:#e7dbfb;--stat-ink:#7c48b5}
+  & .portal-stat.tone-warm {--stat-soft:#fff9ee;--stat-border:#f6e6c7;--stat-ink:#a56b10}
+  & .portal-stat:hover:not(:disabled) {border-color:var(--stat-ink);box-shadow:0 3px 10px #142f4009;transform:none}
+  & .portal-stat-title,& .school-stat-metric {display:contents}
+  & .portal-stat-title > span:first-child {grid-column:2;grid-row:1;font-size:14px;font-weight:600;line-height:20px;color:var(--ink,#142f40)}
+  & .portal-stat .u-sk-slot {grid-column:2;grid-row:2;min-height:30px}
+  & .portal-stat .u-sk-real {font-size:30px;line-height:34px;font-weight:700;color:var(--ink,#142f40)}
+  & .portal-stat .portal-stat-icon {grid-column:1;grid-row:1 / 4;align-self:start;width:42px;height:42px;border:1px solid #ffffffd9;border-radius:12px;color:var(--stat-ink);background:#fff;box-shadow:0 2px 5px #142f4006}
+  & .school-stat-description,& .portal-stat-sub {grid-column:2;grid-row:3;margin:0;color:#64788a;font-size:12px;line-height:17px}
+  & .school-stat-meta-pills,& .school-stat-link,& .portal-stat-action {display:none}
+  & .school-term-details {margin-top:12px}
+  & .portal-overview-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto auto;grid-template-areas:'status tasks' 'shortcuts notices';gap:16px;align-items:stretch;align-content:start}
+  & .portal-overview-grid > .panel {display:flex;flex-direction:column;gap:14px;min-height:0;margin:0;padding:18px;border:1px solid #e3eaf2;border-radius:14px;background:#fff;box-shadow:0 4px 16px #142f4007}
+  & .overview-status {grid-area:status}
+  & .portal-dashboard-tasks {grid-area:tasks}
+  & .portal-dashboard-shortcuts {grid-area:shortcuts}
+  & .overview-notifications {grid-area:notices}
+  & .school-section-head {display:flex;align-items:center;justify-content:space-between;flex:none;gap:8px;min-height:28px;margin:0}
+  & .school-section-title {display:flex;align-items:center;gap:9px;min-width:0}
+  & .school-section-title h2 {margin:0;font-size:15px;line-height:22px;font-weight:650;color:#142f40}
+  & .school-section-title p {margin:1px 0 0;font-size:11px;line-height:16px;color:#64788a}
+  & .school-section-icon {display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:0;border-radius:9px;color:#087b68;background:#eaf7f1}
+  & .overview-total {display:inline-flex;align-items:baseline;flex:none;gap:6px;white-space:nowrap}
+  & .overview-total b {font-size:24px;line-height:28px;font-weight:700;color:#142f40}
+  & .overview-total > span {font-size:12.5px;line-height:18px;font-weight:500;color:#142f40}
+  & .overview-distribution {display:flex;flex:1;align-items:center;justify-content:center;gap:24px;min-height:204px;padding-top:12px;border-top:1px solid #edf2f6}
+  & .overview-donut {display:grid;place-items:center;flex:0 0 176px;width:176px;height:176px;border-radius:50%}
+  & .overview-donut > span {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:128px;height:128px;border-radius:50%;background:#fff}
+  & .overview-donut strong {font-size:32px;line-height:36px;font-weight:700;color:#142f40}
+  & .overview-donut small {font-size:12.5px;font-weight:500;color:#142f40}
+  & .overview-legend {flex:1 1 200px;max-width:270px;min-width:0;margin:0}
+  & .overview-legend > div {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #f1f4f7}
+  & .overview-legend > div:last-child {border:0}
+  & .overview-legend dt {display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:500;color:#334e60}
+  & .overview-legend dt > span {flex:0 0 8px;width:8px;height:8px;border-radius:50%}
+  & .overview-legend dd {display:flex;align-items:baseline;justify-content:flex-end;gap:10px;flex:none;margin:0;font-size:13px;font-variant-numeric:tabular-nums}
+  & .overview-legend dd > span {width:44px;text-align:right;color:#64788a;font-size:12px}
+  & .portal-dashboard-tasks > .portal-task-scroll {flex:0 1 auto;width:100%;min-height:0;max-height:260px;margin:0;border:0;border-radius:0;background:#fff}
+  & .portal-task-scroll > table {width:100%;table-layout:fixed;border:0;border-radius:0}
+  & .portal-task-scroll > table thead th {height:30px;padding:5px 0;font-size:10px;line-height:18px;font-weight:500;letter-spacing:0;color:#64788a;text-transform:none;border-radius:0}
+  & .portal-task-scroll > table thead th:first-child {width:auto;padding-left:0}
+  & .portal-task-scroll > table thead th:nth-child(2) {width:116px}
+  & .portal-task-scroll > table thead th:last-child {width:34px;font-size:0}
+  & .portal-task-scroll > table tbody tr {height:56px}
+  & .portal-task-scroll > table tbody tr > td {height:56px;padding:7px 0;vertical-align:middle;border-bottom:1px solid #edf2f6}
+  & .portal-task-scroll .school-task-item {gap:9px}
+  & .portal-task-scroll .school-task-type-icon {width:28px;height:28px;flex-basis:28px;border:0;border-radius:8px}
+  & .portal-task-scroll .portal-task-title {display:block;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:19px;font-weight:600}
+  & .portal-task-scroll .portal-task-description {display:block;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px}
+  & .portal-task-scroll .t5-badge {max-width:112px;padding:3px 7px;border-radius:7px;font-size:10px;line-height:16px;white-space:normal}
+  & .portal-task-scroll .school-task-action-btn {display:inline-flex;justify-content:center;align-items:center;width:28px;min-width:28px;height:28px;min-height:28px;margin:0;padding:0;border:0;border-radius:7px;background:transparent;color:#64788a;box-shadow:none}
+  & .portal-task-scroll .school-task-action-btn:hover {background:#eaf7f1;color:#087b68}
+  & .school-task-counter {padding:3px 7px;font-size:10px;line-height:16px;border-radius:7px;background:#fff5df;color:#996000;border:0}
+  & .portal-dashboard-tasks > .empty-state {flex:1;min-height:210px;padding:16px;background:transparent;border:0}
+  & .portal-dashboard-tasks .empty-state h3 {font-size:14px}
+  & .portal-dashboard-tasks .empty-state p {font-size:12px}
+  & .portal-dashboard-shortcuts > .portal-shortcuts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr;gap:12px;align-content:stretch;flex:1}
+  & .portal-dashboard-shortcuts button.portal-shortcut {--shortcut-accent:#087b68;--shortcut-bg:#f2fbf7;--shortcut-border:#d4ece2;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;min-height:124px;height:100%;margin:0;padding:14px 15px;border:1px solid var(--shortcut-border);border-radius:12px;box-shadow:none;background:linear-gradient(155deg,#fff 0%,var(--shortcut-bg) 100%);color:#142f40;text-align:left;transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+  & .portal-dashboard-shortcuts .portal-shortcut.is-tone-blue {--shortcut-accent:#2266b5;--shortcut-bg:#eef6ff;--shortcut-border:#d6e6fc}
+  & .portal-dashboard-shortcuts .portal-shortcut.is-tone-violet {--shortcut-accent:#7c48b5;--shortcut-bg:#f7f1ff;--shortcut-border:#e6daf9}
+  & .portal-dashboard-shortcuts .portal-shortcut-icon {display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border:1px solid #ffffffd9;border-radius:10px;background:#fff;color:var(--shortcut-accent);box-shadow:0 2px 6px #142f400a}
+  & .portal-dashboard-shortcuts .portal-shortcut > span:nth-child(2) {display:block;width:100%;min-width:0}
+  & .portal-dashboard-shortcuts .portal-shortcut b {display:block;font-size:13.5px;line-height:1.35;font-weight:650;color:#142f40}
+  & .portal-dashboard-shortcuts .portal-shortcut small {display:block;margin-top:4px;font-size:11.5px;line-height:1.45;font-weight:450;color:#5b7083}
+  & .portal-dashboard-shortcuts .portal-shortcut > .icon {position:absolute;top:16px;right:14px;width:15px;height:15px;color:var(--shortcut-accent);opacity:.72;transition:transform .18s ease,opacity .18s ease}
+  & .portal-dashboard-shortcuts .portal-shortcut:hover {border-color:var(--shortcut-accent);transform:translateY(-2px);box-shadow:0 6px 16px #142f400f}
+  & .portal-dashboard-shortcuts .portal-shortcut:hover > .icon {transform:translateX(2px);opacity:1}
+  & .overview-text-link {display:inline-flex;align-items:center;gap:5px;margin:0;padding:4px 0;border:0;background:transparent;box-shadow:none;color:#526978;font-size:11px;line-height:18px;white-space:nowrap}
+  & .overview-text-link:hover {color:#087b68;background:transparent}
+  & .overview-notification-list {list-style:none;margin:0;padding:0 4px 0 0;max-height:142px;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:#b9d4cb transparent}
+  & .overview-notification-list li + li {border-top:1px solid #edf2f6}
+  & .overview-notification-list button {display:flex;align-items:flex-start;gap:9px;width:100%;margin:0;padding:8px 4px;border:0;background:transparent;box-shadow:none;text-align:left;color:#142f40;border-radius:8px}
+  & .overview-notification-list button:hover {background:#f7fbf9}
+  & .overview-notification-icon {display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:8px;background:#edf5ff;color:#2585ed}
+  & .overview-notification-icon.is-verification {background:#eaf7f1;color:#087b68}
+  & .overview-notification-icon.is-placement {background:#f3eefe;color:#7c48b5}
+  & .overview-notification-copy {display:grid;gap:2px;flex:1;min-width:0}
+  & .overview-notification-copy strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:17px;font-weight:500}
+  & .overview-notification-copy small,& .overview-notification-copy time {font-size:10px;line-height:15px;color:#64788a}
+  & .overview-read-dot {flex:0 0 6px;width:6px;height:6px;margin-top:6px;border-radius:50%;background:#df4858}
+  & .overview-read-dot.is-read {background:#a2adba}
+  & .overview-empty {margin:0;padding:20px 0;color:#64788a;font-size:13px;line-height:20px}
+  @media(max-width:1200px) {
+    & .portal-overview-grid {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    & .overview-distribution {gap:16px}
+    & .overview-donut {flex-basis:138px;width:138px;height:138px}
+    & .overview-donut > span {width:100px;height:100px}
+  }
+  @media(max-width:1050px) {
+    & .portal-overview-grid {grid-template-columns:minmax(0,1fr);grid-template-areas:'status' 'tasks' 'shortcuts' 'notices'}
+    & .portal-stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    & .overview-distribution {min-height:160px;gap:28px}
+  }
+  @media(max-width:600px) {
+    gap:12px;
+    & .portal-stat-grid {gap:8px}
+    & .portal-stat {grid-template-columns:minmax(0,1fr);padding:12px;min-height:100px;gap:3px}
+    & .portal-stat .portal-stat-title > span:first-child,& .portal-stat .u-sk-slot,& .school-stat-description,& .portal-stat-sub {grid-column:1}
+    & .portal-stat .portal-stat-icon {display:none}
+    & .portal-stat-title > span:first-child {font-size:12px;line-height:17px}
+    & .portal-overview-grid {gap:12px}
+    & .portal-overview-grid > .panel {padding:14px}
+    & .school-section-title h2 {font-size:14px}
+    & .overview-total > span {display:none}
+    & .overview-distribution {gap:14px;min-height:154px}
+    & .overview-donut {flex-basis:104px;width:104px;height:104px}
+    & .overview-donut > span {width:76px;height:76px}
+    & .overview-legend dt {font-size:11px;gap:5px}
+    & .overview-legend dd {gap:7px;font-size:11px}
+    & .overview-legend dd > span {display:none}
+    & .portal-task-scroll > table,& .portal-task-scroll > table tbody {display:block;width:100%;min-width:0}
+    & .portal-task-scroll > table thead {display:none}
+    & .portal-task-scroll > table tbody tr {display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:0;min-height:76px;height:auto;padding:8px 0;border:0;border-bottom:1px solid #edf2f6;border-radius:0;box-shadow:none;background:transparent}
+    & .portal-task-scroll > table tbody tr > td {display:block;height:auto;min-width:0;padding:0;border:0}
+    & .portal-task-scroll > table tbody tr > td:first-child {grid-column:1;grid-row:1}
+    & .portal-task-scroll > table tbody tr > td:nth-child(2) {grid-column:1;grid-row:2;padding-left:37px}
+    & .portal-task-scroll > table tbody tr > td:last-child {grid-column:2;grid-row:1 / 3;align-self:center;width:44px}
+    & .portal-task-scroll .school-task-action-btn {width:44px;min-width:44px;height:44px;min-height:44px}
+    & .portal-task-scroll .school-task-item {min-width:0}
+    & .portal-task-scroll .portal-task-title {max-width:100%;font-size:13px;line-height:19px}
+    & .portal-dashboard-tasks > .portal-task-scroll {max-height:304px}
+    & .portal-dashboard-shortcuts > .portal-shortcuts {gap:7px}
+    & .portal-dashboard-shortcuts button.portal-shortcut {min-height:106px;padding:10px;gap:8px}
+    & .portal-dashboard-shortcuts .portal-shortcut b {font-size:11px;line-height:16px}
+    & .portal-dashboard-shortcuts .portal-shortcut > .icon {display:none}
+  }
+}

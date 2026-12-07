@@ -16,6 +16,7 @@ export function PartnerNavigation({screen,workspace}:{screen:string;workspace?:s
   return <nav className="partner-top-nav" aria-label="Mạng lưới đối tác">
     {links.map(([target,label],index) => <a key={target}
       href={routeHref(view(target,['partner-full','partner-manage','network-connections'].includes(target)&&workspace?{orgId:workspace}:{}))}
+      data-network-notifications={target==='network-notifications' ? '' : undefined}
       aria-current={screen===target?'page':undefined}><Icon name={icons[index]} size={16}/>{label}</a>)}
     {screen==='network-case-admin'&&<a href="/admin/review-cases" aria-current="page">Hàng đợi xử lý</a>}
   </nav>;

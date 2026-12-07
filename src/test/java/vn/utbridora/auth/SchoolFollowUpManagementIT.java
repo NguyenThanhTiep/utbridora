@@ -149,6 +149,33 @@ class SchoolFollowUpManagementIT {
         assertEquals("ACTIVE",jdbc.queryForObject("SELECT state FROM placements WHERE id=?",String.class,placement));
         jdbc.update("UPDATE school_delegations SET active=false WHERE id=?",delegation);assertEquals(404,get(actor,"/school/preferences/"+preference).status());
     }
+
+    @Test void preferenceReadProjectsOnlyAuthorizedIdentityFields() throws Exception {
+        var reviewer = login(staff);
+        jdbc.update("UPDATE demands SET data_json=JSON_SET(data_json,'$.title','Internship opportunity') WHERE id=(SELECT demand_id FROM cooperations WHERE id=?)", cooperation);
+        String listPath = "/school/preferences?termId=" + term;
+        String detailPath = "/school/preferences/" + preference;
+        var list = get(reviewer, listPath);
+        assertEquals(200, list.status(), list.body().toString());
+        var display = list.body().get("content").get(0).get("display");
+        assertEquals("Internship opportunity", display.get("opportunityTitle").asString());
+        assertTrue(display.get("studentCode").asString().startsWith("SV-"));
+        assertFalse(display.has("fullName"));
+
+        jdbc.update("UPDATE school_delegations SET profile_read_fields_json=JSON_ARRAY('displayName','studentCode') WHERE id=?", delegation);
+        var detail = get(reviewer, detailPath);
+        assertEquals(200, detail.status(), detail.body().toString());
+        assertEquals("Private Academic Name", detail.body().get("display").get("fullName").asString());
+        assertFalse(detail.body().toString().contains(student.email));
+
+        jdbc.update("DELETE FROM school_delegation_permissions WHERE assignment_id=? AND permission_code='student_profile:school:read'", delegation);
+        detail = get(reviewer, detailPath);
+        assertEquals(200, detail.status(), detail.body().toString());
+        display = detail.body().get("display");
+        assertEquals("Internship opportunity", display.get("opportunityTitle").asString());
+        assertFalse(display.has("fullName"));
+        assertFalse(display.has("studentCode"));
+    }
     @Test void revokedSentInvitationSurvivesReloadAndCurrentHrScopeStillOwnsOnlyItsRecords() throws Exception {
         var actor=login(hr).context(hrGrant);var invite=call(actor,"POST","/t3/mentor-invitations",Map.of("email",newHr.email,"enterpriseOrgId",enterprise,"termId",term,"groupIds",List.of(group),"decisionRef","SYNTHETIC_INVITATION"),id(),true);
         assertEquals(202,invite.status(),invite.body().toString());String inviteId=invite.body().get("invitationId").asString();

@@ -8,7 +8,10 @@ function isVisibleNavButton(button: HTMLButtonElement): boolean {
 }
 
 function findActiveNavButton(track: HTMLElement, isRail: boolean): HTMLButtonElement | null {
-  const activeButtons = Array.from(track.querySelectorAll<HTMLButtonElement>('button.nav.active'));
+  const activeButtons = [
+    ...track.querySelectorAll<HTMLButtonElement>('button.nav[aria-current="page"]'),
+    ...track.querySelectorAll<HTMLButtonElement>('button.nav.active:not([aria-current="page"])'),
+  ];
   for (const button of activeButtons) {
     const collapseWrap = button.closest<HTMLElement>('.school-nav-collapse-wrap');
     if (collapseWrap && (isRail || !collapseWrap.classList.contains('is-open'))) continue;
@@ -27,10 +30,22 @@ function findActiveNavButton(track: HTMLElement, isRail: boolean): HTMLButtonEle
   return null;
 }
 
+function revealActiveNavButton(track: HTMLElement, isRail: boolean) {
+  const target = findActiveNavButton(track, isRail);
+  const nav = track.closest('nav');
+  if (!target || !nav || nav.clientHeight === 0 || getComputedStyle(target).visibility === 'hidden') return;
+
+  const viewport = nav.getBoundingClientRect();
+  const button = target.getBoundingClientRect();
+  const inset = 6;
+  if (button.top < viewport.top + inset) nav.scrollTop += button.top - viewport.top - inset;
+  else if (button.bottom > viewport.bottom - inset) nav.scrollTop += button.bottom - viewport.bottom + inset;
+}
+
 /** Coordinates Lucian #417 active-pill tracking and vertical arrow-key navigation inside the sidebar. */
 export function useSidebarNav(
   trackRef: RefObject<HTMLDivElement | null>,
-  { isRail, syncKey }: { isRail: boolean; syncKey: string },
+  { isRail, syncKey, revealKey }: { isRail: boolean; syncKey: string; revealKey: string },
 ) {
   const didMeasureRef = useRef(false);
   const rafRef = useRef(0);
@@ -97,6 +112,26 @@ export function useSidebarNav(
     measurePill();
     return undefined;
   }, [trackRef, measurePill, syncKey]);
+
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+
+    const reveal = () => revealActiveNavButton(track, isRail);
+    reveal();
+    const frame = requestAnimationFrame(reveal);
+    const afterAccordion = (event: TransitionEvent) => {
+      if (event.propertyName === 'grid-template-rows' && event.target instanceof Element
+        && event.target.matches('.school-nav-collapse-wrap')) reveal();
+    };
+    track.addEventListener('transitionend', afterAccordion);
+    const timeout = window.setTimeout(() => track.removeEventListener('transitionend', afterAccordion), 350);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+      track.removeEventListener('transitionend', afterAccordion);
+    };
+  }, [trackRef, isRail, revealKey]);
 
   useEffect(() => {
     const track = trackRef.current;

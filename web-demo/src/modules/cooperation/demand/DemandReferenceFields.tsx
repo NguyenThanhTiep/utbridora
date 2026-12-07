@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../../api';
 import { Notice } from '../../../components';
-import { formatDateDMY } from '../../../ui/dateFormat';
+import { academicTermLabel } from '../../../ui/academicTerms';
 import type { DemandPage } from '../types';
 import type { FormData } from './form';
 import { failureMessage } from './errors';
@@ -12,6 +12,15 @@ type Term = { termId: string; termCode: string; startDate: string; endDate: stri
 type Academic = { schoolOrgId: string; termId: string; academicCatalogVersion: string };
 type Choice = { value: string; label: string };
 const base = '/enterprise/demand-references';
+
+function termChoices(terms: Term[]): Choice[] {
+  const labels = terms.map(academicTermLabel);
+  return terms.map((term, index) => ({
+    value: term.termId,
+    label: labels.indexOf(labels[index]) === labels.lastIndexOf(labels[index])
+      ? labels[index] : `${labels[index]} (${term.termCode})`,
+  }));
+}
 
 async function readPages<T>(org: string, path: string, signal: AbortSignal): Promise<T[]> {
   const read = (page: number) => api<Omit<DemandPage, 'content'> & { content: T[] }>(
@@ -35,14 +44,15 @@ function useChoices<T>(key: string, revision: number, read: (signal: AbortSignal
   return { value: current?.value, error: current?.error, loading: !!key && !current?.value && !current?.error };
 }
 
-function ReferenceSelect({ label, value, options, placeholder, disabled, error, change }: {
-  label: string; value: string; options: Choice[]; placeholder: string; disabled?: boolean; error: string; change: (value: string) => void;
+function ReferenceSelect({ label, value, options, placeholder, disabled, error, change, previousLabel }: {
+  label: string; value: string; options: Choice[]; placeholder: string; disabled?: boolean; error: string; change: (value: string) => void; previousLabel?: string;
 }) {
   const id = useId();
-  return <div><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || value || placeholder}
+  const previousText = previousLabel || `${value} (đã chọn trước đó)`;
+  return <div><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || (value ? previousText : placeholder)}
     aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} onChange={e => change(e.target.value)}>
     <option value="">{placeholder}</option>
-    {value && !options.some(option => option.value === value) && <option value={value} disabled>{value} (đã chọn trước đó)</option>}
+    {value && !options.some(option => option.value === value) && <option value={value} disabled>{previousText}</option>}
     {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
   </select>{error && <p className="field-error" id={id + '-error'}>{error}</p>}</div>;
 }
@@ -64,17 +74,17 @@ export function DemandReferenceFields({ org, form, existing, change, fieldError,
       <ReferenceSelect label="Trường nhận nhu cầu" value={form.schoolOrgId} options={(schools.value || []).map(s => ({ value: s.schoolOrgId, label: s.name }))}
         placeholder={schools.loading ? 'Đang tải trường…' : 'Chọn trường'} disabled={existing || !!schoolScope || schools.loading || !schools.value?.length}
         error={fieldError('schoolOrgId')} change={schoolOrgId => change({ schoolOrgId, termId: '', academicCatalogVersion: '', majorCodes: '' })} />
-      <ReferenceSelect label="Kỳ thực tập" value={form.termId} options={(terms.value || []).map(t => ({ value: t.termId, label: `${t.termCode} (${formatDateDMY(t.startDate)} – ${formatDateDMY(t.endDate)})` }))}
+      <ReferenceSelect label="Kỳ thực tập" value={form.termId} options={termChoices(terms.value || [])}
         placeholder={!form.schoolOrgId ? 'Chọn trường trước' : terms.loading ? 'Đang tải kỳ…' : 'Chọn kỳ thực tập'}
         disabled={existing || !!termScope || !form.schoolOrgId || terms.loading || !terms.value?.length} error={fieldError('termId')}
         change={termId => change({ termId, academicCatalogVersion: '', majorCodes: '' })} />
-      <ReferenceSelect label="Phiên bản danh mục học vụ" value={form.academicCatalogVersion}
-        options={academic.value ? [{ value: academic.value.academicCatalogVersion, label: academic.value.academicCatalogVersion + ' (hiện hành)' }] : []}
-        placeholder={!form.termId ? 'Chọn kỳ trước' : academic.loading ? 'Đang tải phiên bản…' : 'Chọn phiên bản học vụ'}
+      <ReferenceSelect label="Danh mục ngành của trường" value={form.academicCatalogVersion} previousLabel="Danh mục đã lưu cùng nhu cầu"
+        options={academic.value ? [{ value: academic.value.academicCatalogVersion, label: 'Danh mục hiện hành' }] : []}
+        placeholder={!form.termId ? 'Chọn kỳ trước' : academic.loading ? 'Đang tải danh mục…' : 'Chọn danh mục ngành'}
         disabled={!academic.value || academic.loading} error={fieldError('academicCatalogVersion')} change={academicCatalogVersion => change({ academicCatalogVersion })} />
-      <ReferenceSelect label="Phiên bản danh mục kỹ năng" value={form.taxonomyVersion}
-        options={taxonomy.value ? [{ value: taxonomy.value.taxonomyVersion, label: taxonomy.value.taxonomyVersion + ' (hiện hành)' }] : []}
-        placeholder={taxonomy.loading ? 'Đang tải phiên bản…' : 'Chọn phiên bản kỹ năng'} disabled={!taxonomy.value || taxonomy.loading}
+      <ReferenceSelect label="Danh mục kỹ năng" value={form.taxonomyVersion} previousLabel="Danh mục đã lưu cùng nhu cầu"
+        options={taxonomy.value ? [{ value: taxonomy.value.taxonomyVersion, label: 'Danh mục hiện hành' }] : []}
+        placeholder={taxonomy.loading ? 'Đang tải danh mục…' : 'Chọn danh mục kỹ năng'} disabled={!taxonomy.value || taxonomy.loading}
         error={fieldError('taxonomyVersion')} change={taxonomyVersion => change({ taxonomyVersion })} />
     </div>
     {schools.value?.length === 0 && <p role="status">Chưa có trường đã xác minh để nhận nhu cầu.</p>}

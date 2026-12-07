@@ -7,12 +7,12 @@ const ids = { actor: '00000000-0000-4000-8000-000000000001', school: '00000000-0
   target: '00000000-0000-4000-8000-000000000005', grant: '00000000-0000-4000-8000-000000000006',
   group: '00000000-0000-4000-8000-000000000007', case: '00000000-0000-4000-8000-000000000008' };
 const pageOf = (content: unknown[]) => ({ content, page: 0, size: 25, totalElements: content.length, totalPages: content.length ? 1 : 0 });
-async function fixtures(page: Page, mode: 'SCHOOL' | 'HR') {
+async function fixtures(page: Page, mode: 'SCHOOL' | 'HR', seededDecision?: string) {
   await page.clock.install({ time: new Date('2026-11-25T03:00:00Z') });
-  let assigned = false, revoked = false;
+  let assigned = !!seededDecision, revoked = false;
   const role = mode === 'SCHOOL' ? 'SCHOOL_STAFF' : 'ENTERPRISE', organizationId = mode === 'SCHOOL' ? ids.school : ids.enterprise;
   const grant = { id: ids.grant, kind: 'COORDINATOR', userId: ids.target, scope: { schoolOrgId: ids.school, enterpriseOrgId: ids.enterprise, termId: ids.term, groupId: null, caseId: null },
-    active: true, validFrom: '2026-11-25T03:00:00Z', validUntil: '2026-11-30T03:00:00Z', version: 1, grantedBy: ids.actor, decisionRef: 'UI-DECISION' };
+    active: true, validFrom: '2026-11-25T03:00:00Z', validUntil: '2026-11-30T03:00:00Z', version: 1, grantedBy: ids.actor, decisionRef: seededDecision || 'UI-DECISION' };
   const commands: { path: string; method: string; body: Record<string, unknown>; key?: string }[] = [];
   await page.route('**/api/v1/**', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '');
@@ -22,7 +22,7 @@ async function fixtures(page: Page, mode: 'SCHOOL' | 'HR') {
     if (path === '/auth/csrf') return respond({ headerName: 'X-CSRF-TOKEN', token: 'ui-fixture' });
     if (path === '/cooperation/organizations') return respond([{ id: ids.school, name: 'Trường kiểm thử', type: 'UNIVERSITY' }, { id: ids.enterprise, name: 'Doanh nghiệp kiểm thử', type: 'ENTERPRISE' }]);
     if (path === '/t3/assignment-management/scopes') return respond(pageOf([{ id: ids.grant, mode, schoolOrgId: ids.school, enterpriseOrgId: mode === 'SCHOOL' ? null : ids.enterprise,
-      termId: ids.term, termCode: 'TERM-REFERENCE-00000000-0000-4000-8000-000000000004', validFrom: '2026-11-01T00:00:00Z', validUntil: '2026-11-30T03:00:00Z', contextId: mode === 'HR' ? ids.grant : null }]));
+      termId: ids.term, termCode: 'utb-synth-20261128-v1-2026-2027', validFrom: '2026-11-01T00:00:00Z', validUntil: '2026-11-30T03:00:00Z', contextId: mode === 'HR' ? ids.grant : null }]));
     if (path === '/t3/assignment-management/enterprises') return respond(pageOf([{ enterpriseOrgId: ids.enterprise, name: 'Doanh nghiệp kiểm thử', canConfirm: true }]));
     if (path === '/t3/assignment-management/candidates') return respond(pageOf([{ userId: ids.target, displayName: 'Coordinator nhận quyền' }]));
     if (path === '/t3/assignment-management/assignments') return respond(pageOf(assigned && (!revoked || url.searchParams.get('includeInactive') === 'true') ? [{ assignment: { ...grant, active: !revoked }, displayName: 'Coordinator nhận quyền', effective: !revoked, canRevoke: !revoked }] : []));
@@ -42,7 +42,8 @@ async function fixtures(page: Page, mode: 'SCHOOL' | 'HR') {
 }
 test('scope and candidate selects remain labelled after async options; confirmation and revocation work at 390px', async ({ page }) => {
   const commands = await fixtures(page, 'SCHOOL');
-  await page.getByLabel('Doanh nghiệp', { exact: true }).selectOption(ids.enterprise);
+  await expect(page.getByLabel('Phạm vi cấp quyền', { exact: true }).locator('option', { hasText: 'Kỳ thực tập 2026–2027' })).toHaveCount(1);
+  await expect(page.getByLabel('Doanh nghiệp', { exact: true })).toHaveValue(ids.enterprise);
   await page.getByLabel('Người nhận Coordinator', { exact: true }).selectOption(ids.target);
   await page.getByLabel('Căn cứ quyết định', { exact: true }).fill('UI-DECISION');
   await page.getByRole('button', { name: 'Xác nhận Coordinator', exact: true }).click();
@@ -50,6 +51,8 @@ test('scope and candidate selects remain labelled after async options; confirmat
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('row').filter({ hasText: 'Coordinator nhận quyền' }).getByRole('button', { name: 'Chi tiết phân công' }).click();
+  await expect(page.getByRole('dialog', { name: 'Thông tin phân công' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('UI-DECISION', { exact: true })).toBeVisible();
   await page.getByLabel('Mã lý do thu hồi', { exact: true }).fill('TEAM_CHANGED');
   await expect(page.getByRole('button', { name: 'Thu hồi phân công', exact: true })).toBeDisabled();
   await page.getByRole('checkbox', { name: 'Tôi xác nhận thu hồi và hiểu ảnh hưởng tới quyền phụ thuộc.', exact: true }).check();
@@ -58,6 +61,14 @@ test('scope and candidate selects remain labelled after async options; confirmat
   expect(commands[0]).toMatchObject({ path: '/t3/coordinators/confirm', body: { userId: ids.target, enterpriseOrgId: ids.enterprise, termId: ids.term } });
   expect(commands[1]).toMatchObject({ path: '/t3/context-assignments/' + ids.grant, method: 'DELETE', body: { expectedVersion: 1, reasonCode: 'TEAM_CHANGED' } });
   expect(commands.every(c => !!c.key)).toBe(true);
+});
+
+test('the detail shows a friendly label for a demo decision reference', async ({ page }) => {
+  await fixtures(page, 'SCHOOL', 'utb-synth-20261128-v1/SYNTHETIC');
+  await page.getByRole('button', { name: 'Chi tiết phân công', exact: true }).click();
+  const detail = page.getByRole('dialog', { name: 'Thông tin phân công' });
+  await expect(detail.getByText('Phân công mẫu', { exact: true })).toBeVisible();
+  await expect(detail.getByText('utb-synth-20261128-v1/SYNTHETIC', { exact: true })).toHaveCount(0);
 });
 test('HR can select the case and eligible mentor using accessible labels at 390px', async ({ page }) => {
   const commands = await fixtures(page, 'HR');

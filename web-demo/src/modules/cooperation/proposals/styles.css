@@ -374,12 +374,23 @@
 @media (max-width:600px) { .placement-overview-filters { flex-direction: column; align-items: stretch; } .placement-overview-filters label, .placement-overview-filters label:first-child { flex-basis: auto; } .placement-filter-bar form { flex-wrap: wrap; } }
 .proposal-batch-reference { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
 .proposal-workspace .proposal-student-reference { display: block; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.school-placement-followup { margin-top: 24px; }
-.school-placement-followup > h4 { color: var(--ink); font-size: 20px; line-height: 28px; margin: 0 0 8px; }
-.school-placement-followup > p { color: var(--muted); font-size: 14px; line-height: 20px; margin-bottom: 24px; }
-.school-evaluation-list { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 16px; }
-.school-evaluation-list > li { background: var(--t5-bg-neutral); border: 1px solid var(--line); padding: 16px; border-radius: 8px; }
-.school-evaluation-list p { margin: 8px 0; font-size: 14px; line-height: 20px; white-space: pre-wrap; }
+.school-placement-followup { margin-top: 20px; padding-top: 16px; border-top: 1px solid #e3eaf2; }
+.school-placement-followup > h4 { color: #142f40; font-size: 16px; font-weight: 700; line-height: 24px; margin: 0 0 4px; }
+.school-placement-followup > p { color: #52687a; font-size: 13.5px; line-height: 1.55; margin: 0 0 16px; }
+.school-placement-followup .t5-detail-card { display: flex; flex-direction: column; gap: 10px; }
+.school-placement-followup .t5-detail-card > h5,
+.school-placement-followup .t5-card-heading { margin-bottom: 2px; }
+.school-placement-followup .t5-detail-card > p { margin: 0; font-size: 13.5px; line-height: 1.55; color: #476072; }
+.school-placement-followup .followup-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.school-placement-followup .t5-checklist { margin: 4px 0; gap: 10px; }
+.school-placement-followup .t5-checklist li { padding-bottom: 10px; font-size: 13.5px; }
+.school-placement-followup .t5-checklist li:last-child { border-bottom: 0; padding-bottom: 0; }
+.school-placement-followup .t5-detail-card > a.button { align-self: flex-start; margin-top: auto; }
+.school-placement-followup .t5-detail-card .field-hint { margin: 0; font-size: 12.5px; line-height: 1.5; color: #64788a; }
+.school-placement-followup .t5-detail-card:not(:has(> a.button)) > .field-hint { margin-top: auto; padding-top: 6px; }
+.school-evaluation-list { list-style: none; padding: 0; margin: 4px 0; display: grid; gap: 12px; }
+.school-evaluation-list > li { background: #f8fafc; border: 1px solid #e3eaf2; padding: 14px; border-radius: 10px; }
+.school-evaluation-list p { margin: 6px 0 0; font-size: 13.5px; line-height: 20px; white-space: pre-wrap; color: #142f40; }
 
 /* School proposal, review and placement pages share the portal's presentation. */
 .workflow-section-heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -395,7 +406,7 @@
 .portal-workspace.is-school .proposal-table { margin: 12px 0; padding: 8px 12px 4px; border: 1px solid #e3eaf2; border-radius: 14px; background: #fff; }
 .portal-workspace.is-school :is(.placement-overview h3, .portal-detail-heading h3, .proposal-workspace h3, .proposal-placement .placement-header-bar h4, .school-placement-followup > h4) { font-size: 16px; font-weight: 700; color: #142f40; margin: 0; line-height: 1.4; }
 .portal-workspace.is-school .portal-subpage-sheet .proposal-placement { margin-top: 18px; padding: 18px 0 0; border: 0; border-top: 1px solid #edf2f6; border-radius: 0; background: transparent; box-shadow: none; }
-.portal-workspace.is-school :is(.proposal-nomination, .proposal-publication) { margin-top: 16px; padding: 18px 20px; border: 1px solid #e3eaf2; border-radius: 14px; background: #fafcfd; box-shadow: none; }
+.portal-workspace.is-school .proposal-nomination { margin-top: 16px; padding: 18px 20px; border: 1px solid #e3eaf2; border-radius: 14px; background: #fafcfd; box-shadow: none; }
 .portal-workspace.is-school .workflow-section-header {
   align-items: center; padding-bottom: 0; margin-bottom: 12px; border-bottom: 0;
 }
@@ -404,7 +415,7 @@
 }
 .portal-workspace.is-school :is(.workflow-section-header, .placement-header-bar) > div:first-child { min-width: 0; }
 .portal-workspace.is-school .workflow-section-header h2 { font-size: 18px; line-height: 1.4; }
-.portal-workspace.is-school :is(.proposal-nomination, .proposal-publication, .proposal-placement, .proposal-card) { box-shadow: none; border-radius: 14px; border-color: #e3eaf2; }
+.portal-workspace.is-school :is(.proposal-nomination, .proposal-placement, .proposal-card) { box-shadow: none; border-radius: 14px; border-color: #e3eaf2; }
 .portal-workspace.is-school .btn-action-approve,
 .portal-workspace.is-school .placement-overview-filters > button:not(.secondary),
 .portal-workspace.is-school .placement-decision-panel button:not(.secondary):not(.quick-ref-chip) {
@@ -610,6 +621,37 @@
 .proposal-filter-toolbar {
   display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 16px 0 8px;
 }
+
+.school-proposal-notice:empty { margin: 0; }
+#root .workspace-t5-portal #main-content .school-page-proposals .school-proposal-workspace {
+  & .placement-header-bar { margin: 0 0 12px; gap: 8px 12px; }
+  & .proposal-capacity { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  & .proposal-capacity > div { min-height: 0; padding: 12px 16px; }
+  & .proposal-capacity dd { margin: 4px 0 0; font-size: 25px; line-height: 1.2; }
+  & .proposal-filter-toolbar { align-items: center; padding: 8px 12px; margin: 0 0 12px; }
+  & .proposal-state-filter { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  & .proposal-state-filter select { width: min(100%, 245px); margin: 0; }
+  & .school-proposal-progress .proposal-table { min-width: 0; margin: 0; overflow-x: auto; }
+  & .school-proposal-progress table { width: 100%; min-width: 960px; table-layout: auto; }
+  & .school-proposal-progress table tr > :last-child { text-align: left; }
+  & .school-proposal-progress tbody :is(th, td) { vertical-align: top; }
+  & .school-proposal-progress tbody th[scope="row"] { min-width: 170px; }
+  & .school-proposal-progress tbody td:nth-child(3) { min-width: 220px; }
+  & .school-proposal-response, & .school-proposal-state { white-space: nowrap; }
+  @media (max-width: 650px) {
+    & .proposal-capacity { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    & .proposal-capacity > div { padding: 10px 12px; }
+    & .proposal-state-filter { width: 100%; }
+    & .proposal-state-filter select { width: 100%; }
+  }
+}
+.school-proposal-workspace .school-proposal-progress th { text-transform: none; letter-spacing: normal; }
+.school-proposal-workspace .school-proposal-progress tbody :is(th, td) { vertical-align: top; }
+.school-proposal-consent { display: grid; gap: 4px; }
+.school-proposal-consent > :is(small, p) { margin: 0; color: var(--saas-ink-muted, #52687a); }
+.school-proposal-state { display: inline-block; padding: 4px 8px; border-radius: 7px; background: #eef3f7; color: #38566a; font-size: 12px; font-weight: 600; }
+.school-proposal-state:is([data-state="PLACED"], [data-state="ENTERPRISE_ACCEPTED"]) { background: #e7f6f0; color: #087b68; }
+.school-proposal-state:is([data-state="DECLINED"], [data-state="REVOKED"], [data-state="EXPIRED"]) { background: #fff1ef; color: #9c3530; }
 .proposal-flow-pills {
   display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0 0;
 }
@@ -704,4 +746,139 @@
 }
 .portal-workspace:is(.is-school, .is-enterprise) :is(.data-table, .proposal-table) tbody tr.table-row-selected button[aria-pressed="true"] {
   border-color: #0b927c; background: #e7f6f0; color: #087b68; font-weight: 600;
+}
+.proposal-workspace > .proposal-publication,
+.portal-workspace.is-school .proposal-publication {
+  margin: 0 0 18px; padding: 14px 18px; border: 1px solid #dce6ec; border-radius: 12px;
+  background: #f8fafc; box-shadow: none;
+}
+.proposal-workspace > .proposal-publication.is-active,
+.portal-workspace.is-school .proposal-publication.is-active {
+  border-color: #bfe6d2; background: #f3fbf8;
+}
+.proposal-workspace > .proposal-publication.is-scheduled,
+.portal-workspace.is-school .proposal-publication.is-scheduled {
+  border-color: #f1dfbf; background: #fffaf2;
+}
+.proposal-workspace > .proposal-publication.is-unpublished,
+.portal-workspace.is-school .proposal-publication.is-unpublished {
+  border-color: #f1dfbf; border-left: 3px solid #b76e00; background: #fffcf6;
+}
+.proposal-publication-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
+}
+.proposal-publication-info { flex: 1 1 320px; min-width: 0; }
+.proposal-publication-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.proposal-workspace .proposal-publication-title-row h4 { margin: 0; font-size: 15px; font-weight: 700; color: #142f40; }
+.proposal-publication-badge {
+  display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.proposal-publication-badge.is-active { background: #e5f6ed; color: #087b68; border: 1px solid #bfe6d2; }
+.proposal-publication-badge.is-scheduled,
+.proposal-publication-badge.is-unpublished { background: #fff2db; color: #9c5a0c; border: 1px solid #f1dfbf; }
+.proposal-publication-badge.is-closed { background: #eef3f6; color: #52687a; border: 1px solid #dce6ec; }
+.proposal-publication .proposal-publication-summary {
+  margin: 4px 0 0; color: #52687a; font-size: 13px; line-height: 1.5;
+}
+.proposal-internship-dates {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  margin: 0; font-size: 13px; color: var(--saas-ink-muted, #52687a);
+}
+.proposal-internship-dates strong { color: var(--saas-ink, #142f40); }
+.proposal-publication-notice:empty { margin: 0; }
+.proposal-publication-toggle { flex-shrink: 0; white-space: nowrap; }
+.proposal-publication-editor {
+  margin-top: 14px; padding-top: 14px; border-top: 1px solid #e3eaf2;
+}
+.proposal-publication-editor form fieldset { margin: 0; }
+.proposal-publication-editor .cooperation-form-grid { gap: 12px 16px; }
+.proposal-publication-editor .button-row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
+@media (max-width: 600px) {
+  .proposal-publication-toggle { width: 100%; }
+  .proposal-publication-editor .button-row > button { width: 100%; }
+}
+.portal-workspace.is-enterprise :is(.enterprise-placement-overview, .enterprise-placement-workspace) {
+  min-width: 0;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-overview .placement-overview-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(12rem, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-overview .placement-overview-filters > :nth-child(4) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll {
+  max-height: min(27rem, 55dvh);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #aac9c0 transparent;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f2f6f9;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll :is(th, td) { padding: 10px 12px; }
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll td:last-child { text-align: end; }
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll .button-row { justify-content: flex-end; }
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 9px;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-overview .enterprise-placement-scroll table {
+  width: 100%;
+  min-width: 980px;
+  table-layout: fixed;
+}
+
+.enterprise-placement-overview .placement-term-column { width: 11.5rem; }
+.enterprise-placement-overview .placement-status-column { width: 10rem; }
+.enterprise-placement-overview .placement-count-column { width: 5.4rem; }
+.enterprise-placement-overview .placement-action-column { width: 3.75rem; }
+
+#root .portal-workspace.is-enterprise .enterprise-placement-overview .enterprise-placement-scroll :is(th, td) {
+  vertical-align: middle;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-overview .enterprise-placement-scroll :is(th, td):nth-child(n+5) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-overview .enterprise-placement-scroll :is(th, td):last-child { padding-inline: 6px; }
+#root .portal-workspace.is-enterprise .enterprise-placement-overview :is(.placement-term-name, .placement-term-year) {
+  white-space: nowrap;
+}
+
+#root .portal-workspace.is-enterprise .enterprise-placement-scroll .placement-progress-open {
+  width: 36px;
+  min-height: 36px;
+  justify-content: center;
+  padding: 0;
+}
+
+#root .enterprise-placement-dialog .placement-card-header { margin-bottom: 12px; }
+#root .enterprise-placement-dialog .placement-title-group h5 { font-size: 18px; }
+#root .enterprise-placement-dialog .placement-card-actions { margin-top: 12px; }
+
+@media (max-width: 700px) {
+  #root .portal-workspace.is-enterprise .enterprise-placement-overview .placement-overview-filters { grid-template-columns: minmax(0, 1fr); }
+  #root .portal-workspace.is-enterprise .enterprise-placement-overview .placement-overview-filters > button { justify-self: start; width: auto; }
 }

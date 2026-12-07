@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
+import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
+import { readAll } from '../../cooperation/portal/data';
 import { useOrganizationNames } from '../../useOrganizationNames';
 import { formatEntityShort, roleKindLabel } from '../displayLabels';
 import type { ContextAssignment } from '../types';
@@ -58,6 +60,7 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
   const orgNames=useOrganizationNames();
   const [assignments,setAssignments]=useState<ContextAssignment[]>([]),[selected,setSelected]=useState(''),[error,setError]=useState('');
   const [loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[now,setNow]=useState(Date.now());
+  const [schoolNames,setSchoolNames]=useState<Record<string,string>>({}),[termNames,setTermNames]=useState<Record<string,string>>({});
   useEffect(()=>{const c=new AbortController();setAssignments([]);setSelected('');setLoading(true);setError('');
     void workflowRead<ContextAssignment[]>('/t3/context-assignments/me',undefined,c.signal).then(items=>{if(!c.signal.aborted){setNow(Date.now());setAssignments(items);}})
       .catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setError(workflowError(e));}})
@@ -70,10 +73,34 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
     && Date.parse(a.validFrom)<=now && now<Date.parse(a.validUntil) && a.scope.enterpriseOrgId && a.scope.schoolOrgId && a.scope.termId
     && grants.some(g=>g.role==='ENTERPRISE' && g.organizationId===a.scope.enterpriseOrgId && g.permissions.includes(a.kind==='MENTOR'?'internship:enterprise:evaluate':'t3:grade_visibility:manage')));
   const assignment=usable.find(a=>a.id===selected);
-  return <div className="stack t3-evaluation-flow"><section className="panel stack"><div className="t3-card-heading"><h2 className="t3-section-title"><Icon name="users" />Phân công đánh giá</h2>
-    <button className="secondary" onClick={()=>setRefresh(n=>n+1)}>Tải lại phân công đánh giá</button></div>
-    {loading?<p role="status">Đang xác nhận phân công…</p>:error?<p role="alert">{error}</p>:<label>Phân công đánh giá<select value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
-      <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {a.scope.schoolOrgId ? orgNames[a.scope.schoolOrgId] || 'Trường ' + formatEntityShort(a.scope.schoolOrgId) : 'Doanh nghiệp'} · Kỳ {formatEntityShort(a.scope.termId)} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}</select></label>}
+  const scopePairsKey=usable.map(a=>`${a.scope.enterpriseOrgId||''}:${a.scope.schoolOrgId||''}`).sort().join('|');
+  useEffect(()=>{
+    if(!usable.length)return;
+    const controller=new AbortController();
+    const enterprises=[...new Set(usable.map(a=>a.scope.enterpriseOrgId).filter((v):v is string=>!!v))];
+    const pairs=[...new Map(usable.filter(a=>a.scope.enterpriseOrgId && a.scope.schoolOrgId).map(a=>[`${a.scope.enterpriseOrgId}:${a.scope.schoolOrgId}`,{enterpriseOrgId:a.scope.enterpriseOrgId!,schoolOrgId:a.scope.schoolOrgId!}])).values()];
+    void Promise.all([
+      Promise.allSettled(enterprises.map(enterpriseOrgId=>readAll<{schoolOrgId:string;name:string}>(enterpriseOrgId,'/enterprise/demand-references/schools',controller.signal))),
+      Promise.allSettled(pairs.map(p=>readAll<AcademicTermReference & {termId:string}>(p.enterpriseOrgId,'/enterprise/demand-references/terms?'+new URLSearchParams({schoolOrgId:p.schoolOrgId}),controller.signal))),
+    ]).then(([schoolsRes,termsRes])=>{
+      if(controller.signal.aborted)return;
+      const nextSchools:Record<string,string>={};
+      schoolsRes.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(item=>{if(item.schoolOrgId && item.name)nextSchools[item.schoolOrgId]=item.name;});});
+      const nextTerms:Record<string,string>={};
+      termsRes.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(item=>{
+        if(!item.termId)return;
+        const {name}=academicTermDisplay(item);
+        nextTerms[item.termId]=item.startDate && item.endDate && name!==item.termCode ? name : academicTermScopeLabel(item.termCode);
+      });});
+      setSchoolNames(prev=>({...prev,...nextSchools}));
+      setTermNames(prev=>({...prev,...nextTerms}));
+    });
+    return ()=>controller.abort();
+  },[scopePairsKey]);
+  return <div className="stack t3-evaluation-flow"><section className="panel stack t3-eval-scope-card"><div className="t3-card-heading"><h2 className="t3-section-title"><Icon name="users" />Phân công đánh giá</h2>
+    <button type="button" className="secondary t3-eval-reload-btn" onClick={()=>setRefresh(n=>n+1)}><Icon name="refresh" size={14} />Tải lại phân công đánh giá</button></div>
+    {loading?<p role="status">Đang xác nhận phân công…</p>:error?<p role="alert">{error}</p>:<select aria-label="Phân công đánh giá" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
+      <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {(a.scope.schoolOrgId && (schoolNames[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId])) || 'Nhà trường đối tác'} · {(a.scope.termId && termNames[a.scope.termId]) || 'Kỳ thực tập'} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}</select>}
     {!loading && !error && usable.length===0 && <EmptyState icon="users" title="Chưa có phân công Mentor/HR phù hợp còn hiệu lực." />}
   </section>{assignment && <div className={assignment.kind === 'MENTOR' ? 't3-evaluation-case' : undefined} key={assignment.id+':'+assignment.version+':'+refresh}>
     {assignment.kind==='MENTOR'?<CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId} contextId={assignment.id} denied={denied}>{caseId=><MentorEvaluation caseId={caseId} termId={assignment.scope.termId} contextId={assignment.id} denied={denied}/>}</CaseChooser>
@@ -86,8 +113,13 @@ function HrVisibility({assignment,denied}:{assignment:ContextAssignment;denied:(
   const policy=(caseId:string|null)=><VisibilityEditor title={caseId?'Quyền xem điểm theo hồ sơ':'Quyền xem điểm doanh nghiệp/kỳ'} contextId={assignment.id}
     path={'/t3/organizations/'+scope.enterpriseOrgId+'/grade-visibility?termId='+scope.termId+(caseId?'&caseId='+caseId:'')}
     validate={p=>p.enterpriseOrgId===scope.enterpriseOrgId && p.termId===scope.termId && p.caseId===caseId && p.scope===(caseId?'CASE':'ORGANIZATION_TERM')} denied={denied}/>;
-  return <section className="stack"><h2>Cấu hình hiển thị kết quả</h2><p>Chọn phạm vi để xem và thay đổi quyền hiển thị điểm của doanh nghiệp. Chính sách riêng của hồ sơ được ưu tiên, kể cả khi tắt.</p>
-    {!restricted && <label>Phạm vi chính sách<select value={mode} onChange={e=>setMode(e.target.value)}><option value="ORGANIZATION_TERM">Doanh nghiệp và kỳ</option><option value="CASE">Một hồ sơ</option></select></label>}
+  return <section className="stack t3-hr-visibility">
+    <div className="panel stack t3-visibility-scope">
+      <div className="t3-visibility-scope-head">
+        <div><h2>Cấu hình hiển thị kết quả</h2><p className="muted">Chọn phạm vi xem và bật/tắt quyền hiển thị điểm của doanh nghiệp. Chính sách riêng của hồ sơ luôn được ưu tiên.</p></div>
+        {!restricted && <label className="t3-visibility-mode-field">Phạm vi chính sách<select value={mode} onChange={e=>setMode(e.target.value)}><option value="ORGANIZATION_TERM">Doanh nghiệp và kỳ</option><option value="CASE">Một hồ sơ</option></select></label>}
+      </div>
+    </div>
     {mode==='CASE'?<CaseChooser fixedCase={scope.caseId} contextId={assignment.id} denied={denied}>{id=>policy(id)}</CaseChooser>:policy(null)}
   </section>;
 }
@@ -96,30 +128,40 @@ function SchoolScope({grants,denied}:{grants:Grant[];denied:()=>void}) {
   const schools=grants.filter(g=>g.role==='SCHOOL_STAFF' && !!g.organizationId && (g.permissions.includes('t3:grades:publish') || g.permissions.includes('t3:result_policy:manage')));
   const [school,setSchool]=useState(schools[0]?.organizationId || '');
   const current=schools.find(g=>g.organizationId===school);
-  const schoolField = <label>Trường quản lý đánh giá<select value={school} onChange={e=>setSchool(e.target.value)}>
+  const schoolField = schools.length > 1 && <label>Trường quản lý đánh giá<select value={school} onChange={e=>setSchool(e.target.value)}>
     {schools.map(g=><option key={g.organizationId} value={g.organizationId!}>{orgNames[g.organizationId!] || 'Trường ' + formatEntityShort(g.organizationId!)}</option>)}</select></label>;
   return current ? <SchoolTerm key={school} schoolField={schoolField} schoolId={school} grant={current} denied={denied}/>
     : <p>Chưa có quyền công bố hoặc quản lý chính sách kết quả.</p>;
 }
-function SchoolTerm({schoolField,schoolId,grant,denied}:{schoolField:React.ReactNode;schoolId:string;grant:Grant;denied:()=>void}) {
-  const [terms,setTerms]=useState<{termId:string;schoolOrgId:string;termCode:string}[]>([]),[term,setTerm]=useState(''),[input,setInput]=useState(''),[error,setError]=useState('');
+type SchoolTermReference = AcademicTermReference & {termId:string;schoolOrgId:string};
+
+function SchoolTerm({schoolField,schoolId,grant,denied}:{schoolField:ReactNode;schoolId:string;grant:Grant;denied:()=>void}) {
+  const [terms,setTerms]=useState<SchoolTermReference[]>([]),[term,setTerm]=useState(''),[input,setInput]=useState(''),[error,setError]=useState('');
   const [loading,setLoading]=useState(true);
   useEffect(()=>{const c=new AbortController();setLoading(true);setError('');
-    void workflowPages<{termId:string;schoolOrgId:string;termCode:string}>('/terms?schoolOrgId='+schoolId,undefined,c.signal).then(v=>{
+    void workflowPages<SchoolTermReference>('/terms?schoolOrgId='+schoolId,undefined,c.signal).then(v=>{
       if(c.signal.aborted)return;if(v.some(t=>t.schoolOrgId!==schoolId)){denied();return;}setTerms(v);
     // TermReference requires a separate T5 permission. Its 403/404 does not revoke grade delegation.
-    }).catch(e=>{if(!c.signal.aborted){if(e instanceof ApiError && e.status===401)denied();else setError('Không tải được danh sách kỳ. Nhập mã kỳ trong phân công của bạn để kiểm tra quyền.');}})
+    }).catch(e=>{if(!c.signal.aborted){if(e instanceof ApiError && e.status===401)denied();else setError('Không tải được danh sách kỳ.');}})
       .finally(()=>{if(!c.signal.aborted)setLoading(false);});return ()=>c.abort();
   },[schoolId]);
-  return <div className="stack"><section className="panel stack">
-    <h2 className="t3-section-title"><Icon name="university" />Phạm vi nhà trường</h2>
+  return <div className="stack school-evaluation-workspace"><section className="panel school-evaluation-scope" aria-label="Phạm vi đánh giá">
+    <div className="school-evaluation-fields">{schoolField}{terms.length > 0 && <label>Kỳ đánh giá
+      <select value={term} onChange={e=>setTerm(e.target.value)}>
+        <option value="">Chọn kỳ…</option>
+        {terms.map(item => {
+          const { name, period } = academicTermDisplay(item);
+          const label = item.startDate && item.endDate && name !== item.termCode ? name : academicTermScopeLabel(item.termCode);
+          return <option key={item.termId} value={item.termId}>{label}{period ? ' · ' + period : ''}</option>;
+        })}
+      </select>
+    </label>}</div>
     {loading && <p role="status">Đang tải kỳ đánh giá…</p>}
-    {!loading && !error && terms.length===0 && <p>Chưa có kỳ đánh giá. Bạn có thể nhập mã kỳ đã được phân công bên dưới.</p>}
-    <div className="t3-filter-pair">{schoolField}{terms.length>0 && <label>Kỳ đánh giá<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">Chọn kỳ…</option>{terms.map(t=><option key={t.termId} value={t.termId}>{t.termCode}</option>)}</select></label>}</div>
+    {!loading && !error && terms.length===0 && <p>Chưa có kỳ đánh giá để chọn.</p>}
     {error && <p role="alert">{error}</p>}
-    <details><summary>Nhập mã kỳ được phân công</summary><form onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setTerm(input.toLowerCase());}}>
+    {!loading && <details className="school-evaluation-manual"><summary>Nhập mã kỳ được phân công</summary><form className="school-evaluation-fields" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setTerm(input.toLowerCase());}}>
       <label>Mã kỳ thực tập<input value={input} onChange={e=>{setInput(e.target.value);setTerm('');}}/></label><button disabled={!uuidPattern.test(input)}>Mở kỳ đánh giá</button>
-    </form></details><p>Quyền công bố và quyền xem điểm được kiểm tra theo phân công trường/kỳ hiện hành.</p>
+    </form></details>}
   </section>{term && <SchoolEvaluations key={schoolId+':'+term} schoolId={schoolId} termId={term} denied={denied}
     canPublish={grant.permissions.includes('t3:grades:publish') && grant.permissions.includes('t3:workspace:read')} canPolicy={grant.permissions.includes('t3:result_policy:manage')}/>}</div>;
 }

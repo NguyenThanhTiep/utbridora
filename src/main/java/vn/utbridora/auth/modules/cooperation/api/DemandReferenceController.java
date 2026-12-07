@@ -1,10 +1,12 @@
 package vn.utbridora.auth.modules.cooperation.api;
 
+import java.util.List;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import vn.utbridora.auth.modules.cooperation.application.DemandReferenceService;
 import vn.utbridora.auth.modules.cooperation.application.DemandReferenceService.*;
 import vn.utbridora.auth.modules.cooperation.domain.DemandModels.Page;
+import vn.utbridora.auth.modules.cooperation.integration.DemandMajorCatalogPort.MajorEntry;
 
 @RestController
 @RequestMapping("/api/v1/enterprise/demand-references")
@@ -22,5 +24,9 @@ public class DemandReferenceController {
     @GetMapping("/academic-catalog")
     public AcademicOption academic(Authentication actor,@RequestHeader("X-Organization-Id") String enterprise,@RequestParam String schoolOrgId,@RequestParam String termId) {
         return references.academic(actor,enterprise,schoolOrgId,termId);
+    }
+    @GetMapping("/majors")
+    public List<MajorEntry> majors(Authentication actor,@RequestHeader("X-Organization-Id") String enterprise,@RequestParam String schoolOrgId,@RequestParam String termId) {
+        return references.majors(actor,enterprise,schoolOrgId,termId);
     }
 }

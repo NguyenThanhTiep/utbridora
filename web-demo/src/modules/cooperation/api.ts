@@ -9,9 +9,9 @@ export type SaveAttempt = {
   body: string;
 };
 
-export function listDemands(organizationId: string, page: number, signal: AbortSignal, includeDeleted = false, scope: PortalDataScope = {}) {
+export function listDemands(organizationId: string, page: number, signal: AbortSignal, includeDeleted = false, scope: PortalDataScope = {}, size = 25) {
   const filters = scopeQuery(scope).toString();
-  return api<DemandPage>(`/enterprise/demands?page=${page}&size=25${includeDeleted ? '&includeDeleted=true' : ''}${filters ? '&' + filters : ''}`, {
+  return api<DemandPage>(`/enterprise/demands?page=${page}&size=${size}${includeDeleted ? '&includeDeleted=true' : ''}${filters ? '&' + filters : ''}`, {
     signal,
     headers: { 'X-Organization-Id': organizationId }
   });

@@ -11,7 +11,7 @@ const CASE_STATES: Record<string, string> = {
 
 const ISSUE_CATEGORIES: Record<string, string> = {
   DELAY: 'Chậm tiến độ',
-  COMMUNICATION: 'Trao đổi & phối hợp',
+  COMMUNICATION: 'Trao đổi và phối hợp',
   OTHER: 'Vấn đề khác',
 };
 
@@ -30,6 +30,8 @@ const ASSIGNMENT_STATES: Record<string, string> = {
 };
 
 const INVITATION_STATES: Record<string, string> = {
+  NEW_IDENTITY_PENDING: 'Chờ tạo tài khoản',
+  ACCOUNT_PENDING: 'Chờ kích hoạt tài khoản',
   MEMBERSHIP_PENDING: 'Chờ chấp thuận',
   ACCEPTED: 'Đã chấp thuận',
   REVIEW_REQUIRED: 'Cần rà soát',

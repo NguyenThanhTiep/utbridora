@@ -280,3 +280,20 @@
   /* The campaign pager sits inside a padded card, so its seven-slot window needs less width. */
   #root .partner-page .partner-campaign .u-pager-nav { --pg-w: 24px; --pg-ar: 26px; --pg-gap: 1px; }
 }
+
+#root .workspace:not(.workspace-student) .partner-page .partner-empty.partner-discovery-verification {
+  display:grid;grid-template-columns:52px minmax(0,1fr);gap:18px;padding:28px;
+  text-align:left;border:1px solid #d5e8e1;border-radius:12px;background:linear-gradient(110deg,#fff 72%,#f4fbf8);
+  box-shadow:0 1px 2px #102c390a;
+  & .partner-verification-symbol {display:grid;place-items:center;width:52px;height:52px;border-radius:12px;background:#e7f6f0;border:1px solid #cfe8df;color:#087b68}
+  & h2 {margin:0 0 8px;font-size:21px;line-height:1.4;color:#142f40}
+  & p {max-width:70ch;margin:0;color:#64788a;font-size:14px;line-height:1.7}
+  & .partner-verification-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:20px}
+  & .partner-verification-actions :is(a,button) {margin:0;min-height:42px;font-size:13px;padding:10px 15px}
+  @media(max-width:650px) {
+    grid-template-columns:minmax(0,1fr);padding:20px;gap:14px;
+    & h2 {font-size:19px}
+    & .partner-verification-actions {align-items:stretch;flex-direction:column}
+    & .partner-verification-actions :is(a,button) {min-height:44px;width:100%}
+  }
+}

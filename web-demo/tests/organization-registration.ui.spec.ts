@@ -88,12 +88,38 @@ test('email verification keeps its token private and sends the original name/pas
   await page.goto('/xac-thuc-email-to-chuc#token=' + token);
   await expect(page.getByRole('heading', { name: 'Xác thực email tổ chức', exact: true })).toBeVisible();
   expect(page.url()).not.toContain(token);
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 740]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByLabel('Họ tên', { exact: true }).fill('Người đăng ký');
-  await page.getByLabel('Mật khẩu', { exact: true }).fill('Organization-Password-2026');
+  const pwInput = page.getByLabel('Mật khẩu', { exact: true });
+  const confirmInput = page.getByLabel('Xác nhận mật khẩu', { exact: true });
+  await pwInput.fill('Organization-Password-2026');
+  await expect(pwInput).toHaveAttribute('type', 'password');
+  await page.getByRole('button', { name: 'Hiện mật khẩu', exact: true }).click();
+  await expect(pwInput).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Ẩn mật khẩu', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Ẩn mật khẩu', exact: true }).click();
+  await expect(pwInput).toHaveAttribute('type', 'password');
+
+  await confirmInput.fill('Wrong-Confirm-Password-2026');
+  await page.getByRole('button', { name: 'Hiện mật khẩu xác nhận', exact: true }).click();
+  await expect(confirmInput).toHaveAttribute('type', 'text');
+  await page.getByRole('button', { name: 'Ẩn mật khẩu xác nhận', exact: true }).click();
+  await expect(confirmInput).toHaveAttribute('type', 'password');
+
+  await page.getByRole('button', { name: 'Xác thực email', exact: true }).click();
+  await expect(page.locator('.org-registration-card [role="alert"]')).toHaveText('Mật khẩu xác nhận chưa khớp.');
+  expect(body).toBeUndefined();
+
+  await confirmInput.fill('Organization-Password-2026');
   await page.getByRole('button', { name: 'Xác thực email', exact: true }).click();
   await expect(page.locator('.org-registration-card [role="status"]')).toContainText('đã được xác thực');
   expect(body).toEqual({ token, displayName: 'Người đăng ký', newPassword: 'Organization-Password-2026' });
   await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Xác nhận mật khẩu', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
 
@@ -110,8 +136,9 @@ test('missing verification tokens stay blocked and existing accounts do not send
   });
   await page.goto('/dang-ky-to-chuc');
   await page.goto('/xac-thuc-email-to-chuc#token=' + token);
-  await expect(page.getByRole('checkbox', { name: 'Tôi đã có tài khoản UT.Bridora' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Tôi đã có tài khoản UTBridora' })).toBeChecked();
   await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Xác nhận mật khẩu', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xác thực email', exact: true }).click();
   await expect(page.locator('.org-registration-card [role="status"]')).toContainText('đã được xác thực');
   expect(body).toEqual({ token, displayName: null, newPassword: null });

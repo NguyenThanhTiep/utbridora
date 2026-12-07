@@ -2,6 +2,7 @@ package vn.utbridora.auth.modules.internship.application;
 
 import java.time.Instant;
 import java.util.*;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import vn.utbridora.auth.modules.internship.api.EvaluationDtos.*;
 import vn.utbridora.auth.modules.internship.api.GradeDtos.*;
 import vn.utbridora.auth.modules.internship.infrastructure.*;
 import vn.utbridora.auth.operations.OperationLedger;
+import vn.utbridora.auth.student.SchoolRosterVisibilityAdapter;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 /** T3-11: authorized publication and server-side grade visibility. No rubric writer. */
@@ -19,8 +21,11 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public class GradeService {
     private final GradeAccess access;private final JdbcEvaluationStore evaluations;
     private final JdbcTemplate jdbc;private final OperationLedger ledger;private final AuditService audit;
-    public GradeService(GradeAccess access,JdbcEvaluationStore evaluations,JdbcTemplate jdbc,OperationLedger ledger,AuditService audit){this.access=access;this.evaluations=evaluations;this.jdbc=jdbc;this.ledger=ledger;this.audit=audit;}
+    private final SchoolRosterVisibilityAdapter roster;
+    public GradeService(GradeAccess access,JdbcEvaluationStore evaluations,JdbcTemplate jdbc,OperationLedger ledger,AuditService audit,
+            SchoolRosterVisibilityAdapter roster){this.access=access;this.evaluations=evaluations;this.jdbc=jdbc;this.ledger=ledger;this.audit=audit;this.roster=roster;}
     private record Policy(boolean enabled,long version) {}
+    private record SchoolEvaluation(EvaluationDto value, String studentUserId) {}
     private JdbcEvaluationStore.Root root(UUID id,boolean lock){var r=evaluations.find(id,lock);if(r==null)throw failure(404,"RESOURCE_NOT_FOUND");return r;}
     public EvaluationDto publish(Authentication auth,UUID id,String key,PublishEvaluation input){return change(auth,id,key,input,input.expectedVersion(),input.decisionRef(),null);}
     public EvaluationDto revision(Authentication auth,UUID id,String key,CreateEvaluationRevision input){return change(auth,id,key,input,input.expectedVersion(),input.decisionRef(),input.reasonCode());}
@@ -116,7 +121,18 @@ public class GradeService {
         if(state!=null){filter+=" AND v.state=?";args.add(state.name());}
         long total=jdbc.queryForObject("SELECT COUNT(*)"+filter,Long.class,args.toArray());
         args.add(size);args.add((long)page*size);
-        var values=jdbc.query("SELECT v.snapshot_json"+filter+" ORDER BY c.id ASC,v.revision_no DESC LIMIT ? OFFSET ?",(r,n)->JSON.readValue(r.getString(1),EvaluationDto.class),args.toArray());
+        var rows = jdbc.query("SELECT v.snapshot_json,c.id,c.student_user_id" + filter + " ORDER BY c.id ASC,v.revision_no DESC LIMIT ? OFFSET ?",
+            (r,n) -> {
+                var value = JSON.readValue(r.getString("snapshot_json"), EvaluationDto.class);
+                if (!value.caseId().toString().equals(r.getString("id"))) throw failure(503, "DEPENDENCY_UNAVAILABLE");
+                return new SchoolEvaluation(value, r.getString("student_user_id"));
+            }, args.toArray());
+        var identities = roster.identities(auth, school.toString(), term.toString(),
+            rows.stream().map(SchoolEvaluation::studentUserId).collect(Collectors.toSet()));
+        var values = rows.stream().map(row -> {
+            var identity = identities.get(row.studentUserId());
+            return identity == null || identity.fullName() == null ? row.value() : row.value().withStudentName(identity.fullName());
+        }).toList();
         return new WorkspaceRuntime.Page<>(values,page,size,total,(int)Math.ceilDiv(total,(long)size));
     }
     public boolean studentEvidence(Authentication auth,UUID caseId,String fileId){

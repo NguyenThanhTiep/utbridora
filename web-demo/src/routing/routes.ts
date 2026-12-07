@@ -9,6 +9,7 @@ export type ViewRoute = {
   kind: 'workspace'; screen: string; portalPage?: PortalPage; section?: HrSection;
   studentTab?: StudentResponseTab; capabilityTab?: CapabilityTab; detailId?: string; caseId?: string;
   followup?: 'policy' | 'quality' | 'close';
+  notificationTab?: 'network';
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
   orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string;
 };
@@ -55,6 +56,7 @@ export function routeHref(route:AppRoute):string {
   if(route.screen==='internship-case')return '/workspace/cases/'+encodeURIComponent(route.caseId || '')+(route.followup?'?followup='+route.followup:'');
   if(route.screen==='demands' || route.screen==='school'){
     const q=new URLSearchParams();for(const k of scopeKeys)if(route[k])q.set(k,route[k]!);
+    if (route.portalPage === 'notifications' && route.notificationTab) q.set('tab', route.notificationTab);
     return '/'+(route.screen==='school'?'school':'enterprise')+'/'+(route.portalPage || 'overview')+(q.size?'?'+q:'');
   }
   if(route.screen==='internship')return '/workspace/internship/'+(route.section || 'overview');
@@ -110,6 +112,10 @@ export function readRoute(pathname:string, search=''):AppRoute {
   if(portal && pagesFor(portal[1] as 'enterprise'|'school').some(p=>p.id===portal[2])){
     const options:Omit<ViewRoute,'kind'|'screen'>={};
     for(const k of scopeKeys){const value=q.get(k);if(q.getAll(k).length>1 || value!==null && !opaqueId.test(value))return {kind:'not-found'};if(value)options[k]=value;}
+    if (portal[2] === 'notifications' && q.has('tab')) {
+      if (q.getAll('tab').length !== 1 || q.get('tab') !== 'network') return {kind:'not-found'};
+      options.notificationTab = 'network';
+    }
     return view(portal[1]==='school'?'school':'demands',{...options,portalPage:portal[2] as PortalPage});
   }
   const internship=/^\/workspace\/internship\/([^/]+)$/.exec(path);

@@ -14,7 +14,7 @@ async function actor(browser:Browser,role:string) {
   if(role==='student'||role==='outsider')await selectCase(page);
   if(role==='school'){
     const terms=page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true});
-    await expect(terms.locator('option[value="'+cfg!.termId+'"]')).toHaveText(/^SYNTHETIC-/);
+    await expect(terms.locator('option[value="'+cfg!.termId+'"]')).toHaveText(/^Kỳ thực tập/);
     await terms.selectOption(cfg!.termId);
   }
   return {context,page};
@@ -39,12 +39,12 @@ async function policy(page:Page,title:string,enabled:boolean) {
     await expect(conditions.getByText('Chưa xác nhận',{exact:true})).toHaveCount(2);
   }
 }
-async function schoolRow(page:Page,state:string) {
+async function schoolRow(page:Page,state:'SUBMITTED' | 'PUBLISHED') {
   await page.getByRole('button',{name:'Tải danh sách đánh giá',exact:true}).click();
-  await page.getByRole('button',{name:new RegExp('Hồ sơ .*'+state+' · Version')}).click();
+  await page.getByRole('region',{name:'Danh sách kết quả'}).getByRole('button',{name:new RegExp(' · '+(state === 'SUBMITTED' ? 'Chờ công bố' : 'Đã công bố')+'$')}).click();
 }
-async function publish(page:Page) {await schoolRow(page,'SUBMITTED');await page.getByLabel('Căn cứ quyết định').fill('T312-SCHOOL-DECISION');await page.getByRole('button',{name:'Công bố điểm',exact:true}).click();await expect(page.getByRole('button',{name:/Hồ sơ .*PUBLISHED · Version/})).toBeVisible();}
-async function revision(page:Page) {await schoolRow(page,'PUBLISHED');await page.getByLabel('Căn cứ quyết định').fill('T312-REVISION');await page.getByLabel('Mã lý do tạo revision').fill('CORRECTION');await page.getByRole('button',{name:'Tạo revision đánh giá',exact:true}).click();await expect(page.getByRole('button',{name:/Hồ sơ .*DRAFT · Version/})).toBeVisible();}
+async function publish(page:Page) {await schoolRow(page,'SUBMITTED');await page.getByLabel('Căn cứ quyết định').fill('T312-SCHOOL-DECISION');await page.getByRole('button',{name:'Công bố điểm',exact:true}).click();await expect(page.getByRole('region',{name:'Danh sách kết quả'}).getByRole('button',{name:/ · Đã công bố$/})).toBeVisible();}
+async function revision(page:Page) {await schoolRow(page,'PUBLISHED');await page.getByLabel('Căn cứ quyết định').fill('T312-REVISION');await page.getByLabel('Mã lý do chỉnh sửa').fill('CORRECTION');await page.getByRole('button',{name:'Tạo bản chỉnh sửa',exact:true}).click();await expect(page.getByRole('region',{name:'Danh sách kết quả'}).getByRole('button',{name:/ · Bản nháp$/})).toBeVisible();}
 async function result(page:Page,total?:string) {
   // Let the initial Case read finish before refreshing; otherwise refresh can abort
   // the response captured by the waiter immediately after a page reload.
@@ -132,7 +132,7 @@ test('week 5 S08 opens an owner case without tasks and clears a withdrawn result
     const tasks=await student.page.request.get('/api/v1/t3/tasks?page=0&size=100');
     expect(tasks.ok()).toBe(true);expect((await tasks.json()).content).toEqual([]);
     for(const a of [student,outsider]) {
-      await a.page.getByRole('button',{name:'Báo cáo & đánh giá',exact:true}).click();
+      await a.page.getByRole('button',{name:'Báo cáo và đánh giá',exact:true}).click();
       await a.page.getByRole('tab',{name:'Kết quả đánh giá',exact:true}).click();
       await a.page.getByText('Mở hồ sơ bằng mã được cấp',{exact:true}).click();
       await a.page.getByLabel('Mã hồ sơ để xem kết quả',{exact:true}).fill(cfg!.caseId);

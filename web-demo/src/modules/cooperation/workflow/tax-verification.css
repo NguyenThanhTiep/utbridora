@@ -25,14 +25,83 @@
 .tax-tone-warning { --tax-bg: #fff8eb; --tax-border: #f3d79e; --tax-ink: #99620e; }
 .tax-tone-danger { --tax-bg: #fff3f3; --tax-border: #f3c5c5; --tax-ink: #a33a3a; }
 .tax-tone-neutral { --tax-bg: #f8fafc; --tax-border: #dfe7ef; --tax-ink: #475569; }
-.tax-assessment { display: grid; min-width: 0; gap: 14px; padding-bottom: 22px; border-bottom: 1px solid #dfe7ef; }
-.tax-assessment-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-.tax-assessment-heading h4 { margin: 0; color: #0f172a; font-size: 16px; }
+.tax-assessment {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+.tax-assessment-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.tax-assessment-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+.tax-assessment-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #0b927c;
+}
+.tax-assessment-heading h4 {
+  margin: 0;
+  color: #0f172a;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
 .tax-assessment-heading > div { min-width: 0; }
-.tax-assessment .tax-section-hint { margin: 5px 0 0; color: #526a7a; font-size: 14px; line-height: 1.6; }
+.tax-assessment .tax-section-hint {
+  margin: 2px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tax-recheck-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .tax-result-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
-.tax-result-heading > strong { flex: 1 1 140px; min-width: 0; font-size: 16px; line-height: 1.5; }
-.tax-result-icon { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, currentColor 9%, transparent); }
+.tax-result-heading > strong { flex: 1 1 140px; min-width: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; }
+.tax-result-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 9px; background: color-mix(in srgb, currentColor 11%, transparent); }
+.tax-verdict-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tax-fact-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--tax-border, #dfe7ef) 85%, transparent);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--tax-ink, #475569);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
 .tax-result-badge { flex: none; max-width: 100%; padding: 4px 10px; border: 1px solid var(--tax-border); border-radius: 999px; background: var(--surface, #fff); font-size: 13px; font-weight: 600; line-height: 1.5; }
 .tax-result-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; margin: 0; padding: 14px 0; border-block: 1px solid var(--tax-border); }
 .tax-result-fields > div { min-width: 0; }
@@ -51,18 +120,36 @@
 .tax-result-details li + li { margin-top: 5px; }
 .tax-lookup-section .tax-review-note, .tax-assessment > .tax-review-note { margin: 0; color: #526a7a; font-size: 13px; line-height: 1.6; }
 .tax-lookup-section .tax-review-note { padding-top: 10px; border-top: 1px solid var(--tax-border); }
-.tax-comparison .tax-match-label { margin-top: 5px; color: #087b68; font-size: 12px; font-weight: 500; }
-.tax-comparison .tax-match-label.is-warning { color: #99620e; }
-.tax-assessment .tax-verdict { margin-top: 0; }
+.tax-comparison .tax-match-label {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #087b68;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tax-comparison .tax-match-label.is-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+.tax-assessment .tax-verdict { margin-top: 0; padding: 15px 16px; gap: 10px; }
 .tax-verdict small { color: inherit; }
 .tax-assessment > button { justify-self: start; }
-.tax-assessment .tax-check-meta { margin: 0; color: #64788a; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.tax-comparison { min-width: 0; border: 1px solid #dfe7ef; border-radius: 10px; overflow: hidden; }
-.tax-comparison > [role="row"] { display: grid; grid-template-columns: minmax(130px, .7fr) minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid #dfe7ef; }
+.tax-assessment .tax-check-meta { margin: -4px 0 0; color: #64748b; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.tax-comparison { min-width: 0; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff; overflow: hidden; }
+.tax-comparison > [role="row"] { display: grid; grid-template-columns: minmax(145px, 0.72fr) minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid #edf2f7; }
 .tax-comparison > [role="row"]:last-child { border-bottom: 0; }
-.tax-comparison [role="row"] > * { min-width: 0; padding: 12px; overflow-wrap: anywhere; line-height: 1.6; }
-.tax-comparison-head { background: #f1f5f9; color: #475569; font-size: 13px; font-weight: 600; }
-.tax-comparison .is-mismatch { background: #fff8eb; }
+.tax-comparison [role="row"] > * { min-width: 0; padding: 12px 14px; overflow-wrap: anywhere; font-size: 13px; line-height: 1.5; color: #1e293b; }
+.tax-comparison [role="rowheader"] { display: grid; align-content: start; }
+.tax-comparison [role="rowheader"] b { color: #0f172a; font-size: 13px; font-weight: 700; }
+.tax-comparison-head { background: #f8fafc; }
+.tax-comparison-head > * { color: #475569 !important; font-size: 12px !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.tax-comparison .is-mismatch { background: #fffbeb; box-shadow: inset 3px 0 #d97706; }
 @media (max-width: 700px) {
   .tax-result-fields { grid-template-columns: minmax(0, 1fr); }
   .tax-comparison > [role="row"] { grid-template-columns: minmax(0, 1fr); }

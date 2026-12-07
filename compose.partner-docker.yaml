@@ -35,11 +35,13 @@ x-app-environment: &app-environment
   FILE_SCAN_ENABLED: 'true'
   FILE_SCAN_HOST: scanner
   FILE_SCAN_PORT: '3310'
-  TAX_VERIFICATION_MODE: mock
-  # Isolated local demo only: assessments are computed by the real worker using MOCK.
-  TAX_AUTOMATIC_CHECK_ENABLED: 'true'
-  TAX_LIVE_APP_ID: ''
-  TAX_LIVE_APP_SECRET: ''
+  TAX_VERIFICATION_MODE: ${TAX_VERIFICATION_MODE:-mock}
+  TAX_AUTOMATIC_CHECK_ENABLED: ${TAX_AUTOMATIC_CHECK_ENABLED:-true}
+  TAX_STRICT_SUBMIT_VALIDATION: ${TAX_STRICT_SUBMIT_VALIDATION:-false}
+  TAX_LIVE_PROVIDER: ${TAX_LIVE_PROVIDER:-casso}
+  TAX_LIVE_BASE_URL: ${TAX_LIVE_BASE_URL:-https://openapi.casso.vn}
+  TAX_LIVE_APP_ID: ${TAX_LIVE_APP_ID:-}
+  TAX_LIVE_APP_SECRET: ${TAX_LIVE_APP_SECRET:-}
   AI_ADVISORY_ENABLED: 'false'
   AI_ADVISORY_WORKER_ENABLED: 'false'
   AI_MATCHING_ENABLED: 'false'
@@ -96,6 +98,11 @@ services:
     environment:
       <<: *app-environment
       DATASET_IMPORT_APPROVAL: EMPTY_SCHEMA_ONLY_20261128
+      # Importing demonstration records must not call a paid/live tax service.
+      TAX_VERIFICATION_MODE: mock
+      TAX_AUTOMATIC_CHECK_ENABLED: 'false'
+      TAX_LIVE_APP_ID: ''
+      TAX_LIVE_APP_SECRET: ''
     depends_on:
       mysql: {condition: service_healthy}
     volumes: [partner_runtime:/data/partner-demo]

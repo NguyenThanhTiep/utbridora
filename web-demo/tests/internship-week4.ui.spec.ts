@@ -75,9 +75,9 @@ test('T3-12 missing CASE=false policy can be explicitly created with expectedVer
   await expect(page.getByRole('button',{name:'Lưu quyền xem điểm'})).toBeDisabled();
 });
 test('T3-12 School publish requires decision and preserves expectedVersion',async({page})=>{
-  const s=await setup(page,draft({state:'SUBMITTED',version:4}));await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();
+  const s=await setup(page,draft({state:'SUBMITTED',version:4}));await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();
   const publish=page.getByRole('button',{name:'Công bố điểm',exact:true});await expect(publish).toBeDisabled();await page.getByLabel('Căn cứ quyết định').fill('x'.repeat(121));await expect(publish).toBeDisabled();
-  await page.getByLabel('Căn cứ quyết định').fill(' DECISION-1 ');await publish.click();await expect(page.getByRole('button',{name:/Hồ sơ .*PUBLISHED/})).toBeVisible();
+  await page.getByLabel('Căn cứ quyết định').fill(' DECISION-1 ');await publish.click();await expect(page.getByRole('button',{name:/Hồ sơ .*Đã công bố/})).toBeVisible();
   expect(s.mutations[0]).toMatchObject({path:'/t3/evaluations/evaluation/publish',body:{expectedVersion:4,decisionRef:'DECISION-1'}});
 });
 test('T3-12 student reload HIDDEN removes all cached scores and uses only results API',async({page})=>{
@@ -135,15 +135,15 @@ test('DEV06 School conflict reload preserves decision and reason, then uses curr
   const s=await setup(page,draft({state:'SUBMITTED',version:4}));let conflict=true;
   s.intercept(async r=>{if(r.request().url().endsWith('/publish') && conflict){conflict=false;s.state.current!.version=8;
     await r.fulfill({status:409,json:error('VERSION_CONFLICT')});return true;}return false;});
-  await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();
+  await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();
   await page.getByLabel('Căn cứ quyết định').fill(' DECISION-RETRY ');
-  await page.getByLabel('Mã lý do tạo revision').fill('CORRECTION');
+  await page.getByLabel('Mã lý do chỉnh sửa').fill('CORRECTION');
   await page.getByRole('button',{name:'Công bố điểm',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('VERSION_CONFLICT');
   await page.getByRole('button',{name:'Tải lại đánh giá đang chọn'}).click();
-  await expect(page.getByText(/Trạng thái: SUBMITTED · Revision 1 · Version 8/)).toBeVisible();
+  await expect(page.getByRole('button',{name:'Công bố điểm',exact:true})).toBeEnabled();
   await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue(' DECISION-RETRY ');
-  await expect(page.getByLabel('Mã lý do tạo revision')).toHaveValue('CORRECTION');
+  await expect(page.getByLabel('Mã lý do chỉnh sửa')).toHaveValue('CORRECTION');
   await page.getByRole('button',{name:'Công bố điểm',exact:true}).click();
   await expect(page.getByText(/Đã công bố điểm\. Sinh viên/)).toBeVisible();
   expect(s.mutations[1].body).toEqual({expectedVersion:8,decisionRef:'DECISION-RETRY'});
@@ -153,14 +153,31 @@ test('DEV06 School conflict reload preserves decision and reason, then uses curr
 
 test('DEV06 School revision shows DRAFT and preserves previously published student result',async({page})=>{
   const s=await setup(page,published());await open(page,'school');
-  await page.getByRole('button',{name:/Hồ sơ .*PUBLISHED/}).click();
-  await page.getByLabel('Căn cứ quyết định').fill('REVISION-1');await page.getByLabel('Mã lý do tạo revision').fill('CORRECTION');
-  await page.getByRole('button',{name:'Tạo revision đánh giá'}).click();
-  await page.getByRole('button',{name:/Hồ sơ .*DRAFT/}).click();
+  await page.getByRole('button',{name:/Hồ sơ .*Đã công bố/}).click();
+  await page.getByLabel('Căn cứ quyết định').fill('REVISION-1');await page.getByLabel('Mã lý do chỉnh sửa').fill('CORRECTION');
+  await page.getByRole('button',{name:'Tạo bản chỉnh sửa'}).click();
+  await page.getByRole('button',{name:/Hồ sơ .*Bản nháp/}).click();
   await expect(page.getByText(/Đang chờ Mentor hoàn thiện/)).toBeVisible();
   await expect(page.getByRole('button',{name:'Công bố điểm',exact:true})).toHaveCount(0);
   expect(s.mutations[0].body).toEqual({expectedVersion:1,decisionRef:'REVISION-1',reasonCode:'CORRECTION'});
   await open(page,'student');await expect(page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100'})).toBeVisible();
+});
+
+test('school evaluation shows the authorized student name and a readable demo decision', async ({page}) => {
+  await setup(page, draft({
+    state: 'PUBLISHED',
+    studentName: 'Nguyễn Minh Anh',
+    publishedAt: '2026-11-25T00:00:00Z',
+    decisionRef: 'utb-synth-20261128-v1/EVALUATION/12/0/2',
+  }));
+  await open(page, 'school');
+  const table = page.getByRole('region', { name: 'Danh sách kết quả' });
+  await expect(table.getByRole('rowheader', { name: 'Nguyễn Minh Anh' })).toBeVisible();
+  await table.getByRole('button', { name: 'Nguyễn Minh Anh · Đã công bố' }).click();
+  const detail = page.getByRole('dialog', { name: 'Chi tiết đánh giá' });
+  await expect(detail.getByText('Nguyễn Minh Anh', { exact: true })).toBeVisible();
+  await expect(detail.getByText('Đánh giá mẫu', { exact: true })).toBeVisible();
+  await expect(detail).not.toContainText('utb-synth');
 });
 
 test('DEV06 policy conflict keeps unsaved choice across reload, persists after browser reload',async({page})=>{
@@ -179,18 +196,19 @@ test('DEV06 School filter uses scoped list, empty state and removes old decision
   const s=await setup(page,draft({state:'SUBMITTED'}));let query='';
   s.intercept(async r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('/school/evaluations') && u.searchParams.has('caseId')){
     query=u.search;await r.fulfill({json:pageOf([])});return true;}return false;});
-  await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();await page.getByLabel('Căn cứ quyết định').fill('PRIVATE-DRAFT');
+  await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('PRIVATE-DRAFT');
+  await page.getByRole('dialog',{name:'Chi tiết đánh giá'}).getByRole('button',{name:'Đóng',exact:true}).click();
   await page.getByLabel('Lọc theo mã hồ sơ').fill(caseId);await page.getByRole('button',{name:'Áp dụng bộ lọc'}).click();
   await expect(page.getByText(/Chưa có đánh giá trong phạm vi này/)).toBeVisible();
   expect(query).toContain('termId='+termId);expect(query).toContain('caseId='+caseId);
   await expect(page.getByLabel('Căn cứ quyết định')).toHaveCount(0);
   await page.getByLabel('Lọc theo mã hồ sơ').fill('');await page.getByRole('button',{name:'Áp dụng bộ lọc'}).click();
-  await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
+  await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
 });
 
 test('DEV06 School revoked access clears private score and draft on refresh',async({page})=>{
   const s=await setup(page,draft({state:'SUBMITTED'}));await open(page,'school');
-  await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();await page.getByLabel('Căn cứ quyết định').fill('PRIVATE-DRAFT');
+  await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('PRIVATE-DRAFT');
   s.intercept(async r=>{await r.fulfill({status:403,json:error('ACCESS_DENIED')});return true;});
   await page.getByRole('button',{name:'Tải lại đánh giá đang chọn'}).click();await expect(page.getByText('Đã đóng dữ liệu fixture')).toBeVisible();
   await expect(page.getByText('Private note')).toHaveCount(0);await expect(page.getByLabel('Căn cứ quyết định')).toHaveCount(0);
@@ -199,32 +217,64 @@ test('DEV06 School revoked access clears private score and draft on refresh',asy
 test('DEV06 School uncertain publish locks selection and retries same key/body',async({page})=>{
   const s=await setup(page,draft({state:'SUBMITTED'}));let fail=true;s.intercept(async r=>{
     if(r.request().url().endsWith('/publish') && fail){fail=false;await r.abort('failed');return true;}return false;});
-  await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();await page.getByLabel('Căn cứ quyết định').fill('RETRY');
+  await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('RETRY');
   await page.getByRole('button',{name:'Công bố điểm',exact:true}).click();await expect(page.getByRole('button',{name:'Thử lại thao tác vừa gửi'})).toBeVisible();
   await expect(page.getByLabel('Lọc trạng thái đánh giá')).toBeDisabled();await expect(page.getByLabel('Căn cứ quyết định')).toBeDisabled();
+  await expect(page.getByRole('dialog').getByRole('button',{name:'Đóng',exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Thử lại thao tác vừa gửi'}).click();await expect.poll(()=>s.mutations.length).toBe(2);expect(s.mutations[1]).toEqual(s.mutations[0]);
 });
 
 test('DEV06 School desktop and mobile layout has no horizontal overflow',async({page},testInfo)=>{
-  await setup(page,draft({state:'SUBMITTED'}));await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();
-  for(const width of [1440,768,375]){
+  const fixture = await setup(page);
+  fixture.intercept(async route => {
+    if (!new URL(route.request().url()).pathname.endsWith('/t3/school/evaluations')) return false;
+    const evaluations = Array.from({ length: 41 }, (_, index) => draft({
+      evaluationId: 'evaluation-' + index,
+      caseId: '00000000-0000-4000-8000-' + String(1_000_000 + index).padStart(12,'0'),
+      state: index % 2 === 0 ? 'DRAFT' : 'SUBMITTED',
+    }));
+    await route.fulfill({json:pageOf(evaluations)});
+    return true;
+  });
+  await open(page,'school');
+  const list = page.getByRole('region',{name:'Danh sách kết quả'});
+  await expect(list.getByRole('row')).toHaveCount(42);
+  await list.evaluate(element => { element.scrollTop = 160; });
+  const headerOffset = await list.evaluate(element =>
+    element.querySelector('thead th')!.getBoundingClientRect().top - element.getBoundingClientRect().top);
+  expect(headerOffset).toBeLessThan(3);
+  expect(headerOffset).toBeGreaterThanOrEqual(0);
+  for(const width of [1440,768,375,320]){
     await page.setViewportSize({width,height:900});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await expect.poll(() => list.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThan(2);
     await page.screenshot({path:testInfo.outputPath('school-'+width+'.png'),fullPage:true});
+    await list.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).first().click();
+    const dialog = page.getByRole('dialog',{name:'Chi tiết đánh giá'});
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => dialog.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThan(2);
+    await dialog.getByRole('button',{name:'Đóng',exact:true}).click();
   }
 });
 
 test('DEV06 School changing term clears policy draft and selected decision',async({page})=>{
   const s=await setup(page,draft({state:'SUBMITTED'})),otherTerm='00000000-0000-4000-8000-000000000099';
   s.intercept(async r=>{const u=new URL(r.request().url());
-    if(u.pathname.endsWith('/terms')){await r.fulfill({json:pageOf([termId,otherTerm].map((id,i)=>({termId:id,schoolOrgId:'school',termCode:'TERM-'+i})))});return true;}
+    if(u.pathname.endsWith('/terms')){await r.fulfill({json:pageOf([
+      {termId,schoolOrgId:'school',termCode:'utb-synth-20261128-v1-2026-2027',startDate:'2026-08-20',endDate:'2027-04-07'},
+      {termId:otherTerm,schoolOrgId:'school',termCode:'2026-2027-HK2'},
+    ])});return true;}
     if(u.pathname.includes(otherTerm) && u.pathname.endsWith('/result-visibility')){await r.fulfill({json:{termId:otherTerm,schoolOrgId:'school',enabled:false,version:0}});return true;}
     return false;});
-  await open(page,'school-root');await page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true}).selectOption(termId);
-  await page.getByRole('checkbox').check();await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();await page.getByLabel('Căn cứ quyết định').fill('TERM-PRIVATE');
+  await open(page,'school-root');
+  const termSelect = page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true});
+  await expect(termSelect.locator('option', { hasText: 'Kỳ thực tập 2026–2027 · 20/08/2026 – 07/04/2027' })).toHaveCount(1);
+  await termSelect.selectOption(termId);
+  await page.getByRole('checkbox').check();await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('TERM-PRIVATE');
+  await page.getByRole('dialog',{name:'Chi tiết đánh giá'}).getByRole('button',{name:'Đóng',exact:true}).click();
   await page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true}).selectOption(otherTerm);await expect(page.getByRole('checkbox')).not.toBeChecked();
   await expect(page.getByLabel('Căn cứ quyết định')).toHaveCount(0);
-  await page.getByRole('button',{name:/Hồ sơ .*SUBMITTED/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
+  await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
 });
 
 test('DEV06 School expired session during term lookup closes the scope',async({page})=>{
@@ -239,6 +289,6 @@ test('DEV06 School without T5 term permission can use a delegated term checked b
     await r.fulfill({status:404,json:error('RESOURCE_NOT_FOUND')});return true;}return false;});
   await open(page,'school-root');await expect(page.getByRole('alert')).toContainText('Không tải được danh sách kỳ');
   await page.getByText('Nhập mã kỳ được phân công',{exact:true}).click();await page.getByLabel('Mã kỳ thực tập').fill(termId);
-  await page.getByRole('button',{name:'Mở kỳ đánh giá'}).click();await expect(page.getByRole('button',{name:/Hồ sơ .*DRAFT/})).toBeVisible();
+  await page.getByRole('button',{name:'Mở kỳ đánh giá'}).click();await expect(page.getByRole('button',{name:/Hồ sơ .*Bản nháp/})).toBeVisible();
   expect(s.paths).toContain('/t3/school/evaluations');
 });

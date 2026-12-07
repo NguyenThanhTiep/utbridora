@@ -64,8 +64,8 @@ test('UX: menu di động mở, đóng bằng Escape và đóng sau khi chọn c
   await page.keyboard.press('Escape');
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await open.click();
-  await page.getByRole('button', { name: 'Tài khoản & phân quyền', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tài khoản & phân quyền', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Tài khoản và phân quyền', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Tài khoản và phân quyền', exact: true })).toBeVisible();
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await open.click();
   await page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true }).click();
@@ -76,8 +76,8 @@ test('UX: bốn màn quản trị vừa màn hình 320px và 390px', async ({ pa
   await signIn(page);
   const screens = [
     { title: 'Tài khoản của tôi', file: 'account' },
-    { title: 'Tài khoản & phân quyền', file: 'users' },
-    { title: 'Tổ chức & lời mời', file: 'organizations' },
+    { title: 'Tài khoản và phân quyền', file: 'users' },
+    { title: 'Tổ chức và lời mời', file: 'organizations' },
     { title: 'Nhật ký hệ thống', file: 'audit' }
   ];
   for (const screen of screens.slice(1)) {
@@ -112,7 +112,7 @@ test('UX UI mock: kết quả tìm kiếm cũ không ghi đè truy vấn mới',
     } else await route.continue();
   });
   try {
-    await navigate(page, 'Tài khoản & phân quyền');
+    await navigate(page, 'Tài khoản và phân quyền');
     const search = page.getByLabel('Tìm tên hoặc email');
     await search.fill('old-search');
     await started;
@@ -150,7 +150,7 @@ test('UX UI mock: danh sách rỗng có hướng dẫn, lỗi tải có thể th
       ? route.fulfill({ status: 503, json: { error: 'SERVICE_UNAVAILABLE' } })
       : route.fulfill({ json: usersPage([]) });
   });
-  await navigate(page, 'Tài khoản & phân quyền');
+  await navigate(page, 'Tài khoản và phân quyền');
   await expect(page.getByRole('status')).toContainText('Không thể xử lý yêu cầu');
   failing = false;
   await page.getByRole('status').getByRole('button', { name: 'Thử lại', exact: true }).click();

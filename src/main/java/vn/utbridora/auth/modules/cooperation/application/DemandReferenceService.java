@@ -1,6 +1,7 @@
 package vn.utbridora.auth.modules.cooperation.application;
 
 import java.time.LocalDate;
+import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -47,6 +48,14 @@ public class DemandReferenceService {
         if(catalog==null || !school.equals(catalog.schoolOrgId()) || !term.equals(catalog.termId()))
             throw new DemandFailure(503,"DEPENDENCY_UNAVAILABLE","Chưa thể tải danh mục học vụ.");
         return new AcademicOption(school,term,catalog.version());
+    }
+    public List<DemandMajorCatalogPort.MajorEntry> majors(Authentication actor,String enterprise,String school,String term) {
+        demands.checkWorkspaceAccess(actor,enterprise);school(school);DemandValidator.uuid(term,"termId");
+        var current=terms.findByIdForRead(term).orElseThrow(DemandReferenceService::missing);
+        if(!school.equals(current.schoolOrgId) || current.status!=TermStatus.ACTIVE) throw missing();
+        var source=catalogs.getIfAvailable();
+        if(source==null) throw new DemandFailure(503,"DEPENDENCY_UNAVAILABLE","Chưa thể tải danh mục học vụ.");
+        return source.readMajors(school,term);
     }
     private void school(String id) {
         var school=organizations.findById(DemandValidator.uuid(id,"schoolOrgId")).orElseThrow(DemandReferenceService::missing);

@@ -34,7 +34,7 @@ test('public landing exposes the real routes, four benefits and four truthful co
   await page.screenshot({ path: 'test-results/partner-landing-1440.png', fullPage: true, animations: 'disabled' });
   await nav.getByRole('link', { name: 'Quy trình hợp tác' }).click();
   await expect(page).toHaveURL(/#quy-trinh$/);
-  await expect(page.getByRole('heading', { name: 'Quy trình hợp tác trên UT.Bridora' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Quy trình hợp tác trên UTBridora' })).toBeInViewport();
 });
 
 test('the clicked navigation item receives the only active highlight', async ({ page }) => {

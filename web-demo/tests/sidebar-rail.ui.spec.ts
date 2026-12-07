@@ -6,13 +6,13 @@ const term = '44444444-4444-4444-8444-444444444444';
 const coopId = '55555555-5555-4555-8555-555555555555';
 const pageOf = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
 
-async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_STAFF' | 'STUDENT', withUnread = false) {
+async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_STAFF' | 'STUDENT', withUnread = false, customPermissions?: string[]) {
   const organizationId = role === 'ADMIN' ? null : role === 'ENTERPRISE' ? enterprise : school;
-  const permissions = role === 'ADMIN'
+  const permissions = customPermissions || (role === 'ADMIN'
     ? ['account:admin:status', 'membership:admin:write', 'audit:global:read', 'taxonomy:skills:read']
     : role === 'STUDENT'
       ? ['student_profile:self:read', 'student_profile:self:write']
-      : ['cooperation:enterprise:create', 'cooperation:school:review', 't3:workspace:read'];
+      : ['cooperation:enterprise:create', 'cooperation:school:review', 't3:workspace:read']);
 
   await page.route('**/api/v1/**', route => {
     const url = new URL(route.request().url());
@@ -152,7 +152,7 @@ test('admin sidebar toggles desktop icon-rail mode and glides active pill smooth
   const expandBtn = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
   await expect(expandBtn).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
-  await expect(nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true }).locator('span')).toHaveCSS('opacity', '0');
+  await expect(nav.getByRole('button', { name: 'Tổ chức và lời mời', exact: true }).locator('span')).toHaveCSS('opacity', '0');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true }).click();
@@ -209,6 +209,32 @@ test('school sidebar supports accordion pill fallback and clicking a group in ra
   await expect(nav.getByRole('button', { name: 'Đối chiếu hồ sơ', exact: true })).toBeVisible();
 });
 
+test('sidebar reveals the active item after reload and when opening the mobile menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 580 });
+  await mockSession(page, 'SCHOOL_STAFF', false, ['cooperation:school:review', 'taxonomy:skills:read']);
+  await page.goto('/danh-muc/ky-nang');
+  const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
+  const active = nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true });
+  const isInside = () => active.evaluate(button => {
+    const menu = button.closest('nav')!;
+    const viewport = menu.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    return menu.scrollTop > 0 && item.top >= viewport.top - 1 && item.bottom <= viewport.bottom + 1;
+  });
+  await expect.poll(isInside).toBe(true);
+  await nav.evaluate(menu => { menu.scrollTop = 0; });
+  await page.reload();
+  await expect(active).toHaveAttribute('aria-current', 'page');
+  await expect.poll(isInside).toBe(true);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.reload();
+  await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
+  await expect(active).toHaveAttribute('aria-current', 'page');
+  await expect.poll(isInside).toBe(true);
+});
+
 test('student sidebar supports ArrowDown, ArrowUp, Home and End keyboard navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'STUDENT');
@@ -238,7 +264,7 @@ test('mobile keeps rail toggle hidden and reduced motion disables transitions wi
 
   const ind = page.locator('.u417-ind');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true }).click();
+  await nav.getByRole('button', { name: 'Tổ chức và lời mời', exact: true }).click();
   await expect(ind).toHaveCSS('transition-duration', '0s');
   const transform = await ind.evaluate(node => getComputedStyle(node).transform);
   expect(transform).not.toBe('none');
@@ -250,10 +276,10 @@ test('mobile keeps rail toggle hidden and reduced motion disables transitions wi
   await expect(page.locator('.u417-rail-toggle')).toBeHidden();
   await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true })).toBeVisible();
-  await expect(nav.getByRole('button', { name: 'Tài khoản & phân quyền', exact: true }).locator('span')).toHaveCSS('opacity', '1');
+  await expect(nav.getByRole('button', { name: 'Tài khoản và phân quyền', exact: true }).locator('span')).toHaveCSS('opacity', '1');
 });
 
-test('clicking a function keeps sidebar ready, clicking into the page auto-collapses to rail with floating tooltip and glow', async ({ page }) => {
+test('clicking into the page keeps sidebar expanded across school, enterprise and student, while manual toggle controls rail tooltip and glow', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'SCHOOL_STAFF');
 
@@ -272,12 +298,16 @@ test('clicking a function keeps sidebar ready, clicking into the page auto-colla
   await page.mouse.move(sbBox.x + 40, sbBox.y + 120);
   await expect(sidebar).toHaveAttribute('data-u417-glow', 'true');
 
-  // Clicking into the main page area automatically collapses sidebar into 76px icon rail.
-  await page.locator('.workspace-main').locator('h2', { hasText: 'Duyệt hợp tác' }).click();
+  // Clicking into the main page area keeps sidebar expanded (no auto-collapse).
+  await page.locator('.portal-breadcrumb').click();
+  await expect(workspace).not.toHaveClass(/is-rail/);
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
+
+  // Manual toggle collapses sidebar into 76px icon rail with floating glass tooltip.
+  await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(workspace).toHaveClass(/is-rail/);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
 
-  // Hovering an icon in collapsed rail shows the floating glass tooltip outside overflow-y nav.
   const overviewBtn = nav.getByRole('button', { name: 'Tổng quan', exact: true });
   await overviewBtn.hover();
   const tip = page.locator('.u417-rail-tip');
@@ -285,14 +315,34 @@ test('clicking a function keeps sidebar ready, clicking into the page auto-colla
   await expect(tip).toHaveText('Tổng quan');
   expect((await tip.boundingBox())!.x).toBeGreaterThanOrEqual(76);
 
-  // Clicking a School accordion group in rail mode expands again so user can pick another function, then clicking page collapses again.
+  // Clicking a School accordion group in rail mode expands again and stays expanded on page click.
   await nav.getByRole('button', { name: 'Đợt thực tập', exact: true }).click();
   await expect(workspace).not.toHaveClass(/is-rail/);
   await nav.getByRole('button', { name: 'Đối chiếu hồ sơ', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Đối chiếu hồ sơ', level: 2, exact: true })).toBeVisible();
+  await page.locator('.portal-breadcrumb').click();
   await expect(workspace).not.toHaveClass(/is-rail/);
-  await page.locator('.workspace-main').locator('h2', { hasText: 'Đối chiếu hồ sơ' }).click();
-  await expect(workspace).toHaveClass(/is-rail/);
+});
+
+test('enterprise, HR/Mentor and student sidebars stay expanded when clicking into page content', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const cases: { role: 'ENTERPRISE' | 'STUDENT'; permissions?: string[]; clickNav?: string }[] = [
+    { role: 'ENTERPRISE', clickNav: 'Nhu cầu thực tập' },
+    { role: 'ENTERPRISE', permissions: ['t3:workspace:read', 't3:mentor:invite'] },
+    { role: 'STUDENT', clickNav: 'Thông tin chung' },
+  ];
+  for (const item of cases) {
+    await mockSession(page, item.role, false, item.permissions);
+    const workspace = page.locator('.workspace');
+    const sidebar = page.locator('#main-navigation');
+    if (item.clickNav) {
+      await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: item.clickNav, exact: true }).click();
+    }
+    await expect(workspace).not.toHaveClass(/\bis-rail\b/);
+    await page.locator(item.clickNav === 'Nhu cầu thực tập' ? '.portal-breadcrumb' : '#main-content h1, #main-content h2').first().click();
+    await expect(workspace).not.toHaveClass(/\bis-rail\b/);
+    await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
+  }
 });
 
 test('pending/discovery representative accounts share the unified dark-teal sidebar and collapsible rail', async ({ page }) => {
@@ -336,6 +386,8 @@ test('pending/discovery representative accounts share the unified dark-teal side
   await expect(sidebar.locator('.sidebar-caption')).toHaveCSS('color', 'rgb(198, 216, 220)');
 
   await page.locator('.workspace-main').locator('h1', { hasText: 'Khám phá đối tác' }).click();
+  await expect(workspace).not.toHaveClass(/\bis-rail\b/);
+  await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(workspace).toHaveClass(/\bis-rail\b/);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
 

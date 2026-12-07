@@ -94,7 +94,18 @@ public class FileService implements FileReadPort {
     private Download download(ActorContext actor,String fileId,String rangeHeader) {return download(actor,fileId,rangeHeader,null);}
     private Download download(ActorContext actor,String fileId,String rangeHeader,FileReviewContextPort.Context context) {
         var file=stored(fileId);
-        var grant=authorized(actor,file,Action.DOWNLOAD,context);requireClean(file);
+        return openDownload(actor,file,authorized(actor,file,Action.DOWNLOAD,context),rangeHeader);
+    }
+    @Transactional
+    public Download downloadWorkspaceLogo(Authentication auth,String fileId,String workspace){
+        var actor=ActorContext.fromAuthenticatedWorkflow(auth,workspace);
+        var file=stored(fileId);
+        var grant=access.requireWorkspaceLogo(actor,file.dto().resource(),file.dto().purpose(),file.dto().fileId());
+        if(!Objects.equals(file.organization(),grant.organizationId()))throw failure(404,"RESOURCE_NOT_FOUND");
+        return openDownload(actor,file,grant,null);
+    }
+    private Download openDownload(ActorContext actor,Stored file,FileResourcePolicy.Grant grant,String rangeHeader){
+        requireClean(file);
         var range=FileByteRange.parse(rangeHeader,file.dto().sizeBytes());
         var channel=storage.open(file.storageKey(),file.dto().sizeBytes(),file.dto().sha256());
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

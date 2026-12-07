@@ -20,7 +20,7 @@ function latest<T extends { version: number }>(rows: T[], key: (row: T) => strin
 
 /** Current authorized records, not a server event history or a source of workflow authority. */
 export function projectNotifications(scope: NotificationScope, verifications: VerificationRecord[], cooperations: CooperationRecord[],
-  demands: Demand[], proposals: ProposalNotificationSource[]): PortalNotification[] {
+  demands: Demand[], proposals: ProposalNotificationSource[], cooperationTitles: Record<string, string> = {}): PortalNotification[] {
   const result: PortalNotification[] = [], school = scope.side === 'school';
   const names = new Map(demands.map(demand => [demand.demandId, demand.data.title]));
   const demandSchools = new Map(demands.map(demand => [demand.demandId, demand.data.schoolOrgId]));
@@ -52,7 +52,7 @@ export function projectNotifications(scope: NotificationScope, verifications: Ve
     });
   }
   for (const row of currentCooperations.filter(inCooperationScope)) {
-    const related = names.get(row.demandId) || 'Đề nghị hợp tác · ' + row.cooperationId.slice(0, 8);
+    const related = cooperationTitles[row.cooperationId] || names.get(row.demandId) || 'Đề nghị hợp tác';
     const target: NotificationTarget = { page: 'cooperations', recordId: row.cooperationId, cooperationId: row.cooperationId };
     if (school && row.state === 'SUBMITTED') add('COOP', row.cooperationId, row.version, row.state, {
       category: 'cooperation', title: 'Doanh nghiệp vừa gửi đề nghị hợp tác mới cho kỳ thực tập', description: 'Đề nghị đang chờ nhà trường xét duyệt.',
@@ -69,7 +69,7 @@ export function projectNotifications(scope: NotificationScope, verifications: Ve
     if (!current || !inCooperationScope(current) || current.state !== 'APPROVED') continue;
     for (const row of latest(group.items, row => row.proposalItemId)) {
       if (row.cooperationId !== group.cooperation.cooperationId) continue;
-      const related = names.get(group.cooperation.demandId) || 'Hợp tác · ' + row.cooperationId.slice(0, 8);
+      const related = cooperationTitles[row.cooperationId] || names.get(group.cooperation.demandId) || 'Hợp tác thực tập';
       if (!school && row.state === 'SHARED') add('PROP', row.proposalItemId, row.version, row.state + ':' + row.shareId, {
         category: 'proposal', title: 'Nhà trường đã chia sẻ hồ sơ ứng viên đủ điều kiện', description: 'Xem hồ sơ được chia sẻ và phản hồi tiếp nhận.',
         related, occurredAt: null, tone: 'info', target: { page: 'proposals', recordId: row.proposalItemId, cooperationId: row.cooperationId, proposalId: row.proposalItemId },

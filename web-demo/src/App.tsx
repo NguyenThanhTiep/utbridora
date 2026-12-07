@@ -3,9 +3,10 @@ import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspac
 import {PartnerLanding} from './modules/partners/PartnerLanding';
 import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
 import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
-import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api, send, login, logout, whoAmI, ApiError, type Me, type Grant } from './api';
-import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
+import { Brand, EmptyState, Field, Icon, Notice, useAction } from './components';
+import { AccountOverview, PasswordChangeDialog } from './account/AccountOverview';
 import { MatchingStatistics } from './modules/matching/MatchingStatistics';
 import { AdminOverview, UserManagement, OrganizationManagement, AuditViewer } from './management';
 import { useAdminSpotlight } from './adminEffects';
@@ -36,12 +37,12 @@ import './modules/workflows.css';
 // DEV08 đã nối màn hình danh mục kỹ năng vào khung ứng dụng hiện có để người kiểm thử mở được giao diện US-T4-06.
 import { SkillTaxonomy } from './modules/taxonomy';
 import { DemandWorkspace, SchoolWorkspace, PortalNavigation, portalPageTitle, canAuthorDemands, canLeaveDemand, type PortalPage } from './modules/cooperation';
+import { PortalAuxiliaryChrome } from './modules/cooperation/portal/PortalAuxiliaryChrome';
 import { SchoolDelegations } from './modules/delegations/SchoolDelegations';
 import { RoleAccountMenu } from './RoleAccountMenu';
 import { useSurfaceSpotlight } from './ui/useSurfaceSpotlight';
 import { useSidebarNav } from './ui/useSidebarNav';
 import { internshipSpotlightTargets, studentSpotlightTargets, workspaceFrames } from './ui/workspaceSurfaces';
-import { useOrganizationNames } from './modules/useOrganizationNames';
 import './auth/AuthEffects.css';
 import { BrowserRouting, useBrowserRouting } from './routing/BrowserRouting';
 import { view, routeHref, type ViewRoute } from './routing/routes';
@@ -80,15 +81,15 @@ const screens = [
   { id: 'student-capability', title: 'Năng lực', description: 'Dự án, chứng chỉ, CV và minh chứng trong hồ sơ của bạn.', icon: 'layers', permission: 'student_profile:self:read', group: 'student' },
   { id: 'student-opportunities', title: 'Cơ hội thực tập', description: 'Tìm cơ hội đã được nhà trường công bố và gửi nguyện vọng.', icon: 'briefcase', permission: 'student_profile:self:read', group: 'student' },
   // S06 (SRS 14.1): lời mời và nguyện vọng chung một màn, 2 tab.
-  { id: 'student-invitations', title: 'Lời mời & nguyện vọng', description: 'Phản hồi lời mời, quyết định chia sẻ hồ sơ và theo dõi nguyện vọng đã gửi.', icon: 'mail', permission: 'student_profile:self:read', group: 'student' },
+  { id: 'student-invitations', title: 'Lời mời và nguyện vọng', description: 'Phản hồi lời mời, quyết định chia sẻ hồ sơ và theo dõi nguyện vọng đã gửi.', icon: 'mail', permission: 'student_profile:self:read', group: 'student' },
   // S07, S08 (SRS 14.1): giữ id 'student-tasks' cho S07 để không đổi điều hướng cũ.
-  { id: 'student-tasks', title: 'Nhiệm vụ & sản phẩm', description: 'Vị trí thực tập, nhiệm vụ được giao, lịch hạn và bài nộp của bạn.', icon: 'calendar', permission: 'student_profile:self:read', group: 'student' },
-  { id: 'student-reports', title: 'Báo cáo & đánh giá', description: 'Báo cáo tuần và kết quả đánh giá đã được nhà trường công bố.', icon: 'check-circle', permission: 'student_profile:self:read', group: 'student' },
+  { id: 'student-tasks', title: 'Nhiệm vụ và sản phẩm', description: 'Vị trí thực tập, nhiệm vụ được giao, lịch hạn và bài nộp của bạn.', icon: 'calendar', permission: 'student_profile:self:read', group: 'student' },
+  { id: 'student-reports', title: 'Báo cáo và đánh giá', description: 'Báo cáo tuần và kết quả đánh giá đã được nhà trường công bố.', icon: 'check-circle', permission: 'student_profile:self:read', group: 'student' },
   { id: 'demands', title: 'Nhu cầu thực tập', description: 'Quản lý bản nháp nhu cầu và tiêu chí tuyển thực tập của doanh nghiệp.', icon: 'briefcase', permission: 'cooperation:enterprise:create' },
   { id: 'admin-overview', title: 'Tổng quan quản trị', description: 'Theo dõi hoạt động và truy cập nhanh các chức năng quản trị.', icon: 'grid', permission: null },
-  { id: 'users', title: 'Tài khoản & phân quyền', description: 'Quản lý thành viên và quyền truy cập trong hệ thống.', icon: 'users', permission: 'account:admin:status' },
+  { id: 'users', title: 'Tài khoản và phân quyền', description: 'Quản lý thành viên và quyền truy cập trong hệ thống.', icon: 'users', permission: 'account:admin:status' },
   { id: 'delegations', title: 'Phân công quyền cán bộ', description: 'Cấp và thu hồi quyền trong từng trường và kỳ thực tập.', icon: 'shield', permission: null },
-  { id: 'organizations', title: 'Tổ chức & lời mời', description: 'Kết nối các tổ chức và mời thành viên tham gia.', icon: 'building', permission: 'membership:admin:write' },
+  { id: 'organizations', title: 'Tổ chức và lời mời', description: 'Kết nối các tổ chức và mời thành viên tham gia.', icon: 'building', permission: 'membership:admin:write' },
   { id: 'audit', title: 'Nhật ký hệ thống', description: 'Theo dõi và tra cứu các hoạt động quan trọng.', icon: 'activity', permission: 'audit:global:read' },
   // DEV08 cho phép quản trị viên toàn cục mở màn hình để kiểm thử; giao diện lập trình vẫn tự kiểm tra quyền ở máy chủ.
   { id: 'taxonomy', title: 'Danh mục kỹ năng', description: 'Quản lý cây kỹ năng chuẩn, tên gọi khác và tra cứu mã.', icon: 'layers', permission: 'taxonomy:skills:read' }
@@ -153,6 +154,7 @@ function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [railTip, setRailTip] = useState<{ label: string; top: number } | null>(null);
   const [portalUnreadCount, setPortalUnreadCount] = useState(0);
+  const [portalOrganization, setPortalOrganization] = useState<{ viewer: string; org: string }>();
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [justSignedOut, setJustSignedOut] = useState(false);
   const [internshipTopbar, setInternshipTopbar] = useState<HTMLDivElement | null>(null);
@@ -166,6 +168,8 @@ function AppShell() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountMenu = useRef<HTMLDivElement>(null);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const passwordOpener = useRef<HTMLElement | null>(null);
   const action = useAction();
   const permissions = new Set(grants.filter(grant => grant.role === 'ADMIN' && grant.organizationId === null).flatMap(grant => grant.permissions));
   const isAdmin = grants.some(grant => grant.role === 'ADMIN' && grant.organizationId === null);
@@ -189,6 +193,7 @@ function AppShell() {
     : item.permission === null || (item.id === 'taxonomy' ? grants.some(grant => grant.permissions.includes('taxonomy:skills:read')) : (item.group === 'student' ? schools.length > 0 : permissions.has(item.permission))));
   const current = screens.find(item => item.id === screen) || {id:'not-found',title:'Không tìm thấy trang',description:'Đường dẫn không tương ứng với một màn hình của hệ thống.',group:undefined};
   const rolePortalSide = defaultPortalSide(grants);
+  const retiredNetworkScreen = screen === 'network-notifications' && rolePortalSide;
   const internshipShell = isInternshipShell(grants);
   const t5Shell = !!rolePortalSide || internshipShell || screen === 'demands' || screen === 'school';
   const enterprisePerms = new Set(
@@ -198,12 +203,28 @@ function AppShell() {
   const canMentor = enterprisePerms.has('internship:enterprise:evaluate')
     || enterprisePerms.has('t3:task:create') || enterprisePerms.has('t3:report:review');
   const hrMentorBadge = canHr && !canMentor ? 'HR' : canMentor && !canHr ? 'MT' : 'DN';
-  const hrMentorLabel = canHr && !canMentor ? 'Tài khoản HR' : canMentor && !canHr ? 'Tài khoản Mentor' : 'HR & Mentor';
+  const hrMentorLabel = canHr && !canMentor ? 'Tài khoản HR' : canMentor && !canHr ? 'Tài khoản Mentor' : 'HR và Mentor';
   const hrMentorKicker = canHr && !canMentor ? 'QUẢN LÝ NHÂN SỰ (HR)'
     : canMentor && !canHr ? 'NGƯỜI HƯỚNG DẪN (MENTOR)' : 'ĐIỀU PHỐI THỰC TẬP';
   const portalScreen = screen === 'demands' || screen === 'school';
   const nativeInternship = ['school-preferences', 'sent-mentor-invitations', 'internship', 'internship-case', 'school-internship-cases', 'internship-operations', 'evaluations', 'mentor-invitations', 'assignment-management'].includes(screen);
   const portalSide = screen === 'demands' ? 'enterprise' : screen === 'school' ? 'school' : rolePortalSide;
+  const auxiliaryPortal = !portalScreen && screen !== 'internship' ? portalSide : null;
+  const portalOrganizations = portalSide ? [...new Set(grants
+    .filter(grant => portalSide === 'school' ? grant.role === 'SCHOOL_STAFF' && grant.organizationId : canAuthorDemands(grant))
+    .map(grant => grant.organizationId!))] : [];
+  const auxiliaryOrganizations = auxiliaryPortal ? portalOrganizations : [];
+  const requestedPortalOrganization = portalOrganizations.find(org => org === destination.orgId);
+  const lastPortalOrganization = portalOrganization?.viewer === me?.userId
+    ? portalOrganizations.find(org => org === portalOrganization?.org) : undefined;
+  const auxiliaryOrg = auxiliaryPortal
+    ? destination.orgId ? requestedPortalOrganization : lastPortalOrganization ?? auxiliaryOrganizations[0]
+    : undefined;
+  useEffect(() => {
+    if (me?.userId && requestedPortalOrganization) {
+      setPortalOrganization({ viewer: me.userId, org: requestedPortalOrganization });
+    }
+  }, [me?.userId, requestedPortalOrganization]);
   const adminShell = isAdmin && !portalSide;
   const studentShell = !adminShell && !t5Shell && menus.some(item => item.group === 'student');
   const partnerShell = !adminShell && !studentShell && !t5Shell;
@@ -218,9 +239,12 @@ function AppShell() {
   const portalEntry = portalSide === 'enterprise' ? 'demands' : 'school';
   const visibleInternshipSections: typeof internshipSections = !enterpriseInternship ? [] : internshipKind === 'MENTOR'
     ? [{ id: 'overview', label: 'Nhóm được giao', icon: 'users' }]
-    : internshipKind === 'HR' ? [...internshipSections, { id: 'cases', label: 'Theo dõi Case', icon: 'briefcase' }]
+    : internshipKind === 'HR' ? [...internshipSections, { id: 'cases', label: 'Theo dõi hồ sơ thực tập', icon: 'briefcase' }]
     : internshipSections;
   const internshipActive = screen === 'internship' || screen === 'school-internship-cases' || screen === 'evaluations' && nestedEvaluations;
+  useEffect(() => {
+    if (internshipActive) setInternshipMenuOpen(true);
+  }, [internshipActive, screen, internshipSection]);
   const screenTitle = portalSide && portalScreen ? portalPageTitle(portalSide, portalPage)
     : screen === 'internship' ? visibleInternshipSections.find(item => item.id === internshipSection)?.label || current.title : current.title;
   const pageKicker = screen === 'account' || screen === 'mentor-invitations' ? 'KHÔNG GIAN CÁ NHÂN'
@@ -228,6 +252,7 @@ function AppShell() {
 
   const { onNavKeyDown } = useSidebarNav(navTrack, {
     isRail: sidebarCollapsed,
+    revealKey: [me?.userId || '', workspaceReady, screen, portalPage, internshipSection, internshipMenuOpen, mobileOpen, menus.length, portalSide || ''].join('|'),
     syncKey: [
       me?.userId || '',
       workspaceReady,
@@ -293,14 +318,6 @@ function AppShell() {
     if (!next || !sidebar.current?.contains(next)) setRailTip(null);
   };
 
-  const handleWorkspaceMainClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (sidebarCollapsed) return;
-    if (!window.matchMedia('(min-width: 901px)').matches) return;
-    const target = event.target as HTMLElement | null;
-    if (target?.closest('.menu-toggle')) return;
-    requestAnimationFrame(() => setSidebarCollapsed(true));
-  };
-
   useEffect(() => {
     if (!portalSide) setPortalUnreadCount(0);
   }, [portalSide, me?.userId]);
@@ -316,7 +333,7 @@ function AppShell() {
 
   useEffect(() => {
     const authTitles: Record<string, string> = { login: 'Đăng nhập', forgot: 'Quên mật khẩu', reset: 'Đặt lại mật khẩu', activate: 'Kích hoạt tài khoản' };
-    document.title = (me ? screenTitle : authTitles[authScreen] || 'Không gian kết nối') + ' | UT.Bridora';
+    document.title = (me ? screenTitle : authTitles[authScreen] || 'Không gian kết nối') + ' | UTBridora';
   }, [me?.userId, screenTitle, authScreen]);
 
   useEffect(() => {
@@ -336,7 +353,7 @@ function AppShell() {
     })();
     const expired = () => {
       generation.current += 1;
-      setJustSignedIn(false); setJustSignedOut(false); setMe(null); setGrants([]); setMobileOpen(false);
+      setJustSignedIn(false); setJustSignedOut(false); setPasswordDialogOpen(false); setMe(null); setGrants([]); setMobileOpen(false);
       setSidebarCollapsed(false); setPortalUnreadCount(0);
       setInternshipKind(null); setInternshipMenuOpen(false);
       setSessionMessage('Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.');
@@ -356,6 +373,13 @@ function AppShell() {
     if(route.kind==='home' || me && route.kind==='auth' && !mailAction)
       router.go(me?defaultDestination(me,grants):{kind:'auth',auth:'login'},{replace:true,guard:false});
   },[initializing,me,grants,route,mailAction,router.go]);
+  useEffect(() => {
+    if (!initializing && me && retiredNetworkScreen) {
+      router.go(view(retiredNetworkScreen === 'school' ? 'school' : 'demands', {
+        portalPage: 'notifications', notificationTab: 'network',
+      }), { replace: true });
+    }
+  }, [initializing, me, retiredNetworkScreen, router.go]);
   useEffect(()=>{
     if(screen==='internship' && internshipKind==='MENTOR' && internshipSection!=='overview')
       router.go(view('internship',{section:'overview'}),{replace:true,guard:false});
@@ -422,6 +446,10 @@ function AppShell() {
   const navigateInternship=(next:HrSection)=>{
     if(router.go(view('internship',{section:next}))){setInternshipMenuOpen(true);setMobileOpen(false);}
   };
+  const openAuxiliaryNotifications = () => {
+    if (router.go(view(portalEntry, { portalPage: 'notifications', orgId: auxiliaryOrg,
+      termId: auxiliaryOrg && auxiliaryPortal === 'school' ? destination.termId : undefined }))) setMobileOpen(false);
+  };
   const setStudentTab=(tab:StudentResponseTab)=>{router.go(view('student-invitations',{studentTab:tab}));};
   useEffect(() => {
     if (!justSignedIn) return;
@@ -433,10 +461,38 @@ function AppShell() {
     const timer = setTimeout(() => setJustSignedOut(false), 2600);
     return () => clearTimeout(timer);
   }, [justSignedOut]);
+  const openPasswordDialog = () => {
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    passwordOpener.current = active?.closest('.role-menu-wrapper, .account-menu-wrap')
+      ?.querySelector<HTMLElement>('.workspace-account-trigger, .role-menu-trigger, .profile-shortcut') || active;
+    setAccountOpen(false);
+    setPasswordDialogOpen(true);
+  };
+  const closePasswordDialog = () => {
+    setPasswordDialogOpen(false);
+    const opener = passwordOpener.current;
+    passwordOpener.current = null;
+    requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
+  };
+  const passwordChanged = () => {
+    generation.current += 1;
+    setJustSignedIn(false);
+    setJustSignedOut(false);
+    setPasswordDialogOpen(false);
+    setMe(null);
+    setGrants([]);
+    setSessionMessage('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
+  };
+  const accountPortal = adminShell ? { label: 'Quản trị hệ thống', icon: 'shield' }
+    : portalSide === 'school' ? { label: 'Cổng Nhà trường', icon: 'university' }
+    : portalSide === 'enterprise' ? { label: 'Cổng Doanh nghiệp', icon: 'briefcase' }
+    : internshipShell ? { label: 'Không gian HR và Mentor', icon: 'briefcase' }
+    : studentShell ? { label: 'Cổng Sinh viên', icon: 'graduation' }
+    : { label: 'Tài khoản UTBridora', icon: 'user' };
   const signOut = async () => {
     if (!canLeaveDemand()) return;
     await logout(); generation.current += 1;
-    setJustSignedIn(false); setJustSignedOut(true); setMe(null); setGrants([]); setContext('0'); setMobileOpen(false); setSidebarCollapsed(false); setPortalUnreadCount(0); requestedDestination.current=null;setToken('');
+    setJustSignedIn(false); setJustSignedOut(true); setPasswordDialogOpen(false); setMe(null); setGrants([]); setContext('0'); setMobileOpen(false); setSidebarCollapsed(false); setPortalUnreadCount(0); requestedDestination.current=null;setToken('');
     setInternshipKind(null); setInternshipMenuOpen(false);
     setSessionMessage(''); router.go({kind:'auth',auth:'login'},{replace:true,guard:false});
   };
@@ -447,13 +503,28 @@ function AppShell() {
   });
   const signedIn = async (user: Me) => {
     const effective = await api<Grant[]>('/auth/me/permissions');
-    const primary = await api<{content:{effective:boolean;kind:string}[]}>('/organization-mandates?size=100').catch(()=>({content:[]}));
+    const defaultTarget = defaultDestination(user, effective);
+    const hasRoleOverview = Boolean(
+      defaultPortalSide(effective)
+      || (isInternshipShell(effective) && canDiscoverWorkspace(user))
+      || studentGrants(effective).length
+    );
+    const hasEffectiveMandate = hasRoleOverview
+      ? false
+      : await api<{content:{effective:boolean;kind:string}[]}>('/organization-mandates?size=100')
+          .then(res => res.content.some(m => m.effective))
+          .catch(() => false);
     generation.current += 1;
     setJustSignedOut(false); setJustSignedIn(true);
     setGrants(effective); setMe(user);
     setInternshipKind(null);
-    router.go(route.kind==='workspace'?route:requestedDestination.current || (primary.content.some(m=>m.effective)?view('organization-operations'):defaultDestination(user,effective)),{replace:true,guard:false});
-    requestedDestination.current=null;setContext('0');setSessionMessage('');
+    router.go(
+      route.kind === 'workspace'
+        ? route
+        : requestedDestination.current || (hasEffectiveMandate ? view('organization-operations') : defaultTarget),
+      { replace: true, guard: false },
+    );
+    requestedDestination.current = null; setContext('0'); setSessionMessage('');
   };
   const navigateAuth = (next:string) => { if(['login','forgot','reset','activate'].includes(next) && router.go({kind:'auth',auth:next as 'login'|'forgot'|'reset'|'activate'})){setJustSignedOut(false);action.setMessage('');setSessionMessage('');} };
 
@@ -484,7 +555,7 @@ function AppShell() {
     <button className="text-button full" disabled={action.busy} onClick={() => { setToken(''); router.go(defaultDestination(me,grants),{replace:true,guard:false}); }}>Về tài khoản của tôi</button>
   </AuthLayout>;
 
-  return <div className={'workspace' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
+  return <div className={'workspace' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : auxiliaryPortal ? ' workspace-t5-chrome' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
     {justSignedIn && <SessionFeedback variant="login" title="Đăng nhập thành công" subtitle={`Chào mừng ${me.displayName}`} />}
     <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
     {mobileOpen && <button className="sidebar-backdrop" aria-label="Đóng phần nền menu" onClick={() => setMobileOpen(false)} tabIndex={-1} />}
@@ -497,7 +568,7 @@ function AppShell() {
       onFocusCapture={handleSidebarFocus}
       onBlurCapture={handleSidebarBlur}
     >
-      <div className="sidebar-brand"><a href={routeHref(defaultDestination(me,grants))} aria-label="UT.Bridora trang chủ">{adminShell ? <span className="admin-brand"><span>U</span><span><b>UT.BRIDORA</b><small>Quản trị hệ thống</small></span></span> : <Brand inverse={t5Shell || studentShell || partnerShell} />}</a>
+      <div className="sidebar-brand"><a href={routeHref(defaultDestination(me,grants))} aria-label="UTBridora trang chủ">{adminShell ? <span className="admin-brand"><span>U</span><span><b>UTBridora</b><small>Quản trị hệ thống</small></span></span> : <Brand inverse={t5Shell || studentShell || partnerShell} />}</a>
         <button className="btn-icon sidebar-close" aria-label="Đóng menu điều hướng" onClick={() => setMobileOpen(false)}><Icon name="close" /></button></div>
       <button
         type="button"
@@ -517,7 +588,7 @@ function AppShell() {
           {['admin-overview', 'users', 'organizations', 'taxonomy', 'audit', 'delegations'].map(id => menus.find(item => item.id === id)).filter(item => item !== undefined).map(item => <button key={item.id}
             className={'nav' + (screen === item.id ? ' active' : '')} title={item.title} aria-current={screen === item.id ? 'page' : undefined}
             onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.title}</span></button>)}
-          <p className="nav-group-label nav-group-utilities">TÀI KHOẢN & TIỆN ÍCH</p>
+          <p className="nav-group-label nav-group-utilities">TÀI KHOẢN và TIỆN ÍCH</p>
           {menus.filter(item => !['admin-overview', 'users', 'organizations', 'taxonomy', 'audit', 'delegations'].includes(item.id)).map(item => <button key={item.id}
             className={'nav' + (screen === item.id ? ' active' : '')} title={item.title} aria-current={screen === item.id ? 'page' : undefined}
             onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.title}</span></button>)}
@@ -526,7 +597,7 @@ function AppShell() {
             side="school"
             page={portalScreen ? portalPage : undefined}
             navigate={navigatePortal}
-            extraItems={menus.filter(item => item.id !== portalEntry && item.group !== 'student')}
+            extraItems={menus.filter(item => item.id !== portalEntry && item.id !== 'network-notifications' && item.group !== 'student')}
             activeScreen={portalScreen ? undefined : screen}
             onNavigateScreen={navigate}
             unreadCount={portalUnreadCount}
@@ -546,15 +617,16 @@ function AppShell() {
               onClick={() => navigateInternship(section.id)}>
               <Icon name={section.icon} size={16} /><span>{section.label}</span></button>)}</div>}
           </div>
-          <p className="nav-group-label">TÀI KHOẢN & TIỆN ÍCH</p>
+          <p className="nav-group-label">TÀI KHOẢN và TIỆN ÍCH</p>
           {menus.filter(item => !['internship', 'internship-operations', 'evaluations', 'mentor-invitations'].includes(item.id)).map(item => <button key={item.id}
             className={'nav' + (screen === item.id ? ' active' : '')} title={item.title} aria-current={screen === item.id ? 'page' : undefined}
             onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.title}</span></button>)}
         </> : <>
         {portalSide && <PortalNavigation side={portalSide} page={portalScreen ? portalPage : undefined} navigate={navigatePortal} unreadCount={portalUnreadCount} isRail={sidebarCollapsed} onExpandRail={() => setSidebarCollapsed(false)} />}
-        <p className="nav-group-label">{portalSide ? 'TÀI KHOẢN & TIỆN ÍCH' : 'KHÔNG GIAN CỦA BẠN'}</p>
+        <p className="nav-group-label">{portalSide ? 'TÀI KHOẢN và TIỆN ÍCH' : 'KHÔNG GIAN CỦA BẠN'}</p>
         {menus.filter(item => utilityScreens.includes(item.id) && item.id !== 'school-internship-cases'
-          && !(item.id === 'evaluations' && nestedEvaluations) && (!portalSide || item.id !== portalEntry)).map(item =>
+          && !(item.id === 'evaluations' && nestedEvaluations)
+          && (!portalSide || item.id !== portalEntry && item.id !== 'network-notifications')).map(item =>
           item.id === 'internship' ? <div key={item.id}>
             <button className={'nav internship-parent' + (internshipActive ? ' active' : '')}
               title={item.title}
@@ -624,8 +696,8 @@ function AppShell() {
       )}
     </aside>
 
-    <div className="workspace-main" onClickCapture={handleWorkspaceMainClick}>
-      <header className={'topbar' + (!nativeInternship && (studentShell || portalSide) ? ' workspace-topbar' : '') + (t5Shell && !nativeInternship ? ` is-portal-topbar is-${portalSide || 'internship'}-topbar` : '')
+    <div className="workspace-main">
+      <header className={'topbar' + ((!nativeInternship && (studentShell || portalSide)) || auxiliaryPortal ? ' workspace-topbar' : '') + (t5Shell && (!nativeInternship || auxiliaryPortal) ? ` is-portal-topbar is-${portalSide || 'internship'}-topbar` : '')
         + (screen === 'internship' ? ' t3-topbar' + (internshipScrolled ? ' is-condensed' : '') : '')}>
         {screen === 'internship' ? <><button className="btn-icon menu-toggle t3-topbar-menu" ref={menuButton}
           aria-label="Mở menu điều hướng" aria-expanded={mobileOpen} aria-controls="main-navigation"
@@ -633,10 +705,14 @@ function AppShell() {
           <div className="t3-topbar-slot" ref={setInternshipTopbar} /></>
         : <div className="topbar-location"><button className="btn-icon menu-toggle" ref={menuButton} aria-label="Mở menu điều hướng"
           aria-expanded={mobileOpen} aria-controls="main-navigation" onClick={() => setMobileOpen(previous => !previous)}><Icon name="menu" /></button>
-          {!nativeInternship && (studentShell || portalSide) ? <div className="topbar-heading"><p className="topbar-kicker">{portalSide ? portalSide === 'school' ? 'KHÔNG GIAN NHÀ TRƯỜNG' : 'KHÔNG GIAN DOANH NGHIỆP' : pageKicker}</p><h1 className="topbar-title" ref={heading} tabIndex={-1}>{screenTitle}</h1></div>
+          {((!nativeInternship && (studentShell || portalSide)) || auxiliaryPortal) ? <div className="topbar-heading"><p className="topbar-kicker">{portalSide ? portalSide === 'school' ? 'KHÔNG GIAN NHÀ TRƯỜNG' : 'KHÔNG GIAN DOANH NGHIỆP' : pageKicker}</p><h1 className="topbar-title" ref={heading} tabIndex={-1}>{screenTitle}</h1></div>
             : adminShell ? <div className="admin-location"><small>CỔNG QUẢN TRỊ HỆ THỐNG</small><strong>{screenTitle}</strong></div>
-            : internshipShell ? <div className="portal-topbar-identity"><span className="portal-organization-icon"><Icon name="briefcase" size={22} /></span><div><small>KHÔNG GIAN THỰC TẬP · {hrMentorBadge}</small><strong>{screenTitle}</strong></div></div>
+            : internshipShell ? <div className="portal-topbar-identity"><span className="portal-organization-icon"><Icon name="briefcase" size={22} /></span><div><small>KHÔNG GIAN THỰC TẬP · {hrMentorBadge}</small>{screen === 'internship-operations' ? <h1 className="topbar-title" ref={heading} tabIndex={-1}>{screenTitle}</h1> : <strong>{screenTitle}</strong>}</div></div>
             : <><span className="topbar-home"><Icon name="layers" size={17} />Không gian làm việc</span><Icon name="chevron-right" size={14} /><span className="topbar-current">{screenTitle}</span></>}</div>}
+        {auxiliaryPortal && <div className="portal-header-actions">
+          <button type="button" className="secondary portal-refresh-btn" aria-label="Tải lại trang" title="Tải lại trang"
+            onClick={() => window.location.reload()}><Icon name="refresh" size={15} /><span>Tải lại trang</span></button>
+        </div>}
         {screen !== 'internship' && <div className="topbar-right">
           {studentShell ? <>
             <span className="topbar-date"><Icon name="calendar" size={16} />{new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())}</span>
@@ -649,13 +725,20 @@ function AppShell() {
                   <span className="role-menu-header-kicker">CỔNG SINH VIÊN</span>
                   <p className="account-menu-user"><b>{me.displayName}</b><small>{me.email}</small></p>
                 </div></div>
-                <div className="role-menu-list"><button type="button" className="role-menu-item" onClick={() => { setAccountOpen(false); navigate('student-overview'); }}><Icon name="grid" size={16} />Tổng quan</button>
-                <div className="role-menu-divider" aria-hidden="true" />
-                <button type="button" className="account-menu-logout role-menu-item is-danger" disabled={action.busy} onClick={() => { setAccountOpen(false); void action.run(signOut); }}><Icon name="logout" size={16} />Đăng xuất</button></div>
+                <div className="role-menu-list">
+                  <button type="button" className="role-menu-item" onClick={() => { setAccountOpen(false); navigate('student-overview'); }}><Icon name="grid" size={16} /><span>Tổng quan</span></button>
+                  <button type="button" className="role-menu-item" onClick={() => { setAccountOpen(false); navigate('account'); }}><Icon name="user" size={16} /><span>Tài khoản của tôi</span></button>
+                  <button type="button" className="role-menu-item" onClick={openPasswordDialog}><Icon name="lock" size={16} /><span>Đổi mật khẩu</span></button>
+                  <div className="role-menu-divider" aria-hidden="true" />
+                  <button type="button" className="account-menu-logout role-menu-item is-danger" disabled={action.busy} onClick={() => { setAccountOpen(false); void action.run(signOut); }}><Icon name="logout" size={16} /><span>Đăng xuất</span></button>
+                </div>
               </div>}
             </div>
           </> : portalSide ? <>
             <span className="topbar-date"><Icon name="calendar" size={16} />{new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())}</span>
+            <span className="portal-header-notifications">{auxiliaryPortal && !auxiliaryOrg &&
+              <button type="button" className="portal-notification-shortcut" aria-label="Mở trung tâm thông báo" title="Thông báo"
+                onClick={openAuxiliaryNotifications}><Icon name="bell" size={20} /></button>}</span>
             <RoleAccountMenu
               badge={portalSide === 'school' ? 'NT' : 'DN'}
               label={portalSide === 'school' ? 'Nhà trường' : 'Doanh nghiệp'}
@@ -665,6 +748,7 @@ function AppShell() {
               variant="topbar"
               onOverview={!portalScreen || portalPage !== 'overview' ? () => navigatePortal('overview') : undefined}
               onAccount={() => navigate('account')}
+              onChangePassword={openPasswordDialog}
               onLogout={() => void action.run(signOut)}
               logoutDisabled={action.busy}
             />
@@ -679,6 +763,7 @@ function AppShell() {
               onOverview={screen !== 'internship' && menus.some(item => item.id === 'internship') ? () => navigate('internship') : undefined}
               overviewLabel="Không gian thực tập"
               onAccount={() => navigate('account')}
+              onChangePassword={openPasswordDialog}
               onLogout={() => void action.run(signOut)}
               logoutDisabled={action.busy}
             />
@@ -694,6 +779,7 @@ function AppShell() {
               onOverview={() => navigate('admin-overview')}
               overviewLabel="Tổng quan quản trị"
               onAccount={() => navigate('account')}
+              onChangePassword={openPasswordDialog}
               onLogout={() => void action.run(signOut)}
               logoutDisabled={action.busy}
             />
@@ -708,6 +794,7 @@ function AppShell() {
               variant="topbar"
               onOverview={menus.some(item => item.id === 'student-overview') ? () => navigate('student-overview') : undefined}
               onAccount={() => navigate('account')}
+              onChangePassword={openPasswordDialog}
               onLogout={() => void action.run(signOut)}
               logoutDisabled={action.busy}
             />
@@ -715,9 +802,15 @@ function AppShell() {
         </div>}
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
-        {(!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
+        {auxiliaryPortal && auxiliaryOrg && <PortalAuxiliaryChrome key={me.userId + ':' + auxiliaryPortal + ':' + auxiliaryOrg}
+          org={auxiliaryOrg} side={auxiliaryPortal} viewerId={me.userId} termId={destination.termId}
+          fullDirectory={grants.some(grant => grant.organizationId === auxiliaryOrg && grant.permissions.includes('partner:directory:read'))}
+          organizationOptions={screen === 'partner-discovery' ? auxiliaryOrganizations : undefined}
+          onOrganizationChange={screen === 'partner-discovery' ? org => setPortalOrganization({ viewer: me.userId, org }) : undefined}
+          openNotifications={openAuxiliaryNotifications} />}
+        {(!studentShell && !portalSide || nativeInternship && !auxiliaryPortal) && !(screen === 'internship' || screen === 'evaluations' || (internshipShell && screen === 'internship-operations')) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
           <h1 ref={heading} tabIndex={-1}>{nativeInternship ? screenTitle : current.title}</h1><p className="page-description">{current.description}</p></div>
-          <span className="workspace-label"><span className="live-dot" />UT.Bridora</span></div>}
+          <span className="workspace-label"><span className="live-dot" />UTBridora</span></div>}
         <Notice message={action.message} tone={action.error ? 'error' : 'info'} />
         {portalScreen && menus.some(item => item.id === screen) ? (
           screen === 'demands'
@@ -728,8 +821,9 @@ function AppShell() {
             {screen === 'account' && me.memberships.some(m => m.role === 'ENTERPRISE') && !grants.some(canAuthorDemands) && !internshipShell
               && <Notice message="Tài khoản có vai trò doanh nghiệp nhưng chưa được cấp quyền quản lý nhu cầu. Nhờ quản trị viên kiểm tra trạng thái xác minh tổ chức và liên kết vai trò." />}
             {route.kind==='not-found' ? <section className="panel"><EmptyState icon="alert" title="Không tìm thấy trang" description="Chọn một chức năng trong menu để tiếp tục." /></section> : !menus.some(item => item.id === screen) ? <section className="panel"><EmptyState icon="lock" title="Không có quyền truy cập" description="Chọn một chức năng trong menu để tiếp tục." /></section>
+              : retiredNetworkScreen ? null
               : screen.startsWith('network-') ? <PartnerNetworkWorkspace key={me.userId+screen} me={me}/>
-              : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me}/>
+              : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me} withinRolePortal={!!portalSide} headerOrganizationId={auxiliaryOrg}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
               : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me}/>
               : screen === 'organization-operations' ? <OrganizationOperationWorkspace key={me.userId} me={me}/>
@@ -751,13 +845,18 @@ function AppShell() {
               : screen === 'evaluations' ? <EvaluationsPage key={me.userId} me={me} grants={grants} />
               : screen === 'internship-operations' ? <OperationsPage key={me.userId} me={me} grants={grants} />
               : screen === 'internship' ? <InternshipWorkspace key={me.userId} me={me} grants={grants} topbarTarget={internshipTopbar}
+                  pageTitle={screenTitle} headingRef={heading}
+                  onOpenSentInvitations={menus.some(item => item.id === 'sent-mentor-invitations') ? () => navigate('sent-mentor-invitations') : undefined}
                   accountMenu={<RoleAccountMenu badge={hrMentorBadge} label={hrMentorLabel} kicker={hrMentorKicker}
                     title={me.displayName} email={me.email} variant="topbar" onAccount={() => navigate('account')}
+                    onChangePassword={openPasswordDialog}
                     onLogout={() => void action.run(signOut)} logoutDisabled={action.busy} />}
                   section={internshipSection} onKindChange={kind => {
                     setInternshipKind(kind);
                   }} onSectionChange={navigateInternship} />
-              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} openProfile={() => navigate('student-profile')} />
+              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} openProfile={() => navigate('student-profile')}
+                  openInvitations={() => { if (router.go(view('student-invitations', { studentTab: 'invitations' }))) setMobileOpen(false); }}
+                  openTasks={() => navigate('student-tasks')} openOpportunities={() => navigate('student-opportunities')} />
               : screen === 'student-profile' ? <MyProfilePage me={me} schools={schools} />
               : screen === 'student-capability' ? <CapabilityPage key={me.userId} me={me} schools={schools} />
               : screen === 'student-opportunities' ? <OpportunitiesPage schools={schools} openPreferences={() => setStudentTab('preferences')} />
@@ -768,17 +867,19 @@ function AppShell() {
               // DEV08 hiển thị mô-đun danh mục kỹ năng trong khung ứng dụng hiện có để người kiểm thử bắt đầu kiểm tra giao diện.
               : screen === 'taxonomy' ? <SkillTaxonomy />
               : <AccountOverview me={me} grants={grants} context={context} setContext={setContext}
-                signedOut={() => { generation.current += 1; setJustSignedIn(false); setJustSignedOut(false); setMe(null); setGrants([]); setSessionMessage('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.'); }} />}
+                portalLabel={accountPortal.label} portalIcon={accountPortal.icon}
+                onChangePassword={openPasswordDialog} />}
           </div>
         )}
       </main>
       <footer className="app-footer">
         <div className="app-footer-inner">
-          <span className="app-footer-brand">© {new Date().getFullYear()} UT.Bridora</span>
+          <span className="app-footer-brand">© {new Date().getFullYear()} UTBridora</span>
           <span>Kết nối giáo dục với cơ hội nghề nghiệp.</span>
         </div>
       </footer>
     </div>
+    {passwordDialogOpen && <PasswordChangeDialog user={me} onClose={closePasswordDialog} signedOut={passwordChanged} />}
   </div>;
 }
 
@@ -793,9 +894,9 @@ function SessionFeedback({ variant, title, subtitle }: { variant: 'login' | 'log
 }
 
 function AuthBrand() {
-  return <a href="/" className="auth-brand" aria-label="UT.Bridora trang chủ">
+  return <a href="/" className="auth-brand" aria-label="UTBridora trang chủ">
     <span className="auth-monogram" aria-hidden="true">U</span>
-    <span><b>UT.BRIDORA</b><small>Kết nối thực tập</small></span>
+    <span><b>UTBridora</b><small>Kết nối thực tập</small></span>
   </a>;
 }
 
@@ -825,14 +926,14 @@ function AuthLayout({ screen, justSignedOut = false, children }: { screen: strin
             <g className="connection-sparks"><circle cx="278" cy="378" r="2" /><circle cx="316" cy="366" r="2" /><circle cx="354" cy="378" r="2" /><circle cx="392" cy="366" r="2" /><circle cx="430" cy="378" r="2" /></g>
           </svg>
           <div className="connection-node node-student"><span><Icon name="graduation" size={22} /></span><b>Sinh viên</b></div>
-          <div className="connection-center">UT.Bridora</div>
+          <div className="connection-center">UTBridora</div>
           <div className="connection-node node-school"><span><Icon name="university" size={22} /></span><b>Nhà trường</b></div>
           <div className="connection-node node-enterprise"><span><Icon name="briefcase" size={22} /></span><b>Doanh nghiệp</b></div>
           </div>
         </div>
         <p className="auth-protected"><span />KẾT NỐI ĐƯỢC BẢO VỆ</p>
       </div>
-      <p className="auth-story-footer">UT.BRIDORA / UNIVERSITY • INDUSTRY</p>
+      <p className="auth-story-footer">UTBridora / UNIVERSITY • INDUSTRY</p>
     </section>
     <section className="auth-entry" ref={entrySurface}>
       <header className="auth-entry-header">
@@ -844,7 +945,7 @@ function AuthLayout({ screen, justSignedOut = false, children }: { screen: strin
       <div className="auth-entry-body">
         <div className="auth-card">{children}</div>
         <p className="auth-entry-footer">Bảo mật phiên đăng nhập · Quản lý quyền truy cập theo vai trò</p>
-        <p className="auth-copyright">UT.Bridora · Cổng truy cập chính thức</p>
+        <p className="auth-copyright">UTBridora · Cổng truy cập chính thức</p>
       </div>
     </section>
     <dialog className="auth-help-dialog" id="auth-help" ref={helpDialog} aria-labelledby="auth-help-title">
@@ -857,52 +958,6 @@ function AuthLayout({ screen, justSignedOut = false, children }: { screen: strin
       <p className="auth-help-contact">Nếu chưa nhận được lời mời, tài khoản bị khóa hoặc vẫn không đăng nhập được, hãy liên hệ quản trị viên đã cấp tài khoản cho bạn. Không chia sẻ mật khẩu hoặc liên kết xác nhận.</p>
     </dialog>
   </main>;
-}
-
-function AccountOverview({ me, grants, context, setContext, signedOut }: {
-  me: Me; grants: Grant[]; context: string; setContext: (value: string) => void; signedOut: () => void;
-}) {
-  const organizationNames = useOrganizationNames(me.memberships.some(item => Boolean(item.organizationId)));
-  const organizationCount = new Set(me.memberships.map(member => member.organizationId).filter(Boolean)).size;
-  const permissionCount = new Set(grants.flatMap(grant => grant.permissions)).size;
-  const member = me.memberships[Number(context)];
-  const selectedPermissions = [...new Set(grants.filter(grant => grant.role === member?.role && grant.organizationId === member?.organizationId).flatMap(grant => grant.permissions))];
-  return <div className="account-overview">
-    <section className="account-hero"><div><span className="hero-eyebrow"><span className="live-dot" />PHIÊN ĐĂNG NHẬP ĐANG HOẠT ĐỘNG</span>
-      <h2>Xin chào, {me.displayName}<span className="hero-heading-dot">.</span></h2>
-      <p>Mọi kết nối bắt đầu từ bạn.<br />Quản lý danh tính và quyền truy cập tại một nơi.</p></div>
-      <div className="hero-art" aria-hidden="true"><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><span className="hero-art-center"><Icon name="shield" size={34} /></span>
-        <span className="hero-art-node hero-node-one"><Icon name="graduation" size={22} /></span><span className="hero-art-node hero-node-two"><Icon name="building" size={21} /></span><span className="hero-art-node hero-node-three"><Icon name="user" size={20} /></span></div></section>
-    <div className="account-stats">
-      {[{ value: me.memberships.length, title: 'Vai trò được cấp', detail: 'Theo từng phạm vi tham gia', icon: 'users' },
-        { value: organizationCount, title: 'Tổ chức tham gia', detail: me.memberships.some(item => item.role === 'ADMIN' && !item.organizationId) ? 'Có quyền quản trị toàn hệ thống' : 'Các tổ chức đã cấp vai trò', icon: 'building' },
-        { value: permissionCount, title: 'Quyền theo vai trò', detail: 'Từ các vai trò đang có hiệu lực', icon: 'shield' }].map(stat =>
-          <section className="stat-card" key={stat.title}><span className="stat-icon"><Icon name={stat.icon} size={21} /></span><div><p>{stat.title}</p><strong>{stat.value.toLocaleString('vi-VN')}</strong><small>{stat.detail}</small></div></section>)}
-    </div>
-    <div className="account-columns"><div className="account-primary">
-      <section className="panel identity-panel"><div className="section-heading"><div><p className="section-kicker">HỒ SƠ CỦA BẠN</p><h2>Thông tin tài khoản</h2></div><span className="profile-avatar">{initials(me.displayName)}</span></div>
-        <div className="identity-grid"><div className="identity-item"><span className="identity-label"><Icon name="user" size={15} />Họ và tên</span><strong>{me.displayName}</strong></div>
-          <div className="identity-item"><span className="identity-label"><Icon name="mail" size={15} />Email</span><strong>{me.email}</strong></div>
-          <div className="identity-item identity-id"><span className="identity-label"><Icon name="key" size={15} />Mã tài khoản</span><code>{me.userId}</code></div></div>
-      </section>
-      <section className="panel access-panel"><div className="section-heading"><div><p className="section-kicker">PHẠM VI TRUY CẬP</p><h2>Vai trò và tổ chức</h2><p className="section-description">Các vai trò đang được cấp cho tài khoản của bạn.</p></div><span className="section-icon"><Icon name="layers" size={21} /></span></div>
-        {me.memberships.length === 0 ? <EmptyState icon="users" title="Chưa có vai trò" description="Liên hệ người quản trị để được cấp quyền phù hợp." /> :
-          <div className="account-memberships">{me.memberships.map((item, index) => <div className="account-membership" key={item.role + ':' + item.organizationId + ':' + index}>
-            <span className="membership-symbol"><Icon name={item.role === 'ADMIN' ? 'shield' : item.role === 'ENTERPRISE' ? 'briefcase' : 'graduation'} size={19} /></span>
-            <div><b>{roleNames[item.role] || item.role}</b><small>{item.organizationId ? (organizationNames[item.organizationId] || (item.role === 'ENTERPRISE' ? 'Phạm vi doanh nghiệp' : 'Phạm vi nhà trường')) : 'Toàn hệ thống'}</small></div>
-            <Icon name="check-circle" size={17} className="membership-check" />
-          </div>)}</div>}
-        <div className="permissions-heading"><h3>Quyền trong phạm vi đã chọn</h3>
-          {me.memberships.length > 1 && <label className="context-label">Vai trò đang xem<select aria-label="Vai trò đang xem" value={context} onChange={event => setContext(event.target.value)}>
-            {me.memberships.map((item, index) => <option key={index} value={index}>{roleNames[item.role]} · {item.organizationId ? (organizationNames[item.organizationId] || `Tổ chức ${index + 1}`) : 'Toàn hệ thống'}</option>)}</select></label>}</div>
-        {selectedPermissions.length ? <ul className="permissions">{selectedPermissions.map(permission => <li key={permission}><Icon name="check" size={15} /><span>{permissionNames[permission] || 'Chức năng được cấp'}</span></li>)}</ul>
-          : <p className="permissions-empty">Chưa có quyền hiệu lực trong phạm vi này.</p>}
-        <p className="access-note"><Icon name="info" size={15} />Một số chức năng còn phụ thuộc vào trạng thái tổ chức và quyền chia sẻ được cấp.</p>
-      </section>
-    </div><aside className="account-security"><section className="panel password-panel"><PasswordForm signedOut={signedOut} /></section>
-      <div className="security-note"><Icon name="shield" size={22} /><div><b>Chủ động bảo vệ tài khoản</b><p>Sử dụng mật khẩu riêng và đăng xuất sau khi làm việc trên thiết bị dùng chung.</p></div></div>
-    </aside></div>
-  </div>;
 }
 
 function AuthForm({ screen, token, clearToken, navigate, signedIn }: {
@@ -928,7 +983,7 @@ function AuthForm({ screen, token, clearToken, navigate, signedIn }: {
     login: 'Nhập thông tin tài khoản để tiếp tục.',
     forgot: 'Nhập email tài khoản để nhận hướng dẫn đặt lại mật khẩu.',
     reset: 'Tạo mật khẩu mới để bảo vệ tài khoản của bạn.',
-    activate: 'Hoàn tất thông tin để bắt đầu sử dụng UT.Bridora.'
+    activate: 'Hoàn tất thông tin để bắt đầu sử dụng UTBridora.'
   };
   const guidanceTitles: Record<string, string> = { forgot: 'Bảo vệ tài khoản', reset: 'Thông tin liên kết', activate: 'Thông tin lời mời' };
   const guidance: Record<string, string> = {
@@ -1043,32 +1098,5 @@ function AuthForm({ screen, token, clearToken, navigate, signedIn }: {
     {screen !== 'login' && <button className="text-button auth-back full" type="button" disabled={action.busy} onClick={changeScreen}><Icon name="arrow-left" size={16} />Quay lại đăng nhập</button>}
     {screen === 'login' && <p className="auth-invitation-note">Sau khi đăng nhập, hệ thống đưa bạn đến không gian phù hợp với quyền truy cập.</p>}
     {screen === 'login' && <a className="auth-organization-link" href="/dang-ky-to-chuc"><span className="auth-organization-icon"><Icon name="building" size={18} /></span><span>Đăng ký trường / doanh nghiệp</span><Icon name="arrow-right" size={17} /></a>}
-  </form>;
-}
-
-function PasswordForm({ signedOut }: { signedOut: () => void }) {
-  const [current, setCurrent] = useState(''), [next, setNext] = useState(''), [confirm, setConfirm] = useState('');
-  const submitting = useRef(false);
-  const action = useAction();
-  return <form className="password-form" aria-busy={action.busy} onSubmit={event => {
-    event.preventDefault();
-    if (submitting.current) return;
-    submitting.current = true;
-    void action.run(async () => {
-      try {
-        if (next !== confirm) throw new Error('Mật khẩu xác nhận chưa khớp.');
-        if ([...next].length < 12 || new TextEncoder().encode(next).length > 72) throw new Error('Mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8.');
-        await send('/auth/password/change', 'POST', { currentPassword: current, newPassword: next });
-        setCurrent(''); setNext(''); setConfirm(''); signedOut();
-      } finally { submitting.current = false; }
-    });
-  }}>
-    <span className="password-panel-icon"><Icon name="lock" size={23} /></span><p className="section-kicker">BẢO MẬT TÀI KHOẢN</p><h2>Đổi mật khẩu</h2>
-    <p className="section-description">Sau khi cập nhật, bạn cần đăng nhập lại trên các thiết bị.</p>
-    <Field label="Mật khẩu hiện tại" type="password" value={current} onChange={setCurrent} autoComplete="current-password" placeholder="Nhập mật khẩu hiện tại" disabled={action.busy} />
-    <Field label="Mật khẩu mới" type="password" value={next} onChange={setNext} autoComplete="new-password" placeholder="Tạo mật khẩu mới" hint="Ít nhất 12 ký tự, tối đa 72 byte UTF-8." disabled={action.busy} />
-    <Field label="Xác nhận mật khẩu" type="password" value={confirm} onChange={setConfirm} autoComplete="new-password" placeholder="Nhập lại mật khẩu mới" disabled={action.busy} />
-    <Notice message={action.message} tone={action.error ? 'error' : 'success'} />
-    <button className="full" disabled={action.busy}>{action.busy ? <span className="spinner spinner-light" /> : <Icon name="key" size={17} />}Cập nhật mật khẩu</button>
   </form>;
 }

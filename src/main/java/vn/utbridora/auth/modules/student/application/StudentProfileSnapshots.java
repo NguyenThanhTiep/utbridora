@@ -88,6 +88,11 @@ public class StudentProfileSnapshots implements StudentProfileSnapshotPort {
             periods=profiles.periods(row.id(),term).stream().sorted(Comparator.comparing(v->v.startDate()+v.endDate())).toList();
         }
         var relevant=new TreeMap<String,Object>();relevant.put("majorCode",major);relevant.put("termId",term);relevant.put("skillsDeclared",declared);relevant.put("skills",skills);relevant.put("availabilityDeclared",availability);relevant.put("availablePeriods",periods);
+        // School-confirmed academic changes invalidate selection proofs. Legacy unknown facts keep the old hash.
+        jdbc.query("SELECT study_year,accumulated_credits FROM student_term_eligibilities WHERE user_id=? AND school_org_id=? AND term_id=? FOR SHARE",r->{
+            Integer year=r.getObject(1,Integer.class);var credits=r.getBigDecimal(2);
+            if(year!=null || credits!=null) {relevant.put("studyYear",year);relevant.put("accumulatedCredits",credits==null?null:credits.stripTrailingZeros());}
+        },student,school,term);
         return new ProfileSnapshot(UUID.randomUUID().toString(),student,school,term,major,declared,skills,availability,periods,version,OperationLedger.payloadHash(relevant),"demo-v1",academic,tax,now);
     }
     private String school(String term) {return jdbc.queryForList("SELECT school_org_id FROM terms WHERE id=?",String.class,term).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));}

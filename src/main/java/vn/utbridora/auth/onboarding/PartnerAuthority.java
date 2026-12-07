@@ -24,6 +24,15 @@ public class PartnerAuthority {
         if(!strings(stored(m.get("permission_ceiling_json"))).contains(capability))throw failure(403,"FORBIDDEN");return m;
     }
     @Transactional(propagation=Propagation.MANDATORY)public Map<String,Object> legal(String org){uuid(org);jdbc.queryForList("SELECT id FROM organizations WHERE id=? FOR SHARE",org);var row=authority.organization(org,false);if(!"VERIFIED".equals(row.get("status"))||restrictions.denied(null,org,null))throw failure(404,"RESOURCE_NOT_FOUND");return row;}
+    @Transactional(propagation=Propagation.MANDATORY)
+    public void requireWorkspaceMember(Authentication auth,String org){
+        String user=current(auth);
+        String role="UNIVERSITY".equals(legal(org).get("type"))?"SCHOOL_STAFF":"ENTERPRISE";
+        if(restrictions.denied(user,org,null)||jdbc.queryForList("""
+                SELECT id FROM memberships
+                WHERE user_id=? AND organization_id=? AND role=? AND active=true FOR SHARE
+                """,String.class,user,org,role).isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");
+    }
     @Transactional(propagation=Propagation.MANDATORY)public String operator(Authentication auth){String u=authority.admin(auth,"organization:admin:review");if(jdbc.queryForList("SELECT user_id FROM partner_campaign_operator_grants WHERE user_id=? AND permission_code='partner:publication-campaign:manage' AND state='ACTIVE' AND purpose='PARTNER_DIRECTORY_VOLUNTARY_PUBLICATION' AND valid_from<=? AND ?<valid_until FOR SHARE",String.class,u,utc(clock.instant()),utc(clock.instant())).isEmpty())throw failure(403,"FORBIDDEN");return u;}
     @Transactional(propagation=Propagation.MANDATORY)public List<String> managers(String org){
         return capable(org,"partner:profile:manage");

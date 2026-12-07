@@ -7,7 +7,7 @@ import './enterprise-candidates.css';
 import { canLeaveDemand } from '../navigation';
 import { useInfiniteCandidates } from './useInfiniteCandidates';
 
-export function EnterpriseProposals({ org, cooperationId, focusProposalId }: { org: string; cooperationId: string; focusProposalId?: string }) {
+export function EnterpriseProposals({ org, cooperationId, focusProposalId, schoolOrgId, termId }: { org: string; cooperationId: string; focusProposalId?: string; schoolOrgId?: string; termId?: string }) {
   const [focusId, setFocusId] = useState(focusProposalId || '');
   const [revision, setRevision] = useState(0), [expandedId, setExpandedId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
@@ -50,6 +50,7 @@ export function EnterpriseProposals({ org, cooperationId, focusProposalId }: { o
     {result && result.totalElements > 0 && <p className="candidate-loaded-count" aria-live="polite" aria-atomic="true">Đã tải {result.content.length} / {result.totalElements} ứng viên</p>}
     <div className="candidate-card-list">{result?.content.map((item, n) => <EnterpriseCandidateCard key={item.proposalItemId + ':' + item.version + ':' + revision}
       org={org} item={item} number={n + 1} expanded={activeId === item.proposalItemId} onToggle={() => toggle(item.proposalItemId)}
+      schoolOrgId={schoolOrgId} termId={termId}
       locked={pending.size > 0 && !pending.has(item.proposalItemId)} markPending={markPending} changed={value => { setNotice(value); refresh(); }} />)}</div>
     {hasMore && <div ref={sentinel} className="candidate-load-more" aria-busy={loadingMore}>
       {moreError && <Notice message={moreError} tone="error" />}

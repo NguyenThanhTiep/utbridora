@@ -145,6 +145,46 @@ class T3OperationsIT {
         var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/v1/t3/cohorts/"+cohort+"/placements/preview")).timeout(Duration.ofSeconds(90)).header("Content-Type","multipart/form-data; boundary="+boundary).header("X-CSRF-TOKEN",browser.csrf).header("X-Context-Assignment-Id",browser.assignment).header("Idempotency-Key",key).POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
         return browser.client.send(request.build(),HttpResponse.BodyHandlers.ofString());
     }
+    @Test void hrListsStudentsForDirectIntakeWithoutFilesAndCannotReadOutsideAuthority() throws Exception {
+        schoolCapabilities();consume(approved);var b=login(hr,hrGrant);String cohort=cohort(b);
+        jdbc.update("UPDATE users SET display_name=? WHERE id=?","Sinh viên 100%",student.id);
+        String second=placement(otherStudent.id);consume(publish(second));
+        jdbc.update("UPDATE users SET display_name=? WHERE id=?","Sinh viên khác",otherStudent.id);
+        String route="/t3/cohorts/"+cohort+"/placements/candidates?expectedCohortVersion=1";
+        var response=b.call("GET",route+"&page=0&size=1",null,null,false);var first=json.readTree(ok(response,200));
+        assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
+        assertEquals(cohort,first.get("cohortId").asString());assertEquals(1,first.get("cohortVersion").asInt());
+        assertEquals(2,first.get("totalElements").asInt());assertEquals(2,first.get("totalPages").asInt());assertEquals(1,first.get("content").size());
+        var filtered=json.readTree(ok(b.call("GET",route+"&search=100%25",null,null,false),200));
+        assertEquals(1,filtered.get("totalElements").asInt());var row=filtered.get("content").get(0);
+        assertEquals(placement,row.get("placementId").asString());assertEquals("Sinh viên 100%",row.get("studentName").asString());
+        assertTrue(row.get("canIntake").asBoolean());assertFalse(row.get("alreadyPresent").asBoolean());assertNull(row.get("email"));
+        // A source cancelled before its lifecycle event arrives is never selectable.
+        jdbc.update("UPDATE placements SET state='CANCELLED',cancelled_at=UTC_TIMESTAMP(6),version=version+1 WHERE id=?",placement);
+        row=json.readTree(ok(b.call("GET",route+"&search=100%25",null,null,false),200)).get("content").get(0);
+        assertFalse(row.get("canIntake").asBoolean());
+        jdbc.update("UPDATE placements SET state='APPROVED',cancelled_at=NULL,version=version+1 WHERE id=?",placement);
+        String otherCohort=cohort(b);
+        b.post("/t3/cohorts/"+otherCohort+"/members:batch",new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(second)),null,null));
+        assertEquals(1,json.readTree(ok(b.call("GET",route,null,null,false),200)).get("totalElements").asInt());
+        b.post("/t3/cohorts/"+cohort+"/members:batch",new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(placement)),null,null));
+        assertEquals(409,b.call("GET",route,null,null,false).statusCode());
+        route=route.replace("expectedCohortVersion=1","expectedCohortVersion=2");
+        row=json.readTree(ok(b.call("GET",route,null,null,false),200)).get("content").get(0);
+        assertTrue(row.get("alreadyPresent").asBoolean());assertFalse(row.get("canIntake").asBoolean());
+        assertEquals(400,b.call("GET",route+"&size=101",null,null,false).statusCode());
+        assertEquals(400,b.call("GET",route+"&page=-1",null,null,false).statusCode());
+        var other=login(coordinator,coordinatorGrant);assertTrue(Set.of(403,404).contains(other.call("GET",route,null,null,false).statusCode()));
+        var noAssignment=login(hr,null);assertTrue(Set.of(403,404).contains(noAssignment.call("GET",route,null,null,false).statusCode()));
+        // Cohort identifiers from another school remain outside the selected HR assignment.
+        String foreignSchool=org(Organization.Type.UNIVERSITY),foreignTerm=id(),foreignCohort=id();
+        jdbc.update("INSERT INTO terms(id,school_org_id,term_code,start_date,end_date,status,version,created_at,updated_at) VALUES(?,?,?,'2026-01-01','2028-01-01','ACTIVE',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",foreignTerm,foreignSchool,"FOREIGN-"+id());
+        jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES(?,?,?,?,?,'Foreign cohort',1)",foreignCohort,enterprise,foreignSchool,foreignTerm,"FOREIGN-"+id());
+        assertTrue(Set.of(403,404).contains(b.call("GET","/t3/cohorts/"+foreignCohort+"/placements/candidates?expectedCohortVersion=1",null,null,false).statusCode()));
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",coordinatorGrant);
+        assertTrue(Set.of(403,404).contains(b.call("GET",route,null,null,false).statusCode()));
+    }
+
     @Test void scannedXlsxPreservesTextIdsAndRejectsNumericAndFormulaIdentifiers() throws Exception {
         schoolCapabilities();consume(approved);var b=login(hr,hrGrant);String cohort=cohort(b);
         var parts=new LinkedHashMap<String,String>();parts.put("[Content_Types].xml","<Types/>");parts.put("_rels/.rels","<Relationships/>");parts.put("xl/workbook.xml","<workbook><sheets><sheet name=\"Placements\" sheetId=\"1\"/></sheets></workbook>");

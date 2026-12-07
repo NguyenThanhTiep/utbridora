@@ -202,6 +202,30 @@ class T311GradeRuntimeIT {
         var denied=s.call("GET",list+"&caseId="+foreign,null,null,true);node(denied,404);assertFalse(denied.body().contains("total100"));
         node(s.call("GET",list+"&caseId=invalid",null,null,true),400);
     }
+    @Test void schoolEvaluationListShowsStudentNameOnlyWithNameReadPermission() throws Exception {
+        String evaluation = submitted();
+        var reviewer = login(staff, null);
+        String list = "/api/v1/t3/school/evaluations?termId=" + term;
+        String delegation = jdbc.queryForObject("SELECT id FROM school_delegations WHERE user_id=? AND term_id=?", String.class, staff.id, term);
+        String roster = id();
+        String termCode = jdbc.queryForObject("SELECT term_code FROM terms WHERE id=?", String.class, term);
+        jdbc.update("INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at) VALUES (?,?,'SV01',?,'Academic Name',?,'IT',?,UTC_TIMESTAMP(6))",
+            roster, school, student.id, student.email, termCode);
+        jdbc.update("INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,school_approved,created_at) VALUES (?,?,?,?,?,?,true,UTC_TIMESTAMP(6))",
+            id(), roster, termCode, student.id, school, term);
+        assertFalse(node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0).has("studentName"));
+
+        jdbc.update("INSERT INTO school_delegation_permissions(assignment_id,permission_code) VALUES (?,'student_profile:school:read')", delegation);
+        jdbc.update("UPDATE school_delegations SET profile_read_fields_json=JSON_ARRAY('studentCode') WHERE id=?", delegation);
+        assertFalse(node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0).has("studentName"));
+        jdbc.update("UPDATE school_delegations SET profile_read_fields_json=JSON_ARRAY('displayName') WHERE id=?", delegation);
+        var item = node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0);
+        assertEquals("Academic Name", item.get("studentName").asString());
+        assertEquals(evaluation, item.get("evaluationId").asString());
+        assertFalse(item.has("studentUserId"));
+        assertFalse(item.has("studentCode"));
+        assertFalse(node(reviewer.call("POST", path(evaluation) + "/publish", publication(2), id(), true), 200).has("studentName"));
+    }
     @Test void revokedDelegationBlocksCachedPublicationAndSchoolPolicy() throws Exception {
         String evaluation=submitted();var s=login(staff,null);String key=id();
         node(s.call("POST",path(evaluation)+"/publish",publication(2),key,true),200);

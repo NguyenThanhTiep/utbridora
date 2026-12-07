@@ -4,7 +4,7 @@ import { openWorkspacePage } from './helpers/workspace';
 const school = '11111111-1111-4111-8111-111111111111', other = '22222222-2222-4222-8222-222222222222';
 const term = '33333333-3333-4333-8333-333333333333', nextTerm = '44444444-4444-4444-8444-444444444444';
 const rows = Array.from({ length: 12 }, (_, n) => ({ matchRunId: 'run-' + n, demandId: 'demand-' + n,
-  title: n === 0 ? 'Java API, nền tảng hợp tác doanh nghiệp' : 'Nhu cầu báo cáo ' + n, enterpriseName: 'Doanh nghiệp từ API', termId: term, termCode: 'HK-2026',
+  title: n === 0 ? 'Java API, nền tảng hợp tác doanh nghiệp' : 'Nhu cầu báo cáo ' + n, enterpriseName: 'Doanh nghiệp từ API', termId: term, termCode: 'utb-synth-20261128-v1-2026-2027',
   completedAt: '2026-11-28T02:30:00Z', demandVersion: 1, criteriaVersion: 1, criteriaCurrent: n !== 0, matched: 6, missingData: 3, notMatched: 1 }));
 const paged = (content: unknown[]) => ({ content, page: 0, number: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
 function report(content = rows, page = 0, schoolOrgId = school) {
@@ -20,7 +20,10 @@ async function setup(page: Page) {
     if (path === '/auth/me/permissions') return route.fulfill({ json: [school, other].map(organizationId => ({ role: 'SCHOOL_STAFF', organizationId, permissions: ['cooperation:school:review', 'matching:school:detail_read'] })) });
     if (path === '/cooperation/organizations') return route.fulfill({ json: [{ id: school, name: 'Trường báo cáo A', type: 'UNIVERSITY' }, { id: other, name: 'Trường báo cáo B', type: 'UNIVERSITY' }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-csrf' } });
-    if (path === '/terms') return route.fulfill({ json: paged([{ termId: term, termCode: 'HK-2026', status: 'ACTIVE' }, { termId: nextTerm, termCode: 'HK-2027', status: 'ACTIVE' }]) });
+    if (path === '/terms') return route.fulfill({ json: paged([
+      { termId: term, schoolOrgId: school, termCode: rows[0].termCode, startDate: '2026-08-20', endDate: '2027-04-07', status: 'ACTIVE' },
+      { termId: nextTerm, schoolOrgId: school, termCode: 'HK-2027', status: 'ACTIVE' },
+    ]) });
     if (path.startsWith('/school/matching-reports')) {
       expect(request.method()).toBe('GET');const org = request.headers()['x-organization-id'];
       requests.push({ query: url.searchParams, org, export: path.endsWith('.csv') });
@@ -40,16 +43,23 @@ for (const width of [1440, 390, 320]) test(`school report uses global totals, fi
   const requests = await setup(page), view = page.getByRole('region', { name: 'Báo cáo thống kê đối chiếu', exact: true });
   await expect(view.locator('.school-report-metrics').first().locator('strong')).toHaveText(['120', '72', '36', '12']);
   await expect(view.locator('tbody > tr')).toHaveCount(10);
+  const readableTerm = 'Kỳ thực tập 2026–2027 · 20/08/2026 – 07/04/2027';
+  await expect(view.locator('tbody tr').first().locator('td[data-label="Kỳ thực tập"]')).toHaveText(readableTerm);
   await view.getByRole('navigation', { name: 'Phân trang báo cáo đối chiếu' }).getByRole('button', { name: 'Sau', exact: true }).click();
   await expect(view.locator('tbody > tr')).toHaveCount(2);
   await expect(view.locator('.school-report-metrics').first().locator('strong')).toHaveText(['120', '72', '36', '12']);
   await view.getByLabel('Tìm nhu cầu hoặc doanh nghiệp').fill('Java');await view.getByRole('button', { name: 'Áp dụng bộ lọc', exact: true }).click();
   await expect(view.locator('tbody > tr')).toHaveCount(1);
   expect(requests.at(-1)?.query.get('page')).toBe('0');expect(requests.at(-1)?.query.get('q')).toBe('Java');
-  await view.locator('tbody > tr').getByRole('rowheader').click();
+  await expect(view.locator('thead th')).toHaveCount(6);
+  await view.locator('tbody td[data-label="Kỳ thực tập"]').click();
   const dialog = page.getByRole('dialog', { name: 'Báo cáo đối chiếu ' + rows[0].title });
   await expect(dialog).toBeVisible();await expect(dialog).toContainText('Tiêu chí của nhu cầu đã thay đổi');
+  await expect(dialog).toContainText(readableTerm);
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
+  await view.getByRole('button', { name: 'Xem báo cáo ' + rows[0].title, exact: true }).press('Enter');
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
   const file = page.waitForEvent('download');await view.getByRole('button', { name: 'Xuất CSV', exact: true }).click();const download = await file;
   expect(download.suggestedFilename()).toMatch(/^bao-cao-doi-chieu-.*\.csv$/);

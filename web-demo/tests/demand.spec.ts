@@ -47,9 +47,9 @@ async function fill(page: Page, selectTaxonomy = true) {
   await page.getByLabel('Mô tả công việc').fill('Build APIs');
   await page.getByLabel('Ngày bắt đầu thực tập').fill('2027-02-01');
   await page.getByLabel('Ngày kết thúc thực tập').fill('2027-05-01');
-  await page.getByLabel('Phiên bản danh mục học vụ').selectOption('v1');
+  await page.getByLabel('Danh mục ngành của trường').selectOption({ label: 'Danh mục hiện hành' });
   if (selectTaxonomy) {
-    const taxonomy = page.getByLabel('Phiên bản danh mục kỹ năng');
+    const taxonomy = page.getByLabel('Danh mục kỹ năng');
     await expect(taxonomy).toBeEnabled();
     await taxonomy.selectOption({ index: 1 });
   }
@@ -174,6 +174,7 @@ test('ready and deleted demands use versioned lifecycle commands and reload the 
     return route.fulfill({ json: { ...empty, content: items, totalElements: items.length, totalPages: items.length ? 1 : 0 } });
   });
   await open(page);
+  await expect(page.getByRole('checkbox', { name: 'Xem cả nhu cầu đã xóa' })).toHaveCount(0);
   await page.getByRole('button', { name: /Mở lại bản nháp/ }).click();
   // Hộp xác nhận của giao diện (confirm.tsx); hộp chặn rời bản nhập chưa lưu vẫn là window.confirm nên giữ page.on('dialog').
   await page.getByRole('dialog', { name: 'Mở lại nhu cầu?', exact: true }).getByRole('button', { name: 'Mở lại để chỉnh sửa', exact: true }).click();
@@ -183,12 +184,13 @@ test('ready and deleted demands use versioned lifecycle commands and reload the 
   await expect(page.getByText('Đã xóa nhu cầu.', { exact: true })).toBeVisible();
   await expect(page.locator('.operation-toast strong').last()).toHaveText('Xóa thành công');
   await expect(page.getByText('Chưa có nhu cầu', { exact: true })).toBeVisible();
-  await page.getByLabel('Hiển thị cả nhu cầu đã xóa').check();
+  await page.getByRole('checkbox', { name: 'Xem cả nhu cầu đã xóa' }).check();
   await expect(page.locator('.demand-status')).toHaveText('Đã xóa');
   await page.getByRole('button', { name: /Khôi phục nhu cầu/ }).click();
   await page.getByRole('dialog', { name: 'Khôi phục nhu cầu?', exact: true }).getByRole('button', { name: 'Khôi phục nhu cầu', exact: true }).click();
   await expect(page.getByText('Đã khôi phục nhu cầu.', { exact: true })).toBeVisible();
   await expect(page.locator('.demand-status')).toHaveText('Bản nháp');
+  await expect(page.getByRole('checkbox', { name: 'Xem cả nhu cầu đã xóa' })).toHaveCount(0);
   expect(commands).toEqual(['reopen', 'soft-delete', 'restore']);
 });
 
@@ -201,18 +203,27 @@ test('demand references are choices and changing school clears the previous term
   } }));
   await page.route('**/api/v1/enterprise/demand-references/terms?**', route => route.fulfill({ json: {
     ...empty, ...(new URL(route.request().url()).searchParams.get('schoolOrgId') === school ? {
-      content: [{ termId: term, termCode: 'HK1-2027', startDate: '2027-01-01', endDate: '2027-06-30' }], totalElements: 1, totalPages: 1,
+      content: [
+        { termId: term, termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-08-20', endDate: '2027-06-30' },
+        { termId: 'semester-term', termCode: '2026-2027-HK1', startDate: '2026-09-01', endDate: '2027-01-31' },
+      ], totalElements: 2, totalPages: 1,
     } : {}),
   } }));
+  const academicRequest = page.waitForRequest(request => request.url().includes('/demand-references/academic-catalog?'));
   await open(page);await fill(page);
-  for (const label of ['Trường nhận nhu cầu', 'Kỳ thực tập', 'Phiên bản danh mục học vụ', 'Phiên bản danh mục kỹ năng']) {
+  for (const label of ['Trường nhận nhu cầu', 'Kỳ thực tập', 'Danh mục ngành của trường', 'Danh mục kỹ năng']) {
     await expect(page.getByLabel(label, { exact: true })).toHaveJSProperty('tagName', 'SELECT');
   }
   await expect(page.getByLabel('Trường nhận nhu cầu')).toHaveValue(school);
+  const termSelect = page.getByLabel('Kỳ thực tập', { exact: true });
+  await expect(termSelect.locator('option:checked')).toHaveText('Kỳ thực tập 2026–2027 · 20/08/2026 – 30/06/2027');
+  await expect(termSelect.locator('option[value="semester-term"]')).toHaveText('Học kỳ 1 · Năm học 2026–2027 · 01/09/2026 – 31/01/2027');
+  await expect(termSelect).toHaveValue(term);
+  expect(new URL((await academicRequest).url()).searchParams.get('termId')).toBe(term);
   await page.getByLabel('Trường nhận nhu cầu').selectOption({ label: 'Trường B' });
   await expect(page.getByLabel('Kỳ thực tập', { exact: true })).toHaveValue('');
-  await expect(page.getByLabel('Phiên bản danh mục học vụ')).toHaveValue('');
-  await expect(page.getByLabel('Phiên bản danh mục học vụ')).toBeDisabled();
+  await expect(page.getByLabel('Danh mục ngành của trường')).toHaveValue('');
+  await expect(page.getByLabel('Danh mục ngành của trường')).toBeDisabled();
   await expect(page.getByText('Trường này chưa có kỳ thực tập đang hoạt động.')).toBeVisible();
   await expect(page.getByLabel('Tên nhu cầu', { exact: true })).toHaveValue('Java internship');
 });
@@ -225,10 +236,10 @@ test('T4 lookup selects canonical skills and version without duplicates across g
       content: [{ skillCode: 'JAVA', name: 'Java', status: 'ACTIVE', categoryCode: 'IT', parentSkillCode: null, version: 1 }] }
   } }));
   await open(page); await fill(page);
-  await page.getByRole('button', { name: 'Tra cứu kỹ năng', exact: true }).click();
+  await page.getByLabel('Tìm kỹ năng theo tên hoặc mã', { exact: true }).fill('JAVA');
   await page.getByRole('button', { name: 'Chọn JAVA bắt buộc', exact: true }).click();
   await expect(page.getByLabel('Bắt buộc: mã kỹ năng 1', { exact: true })).toHaveValue('JAVA');
-  await expect(page.getByLabel('Phiên bản danh mục kỹ năng', { exact: true })).toHaveValue('skills-v7');
+  await expect(page.getByLabel('Danh mục kỹ năng', { exact: true })).toHaveValue('skills-v7');
   await expect(page.getByRole('button', { name: 'Chọn JAVA ưu tiên', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Xóa kỹ năng bắt buộc 1', exact: true }).click();
   await page.getByRole('button', { name: 'Chọn JAVA ưu tiên', exact: true }).click();
@@ -244,15 +255,76 @@ test('T4 lookup failure preserves draft and can be retried', async ({ page }) =>
     ? route.fulfill({ status: 503, json: { errorCode: 'DEPENDENCY_UNAVAILABLE' } })
     : route.fulfill({ json: { taxonomyVersion: 'skills-v2', skills: empty } }));
   await open(page); await fill(page, false);
-  await page.getByRole('button', { name: 'Tra cứu kỹ năng', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Thử tải kỹ năng lại' })).toBeVisible();
   await expect(page.getByLabel('Tên nhu cầu', { exact: true })).toHaveValue('Java internship');
-  await expect(page.getByLabel('Phiên bản danh mục kỹ năng', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Danh mục kỹ năng', { exact: true })).toHaveValue('');
   fail = false;
   await page.getByRole('button', { name: 'Thử tải kỹ năng lại' }).click();
   await expect(page.getByText('Danh mục kỹ năng chưa có dữ liệu. Cần bổ sung kỹ năng trước khi chọn.')).toBeVisible();
-  await page.getByRole('button', { name: 'Dùng phiên bản kỹ năng này' }).click();
-  await expect(page.getByLabel('Phiên bản danh mục kỹ năng', { exact: true })).toHaveValue('skills-v2');
+  await page.getByRole('button', { name: 'Áp dụng danh mục kỹ năng' }).click();
+  await expect(page.getByLabel('Danh mục kỹ năng', { exact: true })).toHaveValue('skills-v2');
+});
+
+test('skill suggestions use a light accessible popup, support mouse and keyboard and keep canonical codes', async ({ page }) => {
+  await session(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const skills = [
+    { skillCode: 'ACC_3', name: 'Nguyên lý kế toán' },
+    { skillCode: 'IND_2', name: 'Lập kế hoạch sản xuất' },
+    { skillCode: 'SEC_2', name: 'Phân tích log' },
+    { skillCode: 'LONG_SKILL_CODE_FOR_RESPONSIVE_LAYOUT', name: 'Kỹ năng có tên dài để kiểm tra xuống dòng trên điện thoại' },
+  ].map(skill => ({ ...skill, categoryCode: 'GENERAL', parentSkillCode: null, status: 'ACTIVE', version: 1 }));
+  await page.route('**/api/v1/taxonomy/skills?**', route => route.fulfill({ json: {
+    taxonomyVersion: 'v1', skills: { ...empty, content: skills, totalElements: skills.length, totalPages: 1 },
+  } }));
+  let posted: any = null;
+  await page.route('**/api/v1/enterprise/demands**', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: empty });
+    posted = route.request().postDataJSON();
+    return route.fulfill({ status: 503, json: { errorCode: 'DEPENDENCY_UNAVAILABLE' } });
+  });
+  await open(page); await fill(page);
+  await page.getByRole('button', { name: 'Thêm kỹ năng bắt buộc', exact: true }).click();
+  const input = page.getByLabel('Bắt buộc: mã kỹ năng 1', { exact: true });
+  const popup = page.locator('.demand-skill-suggestions');
+  await expect(input).toHaveAttribute('role', 'combobox');
+  await expect(input).toHaveAttribute('autocomplete', 'off');
+  await expect(input).not.toHaveAttribute('list');
+  await input.fill('nguyen ly');
+  await expect(popup.getByRole('option')).toHaveCount(1);
+  await input.press('ArrowDown');
+  await expect(popup.getByRole('option')).toHaveAttribute('aria-selected', 'true');
+  await input.press('Enter');
+  await expect(input).toHaveValue('ACC_3');
+  await expect(popup).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await input.click(); await input.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await input.fill('MA_CHUA_CO');
+  await expect(popup).toContainText('Chưa có gợi ý phù hợp');
+  await input.press('Tab');
+  await expect(popup).toHaveCount(0);
+  await expect(input).toHaveValue('MA_CHUA_CO');
+  await input.fill(''); await input.press('Escape');
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole('button', { name: 'Gợi ý bắt buộc: mã kỹ năng 1', exact: true }).click();
+    await expect(popup.getByRole('option')).toHaveCount(skills.length);
+    await expect(popup).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    const box = (await popup.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+    expect(box.y).toBeGreaterThanOrEqual(0); expect(box.y + box.height).toBeLessThanOrEqual(901);
+    await popup.screenshot({ path: `test-results/skill-suggestions-${width}.png`, animations: 'disabled' });
+    await input.press('Escape');
+  }
+  await page.getByLabel('Bắt buộc: cấp độ tối thiểu 1', { exact: true }).fill('3');
+  await page.getByLabel('Bắt buộc: số năm tối thiểu 1', { exact: true }).fill('1.5');
+  await input.fill('Phân tích');
+  await popup.getByRole('option', { name: /Phân tích log/ }).click();
+  await expect(input).toHaveValue('SEC_2');
+  await expect(popup).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+  await expect.poll(() => posted?.required.skills).toEqual([{ skillCode: 'SEC_2', minLevel: 3, minYearsPractice: 1.5 }]);
 });
 
 test('expired session removes editor without persisting draft in browser storage', async ({ page }) => {
@@ -350,6 +422,12 @@ test('deployment disabled is a known rejection, so form stays editable', async (
 
 test('create then edit preserves scope and sends expected version', async ({ page }) => {
   await session(page);
+  const academicCode = 'utb-synth-20261128-v1-catalog-v1', taxonomyCode = 'skills-v2';
+  let currentAcademic = academicCode, currentTaxonomy = taxonomyCode;
+  await page.route('**/api/v1/enterprise/demand-references/academic-catalog?**', route => route.fulfill({ json: {
+    schoolOrgId: school, termId: term, academicCatalogVersion: currentAcademic,
+  } }));
+  await page.route('**/api/v1/taxonomy/skills?**', route => route.fulfill({ json: { taxonomyVersion: currentTaxonomy, skills: empty } }));
   let saved: any = null;
   await page.route('**/api/v1/enterprise/demands**', async route => {
     const request = route.request();
@@ -361,18 +439,35 @@ test('create then edit preserves scope and sends expected version', async ({ pag
     if (request.method() === 'PATCH') expect(body.expectedVersion).toBe(1);
     const data = request.method() === 'PATCH' ? body.data : body;
     expect(data.schoolOrgId).toBe(school); expect(data.termId).toBe(term);
+    expect(data.academicCatalogVersion).toBe(academicCode); expect(data.taxonomyVersion).toBe(taxonomyCode);
     expect(data).not.toHaveProperty('enterpriseOrgId');
     saved = { demandId: '44444444-4444-4444-8444-444444444444', enterpriseOrgId: org, state: 'DRAFT', version: saved ? 2 : 1,
       criteriaVersion: 1, validationState: 'VALID', data, cooperationId: null, softDeletedAt: null };
     return route.fulfill({ status: request.method() === 'POST' ? 201 : 200, json: saved });
   });
   await open(page); await fill(page);
+  const editor = page.getByRole('region', { name: 'Tạo bản nháp nhu cầu', exact: true });
+  for (const label of ['Danh mục ngành của trường', 'Danh mục kỹ năng']) {
+    await expect(page.getByLabel(label, { exact: true }).locator('option:checked')).toHaveText('Danh mục hiện hành');
+    await expect(page.getByLabel(label, { exact: true })).toHaveAttribute('title', 'Danh mục hiện hành');
+  }
+  await expect(editor).not.toContainText(academicCode);
+  await expect(editor).not.toContainText(taxonomyCode);
+  await page.locator('.cooperation-reference-fields').screenshot({ path: 'test-results/demand-friendly-catalogs.png', animations: 'disabled' });
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Java internship', exact: true })).toBeVisible();
   await expect(page.locator('.operation-toast strong')).toHaveText('Tạo thành công');
   await page.locator('.operation-toast-close').click();
+  currentAcademic = 'utb-synth-20261128-v1-catalog-v2'; currentTaxonomy = 'skills-v3';
   await page.getByRole('button', { name: /Sửa/ }).click();
   await expect(page.getByLabel('Trường nhận nhu cầu', { exact: true })).toBeDisabled();
+  for (const [label, code] of [['Danh mục ngành của trường', academicCode], ['Danh mục kỹ năng', taxonomyCode]]) {
+    const select = page.getByLabel(label, { exact: true });
+    await expect(select.locator('option').filter({ hasText: 'Danh mục hiện hành' })).toHaveCount(1);
+    await expect(select.locator('option:checked')).toHaveText('Danh mục đã lưu cùng nhu cầu');
+    await expect(select).toHaveValue(code);
+    await expect(select).toHaveAttribute('title', 'Danh mục đã lưu cùng nhu cầu');
+  }
   await page.getByLabel('Tên nhu cầu').fill('Updated internship');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Updated internship', exact: true })).toBeVisible();
@@ -466,4 +561,40 @@ test('mobile demand form fits viewport', async ({ page }) => {
   await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
   await page.setViewportSize({ width: 390, height: 844 }); await fill(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('enterprise demand editor presents major names instead of raw major codes when catalog returns majors', async ({ page }) => {
+  await session(page);
+  await page.route('**/api/v1/enterprise/demands**', async route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: empty });
+    const body = route.request().postDataJSON();
+    expect(body.required.majorCodes).toEqual(['7420201']);
+    return route.fulfill({
+      status: 201,
+      json: {
+        demandId: 'demand-major-1',
+        enterpriseOrgId: org,
+        state: 'DRAFT',
+        version: 1,
+        criteriaVersion: 1,
+        validationState: 'VALID',
+        cooperationId: null,
+        softDeletedAt: null,
+        data: body,
+      },
+    });
+  });
+  await page.route('**/api/v1/enterprise/demand-references/majors?**', route => route.fulfill({ json: [
+    { code: '7420201', name: 'Công nghệ sinh học', status: 'ACTIVE' },
+    { code: '7480201', name: 'Công nghệ thông tin', status: 'ACTIVE' },
+  ] }));
+  await open(page);
+  await fill(page);
+  const majorGroup = page.getByRole('group', { name: 'Ngành học áp dụng', exact: true });
+  await expect(majorGroup).toBeVisible();
+  await expect(majorGroup.getByRole('button', { name: 'Công nghệ sinh học', exact: true })).toBeVisible();
+  await expect(majorGroup).not.toContainText('7420201');
+  await majorGroup.getByRole('button', { name: 'Công nghệ sinh học', exact: true }).click();
+  await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+  await expect(page.locator('.operation-toast strong')).toHaveText('Tạo thành công');
 });
