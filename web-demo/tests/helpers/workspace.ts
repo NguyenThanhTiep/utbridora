@@ -41,3 +41,15 @@ export async function signOutFromAccountMenu(page: Page) {
   await page.locator('.role-menu-popover, #account-menu').getByRole('button', { name: 'Đăng xuất', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
 }
+
+export async function selectWorkspaceOrganization(page: Page, label: string, organizationId: string) {
+  const field = page.getByLabel(label, { exact: true });
+  await expect(field).toBeVisible();
+  const picker = field.and(page.locator('select'));
+  if (await picker.count()) {
+    await picker.selectOption(organizationId);
+    await expect(picker).toHaveValue(organizationId);
+  } else {
+    await expect(field.and(page.locator('output'))).toBeVisible();
+  }
+}

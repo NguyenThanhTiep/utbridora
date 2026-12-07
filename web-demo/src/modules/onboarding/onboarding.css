@@ -37,7 +37,7 @@
 @media(prefers-reduced-motion:reduce){.org-page *,.org-public:not(.org-registration) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 /* Scoped polish for OrganizationOnboarding (/onboarding & /onboarding/applications/:id) */
-.org-onb-page{display:grid;gap:16px;padding:4px 0 32px}
+.org-onb-page{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:4px 0 32px}
 .org-onb-page .org-card{margin:0;border-radius:14px;border:1px solid #e2eaf0;box-shadow:0 2px 10px rgba(15,23,42,.03)}
 .org-onb-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding:4px 2px}
 .org-onb-head-copy{min-width:0;flex:1 1 260px}
@@ -88,6 +88,9 @@
 .org-onb-hero-left{display:flex;align-items:center;gap:14px;min-width:0}
 .org-onb-hero-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:12px;background:#eaf7f1;color:#087b68}
 .org-onb-hero-copy h2{margin:0;font-size:20px;font-weight:700;color:#0f172a}
+.org-onb-hero-copy,.org-onb-form fieldset{min-inline-size:0}
+.org-onb-hero-copy h2,.org-onb-hero-meta .org-onb-badge{overflow-wrap:anywhere}
+.org-onb-hero-meta .org-onb-badge{max-width:100%;white-space:normal}
 .org-onb-hero-meta{margin:6px 0 0}
 .org-onb-hero-sub{margin:4px 0 0;font-size:13px;color:#64748b}
 .org-onb-hero-reason{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;border:1px solid #cdeae0;background:#ecfdf5;color:#087b68;font-size:13px;font-weight:600}

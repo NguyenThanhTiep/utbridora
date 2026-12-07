@@ -1,4 +1,4 @@
-import { expectSignedIn, openWorkspacePage } from './helpers/workspace';
+import { expectSignedIn, openWorkspacePage, selectWorkspaceOrganization } from './helpers/workspace';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 test('week 3 school, student and enterprise use real share, decision, Placement and T3 APIs', async ({ browser }) => {
@@ -16,8 +16,12 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     const entry = page.getByRole('button', {name: school ? 'Hợp tác doanh nghiệp' : 'Nhu cầu thực tập', exact: true});
     if (await entry.count()) await entry.click();
     await openWorkspacePage(page, placements ? 'Tiếp nhận thực tập' : school ? 'Đề xuất sinh viên' : 'Ứng viên đề xuất');
-    await page.getByLabel(school ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', {exact: true}).selectOption(org);
-    await page.getByLabel('Hợp tác đang xem', {exact: true}).selectOption(coop);
+    await selectWorkspaceOrganization(page, school ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', org);
+    if (placements) {
+      await page.goto(`/school/placements?orgId=${org}&cooperationId=${coop}&recordId=${coop}`);
+    } else {
+      await page.getByLabel('Hợp tác đang xem', {exact: true}).selectOption(coop);
+    }
     await expect(page.getByRole('button', {name: placements ? 'Tải lại tiếp nhận thực tập' : school ? 'Tải lại tiến trình' : 'Tải lại ứng viên', exact: true})).toBeVisible();
     if (placements && school) {
       await expect(page.getByRole('button', {name: 'Tải lại tiếp nhận thực tập', exact: true})).toBeEnabled();

@@ -17,7 +17,8 @@ async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outs
 async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider') {
   if (role === 'student' || role === 'outsider') await page.getByRole('button', { name: 'Nhiệm vụ và sản phẩm', exact: true }).click();
   else {
-    await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+    const workspace = page.getByRole('button', { name: 'Không gian thực tập', exact: true });
+    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click();
     await page.getByLabel('Phân công đang làm việc').selectOption(cfg![role === 'mentor' ? 'mentorContext' : 'hrContext']);
     await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);

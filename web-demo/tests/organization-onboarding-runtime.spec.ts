@@ -44,6 +44,7 @@ test('public registration opens a single-use email link and signs in with no org
     return false;
   },{timeout:30000}).toBeTruthy();
   await page.goto('/xac-thuc-email-to-chuc#token='+token);await page.getByLabel('Họ tên',{exact:true}).fill('Synthetic Browser Applicant');await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.ORG_PASSWORD!);
+  await page.getByLabel('Xác nhận mật khẩu',{exact:true}).fill(process.env.ORG_PASSWORD!);
   expect(page.url()).not.toContain(token);await page.getByRole('button',{name:'Xác thực email',exact:true}).click();await expect(page.getByRole('status')).toContainText('đã được xác thực');
   await page.getByRole('link',{name:'Đăng nhập',exact:true}).click();await page.getByLabel('Email',{exact:true}).fill(process.env.ORG_NEW_EMAIL!);await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.ORG_PASSWORD!);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(/\/partners\/discovery$/);
   const directory=await page.request.get('/api/v1/partner-discovery');expect(directory.status()).toBe(200);const applications=await(await page.request.get('/api/v1/organization-applications')).json() as {content:unknown[]};expect(applications.content).toEqual([]);const me=await(await page.request.get('/api/v1/auth/me')).json() as {memberships:unknown[]};expect(me.memberships).toEqual([]);

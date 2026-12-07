@@ -1,4 +1,4 @@
-import { expectSignedIn, openWorkspacePage } from './helpers/workspace';
+import { expectSignedIn, openWorkspacePage, selectWorkspaceOrganization } from './helpers/workspace';
 import { expect, test, type Page } from '@playwright/test';
 
 test('school publication, student preference and matching use real T5 and T2 providers', async ({ browser }) => {
@@ -28,7 +28,7 @@ test('school publication, student preference and matching use real T5 and T2 pro
   try {
     await login(school, 'school@example.test'); await login(student, 'student@example.test');
     await openWorkspacePage(school, 'Duyệt hợp tác');
-    await school.getByLabel('Nhà trường đang làm việc', { exact: true }).selectOption('00000000-0000-4000-8000-000000000011');
+    await selectWorkspaceOrganization(school, 'Nhà trường đang làm việc', '00000000-0000-4000-8000-000000000011');
     const cooperationPanel = school.locator('section.panel').filter({ has: school.getByRole('heading', { name: 'Đề nghị hợp tác', exact: true }) });
     let positionInList = -1;
     for (let page = 0; page < 100; page++) {
