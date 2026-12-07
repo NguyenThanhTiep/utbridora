@@ -104,7 +104,7 @@ for (const schoolSide of [true, false]) test(`auxiliary pages share the ${school
   await expect(header.getByRole('button', { name: 'Tải lại trang' })).toBeVisible();
   const scope = page.getByRole('region', { name: 'Phạm vi tổ chức' });
   if (schoolSide) await expect(scope).toContainText('Trường từ API');
-  else await expect(scope).toHaveCount(0);
+  else await expect(scope).toBeVisible();
   await openCenter(page);
   await expect(page.locator('.notification-center')).toBeVisible();
   await expect(page.locator('.portal-context-bar')).toHaveCount(1);

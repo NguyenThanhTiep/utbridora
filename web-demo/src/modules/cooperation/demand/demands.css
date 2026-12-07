@@ -1,5 +1,5 @@
 /* Demand list, saved details and editor share the same spacing and type scale. */
-.demand-list-panel, .demand-preview, .demand-editor { min-width: 0; scroll-margin-top: 110px; }
+.demand-list-panel, .demand-preview, .demand-editor { min-width: 0; scroll-margin-top: 164px; }
 .demand-position-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid #d1ebe2; border-radius: 11px; background: #eaf7f2; color: #087b68; }
 .demand-list-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .demand-list-identity > div { flex: 1; min-width: 0; }

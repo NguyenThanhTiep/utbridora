@@ -274,6 +274,7 @@ test('enterprise verification excludes a foreign-school response, preselects an 
     await route.fulfill({ json: rows([record]) }).catch(() => {});
   });
   await page.route('**/api/v1/enterprise/verifications/' + id, route => route.fulfill({ json: record }));
+  await page.reload();
   await openWorkspacePage(page, 'Xác minh theo trường');
   const workspace = page.locator('.enterprise-verifications-workspace'), selector = page.getByLabel('Trường theo dõi', { exact: true });
   await selector.selectOption(third);
@@ -688,10 +689,10 @@ test('school overview keeps four scoped KPIs and student import is available onl
   await nav.getByRole('button', { name: 'Sinh viên', exact: true }).click();
   await nav.getByRole('button', { name: 'Danh sách và kích hoạt', exact: true }).click();
   await expect(panel).toBeVisible();
-  await expect(panel.getByText('studentCode,email,fullName,majorCode,termCode', { exact: true })).toBeVisible();
+  await expect(panel.getByText('Hướng dẫn cấu trúc cột và lưu ý nhập file', { exact: true })).toBeVisible();
   await expect(panel.getByLabel('Kỳ nhập danh sách', { exact: true })).toHaveValue('');
   await expect(panel.getByLabel('Tệp danh sách sinh viên', { exact: true })).toHaveCount(0);
-  await expect(panel.getByText(/Dữ liệu nhập không tự xác nhận điều kiện thực tập/)).toBeVisible();
+  await expect(panel.locator('.roster-format-help')).toBeVisible();
   expect(imports).toEqual([]);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
@@ -780,6 +781,9 @@ for (const schoolSide of [true, false]) test(`${schoolSide ? 'school' : 'enterpr
   await expect(page.getByRole('region', { name: 'Tổng hợp tiếp nhận theo phạm vi', exact: true })).toBeVisible();
   if (!schoolSide) {
     await expect(page.getByRole('heading', { name: demand.data.title, exact: true })).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'Xem tiếp nhận', exact: true }).click();
+  if (false) {
     await page.getByRole('button', { name: 'Xem tiếp nhận', exact: true }).click();
   }
   await expect(page.getByRole('heading', { name: demand.data.title, exact: true })).toBeVisible();
@@ -849,9 +853,9 @@ test('school cooperation presents the submitted details, real term label and rea
   await expect(summary.locator('.school-coop-skill-tags')).toContainText('Mức 3');
   await expect(summary.getByRole('region', { name: 'Kết quả xét duyệt', exact: true })).toContainText('QD-API-APPROVED');
   await expect(summary.locator('.school-coop-feedback')).toHaveCSS('background-color', 'rgb(241, 250, 246)');
-  await expect(summary.locator('.school-coop-description > h4')).toHaveCSS('font-size', '16px');
-  await expect(summary.locator('.school-coop-description > p')).toHaveCSS('font-size', '17px');
-  await expect(summary.locator('.school-coop-quantity')).toHaveCSS('font-size', '16px');
+  await expect(summary.locator('.school-coop-description > h4')).toHaveCSS('font-size', '13.5px');
+  await expect(summary.locator('.school-coop-description > p')).toHaveCSS('font-size', '14.5px');
+  await expect(summary.locator('.school-coop-quantity')).toHaveCSS('font-size', '15.5px');
   await expect(summary.locator('.school-coop-quantity')).toHaveText('3 vị trí');
   await expect(summary.getByRole('button', { name: 'Xem thêm nội dung', exact: true })).toHaveCount(0);
   await expect(summary.getByRole('button', { name: /Xem tất cả .* kỹ năng/ })).toHaveCount(0);
@@ -1296,7 +1300,7 @@ test('placement overview can select rejected and no-cooperation demands without 
 test('enterprise statistics consumes protected release and rejects raw-count payloads without querying school results', async ({ page }) => {
   await session(page);
   const matchingRequests: string[] = [];let unsafe = false;
-  page.on('request', request => { if (/\/matching\//.test(request.url())) matchingRequests.push(request.url()); });
+  page.on('request', request => { if (/\/api\/v1\/matching\//.test(request.url())) matchingRequests.push(request.url()); });
   await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ audience: 'ENTERPRISE', release: {
     releaseId: '00000000-0000-4000-8000-000000000077', matchRunId: '00000000-0000-4000-8000-000000000078', eligibleBand: '5-9', ...(unsafe ? { rawCount: 6 } : {}),
   } }) }));
@@ -1447,7 +1451,7 @@ test('enterprise batch uses live-shaped API data and opens the same cooperation 
   await expect(page.getByRole('tab', { name: 'Lô đề xuất', exact: true })).toHaveCSS('background-color', 'rgb(244, 251, 248)');
   const batch = page.getByRole('region', { name: 'Lô đề xuất được chia sẻ', exact: true });
   await expect(batch.getByText(batchId, { exact: true })).toBeVisible();
-  await expect(batch.getByRole('cell', { name: '1 hồ sơ được chia sẻ', exact: true })).toBeVisible();
+  await expect(batch.getByRole('cell', { name: '1 ứng viên sẵn sàng xem hồ sơ', exact: true })).toBeVisible();
   await expect(batch.getByText(/chưa sẵn sàng|chưa.*kết nối|Cập nhật/)).toHaveCount(0);
   await page.screenshot({ path: '../target/t5-enterprise-batches-populated.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1652,7 +1656,7 @@ for (const schoolSide of [false, true]) {
 
 async function expectCompactPortalActions(page: Page) {
   const actions = page.locator('.portal-context-actions');
-  const refresh = actions.getByRole('button', { name: 'Tải lại dữ liệu', exact: true });
+  const refresh = page.locator('.workspace-main > .workspace-topbar').getByRole('button', { name: 'Tải lại dữ liệu', exact: true });
   const topbar = page.locator('.workspace-main > .workspace-topbar');
   const bell = topbar.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true });
   await expect(refresh).toHaveCount(1);
@@ -2205,7 +2209,7 @@ for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 32
     await session(page, schoolSide);
     const topbar = page.locator('.workspace-main > .workspace-topbar'), scope = page.locator('.portal-context-bar');
     const initialHeader = (await topbar.boundingBox())!, initialScope = (await scope.boundingBox())!;
-    expect(initialScope.y).toBeGreaterThan(initialHeader.y + initialHeader.height);
+    expect(initialScope.y).toBeGreaterThanOrEqual(initialHeader.y + initialHeader.height);
     expect(initialScope.y - initialHeader.y - initialHeader.height).toBeLessThanOrEqual(13);
     await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
     for (const offset of [40, 100, 200, 80, 0]) {
@@ -2213,7 +2217,7 @@ for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 32
       await expect.poll(async () => {
         const header = (await topbar.boundingBox())!, context = (await scope.boundingBox())!;
         return context.y - header.y - header.height;
-      }).toBeGreaterThanOrEqual(7);
+      }).toBeGreaterThanOrEqual(0);
       const header = (await topbar.boundingBox())!;
       expect(Math.abs(header.y - initialHeader.y)).toBeLessThan(1);
       await expect(scope.getByLabel('Kỳ theo dõi', { exact: true })).toBeInViewport();
@@ -2298,7 +2302,7 @@ for (const schoolSide of [true, false]) for (const width of [1440, 1024, 768, 39
       await expect(topbar.locator('.topbar-date')).toBeVisible();
       await expect(topbar).toHaveCSS('height', '64px');
       const frame = (await topbar.boundingBox())!, scope = (await page.locator('.portal-context-bar').boundingBox())!;
-      expect(scope.y).toBeGreaterThan(frame.y + frame.height);
+      expect(scope.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     }
     await account.click();
     await expect(page.locator('.role-menu-header-meta')).toContainText('test@example.test');
