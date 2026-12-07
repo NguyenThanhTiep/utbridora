@@ -41,6 +41,10 @@ export function SkillCatalogPicker({
     const timer = window.setTimeout(async () => {
       try {
         const result = await readSkillCatalog(query, page, controller.signal);
+        if (!result?.skills || !Array.isArray(result.skills.content)) {
+          if (!controller.signal.aborted) setCatalog(null);
+          return;
+        }
         setCatalog(result);
         setKnownSkills(previous => {
           const next = { ...previous };

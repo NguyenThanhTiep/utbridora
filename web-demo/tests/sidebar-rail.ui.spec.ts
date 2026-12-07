@@ -299,7 +299,7 @@ test('clicking into the page keeps sidebar expanded across school, enterprise an
   await expect(sidebar).toHaveAttribute('data-u417-glow', 'true');
 
   // Clicking into the main page area keeps sidebar expanded (no auto-collapse).
-  await page.locator('.portal-breadcrumb').click();
+  await page.locator('#main-content').click({ position: { x: 24, y: 24 } });
   await expect(workspace).not.toHaveClass(/is-rail/);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
 
@@ -320,7 +320,7 @@ test('clicking into the page keeps sidebar expanded across school, enterprise an
   await expect(workspace).not.toHaveClass(/is-rail/);
   await nav.getByRole('button', { name: 'Đối chiếu hồ sơ', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Đối chiếu hồ sơ', level: 2, exact: true })).toBeVisible();
-  await page.locator('.portal-breadcrumb').click();
+  await page.locator('#main-content').click({ position: { x: 24, y: 24 } });
   await expect(workspace).not.toHaveClass(/is-rail/);
 });
 
@@ -339,7 +339,7 @@ test('enterprise, HR/Mentor and student sidebars stay expanded when clicking int
       await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: item.clickNav, exact: true }).click();
     }
     await expect(workspace).not.toHaveClass(/\bis-rail\b/);
-    await page.locator(item.clickNav === 'Nhu cầu thực tập' ? '.portal-breadcrumb' : '#main-content h1, #main-content h2').first().click();
+    await page.locator('#main-content').click({ position: { x: 24, y: 24 } });
     await expect(workspace).not.toHaveClass(/\bis-rail\b/);
     await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
   }

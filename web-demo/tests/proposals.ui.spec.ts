@@ -442,6 +442,7 @@ test('enterprise aggregate consumes only the protected T4 bands and rejects raw 
 
 test('case deep link opens the exact T3 resource and respects denied reads', async ({ page }) => {
   const caseId = '00000000-0000-4000-8000-000000000099';
+  await page.route('**/api/v1/**', route => route.fulfill({ json: pageOf([]) }));
   await page.route('**/api/v1/auth/me', route => route.fulfill({json: {userId: 'school-staff', email: 'school@example.test', displayName: 'Cán bộ trường', memberships: [{role: 'SCHOOL_STAFF', organizationId: 'school-1'}]}}));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({json: [{role: 'SCHOOL_STAFF', organizationId: 'school-1', permissions: []}]}));
   let denied = false;
