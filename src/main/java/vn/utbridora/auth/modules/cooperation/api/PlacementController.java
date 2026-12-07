@@ -54,6 +54,15 @@ public class PlacementController {
         return placements.approve(auth, placementId, idempotencyKey, body(data,PlacementCommand.class));
     }
 
+    @PostMapping("/api/v1/placements/{placementId}/effective-time")
+    public PlacementView changeEffectiveTime(
+            Authentication auth,
+            @PathVariable String placementId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody String data) {
+        return placements.changeEffectiveTime(auth, placementId, idempotencyKey, body(data,EffectiveTimeCommand.class));
+    }
+
     @PostMapping("/api/v1/placements/{placementId}/activate")
     public PlacementView activate(
             Authentication auth,

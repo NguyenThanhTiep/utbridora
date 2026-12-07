@@ -70,14 +70,16 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
   const [decision, setDecision] = useState<{ item: Placement; action: string } | null>(null), [reference, setReference] = useState(''), [reason, setReason] = useState('');
   const [links, setLinks] = useState<Record<string, Link>>({}), [now, setNow] = useState(Date.now());
   const [expandedPlacement, setExpandedPlacement] = useState<string | null>(null);
+  const [editingEffectiveAt, setEditingEffectiveAt] = useState<string | null>(null);
+  const [effectiveDraft, setEffectiveDraft] = useState('');
   const pendingRef = useRef(pendingChanged); pendingRef.current = pendingChanged;
   const side = school ? 'school' : 'enterprise';
   const notifyProgress = () => window.setTimeout(() => window.dispatchEvent(new Event('placement-updated')), 0);
   const command = useWorkflowCommand<Placement>(org, value => {
-    setDecision(null); setSelected(''); setNotice(`Đã ghi nhận: ${states[value.state] || value.state}.`);setRevision(n => n + 1);changed?.();notifyProgress();
+    setDecision(null); setSelected(''); setEditingEffectiveAt(null); setNotice(`Đã ghi nhận: ${states[value.state] || value.state}.`);setRevision(n => n + 1);changed?.();notifyProgress();
   }, error => {
     // State/scope conflicts invalidate the selected version; schema errors keep the entered decision.
-    if (error instanceof ApiError && [401, 403, 404, 409].includes(error.status)) {setDecision(null);setSelected('');}
+    if (error instanceof ApiError && [401, 403, 404, 409].includes(error.status)) {setDecision(null);setSelected('');setEditingEffectiveAt(null);}
     setError(workflowError(error));setRevision(n => n + 1);changed?.();notifyProgress();
   });
   const refreshRef = useRef(changed);refreshRef.current = changed;
@@ -138,6 +140,8 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
     const studentId = candidateStudentByProposal[item.proposalItemId];
     const identity = studentId ? identities[studentId] : null;
     const titleId = `placement-detail-title-${item.placementId}`;
+    const editableEffectiveAt = school && ['PENDING_APPROVAL', 'APPROVED'].includes(item.state)
+      && now < Date.parse(item.startDate + 'T00:00:00+07:00');
     return <article key={item.placementId} className={`placement-item-card state-${item.state.toLowerCase()}`}>
       <div className="placement-card-header">
         <div className="placement-title-group">
@@ -170,6 +174,8 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
         <div className="placement-meta-item">
           <span className="placement-meta-label">Thời điểm có hiệu lực</span>
           <span className="placement-meta-value">{new Date(item.effectiveAt).toLocaleString('vi-VN')}</span>
+          {editableEffectiveAt && editingEffectiveAt !== item.placementId && <button type="button" className="text-button"
+            disabled={blocked} onClick={() => {const date=new Date(item.effectiveAt);setEditingEffectiveAt(item.placementId);setEffectiveDraft(new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16));}}>Sửa thời điểm hiệu lực</button>}
         </div>
         <div className="placement-meta-item">
           <span className="placement-meta-label">{identity?.displayName || identity?.studentCode ? 'Sinh viên thực tập' : 'Vị trí tiếp nhận'}</span>
@@ -182,6 +188,18 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
           </span>
         </div>
       </div>
+      {editingEffectiveAt === item.placementId && <form className="placement-decision-panel" onSubmit={event => {
+        event.preventDefault();if (!effectiveDraft || !Number.isFinite(Date.parse(effectiveDraft))) return;
+        void command.submit(`/placements/${item.placementId}/effective-time`, 'POST', {
+          expectedVersion: item.version, effectiveAt: new Date(effectiveDraft).toISOString(),
+        });
+      }}><fieldset disabled={blocked}><legend>Chỉnh thời điểm có hiệu lực</legend>
+        <p>Chỉ chỉnh sửa được trước khi đợt thực tập bắt đầu. Thao tác được ghi nhật ký.</p>
+        <label>Thời điểm có hiệu lực<DateInput type="datetime-local" required value={effectiveDraft}
+          aria-label="Thời điểm hiệu lực mới" onChange={event => setEffectiveDraft(event.target.value)} /></label>
+        <div className="button-row"><button>Lưu thời điểm hiệu lực</button>
+          <button type="button" className="secondary" onClick={() => setEditingEffectiveAt(null)}>Hủy</button></div>
+      </fieldset></form>}
       {(school && (['PENDING_APPROVAL', 'APPROVED', 'ACTIVE', 'COMPLETED'].includes(item.state))) && <div className="button-row placement-card-actions">
         {item.state === 'PENDING_APPROVAL' && <button className="btn-action-approve" disabled={blocked} onClick={() => {setDecision({item, action: 'approve'});setReference('');setReason('SCHOOL_APPROVED');}}>Phê duyệt tiếp nhận</button>}
         {item.state === 'APPROVED' && <button className="btn-action-activate" disabled={blocked || now < Date.parse(item.effectiveAt)} onClick={() => {setDecision({item, action: 'activate'});setReference('');setReason('START_REQUESTED');}}>Kích hoạt thực tập</button>}

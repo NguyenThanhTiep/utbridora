@@ -55,6 +55,8 @@ public class PlacementService {
     public record PlacementCommand(
             Long expectedVersion, String decisionRef, String reasonCode) {}
 
+    public record EffectiveTimeCommand(Long expectedVersion, String effectiveAt) {}
+
     public record PlacementSummary(
             String demandId, String cooperationId,
             int target, int placed, int pending, int remaining) {}
@@ -316,6 +318,46 @@ public class PlacementService {
         publisher.publish(actor(auth), placementId);
 
         return readPlacement(placementId);
+    }
+
+    @Transactional
+    public PlacementView changeEffectiveTime(Authentication auth, String placementId,
+                                              String idempotencyKey, EffectiveTimeCommand body) {
+        version(body.expectedVersion());
+        Instant effectiveAt=parseInstant(body.effectiveAt());
+        var target=jdbc.query("SELECT school_org_id,term_id FROM placements WHERE id=?",
+            (r,n)->new String[]{r.getString(1),r.getString(2)},uuid(placementId))
+            .stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
+        String schoolOrgId=target[0];
+        scope.require(auth,schoolOrgId,target[1],"placement:school:write");
+        return ledger.execute(new OperationLedger.Command(actor(auth),schoolOrgId,
+                "PLACEMENT_EFFECTIVE_TIME_CHANGE",idempotencyKey,
+                Map.of("id",placementId,"body",body),200),PlacementView.class,
+            ()->doChangeEffectiveTime(auth,schoolOrgId,placementId,body.expectedVersion(),effectiveAt),
+            PlacementView::placementId);
+    }
+
+    private PlacementView doChangeEffectiveTime(Authentication auth,String schoolOrgId,String placementId,
+                                                 long expectedVersion,Instant effectiveAt) {
+        lockDemandForPlacement(placementId,schoolOrgId);
+        var placement=lockPlacement(placementId,schoolOrgId);
+        if(!Set.of("PENDING_APPROVAL","APPROVED").contains(placement.state()))
+            throw failure(409,"STATE_CONFLICT");
+        if(placement.version()!=expectedVersion) throw failure(409,"VERSION_CONFLICT");
+        scope.require(auth,schoolOrgId,placement.termId(),"placement:school:write");
+        Instant startAt=placement.startDate().atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+        if(!clock.instant().isBefore(startAt)) throw failure(409,"STATE_CONFLICT");
+        checkDates(placement.termId(),placement.demandId(),placement.enterpriseOrgId(),
+                placement.startDate(),placement.endDate(),effectiveAt);
+        int changed=jdbc.update("UPDATE placements SET effective_at=?,version=version+1 WHERE id=? AND state=? AND version=?",
+                utc(effectiveAt),placementId,placement.state(),placement.version());
+        if(changed!=1) throw failure(409,"VERSION_CONFLICT");
+        var updated=readPlacement(placementId);
+        audit.workflow(actor(auth),"PLACEMENT_EFFECTIVE_TIME_CHANGED",placementId,schoolOrgId,Map.of(
+                "termId",placement.termId(),"previousEffectiveAt",placement.effectiveAt().toString(),
+                "effectiveAt",updated.effectiveAt().toString(),"placementVersion",updated.version(),
+                "operationId",UUID.randomUUID().toString()));
+        return updated;
     }
 
     // ── Activate: APPROVED → ACTIVE ───────────────────────────────────────────

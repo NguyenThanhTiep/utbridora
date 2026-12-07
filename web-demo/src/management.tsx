@@ -27,6 +27,7 @@ const auditActionNames: Record<string, string> = {
   ENTERPRISE_VERIFIED: 'Xác minh doanh nghiệp', COOPERATION_REVIEWED: 'Xét duyệt đề nghị hợp tác',
   PROFILE_SHARED: 'Chia sẻ hồ sơ sinh viên', PROFILE_SHARE_REVOKED: 'Thu hồi chia sẻ hồ sơ',
   PLACEMENT_CREATED: 'Tạo tiếp nhận thực tập', PLACEMENT_TERMINATED: 'Chấm dứt tiếp nhận thực tập',
+  PLACEMENT_EFFECTIVE_TIME_CHANGED: 'Đổi thời điểm có hiệu lực',
   TASK_ASSIGNED: 'Giao công việc', SUBMISSION_CREATED: 'Tạo bài nộp công việc', SUBMISSION_REVISED: 'Sửa bài nộp công việc', SUBMISSION_REVIEWED: 'Nhận xét bài nộp công việc',
   EVALUATION_SUBMITTED: 'Gửi đánh giá thực tập', EVALUATION_PUBLISHED: 'Công bố đánh giá thực tập',
   MATCH_AGGREGATE_VIEWED: 'Xem kết quả đối chiếu tổng hợp', MATCH_EXPORT_ATTEMPTED: 'Yêu cầu xuất kết quả đối chiếu',
@@ -224,10 +225,7 @@ export function UserManagement({ me, permissions, invite }: { me: Me; permission
     setSelected(previous => previous ? content.find(user => user.userId === previous.userId) || null : null);
   }, [listing.data, listing.loading, listing.error]);
 
-  const openDetail = (user: User) => {
-    setSelected(user);
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
-  };
+  const openDetail = (user: User) => setSelected(user);
 
   return <div className="stack">
     <section className="panel management-panel">
@@ -292,6 +290,12 @@ function AccountDetail({ detailRef, user, currentId, permissions, orgMap, userMa
   const [reason, setReason] = useState('SECURITY_REVIEW'), [role, setRole] = useState('STUDENT');
   const [organization, setOrganization] = useState(''), [orgPage, setOrgPage] = useState(0);
   const [history, setHistory] = useState<Page<History> | null>(null);
+  useEffect(() => {
+    const dismiss = (event: KeyboardEvent) => { if (event.key === 'Escape') close(); };
+    document.addEventListener('keydown', dismiss);
+    detailRef.current?.focus();
+    return () => document.removeEventListener('keydown', dismiss);
+  }, []);
   const organizations = useRemotePage<Organization>(permissions.has('membership:admin:write')
     ? '/admin/organizations?size=100&page=' + orgPage : null);
   const action = useAction();
@@ -309,10 +313,11 @@ function AccountDetail({ detailRef, user, currentId, permissions, orgMap, userMa
     action.setMessage('Đã cập nhật trạng thái và thu hồi phiên cũ.');
   });
 
-  return <section ref={detailRef} className="panel detail-panel" aria-label="Chi tiết tài khoản">
+  return <div className="account-detail-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) close(); }}>
+    <section ref={detailRef} className="panel detail-panel account-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="account-detail-title" tabIndex={-1}>
     <div className="detail-heading">
-      <div className="table-person"><span className="table-avatar avatar-large" aria-hidden="true">{initials(user.displayName)}</span>
-        <div className="table-person-copy"><p className="section-kicker">CHI TIẾT TÀI KHOẢN</p><h2>{user.displayName}</h2><p className="section-description">{user.email}</p></div></div>
+        <div className="table-person"><span className="table-avatar avatar-large" aria-hidden="true">{initials(user.displayName)}</span>
+        <div className="table-person-copy"><p className="section-kicker">CHI TIẾT TÀI KHOẢN</p><h2 id="account-detail-title">{user.displayName}</h2><p className="section-description">{user.email}</p></div></div>
       <div className="table-actions"><StatusBadge status={user.status} /><button className="secondary btn-icon" type="button" aria-label="Đóng chi tiết tài khoản" onClick={close}><Icon name="close" size={18} /></button></div>
     </div>
     <p className="detail-reference">Mã tài khoản <code className="subtle-code">{user.userId}</code></p>
@@ -386,16 +391,17 @@ function AccountDetail({ detailRef, user, currentId, permissions, orgMap, userMa
           </tr>)}</tbody></table></div>}
       <Pagination page={history} busy={action.busy} change={next => void action.run(() => loadHistory(next))} />
     </section>}
-  </section>;
+    </section>
+  </div>;
 }
 
 export function OrganizationManagement({ permissions, initialForm = null }: { permissions: Set<string>; initialForm?: 'invite' | null }) {
   const [showCreate, setShowCreate] = useState(false), [showInvite, setShowInvite] = useState(initialForm === 'invite');
   const [search, setSearch] = useState(''), [filterType, setFilterType] = useState('');
   const [page, setPage] = useState(0), [revision, setRevision] = useState(0);
-  const listing = useRemotePage<Organization>('/admin/organizations?page=' + page, revision);
-  const visibleOrganizations = listing.data?.content.filter(item => (!filterType || item.type === filterType)
-    && (item.name + ' ' + item.id).toLocaleLowerCase('vi-VN').includes(search.trim().toLocaleLowerCase('vi-VN'))) || [];
+  const listing = useRemotePage<Organization>('/admin/organizations?' + new URLSearchParams({
+    page: String(page), size: '25', ...(filterType ? { type: filterType } : {}), ...(search.trim() ? { search: search.trim() } : {})
+  }), revision);
   const [name, setName] = useState(''), [type, setType] = useState('ENTERPRISE');
   const [email, setEmail] = useState(''), [role, setRole] = useState('ENTERPRISE'), [org, setOrg] = useState('');
   const action = useAction();
@@ -408,23 +414,22 @@ export function OrganizationManagement({ permissions, initialForm = null }: { pe
           <button className="secondary btn-icon" type="button" aria-label="Tải lại danh sách tổ chức" title="Tải lại" disabled={listing.loading} onClick={refresh}><Icon name="refresh" size={17} /></button></div>
       </div>
       <Notice message={action.message} tone={action.error ? 'error' : 'success'} />
-      <div className="filters user-filters"><Field label="Tìm tên hoặc mã tổ chức" value={search} onChange={setSearch} required={false} icon="search" />
-        <label>Lọc loại tổ chức<select value={filterType} onChange={event => setFilterType(event.target.value)}><option value="">Tất cả</option><option value="ENTERPRISE">Doanh nghiệp</option><option value="UNIVERSITY">Nhà trường</option></select></label>
+      <div className="filters user-filters"><Field label="Tìm tên hoặc mã tổ chức" value={search} onChange={value => { setSearch(value); setPage(0); }} required={false} icon="search" />
+        <label>Lọc loại tổ chức<select value={filterType} onChange={event => { setFilterType(event.target.value); setPage(0); }}><option value="">Tất cả</option><option value="ENTERPRISE">Doanh nghiệp</option><option value="UNIVERSITY">Nhà trường</option></select></label>
         {(search || filterType) && <button className="text-button" onClick={() => { setSearch(''); setFilterType(''); }}>Xóa bộ lọc</button>}</div>
-      <p className="form-description">Bộ lọc áp dụng cho trang danh sách hiện tại.</p>
       {listing.loading ? <LoadingState label="Đang tải tổ chức…" />
         : listing.error ? <ReadFailure message={listing.error} retry={refresh} />
         : listing.data?.content.length === 0 ? <EmptyState icon="building" title="Chưa có tổ chức"
           description={permissions.has('organization:admin:create') ? 'Tạo tổ chức đầu tiên bằng biểu mẫu bên dưới để bắt đầu kết nối thành viên.' : 'Các tổ chức sẽ xuất hiện sau khi được quản trị viên thêm vào hệ thống.'} />
         : <div className="table-wrap"><table className="data-table">
-          <thead><tr><th>Tổ chức</th><th>Loại</th><th>Định danh</th><th>Phạm vi</th><th>Trạng thái</th></tr></thead><tbody>{visibleOrganizations.map(item => <tr key={item.id}>
+          <thead><tr><th>Tổ chức</th><th>Loại</th><th>Định danh</th><th>Phạm vi</th><th>Trạng thái</th></tr></thead><tbody>{listing.data?.content.map(item => <tr key={item.id}>
             <td><div className="table-person"><span className="table-avatar organization-avatar" aria-hidden="true"><Icon name="building" size={21} /></span>
               <div className="table-person-copy"><b>{item.name}</b></div></div></td>
             <td><span className="role-chip">{item.type === 'ENTERPRISE' ? 'Doanh nghiệp' : 'Nhà trường'}</span></td>
             <td><code className="subtle-code">{item.id}</code></td><td>{item.name}</td>
             <td><StatusBadge status={item.status} /></td>
           </tr>)}</tbody>
-        </table>{visibleOrganizations.length === 0 && <p className="taxonomy-empty">Không có tổ chức phù hợp trong trang này.</p>}</div>}
+        </table></div>}
       {!listing.error && <Pagination page={listing.data} busy={listing.loading} change={next => { setPage(next); setOrg(''); }} />}
       <div className="button-row admin-table-tools">
         {permissions.has('organization:admin:create') && <button type="button" className="secondary admin-outline" disabled={action.busy}
@@ -475,7 +480,7 @@ export function OrganizationManagement({ permissions, initialForm = null }: { pe
             {listing.data?.content.filter(item => item.type === (role === 'ENTERPRISE' ? 'ENTERPRISE' : 'UNIVERSITY'))
               .map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>}
-          {role !== 'ADMIN' && listing.data && listing.data.totalPages > 1 && <p className="form-description">Chuyển trang danh sách phía trên nếu tổ chức cần chọn chưa xuất hiện.</p>}
+          {role !== 'ADMIN' && listing.data && listing.data.totalPages > 1 && <p className="form-description">Chuyển trang để tìm tổ chức cần chọn.</p>}
           <button type="submit" disabled={action.busy || role !== 'ADMIN' && listing.loading}><Icon name="mail" size={17} />Gửi lời mời</button>
         </form>
       </section>

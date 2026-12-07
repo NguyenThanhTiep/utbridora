@@ -71,7 +71,8 @@
 .taxonomy-node small { font-size: 10px; }
 .skill-node > .icon { display: none; }
 .skill-node::before { content: ''; width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%; background: #8298a8; }
-.skill-node.selected::before { background: #0b927c; }
+.skill-node.is-active::before { background: #0b927c; }
+.skill-node.is-deprecated::before { background: #8298a8; }
 .taxonomy-tree-actions { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 16px; margin-top: 18px; border-top: 1px solid #e3eaf2; }
 .taxonomy-tree-actions > button { min-height: 34px; padding: 8px 10px; color: #087b68; border-color: #a5d6c9; background: #f4fbf8; font-size: 12px; }
 .taxonomy-tree-actions > button:hover:not(:disabled) { background: #e7f6f0; border-color: #0b927c; }

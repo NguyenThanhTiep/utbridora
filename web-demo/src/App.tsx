@@ -728,8 +728,8 @@ function AppShell() {
             {screen === 'account' && me.memberships.some(m => m.role === 'ENTERPRISE') && !grants.some(canAuthorDemands) && !internshipShell
               && <Notice message="Tài khoản có vai trò doanh nghiệp nhưng chưa được cấp quyền quản lý nhu cầu. Nhờ quản trị viên kiểm tra trạng thái xác minh tổ chức và liên kết vai trò." />}
             {route.kind==='not-found' ? <section className="panel"><EmptyState icon="alert" title="Không tìm thấy trang" description="Chọn một chức năng trong menu để tiếp tục." /></section> : !menus.some(item => item.id === screen) ? <section className="panel"><EmptyState icon="lock" title="Không có quyền truy cập" description="Chọn một chức năng trong menu để tiếp tục." /></section>
-              : screen.startsWith('network-') ? <PartnerNetworkWorkspace key={me.userId+screen} me={me}/>
-              : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me}/>
+              : screen.startsWith('network-') ? <PartnerNetworkWorkspace key={me.userId+screen} me={me} canReviewCases={permissions.has('organization:concern:review')}/>
+              : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me} canReviewCases={permissions.has('organization:concern:review')}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
               : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me}/>
               : screen === 'organization-operations' ? <OrganizationOperationWorkspace key={me.userId} me={me}/>

@@ -46,8 +46,17 @@ public class AdminReadController {
     }
     @GetMapping("/organizations")
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
-    public Page<Organization> organizations(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size) {
-        return organizations.findAll(page(page,size,"createdAt"));
+    public Page<Organization> organizations(@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size,
+            @RequestParam(required=false) Organization.Type type,@RequestParam(required=false) String search) {
+        PageRequest paging=page(page,size,"createdAt");
+        if(search!=null && search.length()>200) throw new IllegalArgumentException("Search is too long");
+        Specification<Organization> filter=(root,query,cb)->cb.conjunction();
+        if(type!=null) filter=filter.and((root,query,cb)->cb.equal(root.get("type"),type));
+        if(search!=null && !search.isBlank()) {
+            String term="%"+search.trim().toLowerCase(java.util.Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_")+"%";
+            filter=filter.and((root,query,cb)->cb.or(cb.like(cb.lower(root.get("name")),term,'!'),cb.like(cb.lower(root.get("id")),term,'!')));
+        }
+        return organizations.findAll(filter,paging);
     }
     @GetMapping("/users/{id}/status-history")
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'account:admin:status')")

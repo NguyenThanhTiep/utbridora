@@ -46,7 +46,7 @@ function SkillBranch({ skill, allSkills, selected, choose }: {
 }) {
   const children = allSkills.filter(item => item.parentSkillCode === skill.skillCode);
   return <li><details open={children.length > 0}>
-    <summary><button type="button" className={'taxonomy-node skill-node' + (selected?.kind === 'skill' && selected.code === skill.skillCode ? ' selected' : '')}
+    <summary><button type="button" className={'taxonomy-node skill-node ' + (skill.status === 'ACTIVE' ? 'is-active' : 'is-deprecated') + (selected?.kind === 'skill' && selected.code === skill.skillCode ? ' selected' : '')}
       onClick={event => { event.preventDefault(); choose({ kind: 'skill', code: skill.skillCode }); }}>
       <Icon name="key" size={16} /><span>{skill.name}<small>{skill.skillCode} · {skill.status === 'ACTIVE' ? 'Đang dùng' : 'Đã ngừng'}</small></span>
     </button></summary>

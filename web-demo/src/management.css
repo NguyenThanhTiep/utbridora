@@ -1245,3 +1245,24 @@ button.admin-outline:hover { background: #e7f6f0; border-color: #0b927c; }
     transform: none;
   }
 }
+.account-detail-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  background: rgb(13 35 48 / 48%);
+  backdrop-filter: blur(2px);
+}
+.account-detail-dialog {
+  width: min(100%, 1040px);
+  max-height: min(90vh, 900px);
+  overflow-y: auto;
+  box-shadow: 0 24px 70px rgb(10 30 45 / 24%);
+}
+@media (max-width: 640px) {
+  .account-detail-backdrop { align-items: end; padding: 0; }
+  .account-detail-dialog { max-height: 94dvh; border-radius: 18px 18px 0 0; }
+}
