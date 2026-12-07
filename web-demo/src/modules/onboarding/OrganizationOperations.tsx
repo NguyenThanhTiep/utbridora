@@ -64,6 +64,13 @@ const schoolMandatePermissions = {
   'cooperation:school:review': permissionNames['cooperation:school:review'],
   't5:proposal:manage': permissionNames['t5:proposal:manage'],
   'opportunity:school:publish': permissionNames['opportunity:school:publish'],
+  'student:preference:school:review': permissionNames['student:preference:school:review'],
+  'matching:run:execute': permissionNames['matching:run:execute'],
+  'matching:school:detail_read': permissionNames['matching:school:detail_read'],
+  'matching:school:nominate': permissionNames['matching:school:nominate'],
+  'student:eligibility:school:approve': permissionNames['student:eligibility:school:approve'],
+  'student_profile:share:school:manage': permissionNames['student_profile:share:school:manage'],
+  'placement:school:write': permissionNames['placement:school:write'],
 };
 const profileReadPermission = 'student_profile:school:read';
 const mandatePermissionName = (code: string) => (partnerMandatePermissions as Record<string, string>)[code] || permissionNames[code] || code;

@@ -32,6 +32,8 @@ import vn.utbridora.auth.modules.cooperation.application.ProposalService;
 import vn.utbridora.auth.modules.cooperation.application.VerificationService;
 import vn.utbridora.auth.modules.cooperation.domain.DemandModels.*;
 import vn.utbridora.auth.modules.cooperation.domain.VerificationState;
+import vn.utbridora.auth.modules.matching.application.MatchingService;
+import vn.utbridora.auth.modules.student.application.StudentPreferenceService;
 import vn.utbridora.auth.onboarding.*;
 import vn.utbridora.auth.operations.OperationFailure;
 import vn.utbridora.auth.support.ClamdFixture;
@@ -46,9 +48,11 @@ class OrganizationOnboardingIT extends OrganizationOnboardingFixture {
     @Autowired DemandService demands;
     @Autowired CooperationService cooperations;
     @Autowired ProposalService proposals;
+    @Autowired StudentPreferenceService preferences;
+    @Autowired MatchingService matching;
 
     @Test
-    void schoolCanReviewAndPublishCooperationAfterScopedPermissionSupplements() throws Exception {
+    void schoolCanRunInternshipWorkflowAfterScopedPermissionSupplements() throws Exception {
         String ownerEmail = account();
         var maker = administrator();
         var checker = administrator();
@@ -150,14 +154,20 @@ class OrganizationOnboardingIT extends OrganizationOnboardingFixture {
 
         String proposalPermission = "t5:proposal:manage";
         String publishPermission = "opportunity:school:publish";
-        supplementSchoolPermission(maker, checker, school, mandateId, 3, proposalPermission, publishPermission);
+        String preferencePermission = "student:preference:school:review";
+        assertTrue(preferences.schoolScopes(cooperationReviewer, 0, 25).content().isEmpty());
+        supplementSchoolPermission(maker, checker, school, mandateId, 3, proposalPermission, publishPermission,
+            preferencePermission);
         assertCode(404, "RESOURCE_NOT_FOUND",
             () -> cooperations.publication(cooperationReviewer, school, cooperationId));
         assertCode(404, "RESOURCE_NOT_FOUND",
             () -> proposals.list(cooperationReviewer, cooperationId, null, 0, 25));
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> preferences.schoolList(cooperationReviewer, school, termId, "SUBMITTED", 0, 25));
         mandateRoots.issue(auth(ownerEmail), termId, key(), input(encode(Map.of(
             "subjectUserId", vn.utbridora.auth.operations.WorkflowValues.actor(staff), "expectedMandateVersion", 4,
-            "permissionCodes", List.of(proposalPermission, publishPermission), "profileReadFields", List.of(),
+            "permissionCodes", List.of(proposalPermission, publishPermission, preferencePermission),
+            "profileReadFields", List.of(),
             "validFrom", now.get().toString(), "validUntil", now.get().plusSeconds(86400).toString(),
             "decisionRef", "SYNTHETIC-COOPERATION-PUBLISHER")), "DelegationInput"));
         var publisher = auth(staffEmail);
@@ -169,6 +179,48 @@ class OrganizationOnboardingIT extends OrganizationOnboardingFixture {
             new CooperationService.Publication(start, end, approved.version()));
         assertEquals(start, publication.publishedAt());
         assertEquals(end, publication.closedAt());
+
+        assertEquals(List.of(termId), preferences.schoolScopes(publisher, 0, 25).content().stream()
+            .map(StudentPreferenceService.ReviewScope::termId).toList());
+        String studentId = vn.utbridora.auth.operations.WorkflowValues.actor(auth(account()));
+        String preferenceId = key();
+        jdbc.update("""
+            INSERT INTO student_preferences(preference_id,student_user_id,school_org_id,term_id,opportunity_id,
+                intent_version,version,status,intent_created_at,created_at,updated_at)
+            VALUES(?,?,?,?,?,1,1,'SUBMITTED',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+            """, preferenceId, studentId, school, termId, cooperationId);
+        assertEquals(List.of(preferenceId), preferences.schoolList(publisher, school, termId, "SUBMITTED", 0, 25)
+            .content().stream().map(StudentPreferenceService.PreferenceView::preferenceId).toList());
+        var reviewed = preferences.review(publisher, key(), preferenceId,
+            new StudentPreferenceService.ReviewPreference(1L, "SYNTHETIC_REVIEWED"));
+        assertEquals("REVIEWED", reviewed.status());
+
+        var nominationPermissions = List.of("matching:run:execute", "matching:school:detail_read",
+            "matching:school:nominate", "student:eligibility:school:approve", "student_profile:share:school:manage",
+            "placement:school:write");
+        var unassignedEvaluation = new MatchingService.Evaluate(demand.demandId(), demand.version(),
+            demand.criteriaVersion());
+        assertCode(404, "RESOURCE_NOT_FOUND", () -> matching.evaluate(publisher, key(), unassignedEvaluation));
+        supplementSchoolPermission(maker, checker, school, mandateId, 4, nominationPermissions.toArray(String[]::new));
+        assertCode(404, "RESOURCE_NOT_FOUND", () -> matching.evaluate(publisher, key(), unassignedEvaluation));
+
+        mandateRoots.issue(auth(ownerEmail), termId, key(), input(encode(Map.of(
+            "subjectUserId", vn.utbridora.auth.operations.WorkflowValues.actor(staff), "expectedMandateVersion", 5,
+            "permissionCodes", nominationPermissions, "profileReadFields", List.of(),
+            "validFrom", now.get().toString(), "validUntil", now.get().plusSeconds(86400).toString(),
+            "decisionRef", "SYNTHETIC-NOMINATION-ASSIGNMENT")), "DelegationInput"));
+        var nomineeReviewer = auth(staffEmail);
+        for (String permissionCode : nominationPermissions) {
+            assertEquals(List.of(termId), delegationAccess.currentScopes(nomineeReviewer, permissionCode).stream()
+                .map(vn.utbridora.auth.authorization.SchoolDelegationAccess.ConfirmationScope::termId).toList());
+        }
+        var criteria = demands.readForSchool(nomineeReviewer, demand.demandId(), null);
+        var evaluation = matching.evaluate(nomineeReviewer, key(), new MatchingService.Evaluate(demand.demandId(),
+            criteria.demandVersion(), criteria.criteriaVersion()));
+        assertEquals("COMPLETED", evaluation.summary().run().state());
+        var candidates = proposals.nominationCandidates(nomineeReviewer, cooperationId,
+            evaluation.summary().run().matchRunId(), "MATCH", 0, 25);
+        assertEquals(cooperationId, candidates.cooperationId());
     }
 
     private void supplementSchoolPermission(Authentication maker, Authentication checker, String school,

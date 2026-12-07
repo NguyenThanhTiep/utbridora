@@ -202,6 +202,7 @@ export const permissionNames: Record<string, string> = {
   'matching:school:nominate': 'Đề cử sinh viên từ kết quả đối chiếu',
   't5:proposal:manage': 'Quản lý đề cử sinh viên',
   'opportunity:school:publish': 'Công bố cơ hội thực tập',
+  'student:preference:school:review': 'Rà soát nguyện vọng sinh viên',
   'student:eligibility:school:approve': 'Duyệt điều kiện thực tập sinh viên',
   'student_profile:share:school:manage': 'Quản lý chia sẻ hồ sơ sinh viên',
   't3:workspace:read': 'Xem không gian thực tập được phân công',

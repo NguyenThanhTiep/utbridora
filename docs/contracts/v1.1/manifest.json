@@ -5400,7 +5400,7 @@
     "src/main/java/vn/utbridora/auth/onboarding/OrganizationCommandRetry.java": "01730ce8919d7133dbcc3ae6227928bf429ff886180538c24f6953a43ba14e08",
     "src/main/java/vn/utbridora/auth/onboarding/OrganizationGovernance.java": "cf4ccf0c3e8786bbef08a63f048b1e4258cf09a1e73fb7efd7b61a6cff5c15b1",
     "src/main/java/vn/utbridora/auth/onboarding/OrganizationJson.java": "2aabe35b72f5082bb552b95e38da47c38a559f86966b0f74c8247501c643ec09",
-    "src/main/java/vn/utbridora/auth/onboarding/OrganizationMandatePermissions.java": "2dff4c6b4e276b16f7f21182bf56fa7e2d851a76d873d98b8df0231903fe56c2",
+    "src/main/java/vn/utbridora/auth/onboarding/OrganizationMandatePermissions.java": "f0fe482ac7aabcc01661dabf91800b516240cf53231cc0faa2db03738bbbf354",
     "src/main/java/vn/utbridora/auth/onboarding/OrganizationMembers.java": "63e0112676330ec0b0c350a88e1d62985b885d1c3ee17533016a5128fb48f697",
     "src/main/java/vn/utbridora/auth/onboarding/OrganizationNoStoreFilter.java": "980460c5a524dfb3966ec4183dbd88d82040825b4ea76c945aec91283be12422",
     "src/main/java/vn/utbridora/auth/onboarding/OrganizationNominations.java": "d42c9aa7e0abd13d75c564a6446c6c8419b56af35b809831e9fc6a1fa707846d",

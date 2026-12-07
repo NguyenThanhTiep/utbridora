@@ -19,7 +19,9 @@ class OrganizationMandatePermissions {
     private static final Set<String> SCHOOL = Set.of(
         "schoolRosterImport:manage", "school:delegation:manage", "t3:coordinator:confirm",
         "student_profile:school:read", "enterprise_verification:school:review", "cooperation:school:review",
-        "t5:proposal:manage", "opportunity:school:publish");
+        "t5:proposal:manage", "opportunity:school:publish", "student:preference:school:review",
+        "matching:run:execute", "matching:school:detail_read", "matching:school:nominate",
+        "student:eligibility:school:approve", "student_profile:share:school:manage", "placement:school:write");
 
     private final JdbcTemplate jdbc;
     private final OrganizationAuthority authority;
