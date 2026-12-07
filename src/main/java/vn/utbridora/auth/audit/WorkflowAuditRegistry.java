@@ -28,6 +28,7 @@ final class WorkflowAuditRegistry {
         Map.entry("ORG_APPLICATION_REVIEWED",new Spec("organization_lifecycle",Set.of("version","submissionNo","policyVersion"))),
         Map.entry("ORG_APPLICATION_DECIDED",new Spec("organization_lifecycle",Set.of("version","submissionNo","policyVersion"))),
         Map.entry("ORG_MANDATE_GRANTED",new Spec("organization_lifecycle",Set.of("version","applicationId","submissionNo"))),
+        Map.entry("ORG_MANDATE_PERMISSIONS_ADDED",new Spec("organization_lifecycle",Set.of("version","decisionId"))),
         Map.entry("ORG_MANDATE_REVOKED",new Spec("organization_lifecycle",Set.of("version","reasonCode"))),
         Map.entry("ORG_STATUS_CHANGED",new Spec("organization_lifecycle",Set.of("version","reasonCode"))),
         Map.entry("ORG_TERM_CREATED",new Spec("organization_lifecycle",Set.of("version"))),

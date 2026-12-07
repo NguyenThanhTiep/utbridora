@@ -4768,6 +4768,46 @@
         "decisionRef"
       ]
     },
+    "NetPlanAddMandatePermissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "permissionCodes": {
+          "type": "array",
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "profileReadFields": {
+          "type": "array",
+          "maxItems": 9,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "decisionRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "permissionCodes",
+        "profileReadFields",
+        "decisionRef"
+      ]
+    },
     "NetDecisionPlan": {
       "oneOf": [
         {
@@ -4846,6 +4886,27 @@
             },
             "payload": {
               "$ref": "#/$defs/NetReason"
+            }
+          },
+          "required": [
+            "action",
+            "targetId",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "ADD_MANDATE_PERMISSIONS"
+            },
+            "targetId": {
+              "$ref": "#/$defs/UUID"
+            },
+            "payload": {
+              "$ref": "#/$defs/NetPlanAddMandatePermissions"
             }
           },
           "required": [
@@ -4997,6 +5058,7 @@
             "APPLICATION_DECISION",
             "SUSPEND_ORGANIZATION",
             "REVOKE_PRIMARY_MANDATE",
+            "ADD_MANDATE_PERMISSIONS",
             "LIFT_EMERGENCY_RESTRICTION"
           ]
         },
@@ -5089,6 +5151,7 @@
             "APPLICATION_DECISION",
             "SUSPEND_ORGANIZATION",
             "REVOKE_PRIMARY_MANDATE",
+            "ADD_MANDATE_PERMISSIONS",
             "LIFT_EMERGENCY_RESTRICTION"
           ]
         },
@@ -5168,6 +5231,28 @@
           "minItems": 1,
           "maxItems": 20,
           "uniqueItems": true
+        },
+        "mandateTarget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "organizationId": {
+              "$ref": "#/$defs/UUID"
+            },
+            "organizationName": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "subjectUserId": {
+              "$ref": "#/$defs/UUID"
+            }
+          },
+          "required": [
+            "organizationId",
+            "organizationName",
+            "subjectUserId"
+          ]
         }
       },
       "required": [

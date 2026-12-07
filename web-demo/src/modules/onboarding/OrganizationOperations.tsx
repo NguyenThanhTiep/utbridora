@@ -36,7 +36,7 @@ type Catalog={catalogVersion:string|null;entries:Entry[]};
 type Invite={id:string;organizationId:string;role:string;state:string;version:number;expiresAt:string};
 type Member={userId:string;displayName:string;role:string;membershipId:string;active:boolean;canRevoke:boolean};
 type Nomination={applicationId:string;organizationName:string;applicantDisplayName:string;accepted:boolean|null;version:number};
-type Decision={id:string;action:string;targetId:string;state:string;version:number;snapshotSha256:string;makerUserId:string;reason:string;evidenceRefs:EvidenceRef[];plan:{action:string;targetId:string;payload:Record<string,unknown>};expiresAt:string};
+type Decision={mandateTarget?:{organizationId:string;organizationName:string;subjectUserId:string};id:string;action:string;targetId:string;state:string;version:number;snapshotSha256:string;makerUserId:string;reason:string;evidenceRefs:EvidenceRef[];plan:{action:string;targetId:string;payload:Record<string,unknown>};expiresAt:string};
 type Emergency={id:string;targetType:string;targetId:string;version:number;restrictionState:string;reviewState:string;appliedBy:string;reviewDueAt:string;reason:string;evidenceRefs:EvidenceRef[]};
 type EvidenceRef={referenceType:'FILE'|'AUDIT_EVENT';referenceId:string;entrySequence:null};
 const fieldNames:Record<string,string>={displayName:'Họ tên',studentCode:'Mã sinh viên',majorCode:'Ngành học',skills:'Kỹ năng',projects:'Dự án',certificates:'Chứng chỉ',cv:'CV',evidence:'Minh chứng',email:'Email',phone:'Điện thoại'};
@@ -50,14 +50,168 @@ function Pager({page,pages,setPage}:{page:number;pages:number;setPage:(n:number)
 function ReadinessPanel({organizationId,onBlocked}:{organizationId:string;onBlocked:()=>void}){const blockedCallback=useRef(onBlocked);blockedCallback.current=onBlocked;const [missing,setMissing]=useState<string[]|null>(null),[error,setError]=useState('');useEffect(()=>{let alive=true;const load=()=>api<{missing:string[]}>('/onboarding/organizations/'+organizationId+'/readiness').then(r=>{if(alive){setMissing(r.missing);setError('');if(r.missing.some(code=>['ORGANIZATION_NOT_VERIFIED','REPRESENTATIVE_MISSING','MANDATE_EXPIRED'].includes(code)))blockedCallback.current();}}).catch(e=>{if(alive){setMissing(null);setError(errorText(e));if(e instanceof ApiError&&[403,404].includes(e.status))blockedCallback.current();}});void load();const timer=setInterval(()=>void load(),10000);return()=>{alive=false;clearInterval(timer);};},[organizationId]);const names:Record<string,string>={ORGANIZATION_NOT_VERIFIED:'Tổ chức chưa hoạt động hoặc đang bị hạn chế',REPRESENTATIVE_MISSING:'Chưa có tư cách đại diện',MANDATE_EXPIRED:'Mandate không còn hiệu lực',TERM_MISSING:'Chưa có kỳ thực tập hoạt động',CATALOG_MISSING:'Chưa có danh mục học vụ hợp lệ',DELEGATION_MISSING:'Chưa có cán bộ được phân công hiện hành',SCHOOL_VERIFICATION_MISSING:'Chưa được nhà trường xét duyệt doanh nghiệp'};return <section className="org-card"><h3>Các bước cần hoàn tất</h3>{error?<p role="alert">{error}</p>:missing===null?<p role="status">Đang kiểm tra trạng thái thiết lập…</p>:missing.length?<ul>{missing.map(code=><li key={code}>{names[code]||code}</li>)}</ul>:<p>Đã đủ các bước thiết lập cơ bản. Quyền nghiệp vụ tiếp tục được kiểm tra theo tổ chức, trường/kỳ và phân công hiện hành.</p>}</section>;}
 async function download(fileId:string,context?:{type:string;id:string}){const blob=await apiBlob('/files/'+fileId+'/content'+(context?'?reviewContextType='+context.type+'&reviewContextId='+context.id:''));const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='minh-chung';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
-export function OrganizationReviewWorkspace({me}:{me:Me}){
+const partnerMandatePermissions = {
+  'partner:profile:manage': 'Quản lý và công bố hồ sơ đối tác',
+  'partner:directory:read': 'Đọc danh bạ đối tác đầy đủ',
+  'partner:connection:manage': 'Xử lý kết nối',
+};
+const schoolMandatePermissions = {
+  'schoolRosterImport:manage': 'Nhập danh sách sinh viên',
+  'school:delegation:manage': 'Phân công cán bộ theo kỳ',
+  't3:coordinator:confirm': 'Xác nhận Coordinator',
+  'student_profile:school:read': 'Đọc hồ sơ sinh viên theo phạm vi',
+  'enterprise_verification:school:review': permissionNames['enterprise_verification:school:review'],
+  'cooperation:school:review': permissionNames['cooperation:school:review'],
+  't5:proposal:manage': permissionNames['t5:proposal:manage'],
+  'opportunity:school:publish': permissionNames['opportunity:school:publish'],
+};
+const profileReadPermission = 'student_profile:school:read';
+const mandatePermissionName = (code: string) => (partnerMandatePermissions as Record<string, string>)[code] || permissionNames[code] || code;
+const decisionNames: Record<string, string> = {
+  APPLICATION_DECISION: 'Duyệt thay đổi / khôi phục',
+  SUSPEND_ORGANIZATION: 'Đình chỉ tổ chức',
+  REVOKE_PRIMARY_MANDATE: 'Thu hồi đại diện',
+  ADD_MANDATE_PERMISSIONS: 'Bổ sung quyền đại diện',
+  LIFT_EMERGENCY_RESTRICTION: 'Gỡ tạm khóa khẩn cấp',
+};
+const mandateEvidenceNames: Record<string, string> = {
+  ORG_MANDATE_GRANTED: 'Cấp quyền đại diện',
+  ORG_MANDATE_REVOKED: 'Thu hồi quyền đại diện',
+  ORG_APPLICATION_DECIDED: 'Quyết định xét duyệt hồ sơ',
+  ORG_STATUS_CHANGED: 'Thay đổi trạng thái tổ chức',
+};
+
+function MandatePermissionSupplement({organizationId}: {organizationId: string}) {
+  const router = useBrowserRouting()!;
+  const command = useCommand();
+  const [open, setOpen] = useState(false);
+  const [mandate, setMandate] = useState<Mandate | null>(null);
+  const [events, setEvents] = useState<{id: string; action: string}[]>([]);
+  const [permissions, setPermissions] = useState<string[]>([]);
+  const [fields, setFields] = useState<string[]>([]);
+  const [evidenceId, setEvidenceId] = useState('');
+  const [reference, setReference] = useState('');
+  const [reason, setReason] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    const options = {signal: controller.signal};
+    setLoading(true);
+    setError('');
+    setMandate(null);
+    setPermissions([]);
+    setFields([]);
+    setEvidenceId('');
+    void Promise.all([
+      api<Page<Mandate>>('/admin/organization-mandates?size=100&organizationId='+organizationId, options),
+      api<{evidenceEvents: {id: string; action: string}[]}>('/admin/organizations/'+organizationId+'/lifecycle', options),
+    ]).then(([mandates, lifecycle]) => {
+      if (controller.signal.aborted) return;
+      const active = mandates.content.filter(item => item.effective);
+      setMandate(active.length === 1 ? active[0] : null);
+      setEvents(lifecycle.evidenceEvents);
+    }).catch(e => {
+      if (!controller.signal.aborted) setError(errorText(e));
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [open, organizationId, reload]);
+
+  const available = [
+    ...Object.keys(partnerMandatePermissions),
+    ...(mandate?.kind === 'SCHOOL_PRIMARY' ? Object.keys(schoolMandatePermissions) : []),
+  ].filter(code => !mandate?.permissionCeiling.includes(code));
+  const addingProfile = permissions.includes(profileReadPermission);
+  const profileAllowed = addingProfile || !!mandate?.permissionCeiling.includes(profileReadPermission);
+  const availableFields = Object.keys(fieldNames).filter(field => !mandate?.profileFieldCeiling.includes(field));
+  const canSupplement = available.length > 0 || profileAllowed && availableFields.length > 0;
+  const valid = !!mandate && !!evidenceId && !!reason.trim() && !!reference.trim()
+    && (permissions.length > 0 || fields.length > 0) && (!addingProfile || fields.length > 0);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!mandate || !valid || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const proposal = await command<Decision>('/admin/sensitive-decisions', {
+        plan: {action: 'ADD_MANDATE_PERMISSIONS', targetId: mandate.id, payload: {
+          expectedVersion: mandate.version, permissionCodes: permissions, profileReadFields: fields,
+          decisionRef: reference.trim(),
+        }},
+        reason: reason.trim(),
+        evidenceRefs: [{referenceType: 'AUDIT_EVENT', referenceId: evidenceId, entrySequence: null}],
+      });
+      router.go(view('organization-governance', {recordId: proposal.id}));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="org-card org-form">
+    <h3>Bổ sung quyền đại diện</h3>
+    <p>Quyền bổ sung có hiệu lực sau khi một Admin khác xác nhận.</p>
+    {!open && <button type="button" onClick={() => setOpen(true)}>Mở quyền đại diện hiện hành</button>}
+    {open && <>
+      {error && <p role="alert" className="org-error">{error}</p>}
+      {loading && <p role="status">Đang tải quyền đại diện…</p>}
+      {!loading && !mandate && !error && <p>Chức năng này cần một quyền đại diện chính đang có hiệu lực.</p>}
+      {!loading && <button type="button" className="secondary" disabled={busy} onClick={() => setReload(value => value+1)}>Tải lại quyền hiện hành</button>}
+      {mandate && !canSupplement && <p>Quyền đại diện đã có đủ các tùy chọn có thể bổ sung.</p>}
+      {mandate && canSupplement && events.length === 0 && <p>Cần có sự kiện xét duyệt hoặc cấp quyền đã ghi nhận để làm căn cứ.</p>}
+      {mandate && canSupplement && events.length > 0 && <form className="org-form" onSubmit={submit}>
+        <fieldset disabled={busy}>
+          <p>Mã tài khoản đại diện: {mandate.subjectUserId} · Có hiệu lực đến {new Date(mandate.validUntil).toLocaleDateString('vi-VN')}</p>
+          <p>Quyền hiện hành: {mandate.permissionCeiling.map(mandatePermissionName).join(', ') || 'Chưa có quyền bổ sung.'}</p>
+          {available.length > 0 && <fieldset>
+            <legend>Quyền cần bổ sung</legend>
+            {available.map(code => <label key={code}>
+              <input type="checkbox" checked={permissions.includes(code)} onChange={event => {
+                const checked = event.target.checked;
+                setPermissions(current => checked ? [...current, code] : current.filter(item => item !== code));
+                if (!checked && code === profileReadPermission) setFields([]);
+              }}/>{mandatePermissionName(code)}
+            </label>)}
+          </fieldset>}
+          {profileAllowed && availableFields.length > 0 && <fieldset>
+            <legend>Trường hồ sơ sinh viên được phép phân công thêm</legend>
+            {availableFields.map(field => <label key={field}>
+              <input type="checkbox" checked={fields.includes(field)} onChange={event => {
+                const checked = event.target.checked;
+                setFields(current => checked ? [...current, field] : current.filter(item => item !== field));
+              }}/>{fieldNames[field]}
+            </label>)}
+            {addingProfile && fields.length === 0 && <small>Chọn ít nhất một trường để bổ sung quyền đọc hồ sơ.</small>}
+          </fieldset>}
+          <label>Căn cứ đã ghi nhận<select required value={evidenceId} onChange={event => setEvidenceId(event.target.value)}>
+            <option value="">Chọn sự kiện của tổ chức</option>
+            {events.map(item => <option key={item.id} value={item.id}>{mandateEvidenceNames[item.action] || item.action} · {item.id.slice(-8)}</option>)}
+          </select></label>
+          <label>Tham chiếu quyết định<input required maxLength={120} value={reference} onChange={event => setReference(event.target.value)}/></label>
+          <label>Lý do bổ sung<textarea required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)}/></label>
+          <button disabled={!valid || busy}>Gửi đề nghị cho Admin thứ hai</button>
+        </fieldset>
+      </form>}
+    </>}
+  </section>;
+}
+
+export function OrganizationReviewWorkspace({me,permissions}:{me:Me;permissions:ReadonlySet<string>}){
   const router=useBrowserRouting()!,route=router.route.kind==='workspace'?router.route:null,id=route?.recordId;
   const [state,setState]=useState('SUBMITTED'),[page,setPage]=useState(0),[items,setItems]=useState<Page<Application>|null>(null),[error,setError]=useState('');
   useEffect(()=>{let alive=true;setItems(null);setError('');void api<Page<Application>>('/admin/organization-applications?size=25&page='+page+(state?'&state='+state:'')).then(r=>{if(alive)setItems(r);}).catch(e=>{if(alive)setError(errorText(e));});return()=>{alive=false;};},[page,state,id,me.userId]);
-  if(id)return <ReviewEditor key={me.userId+id} id={id}/>;
+  if(id)return <ReviewEditor key={me.userId+id} id={id} permissions={permissions}/>;
   return <section className="org-page"><div className="org-actions"><div><h2>Hồ sơ cần xét duyệt</h2><p>Kiểm tra bản nộp và căn cứ độc lập trước khi cấp quyền.</p></div><a href="/admin/sensitive-decisions">Đề nghị cần hai Admin</a></div><label>Trạng thái<select value={state} onChange={e=>{setState(e.target.value);setPage(0);}}>{['SUBMITTED','NEEDS_CHANGES','APPROVED','REJECTED',''].map(s=><option key={s} value={s}>{labels[s]||'Tất cả'}</option>)}</select></label>{error&&<p role="alert" className="org-error">{error}</p>}{!items&&!error&&<p role="status">Đang tải hàng đợi…</p>}{items?.content.length===0&&<p>Không có hồ sơ phù hợp trong phạm vi xét duyệt của bạn.</p>}{items?.content.map(a=><article className="org-card" key={a.id}><div className="org-actions"><div><h3><a href={'/admin/organization-applications/'+a.id}>{a.data.registeredName}</a></h3><p>{a.organizationType==='UNIVERSITY'?'Nhà trường':'Doanh nghiệp'} · {labels[a.state]} · Bản nộp {a.submissionNo}</p></div><button onClick={()=>router.go(view('organization-review',{recordId:a.id}))}>Mở hồ sơ</button></div><p>{a.data.identityKey.code} · {a.data.policyVersion}</p></article>)}{items&&<Pager page={page} pages={items.totalPages} setPage={setPage}/>}</section>;
 }
-function ReviewEditor({id}:{id:string}){
+function ReviewEditor({id,permissions}:{id:string;permissions:ReadonlySet<string>}){
   const command=useCommand();const [detail,setDetail]=useState<Detail|null>(null),[checks,setChecks]=useState<Check[]>([]),[note,setNote]=useState(''),[resolved,setResolved]=useState(''),[orgVersion,setOrgVersion]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[decision,setDecision]=useState('APPROVE'),[reason,setReason]=useState('EVIDENCE_ACCEPTED'),[ref,setRef]=useState(''),[missing,setMissing]=useState<string[]>([]),[days,setDays]=useState(180),[ceiling,setCeiling]=useState<string[]>([]),[partnerCeiling,setPartnerCeiling]=useState<string[]>([]),[partnerPlanDirty,setPartnerPlanDirty]=useState(false),[mask,setMask]=useState<string[]>([]),[revokeOld,setRevokeOld]=useState(false),[proposalReason,setProposalReason]=useState('');
   const mandateStart=useRef(new Date(Date.now()-1000).toISOString());
   const mounted=useRef(true),loadGeneration=useRef(0);const load=async()=>{const generation=++loadGeneration.current;const r=await api<Detail>('/admin/organization-applications/'+id);if(!mounted.current||generation!==loadGeneration.current)return;setDetail(r);setChecks(['IDENTITY_MATCH','REPRESENTATIVE_AUTHORITY','CONTACT_CONFIRMED','EVIDENCE_CLEAN','DUPLICATE_RESOLVED',...(r.application.purpose==='RESTORE'?['RESTORE_REMEDIATED']:[])].map(code=>r.checks.find(c=>c.code===code)||{code,result:'FAIL',sourceReference:'',checkedAt:new Date().toISOString()}));setNote(r.internalNote);setResolved(r.application.targetOrganizationId||'');setOrgVersion(r.targetOrganizationVersion?.toString()||'');setDirty(false);setPartnerPlanDirty(false);};
@@ -68,7 +222,7 @@ function ReviewEditor({id}:{id:string}){
   const a=detail.application,editable=a.state==='SUBMITTED',needsMandate=['NEW_ORGANIZATION','JOIN_REPRESENTATIVE','CHANGE_REPRESENTATIVE'].includes(a.purpose),sensitive=['CHANGE_REPRESENTATIVE','CHANGE_IDENTITY','RESTORE'].includes(a.purpose)&&decision==='APPROVE';
   async function saveReview(e:FormEvent){e.preventDefault();await run(async()=>{const r=await command<Detail>('/admin/organization-applications/'+id+'/review',{expectedVersion:a.version,resolvedOrganizationId:resolved||null,expectedOrganizationVersion:orgVersion?Number(orgVersion):null,checks,internalNote:note},'PATCH');setDetail(r);setDirty(false);setMessage('Đã lưu checklist trên bản nộp hiện tại.');});}
   async function decide(e:FormEvent){e.preventDefault();await run(async()=>{const payload={expectedVersion:a.version,submissionNo:a.submissionNo,expectedOrganizationVersion:detail!.targetOrganizationVersion,decision,decisionRef:ref,reasonCode:reason,missingFields:missing,mandatePlan:decision==='APPROVE'&&needsMandate?{validFrom:mandateStart.current,validUntil:new Date(Date.parse(mandateStart.current)+days*86400000).toISOString(),partnerPermissionCeiling:partnerCeiling,schoolPermissionCeiling:a.organizationType==='UNIVERSITY'?ceiling:[],profileFieldCeiling:a.organizationType==='UNIVERSITY'?mask:[],revokePreviousMembership:revokeOld}:null};if(sensitive){const p=await command<Decision>('/admin/sensitive-decisions',{plan:{action:'APPLICATION_DECISION',targetId:id,payload},evidenceRefs:a.data.evidence.map(e=>({referenceType:'FILE',referenceId:e.fileId,entrySequence:null})),reason:proposalReason});setMessage('Đã lập đề nghị. Chờ một Admin độc lập xem căn cứ và xác nhận.');window.location.assign('/admin/sensitive-decisions/'+p.id);}else {await command('/admin/organization-applications/'+id+'/decision',payload);await load();setMessage(decision==='APPROVE'?'Đã duyệt và cấp quyền trong cùng giao dịch. Người nhận cần đăng nhập lại.':'Đã ghi quyết định và xếp hàng thông báo.');}});}
-  return <section className="org-page"><div className="org-actions"><a href="/admin/organization-applications">← Hàng đợi xét duyệt</a><button disabled={busy} onClick={()=>{if(!dirty||window.confirm('Tải lại sẽ bỏ thay đổi checklist chưa lưu.'))void run(load);}}>Tải lại hồ sơ</button></div>{message&&<p role="status" className="org-message">{message}</p>}<section className="org-card"><p className="org-muted">{a.organizationType==='UNIVERSITY'?'NHÀ TRƯỜNG':'DOANH NGHIỆP'} · {a.purpose}</p><h2>{a.data.registeredName}</h2><p>{labels[a.state]} · Bản nộp {a.submissionNo} · Phiên bản {a.version}</p><dl className="org-facts"><dt>Mã định danh</dt><dd>{a.data.identityKey.code}</dd><dt>Địa chỉ</dt><dd>{a.data.address}</dd><dt>Liên hệ</dt><dd>{a.data.contactName} · {a.data.contactEmail} · {a.data.contactPhone}</dd><dt>Căn cứ đại diện</dt><dd>{a.data.representativeBasis}</dd><dt>Chính sách</dt><dd>{a.data.policyVersion}</dd></dl><p className="org-muted">Kích hoạt tổ chức trên UT.Bridora được xét riêng với việc nhà trường chấp thuận doanh nghiệp và sự đồng ý chia sẻ dữ liệu của sinh viên.</p></section><section className="org-card"><h3>Minh chứng của bản nộp</h3>{a.data.evidence.map((f,i)=><div className="org-actions" key={f.fileId}><span>{i+1}. {f.category==='REGISTRATION'?'Đăng ký tổ chức':f.category==='REPRESENTATIVE_AUTHORITY'?'Thẩm quyền đại diện':f.category}</span><button disabled={busy} onClick={()=>void run(()=>download(f.fileId))}>Tải minh chứng {i+1}</button></div>)}</section><form className="org-card org-form" onSubmit={e=>void saveReview(e)}><h3>Checklist xét duyệt độc lập</h3><fieldset disabled={busy||!editable}>{a.purpose!=='NEW_ORGANIZATION'&&<div className="org-grid"><label>Tổ chức được đối chiếu<input required value={resolved} onChange={e=>{setResolved(e.target.value);setDirty(true);}}/></label><label>Phiên bản tổ chức<input required type="number" min={1} value={orgVersion} onChange={e=>{setOrgVersion(e.target.value);setDirty(true);}}/></label></div>}{checks.map((c,index)=><div className="org-check-row" key={c.code}><label>{labels[c.code]}<select aria-label={labels[c.code]} value={c.result} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,result:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}>{['FAIL','PASS','NOT_APPLICABLE'].map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><label>Nguồn kiểm tra<input required maxLength={500} value={c.sourceReference} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,sourceReference:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}/></label></div>)}<label>Ghi chú nội bộ<textarea maxLength={2000} value={note} onChange={e=>{setNote(e.target.value);setDirty(true);}}/></label><small>Người nộp không đọc được ghi chú nội bộ.</small><button>Lưu checklist xét duyệt</button></fieldset></form>{editable&&<form className="org-card org-form" onSubmit={e=>void decide(e)}><h3>Quyết định hồ sơ</h3><fieldset disabled={busy||dirty}><label>Hướng xử lý<select value={decision} onChange={e=>{setDecision(e.target.value);setReason(e.target.value==='APPROVE'?'EVIDENCE_ACCEPTED':e.target.value==='REQUEST_INFO'?'ADDITIONAL_INFO_REQUIRED':'AUTHORITY_UNPROVEN');setMissing([]);}}><option value="APPROVE">Phê duyệt</option><option value="REQUEST_INFO">Yêu cầu bổ sung</option><option value="REJECT">Từ chối</option></select></label><label>Số / tham chiếu quyết định<input required maxLength={120} value={ref} onChange={e=>setRef(e.target.value)}/></label>{decision==='REJECT'&&<label>Lý do<select value={reason} onChange={e=>setReason(e.target.value)}><option value="AUTHORITY_UNPROVEN">Chưa chứng minh thẩm quyền đại diện</option><option value="IDENTITY_MISMATCH">Thông tin định danh không khớp</option><option value="DUPLICATE_ORGANIZATION">Tổ chức trùng</option><option value="POLICY_NOT_MET">Không đáp ứng chính sách</option><option value="RESTORE_NOT_REMEDIATED">Chưa khắc phục nguyên nhân đình chỉ</option></select></label>}{decision==='REQUEST_INFO'&&<fieldset><legend>Thông tin cần bổ sung</legend>{['registeredName','identityKey','address','contactEmail','representativeBasis','evidence'].map(f=><label key={f}><input type="checkbox" checked={missing.includes(f)} onChange={e=>setMissing(e.target.checked?[...missing,f]:missing.filter(x=>x!==f))}/>{({registeredName:'Pháp danh',identityKey:'Mã định danh',address:'Địa chỉ',contactEmail:'Email liên hệ',representativeBasis:'Căn cứ đại diện',evidence:'Minh chứng'} as Record<string,string>)[f]}</label>)}</fieldset>}{decision==='APPROVE'&&needsMandate&&<><label>Thời hạn đại diện (ngày)<input type="number" min={1} max={365} value={days} onChange={e=>setDays(Number(e.target.value))}/></label><fieldset><legend>Quyền đối tác cho quyết định này</legend><p>Mặc định không cấp. Chỉ áp dụng cho mandate mới được ban hành; không thay phạm vi của đại diện cũ.</p>{[['partner:profile:manage','Quản lý và công bố hồ sơ đối tác'],['partner:directory:read','Đọc danh bạ đối tác đầy đủ'],['partner:connection:manage','Xử lý kết nối (chức năng lượt 4)']].map(([code,label])=><label key={code}><input type="checkbox" checked={partnerCeiling.includes(code)} onChange={e=>{setPartnerCeiling(e.target.checked?[...partnerCeiling,code]:partnerCeiling.filter(v=>v!==code));setPartnerPlanDirty(true);}}/>{label}</label>)}</fieldset>{a.organizationType==='UNIVERSITY'&&<fieldset><legend>Giới hạn quyền được phân công cho cán bộ</legend>{['schoolRosterImport:manage','school:delegation:manage','t3:coordinator:confirm','student_profile:school:read'].map(p=><label key={p}><input type="checkbox" checked={ceiling.includes(p)} onChange={e=>{setCeiling(e.target.checked?[...ceiling,p]:ceiling.filter(x=>x!==p));if(p==='student_profile:school:read'&&!e.target.checked)setMask([]);}}/>{({'schoolRosterImport:manage':'Nhập danh sách sinh viên','school:delegation:manage':'Phân công cán bộ theo kỳ','t3:coordinator:confirm':'Xác nhận Coordinator','student_profile:school:read':'Đọc hồ sơ sinh viên theo phạm vi'} as Record<string,string>)[p]}</label>)}{ceiling.includes('student_profile:school:read')&&['displayName','studentCode','majorCode','skills','projects','certificates','cv','evidence','email','phone'].map(f=><label key={f}><input type="checkbox" checked={mask.includes(f)} onChange={e=>setMask(e.target.checked?[...mask,f]:mask.filter(x=>x!==f))}/>{fieldNames[f]||f}</label>)}<small>Đây là giới hạn được ủy quyền; đại diện chưa có quyền đọc hồ sơ chỉ nhờ mandate.</small></fieldset>}{a.purpose==='CHANGE_REPRESENTATIVE'&&<label><input type="checkbox" checked={revokeOld} onChange={e=>setRevokeOld(e.target.checked)}/>Thu hồi membership cũ khi đủ điều kiện</label>}</>}{sensitive&&<><label>Căn cứ đề nghị Admin thứ hai<textarea required maxLength={1000} value={proposalReason} onChange={e=>setProposalReason(e.target.value)}/></label><p>Hai Admin độc lập cùng kiểm tra bản nộp và minh chứng. Chưa có quyền mới trước xác nhận.</p></>}<button disabled={decision==='REQUEST_INFO'&&!missing.length}>{sensitive?'Gửi đề nghị cho Admin thứ hai':decision==='APPROVE'?'Phê duyệt và cấp quyền':decision==='REQUEST_INFO'?'Gửi yêu cầu bổ sung':'Từ chối hồ sơ'}</button></fieldset>{dirty&&<p>Hãy lưu checklist trước khi ghi quyết định.</p>}</form>}{a.targetOrganizationId&&<a href={'/admin/organizations/'+a.targetOrganizationId+'/lifecycle'}>Vòng đời tổ chức và mandate</a>}</section>;
+  return <section className="org-page"><div className="org-actions"><a href="/admin/organization-applications">← Hàng đợi xét duyệt</a><button disabled={busy} onClick={()=>{if(!dirty||window.confirm('Tải lại sẽ bỏ thay đổi checklist chưa lưu.'))void run(load);}}>Tải lại hồ sơ</button></div>{message&&<p role="status" className="org-message">{message}</p>}<section className="org-card"><p className="org-muted">{a.organizationType==='UNIVERSITY'?'NHÀ TRƯỜNG':'DOANH NGHIỆP'} · {a.purpose}</p><h2>{a.data.registeredName}</h2><p>{labels[a.state]} · Bản nộp {a.submissionNo} · Phiên bản {a.version}</p><dl className="org-facts"><dt>Mã định danh</dt><dd>{a.data.identityKey.code}</dd><dt>Địa chỉ</dt><dd>{a.data.address}</dd><dt>Liên hệ</dt><dd>{a.data.contactName} · {a.data.contactEmail} · {a.data.contactPhone}</dd><dt>Căn cứ đại diện</dt><dd>{a.data.representativeBasis}</dd><dt>Chính sách</dt><dd>{a.data.policyVersion}</dd></dl><p className="org-muted">Kích hoạt tổ chức trên UT.Bridora được xét riêng với việc nhà trường chấp thuận doanh nghiệp và sự đồng ý chia sẻ dữ liệu của sinh viên.</p></section>{a.state==='APPROVED'&&a.targetOrganizationId&&permissions.has('organization:sensitive:propose')&&permissions.has(a.organizationType==='UNIVERSITY'?'school:mandate:admin:manage':'organization:mandate:admin:manage')&&<MandatePermissionSupplement key={a.targetOrganizationId} organizationId={a.targetOrganizationId}/>}<section className="org-card"><h3>Minh chứng của bản nộp</h3>{a.data.evidence.map((f,i)=><div className="org-actions" key={f.fileId}><span>{i+1}. {f.category==='REGISTRATION'?'Đăng ký tổ chức':f.category==='REPRESENTATIVE_AUTHORITY'?'Thẩm quyền đại diện':f.category}</span><button disabled={busy} onClick={()=>void run(()=>download(f.fileId))}>Tải minh chứng {i+1}</button></div>)}</section><form className="org-card org-form" onSubmit={e=>void saveReview(e)}><h3>Checklist xét duyệt độc lập</h3><fieldset disabled={busy||!editable}>{a.purpose!=='NEW_ORGANIZATION'&&<div className="org-grid"><label>Tổ chức được đối chiếu<input required value={resolved} onChange={e=>{setResolved(e.target.value);setDirty(true);}}/></label><label>Phiên bản tổ chức<input required type="number" min={1} value={orgVersion} onChange={e=>{setOrgVersion(e.target.value);setDirty(true);}}/></label></div>}{checks.map((c,index)=><div className="org-check-row" key={c.code}><label>{labels[c.code]}<select aria-label={labels[c.code]} value={c.result} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,result:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}>{['FAIL','PASS','NOT_APPLICABLE'].map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><label>Nguồn kiểm tra<input required maxLength={500} value={c.sourceReference} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,sourceReference:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}/></label></div>)}<label>Ghi chú nội bộ<textarea maxLength={2000} value={note} onChange={e=>{setNote(e.target.value);setDirty(true);}}/></label><small>Người nộp không đọc được ghi chú nội bộ.</small><button>Lưu checklist xét duyệt</button></fieldset></form>{editable&&<form className="org-card org-form" onSubmit={e=>void decide(e)}><h3>Quyết định hồ sơ</h3><fieldset disabled={busy||dirty}><label>Hướng xử lý<select value={decision} onChange={e=>{setDecision(e.target.value);setReason(e.target.value==='APPROVE'?'EVIDENCE_ACCEPTED':e.target.value==='REQUEST_INFO'?'ADDITIONAL_INFO_REQUIRED':'AUTHORITY_UNPROVEN');setMissing([]);}}><option value="APPROVE">Phê duyệt</option><option value="REQUEST_INFO">Yêu cầu bổ sung</option><option value="REJECT">Từ chối</option></select></label><label>Số / tham chiếu quyết định<input required maxLength={120} value={ref} onChange={e=>setRef(e.target.value)}/></label>{decision==='REJECT'&&<label>Lý do<select value={reason} onChange={e=>setReason(e.target.value)}><option value="AUTHORITY_UNPROVEN">Chưa chứng minh thẩm quyền đại diện</option><option value="IDENTITY_MISMATCH">Thông tin định danh không khớp</option><option value="DUPLICATE_ORGANIZATION">Tổ chức trùng</option><option value="POLICY_NOT_MET">Không đáp ứng chính sách</option><option value="RESTORE_NOT_REMEDIATED">Chưa khắc phục nguyên nhân đình chỉ</option></select></label>}{decision==='REQUEST_INFO'&&<fieldset><legend>Thông tin cần bổ sung</legend>{['registeredName','identityKey','address','contactEmail','representativeBasis','evidence'].map(f=><label key={f}><input type="checkbox" checked={missing.includes(f)} onChange={e=>setMissing(e.target.checked?[...missing,f]:missing.filter(x=>x!==f))}/>{({registeredName:'Pháp danh',identityKey:'Mã định danh',address:'Địa chỉ',contactEmail:'Email liên hệ',representativeBasis:'Căn cứ đại diện',evidence:'Minh chứng'} as Record<string,string>)[f]}</label>)}</fieldset>}{decision==='APPROVE'&&needsMandate&&<><label>Thời hạn đại diện (ngày)<input type="number" min={1} max={365} value={days} onChange={e=>setDays(Number(e.target.value))}/></label><fieldset><legend>Quyền đối tác cho quyết định này</legend><p>Mặc định không cấp. Chỉ áp dụng cho mandate mới được ban hành; không thay phạm vi của đại diện cũ.</p>{[['partner:profile:manage','Quản lý và công bố hồ sơ đối tác'],['partner:directory:read','Đọc danh bạ đối tác đầy đủ'],['partner:connection:manage','Xử lý kết nối (chức năng lượt 4)']].map(([code,label])=><label key={code}><input type="checkbox" checked={partnerCeiling.includes(code)} onChange={e=>{setPartnerCeiling(e.target.checked?[...partnerCeiling,code]:partnerCeiling.filter(v=>v!==code));setPartnerPlanDirty(true);}}/>{label}</label>)}</fieldset>{a.organizationType==='UNIVERSITY'&&<fieldset><legend>Giới hạn quyền được phân công cho cán bộ</legend>{Object.entries(schoolMandatePermissions).map(([p,label])=><label key={p}><input type="checkbox" checked={ceiling.includes(p)} onChange={e=>{setCeiling(e.target.checked?[...ceiling,p]:ceiling.filter(x=>x!==p));if(p==='student_profile:school:read'&&!e.target.checked)setMask([]);}}/>{label}</label>)}{ceiling.includes('student_profile:school:read')&&['displayName','studentCode','majorCode','skills','projects','certificates','cv','evidence','email','phone'].map(f=><label key={f}><input type="checkbox" checked={mask.includes(f)} onChange={e=>setMask(e.target.checked?[...mask,f]:mask.filter(x=>x!==f))}/>{fieldNames[f]||f}</label>)}<small>Đây là giới hạn được ủy quyền; đại diện chưa có quyền đọc hồ sơ chỉ nhờ mandate.</small></fieldset>}{a.purpose==='CHANGE_REPRESENTATIVE'&&<label><input type="checkbox" checked={revokeOld} onChange={e=>setRevokeOld(e.target.checked)}/>Thu hồi membership cũ khi đủ điều kiện</label>}</>}{sensitive&&<><label>Căn cứ đề nghị Admin thứ hai<textarea required maxLength={1000} value={proposalReason} onChange={e=>setProposalReason(e.target.value)}/></label><p>Hai Admin độc lập cùng kiểm tra bản nộp và minh chứng. Chưa có quyền mới trước xác nhận.</p></>}<button disabled={decision==='REQUEST_INFO'&&!missing.length}>{sensitive?'Gửi đề nghị cho Admin thứ hai':decision==='APPROVE'?'Phê duyệt và cấp quyền':decision==='REQUEST_INFO'?'Gửi yêu cầu bổ sung':'Từ chối hồ sơ'}</button></fieldset>{dirty&&<p>Hãy lưu checklist trước khi ghi quyết định.</p>}</form>}{a.targetOrganizationId&&<a href={'/admin/organizations/'+a.targetOrganizationId+'/lifecycle'}>Vòng đời tổ chức và mandate</a>}</section>;
 }
 
 export function OrganizationOperationWorkspace({me}:{me:Me}){
@@ -106,5 +260,13 @@ export function OrganizationGovernanceWorkspace({me}:{me:Me}){
   const router=useBrowserRouting()!,route=router.route.kind==='workspace'?router.route:null,id=route?.recordId;const command=useCommand();const [items,setItems]=useState<Decision[]>([]),[detail,setDetail]=useState<Decision|null>(null),[reason,setReason]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   useEffect(()=>{let alive=true;setDetail(null);setItems([]);void (id?api<Decision>('/admin/sensitive-decisions/'+id).then(r=>{if(alive)setDetail(r);}):api<Page<Decision>>('/admin/sensitive-decisions?size=100').then(r=>{if(alive)setItems(r.content);})).catch(e=>{if(alive)setMessage(errorText(e));});return()=>{alive=false;};},[id,me.userId]);
   async function respond(decision:string){if(!detail)return;setBusy(true);try{const r=await command<Decision>('/admin/sensitive-decisions/'+detail.id+'/confirmation',{expectedVersion:detail.version,snapshotSha256:detail.snapshotSha256,decision,reason});setDetail(r);setMessage(labels[r.state]||r.state);}catch(e){setMessage(errorText(e));if(e instanceof ApiError&&[403,404].includes(e.status)){setDetail(null);setItems([]);}}finally{setBusy(false);}}
-  return <section className="org-page"><a href="/admin/organization-applications">← Hồ sơ tổ chức</a><h2>Quyết định cần hai Admin độc lập</h2>{message&&<p role="status">{message}</p>}{!id&&items.map(d=><article className="org-card" key={d.id}><h3>{d.action==='APPLICATION_DECISION'?'Duyệt thay đổi / khôi phục':d.action==='SUSPEND_ORGANIZATION'?'Đình chỉ tổ chức':d.action==='REVOKE_PRIMARY_MANDATE'?'Thu hồi đại diện':'Gỡ tạm khóa khẩn cấp'}</h3><p>{labels[d.state]||d.state}</p><button onClick={()=>router.go(view('organization-governance',{recordId:d.id}))}>Mở đề nghị và căn cứ</button></article>)}{!id&&!items.length&&<p>Chưa có đề nghị trong phạm vi được phép xem.</p>}{detail&&<section className="org-card org-form"><h3>{labels[detail.state]||detail.state}</h3><p>{detail.reason}</p><p>Người lập: {detail.makerUserId===me.userId?'Bạn':detail.makerUserId}</p><p>Hạn xác nhận: {new Date(detail.expiresAt).toLocaleString('vi-VN')}</p><dl className="org-facts">{Object.entries(detail.plan.payload).filter(([,v])=>typeof v==='string'||typeof v==='number').map(([k,v])=><div key={k}><dt>{({decisionRef:'Tham chiếu quyết định',reasonCode:'Mã lý do',decision:'Quyết định',submissionNo:'Bản nộp',expectedVersion:'Phiên bản được xét'} as Record<string,string>)[k]||k}</dt><dd>{String(v)}</dd></div>)}</dl>{detail.plan.payload.mandatePlan!=null&&<MandateSummary plan={detail.plan.payload.mandatePlan}/>}<h4>Căn cứ đã chụp</h4>{detail.evidenceRefs?.map((e,i)=><div className="org-actions" key={e.referenceId}><span>{e.referenceType==='FILE'?'Minh chứng hồ sơ':'Sự kiện nghiệp vụ'} {i+1}</span>{e.referenceType==='FILE'&&<button onClick={()=>void download(e.referenceId,{type:'SENSITIVE_DECISION',id:detail.id}).catch(e=>setMessage(errorText(e)))}>Tải minh chứng</button>}</div>)}{detail.plan.action==='APPLICATION_DECISION'&&<a href={'/admin/organization-applications/'+detail.targetId}>Mở bản nộp và checklist đầy đủ</a>}{detail.state==='PROPOSED'&&<><label>Lý do xác nhận / không chấp thuận<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label>{detail.makerUserId===me.userId?<p>Admin khác cần xác nhận. Bạn không thể tự duyệt đề nghị này.</p>:<div className="org-actions"><button disabled={busy||!reason.trim()} onClick={()=>void respond('CONFIRM')}>Xác nhận và áp dụng quyết định</button><button disabled={busy||!reason.trim()} onClick={()=>void respond('DECLINE')}>Không chấp thuận</button></div>}</>}</section>}</section>;
+  return <section className="org-page"><a href="/admin/organization-applications">← Hồ sơ tổ chức</a><h2>Quyết định cần hai Admin độc lập</h2>{message&&<p role="status">{message}</p>}{!id&&items.map(d=><article className="org-card" key={d.id}><h3>{decisionNames[d.action]||d.action}</h3><p>{labels[d.state]||d.state}</p><button onClick={()=>router.go(view('organization-governance',{recordId:d.id}))}>Mở đề nghị và căn cứ</button></article>)}{!id&&!items.length&&<p>Chưa có đề nghị trong phạm vi được phép xem.</p>}{detail&&<section className="org-card org-form"><h3>{labels[detail.state]||detail.state}</h3><p>{detail.reason}</p><p>Người lập: {detail.makerUserId===me.userId?'Bạn':detail.makerUserId}</p><p>Hạn xác nhận: {new Date(detail.expiresAt).toLocaleString('vi-VN')}</p><dl className="org-facts">{Object.entries(detail.plan.payload).filter(([,v])=>typeof v==='string'||typeof v==='number').map(([k,v])=><div key={k}><dt>{({decisionRef:'Tham chiếu quyết định',reasonCode:'Mã lý do',decision:'Quyết định',submissionNo:'Bản nộp',expectedVersion:'Phiên bản được xét'} as Record<string,string>)[k]||k}</dt><dd>{String(v)}</dd></div>)}</dl>{detail.plan.payload.mandatePlan!=null&&<MandateSummary plan={detail.plan.payload.mandatePlan}/>}
+  {detail.action==='ADD_MANDATE_PERMISSIONS'&&detail.mandateTarget&&<section>
+    <h4>Bổ sung quyền đại diện</h4>
+    <p>Tổ chức: {detail.mandateTarget.organizationName}</p>
+    <p>Mã tài khoản đại diện: {detail.mandateTarget.subjectUserId}</p>
+    <p>Quyền đề nghị bổ sung: {(detail.plan.payload.permissionCodes as string[]).map(mandatePermissionName).join(', ')||'Giữ danh sách quyền hiện tại'}.</p>
+    <p>Trường dữ liệu đề nghị bổ sung: {(detail.plan.payload.profileReadFields as string[]).map(field=>fieldNames[field]||field).join(', ')||'Giữ phạm vi dữ liệu hiện tại'}.</p>
+    <a href={'/admin/organizations/'+detail.mandateTarget.organizationId+'/lifecycle'}>Mở vòng đời tổ chức</a>
+  </section>}<h4>Căn cứ đã chụp</h4>{detail.evidenceRefs?.map((e,i)=><div className="org-actions" key={e.referenceId}><span>{e.referenceType==='FILE'?'Minh chứng hồ sơ':'Sự kiện nghiệp vụ'} {i+1}</span>{e.referenceType==='FILE'&&<button onClick={()=>void download(e.referenceId,{type:'SENSITIVE_DECISION',id:detail.id}).catch(e=>setMessage(errorText(e)))}>Tải minh chứng</button>}</div>)}{detail.plan.action==='APPLICATION_DECISION'&&<a href={'/admin/organization-applications/'+detail.targetId}>Mở bản nộp và checklist đầy đủ</a>}{detail.state==='PROPOSED'&&<><label>Lý do xác nhận / không chấp thuận<textarea required maxLength={1000} value={reason} onChange={e=>setReason(e.target.value)}/></label>{detail.makerUserId===me.userId?<p>Admin khác cần xác nhận. Bạn không thể tự duyệt đề nghị này.</p>:<div className="org-actions"><button disabled={busy||!reason.trim()} onClick={()=>void respond('CONFIRM')}>Xác nhận và áp dụng quyết định</button><button disabled={busy||!reason.trim()} onClick={()=>void respond('DECLINE')}>Không chấp thuận</button></div>}</>}</section>}</section>;
 }

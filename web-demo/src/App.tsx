@@ -731,7 +731,7 @@ function AppShell() {
               : screen.startsWith('network-') ? <PartnerNetworkWorkspace key={me.userId+screen} me={me}/>
               : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
-              : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me}/>
+              : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me} permissions={permissions}/>
               : screen === 'organization-operations' ? <OrganizationOperationWorkspace key={me.userId} me={me}/>
               : screen === 'organization-nominations' ? <OrganizationConsents key={me.userId} me={me} nominations/>
               : screen === 'organization-invitations' ? <OrganizationConsents key={me.userId} me={me}/>
