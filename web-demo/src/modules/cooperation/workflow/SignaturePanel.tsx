@@ -15,9 +15,17 @@ const summaries = {
     VALID: 'Chữ ký số hợp lệ — nhà trường sẽ thấy hồ sơ "Đã xác thực bằng chữ ký số"', INVALID: 'Phiếu ký số chưa hợp lệ — xem các mục chưa đạt bên dưới',
     NOT_PROVIDED: 'Chưa có phiếu ký số trong các minh chứng đã lưu', DISABLED: 'Chức năng kiểm chữ ký số đang tắt',
   },
+  registration: {
+    VALID: 'Chữ ký số hợp lệ — quản trị viên sẽ thấy quyền đại diện đã xác thực bằng chữ ký số', INVALID: 'Phiếu ký số chưa hợp lệ — xem các mục chưa đạt bên dưới',
+    NOT_PROVIDED: 'Chưa có phiếu ký số trong các minh chứng đã lưu', DISABLED: 'Chức năng kiểm chữ ký số đang tắt',
+  },
+  admin: {
+    VALID: 'Quyền đại diện đã xác thực bằng chữ ký số', INVALID: 'Phiếu ký số không hợp lệ — cần kiểm tra quyền đại diện thủ công',
+    NOT_PROVIDED: 'Chưa có phiếu ký số — quyền đại diện cần kiểm tra thủ công', DISABLED: 'Chức năng kiểm chữ ký số đang tắt',
+  },
 } as const;
 
-export function SignatureResult({ check, declaredTaxCode, audience }: { check: SignatureCheck; declaredTaxCode: string; audience: 'school' | 'enterprise' }) {
+export function SignatureResult({ check, declaredTaxCode, audience }: { check: SignatureCheck; declaredTaxCode: string; audience: keyof typeof summaries }) {
   const tone = check.status === 'VALID' ? 'success' : check.status === 'INVALID' ? 'danger' : 'neutral';
   const inspected = check.status === 'VALID' || check.status === 'INVALID';
   return <div className={'tax-verdict tax-tone-' + tone} role="status">

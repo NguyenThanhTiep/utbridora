@@ -20,6 +20,22 @@ public final class AttestationPdf {
                          String contactName, String contactEmail, Instant createdAt) {}
     /** Visible marker for MOCK signing; the real proof is always the embedded signature, never this box. */
     public record DemoStamp(Instant signedAt, String signerName, String taxCode) {}
+    /** What the attestation is for; only the wording differs, the signed structure and checks are identical. */
+    public enum Purpose {
+        SCHOOL_VERIFICATION("Dùng cho hồ sơ xác minh doanh nghiệp theo trường trên nền tảng UT.Bridora",
+            "Chỉ dùng cho hồ sơ xác minh này", "Không dùng lại cho hồ sơ hoặc trường khác", "Trường nhận hồ sơ", "Mã hồ sơ xác minh",
+            "Công ty nêu trên xác nhận người làm hồ sơ được thay mặt công ty đăng ký và làm việc với nhà trường trên nền tảng "
+                + "UT.Bridora, trong phạm vi hồ sơ xác minh có mã ở trên. Công ty chịu trách nhiệm về tính chính xác của thông tin đã khai."),
+        ORGANIZATION_REGISTRATION("Dùng cho hồ sơ đăng ký tổ chức trên nền tảng UT.Bridora",
+            "Chỉ dùng cho hồ sơ đăng ký này", "Không dùng lại cho hồ sơ khác", "Nơi nhận hồ sơ", "Mã hồ sơ đăng ký",
+            "Công ty nêu trên xác nhận người làm hồ sơ được thay mặt công ty đăng ký tổ chức và làm đại diện của công ty trên nền tảng "
+                + "UT.Bridora, trong phạm vi hồ sơ đăng ký có mã ở trên. Công ty chịu trách nhiệm về tính chính xác của thông tin đã khai.");
+        private final String usage, scope, reuse, receiverLabel, idLabel, statement;
+        Purpose(String usage, String scope, String reuse, String receiverLabel, String idLabel, String statement) {
+            this.usage = usage; this.scope = scope; this.reuse = reuse; this.receiverLabel = receiverLabel; this.idLabel = idLabel;
+            this.statement = statement;
+        }
+    }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
     private static final float W = PDRectangle.A4.getWidth(), H = PDRectangle.A4.getHeight(), LEFT = 56, RIGHT = W - 56, WIDTH = RIGHT - LEFT;
@@ -27,7 +43,9 @@ public final class AttestationPdf {
         RULE = {0.86f, 0.89f, 0.91f}, TINT = {0.902f, 0.957f, 0.945f}, RED = {0.70f, 0.16f, 0.12f}, RED_TINT = {0.996f, 0.945f, 0.937f}, WHITE = {1, 1, 1};
     private AttestationPdf() {}
 
-    public static byte[] render(Fields f, DemoStamp demo) {
+    public static byte[] render(Fields f, DemoStamp demo) { return render(f, demo, Purpose.SCHOOL_VERIFICATION); }
+
+    public static byte[] render(Fields f, DemoStamp demo, Purpose purpose) {
         try (var doc = new PDDocument(); var out = new ByteArrayOutputStream()) {
             var page = new PDPage(PDRectangle.A4); doc.addPage(page);
             PDType0Font regular = font(doc, "BeVietnamPro-Regular.ttf"), bold = font(doc, "BeVietnamPro-SemiBold.ttf");
@@ -44,18 +62,18 @@ public final class AttestationPdf {
                 p.textRight(regular, 9.5f, RIGHT, H - 41, "Nền tảng kết nối thực tập giữa nhà trường và doanh nghiệp", WHITE);
                 float y = H - 72 - 44;
                 p.text(bold, 17, LEFT, y, "PHIẾU XÁC NHẬN ĐẠI DIỆN DOANH NGHIỆP", INK);
-                p.text(regular, 10, LEFT, y - 18, "Dùng cho hồ sơ xác minh doanh nghiệp theo trường trên nền tảng UT.Bridora", MUTED);
+                p.text(regular, 10, LEFT, y - 18, purpose.usage, MUTED);
                 y -= 36;
                 p.box(LEFT, y - 60, WIDTH, 60, TINT, TEAL, 1, false);
                 p.text(bold, 8.5f, LEFT + 16, y - 20, "MÃ XÁC NHẬN", TEAL);
                 p.text(bold, 21, LEFT + 16, y - 46, f.code(), INK);
-                p.textRight(regular, 9, RIGHT - 16, y - 24, "Chỉ dùng cho hồ sơ xác minh này", MUTED);
-                p.textRight(regular, 9, RIGHT - 16, y - 38, "Không dùng lại cho hồ sơ hoặc trường khác", MUTED);
+                p.textRight(regular, 9, RIGHT - 16, y - 24, purpose.scope, MUTED);
+                p.textRight(regular, 9, RIGHT - 16, y - 38, purpose.reuse, MUTED);
                 y -= 88;
                 p.text(bold, 9, LEFT, y, "THÔNG TIN DOANH NGHIỆP VÀ HỒ SƠ", TEAL);
                 y -= 10;
-                String[][] rows = {{"Doanh nghiệp", f.enterpriseName()}, {"Mã số thuế", f.taxCode()}, {"Trường nhận hồ sơ", f.schoolName()},
-                    {"Mã hồ sơ xác minh", f.verificationId()}, {"Người làm hồ sơ", f.contactName()}, {"Email liên hệ", f.contactEmail()},
+                String[][] rows = {{"Doanh nghiệp", f.enterpriseName()}, {"Mã số thuế", f.taxCode()}, {purpose.receiverLabel, f.schoolName()},
+                    {purpose.idLabel, f.verificationId()}, {"Người làm hồ sơ", f.contactName()}, {"Email liên hệ", f.contactEmail()},
                     {"Ngày tạo phiếu", TIME.format(f.createdAt()) + " (giờ Việt Nam)"}};
                 for (int i = 0; i < rows.length; i++) {
                     boolean strong = i < 2;
@@ -70,9 +88,7 @@ public final class AttestationPdf {
                 y -= 30;
                 p.text(bold, 9, LEFT, y, "NỘI DUNG XÁC NHẬN", TEAL);
                 y -= 18;
-                for (String line : p.wrap(regular, 10.5f, "Công ty nêu trên xác nhận người làm hồ sơ được thay mặt công ty đăng ký và làm việc với "
-                    + "nhà trường trên nền tảng UT.Bridora, trong phạm vi hồ sơ xác minh có mã ở trên. Công ty chịu trách nhiệm về tính "
-                    + "chính xác của thông tin đã khai.", WIDTH)) { p.text(regular, 10.5f, LEFT, y, line, INK); y -= 15; }
+                for (String line : p.wrap(regular, 10.5f, purpose.statement, WIDTH)) { p.text(regular, 10.5f, LEFT, y, line, INK); y -= 15; }
                 y -= 16;
                 p.text(bold, 9, LEFT, y, "CHỮ KÝ SỐ CỦA DOANH NGHIỆP", TEAL);
                 y -= 12;
@@ -93,8 +109,6 @@ public final class AttestationPdf {
                     p.text(regular, 10, inner, y - 82, "Mã số thuế trong chứng thư: " + demo.taxCode() + "   ·   Ký lúc: " + TIME.format(demo.signedAt()), INK);
                 }
                 p.line(LEFT, 74, RIGHT, 74, RULE);
-                p.text(regular, 8.5f, LEFT, 60, "Cách dùng: 1) Tải phiếu   2) Ký số bằng chứng thư của doanh nghiệp   3) Tải tệp đã ký lên mục Minh chứng", MUTED);
-                p.text(regular, 8.5f, LEFT, 48, "của hồ sơ xác minh và bấm Lưu hồ sơ xác minh. Nhà trường sẽ thấy kết quả kiểm chữ ký số.", MUTED);
                 p.textRight(bold, 8.5f, RIGHT, 30, "UT.Bridora · " + f.code(), TEAL);
             }
             doc.save(out, CompressParameters.NO_COMPRESSION);

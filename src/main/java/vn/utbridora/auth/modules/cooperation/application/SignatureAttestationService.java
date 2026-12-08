@@ -17,6 +17,7 @@ import vn.utbridora.auth.modules.cooperation.api.SignatureCheckView;
 import vn.utbridora.auth.modules.cooperation.api.SignatureCheckView.Check;
 import vn.utbridora.auth.modules.cooperation.domain.TaxCodeValidator;
 import vn.utbridora.auth.modules.cooperation.integration.*;
+import vn.utbridora.auth.modules.cooperation.integration.AttestationPdf.Purpose;
 import vn.utbridora.auth.modules.cooperation.integration.PdfSignatureInspector.Inspection;
 import static vn.utbridora.auth.operations.WorkflowValues.failure;
 
@@ -54,40 +55,59 @@ public class SignatureAttestationService {
     }
 
     public PdfFile attestation(Authentication auth, String organization, String id) {
-        if (!config.enabled()) throw failure(404, "RESOURCE_NOT_FOUND");
-        var view = verifications.detail(auth, organization, id, false);
-        return new PdfFile("phieu-xac-nhan-" + code(view.verificationId()) + ".pdf", AttestationPdf.render(fields(view), null));
+        return blank(Purpose.SCHOOL_VERIFICATION, fields(verifications.detail(auth, organization, id, false)));
     }
 
     /** MOCK only: signs the attestation with a DEMO certificate carrying the declared tax code, so demos work without a USB token. */
     public PdfFile demoSigned(Authentication auth, String organization, String id) {
         if (!config.mock() || trust.demo() == null) throw failure(404, "RESOURCE_NOT_FOUND");
-        var view = verifications.detail(auth, organization, id, false);
-        Instant now = clock.instant();
-        String name = view.data().registeredName(), taxCode = TaxCodeValidator.normalize(view.data().registrationCode());
-        byte[] signed = trust.demo().signPdf(AttestationPdf.render(fields(view), new AttestationPdf.DemoStamp(now, name, taxCode)), name, taxCode, now);
-        return new PdfFile("phieu-xac-nhan-" + code(view.verificationId()) + "-DA-KY-THU-DEMO.pdf", signed);
+        return demoSigned(Purpose.SCHOOL_VERIFICATION, fields(verifications.detail(auth, organization, id, false)));
     }
 
     public SignatureCheckView check(Authentication auth, String organization, String id, boolean schoolSide) {
         var view = verifications.detail(auth, organization, id, schoolSide);
-        String code = code(view.verificationId()), shownCode = schoolSide ? null : code, mode = config.mock() ? "MOCK" : "LIVE";
+        return checkEvidence(Purpose.SCHOOL_VERIFICATION, view.verificationId(), view.submissionNo(), view.data().evidenceFileIds(),
+            view.data().registrationCode(), !schoolSide);
+    }
+
+    /** Blank attestation for a record whose reader the caller has already authorised. */
+    public PdfFile blank(Purpose purpose, AttestationPdf.Fields fields) {
+        if (!config.enabled()) throw failure(404, "RESOURCE_NOT_FOUND");
+        return new PdfFile("phieu-xac-nhan-" + fields.code() + ".pdf", AttestationPdf.render(fields, null, purpose));
+    }
+
+    /** MOCK only, for a record whose reader the caller has already authorised. */
+    public PdfFile demoSigned(Purpose purpose, AttestationPdf.Fields fields) {
+        if (!config.mock() || trust.demo() == null) throw failure(404, "RESOURCE_NOT_FOUND");
         Instant now = clock.instant();
-        if (!config.enabled()) return empty(view, "OFF", "DISABLED", shownCode, List.of("Chức năng kiểm chữ ký số đang tắt."), now);
+        byte[] signed = trust.demo().signPdf(AttestationPdf.render(fields, new AttestationPdf.DemoStamp(now, fields.enterpriseName(), fields.taxCode()), purpose),
+            fields.enterpriseName(), fields.taxCode(), now);
+        return new PdfFile("phieu-xac-nhan-" + fields.code() + "-DA-KY-THU-DEMO.pdf", signed);
+    }
+
+    /**
+     * Checks the clean PDF evidence bound to a record whose reader the caller has already authorised. Reviewers get no code
+     * (showCode=false) so they cannot hand it to someone else.
+     */
+    public SignatureCheckView checkEvidence(Purpose purpose, String recordId, int submissionNo, List<String> evidenceFileIds,
+                                            String declaredTaxCode, boolean showCode) {
+        String code = code(purpose, recordId), shownCode = showCode ? code : null, mode = config.mock() ? "MOCK" : "LIVE";
+        Instant now = clock.instant();
+        if (!config.enabled()) return empty(recordId, submissionNo, "OFF", "DISABLED", shownCode, List.of("Chức năng kiểm chữ ký số đang tắt."), now);
         Candidate best = null;
-        for (String fileId : view.data().evidenceFileIds().stream().limit(MAX_FILES).toList()) {
+        for (String fileId : evidenceFileIds.stream().limit(MAX_FILES).toList()) {
             var file = jdbc.query("SELECT f.id,f.original_name,f.storage_key,f.size_bytes,f.sha256 FROM files f JOIN file_bindings b ON b.file_id=f.id "
                     + "WHERE f.id=? AND f.deleted_at IS NULL AND f.scan_status='CLEAN' AND f.content_type='application/pdf' AND f.size_bytes BETWEEN 1 AND ? "
-                    + "AND b.binding_kind='ENTERPRISE_VERIFICATION' AND b.purpose='VERIFICATION' AND b.resource_id=?",
-                (r, n) -> new StoredFile(r.getString(1), r.getString(2), r.getString(3), r.getLong(4), r.getString(5)), fileId, MAX_BYTES, view.verificationId())
+                    + "AND b.binding_kind=? AND b.purpose='VERIFICATION' AND b.resource_id=?",
+                (r, n) -> new StoredFile(r.getString(1), r.getString(2), r.getString(3), r.getLong(4), r.getString(5)), fileId, MAX_BYTES, binding(purpose), recordId)
                 .stream().findFirst().orElse(null);
             if (file == null) continue;
-            var inspection = PdfSignatureInspector.inspect(read(file), trust.anchors(), code, view.data().registrationCode(), now);
+            var inspection = PdfSignatureInspector.inspect(read(file), trust.anchors(), code, declaredTaxCode, now);
             if (!inspection.signed()) continue;
             if (best == null || inspection.valid() || score(inspection) > score(best.inspection())) best = new Candidate(file, inspection);
             if (inspection.valid()) break;
         }
-        if (best == null) return empty(view, mode, "NOT_PROVIDED", shownCode,
+        if (best == null) return empty(recordId, submissionNo, mode, "NOT_PROVIDED", shownCode,
             List.of("Chưa có tệp PDF ký số nào trong minh chứng của hồ sơ. Mức tin cậy dựa trên MST và minh chứng."), now);
         var i = best.inspection();
         List<Check> checks = List.of(
@@ -105,26 +125,34 @@ public class SignatureAttestationService {
         if (!i.codePresent()) reasons.add("Tệp đã ký không phải phiếu xác nhận của hồ sơ này.");
         if (config.mock()) reasons.add("Chế độ thử nghiệm: chỉ chứng thư của đơn vị cấp DEMO được tin cậy, không có giá trị pháp lý.");
         reasons.add("Phiên bản này chưa kiểm tra thu hồi chứng thư (OCSP/CRL).");
-        return new SignatureCheckView(view.verificationId(), view.submissionNo(), mode, i.valid() ? "VALID" : "INVALID", shownCode,
+        return new SignatureCheckView(recordId, submissionNo, mode, i.valid() ? "VALID" : "INVALID", shownCode,
             best.file().id(), best.file().name(), i.signerName(), i.certificateTaxCode(), i.issuerName(), i.serialNumber(),
             i.notBefore(), i.notAfter(), i.signedAt(), false, checks, List.copyOf(reasons), now);
     }
 
-    /** Deterministic per verification, so a signed attestation cannot be reused for another verification. */
-    String code(String verificationId) {
+    /**
+     * Deterministic per record, so a signed attestation cannot be reused for another record. Each purpose has its own
+     * domain: a school-verification code never matches an organization registration with the same id.
+     */
+    public String code(Purpose purpose, String recordId) {
+        String domain = purpose == Purpose.SCHOOL_VERIFICATION ? "UTB-ATTESTATION|v1|" : "UTB-ORG-ATTESTATION|v1|";
         try {
             var mac = Mac.getInstance("HmacSHA256"); mac.init(new SecretKeySpec(secret, "HmacSHA256"));
-            byte[] digest = mac.doFinal(("UTB-ATTESTATION|v1|" + verificationId).getBytes(StandardCharsets.UTF_8));
+            byte[] digest = mac.doFinal((domain + recordId).getBytes(StandardCharsets.UTF_8));
             StringBuilder out = new StringBuilder("UTB-");
             for (int k = 0; k < 8; k++) { if (k == 4) out.append('-'); out.append(CODE_ALPHABET.charAt((digest[k] & 0xff) % CODE_ALPHABET.length())); }
             return out.toString();
         } catch (GeneralSecurityException unavailable) { throw new IllegalStateException("HMAC unavailable", unavailable); }
     }
+    public Instant now() { return clock.instant(); }
+    private static String binding(Purpose purpose) {
+        return purpose == Purpose.SCHOOL_VERIFICATION ? "ENTERPRISE_VERIFICATION" : "ORGANIZATION_APPLICATION";
+    }
     private AttestationPdf.Fields fields(VerificationView view) {
         String school = jdbc.queryForList("SELECT name FROM organizations WHERE id=?", String.class, view.schoolOrgId()).stream().findFirst().orElse(view.schoolOrgId());
         var data = view.data();
-        return new AttestationPdf.Fields(code(view.verificationId()), data.registeredName(), TaxCodeValidator.normalize(data.registrationCode()),
-            school, view.verificationId(), data.contactName(), data.contactEmail(), clock.instant());
+        return new AttestationPdf.Fields(code(Purpose.SCHOOL_VERIFICATION, view.verificationId()), data.registeredName(),
+            TaxCodeValidator.normalize(data.registrationCode()), school, view.verificationId(), data.contactName(), data.contactEmail(), clock.instant());
     }
     private byte[] read(StoredFile file) {
         try (var channel = storage.open(file.key(), file.size(), file.sha256())) {
@@ -136,8 +164,8 @@ public class SignatureAttestationService {
     private static int score(Inspection i) {
         return (i.intact() ? 1 : 0) + (i.trusted() ? 1 : 0) + (i.validAtSigning() ? 1 : 0) + (i.taxCodeMatches() ? 1 : 0) + (i.codePresent() ? 1 : 0);
     }
-    private static SignatureCheckView empty(VerificationView view, String mode, String status, String code, List<String> reasons, Instant now) {
-        return new SignatureCheckView(view.verificationId(), view.submissionNo(), mode, status, code, null, null, null, null, null, null,
+    private static SignatureCheckView empty(String recordId, int submissionNo, String mode, String status, String code, List<String> reasons, Instant now) {
+        return new SignatureCheckView(recordId, submissionNo, mode, status, code, null, null, null, null, null, null,
             null, null, null, false, List.of(), reasons, now);
     }
 }

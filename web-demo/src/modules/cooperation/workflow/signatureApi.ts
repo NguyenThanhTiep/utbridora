@@ -11,9 +11,19 @@ export type SignatureCheck = {
 
 export const fetchSignatureCheck = (org: string, verificationId: string, side: 'enterprise' | 'school', signal: AbortSignal) =>
   api<SignatureCheck>(`/${side}/verifications/${encodeURIComponent(verificationId)}/signature-check`, { signal, headers: { 'X-Organization-Id': org } });
-export async function downloadAttestation(org: string, verificationId: string, demoSigned: boolean, code: string | null, signal: AbortSignal) {
-  const blob = await apiBlob(`/enterprise/verifications/${encodeURIComponent(verificationId)}/attestation${demoSigned ? '/demo-signed' : ''}`,
-    { signal, headers: { 'X-Organization-Id': org } });
+/** Organization registration (gate before any school): the applicant reads its own check, admins read the reviewer view. */
+export const fetchRegistrationSignatureCheck = (applicationId: string, admin: boolean, signal: AbortSignal) =>
+  api<SignatureCheck>(`${admin ? '/admin' : ''}/organization-applications/${encodeURIComponent(applicationId)}/signature-check`, { signal });
+
+export const downloadAttestation = (org: string, verificationId: string, demoSigned: boolean, code: string | null, signal: AbortSignal) =>
+  savePdf(`/enterprise/verifications/${encodeURIComponent(verificationId)}/attestation${demoSigned ? '/demo-signed' : ''}`,
+    { 'X-Organization-Id': org }, code, demoSigned, signal);
+
+export const downloadRegistrationAttestation = (applicationId: string, demoSigned: boolean, code: string | null, signal: AbortSignal) =>
+  savePdf(`/organization-applications/${encodeURIComponent(applicationId)}/attestation${demoSigned ? '/demo-signed' : ''}`, {}, code, demoSigned, signal);
+
+async function savePdf(path: string, headers: Record<string, string>, code: string | null, demoSigned: boolean, signal: AbortSignal) {
+  const blob = await apiBlob(path, { signal, headers });
   if (signal.aborted) return;
   const url = URL.createObjectURL(blob), anchor = document.createElement('a');
   try {
