@@ -2,7 +2,7 @@
   "packVersion": "1.1",
   "baseVersion": "1.0",
   "baseApproval": "USER_APPROVED_2026-11-05",
-  "candidateApproval": "NOT_RECORDED",
+  "candidateApproval": "USER_APPROVED_2026-11-13",
   "permissions": [
     {
       "code": "account:self:read",
@@ -1636,23 +1636,6 @@
         "termId",
         "placementVersion",
         "decisionRef",
-        "operationId"
-      ],
-      "producer": "T5",
-      "enumImplemented": false
-    },
-    {
-      "action": "PLACEMENT_EFFECTIVE_TIME_CHANGED",
-      "legacy": "Không có mã lưu cũ; alias ở E.4",
-      "results": [
-        "SUCCESS"
-      ],
-      "resourceType": "placement",
-      "metadata": [
-        "termId",
-        "previousEffectiveAt",
-        "effectiveAt",
-        "placementVersion",
         "operationId"
       ],
       "producer": "T5",
@@ -3416,7 +3399,7 @@
     {
       "method": "GET",
       "path": "/api/v1/admin/audit-logs",
-      "line": 1473,
+      "line": 1472,
       "contractSection": "E.4. Compatibility mapping và domain event",
       "status": "CORE_IMPLEMENTED",
       "evidenceLine": "AuditEventPort.write(actor, {action:AuditAction,resourceType:string,resourceId:U|null,organizationId:U|null,result:SUCCESS|FAILURE|DENIED,reasonCode:Reason|null,metadata:allowlist-object,eventVersion:1}) chạy cùng transaction owner. Actor/request/source lấy trusted context; API user không có route ghi action tùy ý. GET /api/v1/admin/audit-logs giữ core filter/page contract và audit:global:read; metadata trả chỉ registry-safe, không sửa/xóa tùy tiện."
@@ -3424,7 +3407,7 @@
     {
       "method": "POST",
       "path": "/api/v1/school/student-imports/preview",
-      "line": 1508,
+      "line": 1507,
       "contractSection": "F.1. Upload, preview, tiến độ, rows, confirm, resume và resend",
       "status": "TARGET_NOT_IMPLEMENTED",
       "evidenceLine": "| POST /api/v1/school/student-imports/preview | multipart file,termId; key header | 201 ImportPreviewDto, job PREVIEW_READY; rows page0,size25 | 413 FILE_TOO_LARGE;422 UNSUPPORTED_FILE_FORMAT/FILE_STRUCTURE_INVALID/IMPORT_ROW_LIMIT_EXCEEDED;503 SCANNER_UNAVAILABLE |"
@@ -3432,7 +3415,7 @@
     {
       "method": "POST",
       "path": "/api/v1/school/student-imports/{importJobId}/confirm",
-      "line": 1509,
+      "line": 1508,
       "contractSection": "F.1. Upload, preview, tiến độ, rows, confirm, resume và resend",
       "status": "TARGET_NOT_IMPLEMENTED",
       "evidenceLine": "| POST /api/v1/school/student-imports/{importJobId}/confirm | ConfirmImport; key header | 202 ImportAccepted | 409 PREVIEW_EXPIRED/PREVIEW_STALE/STATE_CONFLICT;422 INVALID_ROW_SELECTION |"
@@ -3440,7 +3423,7 @@
     {
       "method": "GET",
       "path": "/api/v1/school/student-imports/{importJobId}",
-      "line": 1510,
+      "line": 1509,
       "contractSection": "F.1. Upload, preview, tiến độ, rows, confirm, resume và resend",
       "status": "TARGET_NOT_IMPLEMENTED",
       "evidenceLine": "| GET /api/v1/school/student-imports/{importJobId} | none | 200 ImportJobDto | 404 foreign/missing; không trả token |"
@@ -3448,7 +3431,7 @@
     {
       "method": "GET",
       "path": "/api/v1/school/student-imports/{importJobId}/rows",
-      "line": 1511,
+      "line": 1510,
       "contractSection": "F.1. Upload, preview, tiến độ, rows, confirm, resume và resend",
       "status": "TARGET_NOT_IMPLEMENTED",
       "evidenceLine": "| GET /api/v1/school/student-imports/{importJobId}/rows | page,size; validationState?,rowState?,mailState?; sort=rowNo ASC,id ASC | 200 Page<ImportRowDto> | 400 INVALID_PAGINATION/INVALID_REQUEST |"
@@ -3456,7 +3439,7 @@
     {
       "method": "POST",
       "path": "/api/v1/school/student-imports/{importJobId}/resume",
-      "line": 1512,
+      "line": 1511,
       "contractSection": "F.1. Upload, preview, tiến độ, rows, confirm, resume và resend",
       "status": "TARGET_NOT_IMPLEMENTED",
       "evidenceLine": "| POST /api/v1/school/student-imports/{importJobId}/resume | ResumeImport; key header | 202 ImportAccepted khi còn unfinished rows;200 ImportJobDto terminal khi chỉ cần recovery finalize | 409 JOB_IN_PROGRESS nếu lease đang chạy;409 STATE_CONFLICT nếu không FAILED |"
@@ -3464,7 +3447,7 @@
     {
       "method": "POST",
       "path": "/api/v1/school/student-imports/{importJobId}/rows/{rowId}/resend",
-      "line": 1513,
+      "line": 1512,
       "contractSection": "F.1. Upload, preview, tiến độ, rows, confirm, resume và resend",
       "status": "TARGET_NOT_IMPLEMENTED",
       "evidenceLine": "| POST /api/v1/school/student-imports/{importJobId}/rows/{rowId}/resend | ResendActivation; key header | 202 ResendAccepted; job/counters không đổi | 409 ACCOUNT_ALREADY_ACTIVE/ACTIVATION_NOT_PENDING/STATE_CONFLICT/MAIL_SEND_IN_PROGRESS;429 RESEND_RATE_LIMITED |"
@@ -3799,32 +3782,32 @@
     },
     {
       "signature": "AuditEventPort.write(actor, {action:AuditAction,resourceType:string,resourceId:U|null,organizationId:U|null,result:SUCCESS|FAILURE|DENIED,reasonCode:Reason|null,metadata:allowlist-object,eventVersion:1}) chạy cùng transaction owner. Actor/request/source lấy trusted context; API user không có route ghi action tùy ý. GET /api/v1/admin/audit-logs giữ core filter/page contract và audit:global:read; metadata trả chỉ registry-safe, không sửa/xóa tùy tiện.",
-      "line": 1473,
+      "line": 1472,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
       "signature": "AccountProvisioningPort.inspectForOnboarding(actor:ActorContext,input:{emailCanonical:Email,scopeOrgId:U,purpose:ROSTER|MENTOR}):Result<AccountOnboardingRef>",
-      "line": 1528,
+      "line": 1527,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
       "signature": "StudentRosterProvisionPort.ensureRoster(actor,EnsureRoster,mutation):Result<RosterProvisionResult>",
-      "line": 1533,
+      "line": 1532,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
       "signature": "StudentRosterProvisionPort.bindActivatedUser(actor,BindActivatedUser,mutation):Result<BindResult>",
-      "line": 1534,
+      "line": 1533,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
       "signature": "StudentRosterProvisionPort.readForActivation(actor,rosterId:U):Result<{rosterId:U,rosterVersion:V,schoolOrgId:U,studentCode:Text(1..32),emailCanonical:Email,userId:U|null,termIds:U[]}>",
-      "line": 1535,
+      "line": 1534,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
       "signature": "AuditEventPort.write(actor:ActorContext,input:AuditEventInput):void",
-      "line": 1828,
+      "line": 1827,
       "status": "TARGET_NOT_IMPLEMENTED"
     }
   ],
@@ -4801,7 +4784,7 @@
           "source": "SERVER_ONLY"
         }
       ],
-      "line": 1528,
+      "line": 1527,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
@@ -4821,7 +4804,7 @@
           "source": "SERVER_ONLY"
         }
       ],
-      "line": 1533,
+      "line": 1532,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
@@ -4841,7 +4824,7 @@
           "source": "SERVER_ONLY"
         }
       ],
-      "line": 1534,
+      "line": 1533,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
@@ -4856,7 +4839,7 @@
           "source": "SERVER_ONLY"
         }
       ],
-      "line": 1535,
+      "line": 1534,
       "status": "TARGET_NOT_IMPLEMENTED"
     },
     {
@@ -4871,7 +4854,7 @@
           "source": "SERVER_ONLY"
         }
       ],
-      "line": 1828,
+      "line": 1827,
       "status": "TARGET_NOT_IMPLEMENTED"
     }
   ],
@@ -5574,7 +5557,7 @@
     "docs/contracts/extensions/T3_HIRING_INTEREST_PROPOSAL.md": "3baee8e1ee66a98e232e27de894ba674efe6dfed2ec5f6ab3bff30c8ca0e9555",
     "docs/contracts/extensions/T3_HIRING_INTEREST_APPROVAL.md": "2f1b41468bab798c914fd960ee9c4e1015343687241f1cdd87669227702e798f"
   },
-  "currentContractHash": "e430172f50c3913d2d638ad2a6b3b9bf5945d1efd3bf1c52bdb2de8064fd58b0",
+  "currentContractHash": "746a8537dca95c1c722f5ce33e4044ecd9414bb072bf9e204632f9a9ad1bea03",
   "approvedExtensions": [
     {
       "source": "docs/contracts/extensions/T3_HIRING_INTEREST_PROPOSAL.md",

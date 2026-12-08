@@ -1419,7 +1419,6 @@ INVITATION_CREATED lịch sử hiện dùng resource user/null; adapter vẫn đ
 | INTERNSHIP_INVITATION_EXPIRED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | internship_invitation | version,expiredAt | T5 |
 | INTERNSHIP_INVITATION_REVOKED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | internship_invitation | version,reasonCode | T5 |
 | PLACEMENT_APPROVED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | placement | termId,placementVersion,decisionRef,operationId | T5 |
-| PLACEMENT_EFFECTIVE_TIME_CHANGED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | placement | termId,previousEffectiveAt,effectiveAt,placementVersion,operationId | T5 |
 | PLACEMENT_ACTIVATED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | placement | termId,placementVersion,effectiveAt,operationId | T5 |
 | PLACEMENT_CANCELLED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | placement | termId,placementVersion,decisionRef,reasonCode,operationId | T5 |
 | PLACEMENT_COMPLETED | Không có mã lưu cũ; alias ở E.4 | SUCCESS | placement | termId,placementVersion,caseId,caseVersion,decisionRef,operationId | T5 |

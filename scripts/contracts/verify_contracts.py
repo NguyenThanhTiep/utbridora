@@ -188,7 +188,7 @@ def check_registries(manifest):
     problems.extend(check_audit_enum(enum_values,audit))
     if len(perms)!=52 or len({p['code'] for p in perms})!=len(perms) or 't3:hiring_interest:manage' not in {p['code'] for p in perms}:
         problems.append('duplicate/missing permission')
-    if len(audit)!=95 or len({a['action'] for a in audit})!=len(audit) or 'HIRING_INTEREST_CHANGED' not in {a['action'] for a in audit}:
+    if len(audit)!=94 or len({a['action'] for a in audit})!=len(audit) or 'HIRING_INTEREST_CHANGED' not in {a['action'] for a in audit}:
         problems.append('duplicate/missing audit action')
     approved=manifest.get('approvedExtensions',[])
     if len(approved)!=1 or approved[0].get('rawSha256')!='3baee8e1ee66a98e232e27de894ba674efe6dfed2ec5f6ab3bff30c8ca0e9555' or hashlib.sha256((ROOT/approved[0]['source']).read_bytes()).hexdigest()!=approved[0]['rawSha256']:
