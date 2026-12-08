@@ -191,6 +191,7 @@
         "INTERNSHIP_INVITATION_EXPIRED",
         "INTERNSHIP_INVITATION_REVOKED",
         "PLACEMENT_APPROVED",
+        "PLACEMENT_EFFECTIVE_TIME_CHANGED",
         "PLACEMENT_ACTIVATED",
         "PLACEMENT_CANCELLED",
         "PLACEMENT_COMPLETED",
@@ -465,6 +466,9 @@
         },
         "previewVersion": {
           "$ref": "#/$defs/V"
+        },
+        "previousEffectiveAt": {
+          "$ref": "#/$defs/I"
         },
         "previousEvaluationId": {
           "$ref": "#/$defs/U"
@@ -8683,7 +8687,7 @@
           "const": "FAILED"
         }
       ],
-      "x-source-line": 1486
+      "x-source-line": 1487
     },
     "ValidationState": {
       "anyOf": [
@@ -8697,7 +8701,7 @@
           "const": "NEEDS_REVIEW"
         }
       ],
-      "x-source-line": 1487
+      "x-source-line": 1488
     },
     "RowState": {
       "anyOf": [
@@ -8726,7 +8730,7 @@
           "const": "TRANSIENT_FAILED"
         }
       ],
-      "x-source-line": 1488
+      "x-source-line": 1489
     },
     "MailState": {
       "anyOf": [
@@ -8758,7 +8762,7 @@
           "const": "CANCELLED"
         }
       ],
-      "x-source-line": 1489
+      "x-source-line": 1490
     },
     "ActivationState": {
       "anyOf": [
@@ -8775,7 +8779,7 @@
           "const": "BLOCKED"
         }
       ],
-      "x-source-line": 1490
+      "x-source-line": 1491
     },
     "ImportJobDto": {
       "type": "object",
@@ -8918,7 +8922,7 @@
         "observedAt"
       ],
       "additionalProperties": false,
-      "x-source-line": 1491
+      "x-source-line": 1492
     },
     "ImportSourceData": {
       "type": "object",
@@ -9008,7 +9012,7 @@
         "classCode"
       ],
       "additionalProperties": false,
-      "x-source-line": 1492
+      "x-source-line": 1493
     },
     "ImportRowDto": {
       "type": "object",
@@ -9134,7 +9138,7 @@
         "mailState"
       ],
       "additionalProperties": false,
-      "x-source-line": 1493
+      "x-source-line": 1494
     },
     "PageOfImportRowDto": {
       "type": "object",
@@ -9187,7 +9191,7 @@
         "rows"
       ],
       "additionalProperties": false,
-      "x-source-line": 1494
+      "x-source-line": 1495
     },
     "ConfirmImport": {
       "type": "object",
@@ -9214,7 +9218,7 @@
         "selectedRowIds"
       ],
       "additionalProperties": false,
-      "x-source-line": 1495
+      "x-source-line": 1496
     },
     "ImportAccepted": {
       "type": "object",
@@ -9241,7 +9245,7 @@
         "selectedRows"
       ],
       "additionalProperties": false,
-      "x-source-line": 1496
+      "x-source-line": 1497
     },
     "ResumeImport": {
       "type": "object",
@@ -9254,7 +9258,7 @@
         "expectedJobVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1497
+      "x-source-line": 1498
     },
     "ResendActivation": {
       "type": "object",
@@ -9271,7 +9275,7 @@
         "expectedInvitationVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1498
+      "x-source-line": 1499
     },
     "ResendAccepted": {
       "type": "object",
@@ -9304,7 +9308,7 @@
         "acceptedAt"
       ],
       "additionalProperties": false,
-      "x-source-line": 1499
+      "x-source-line": 1500
     },
     "ImportRowError": {
       "anyOf": [
@@ -9363,7 +9367,7 @@
           "const": "PERMANENT_VALIDATION"
         }
       ],
-      "x-source-line": 1500
+      "x-source-line": 1501
     },
     "EnsureRoster": {
       "type": "object",
@@ -9430,7 +9434,7 @@
         "operationId"
       ],
       "additionalProperties": false,
-      "x-source-line": 1525
+      "x-source-line": 1526
     },
     "AccountOnboardingRef": {
       "type": "object",
@@ -9476,7 +9480,7 @@
         "securityVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1526
+      "x-source-line": 1527
     },
     "StudentAccountActivatedEvent": {
       "type": "object",
@@ -9536,7 +9540,7 @@
         "traceId"
       ],
       "additionalProperties": false,
-      "x-source-line": 1528
+      "x-source-line": 1529
     },
     "RosterProvisionResult": {
       "type": "object",
@@ -9601,7 +9605,7 @@
         "reasonCode"
       ],
       "additionalProperties": false,
-      "x-source-line": 1529
+      "x-source-line": 1530
     },
     "BindActivatedUser": {
       "type": "object",
@@ -9626,7 +9630,7 @@
         "operationId"
       ],
       "additionalProperties": false,
-      "x-source-line": 1530
+      "x-source-line": 1531
     },
     "BindResult": {
       "type": "object",
@@ -9658,7 +9662,7 @@
         "profileCreated"
       ],
       "additionalProperties": false,
-      "x-source-line": 1531
+      "x-source-line": 1532
     },
     "Role": {
       "anyOf": [
@@ -9675,7 +9679,7 @@
           "const": "ADMIN"
         }
       ],
-      "x-source-line": 1821
+      "x-source-line": 1822
     },
     "AccountStatus": {
       "anyOf": [
@@ -9692,7 +9696,7 @@
           "const": "DEACTIVATED"
         }
       ],
-      "x-source-line": 1822
+      "x-source-line": 1823
     },
     "FieldError": {
       "type": "object",
@@ -9717,7 +9721,7 @@
         "message"
       ],
       "additionalProperties": false,
-      "x-source-line": 1823
+      "x-source-line": 1824
     },
     "ErrorEnvelope": {
       "type": "object",
@@ -9763,7 +9767,7 @@
         "retryAfterSeconds"
       ],
       "additionalProperties": false,
-      "x-source-line": 1824
+      "x-source-line": 1825
     },
     "DomainError": {
       "type": "object",
@@ -9795,7 +9799,7 @@
         "retryAfterSeconds"
       ],
       "additionalProperties": false,
-      "x-source-line": 1825
+      "x-source-line": 1826
     },
     "AuditEventInput": {
       "type": "object",
@@ -9867,7 +9871,7 @@
         "eventVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1826,
+      "x-source-line": 1827,
       "allOf": [
         {
           "if": {
@@ -11906,6 +11910,38 @@
           "if": {
             "properties": {
               "action": {
+                "const": "PLACEMENT_EFFECTIVE_TIME_CHANGED"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "SUCCESS"
+                ]
+              },
+              "resourceType": {
+                "const": "placement"
+              },
+              "metadata": {
+                "properties": {
+                  "termId": {},
+                  "previousEffectiveAt": {},
+                  "effectiveAt": {},
+                  "placementVersion": {},
+                  "operationId": {},
+                  "initiatedBy": {}
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
                 "const": "PLACEMENT_ACTIVATED"
               }
             }
@@ -12858,7 +12894,7 @@
         "newPassword"
       ],
       "additionalProperties": false,
-      "x-source-line": 1828
+      "x-source-line": 1829
     },
     "CaptureProfilesRequest": {
       "type": "object",
@@ -12879,7 +12915,7 @@
         "expectedTaxonomyVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1829
+      "x-source-line": 1830
     },
     "AssertEligibilityRequest": {
       "type": "object",
@@ -12900,7 +12936,7 @@
         "expectedVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1830
+      "x-source-line": 1831
     },
     "SubmitCooperationRequest": {
       "type": "object",
@@ -12917,7 +12953,7 @@
         "expectedDemandVersion"
       ],
       "additionalProperties": false,
-      "x-source-line": 1831
+      "x-source-line": 1832
     },
     "CategoryDto": {
       "type": "object",
@@ -12962,7 +12998,7 @@
         "version"
       ],
       "additionalProperties": false,
-      "x-source-line": 1832
+      "x-source-line": 1833
     },
     "SkillAliasDto": {
       "type": "object",
@@ -12989,7 +13025,7 @@
         "version"
       ],
       "additionalProperties": false,
-      "x-source-line": 1833
+      "x-source-line": 1834
     },
     "ProfileProjection": {
       "type": "object",
@@ -13018,7 +13054,7 @@
         "data"
       ],
       "additionalProperties": false,
-      "x-source-line": 1834
+      "x-source-line": 1835
     },
     "ProfileDataProjection": {
       "type": "object",
@@ -13116,7 +13152,7 @@
       },
       "required": [],
       "additionalProperties": false,
-      "x-source-line": 1835
+      "x-source-line": 1836
     },
     "ProfileSkillProjection": {
       "oneOf": [
@@ -13153,7 +13189,7 @@
           "additionalProperties": false
         }
       ],
-      "x-source-line": 1836
+      "x-source-line": 1837
     },
     "PageQuery": {
       "type": "object",
@@ -13171,7 +13207,7 @@
       },
       "required": [],
       "additionalProperties": false,
-      "x-source-line": 1837
+      "x-source-line": 1838
     },
     "HiringInterestInput": {
       "type": "object",
@@ -13207,7 +13243,7 @@
         "note"
       ],
       "additionalProperties": false,
-      "x-source-line": 1877
+      "x-source-line": 1878
     },
     "HiringInterestDto": {
       "type": "object",
@@ -13254,7 +13290,7 @@
         "updatedAt"
       ],
       "additionalProperties": false,
-      "x-source-line": 1878
+      "x-source-line": 1879
     },
     "OrganizationReadPort_getIdentityInput": {
       "type": "object",
@@ -14877,11 +14913,11 @@
         "input"
       ],
       "additionalProperties": false,
-      "x-source-line": 1527
+      "x-source-line": 1528
     },
     "AccountProvisioningPort_inspectForOnboardingValue": {
       "$ref": "#/$defs/AccountOnboardingRef",
-      "x-source-line": 1527
+      "x-source-line": 1528
     },
     "StudentRosterProvisionPort_ensureRosterInput": {
       "type": "object",
@@ -14894,11 +14930,11 @@
         "input"
       ],
       "additionalProperties": false,
-      "x-source-line": 1532
+      "x-source-line": 1533
     },
     "StudentRosterProvisionPort_ensureRosterValue": {
       "$ref": "#/$defs/RosterProvisionResult",
-      "x-source-line": 1532
+      "x-source-line": 1533
     },
     "StudentRosterProvisionPort_bindActivatedUserInput": {
       "type": "object",
@@ -14911,11 +14947,11 @@
         "input"
       ],
       "additionalProperties": false,
-      "x-source-line": 1533
+      "x-source-line": 1534
     },
     "StudentRosterProvisionPort_bindActivatedUserValue": {
       "$ref": "#/$defs/BindResult",
-      "x-source-line": 1533
+      "x-source-line": 1534
     },
     "StudentRosterProvisionPort_readForActivationInput": {
       "type": "object",
@@ -14928,7 +14964,7 @@
         "rosterId"
       ],
       "additionalProperties": false,
-      "x-source-line": 1534
+      "x-source-line": 1535
     },
     "StudentRosterProvisionPort_readForActivationValue": {
       "type": "object",
@@ -14977,7 +15013,7 @@
         "termIds"
       ],
       "additionalProperties": false,
-      "x-source-line": 1534
+      "x-source-line": 1535
     },
     "AuditEventPort_writeInput": {
       "type": "object",
@@ -14990,11 +15026,11 @@
         "input"
       ],
       "additionalProperties": false,
-      "x-source-line": 1827
+      "x-source-line": 1828
     },
     "AuditEventPort_writeValue": {
       "type": "null",
-      "x-source-line": 1827
+      "x-source-line": 1828
     },
     "LegacyLogin": {
       "type": "object",
