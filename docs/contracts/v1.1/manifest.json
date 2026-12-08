@@ -5025,7 +5025,7 @@
     "src/main/java/db/migration/base/V40__converge_week4_file_and_grade_lineages.java": "e10630e1dac18409b865b3321e3f32a497ef38c46459a3319a34d5b4c3570424",
     "src/main/java/db/migration/base/V46__organization_onboarding.java": "30c83a712bfce83b3c946f41991643016b86722f0633a513fb91dec7964cc082",
     "src/main/java/vn/utbridora/auth/UtBridoraApplication.java": "16769eae3d4be00a4a664b6ded79373a78e958b5b5578774078d35f8e029ffe2",
-    "src/main/java/vn/utbridora/auth/api/AdminController.java": "2b06808c0722d6aff5f515e0d43a99503678bd0b743cdf3592ea1c7e928a1d08",
+    "src/main/java/vn/utbridora/auth/api/AdminController.java": "31367e124fc234057027aebf84a5c5050628b1845879eb07e9513de5115fa9b0",
     "src/main/java/vn/utbridora/auth/api/AdminReadController.java": "009fc737f7e4d09c251189fb29d23d067e5d2038249d723bd540869df72c2bdb",
     "src/main/java/vn/utbridora/auth/api/ApiDtos.java": "8cd5ab80acd9f70a16419965af697b2bff8d063d3d091c9231a294afaf9d5fa8",
     "src/main/java/vn/utbridora/auth/api/ApiErrorHandler.java": "568506b84637b294c70f672238e7781a1e226f6d503cc9b8801af0dc56776b28",

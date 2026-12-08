@@ -128,6 +128,16 @@ public class AdminController {
     public record MatchingStatistics(long totalExecutions,long distinctActors,java.time.Instant firstExecutionAt,
                                      java.time.Instant lastExecutionAt) {}
 
+    public record MatchingDemandOption(String id, String title) {}
+
+    @GetMapping("/matching-statistics/demands")
+    @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'audit:global:read')")
+    public java.util.List<MatchingDemandOption> matchingStatisticsDemands() {
+        return jdbc.query("SELECT id, COALESCE(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(data_json,'$.title')),''), CONCAT('Nhu cầu ', LEFT(id,8))) AS title " +
+                "FROM demands WHERE soft_deleted_at IS NULL ORDER BY title,id LIMIT 500",
+                (row, n) -> new MatchingDemandOption(row.getString("id"), row.getString("title")));
+    }
+
     @GetMapping("/matching-statistics")
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'audit:global:read')")
     public MatchingStatistics matchingStatistics(@RequestParam(required = false) String demandId,

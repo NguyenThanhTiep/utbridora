@@ -87,13 +87,13 @@ test('school publication, student preference and matching use real T5 and T2 pro
     // The picker uses Cooperation identity; evaluate derives the authoritative demandId.
     await matching.getByLabel('Nhu cầu đã duyệt').selectOption(coop);
     const evaluated = school.waitForResponse(r => r.url().endsWith('/matching/evaluate') && r.request().method() === 'POST');
-    await matching.getByRole('button', { name: 'Chạy Matching', exact: true }).click();
+    await matching.getByRole('button', { name: 'Chạy đối chiếu', exact: true }).click();
     const firstResponse = await evaluated; expect(firstResponse.ok()).toBeTruthy(); const first = await firstResponse.json();
     await expect(matching.getByRole('button', { name: new RegExp(`^Đáp ứng\\s+${first.summary.matched}$`) })).toBeVisible();
     original = await (await student.request.get(`/api/v1/students/me/profile?termId=${term}`)).json();
     await saveSkills([]);
     const rerun = school.waitForResponse(r => r.url().endsWith('/matching/evaluate') && r.request().method() === 'POST');
-    await matching.getByRole('button', { name: 'Chạy lại Matching', exact: true }).click();
+    await matching.getByRole('button', { name: 'Chạy lại đối chiếu', exact: true }).click();
     const nextResponse = await rerun; expect(nextResponse.ok()).toBeTruthy(); const next = await nextResponse.json();
     expect(next.summary.matched).toBe(first.summary.matched - 1);
     await expect(matching.getByRole('button', { name: new RegExp(`^Đáp ứng\\s+${next.summary.matched}$`) })).toBeVisible();

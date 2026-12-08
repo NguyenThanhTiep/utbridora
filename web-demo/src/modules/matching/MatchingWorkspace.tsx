@@ -48,11 +48,11 @@ const fieldNames = ['studentCode', 'displayName', 'majorCode', 'skills'];
 function explain(error: unknown, fallback: string) {
   if (!(error instanceof ApiError)) return fallback;
   const messages: Record<string, string> = {
-    CRITERIA_STALE: 'Nhu cầu hoặc tiêu chí vừa thay đổi. Tải lại danh sách rồi chạy Matching lại.',
-    MATCH_RUN_STALE: 'Kết quả đã cũ. Hãy chạy Matching lại trước khi đề cử.',
+    CRITERIA_STALE: 'Nhu cầu hoặc tiêu chí vừa thay đổi. Tải lại danh sách rồi chạy đối chiếu lại.',
+    MATCH_RUN_STALE: 'Kết quả đã cũ. Hãy chạy đối chiếu lại trước khi đề cử.',
     CAPACITY_EXCEEDED: 'Số sinh viên chọn vượt chỉ tiêu còn trống. Cập nhật lựa chọn theo sức chứa mới.',
     CANDIDATE_NOT_MATCH: 'Chỉ được đề cử sinh viên thuộc nhóm Đáp ứng.',
-    PROFILE_STALE: 'Hồ sơ sinh viên đã thay đổi sau lần Matching. Chạy lại để cập nhật kết quả.',
+    PROFILE_STALE: 'Hồ sơ sinh viên đã thay đổi sau lần đối chiếu. Chạy lại để cập nhật kết quả.',
     SCHOOL_APPROVAL_REQUIRED: 'Sinh viên chưa được trường xác nhận đủ điều kiện thực tập. Chuyển sang "Đề xuất sinh viên" để xác nhận điều kiện trước khi đề cử.',
     PROPOSAL_ALREADY_EXISTS: 'Sinh viên đã có trong danh sách đề xuất của hợp tác này.',
     TERM_INVALID: 'Kỳ thực tập chưa ở trạng thái hoạt động hợp lệ.',
@@ -191,7 +191,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
       if (response.audience !== 'SCHOOL') throw new Error('Phản hồi không đúng phạm vi nhà trường.');
       setRun({ evaluation: response, cooperationVersion: current.cooperation.version, termId: current.cooperation.termId });
       setStatus('MATCH'); setPage(0);
-    } catch (failure) { setError(explain(failure, 'Không thể chạy Matching. Tải lại nhu cầu và thử lại.')); }
+    } catch (failure) { setError(explain(failure, 'Không thể chạy đối chiếu. Tải lại nhu cầu và thử lại.')); }
     finally { setBusy(false); }
   };
 
@@ -301,7 +301,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
             <label>Nhu cầu đã duyệt<select value={selectedId} onChange={event => { setSelectedId(event.target.value); setRun(null); setDetails(null); setProfiles({}); setEligibilityMap({}); setCapacity(null); setSelectedStudents([]); setHandoffReason(null); setError(''); setNotice(''); }} disabled={busy}>
               {scopes.map(item => <option key={item.cooperation.cooperationId} value={item.cooperation.cooperationId}>{item.demand.data.title} · {item.demand.data.quantity} vị trí</option>)}
             </select></label>
-            <button disabled={busy || !current} onClick={() => void evaluate()}>{busy ? 'Đang xử lý…' : run ? 'Chạy lại Matching' : 'Chạy Matching'}</button>
+            <button disabled={busy || !current} onClick={() => void evaluate()}>{busy ? 'Đang xử lý…' : run ? 'Chạy lại đối chiếu' : 'Chạy đối chiếu'}</button>
             <button type="button" className="secondary" disabled={busy} onClick={() => setRefresh(value => value + 1)}>Tải lại nhu cầu</button>
           </div>
         <div className="matching-demand-summary" hidden={!current}>
@@ -327,7 +327,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
 
       {!run ? (loaded && scopes.length > 0 && <div className="table-scroll matching-table-wrap"><table>
         <thead><tr><th>Ứng viên</th><th>Ngành & Kỹ năng</th><th>Tiêu chí đối chiếu</th><th>Điểm phù hợp</th></tr></thead>
-        <tbody><tr><td colSpan={4}><EmptyState icon="search" title="Sẵn sàng đối chiếu hồ sơ" description='Chọn nhu cầu ở trên và bấm "Chạy Matching" để phân loại sinh viên theo 3 nhóm.' /></td></tr></tbody>
+        <tbody><tr><td colSpan={4}><EmptyState icon="search" title="Sẵn sàng đối chiếu hồ sơ" description='Chọn nhu cầu ở trên và bấm "Chạy đối chiếu" để phân loại sinh viên theo 3 nhóm.' /></td></tr></tbody>
       </table></div>)
       : counts && <>
         {canReadAdvisory && current && <AdvisoryPanel key={organizationId + ':' + counts.run.matchRunId + ':' + JSON.stringify(advisoryGrants)}

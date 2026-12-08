@@ -61,7 +61,7 @@ const screens = [
   {id:'organization-operations',title:'Vận hành tổ chức',description:'Thiết lập kỳ, danh mục và thành viên theo mandate hiện hành.',icon:'building',permission:null},
   {id:'organization-nominations',title:'Đề nghị đại diện',description:'Chấp thuận tư cách đại diện được đề nghị.',icon:'user',permission:null},
   {id:'organization-invitations',title:'Lời mời thành viên',description:'Nhận hoặc từ chối lời mời tham gia tổ chức.',icon:'mail',permission:null},
-  { id: 'matching-statistics', title: 'Thống kê Matching', description: 'Tra cứu số lượt đối chiếu hoàn tất trong nhật ký hệ thống.', icon: 'activity', permission: 'audit:global:read' },
+  { id: 'matching-statistics', title: 'Thống kê đối chiếu', description: 'Tra cứu số lượt đối chiếu hoàn tất trong nhật ký hệ thống.', icon: 'activity', permission: 'audit:global:read' },
   { id: 'school-preferences', title: 'Rà soát nguyện vọng', description: 'Ghi nhận rà soát ý định sinh viên trong phạm vi ủy nhiệm.', icon: 'graduation', permission: null },
   { id: 'sent-mentor-invitations', title: 'Lời mời Mentor đã gửi', description: 'Tra cứu, gửi lại và thu hồi lời mời do HR cấp.', icon: 'mail', permission: null },
   { id: 'assignment-management', title: 'Phân công thực tập', description: 'Xác nhận Coordinator, phân công HR, bàn giao Mentor và thu hồi quyền theo phạm vi.', icon: 'shield', permission: null },
