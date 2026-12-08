@@ -3,7 +3,7 @@ import {expect,test} from '@playwright/test';
 test.skip(!process.env.ORG_E2E,'Requires isolated MySQL/SMTP/scanner backend harness');
 for(const mobile of [false,true])test(`applicant saves organization draft and sees scan/submit workflow ${mobile?'mobile':'desktop'}`,async({page})=>{
   await page.setViewportSize(mobile?{width:390,height:844}:{width:1366,height:768});
-  await page.goto('/dang-ky-to-chuc');await expect(page.getByRole('heading',{name:'Đăng ký trường / doanh nghiệp'})).toBeVisible();
+  await page.goto('/dang-ky-to-chuc');await expect(page.getByRole('heading',{level:1,name:'Đăng ký tổ chức',exact:true})).toBeVisible();
   await page.getByRole('link',{name:'Đăng nhập',exact:true}).click();
   await page.getByLabel('Email',{exact:true}).fill(process.env.ORG_EMAIL!);await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.ORG_PASSWORD!);
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(/\/partners\/discovery$/);
