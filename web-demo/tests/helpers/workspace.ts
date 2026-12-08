@@ -48,11 +48,16 @@ export async function openWorkspacePage(page: Page, title: string) {
   for (const control of controls) {
     if (await entry.count()) break;
     const expand = navigation.locator('.workspace-nav-toggle[aria-controls=' + JSON.stringify(control) + ']');
-    if (!await expand.count()) continue;
-    const expanded = await expand.getAttribute('aria-expanded');
+    const expanded = await expand.evaluateAll(nodes => nodes[0]?.getAttribute('aria-expanded') ?? null);
+    if (expanded === null) continue;
     if (expanded !== 'true') {
-      await expand.click();
-      await expect(expand).toHaveAttribute('aria-expanded', 'true');
+      // A scope response can remove this group while Playwright is waiting for
+      // its click. Continue only when the group actually disappeared; retain
+      // click failures for a group that is still present.
+      try { await expand.click({ timeout: 2000 }); }
+      catch (error) { if (await expand.count()) throw error; }
+      await expect.poll(() => expand.evaluateAll(nodes => nodes[0]?.getAttribute('aria-expanded') ?? 'removed'))
+        .toMatch(/^(true|removed)$/);
     }
   }
   if (await entry.count() === 0) {

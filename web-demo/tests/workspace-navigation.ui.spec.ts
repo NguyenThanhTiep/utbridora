@@ -49,3 +49,45 @@ for (const width of [1440, 390]) for (const role of ['SCHOOL_STAFF', 'STUDENT', 
     await signOutFromAccountMenu(page);
     await expect(page.locator('.workspace')).toHaveCount(0);
   });
+
+test('navigation follows the remaining group when a scope refresh removes an earlier group during a click', async ({ page }) => {
+  await page.setContent(`<div class="workspace"><nav aria-label="Điều hướng chính">
+    <div data-testid="workspace-navigation">
+      <div class="workspace-nav-group" id="vanishing-group">
+        <button class="workspace-nav-toggle" aria-controls="workspace-group-students" aria-expanded="false"><span>Sinh viên</span></button>
+      </div>
+      <div class="workspace-nav-group" id="remaining-group">
+        <button class="workspace-nav-toggle" aria-controls="workspace-group-internship" aria-expanded="false"><span>Đợt thực tập</span></button>
+      </div>
+    </div>
+  </nav><h1 id="opened">Tổng quan</h1></div>`);
+  await page.evaluate(() => {
+    const disappearing = document.querySelector<HTMLButtonElement>('#vanishing-group button')!;
+    const read = disappearing.getAttribute.bind(disappearing);
+    let controlsRead = false;
+    // Deterministically refresh after the helper reads the current expanded
+    // state, before its click. No timer or backend authorization is replaced.
+    disappearing.getAttribute = name => {
+      const value = read(name);
+      if (name === 'aria-controls') controlsRead = true;
+      if (name === 'aria-expanded' && controlsRead) {
+        document.querySelector('nav')!.setAttribute('data-race-observed', 'true');
+        queueMicrotask(() => disappearing.parentElement?.remove());
+      }
+      return value;
+    };
+    const remaining = document.querySelector<HTMLButtonElement>('#remaining-group button')!;
+    remaining.onclick = () => {
+      remaining.setAttribute('aria-expanded', 'true');
+      const entry = document.createElement('button');
+      entry.className = 'workspace-nav-item';
+      entry.innerHTML = '<span>Đánh giá thực tập</span>';
+      entry.onclick = () => { document.querySelector('#opened')!.textContent = 'Đánh giá thực tập'; };
+      remaining.parentElement!.append(entry);
+    };
+  });
+  await openWorkspacePage(page, 'Đánh giá thực tập');
+  await expect(page.getByRole('navigation')).toHaveAttribute('data-race-observed', 'true');
+  await expect(page.locator('#vanishing-group')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Đánh giá thực tập', exact: true })).toBeVisible();
+});
