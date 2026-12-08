@@ -78,10 +78,6 @@ export function PartnerLanding() {
             setMenuOpen(false);
           }}><Icon name={item.icon} size={18} />{item.label}</a>)}
         </nav>
-        <div className="public-nav-actions">
-          <a className="public-button public-button-outline" href="/dang-nhap"><Icon name="logout" size={18} />Đăng nhập</a>
-          <a className="public-button public-button-light" href="/dang-ky-to-chuc"><Icon name="user" size={18} />Đăng ký</a>
-        </div>
       </div>
     </header>
     <main>

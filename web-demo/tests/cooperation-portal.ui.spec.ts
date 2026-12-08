@@ -553,6 +553,24 @@ async function session(page: Page, schoolSide = false, signedOut = false) {
   if (!signedOut) await expect(page.getByRole('heading', { name: schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
 }
 
+test('partner discovery, directory and profile pages use the same top navigation tab dimensions', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1536, height: 900 });
+  await session(page, true);
+  const dimensions: number[][][] = [];
+  for (const [index, path] of ['/partners/discovery', '/partners/directory', '/partners/manage'].entries()) {
+    await page.goto(path);
+    const nav = page.locator('.partner-top-nav');
+    await expect(nav).toBeVisible();
+    dimensions.push(await nav.locator(':scope > a').evaluateAll(links => links.map(link => {
+      const rect = link.getBoundingClientRect();
+      return [Math.round(rect.width * 10) / 10, Math.round(rect.height * 10) / 10];
+    })));
+    if (index < 2) await nav.screenshot({ path: testInfo.outputPath(`partner-nav-${index === 0 ? 'discovery' : 'directory'}.png`) });
+  }
+  expect(dimensions[1]).toEqual(dimensions[0]);
+  expect(dimensions[2]).toEqual(dimensions[0]);
+});
+
 for (const schoolSide of [true, false]) for (const width of [320, 390]) test(`phone controls and drawer remain usable for ${schoolSide ? 'school' : 'enterprise'} at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 740 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1238,6 +1256,44 @@ test('school portal keeps the placement conflict visible while refreshing its ap
   await expect(page.getByLabel('Căn cứ thao tác tiếp nhận')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Tổng hợp tiếp nhận theo phạm vi' }).getByRole('rowheader', { name: /API Java Intern/ })).toBeVisible();
   expect(crashes).toEqual([]);
+});
+
+test('school changes placement effective time through the implemented versioned API', async ({ page }, testInfo) => {
+  await session(page, true);
+  const placementId = '77777777-7777-4777-8777-777777777701';
+  let effectiveAt = '2027-02-01T00:00:00Z', version = 2, saves = 0;
+  const placement = () => ({ placementId, schoolOrgId: school, enterpriseOrgId: enterprise, termId: term,
+    demandId: demand.demandId, cooperationId, proposalItemId: 'proposal-effective-time', state: 'APPROVED', version,
+    effectiveAt, startDate: '2027-02-01', endDate: '2027-05-01' });
+  await page.route('**/api/v1/school/cooperations/' + cooperationId, route => route.fulfill({ json: { demand, cooperation, feedback: null } }));
+  await page.route('**/api/v1/school/cooperations/' + cooperationId + '/proposals?*', route => route.fulfill({ json: rows([]) }));
+  await page.route('**/api/v1/school/placements**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const counters = { target: 3, placed: 1, pending: 0, remaining: 2 };
+    if (path.endsWith('/progress')) return route.fulfill({ json: progressRows(true, counters) });
+    if (path.endsWith('/summary')) return route.fulfill({ json: { demandId: demand.demandId, cooperationId, ...counters } });
+    return route.fulfill({ json: rows([placement()]) });
+  });
+  await page.route('**/api/v1/placements/' + placementId + '/effective-time', async route => {
+    saves++;
+    const body = route.request().postDataJSON();
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers()['idempotency-key']).toBeTruthy();
+    expect(route.request().headers()['x-organization-id']).toBe(school);
+    expect(body).toEqual({ expectedVersion: 2, effectiveAt: '2027-01-20T03:30:00.000Z' });
+    effectiveAt = body.effectiveAt;version++;
+    return route.fulfill({ json: placement() });
+  });
+  await page.getByRole('region', { name: 'Truy cập nhanh', exact: true }).getByRole('button', { name: 'Theo dõi tiếp nhận thực tập', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Tổng hợp tiếp nhận theo phạm vi', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Xem tiếp nhận', exact: true }).click();
+  await page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Sửa thời điểm hiệu lực', exact: true }).click();
+  await page.getByLabel('Thời điểm hiệu lực mới', { exact: true }).fill('2027-01-20T10:30');
+  await page.screenshot({ path: testInfo.outputPath('placement-effective-time-editor.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Lưu thời điểm hiệu lực', exact: true }).click();
+  await expect.poll(() => saves).toBe(1);
+  expect(version).toBe(3);
 });
 
 test('placement overview can select rejected and no-cooperation demands without opening approval actions', async ({ page }) => {

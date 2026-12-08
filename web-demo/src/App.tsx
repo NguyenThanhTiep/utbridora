@@ -999,7 +999,7 @@ function AuthForm({ screen, token, clearToken, navigate, signedIn }: {
     });
   };
   return <form ref={formRef} key={screen} noValidate className={'auth-form' + (screen === 'login' ? ' auth-form-login' : '')} onSubmit={submit} aria-busy={action.busy} aria-label={'Biểu mẫu ' + titles[screen]}>
-    <span className="auth-form-icon" aria-hidden="true"><Icon name="check" size={16} /></span>
+        <span className="auth-form-icon" aria-hidden="true"><Icon name={screen === 'login' ? 'user' : 'key'} size={16} /></span>
     {screen === 'login' && <a className="auth-network-link" href="/mang-luoi-doi-tac"><Icon name="arrow-left" size={14} />Tìm hiểu mạng lưới đối tác</a>}
     <p className="auth-overline">{overlines[screen]}</p>
     <h2 className="auth-title" id="auth-title">{titles[screen]}</h2><p className="auth-description">{descriptions[screen]}</p>
