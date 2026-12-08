@@ -90,8 +90,8 @@ test('Khóa, mở tài khoản và quản lý membership trên giao diện', asy
   await confirm('Thu hồi vai trò?', 'Thu hồi vai trò');
   await expect(page.getByRole('button', { name: 'Thu hồi', exact: true })).toHaveCount(1);
 });
-test('Phiên bị thu hồi đưa người dùng về đăng nhập khi gọi API', async ({ page, browser }) => {
-  const studentContext = await browser.newContext({ baseURL: 'http://127.0.0.1:5178' });
+test('Phiên bị thu hồi đưa người dùng về đăng nhập khi gọi API', async ({ page, browser, baseURL }) => {
+  const studentContext = await browser.newContext({ baseURL });
   const studentPage = await studentContext.newPage();
   try {
     await signIn(studentPage, env('E2E_STUDENT_EMAIL')); await signIn(page, env('E2E_ADMIN_EMAIL'));

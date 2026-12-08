@@ -2077,7 +2077,7 @@ for (const schoolSide of [true, false]) for (const width of [1440, 1024, 768, 39
     await expect(account.locator('.role-menu-label')).toHaveText(schoolSide ? 'Nhà trường' : 'Doanh nghiệp');
     await expect(account.locator('span').first()).toHaveText(schoolSide ? 'NT' : 'DN');
     if (width >= 901) {
-      await expect(topbar.locator('.topbar-date')).toBeVisible();
+      await expect(topbar.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
       await expect(topbar).toHaveCSS('height', '64px');
       const frame = (await topbar.boundingBox())!, scope = (await page.locator('.portal-context-bar').boundingBox())!;
       expect(scope.y).toBeGreaterThan(frame.y + frame.height);

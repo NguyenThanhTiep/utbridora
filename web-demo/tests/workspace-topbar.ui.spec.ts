@@ -34,7 +34,7 @@ async function appearance(page: Page) {
       frame: pick(bar, ['height', 'padding', 'margin', 'border', 'border-radius', 'background-color', 'box-shadow', 'gap']),
       kicker: pick(child('.topbar-kicker'), ['font-size', 'font-weight', 'line-height', 'letter-spacing', 'color']),
       title: pick(child('.topbar-title'), ['font-size', 'font-weight', 'line-height', 'color']),
-      date: pick(child('.topbar-date'), ['display', 'font-size', 'line-height', 'color', 'gap']),
+      notifications: pick(child('.navigation-notifications'), ['display', 'font-size', 'line-height', 'color', 'gap']),
       account: pick(child('.workspace-account-trigger'), ['height', 'padding', 'gap', 'border', 'border-radius', 'background-color', 'color', 'box-shadow']),
       avatar: pick(child('.workspace-account-trigger > span:first-child'), ['width', 'height', 'border', 'border-radius', 'font-size', 'font-weight', 'background-color', 'color', 'box-shadow']),
       name: pick(child('.workspace-account-label'), ['display', 'max-width', 'font-size', 'font-weight', 'line-height', 'color']),
@@ -59,7 +59,7 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`all three portal topbars 
       const normal = await appearance(page);
       await page.locator('.workspace-topbar').screenshot({ path: `../target/shared-topbar-${role}-${width}.png`, animations: 'disabled' });
       await account.click();
-      const popup = page.locator(role === 'student' ? '#account-menu' : '.role-menu-popover');
+      const popup = page.locator('.role-menu-popover');
       await expect(popup).toBeVisible();
       await expect(popup).toContainText('topbar@example.test');
       const open = await appearance(page);

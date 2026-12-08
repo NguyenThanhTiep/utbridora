@@ -434,10 +434,16 @@ test('school workspace loads API-backed panels and has no approval action for an
   await page.route('**/api/v1/school/verifications?**', route => route.fulfill({ json: empty }));
   await page.route('**/api/v1/school/cooperations?**', route => route.fulfill({ json: empty }));
   await page.route('**/api/v1/terms?**', route => route.fulfill({ json: empty }));
-  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school, permissions: [] }] }));
+  const permissions = ['enterprise_verification:school:review', 'cooperation:school:review'];
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    userId: 'test-user', email: 'school@example.test', displayName: 'School tester', memberships: [{ role: 'SCHOOL_STAFF', organizationId: school }],
+  } }));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school, permissions }] }));
+  await page.route('**/api/v1/auth/me/navigation-school-scopes', route => route.fulfill({ json: permissions.map(permissionCode => ({
+    schoolOrgId: school, termId: term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+  })) }));
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
   await openWorkspacePage(page, "Xác minh doanh nghiệp");
   await expect(page.getByRole('heading', { name: 'Xác minh doanh nghiệp', level: 2, exact: true })).toBeVisible();
   await expect(page.getByText('Chưa có hồ sơ xác minh trong phạm vi này.', { exact: true })).toBeVisible();

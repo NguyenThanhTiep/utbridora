@@ -88,6 +88,13 @@ test('portal page jumps preserve scope but clear stale record/proposal IDs',()=>
   expect(portalDestination(current,'school','students')).toEqual(view('school',{portalPage:'students',orgId:a,schoolId:b,termId:'term-a'}));
   expect(portalDestination(current,'demands','proposals')).toEqual(view('demands',{portalPage:'proposals'}));
 });
+test('rendered portal menu retains the current cooperation only for compatible pages',()=>{
+  const currentRoute=view('demands',{portalPage:'placements',orgId:a,schoolId:b,termId:'term-a',cooperationId:'coop-a',recordId:'old',proposalId:'proposal-old'});
+  const context:NavigationContext={audience:'enterprise',orgId:a,schoolId:b,termId:'term-a'};
+  const menu=nodes(buildNavigation({viewerId:'viewer',context,entryIds:['demands'],currentRoute}));
+  expect(menu.find(n=>n.id==='enterprise:proposals')?.route).toEqual(view('demands',{portalPage:'proposals',orgId:a,schoolId:b,termId:'term-a',cooperationId:'coop-a'}));
+  expect(menu.find(n=>n.id==='enterprise:demands')?.route).toEqual(view('demands',{portalPage:'demands',orgId:a,schoolId:b,termId:'term-a'}));
+});
 test('scope change clears old detail state and rejects malformed IDs/pages',()=>{
   const current=view('school',{portalPage:'proposals',orgId:a,termId:'old',cooperationId:'c',proposalId:'p',recordId:'r'});
   expect(changePortalScope(current,{orgId:b,termId:'new'})).toEqual(view('school',{portalPage:'proposals',orgId:b,termId:'new'}));

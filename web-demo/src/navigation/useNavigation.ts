@@ -62,7 +62,7 @@ export function useNavigation(me:Me|null,grants:Grant[],route:ViewRoute,go:(rout
   const context={...routeContext(route,audience),...(audience==='enterprise'&&selected?{assignmentId:selected.id,internshipKind:selected.kind}:{})};
   const facts=me?navigationFacts(me,grants,context,sources,now):{};
   const entryIds=entryScreens(me,grants,route).map(s=>s.id);
-  const model=buildNavigation({viewerId:viewer,context,entryIds,facts});
+  const model=buildNavigation({viewerId:viewer,context,entryIds,facts,currentRoute:route});
   const selectAudience=(next:Audience)=>{
     if(!available.includes(next))return;
     if(go(audienceHome(next,entryIds.includes('demands')))){setChoice({viewer,audience:next});setAssignmentChoice(null);}

@@ -49,9 +49,9 @@ const groupOrder:Record<Audience,readonly string[]>={
  * workspace API adapters must provide current-scope facts for business entries.
  * A visible `entry` is NOT permission to mutate. Existing action/backend guards stay.
  */
-export function buildNavigation({viewerId,context,entryIds,facts={}}:{
+export function buildNavigation({viewerId,context,entryIds,facts={},currentRoute}:{
   viewerId:string;context:NavigationContext;entryIds:readonly string[];
-  facts?:Readonly<Record<string,NavigationFact|undefined>>;
+  facts?:Readonly<Record<string,NavigationFact|undefined>>;currentRoute?:ViewRoute;
 }) {
   const allowed=new Set(entryIds),key=navigationContextKey(viewerId,context);
   const workspace=facts.internship?.contextKey===key?facts.internship:undefined;
@@ -63,7 +63,7 @@ export function buildNavigation({viewerId,context,entryIds,facts={}}:{
       const url=new URL(c.href,'https://navigation.invalid'),route=readRoute(url.pathname,url.search);
       if(route.kind!=='workspace')return [];
       const target=route.screen==='school'||route.screen==='demands'
-        ?portalDestination(view(route.screen,{orgId:context.orgId,schoolId:context.schoolId,termId:context.termId}),route.screen,route.portalPage??'overview'):route;
+        ?portalDestination(currentRoute??view(route.screen,{orgId:context.orgId,schoolId:context.schoolId,termId:context.termId}),route.screen,route.portalPage??'overview'):route;
       return [{id:c.id,screen:c.screen,title:c.title,route:target,placement:c.placement}];
     }),
   ];

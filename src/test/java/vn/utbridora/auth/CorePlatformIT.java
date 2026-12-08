@@ -408,9 +408,12 @@ class CorePlatformIT {
     @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="frontend.e2e",matches="true")
     void frontendMustFlowsInChromium() throws Exception {
         UserAccount resetUser=user(Role.STUDENT,university.id);
-        String invitation=token(null,OneTimeToken.Purpose.INVITATION,Instant.now().plusSeconds(600));
+        // These fixtures must remain valid through the existing 1200-second UI
+        // inventory. Expiry and single-use policy have separate backend tests.
+        Instant browserFixtureExpiresAt=Instant.now().plusSeconds(1260);
+        String invitation=token(null,OneTimeToken.Purpose.INVITATION,browserFixtureExpiresAt);
         String invitationEmail=tokens.findByTokenHashAndPurpose(TokenCodec.hash(invitation),OneTimeToken.Purpose.INVITATION).orElseThrow().email;
-        String reset=token(resetUser,OneTimeToken.Purpose.PASSWORD_RESET,Instant.now().plusSeconds(600));
+        String reset=token(resetUser,OneTimeToken.Purpose.PASSWORD_RESET,browserFixtureExpiresAt);
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         ProcessBuilder builder=windows?new ProcessBuilder("cmd.exe","/c","npm.cmd run test:e2e"):new ProcessBuilder("npm","run","test:e2e");
         builder.directory(new java.io.File("web-demo"));
