@@ -282,7 +282,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
       await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();
       await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
       await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
-      await page.getByRole('button', { name: /Tuần 2026-11-16/ }).click();
+      await page.getByRole('button', { name: 'Tuần 16/11/2026' }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true })).toBeVisible();
       await check('report-review-and-evidence');
     }
