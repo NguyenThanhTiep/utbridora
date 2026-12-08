@@ -39,7 +39,7 @@ function ReferenceSelect({ label, value, options, placeholder, disabled, error, 
   label: string; value: string; options: Choice[]; placeholder: string; disabled?: boolean; error: string; change: (value: string) => void;
 }) {
   const id = useId();
-  return <div><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || value || placeholder}
+  return <div className="demand-required-field"><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || value || placeholder}
     aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} onChange={e => change(e.target.value)}>
     <option value="">{placeholder}</option>
     {value && !options.some(option => option.value === value) && <option value={value} disabled>{value} (đã chọn trước đó)</option>}

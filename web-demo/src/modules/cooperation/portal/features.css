@@ -37,11 +37,16 @@
 .portal-upcoming-fields .portal-pending { margin-bottom: 12px; }
 .portal-workspace .portal-cooperation-composer { background: #fff; }
 .portal-workspace .portal-cooperation-composer fieldset { padding: 0; border: 0; background: transparent; }
-.portal-handoff { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3eaf2; }
-.portal-handoff-ready { display: flex; gap: 8px; align-items: center; color: #087463; }
-.portal-handoff-details { margin-top: 18px; padding: 18px; background: #f7fafc; border-radius: 10px; }
+.portal-handoff { margin-top: 18px; padding: 16px 18px; border: 1px solid #d5e6df; border-radius: 12px; background: #f4fbf8; }
+.portal-handoff.is-waiting { border-color: #f1dfbc; background: #fffaf0; }
+.portal-handoff-ready { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; color: #087463; font-size: 15px; font-weight: 650; }
+.portal-handoff .handoff-waiting { margin: 0 0 8px; color: #9a620e; font-size: 15px; font-weight: 650; }
+.portal-handoff-access-note { margin: 0 0 14px; color: #3d5668; font-size: 13px; line-height: 1.55; }
+.portal-handoff-access-note strong { color: #142f40; }
+.portal-handoff > .button-row { margin: 0; gap: 10px; }
+.portal-handoff-details { margin-top: 16px; padding: 16px 18px; background: #fff; border: 1px solid #e3eaf2; border-radius: 10px; }
 .portal-handoff-details h4 { margin-top: 0; }
-.portal-handoff-details > p { color: #64788a; font-size: 13px; }
+.portal-handoff-details > p { color: #64788a; font-size: 13px; margin-bottom: 0; }
 .t5-section-heading { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
 .t5-section-heading h2 { margin: 0 0 8px; }
 .t5-section-heading p, .t5-detail-card > p, .t5-rule-note p { margin: 8px 0; color: var(--muted); font-size: 14px; line-height: 20px; }

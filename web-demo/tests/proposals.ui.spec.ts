@@ -179,7 +179,7 @@ test('enterprise state filter resets the accumulated candidates and requests the
   await page.goto(fixture);await expect(page.locator('.enterprise-candidate-card')).toHaveCount(10);
   await page.locator('.candidate-load-more').scrollIntoViewIfNeeded();
   await expect(page.locator('.enterprise-candidate-card')).toHaveCount(12);
-  await page.getByRole('combobox', {name: 'Lọc trạng thái ứng viên', exact: true}).selectOption('DECLINED');
+  await page.getByRole('group', {name: 'Lọc trạng thái ứng viên', exact: true}).getByRole('button', {name: /Đã từ chối/}).click();
   await expect(page.locator('.proposal-card .cooperation-state').getByText('Doanh nghiệp đã từ chối', {exact: true})).toBeVisible();
   expect(requests.at(-1)).toEqual({page: 0, state: 'DECLINED'});
   await expect(page.getByRole('heading', {name: 'Ứng viên 1', exact: true})).toBeVisible();
@@ -229,7 +229,7 @@ test('candidate dialogs open one profile at a time and scrolling the closed list
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await cards.first().evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   }
-  await page.getByRole('combobox', {name: 'Lọc trạng thái ứng viên', exact: true}).selectOption('DECLINED');
+  await page.getByRole('group', {name: 'Lọc trạng thái ứng viên', exact: true}).getByRole('button', {name: /Đã từ chối/}).click();
   await expect(cards).toHaveCount(1);
   expect(requests.at(-1)).toEqual({page: 0, size: 10, state: 'DECLINED'});
   await expect(page.getByRole('heading', {name: 'Sinh viên 1', exact: true})).toBeVisible();
@@ -255,7 +255,7 @@ test('an uncertain decision keeps its profile mounted and blocks automatic or ma
   await page.locator('.candidate-load-more').scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', {name: 'Tải thêm ứng viên', exact: true, includeHidden: true})).toBeDisabled();
   await expect(cards).toHaveCount(10);
-  await expect(page.getByRole('combobox', {name: 'Lọc trạng thái ứng viên', exact: true, includeHidden: true})).toBeDisabled();
+  await expect(page.getByRole('group', {name: 'Lọc trạng thái ứng viên', exact: true, includeHidden: true}).getByRole('button', {name: /Đã từ chối/, includeHidden: true})).toBeDisabled();
 });
 
 test('loading more retries the same failed page, deduplicates rows and works without IntersectionObserver', async ({ page }) => {
@@ -310,7 +310,7 @@ test('changing the state filter cancels an in-flight append and ignores its late
   await expect(page.locator('.enterprise-candidate-card')).toHaveCount(10);
   await page.locator('.candidate-load-more').scrollIntoViewIfNeeded();
   await expect.poll(() => Boolean(release)).toBe(true);
-  await page.getByRole('combobox', {name: 'Lọc trạng thái ứng viên', exact: true}).selectOption('DECLINED');
+  await page.getByRole('group', {name: 'Lọc trạng thái ứng viên', exact: true}).getByRole('button', {name: /Đã từ chối/}).click();
   await expect(page.locator('.enterprise-candidate-card')).toHaveCount(1);
   release!();await expect.poll(() => delivered).toBe(true);
   await expect(page.locator('.enterprise-candidate-card')).toHaveCount(1);

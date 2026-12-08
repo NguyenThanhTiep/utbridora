@@ -24,6 +24,25 @@
 #root .enterprise-proposals .candidate-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 18px; padding: 0 0 18px; border-bottom: 1px solid #edf2f6; }
 .candidate-identity { display: flex; align-items: center; gap: 13px; min-width: 0; flex: 1 1 240px; }
 .candidate-identity > div { min-width: 0; }
+.candidate-identity-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.candidate-major-chip { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid #d5e4ef; border-radius: 6px; background: #f3f8fc; color: #2b5470; font-size: 12px; font-weight: 550; line-height: 1.4; }
+.candidate-code-chip { display: inline-flex; align-items: center; padding: 2px 7px; border: 1px solid #e3eaf2; border-radius: 6px; background: #f8fafc; color: #52687a; font-size: 11.5px; font-family: "Cascadia Code", Consolas, monospace; line-height: 1.4; }
+.candidate-action-hint.is-actionable { color: #1d5fa7; font-weight: 550; }
+.candidate-quick-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+#root .enterprise-proposals button.candidate-quick-filter { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; margin: 0; padding: 0 12px; border-radius: 9px; border: 1px solid #d7e2ec; background: #fff; color: #365164; font-size: 13px; font-weight: 550; }
+#root .enterprise-proposals button.candidate-quick-filter strong { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: #edf3f7; color: #142f40; font-size: 12px; font-variant-numeric: tabular-nums; }
+#root .enterprise-proposals button.candidate-quick-filter.state-all[aria-pressed="true"] { border-color: #142f40; background: #142f40; color: #fff; }
+#root .enterprise-proposals button.candidate-quick-filter.state-all[aria-pressed="true"] strong { background: rgba(255, 255, 255, .18); color: #fff; }
+#root .enterprise-proposals button.candidate-quick-filter.state-shared[aria-pressed="true"] { border-color: #3a7ec4; background: #edf4ff; color: #1d5fa7; }
+#root .enterprise-proposals button.candidate-quick-filter.state-enterprise_accepted[aria-pressed="true"] { border-color: #0b927c; background: #eaf7f2; color: #087b68; }
+#root .enterprise-proposals button.candidate-quick-filter.state-placed[aria-pressed="true"] { border-color: #8b66c4; background: #f3eefc; color: #6741a6; }
+#root .enterprise-proposals button.candidate-quick-filter.state-declined[aria-pressed="true"] { border-color: #d65a6f; background: #fff1f3; color: #b33b50; }
+.candidate-dialog-title { display: grid; gap: 6px; min-width: 0; }
+.candidate-dialog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.candidate-decision-summary { display: grid; gap: 6px; min-width: 0; }
+.candidate-decision-summary > strong { color: #142f40; font-size: 14px; font-weight: 650; }
+#root .enterprise-proposals .candidate-next-step.is-placed { border-color: #dfd5f3; background: #f6f2fd; color: #6741a6; }
+#root .enterprise-proposals .candidate-next-step.is-declined { border-color: #f4d1d6; background: #fff5f6; color: #9c2b3f; }
 .candidate-avatar { display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px; border: 1px solid #cce8de; border-radius: 12px; background: #e7f6f0; color: #087b68; font-size: 17px; font-weight: 700; }
 #root .enterprise-proposals .candidate-identity h4 { margin: 0; color: #142f40; font-size: 18px; font-weight: 650; line-height: 1.45; overflow-wrap: anywhere; }
 .candidate-identity p { margin: 5px 0 0; color: #64788a; font-size: 13px; line-height: 1.5; }

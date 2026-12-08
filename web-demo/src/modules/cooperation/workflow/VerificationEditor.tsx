@@ -5,7 +5,6 @@ import { workflowError } from '../proposals/api';
 import { canLeaveDemand } from '../navigation';
 import { newIdempotencyKey } from '../../student/api';
 import type { VerificationInput, VerificationRecord } from '../WorkflowViews';
-import { VerificationJourney } from './VerificationJourney';
 import { TaxLookupField } from './TaxLookupField';
 import { states } from './types';
 import { VerificationEvidence, type QueuedEvidenceFile, type VerificationEvidenceSeed } from './VerificationEvidence';
@@ -76,31 +75,36 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
     event.preventDefault(); if (!busy && !loading && !error && !duplicate && !evidenceBusy) void save(data, queuedFiles);
   }}>
     <h3 ref={heading} tabIndex={-1}>{existing ? 'Bổ sung thông tin xác minh' : 'Tạo hồ sơ xác minh'}</h3>
-    <VerificationJourney state={existing?.state} />
+    <p className="verification-editor-intro">Sau khi lưu hồ sơ và đính kèm minh chứng, chọn Gửi xác minh trong danh sách.</p>
     <Notice tone="error" message={error} />
     <Notice tone="error" message={submitError} />
     <fieldset disabled={busy}>
-      <label>Trường nhận hồ sơ<select aria-label="Trường nhận hồ sơ" required value={data.schoolOrgId} disabled={!!existing || !!schoolScope || loading || !schools.length}
-        onChange={event => setData(old => ({ ...old, schoolOrgId: event.target.value }))}>
-        <option value="">{loading ? 'Đang tải trường…' : 'Chọn trường'}</option>
-        {data.schoolOrgId && !schools.some(school => school.schoolOrgId === data.schoolOrgId)
-          && <option value={data.schoolOrgId}>Trường trong hồ sơ</option>}
-        {schools.map(school => {
-          const record = occupied.find(item => item.data.schoolOrgId === school.schoolOrgId);
-          return <option key={school.schoolOrgId} value={school.schoolOrgId}>{school.name}{record ? ` · ${states[record.state] || record.state}` : ''}</option>;
-        })}
-      </select></label>
-      {!existing && schoolScope && <p className="form-description">Trường nhận hồ sơ theo phạm vi đang xem. Chọn trường khác trên thanh phía trên nếu muốn đổi.</p>}
-      {duplicate && <div className="tax-verdict tax-tone-warning" role="status">
-        <strong>{duplicate.state === 'APPROVED' ? 'Doanh nghiệp đã được xác minh tại trường này.' : 'Doanh nghiệp đã có hồ sơ tại trường này.'}</strong>
-        <p>Trạng thái hồ sơ hiện có: {states[duplicate.state] || duplicate.state}. Chọn trường khác để tạo hồ sơ mới.</p>
-        {openExisting && <button type="button" className="secondary" onClick={() => { if (canLeaveDemand()) openExisting(duplicate); }}>Mở hồ sơ hiện có</button>}
-      </div>}
-      <TaxLookupField org={org} data={data} busy={busy} update={setData}>{fields.map(field => <label key={field.key}>{field.label}
-        <input required maxLength={field.max} minLength={field.key === 'contactPhone' ? 8 : undefined}
-          type={field.key === 'contactEmail' ? 'email' : field.key === 'contactPhone' ? 'tel' : 'text'}
-          value={data[field.key]} onChange={event => setData(old => ({ ...old, [field.key]: event.target.value }))} />
-      </label>)}</TaxLookupField>
+      <div className="verification-form-recipient">
+        <label>Trường nhận hồ sơ<select aria-label="Trường nhận hồ sơ" required value={data.schoolOrgId} disabled={!!existing || !!schoolScope || loading || !schools.length}
+          onChange={event => setData(old => ({ ...old, schoolOrgId: event.target.value }))}>
+          <option value="">{loading ? 'Đang tải trường…' : 'Chọn trường'}</option>
+          {data.schoolOrgId && !schools.some(school => school.schoolOrgId === data.schoolOrgId)
+            && <option value={data.schoolOrgId}>Trường trong hồ sơ</option>}
+          {schools.map(school => {
+            const record = occupied.find(item => item.data.schoolOrgId === school.schoolOrgId);
+            return <option key={school.schoolOrgId} value={school.schoolOrgId}>{school.name}{record ? ` · ${states[record.state] || record.state}` : ''}</option>;
+          })}
+        </select></label>
+        {!existing && schoolScope && <p className="form-description">Bạn đang tạo hồ sơ trong phạm vi trường đã chọn trên thanh đầu trang.</p>}
+        {duplicate && <div className="tax-verdict tax-tone-warning" role="status">
+          <strong>{duplicate.state === 'APPROVED' ? 'Doanh nghiệp đã được xác minh tại trường này.' : 'Doanh nghiệp đã có hồ sơ tại trường này.'}</strong>
+          <p>Trạng thái hồ sơ hiện có: {states[duplicate.state] || duplicate.state}. Chọn trường khác để tạo hồ sơ mới.</p>
+          {openExisting && <button type="button" className="secondary" onClick={() => { if (canLeaveDemand()) openExisting(duplicate); }}>Mở hồ sơ hiện có</button>}
+        </div>}
+      </div>
+      <section className="verification-form-info" aria-label="Thông tin doanh nghiệp và liên hệ">
+        <h4>Thông tin doanh nghiệp và liên hệ</h4>
+        <TaxLookupField org={org} data={data} busy={busy} update={setData}>{fields.map(field => <label key={field.key}>{field.label}
+          <input required maxLength={field.max} minLength={field.key === 'contactPhone' ? 8 : undefined}
+            type={field.key === 'contactEmail' ? 'email' : field.key === 'contactPhone' ? 'tel' : 'text'}
+            value={data[field.key]} onChange={event => setData(old => ({ ...old, [field.key]: event.target.value }))} />
+        </label>)}</TaxLookupField>
+      </section>
       <VerificationEvidence key={org + ':' + (existing?.verificationId || 'new')} org={org} recordId={existing?.verificationId}
         data={data} disabled={busy} update={setData} onBusyChange={setEvidenceBusy}
         queuedFiles={existing ? [] : queuedFiles}

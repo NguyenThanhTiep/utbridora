@@ -27,7 +27,7 @@ import { SchoolVerificationView } from './workflow/SchoolVerificationView';
 import { SchoolCooperationList } from './workflow/SchoolCooperationList';
 import { CooperationSubmissionHistory } from './workflow/CooperationSubmissionHistory';
 import { SchoolCooperationSummary } from './workflow/SchoolCooperationSummary';
-import { useSchoolTermNames } from './workflow/useSchoolTermNames';
+import { useEnterpriseTermNames, useSchoolTermNames } from './workflow/useSchoolTermNames';
 import { useCooperationTitles } from './workflow/useCooperationTitles';
 import { EnterpriseCooperationList } from './workflow/EnterpriseCooperationList';
 import { EnterpriseCooperationSummary } from './workflow/EnterpriseCooperationSummary';
@@ -56,6 +56,14 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
   };
   const termNames = useSchoolTermNames(org, school);
   const schoolNames = useSchoolNames(org, !school);
+  const enterpriseSchoolIds = !school ? [
+    schoolOrgId,
+    ...items.map(item => item.schoolOrgId || ''),
+    ...demands.map(record => record.data.schoolOrgId),
+    detail?.demand.data.schoolOrgId || '',
+  ] : [];
+  const enterpriseTermNames = useEnterpriseTermNames(org, enterpriseSchoolIds, !school);
+  const effectiveTermNames = school ? termNames : enterpriseTermNames;
   const action = useCommand(org, changed);
   const focusedRef = useRef<HTMLElement>(null);
   useFocusedWorkflow<Detail>(org, '/' + side + '/cooperations', focusId, refresh, value => {
@@ -109,6 +117,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
         || item.cooperationId.toLowerCase().includes(q)
         || item.demandId.toLowerCase().includes(q)
         || item.termId.toLowerCase().includes(q)
+        || (effectiveTermNames[item.termId] || '').toLowerCase().includes(q)
         || (demandTitles[item.cooperationId] || '').toLowerCase().includes(q)
         || (!school && (schoolNames[cooperationSchools[item.cooperationId]] || '').toLowerCase().includes(q))
         || (states[item.state] || item.state).toLowerCase().includes(q)
@@ -124,10 +133,13 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
         { state: 'REJECTED', label: 'Từ chối', count: items.filter(c => c.state === 'REJECTED').length, tone: 'kpi-rejected' },
       ]
     : [
-        { state: 'SUBMITTED', label: 'Chờ xét duyệt', count: items.filter(c => c.state === 'SUBMITTED').length, tone: 'kpi-pending' },
+        { state: 'DRAFT', label: 'Bản nháp', count: items.filter(c => c.state === 'DRAFT').length, tone: 'kpi-draft' },
+        { state: 'SUBMITTED', label: 'Đã gửi', count: items.filter(c => c.state === 'SUBMITTED').length, tone: 'kpi-pending' },
         { state: 'NEEDS_CHANGES', label: 'Cần bổ sung', count: items.filter(c => c.state === 'NEEDS_CHANGES').length, tone: 'kpi-warning' },
         { state: 'APPROVED', label: 'Đã duyệt', count: items.filter(c => c.state === 'APPROVED').length, tone: 'kpi-approved' },
+        { state: 'REJECTED', label: 'Từ chối', count: items.filter(c => c.state === 'REJECTED').length, tone: 'kpi-rejected' },
       ];
+  const readyDemandCount = !school ? demands.filter(d => !d.cooperationId && d.state === 'DRAFT' && !d.softDeletedAt).length : 0;
 
   const openEnterpriseCooperation = (item: Cooperation) => {
     if (action.busy || !canLeaveDemand()) return;
@@ -150,8 +162,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
       .finally(() => { if (!controller.signal.aborted) setOpeningId(''); });
   };
 
-  return <section className={'panel workflow-surface' + (!school ? ' enterprise-cooperation-workspace' : '')}>
-    <div className="workflow-kpi-grid school-summary-strip" aria-label="Thống kê đề nghị hợp tác">
+  const kpiStrip = <div className="workflow-kpi-grid school-summary-strip" aria-label="Thống kê đề nghị hợp tác">
       {summaryCards.map(card => <button key={card.state} type="button"
         className={`kpi-card ${card.tone}${stateFilter === card.state ? ' is-active' : ''}`}
         disabled={!school && (loading || Boolean(error) || action.busy)}
@@ -163,17 +174,26 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
           <span className="kpi-card-hint" aria-hidden="true">{stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : school ? 'Nhấn để lọc →' : 'Trong trang hiện tại'}</span>
         </span>
       </button>)}
-    </div>
+    </div>;
+
+  return <section className={'panel workflow-surface' + (!school ? ' enterprise-cooperation-workspace' : '')}>
+    {school && kpiStrip}
 
     <div className={school ? 'school-section-card' : 'enterprise-section-stack'}>
       <div className="workflow-section-header">
-        <div className="workflow-section-heading">
-          {school && <span className="school-section-icon is-cooperations" aria-hidden="true"><Icon name="briefcase" size={18} /></span>}
-          <h3 className="workflow-subtoolbar-title">Đề nghị hợp tác</h3>
-          {items.length > 0 && <span className="workflow-count-pill">{indexedItems.length}/{items.length} đề nghị</span>}
+        <div>
+          <div className="workflow-section-heading">
+            {school && <span className="school-section-icon is-cooperations" aria-hidden="true"><Icon name="briefcase" size={18} /></span>}
+            <h3 className="workflow-subtoolbar-title">Đề nghị hợp tác</h3>
+            {items.length > 0 && <span className="workflow-count-pill">{indexedItems.length}/{items.length} đề nghị</span>}
+          </div>
+          {!school && <p className="enterprise-coop-scope-note">
+            <strong>{schoolOrgId ? schoolNames[schoolOrgId] || 'Trường đang chọn' : 'Tất cả trường'}</strong>
+            <span>{readyDemandCount > 0 ? `Có ${readyDemandCount} nhu cầu nháp sẵn sàng soạn đề nghị.` : 'Chọn đề nghị để xem phản hồi và trạng thái xét duyệt từ nhà trường.'}</span>
+          </p>}
         </div>
         <div className="button-row">
-          {!school && <button type="button" className="t5-btn-teal" id={'enterprise-cooperation-compose-' + org} disabled={action.busy} aria-expanded={composing} onClick={() => {
+          {!school && <button type="button" className="t5-btn-teal enterprise-compose-cta" id={'enterprise-cooperation-compose-' + org} disabled={action.busy} aria-expanded={composing} onClick={() => {
             detailRequest.current?.abort(); setOpeningId(''); setDetailError(''); setDetail(null); setComposing(v => !v);
           }}><Icon name="plus" size={17} />Soạn từ nhu cầu</button>}
           <button className="secondary" disabled={action.busy || (!school && loading)} onClick={changed}><Icon name="refresh" size={17} />Tải lại đề nghị</button>
@@ -183,20 +203,22 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
       <Notice message={error || (!detail ? action.message || detailError : '')} tone="error" />
       {!detail && action.retryable && <button disabled={action.retrying} onClick={() => void action.retry()}>Thử lại yêu cầu đã gửi</button>}
 
-      {!school && composing && <CooperationComposer org={org} demands={demands} busy={action.busy} close={() => {
+      {!school && composing && <CooperationComposer org={org} demands={demands} termNames={effectiveTermNames} busy={action.busy} close={() => {
         document.getElementById('enterprise-cooperation-compose-' + org)?.focus(); setComposing(false);
       }}
         save={demand => void action.command('/enterprise/cooperations', 'POST', { demandId: demand.demandId, expectedDemandVersion: demand.version })}
         submit={demand => void action.command('/enterprise/demands/submit-with-cooperation', 'POST', { demandId: demand.demandId, expectedDemandVersion: demand.version })} />}
 
+      {!school && kpiStrip}
+
       {(school || items.length > 0) && <>
-        <fieldset className="placement-filter-bar" disabled={!school && action.busy}>
-          <label>Lọc trạng thái đề nghị
+        <fieldset className={school ? 'placement-filter-bar' : 'enterprise-coop-search-bar'} disabled={!school && action.busy}>
+          {school && <label>Lọc trạng thái đề nghị
             <select value={stateFilter} onChange={e => setStateFilter(e.target.value)}>
               <option value="">Tất cả trạng thái</option>
               {Object.entries(states).filter(([k]) => !school || k !== 'DRAFT').map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </select>
-          </label>
+          </label>}
           <label>Tìm kiếm đề nghị hợp tác
             <input type="search" placeholder={school ? 'Tìm trong trang theo tên nhu cầu, mã đề nghị…' : 'Tìm trong trang theo tên nhu cầu hoặc trường…'} value={searchText} onChange={e => setSearchText(e.target.value)} />
           </label>
@@ -208,7 +230,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
       {!school && !loading && !error && items.length === 0 && <EmptyState icon="building" title="Chưa có đề nghị trong phạm vi này." description="Chọn một nhu cầu để soạn đề nghị hợp tác với nhà trường." />}
       {!school && items.length > 0 && indexedItems.length === 0 && <EmptyState icon="search" title="Không tìm thấy đề nghị hợp tác phù hợp bộ lọc hiện tại." description="Thử từ khóa khác hoặc xóa bộ lọc để xem lại các đề nghị trong trang." />}
 
-      {!school ? indexedItems.length > 0 && <EnterpriseCooperationList items={indexedItems} titles={demandTitles} schools={schoolNames} schoolIds={cooperationSchools}
+      {!school ? indexedItems.length > 0 && <EnterpriseCooperationList items={indexedItems} titles={demandTitles} schools={schoolNames} schoolIds={cooperationSchools} termNames={effectiveTermNames}
         selectedId={detail?.cooperation.cooperationId} openingId={openingId} busy={action.busy} idPrefix="enterprise-cooperation-open-" open={openEnterpriseCooperation} />
       : <SchoolCooperationList items={indexedItems} selectedId={detail?.cooperation.cooperationId} termNames={termNames} demandTitles={demandTitles} titlesLoading={titles.loading}
         loading={loading || Boolean(error)} busy={action.busy}
@@ -228,7 +250,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
         if (action.busy || !canLeaveDemand()) return;
         if(closeRoute())setDetail(null);
       }} /> : <EnterpriseCooperationSummary key={detail.cooperation.cooperationId + ':' + detail.demand.version + ':' + detail.cooperation.version}
-        detail={detail} schoolName={schoolNames[detail.demand.data.schoolOrgId]} busy={action.busy} close={() => {
+        detail={detail} schoolName={schoolNames[detail.demand.data.schoolOrgId]} termName={effectiveTermNames[detail.demand.data.termId]} busy={action.busy} close={() => {
           if (!action.busy && canLeaveDemand() && closeRoute()) setDetail(null);
         }} />}
 
@@ -337,7 +359,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
     return true;
   });
 
-  const schoolSummaryCards = [
+  const verificationFilters = [
     { state: 'SUBMITTED', label: 'Chờ duyệt', count: items.filter(v => v.state === 'SUBMITTED').length, tone: 'kpi-pending' },
     { state: 'NEEDS_CHANGES', label: 'Cần bổ sung', count: items.filter(v => v.state === 'NEEDS_CHANGES').length, tone: 'kpi-warning' },
     { state: 'APPROVED', label: 'Đã duyệt', count: items.filter(v => v.state === 'APPROVED').length, tone: 'kpi-approved' },
@@ -376,26 +398,15 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
   }
 
   return <section className="panel workflow-surface enterprise-verifications-workspace">
-    <div className="workflow-kpi-grid school-summary-strip" aria-label="Thống kê hồ sơ xác minh">
-      {schoolSummaryCards.map(card => <button key={card.state} type="button"
-        className={`kpi-card ${card.tone}${stateFilter === card.state ? ' is-active' : ''}`}
-        disabled={loading || Boolean(error) || action.busy}
-        aria-pressed={stateFilter === card.state} title={stateFilter === card.state ? 'Bỏ lọc trạng thái' : `Lọc: ${card.label}`}
-        onClick={() => setStateFilter(current => current === card.state ? '' : card.state)}>
-        <span className="kpi-card-label">{card.label}</span>
-        <span className="kpi-card-bottom">
-          <strong className="kpi-card-value">{loading || error ? '—' : card.count}</strong>
-          <span className="kpi-card-hint" aria-hidden="true">{stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : 'Trong trang hiện tại'}</span>
-        </span>
-      </button>)}
-    </div>
-
     <div className="workflow-section-header">
       <div>
         <div className="workflow-section-heading">
           <h3 className="workflow-subtoolbar-title">Hồ sơ xác minh theo trường</h3>
-          {items.length > 0 && <span className="workflow-count-pill">{filteredItems.length}/{items.length} hồ sơ</span>}
         </div>
+        <p className="verification-scope-note">
+          <strong>{schoolFilter ? schools[schoolFilter] || 'Trường đang chọn' : 'Tất cả trường'}</strong>
+          <span>Kết quả xác minh chỉ có hiệu lực tại trường xét duyệt.</span>
+        </p>
       </div>
       <div className="button-row">
         {!school && <button className="t5-btn-teal" disabled={action.busy || creatingWithFiles} onClick={() => {
@@ -411,30 +422,43 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
     <Notice message={error || (editing === undefined ? action.message : '')} tone="error" />
     {action.retryable && <button disabled={action.retrying || creatingWithFiles} onClick={() => void action.retry()}>Thử lại yêu cầu đã gửi</button>}
 
-    {(school || items.length > 0) && <>
-      <div className="placement-filter-bar">
+    {items.length > 0 && <>
+      <div className="verification-status-filters" role="group" aria-label="Lọc nhanh hồ sơ trên trang này">
+        {verificationFilters.map(filter => <button key={filter.state} type="button"
+          className={`secondary verification-status-filter ${filter.tone}`}
+          disabled={loading || Boolean(error) || action.busy}
+          aria-pressed={stateFilter === filter.state}
+          onClick={() => setStateFilter(current => current === filter.state ? '' : filter.state)}>
+          <span>{filter.label}</span><strong>{filter.count}</strong>
+        </button>)}
+      </div>
+      <div className="verification-filter-bar">
+        <label>Tìm kiếm hồ sơ xác minh
+          <input type="search" placeholder="Tên trường, doanh nghiệp hoặc mã ĐKKD…" value={searchText} onChange={e => setSearchText(e.target.value)} />
+        </label>
         <label>Lọc trạng thái xác minh
           <select value={stateFilter} onChange={e => setStateFilter(e.target.value)}>
             <option value="">Tất cả trạng thái</option>
             {Object.entries(states).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
           </select>
         </label>
-        <label>Tìm kiếm hồ sơ xác minh
-          <input type="search" placeholder="Tìm trong trang theo trường, doanh nghiệp, mã ĐKKD…" value={searchText} onChange={e => setSearchText(e.target.value)} />
-        </label>
         {(stateFilter || searchText) && <button type="button" className="secondary" onClick={() => { setStateFilter(''); setSearchText(''); }}>Xóa bộ lọc</button>}
       </div>
+      <p className="verification-results-count" role="status">Hiển thị {filteredItems.length}/{items.length} hồ sơ trên trang này</p>
     </>}
 
     {loading && <p className="rc-loading-state" role="status">Đang tải hồ sơ xác minh…</p>}
-    {!school && !loading && !error && items.length === 0 && <EmptyState icon="shield" title="Chưa có hồ sơ xác minh trong phạm vi này." description="Tạo hồ sơ để gửi xác minh đến trường tiếp nhận sinh viên." />}
+    {!school && !loading && !error && items.length === 0 && <EmptyState icon="shield" title="Chưa có hồ sơ xác minh trong phạm vi này." description="Chọn Tạo hồ sơ xác minh để chuẩn bị thông tin và minh chứng gửi cho trường." />}
     {!school && items.length > 0 && filteredItems.length === 0 && <p>Không có hồ sơ xác minh khớp với bộ lọc hiện tại.</p>}
 
     {!school && filteredItems.length > 0 && <div className="proposal-table enterprise-mobile-list"><table><thead><tr><th>Trường tiếp nhận</th><th>Doanh nghiệp</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
       <tbody>{filteredItems.map(v => <tr key={v.verificationId} className={expanded === v.verificationId ? 'table-row-selected' : undefined}
         {...recordRow(() => { if (canLeaveDemand()) { setEditing(undefined);setFocusedRecord(null);setExpanded(v.verificationId); } }, action.busy)}>
-        <th scope="row" data-label="Trường tiếp nhận">{schools[v.data.schoolOrgId] || 'Trường đối tác'}<small>{v.data.registrationCode}</small></th>
-        <td data-label="Doanh nghiệp">{v.data.registeredName}</td><td data-label="Trạng thái"><span className={'status-pill pill-' + v.state.toLowerCase()}><span className="pill-dot" />{states[v.state] || v.state}</span></td>
+        <th scope="row" data-label="Trường tiếp nhận">{schools[v.data.schoolOrgId] || 'Trường đối tác'}</th>
+        <td data-label="Doanh nghiệp"><span>{v.data.registeredName}</span><small>Mã ĐKKD {v.data.registrationCode}</small></td>
+        <td data-label="Trạng thái"><span className={'status-pill pill-' + v.state.toLowerCase()}><span className="pill-dot" />{states[v.state] || v.state}</span>
+          {v.state === 'SUBMITTED' && <small>Đang chờ trường xét duyệt</small>}
+        </td>
         <td data-label="Thao tác"><div className="button-row"><button className="secondary" aria-expanded={expanded === v.verificationId}
           disabled={action.busy} onClick={() => {
             if (canLeaveDemand()) { setEditing(undefined); setFocusedRecord(null); setExpanded(old => old === v.verificationId ? null : v.verificationId); }
@@ -469,7 +493,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
         <article ref={v.verificationId === focusId ? focusedRef : undefined} tabIndex={-1} className={`${school ? 'workflow-detail-drawer' : 'workflow-item-card'} state-border-${v.state.toLowerCase()}`}>
         <div className="workflow-card-top">
           <div>
-            <h3>{v.data.registeredName} · {states[v.state]}</h3>
+            <h3>{v.data.registeredName}</h3>
             <p className="workflow-card-meta">Mã ĐKKD: <strong>{v.data.registrationCode}</strong> · Trường nhận: <strong>{schools[v.data.schoolOrgId] || 'Trường tiếp nhận'}</strong> · {v.data.address}</p>
           </div>
           <div className="placement-title-group">
@@ -481,7 +505,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
           </div>
         </div>
 
-        <VerificationJourney state={v.state} />
+        <VerificationJourney state={v.state} hasEvidence={v.data.evidenceFileIds.length > 0} />
         <div className="placement-meta-grid">
           <div className="placement-meta-item">
             <span className="placement-meta-label">Thông tin liên hệ</span>

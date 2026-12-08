@@ -236,6 +236,13 @@
 }
 .placement-quota-fill.placed { background: linear-gradient(90deg, #0B927C, #11AA91); transition: width .25s ease; }
 .placement-quota-fill.pending { background: #B76E00; transition: width .25s ease; }
+.placement-handoff-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.placement-handoff-badge.is-ready { background: #e7f6f0; border: 1px solid #b7e4d3; color: #087b68; }
+.placement-handoff-badge.is-waiting { background: #fff4e0; border: 1px solid #f2c97d; color: #a35b00; }
+.placement-handoff-badge.is-unchecked { background: #f1f5f9; border: 1px solid #d5e0ea; color: #475d6e; }
+.placement-handoff-badge.is-muted { background: #f8fafc; border: 1px solid #e5ecf2; color: #7c8f9e; }
+.portal-workspace.is-enterprise .placement-overview tbody td button { white-space: nowrap; }
+.portal-workspace.is-enterprise .placement-overview-filters > label:first-child { flex: 1.8 1 260px; }
 
 .placement-filter-bar {
   display: grid; grid-template-columns: minmax(180px, 1fr) minmax(220px, 2fr) auto;

@@ -34,7 +34,7 @@ const statusGuides: Record<string, { school: string; enterprise: string }> = {
   },
   COMPLETED: {
     school: 'Đợt thực tập đã hoàn tất và đóng hồ sơ theo quy định.',
-    enterprise: 'Đợt thực tập đã hoàn thành. Có thể tra cứu lại hồ sơ thực tập đã lưu trữ trên Không gian thực tập (T3).',
+    enterprise: 'Đợt thực tập đã hoàn thành. Có thể tra cứu lại hồ sơ thực tập đã lưu trữ trên Không gian thực tập.',
   },
   CANCELLED: {
     school: 'Hồ sơ tiếp nhận này đã bị hủy và giải phóng chỉ tiêu tương ứng.',
@@ -42,10 +42,10 @@ const statusGuides: Record<string, { school: string; enterprise: string }> = {
   },
 };
 const lifecycleSteps = [
-  { key: 'PENDING_APPROVAL', label: '1. Tạo chờ duyệt' },
-  { key: 'APPROVED', label: '2. Trường phê duyệt' },
-  { key: 'ACTIVE', label: '3. Đang thực tập' },
-  { key: 'COMPLETED', label: '4. Hoàn tất / Đóng' },
+  { key: 'PENDING_APPROVAL', label: 'Tạo chờ duyệt' },
+  { key: 'APPROVED', label: 'Trường phê duyệt' },
+  { key: 'ACTIVE', label: 'Đang thực tập' },
+  { key: 'COMPLETED', label: 'Hoàn tất / Đóng' },
 ];
 function stepRank(state: string): number {
   if (state === 'PENDING_APPROVAL') return 0;
@@ -189,6 +189,10 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
         {['APPROVED', 'ACTIVE', 'COMPLETED'].includes(item.state) && <button className="secondary" disabled={blocked}
           aria-label="Kiểm tra bàn giao sang không gian thực tập" onClick={() => checkHandoff(item)}>Kiểm tra bàn giao</button>}
       </div>}
+      {(!school && !handoff && ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(item.state)) && <div className="button-row placement-card-actions">
+        <button type="button" className="secondary" disabled={blocked}
+          aria-label="Kiểm tra bàn giao sang không gian thực tập" onClick={() => checkHandoff(item)}>Kiểm tra bàn giao sang không gian thực tập</button>
+      </div>}
       {item.state === 'APPROVED' && now < Date.parse(item.effectiveAt) && <p className="placement-time-warning">Chưa đến thời điểm kích hoạt. Hồ sơ chưa cho phép giao hoặc nộp nhiệm vụ thực tập.</p>}
       {handoff && <WorkspaceHandoff link={handoff} placementId={item.placementId} placementState={item.state} effectiveAt={item.effectiveAt} locked={blocked}
         schoolOrgId={school ? org : undefined} termId={demand.data.termId} />}
@@ -232,7 +236,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
       </dl>
       {quotaStatus && <p className={'placement-quota-status quota-' + quotaStatus.code.toLowerCase()} role="status"
         aria-label="Tình trạng chỉ tiêu tiếp nhận" data-state={quotaStatus.code}>{quotaStatus.label}</p>}
-      {school && <div className="placement-quota-bar" aria-label="Tiến độ lấp đầy chỉ tiêu tiếp nhận">
+      <div className="placement-quota-bar" aria-label="Tiến độ lấp đầy chỉ tiêu tiếp nhận">
         <div className="placement-quota-legend">
           <span>Tiến độ lấp đầy chỉ tiêu: <strong>{summary.placed}/{summary.target}</strong> đã chốt ({placedPct}%)</span>
           <span>Chờ tạo hồ sơ: <strong>{summary.pending}</strong> · Còn thiếu: <strong>{summary.remaining}</strong></span>
@@ -241,7 +245,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
           <div className="placement-quota-fill placed" style={{ width: `${placedPct}%` }} />
           <div className="placement-quota-fill pending" style={{ width: `${pendingPct}%` }} />
         </div>
-      </div>}
+      </div>
     </>}
     {result && <>
       <div className="placement-filter-bar">
@@ -255,18 +259,31 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
         {(filter || search) && <button type="button" className="secondary" disabled={blocked} onClick={() => { setFilter(''); setSearch(''); setSearchInput(''); setPage(0); }}>Xóa bộ lọc</button>}
       </div>
       {!school && !result.content.length && <p>{search ? 'Không tìm thấy hồ sơ tiếp nhận khớp từ khóa trong phạm vi được phép.' : 'Chưa có hồ sơ tiếp nhận trong nhóm trạng thái này.'}</p>}
-      {!school && <div className="proposal-table"><table><thead><tr><th>Tiếp nhận</th><th>Trạng thái</th><th>Thời gian thực tập</th><th>Thao tác</th></tr></thead>
-        <tbody>{visibleItems.map(({ item, seq }) => <tr key={item.placementId} className={expandedPlacement === item.placementId ? 'table-row-selected' : undefined}
-          {...recordRow(() => setExpandedPlacement(item.placementId), blocked || !!decision)}>
-          <th scope="row">Tiếp nhận {seq} · {states[item.state] || item.state}</th>
-          <td><span className={'status-pill pill-' + item.state.toLowerCase()}>{states[item.state] || item.state}</span></td>
-          <td>{formatDateDMY(item.startDate)} – {formatDateDMY(item.endDate)}</td><td><div className="button-row">
-            <button type="button" className="secondary" disabled={blocked} aria-expanded={expandedPlacement === item.placementId}
-              onClick={() => setExpandedPlacement(old => old === item.placementId ? null : item.placementId)}>Xem chi tiết</button>
-            {['APPROVED', 'ACTIVE', 'COMPLETED'].includes(item.state) && <button type="button" className="secondary" disabled={blocked}
-              onClick={() => checkHandoff(item)}>Kiểm tra bàn giao sang không gian thực tập</button>}
-          </div></td>
-        </tr>)}</tbody></table></div>}
+      {!school && <div className="proposal-table"><table><thead><tr><th>Tiếp nhận</th><th>Trạng thái</th><th>Thời gian thực tập</th><th>Bàn giao thực tập</th><th>Thao tác</th></tr></thead>
+        <tbody>{visibleItems.map(({ item, seq }) => {
+          const link = links[item.placementId];
+          const canCheck = ['APPROVED', 'ACTIVE', 'COMPLETED'].includes(item.state);
+          const handoffBadge = link
+            ? link.state === 'AVAILABLE'
+              ? { cls: 'is-ready', text: 'Đã sẵn sàng' }
+              : { cls: 'is-waiting', text: 'Đang chờ bàn giao' }
+            : canCheck
+              ? { cls: 'is-unchecked', text: 'Chưa kiểm tra' }
+              : { cls: 'is-muted', text: item.state === 'CANCELLED' ? 'Không áp dụng' : 'Chờ trường duyệt' };
+          return <tr key={item.placementId} className={expandedPlacement === item.placementId ? 'table-row-selected' : undefined}
+            {...recordRow(() => setExpandedPlacement(item.placementId), blocked || !!decision)}>
+            <th scope="row">Tiếp nhận {seq} · {states[item.state] || item.state}</th>
+            <td><span className={'status-pill pill-' + item.state.toLowerCase()}>{states[item.state] || item.state}</span></td>
+            <td>{formatDateDMY(item.startDate)} – {formatDateDMY(item.endDate)}</td>
+            <td><span className={'placement-handoff-badge ' + handoffBadge.cls}>{handoffBadge.text}</span></td>
+            <td><div className="button-row">
+              <button type="button" className="secondary" disabled={blocked} aria-expanded={expandedPlacement === item.placementId}
+                onClick={() => setExpandedPlacement(old => old === item.placementId ? null : item.placementId)}>Xem chi tiết</button>
+              {canCheck && <button type="button" className="secondary" disabled={blocked}
+                onClick={() => checkHandoff(item)}>Kiểm tra bàn giao sang không gian thực tập</button>}
+            </div></td>
+          </tr>;
+        })}</tbody></table></div>}
       {modalItem && <WorkflowDetailDialog key={modalItem.item.placementId} labelledBy={`placement-detail-title-${modalItem.item.placementId}`}
         compact className="placement-detail-dialog" blocked={blocked || !!decision} onClose={() => setExpandedPlacement(null)}>
         {!decision && <Notice message={error || command.message} tone="error" />}

@@ -44,7 +44,7 @@ const schoolPageMeta: Partial<Record<PortalPage, { kicker: string; subtitle: str
 };
 
 const enterprisePageMeta: Partial<Record<PortalPage, { kicker: string; subtitle: string }>> = {
-  verifications: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Quản lý hồ sơ xác minh độc lập tại từng trường tiếp nhận.' },
+  verifications: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Gửi hồ sơ và theo dõi kết quả xét duyệt của từng trường.' },
   demands: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Tạo, chỉnh sửa bản nháp nhu cầu tuyển dụng và gửi đề nghị hợp tác.' },
   statistics: { kicker: 'THỐNG KÊ ĐƯỢC BẢO VỆ', subtitle: 'Theo dõi số lượng ứng viên phù hợp, bảo đảm quyền riêng tư của sinh viên.' },
   cooperations: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Theo dõi đề nghị hợp tác và phản hồi từ nhà trường.' },
@@ -137,13 +137,10 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
     {page === 'matching' && school && <MatchingWorkspace key={termId} organizationId={org} grants={grants} termId={termId} onOpenProposals={coopId => { setCooperationId(coopId); navigate('proposals'); }} />}
     {page === 'reports' && school && <SchoolMatchingReport org={org} termId={termId} openMatching={() => navigate('matching')} />}
     {page === 'notifications' && <NotificationCenter store={notifications} open={openNotification} refresh={refresh} />}
-    {page === 'verifications' && <>
-      {!school && <div className="enterprise-info-banner" role="note"><Icon name="shield" size={20} /><div>
-        <strong>Xác minh độc lập tại từng trường</strong><p>Kết quả xác minh chỉ áp dụng tại trường đã xét duyệt hồ sơ.</p>
-      </div></div>}
+    {page === 'verifications' && (
       <VerificationFlows key={'v:' + revision + ':' + (school ? org : scope.schoolOrgId) + ':' + (focus?.key || '')}
         org={org} school={school} schoolOrgId={school ? undefined : scope.schoolOrgId} focusId={focus?.target.recordId} />
-    </>}
+    )}
     {page === 'cooperations' && <>
       {!school && <Notice tone="error" message={data.demands.error} />}
       <CooperationFlows key={'c:' + revision + ':' + termId} org={org} school={school} demands={data.demands.items} includeProgress={false} focusId={focus?.target.recordId} termId={termId} schoolOrgId={schoolOrgId} />
