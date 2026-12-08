@@ -493,7 +493,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
         <article ref={v.verificationId === focusId ? focusedRef : undefined} tabIndex={-1} className={`${school ? 'workflow-detail-drawer' : 'workflow-item-card'} state-border-${v.state.toLowerCase()}`}>
         <div className="workflow-card-top">
           <div>
-            <h3>{v.data.registeredName}</h3>
+            <h3>{v.data.registeredName} · {states[v.state] || v.state}</h3>
             <p className="workflow-card-meta">Mã ĐKKD: <strong>{v.data.registrationCode}</strong> · Trường nhận: <strong>{schools[v.data.schoolOrgId] || 'Trường tiếp nhận'}</strong> · {v.data.address}</p>
           </div>
           <div className="placement-title-group">
