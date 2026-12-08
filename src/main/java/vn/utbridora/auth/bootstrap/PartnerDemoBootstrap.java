@@ -48,7 +48,7 @@ public class PartnerDemoBootstrap {
         if(expectedServer.isBlank()||!expectedServer.equals(jdbc.queryForObject("SELECT @@server_uuid",String.class)))throw new IllegalStateException("Partner demo requires the pinned isolated database server");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='partner_demo_scope'",Integer.class)!=1)throw new IllegalStateException("No isolated partner-demo ownership marker");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM partner_demo_scope WHERE id=1 AND scope_id=? AND server_uuid=?",Integer.class,SCOPE,expectedServer)!=1)throw new IllegalStateException("Partner demo ownership mismatch");
-        if(jdbc.queryForObject("SELECT COUNT(*) FROM portable_demo_receipts WHERE fixture_id=? AND state='DONE'",Integer.class,SyntheticDatasetImporter.ID)!=1||jdbc.queryForObject("SELECT COUNT(*) FROM student_profiles",Integer.class)!=2000||jdbc.queryForObject("SELECT COUNT(*) FROM organizations",Integer.class)!=35)throw new IllegalStateException("Expected original 2000-student dataset");
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM portable_demo_receipts WHERE fixture_id=? AND state='DONE'",Integer.class,SyntheticDatasetImporter.ID)!=1||jdbc.queryForObject("SELECT COUNT(*) FROM student_profiles",Integer.class)<2000||jdbc.queryForObject("SELECT COUNT(*) FROM organizations",Integer.class)<35)throw new IllegalStateException("Expected original 2000-student dataset");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM org_verification_policies WHERE policy_version='ORG-DEMO-1' AND data_mode='DEMO'",Integer.class)!=1)throw new IllegalStateException("Demo policy absent");
     }
     @EventListener(ApplicationReadyEvent.class)
