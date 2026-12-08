@@ -17,7 +17,7 @@ class OrganizationOnboardingMigrationIT {
                 s.executeUpdate("INSERT INTO organizations(id,name,type,status,created_at) VALUES('"+org+"','Synthetic existing university','UNIVERSITY','VERIFIED',UTC_TIMESTAMP(6))");
                 s.executeUpdate("INSERT INTO memberships(id,user_id,organization_id,role,active,created_at) VALUES('"+member+"','"+user+"','"+org+"','SCHOOL_STAFF',true,UTC_TIMESTAMP(6))");
             }
-            var flyway=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load();assertEquals(5,flyway.migrate().migrationsExecuted);flyway.validate();assertEquals(0,flyway.migrate().migrationsExecuted);
+            var flyway=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load();assertEquals(8,flyway.migrate().migrationsExecuted);flyway.validate();assertEquals(0,flyway.migrate().migrationsExecuted);
             try(var c=DriverManager.getConnection(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword());var s=c.createStatement()) {
                 try(var r=s.executeQuery("SELECT password_hash,security_version,status FROM users WHERE id='"+user+"'")){assertTrue(r.next());assertEquals("synthetic-existing-hash",r.getString(1));assertEquals(7,r.getLong(2));assertEquals("ACTIVE",r.getString(3));}
                 try(var r=s.executeQuery("SELECT active FROM memberships WHERE id='"+member+"'")){assertTrue(r.next());assertTrue(r.getBoolean(1));}

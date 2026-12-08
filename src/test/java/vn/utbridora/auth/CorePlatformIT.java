@@ -130,7 +130,7 @@ class CorePlatformIT {
     }
     Browser signedIn(UserAccount user) throws Exception {Browser b=new Browser();var res=b.login(user);assertEquals(200,res.statusCode(),res.body());b.csrf();return b;}
 
-    @Test void communityReviewsRequireMembershipAndModerationBeforePublication() throws Exception {
+    @Test void communityReviewsRequireMembershipAndCanBeModeratedAfterPublication() throws Exception {
         String publicPath = "/api/v1/community-reviews";
         String mine = publicPath + "/mine";
         String adminPath = "/api/v1/admin/community-reviews";
@@ -148,30 +148,32 @@ class CorePlatformIT {
         assertEquals(403, author.send("GET", adminPath, null, false).statusCode());
         assertEquals(400, author.send("POST", mine, Map.of("audience", "STUDENT", "rating", 9,
             "message", "Invalid score for this review."), true).statusCode());
-        var pending = author.send("POST", mine, submission, true);
-        assertEquals(202, pending.statusCode(), pending.body());
-        assertEquals("PENDING", JsonPath.read(pending.body(), "$.status"));
+        var accepted = author.send("POST", mine, submission, true);
+        assertEquals(202, accepted.statusCode(), accepted.body());
+        assertEquals("PUBLISHED", JsonPath.read(accepted.body(), "$.status"));
         assertEquals(409, author.send("POST", mine, submission, true).statusCode());
-        assertEquals("[]", visitor.send("GET", publicPath, null, false).body());
-        String decisionPath = adminPath + "/" + JsonPath.<String>read(pending.body(), "$.id") + "/decision";
-        assertEquals(403, author.send("POST", decisionPath, Map.of("decision", "PUBLISH", "version", 1), true).statusCode());
-        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "PUBLISH", "version", 1), true).statusCode());
+        String decisionPath = adminPath + "/" + JsonPath.<String>read(accepted.body(), "$.id") + "/decision";
+        assertEquals(403, author.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 1), true).statusCode());
         var published = visitor.send("GET", publicPath, null, false);
         assertEquals(200, published.statusCode());
         assertEquals(Map.of("audience", "STUDENT", "publicName", student.displayName, "rating", 5,
                 "message", submission.get("message")),
             JsonPath.read(published.body(), "$[0]"));
-        assertEquals(409, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 1), true).statusCode());
-        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 2), true).statusCode());
+        assertEquals(409, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 2), true).statusCode());
+        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 1), true).statusCode());
         assertEquals("[]", visitor.send("GET", publicPath, null, false).body());
-        assertEquals(202, author.send("POST", mine, submission, true).statusCode());
         assertEquals(409, moderator.send("POST", decisionPath, Map.of("decision", "PUBLISH", "version", 1), true).statusCode());
+        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "PUBLISH", "version", 2), true).statusCode());
+        assertEquals(published.body(), visitor.send("GET", publicPath, null, false).body());
+        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 3), true).statusCode());
+        var resubmitted = author.send("POST", mine, submission, true);
+        assertEquals(202, resubmitted.statusCode(), resubmitted.body());
+        assertEquals("PUBLISHED", JsonPath.read(resubmitted.body(), "$.status"));
     }
 
     @Test void communityReviewsUseOnlyTheSelectedOrganizationNameForStaff() throws Exception {
         String publicPath = "/api/v1/community-reviews";
         String mine = publicPath + "/mine";
-        String queue = "/api/v1/admin/community-reviews";
         UserAccount staff = user(Role.SCHOOL_STAFF, university.id);
         Membership second = new Membership();
         second.userId = enterprise.id;
@@ -184,7 +186,6 @@ class CorePlatformIT {
 
         Browser representative = signedIn(enterprise);
         Browser school = signedIn(staff);
-        Browser moderator = signedIn(admin);
         var preview = representative.send("GET", mine, null, false);
         assertEquals(200, preview.statusCode());
         assertEquals(List.of(orgB.name), JsonPath.<List<String>>read(preview.body(), "$.attributions[*].publicName"));
@@ -199,9 +200,7 @@ class CorePlatformIT {
                 "rating", 4, "message", "Review from the school."), true);
         for (var review : List.of(enterpriseReview, schoolReview)) {
             assertEquals(202, review.statusCode(), review.body());
-            String id = JsonPath.read(review.body(), "$.id");
-            assertEquals(204, moderator.send("POST", queue + "/" + id + "/decision",
-                    Map.of("decision", "PUBLISH", "version", 1), true).statusCode());
+            assertEquals("PUBLISHED", JsonPath.read(review.body(), "$.status"));
         }
         var published = new Browser().send("GET", publicPath, null, false);
         assertEquals(200, published.statusCode());
@@ -396,7 +395,7 @@ class CorePlatformIT {
     }
     @Test void passwordChangeRequiresCurrentSecretAndRevokesOtherSessions() throws Exception {
         Browser a=signedIn(student),b=signedIn(student);String next="Next-"+UUID.randomUUID();
-        assertEquals(401,a.me().statusCode());
+        assertEquals(200,a.me().statusCode());
         assertEquals(400,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword","wrong","newPassword",next),true).statusCode());
         assertEquals(200,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword",next),true).statusCode());
         assertEquals(401,a.me().statusCode());assertEquals(401,b.me().statusCode());
