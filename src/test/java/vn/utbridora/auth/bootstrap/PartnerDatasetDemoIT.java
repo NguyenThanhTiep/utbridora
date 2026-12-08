@@ -22,6 +22,8 @@ import vn.utbridora.auth.support.ClamdFixture;
 import vn.utbridora.auth.user.UserRepository;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
+ // This reviewed fixture importer supports V44/V49; latest-schema upgrades are covered by the migration ITs.
+ "spring.flyway.target=49",
  "spring.config.import=optional:classpath:no-private-env.properties","app.bootstrap.admin.email=","app.bootstrap.admin.password=",
  "app.partner-directory.enabled=true","app.partner-network.enabled=true","app.partner-network.worker-enabled=false","app.partner-network.activity-enabled=true",
  "app.onboarding.mail.worker-enabled=false","app.onboarding.check-worker-enabled=false","app.onboarding.import-worker-enabled=false","app.onboarding.activation-events-enabled=false","app.files.scan.enabled=false",
