@@ -87,7 +87,7 @@ public final class SyntheticDatasetImporter {
                 return new Outcome("ALREADY_IMPORTED_NO_CHANGE",2080,0,hash(bytes));
             }
             for(String table:jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'",String.class)){
-                if(!SYSTEM.contains(table) && jdbc.queryForObject("SELECT COUNT(*) FROM "+q(table),Long.class)!=0)return new Outcome("EXISTING_DATABASE_PRESERVED",0,0,hash(bytes));
+                if(!SYSTEM.contains(table) && hasExistingData(table))return new Outcome("EXISTING_DATABASE_PRESERVED",0,0,hash(bytes));
             }
             PasswordPolicy.requireValid(password);String passwordHash=passwords.encode(password);
             Connection connection=DataSourceUtils.getConnection(ds);long rows=0;
@@ -122,6 +122,19 @@ public final class SyntheticDatasetImporter {
             } catch(SQLException e){throw new IllegalStateException("New dataset import rolled back",e);}
             finally {DataSourceUtils.releaseConnection(connection,ds);}
         });
+    }
+    private boolean hasExistingData(String table) {
+        String query = "SELECT COUNT(*) FROM " + q(table);
+        if (table.equals("public_articles")) {
+            // The V52 migration populates these articles even on an empty database.
+            query += """
+                WHERE NOT (id IN ('00000000-0000-4000-8000-00000000a001',
+                                  '00000000-0000-4000-8000-00000000a002',
+                                  '00000000-0000-4000-8000-00000000a003')
+                    AND created_by IS NULL AND updated_at = created_at AND published_at <=> created_at)
+                """;
+        }
+        return jdbc.queryForObject(query, Long.class) != 0;
     }
     private static Map<String,Table> definitions(JsonNode fixture){
         var out=new LinkedHashMap<String,Table>();
