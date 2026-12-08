@@ -120,7 +120,6 @@ final class WorkflowAuditRegistry {
         Map.entry("PRIVACY_RELEASE_BLOCKED",new Spec("privacy_release",Set.of("enterpriseOrgId","schoolOrgId","termId","demoBatchId","reasonCode"))),
         Map.entry("MENTOR_INVITATION_ACCEPTED",new Spec("account_invitation",Set.of("enterpriseOrgId","assignmentId","operationId"))),
         Map.entry("PLACEMENT_CREATED",new Spec("placement",Set.of("termId","placementVersion","decisionRef","effectiveAt","reasonCode","operationId"))),
-        Map.entry("PLACEMENT_EFFECTIVE_TIME_CHANGED",new Spec("placement",Set.of("termId","previousEffectiveAt","effectiveAt","placementVersion","operationId"))),
         Map.entry("PLACEMENT_APPROVED",new Spec("placement",Set.of("termId","placementVersion","decisionRef","effectiveAt","reasonCode","operationId"))),
         Map.entry("PLACEMENT_ACTIVATED",new Spec("placement",Set.of("termId","placementVersion","decisionRef","effectiveAt","reasonCode","operationId"))),
         Map.entry("PLACEMENT_CANCELLED",new Spec("placement",Set.of("termId","placementVersion","decisionRef","effectiveAt","reasonCode","operationId"))),

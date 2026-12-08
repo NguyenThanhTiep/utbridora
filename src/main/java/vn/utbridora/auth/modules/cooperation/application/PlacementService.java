@@ -353,10 +353,6 @@ public class PlacementService {
                 utc(effectiveAt),placementId,placement.state(),placement.version());
         if(changed!=1) throw failure(409,"VERSION_CONFLICT");
         var updated=readPlacement(placementId);
-        audit.workflow(actor(auth),"PLACEMENT_EFFECTIVE_TIME_CHANGED",placementId,schoolOrgId,Map.of(
-                "termId",placement.termId(),"previousEffectiveAt",placement.effectiveAt().toString(),
-                "effectiveAt",updated.effectiveAt().toString(),"placementVersion",updated.version(),
-                "operationId",UUID.randomUUID().toString()));
         return updated;
     }
 
