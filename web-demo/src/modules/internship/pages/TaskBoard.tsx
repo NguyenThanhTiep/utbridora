@@ -76,8 +76,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   const detail = tasks.find(t => t.taskId === selected), people = [...new Set(tasks.flatMap(t => t.assignments.map(a => a.caseId)))];
   const date = new Date(month + '-01T00:00:00'), days = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   const monthControl = <label>Tháng<input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label>;
-  const calendarGrid = <div role="grid" aria-label="Lịch hạn công việc" className={student ? undefined : 't3-calendar-grid'}
-    style={student ? { display: 'grid', minWidth: 560, gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 6 } : undefined}>
+  const calendarGrid = <div role="grid" aria-label="Lịch hạn công việc" className={student ? 'student-task-calendar-grid' : 't3-calendar-grid'}>
     {['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(day => <strong role="columnheader" key={day}>{day}</strong>)}
     {Array.from({ length: Number.isFinite(date.getTime()) ? (date.getDay() + 6) % 7 : 0 }, (_, n) => <span className={student ? undefined : 't3-calendar-blank'} aria-hidden="true" key={'blank-' + n} />)}
     {Array.from({ length: Number.isFinite(days) ? days : 0 }, (_, n) => {
@@ -100,7 +99,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       <label>Hạn đến ngày{student ? <input type="date" value={until} onChange={e => { setUntil(e.target.value); setPage(0); }} />
         : <DateInput type="date" value={until} onChange={e => { setUntil(e.target.value); setPage(0); }} />}</label>
       <button className="secondary" disabled={busy} onClick={() => setRefresh(n => n + 1)}>Tải lại bảng việc</button></div>
-    {student ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 12 }}>{states.map(s => <section className="panel" key={s}><h4>{names[s]}</h4>
+    {student ? <div className="student-task-columns">{states.map(s => <section className="panel" key={s}><h4>{names[s]}</h4>
       {tasks.flatMap(t => t.assignments.filter(a => a.state === s && (!state || state === s) && (!person || person === a.caseId)).map(a => <article key={a.assignmentId}>
         <button type="button" className="text-button" onClick={() => openTask(t.taskId, a.assignmentId)}>{t.title}</button><p>Hạn: {new Date(t.dueAt).toLocaleString('vi-VN')}</p>
         {['NEW', 'REVISION_REQUIRED'].includes(a.state) && <button disabled={busy} onClick={() => void command('/t3/assignments/' + a.assignmentId + '/status', 'PATCH', { expectedVersion: a.version, state: 'IN_PROGRESS' })}>Bắt đầu làm</button>}
@@ -130,7 +129,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     {assignment?.kind === 'MENTOR' && group && <CreateTask key={group.groupId + ':' + refresh} group={group} busy={busy} command={command} />}
     <section className={student ? 'panel' : 'panel t3-calendar-panel'}>
       {student ? <><h3>Lịch công việc</h3>{monthControl}</> : <div className="t3-calendar-toolbar"><h3>Lịch công việc</h3>{monthControl}</div>}
-      <div className={student ? undefined : 't3-calendar-scroll'} style={student ? { overflowX: 'auto' } : undefined}>{calendarGrid}</div>
+      <div className={student ? 'student-task-calendar-scroll' : 't3-calendar-scroll'}>{calendarGrid}</div>
     </section>
   </div>;
   }

@@ -161,3 +161,8 @@
 .t3-inline-form{display:flex;gap:.8rem;flex-wrap:wrap;align-items:end}.t3-inline-form label{flex:1;min-width:180px}
 .t3-calendar{padding:0;list-style:none}.t3-calendar li{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:1px solid #dbe5ea}.t3-issue{border-bottom:1px solid #dbe5ea;padding-bottom:1rem}.t3-case-operations code{overflow-wrap:anywhere}
 @media(max-width:600px){.t3-calendar li{flex-direction:column}.t3-progress-row{grid-template-columns:1fr;gap:.2rem}.t3-inline-form label{min-width:100%}.t3-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.student-task-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.student-task-calendar-scroll { overflow-x: auto; }
+
+.student-task-calendar-grid { display: grid; min-width: 560px; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

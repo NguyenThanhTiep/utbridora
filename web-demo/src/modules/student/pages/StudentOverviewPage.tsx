@@ -8,6 +8,7 @@ import { useMyCaseIds } from '../internship';
 import { useStudentTerm } from '../preferences';
 import type { ContractPage, SelfProfileView, TermReference } from '../types';
 import '../styles.css';
+import { useOrganizationNames } from '../../useOrganizationNames';
 
 type OpportunityView = {
   opportunityId: string; cooperationId: string; demandId: string;
@@ -46,6 +47,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
   const [error, setError] = useState('');
   const [openTotal, setOpenTotal] = useState<Loaded<number>>('loading');
   const statsId = useId(), heroId = useId();
+  const organizationNames = useOrganizationNames();
 
   // Chỉ đọc hồ sơ khi đã xác định đúng một học kỳ đang mở; chưa có học kỳ thì không gọi API hồ sơ.
   const profileTerm = useStudentTerm(schools);
@@ -141,7 +143,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
         <ul className="student-dash-chips" aria-label="Thông tin nhanh">
           {term && <li><Icon name="calendar" size={14} />Kỳ {term.termCode} · {day(term.startDate)} – {day(term.endDate)}</li>}
           {view && <li className={view.completeness.complete ? 'is-ok' : 'is-warn'}><Icon name="check-circle" size={14} />{view.completeness.complete ? 'Hồ sơ đã đủ thông tin' : 'Hồ sơ cần cập nhật'}</li>}
-          <li title={schools.map(school => school.organizationId).join(', ')}><Icon name="university" size={14} />Phạm vi nhà trường · {schools.map(school => school.organizationId?.slice(0, 8)).join(', ')}</li>
+          <li title={schools.map(school => school.organizationId).join(', ')}><Icon name="university" size={14} />Phạm vi nhà trường · {schools.map(school => organizationNames[school.organizationId || ''] || 'Đang tải tên trường').join(', ')}</li>
         </ul>
         <button type="button" className="student-dash-cta" onClick={openProfile}>{view?.completeness.complete ? 'Xem hồ sơ' : 'Hoàn thiện hồ sơ'}<Icon name="arrow-right" size={16} /></button>
       </div>
@@ -210,7 +212,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
       <Notice message={error} tone="error" />
       <div className="student-opp-filters">
         {schools.length > 1 && <label>Trường học<select value={schoolId} onChange={e => setSchoolId(e.target.value)}>
-          {schools.map(s => <option key={s.organizationId} value={s.organizationId || ''}>{s.organizationId?.slice(0, 8)}</option>)}
+          {schools.map(s => <option key={s.organizationId} value={s.organizationId || ''}>{organizationNames[s.organizationId || ''] || 'Đang tải tên trường'}</option>)}
         </select></label>}
         <label>Kỳ thực tập<select value={termId} onChange={e => setTermId(e.target.value)} disabled={!terms.length}>
           {terms.length === 0 ? <option value="">Chưa có kỳ thực tập</option> : terms.map(t => <option key={t.termId} value={t.termId}>{t.termCode} ({t.startDate} – {t.endDate})</option>)}
