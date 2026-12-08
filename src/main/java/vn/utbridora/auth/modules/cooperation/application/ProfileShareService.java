@@ -21,6 +21,7 @@ import static vn.utbridora.auth.modules.cooperation.application.SchoolSharingPol
 /** T5 owns share lifecycle; current access and profile projection stay behind the BC24 owner ports. */
 @Service
 public class ProfileShareService {
+    @org.springframework.beans.factory.annotation.Autowired private T5ScreeningBoundary screening;
     public record GrantProfileShare(String proposalItemId,String consentId,Long expectedConsentVersion,Long expectedProposalVersion,List<String> fieldWhitelist,Instant expiresAt) {}
     public record Share(String shareId,long shareVersion,String consentId,long consentVersion,String studentUserId,String schoolOrgId,String termId,String recipientOrgId,String proposalItemId,String purpose,List<String> fieldWhitelist,Instant validFrom,Instant expiresAt,Instant revokedAt,String grantedByUserId) {}
     public record Revoke(Long expectedVersion,String reasonCode) {}
@@ -63,6 +64,7 @@ public class ProfileShareService {
             String nextState=firstShare ? "SHARED" : item.state();
             // DATETIME(6) must never round the reservation beyond consent validity.
             jdbc.update("INSERT INTO profile_shares VALUES(?,?,?,?)",shareId,id,result.consentId(),JSON.writeValueAsString(result));jdbc.update("UPDATE proposal_items SET state=?,version=version+1,share_id=?,reservation_until=LEAST(reservation_until,?) WHERE id=?",nextState,shareId,utc(consent.validUntil().truncatedTo(java.time.temporal.ChronoUnit.MICROS)),id);
+            if(nextState.equals("SHARED")&&screening!=null)screening.shared(c.cooperationId(),id);
             audit.workflow(actor(auth),"PROFILE_SHARED",shareId,c.schoolOrgId(),Map.of("consentId",result.consentId(),"consentVersion",result.consentVersion(),"shareVersion",result.shareVersion(),"fieldCodes",result.fieldWhitelist(),"expiresAt",result.expiresAt().toString()));return result;
         },Share::shareId);
     }

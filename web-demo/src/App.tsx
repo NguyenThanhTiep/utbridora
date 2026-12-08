@@ -11,6 +11,11 @@ import { AdminOverview, UserManagement, OrganizationManagement, AuditViewer } fr
 import { useAdminSpotlight } from './adminEffects';
 import { RotatingHeadline } from './auth/RotatingHeadline';
 import { ConstellationMesh } from './auth/ConstellationMesh';
+import { ScreeningWorkspace } from './modules/screening/ScreeningWorkspace';
+import { ScreeningNavigation } from './modules/screening/ScreeningNavigation';
+import { GroupChat } from './modules/collaboration/GroupChat';
+import { FreelanceWorkspace } from './modules/freelance/FreelanceWorkspace';
+import { FreelanceNavigation } from './modules/freelance/FreelanceNavigation';
 import { InternshipWorkspace } from './modules/internship/pages/InternshipWorkspace';
 import type { HrSection } from './modules/internship/pages/InternshipWorkspace';
 import { CaseEntry } from './modules/internship/pages/CaseEntry';
@@ -99,7 +104,7 @@ const internshipSections: { id: HrSection; label: string; icon: string }[] = [
   { id: 'groups', label: 'Nhóm thực tập', icon: 'users' },
   { id: 'mentors', label: 'Người hướng dẫn', icon: 'user' }
 ];
-const utilityScreens = ['network-connections','network-cases','network-notifications','partner-discovery','partner-full','partner-manage','organization-operations','organization-nominations','organization-invitations','onboarding', 'school-preferences', 'sent-mentor-invitations', 'account', 'mentor-invitations', 'internship', 'internship-operations', 'evaluations', 'school-internship-cases', 'demands', 'school', 'taxonomy', 'assignment-management'];
+const utilityScreens = ['conversation','freelance','screening','network-connections','network-cases','network-notifications','partner-discovery','partner-full','partner-manage','organization-operations','organization-nominations','organization-invitations','onboarding', 'school-preferences', 'sent-mentor-invitations', 'account', 'mentor-invitations', 'internship', 'internship-operations', 'evaluations', 'school-internship-cases', 'demands', 'school', 'taxonomy', 'assignment-management'];
 function initials(name: string) {
   const words = name.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w));
   return (words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : words[0]?.slice(0, 2) || 'UB').toUpperCase();
@@ -187,7 +192,7 @@ function AppShell() {
     : item.id === 'demands' ? grants.some(canAuthorDemands)
     : item.id === 'delegations' ? permissions.has('membership:admin:write') || grants.some(g => g.role === 'SCHOOL_STAFF' && g.permissions.includes('school:delegation:manage'))
     : item.permission === null || (item.id === 'taxonomy' ? grants.some(grant => grant.permissions.includes('taxonomy:skills:read')) : (item.group === 'student' ? schools.length > 0 : permissions.has(item.permission))));
-  const current = screens.find(item => item.id === screen) || {id:'not-found',title:'Không tìm thấy trang',description:'Đường dẫn không tương ứng với một màn hình của hệ thống.',group:undefined};
+  const current = (screen==='conversation'?{id:'conversation',title:'Trao đổi công việc',description:'Nội dung theo quyền truy cập hiện hành.',group:undefined}:screen==='freelance'?{id:'freelance',title:'Dự án Freelance',description:'Khám phá dự án, ứng tuyển và xác nhận thỏa thuận.',group:undefined}:screen==='screening'?{id:'screening',title:'Tuyển chọn',description:'Phỏng vấn và bài đánh giá trước quyết định tiếp nhận.',group:undefined}:screens.find(item => item.id === screen)) || {id:'not-found',title:'Không tìm thấy trang',description:'Đường dẫn không tương ứng với một màn hình của hệ thống.',group:undefined};
   const rolePortalSide = defaultPortalSide(grants);
   const internshipShell = isInternshipShell(grants);
   const t5Shell = !!rolePortalSide || internshipShell || screen === 'demands' || screen === 'school';
@@ -604,6 +609,8 @@ function AppShell() {
           title={item.title}
           aria-current={screen === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><Icon name={item.icon} /><span>{item.title}</span></button>)}
         </>}
+        <ScreeningNavigation userId={me.userId} active={screen==='screening'} navigate={()=>navigate('screening')}/>
+        <FreelanceNavigation userId={me.userId} active={screen==='freelance'} navigate={()=>navigate('freelance')}/>
         <span className="u417-ind" aria-hidden="true" />
         </div>
       </nav>
@@ -715,7 +722,8 @@ function AppShell() {
         </div>}
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
-        {(!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
+        {(!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'screening' ? 'TUYỂN CHỌN' : screen === 'freelance' ? 'CÔNG VIỆC FREELANCE'
+              : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
           <h1 ref={heading} tabIndex={-1}>{nativeInternship ? screenTitle : current.title}</h1><p className="page-description">{current.description}</p></div>
           <span className="workspace-label"><span className="live-dot" />UT.Bridora</span></div>}
         <Notice message={action.message} tone={action.error ? 'error' : 'info'} />
@@ -727,9 +735,12 @@ function AppShell() {
           <div key={screen} className={'app-page-stage' + (!adminShell && !studentShell && portalSide === 'school' && (screen === 'delegations' || screen === 'taxonomy') ? ' school-portal-subview' : '')}>
             {screen === 'account' && me.memberships.some(m => m.role === 'ENTERPRISE') && !grants.some(canAuthorDemands) && !internshipShell
               && <Notice message="Tài khoản có vai trò doanh nghiệp nhưng chưa được cấp quyền quản lý nhu cầu. Nhờ quản trị viên kiểm tra trạng thái xác minh tổ chức và liên kết vai trò." />}
-            {route.kind==='not-found' ? <section className="panel"><EmptyState icon="alert" title="Không tìm thấy trang" description="Chọn một chức năng trong menu để tiếp tục." /></section> : !menus.some(item => item.id === screen) ? <section className="panel"><EmptyState icon="lock" title="Không có quyền truy cập" description="Chọn một chức năng trong menu để tiếp tục." /></section>
+            {route.kind==='not-found' ? <section className="panel"><EmptyState icon="alert" title="Không tìm thấy trang" description="Chọn một chức năng trong menu để tiếp tục." /></section> : !['conversation','screening','freelance'].includes(screen) && !menus.some(item => item.id === screen) ? <section className="panel"><EmptyState icon="lock" title="Không có quyền truy cập" description="Chọn một chức năng trong menu để tiếp tục." /></section>
               : screen.startsWith('network-') ? <PartnerNetworkWorkspace key={me.userId+screen} me={me}/>
               : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen} me={me}/>
+              : screen === 'conversation' ? <GroupChat key={me.userId+destination.ownerId} userId={me.userId} groupId={destination.ownerId} ownerType={destination.ownerType}/>
+              : screen === 'freelance' ? <FreelanceWorkspace key={me.userId} userId={me.userId} initialRecordId={destination.recordId} initialResourceType={destination.resourceType}/>
+              : screen === 'screening' ? <ScreeningWorkspace key={me.userId} userId={me.userId} initialCaseId={destination.recordId}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
               : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me}/>
               : screen === 'organization-operations' ? <OrganizationOperationWorkspace key={me.userId} me={me}/>

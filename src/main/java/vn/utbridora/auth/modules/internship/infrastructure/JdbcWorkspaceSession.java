@@ -28,6 +28,11 @@ public class JdbcWorkspaceSession implements Session {
         return ids.isEmpty()?null:cohort(UUID.fromString(ids.getFirst()));
     }
     @Override public InternshipGroup group(UUID id) {
+        // Cohort is the parent serialization boundary for intake/grouping as well
+        // as member moves. Acquire it before a child group, including read paths.
+        var parents=jdbc.queryForList("SELECT cohort_id FROM internship_groups WHERE id=?",String.class,id.toString());
+        if(parents.isEmpty())return null;
+        if(cohort(UUID.fromString(parents.getFirst()))==null)return null;
         return jdbc.query("SELECT * FROM internship_groups WHERE id=? FOR UPDATE",(r,n)->new InternshipGroup(id,UUID.fromString(r.getString("cohort_id")),r.getString("code"),
             jdbc.queryForList("SELECT case_id FROM internship_cohort_cases WHERE group_id=? ORDER BY case_id",String.class,id.toString()).stream().map(UUID::fromString).toList(),
             List.of(),r.getLong("version")),id.toString()).stream().findFirst().orElse(null);

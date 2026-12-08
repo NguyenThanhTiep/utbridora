@@ -1,0 +1,1002 @@
+[
+  {
+    "requirement": "FR-B01",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC01",
+    "acceptanceCase": "AC-B01",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B02",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC02",
+    "acceptanceCase": "AC-B02",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B03",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC03",
+    "acceptanceCase": "AC-B03",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B04",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC04",
+    "acceptanceCase": "AC-B04",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B05",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC05",
+    "acceptanceCase": "AC-B05",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B06",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC06",
+    "acceptanceCase": "AC-B06",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B07",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC07",
+    "acceptanceCase": "AC-B07",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B08",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC09",
+    "acceptanceCase": "AC-B08",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B09",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC10",
+    "acceptanceCase": "AC-B09",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B10",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC11",
+    "acceptanceCase": "AC-B10",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B11",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC12",
+    "acceptanceCase": "AC-B11",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B12",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC13",
+    "acceptanceCase": "AC-B12",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-B13",
+    "status": "BASELINE_SOURCE",
+    "useCase": "UC14",
+    "acceptanceCase": "AC-B13",
+    "apis": [],
+    "ownerIntegration": null,
+    "contractLocator": "baseline/requirements-frozen.json and baseline/contracts/",
+    "diagrams": [
+      "UML01"
+    ]
+  },
+  {
+    "requirement": "FR-I01",
+    "status": "IMPLEMENTED_LOCAL",
+    "useCase": "UC08",
+    "acceptanceCase": "AC-I01",
+    "apis": [
+      "API01"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML05"
+    ]
+  },
+  {
+    "requirement": "FR-I02",
+    "status": "IMPLEMENTED_LOCAL",
+    "useCase": "UC08",
+    "acceptanceCase": "AC-I02",
+    "apis": [
+      "API01"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML05"
+    ]
+  },
+  {
+    "requirement": "FR-I03",
+    "status": "IMPLEMENTED_LOCAL",
+    "useCase": "UC08",
+    "acceptanceCase": "AC-I03",
+    "apis": [
+      "API02"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML05"
+    ]
+  },
+  {
+    "requirement": "FR-C01",
+    "status": "DESIGN_NEW",
+    "useCase": "UC15",
+    "acceptanceCase": "AC-C01",
+    "apis": [
+      "API03"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C02",
+    "status": "DESIGN_NEW",
+    "useCase": "UC16",
+    "acceptanceCase": "AC-C02",
+    "apis": [
+      "API05",
+      "API85"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C03",
+    "status": "DESIGN_NEW",
+    "useCase": "UC16",
+    "acceptanceCase": "AC-C03",
+    "apis": [
+      "API05"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C04",
+    "status": "DESIGN_NEW",
+    "useCase": "UC16",
+    "acceptanceCase": "AC-C04",
+    "apis": [
+      "API04"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C05",
+    "status": "DESIGN_NEW",
+    "useCase": "UC16",
+    "acceptanceCase": "AC-C05",
+    "apis": [
+      "API07"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C06",
+    "status": "DESIGN_NEW",
+    "useCase": "UC17",
+    "acceptanceCase": "AC-C06",
+    "apis": [
+      "API06"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C07",
+    "status": "DESIGN_NEW",
+    "useCase": "UC18",
+    "acceptanceCase": "AC-C07",
+    "apis": [],
+    "ownerIntegration": "PORT05 / SM03",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-C08",
+    "status": "DESIGN_NEW",
+    "useCase": "UC18",
+    "acceptanceCase": "AC-C08",
+    "apis": [],
+    "ownerIntegration": "PORT05 / SM03",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML06",
+      "UML19"
+    ]
+  },
+  {
+    "requirement": "FR-M01",
+    "status": "DESIGN_NEW",
+    "useCase": "UC19",
+    "acceptanceCase": "AC-M01",
+    "apis": [
+      "API08",
+      "API09",
+      "API66"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M02",
+    "status": "DESIGN_NEW",
+    "useCase": "UC19",
+    "acceptanceCase": "AC-M02",
+    "apis": [
+      "API10",
+      "API11",
+      "API12"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M03",
+    "status": "DESIGN_NEW",
+    "useCase": "UC20",
+    "acceptanceCase": "AC-M03",
+    "apis": [
+      "API13",
+      "API14",
+      "API67",
+      "API68"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M04",
+    "status": "DESIGN_NEW",
+    "useCase": "UC20",
+    "acceptanceCase": "AC-M04",
+    "apis": [
+      "API15"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M05",
+    "status": "DESIGN_NEW",
+    "useCase": "UC21",
+    "acceptanceCase": "AC-M05",
+    "apis": [
+      "API16",
+      "API17"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M06",
+    "status": "DESIGN_NEW",
+    "useCase": "UC21",
+    "acceptanceCase": "AC-M06",
+    "apis": [
+      "API18"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M07",
+    "status": "DESIGN_NEW",
+    "useCase": "UC21",
+    "acceptanceCase": "AC-M07",
+    "apis": [],
+    "ownerIntegration": "PORT07 / TX07",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-M08",
+    "status": "DESIGN_NEW",
+    "useCase": "UC20",
+    "acceptanceCase": "AC-M08",
+    "apis": [],
+    "ownerIntegration": "PORT07 / API15",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML07",
+      "UML13"
+    ]
+  },
+  {
+    "requirement": "FR-R01",
+    "status": "DESIGN_NEW",
+    "useCase": "UC22",
+    "acceptanceCase": "AC-R01",
+    "apis": [
+      "API19",
+      "API20",
+      "API21",
+      "API71"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R02",
+    "status": "DESIGN_NEW",
+    "useCase": "UC22",
+    "acceptanceCase": "AC-R02",
+    "apis": [
+      "API21",
+      "API22",
+      "API23"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R03",
+    "status": "DESIGN_NEW",
+    "useCase": "UC23",
+    "acceptanceCase": "AC-R03",
+    "apis": [
+      "API24",
+      "API25",
+      "API79"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R04",
+    "status": "DESIGN_NEW",
+    "useCase": "UC23",
+    "acceptanceCase": "AC-R04",
+    "apis": [
+      "API24",
+      "API26"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R05",
+    "status": "DESIGN_NEW",
+    "useCase": "UC24",
+    "acceptanceCase": "AC-R05",
+    "apis": [
+      "API69"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R06",
+    "status": "DESIGN_NEW",
+    "useCase": "UC25",
+    "acceptanceCase": "AC-R06",
+    "apis": [
+      "API28",
+      "API29",
+      "API72",
+      "API82"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R07",
+    "status": "DESIGN_NEW",
+    "useCase": "UC25",
+    "acceptanceCase": "AC-R07",
+    "apis": [
+      "API30",
+      "API31",
+      "API32",
+      "API33",
+      "API86",
+      "API87",
+      "API88"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R08",
+    "status": "DESIGN_NEW",
+    "useCase": "UC26",
+    "acceptanceCase": "AC-R08",
+    "apis": [
+      "API34",
+      "API35",
+      "API36",
+      "API81",
+      "API86",
+      "API89"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R09",
+    "status": "DESIGN_NEW",
+    "useCase": "UC26",
+    "acceptanceCase": "AC-R09",
+    "apis": [],
+    "ownerIntegration": "PORT04 / TX04 / T5 decision",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-R10",
+    "status": "DESIGN_NEW",
+    "useCase": "UC23",
+    "acceptanceCase": "AC-R10",
+    "apis": [
+      "API27",
+      "API37",
+      "API70"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML03",
+      "UML08",
+      "UML14"
+    ]
+  },
+  {
+    "requirement": "FR-F01",
+    "status": "DESIGN_NEW",
+    "useCase": "UC27",
+    "acceptanceCase": "AC-F01",
+    "apis": [
+      "API38",
+      "API39",
+      "API74",
+      "API77",
+      "API78"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F02",
+    "status": "DESIGN_NEW",
+    "useCase": "UC27",
+    "acceptanceCase": "AC-F02",
+    "apis": [
+      "API40",
+      "API41",
+      "API42",
+      "API75"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F03",
+    "status": "DESIGN_NEW",
+    "useCase": "UC28",
+    "acceptanceCase": "AC-F03",
+    "apis": [
+      "API43",
+      "API44",
+      "API45",
+      "API73"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F04",
+    "status": "DESIGN_NEW",
+    "useCase": "UC29",
+    "acceptanceCase": "AC-F04",
+    "apis": [
+      "API46",
+      "API47",
+      "API48",
+      "API76"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F05",
+    "status": "DESIGN_NEW",
+    "useCase": "UC29",
+    "acceptanceCase": "AC-F05",
+    "apis": [
+      "API49",
+      "API50",
+      "API83",
+      "API90"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F06",
+    "status": "DESIGN_NEW",
+    "useCase": "UC30",
+    "acceptanceCase": "AC-F06",
+    "apis": [
+      "API51",
+      "API52",
+      "API83",
+      "API90"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F07",
+    "status": "DESIGN_NEW",
+    "useCase": "UC30",
+    "acceptanceCase": "AC-F07",
+    "apis": [
+      "API53",
+      "API80"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F08",
+    "status": "DESIGN_NEW",
+    "useCase": "UC31",
+    "acceptanceCase": "AC-F08",
+    "apis": [
+      "API54",
+      "API55"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F09",
+    "status": "DESIGN_NEW",
+    "useCase": "UC31",
+    "acceptanceCase": "AC-F09",
+    "apis": [
+      "API56",
+      "API57"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F10",
+    "status": "DESIGN_NEW",
+    "useCase": "UC32",
+    "acceptanceCase": "AC-F10",
+    "apis": [
+      "API58"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F11",
+    "status": "DESIGN_NEW",
+    "useCase": "UC32",
+    "acceptanceCase": "AC-F11",
+    "apis": [
+      "API59",
+      "API60"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-F12",
+    "status": "DESIGN_NEW",
+    "useCase": "UC29",
+    "acceptanceCase": "AC-F12",
+    "apis": [
+      "API47"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML04",
+      "UML09",
+      "UML15",
+      "UML16",
+      "UML17",
+      "UML20"
+    ]
+  },
+  {
+    "requirement": "FR-N01",
+    "status": "DESIGN_NEW",
+    "useCase": "UC17",
+    "acceptanceCase": "AC-N01",
+    "apis": [
+      "API61",
+      "API62"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML10"
+    ]
+  },
+  {
+    "requirement": "FR-N02",
+    "status": "DESIGN_NEW",
+    "useCase": "UC33",
+    "acceptanceCase": "AC-N02",
+    "apis": [],
+    "ownerIntegration": "PORT09 / TX08",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML10"
+    ]
+  },
+  {
+    "requirement": "FR-N03",
+    "status": "DESIGN_NEW",
+    "useCase": "UC33",
+    "acceptanceCase": "AC-N03",
+    "apis": [],
+    "ownerIntegration": "Event policies EV02–EV10",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML10"
+    ]
+  },
+  {
+    "requirement": "FR-N04",
+    "status": "DESIGN_NEW",
+    "useCase": "UC33",
+    "acceptanceCase": "AC-N04",
+    "apis": [
+      "API63",
+      "API84"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML10"
+    ]
+  },
+  {
+    "requirement": "FR-N05",
+    "status": "DESIGN_NEW",
+    "useCase": "UC17",
+    "acceptanceCase": "AC-N05",
+    "apis": [],
+    "ownerIntegration": "API63 / EV05 / preferences",
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML10"
+    ]
+  },
+  {
+    "requirement": "FR-N06",
+    "status": "DESIGN_NEW",
+    "useCase": "UC33",
+    "acceptanceCase": "AC-N06",
+    "apis": [
+      "API64",
+      "API65"
+    ],
+    "ownerIntegration": null,
+    "contractLocator": "contracts/openapi-upgrade-v1.0.1.json, states.json, owner-ports.json, registry.json",
+    "diagrams": [
+      "UML01",
+      "UML10"
+    ]
+  }
+]

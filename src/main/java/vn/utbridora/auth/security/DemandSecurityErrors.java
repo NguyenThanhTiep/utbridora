@@ -11,6 +11,8 @@ final class DemandSecurityErrors {
     private DemandSecurityErrors() {}
     static boolean applies(HttpServletRequest request) {
         String path=request.getServletPath();
+        if(path.startsWith("/api/v1/freelance/"))return true;
+        if(path.startsWith("/api/v1/collaboration/")||path.equals("/api/v1/realtime/events")||path.equals("/api/v1/notifications")||path.startsWith("/api/v1/notifications/"))return true;
         if(path.startsWith("/api/v1/organization-relations")||path.startsWith("/api/v1/connections")||path.startsWith("/api/v1/review-cases")||path.startsWith("/api/v1/admin/review-cases")||path.startsWith("/api/v1/network-notifications")||path.startsWith("/api/v1/partner")||path.startsWith("/api/v1/admin/partner-publication-campaigns"))return true;
         if(path.matches("/api/v1/admin/organizations/[0-9a-f-]{36}/(suspend|lifecycle)"))return true;
         return java.util.List.of("/api/v1/enterprise/demands","/api/v1/enterprise/verifications","/api/v1/school/verifications",

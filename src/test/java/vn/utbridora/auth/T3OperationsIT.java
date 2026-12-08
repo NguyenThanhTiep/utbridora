@@ -145,6 +145,51 @@ class T3OperationsIT {
         var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/v1/t3/cohorts/"+cohort+"/placements/preview")).timeout(Duration.ofSeconds(90)).header("Content-Type","multipart/form-data; boundary="+boundary).header("X-CSRF-TOKEN",browser.csrf).header("X-Context-Assignment-Id",browser.assignment).header("Idempotency-Key",key).POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
         return browser.client.send(request.build(),HttpResponse.BodyHandlers.ofString());
     }
+    @Test void directCandidatesAreScopedPagedRedactedAndDoNotMutateMembership() throws Exception {
+        var b=login(hr,hrGrant);String c=cohort(b);
+        long sourceVersion=jdbc.queryForObject("SELECT version FROM placements WHERE id=?",Long.class,placement);
+        String path="/t3/cohorts/"+c+"/placement-candidates";
+        String before=ok(b.call("GET",path+"?page=0&size=1",null,null,false),200);
+        var first=json.readTree(before);
+        assertEquals(1,first.get("totalElements").asInt());assertEquals(1,first.get("content").size());
+        assertEquals("WAITING_HANDOFF",first.get("content").get(0).get("reasonCode").asString());
+        assertFalse(first.get("content").get(0).get("selectable").asBoolean());
+        assertFalse(before.contains(student.id));assertFalse(before.contains(student.email));assertFalse(before.contains("studentUserId"));
+        assertTrue(first.get("content").get(0).get("displayName").isNull());
+        consume(approved);String caseId=caseId(placement);long caseVersion=caseVersion(caseId);
+        var ready=json.readTree(ok(b.call("GET",path,null,null,false),200));
+        assertEquals("WAITING_START",ready.get("content").get(0).get("caseState").asString());
+        assertTrue(ready.get("content").get(0).get("selectable").asBoolean());
+        assertEquals(0,count("internship_cohort_cases","cohort_id",c));assertEquals(caseVersion,caseVersion(caseId));
+        assertEquals(sourceVersion,jdbc.queryForObject("SELECT version FROM placements WHERE id=?",Long.class,placement));
+        assertEquals(1,jdbc.queryForObject("SELECT version FROM internship_cohorts WHERE id=?",Long.class,c));
+        var empty=json.readTree(ok(b.call("GET",path+"?page=1&size=1",null,null,false),200));assertEquals(0,empty.get("content").size());
+        ok(b.call("GET",path+"?size=101",null,null,false),400);
+        ok(login(coordinator,coordinatorGrant).call("GET",path,null,null,false),403);
+        ok(login(student,null).call("GET",path,null,null,false),403);
+        String foreign=id();jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES(?,?,?,?,?,'Foreign',1)",foreign,org(Organization.Type.ENTERPRISE),school,term,"F-"+id());
+        ok(b.call("GET","/t3/cohorts/"+foreign+"/placement-candidates",null,null,false),404);
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",hrGrant);
+        ok(b.call("GET",path,null,null,false),403);
+    }
+    @Test void directSelectionRevalidatesCancellationAndExistingCohortBinding() throws Exception {
+        consume(approved);var b=login(hr,hrGrant);String c=cohort(b),other=cohort(b);
+        String path="/t3/cohorts/"+c+"/placement-candidates";
+        assertTrue(json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").get(0).get("selectable").asBoolean());
+        var input=new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(placement)),null,null);
+        assertTrue(b.post("/t3/cohorts/"+c+"/members:batch",input).contains("ADDED"));
+        assertEquals("ALREADY_PRESENT",json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").get(0).get("reasonCode").asString());
+        var elsewhere=json.readTree(ok(b.call("GET","/t3/cohorts/"+other+"/placement-candidates",null,null,false),200)).get("content").get(0);
+        assertFalse(elsewhere.get("selectable").asBoolean());assertEquals("PLACEMENT_UNAVAILABLE",elsewhere.get("reasonCode").asString());
+        assertFalse(elsewhere.toString().contains(c));
+        String p=placement(otherStudent.id);consume(publish(p));
+        assertEquals(2,json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").size());
+        jdbc.update("UPDATE placements SET state='CANCELLED',cancelled_at=UTC_TIMESTAMP(6),version=version+1 WHERE id=?",p);
+        String denied=b.post("/t3/cohorts/"+c+"/members:batch",new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(2L,List.of(UUID.fromString(p)),null,null));
+        assertTrue(denied.contains("INVALID"));assertEquals(1,count("internship_cohort_cases","cohort_id",c));
+        assertEquals(1,json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").size());
+        ok(b.call("POST","/t3/cohorts/"+c+"/members:batch",input,id(),true),409);
+    }
     @Test void scannedXlsxPreservesTextIdsAndRejectsNumericAndFormulaIdentifiers() throws Exception {
         schoolCapabilities();consume(approved);var b=login(hr,hrGrant);String cohort=cohort(b);
         var parts=new LinkedHashMap<String,String>();parts.put("[Content_Types].xml","<Types/>");parts.put("_rels/.rels","<Relationships/>");parts.put("xl/workbook.xml","<workbook><sheets><sheet name=\"Placements\" sheetId=\"1\"/></sheets></workbook>");
@@ -310,11 +355,13 @@ class T3OperationsIT {
     void browserImportsGroupsCoordinatesAndClosesUsingRealOwnerApis() throws Exception {
         schoolCapabilities();String c=readyCase();List<String> placements=new ArrayList<>(List.of(placement));
         for(int i=1;i<40;i++){String p=placement(user(Role.STUDENT,school).id);consume(publish(p));placements.add(p);}
+        String directPlacement=placement(user(Role.STUDENT,school).id);consume(publish(directPlacement));
         String template=qualityTemplate();boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         var builder=windows?new ProcessBuilder("cmd.exe","/c","npx.cmd playwright test tests/t3-operations-runtime.spec.ts"):new ProcessBuilder("npx","playwright","test","tests/t3-operations-runtime.spec.ts");
         builder.directory(new java.io.File("web-demo"));var env=builder.environment();env.put("API_PROXY_TARGET","http://localhost:"+port);env.put("E2E_PORT","5178");
         env.put("E2E_REPORT_FILE","../target/t3-operations-runtime-browser.xml");env.put("T3OPS_E2E","true");env.put("T3OPS_HR_EMAIL",hr.email);env.put("T3OPS_STAFF_EMAIL",staff.email);
         env.put("T3OPS_PASSWORD",password);env.put("T3OPS_TERM",term);env.put("T3OPS_ASSIGNMENT",hrGrant);env.put("T3OPS_ENTERPRISE",enterprise);env.put("T3OPS_HR_ID",hr.id);env.put("T3OPS_CASE",c);env.put("T3OPS_TEMPLATE",template);env.put("T3OPS_PLACEMENTS",String.join(",",placements));
+        env.put("T3OPS_DIRECT_PLACEMENT",directPlacement);
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/t3-operations-runtime-e2e.log"));var process=builder.start();long deadline=System.nanoTime()+Duration.ofSeconds(240).toNanos();
         try {
             while(process.isAlive() && System.nanoTime()<deadline){closedWorker.deliverPending();Thread.sleep(100);}
@@ -323,6 +370,7 @@ class T3OperationsIT {
             assertEquals("TERMINATED",jdbc.queryForObject("SELECT state FROM internship_cases WHERE id=?",String.class,c));
             assertEquals("CANCELLED",jdbc.queryForObject("SELECT state FROM placements WHERE id=?",String.class,placement));
             assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM internship_groups g JOIN internship_cohorts c ON c.id=g.cohort_id WHERE c.term_id=?",Integer.class,term));
+            assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM internship_cohort_cases cc JOIN internship_cases ic ON ic.id=cc.case_id WHERE ic.placement_id=?",Integer.class,directPlacement));
             assertEquals(1,count("internship_hiring_interest_history","case_id",c));assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM internship_coordination_issues WHERE case_id=? AND state='RESOLVED'",Integer.class,c));
         } finally {if(process.isAlive())process.destroyForcibly();}
     }

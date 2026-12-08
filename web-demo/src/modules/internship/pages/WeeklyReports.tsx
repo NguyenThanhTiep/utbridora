@@ -5,46 +5,51 @@ import { mondayDate, textWithin, uuidPattern, validVersion, type InternshipTask,
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { ReportEvidence } from './ReportEvidence';
 import { FileDropzone } from '../../../ui/FileDropzone';
+import { WeeklyReportShare } from '../../collaboration/WeeklyReportShare';
 
 export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
   contextId?: string; caseIds?: string[]; student: boolean; mentor: boolean; denied: () => void;
 }) {
   const [choices, setChoices] = useState(caseIds || []), [caseId, setCaseId] = useState(''), [lookup, setLookup] = useState('');
   const [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0), [lookupId, setLookupId] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const [lookupBusy, setLookupBusy] = useState(false), [choicesBusy, setChoicesBusy] = useState(false);
   useEffect(() => {
-    if (caseIds) { setChoices(caseIds); return; }
-    const c = new AbortController(); setMessage('');
+    if (caseIds) { setChoices(caseIds); setChoicesBusy(false); return; }
+    const c = new AbortController(); setMessage(''); setChoicesBusy(true);
     // All pages, independent of board filters. Canonical API still enforces student ownership.
     void workflowPages<InternshipTask>('/t3/tasks', undefined, c.signal).then(tasks => {
       if (!c.signal.aborted) setChoices([...new Set(tasks.flatMap(task => task.assignments.map(a => a.caseId)))]);
-    }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } });
+    }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } })
+      .finally(() => { if (!c.signal.aborted) setChoicesBusy(false); });
     return () => c.abort();
   }, [caseIds, attempt]);
   useEffect(() => {
-    if (!lookupId || !student) return;
-    const c = new AbortController(); setMessage('');
+    if (!lookupId || !student) { setLookupBusy(false); return; }
+    const c = new AbortController(); setMessage(''); setLookupBusy(true);
     void workflowRead<{ caseId: string }>('/t3/cases/' + lookupId, undefined, c.signal).then(value => {
       if (c.signal.aborted) return;
       if (value.caseId !== lookupId) { denied(); return; }
       setChoices(previous => [...new Set([...previous, value.caseId])]); setCaseId(value.caseId);
-    }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } });
+    }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } })
+      .finally(() => { if (!c.signal.aborted) setLookupBusy(false); });
     return () => c.abort();
   }, [lookupId, attempt, student]);
   return <section className="panel stack t3-workflow"><h3>Báo cáo tuần</h3>
     {message && <p role="alert">{message}</p>}
-    <label>Hồ sơ cho báo cáo<select value={caseId} onChange={event => setCaseId(event.target.value)}>
+    <label>Hồ sơ cho báo cáo<select disabled={sharing} value={caseId} onChange={event => setCaseId(event.target.value)}>
       <option value="">Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}
     </select></label>
     {student && <details><summary>Tìm hồ sơ chưa có nhiệm vụ</summary><form onSubmit={event => { event.preventDefault();
-      if (uuidPattern.test(lookup)) { setLookupId(lookup); setAttempt(n => n + 1); }
-    }}><label>Mã hồ sơ thực tập<input required value={lookup} onChange={event => setLookup(event.target.value)} /></label>
-      <button disabled={!uuidPattern.test(lookup)}>Xác nhận hồ sơ</button></form></details>}
-    {caseId && choices.includes(caseId) && <ReportList key={caseId} caseId={caseId} contextId={contextId} student={student} mentor={mentor} denied={denied} />}
+      if (!sharing && uuidPattern.test(lookup)) { setLookupId(lookup); setAttempt(n => n + 1); }
+    }}><label>Mã hồ sơ thực tập<input required disabled={sharing} value={lookup} onChange={event => setLookup(event.target.value)} /></label>
+      <button disabled={sharing || !uuidPattern.test(lookup)}>Xác nhận hồ sơ</button></form></details>}
+    {caseId && choices.includes(caseId) && <ReportList key={caseId} caseId={caseId} contextId={contextId} student={student} mentor={mentor} denied={denied} sharing={sharing} onSharingChange={setSharing} scopeBlocked={lookupBusy || choicesBusy} />}
   </section>;
 }
 
-function ReportList({ caseId, contextId, student, mentor, denied }: {
-  caseId: string; contextId?: string; student: boolean; mentor: boolean; denied: () => void;
+function ReportList({ caseId, contextId, student, mentor, denied, sharing, onSharingChange, scopeBlocked }: {
+  caseId: string; contextId?: string; student: boolean; mentor: boolean; denied: () => void; sharing: boolean; onSharingChange: (busy: boolean) => void; scopeBlocked: boolean;
 }) {
   const [items, setItems] = useState<WeeklyReport[]>([]), [message, setMessage] = useState(''), [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0), [selected, setSelected] = useState(''), [week, setWeek] = useState('');
@@ -62,20 +67,21 @@ function ReportList({ caseId, contextId, student, mentor, denied }: {
     return () => c.abort();
   }, [caseId, contextId, refresh]);
   const valid = mondayDate(week) && reportTextValid(completedWork, difficulties, nextPlan);
-  return <div className="stack"><button className="secondary" disabled={loading || command.busy} onClick={() => setRefresh(n => n + 1)}>Tải danh sách báo cáo</button>
+  return <div className="stack"><button className="secondary" disabled={loading || command.busy || sharing} onClick={() => setRefresh(n => n + 1)}>Tải danh sách báo cáo</button>
     {loading && <p role="status">Đang tải báo cáo…</p>}{message && <p role="alert">{message}</p>}
     {!loading && !message && items.length === 0 && <p>Chưa có báo cáo cho hồ sơ này.</p>}
-    {items.map(item => <button className={student ? 'secondary student-report-card' : 'secondary t3-week-choice'} key={item.reportId} onClick={() => { setSelected(item.reportId); if (student) reveal.request(); }}>
+    {items.map(item => <button className={student ? 'secondary student-report-card' : 'secondary t3-week-choice'} key={item.reportId} disabled={sharing} onClick={() => { setSelected(item.reportId); if (student) reveal.request(); }}>
       Tuần {item.weekStart} · Bản {item.revisionNo} · {student ? item.state : <span className="t3-grade-status" data-state={item.state}>{item.state}</span>}</button>)}
     {selected && <ReportEditor key={selected} reportId={selected} caseId={caseId} contextId={contextId} student={student} mentor={mentor}
-      denied={denied} changed={() => setRefresh(n => n + 1)} revealRef={student ? reveal.ref : undefined} />}
-    {student && <form onSubmit={event => { event.preventDefault(); if (!valid) return;
+      denied={denied} changed={() => setRefresh(n => n + 1)} revealRef={student ? reveal.ref : undefined}
+      sharing={sharing} onSharingChange={onSharingChange} listBlocked={scopeBlocked || loading || command.busy || command.pending} />}
+    {student && <form onSubmit={event => { event.preventDefault(); if (!valid || sharing) return;
       command.run<WeeklyReport>('/t3/reports', { caseId, weekStart: week, completedWork: completedWork.trim(),
         difficulties: difficulties.trim(), nextPlan: nextPlan.trim(), evidenceFileIds: [] }, value => {
         if (value.caseId !== caseId) { denied(); return; }
         setSelected(value.reportId); reveal.request(); setRefresh(n => n + 1); setCompletedWork(''); setDifficulties(''); setNextPlan('');
       });
-    }}><fieldset disabled={command.busy || command.pending}><legend>Tạo báo cáo tuần</legend>
+    }}><fieldset disabled={command.busy || command.pending || sharing}><legend>Tạo báo cáo tuần</legend>
       <label>Thứ Hai bắt đầu tuần<input type="date" required value={week} onChange={event => setWeek(event.target.value)} /></label>
       {week && !mondayDate(week) && <p role="alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
       <ReportFields completedWork={completedWork} difficulties={difficulties} nextPlan={nextPlan}
@@ -85,8 +91,9 @@ function ReportList({ caseId, contextId, student, mentor, denied }: {
   </div>;
 }
 
-function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, changed, revealRef }: {
+function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, changed, revealRef, sharing, onSharingChange, listBlocked }: {
   reportId: string; caseId: string; contextId?: string; student: boolean; mentor: boolean; denied: () => void; changed: () => void; revealRef?: Ref<HTMLElement>;
+  sharing: boolean; onSharingChange: (busy: boolean) => void; listBlocked: boolean;
 }) {
   const [current, setCurrent] = useState<WeeklyReport | null>(null), [view, setView] = useState<WeeklyReport | null>(null);
   const [revision, setRevision] = useState(''), [refresh, setRefresh] = useState(0), [message, setMessage] = useState(''), [loading, setLoading] = useState(true);
@@ -119,7 +126,8 @@ function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, ch
     return () => c.abort();
   }, [reportId, caseId, contextId, revision, refresh]);
   const done = () => { setDirty(false); setRefresh(n => n + 1); changed(); };
-  const blocked = loading || command.busy || command.pending || !current || !validVersion(current.version);
+  const sourceBlocked = loading || listBlocked || command.busy || command.pending || !current || !validVersion(current.version);
+  const blocked = sourceBlocked || sharing;
   const isCurrent = !!view && !!current && !revision && view.revisionNo === current.revisionNo;
   const uploadValid = !!upload && upload.size > 0 && upload.size <= 10 * 1024 * 1024
     && ['application/pdf', 'image/png', 'image/jpeg'].includes(upload.type);
@@ -130,14 +138,16 @@ function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, ch
         changed={ids => { setDirty(true); setEvidence(ids); }} denied={denied} />;
   return <section className="panel stack" aria-label="Chi tiết báo cáo" ref={revealRef}>
     <h4>Chi tiết báo cáo tuần</h4>
-    <button className="secondary" disabled={command.busy} onClick={() => setRefresh(n => n + 1)}>Tải phiên bản báo cáo hiện tại</button>
-    <label>Phiên bản báo cáo<select disabled={command.busy || command.pending} value={revision} onChange={event => setRevision(event.target.value)}>
+    <button className="secondary" disabled={command.busy || sharing} onClick={() => setRefresh(n => n + 1)}>Tải phiên bản báo cáo hiện tại</button>
+    <label>Phiên bản báo cáo<select disabled={command.busy || command.pending || sharing} value={revision} onChange={event => setRevision(event.target.value)}>
       <option value="">Bản hiện tại</option>{Array.from({ length: current?.revisionNo || 0 }, (_, i) => i + 1)
         .map(value => <option key={value} value={value}>Bản {value} (chỉ đọc)</option>)}
     </select></label>
     {loading && <p role="status">Đang tải phiên bản báo cáo…</p>}{message && <p role="alert">{message}</p>}
     <CommandFeedback command={command} />
     {view && <><p>Tuần {view.weekStart} · Bản {view.revisionNo} · {view.state} · Version {view.version}</p>
+      {!loading && isCurrent && <WeeklyReportShare key={reportId + ':' + (contextId || '')} reportId={reportId} caseId={caseId} weekStart={view.weekStart}
+        contextId={contextId} disabled={!!sourceBlocked || dirty} onBusyChange={onSharingChange} onAccessLost={() => { setCurrent(null); setView(null); denied(); }} />}
       <p>Hạn nộp: {new Date(view.dueAt).toLocaleString('vi-VN')} · {view.lateFlag ? 'Nộp trễ' : 'Chưa trễ'}</p>
       {view.submittedAt && <p>Đã nộp: {new Date(view.submittedAt).toLocaleString('vi-VN')}</p>}
       {view.reviewedAt && <p>Đã nhận xét: {new Date(view.reviewedAt).toLocaleString('vi-VN')}</p>}

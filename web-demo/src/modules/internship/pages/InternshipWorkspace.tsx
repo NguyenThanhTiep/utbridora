@@ -13,6 +13,8 @@ import { HrCohortManagement, HrCreateCohort } from './HrCohortActions';
 import { HrGroupManagement } from './HrGroupManagement';
 import { HrCaseTracker } from './HrCaseTracker';
 import { CohortManagement } from './CohortManagement';
+import { PlacementCandidateSelector } from './PlacementCandidateSelector';
+import { GroupChat } from '../../collaboration/GroupChat';
 import { readAll } from '../../cooperation/portal/data';
 import '../../cooperation/portal/context-bar.css';
 
@@ -172,7 +174,8 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
   const [reload, setReload] = useState(0);
   const [createOpen, setCreateOpen] = useState<boolean | null>(null);
   const [cohortQuery, setCohortQuery] = useState('');
-  const [intake, setIntake] = useState<'file' | 'manual'>('file');
+  const [intake, setIntake] = useState<'direct' | 'file' | 'manual'>('direct');
+  const [intakeLocked, setIntakeLocked] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
@@ -196,7 +199,7 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
   const visibleCohorts = state.status === 'ready' ? state.value.filter(item =>
     (item.name + ' ' + item.code).toLocaleLowerCase('vi').includes(cohortQuery.trim().toLocaleLowerCase('vi'))) : [];
   const showCreate = createOpen ?? (state.status === 'ready' && state.value.length === 0);
-  function selectCohort(id: string) { setCohortId(id); setIntake('file'); }
+  function selectCohort(id: string) { setCohortId(id); setIntake('direct'); }
 
   const cohortActions = cohort && gateway === liveWorkspaceGateway && assignment.kind === 'HR' &&
     (section === 'all' || section === 'cohorts' || section === 'groups') && <HrCohortManagement
@@ -211,7 +214,7 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
       : state.status === 'error' ? <Failure error={state.error} retry={reset} />
       : state.value.length === 0 ? <EmptyState icon="calendar" title="Chưa có đợt thực tập" description="Chưa có đợt thực tập trong phạm vi phân công này." />
       : <div className="internship-context"><label htmlFor="internship-cohort">Đợt thực tập</label>
-        <select id="internship-cohort" value={cohortId} onChange={event => selectCohort(event.target.value)}>
+        <select id="internship-cohort" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
           <option value="">Chọn đợt thực tập…</option>
           {state.value.map(item => <option key={item.cohortId} value={item.cohortId}>{item.code} — {item.name}</option>)}
         </select></div>}
@@ -234,7 +237,7 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
       </tr></thead><tbody>{visibleCohorts.map(item => <tr key={item.cohortId} className={item.cohortId === cohortId ? 'is-active-row' : undefined}>
         <th scope="row">{item.name}</th><td><span className="t3-code-pill">{item.code}</span></td>
         <td><span className="t3-status-pill" data-tone={item.cohortId === cohortId ? 'teal' : 'neutral'}>{item.cohortId === cohortId ? 'Đang xem' : 'Chưa chọn'}</span></td>
-        <td><button className="secondary" aria-pressed={item.cohortId === cohortId} onClick={() => selectCohort(item.cohortId)}>Xem chi tiết →</button></td>
+        <td><button className="secondary" disabled={intakeLocked} aria-pressed={item.cohortId === cohortId} onClick={() => selectCohort(item.cohortId)}>Xem chi tiết →</button></td>
       </tr>)}</tbody></table>{visibleCohorts.length === 0 && <p>Không tìm thấy đợt phù hợp.</p>}</div>}
       {state.value.length === 0 && <EmptyState icon="calendar" title="Chưa có đợt trong phạm vi này." description="Tạo đợt đầu tiên để bắt đầu." />}
     </section>}
@@ -248,7 +251,7 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
       <div id="hr-create-cohort"><HrCreateCohort close={section === 'cohorts' ? () => setCreateOpen(false) : undefined} assignment={assignment} created={value => {
       setState(previous => previous.status === 'ready' ? { status: 'ready', value: [...previous.value, value] } : previous);
       setCohortId(value.cohortId);
-      setIntake(createOpen === null && state.status === 'ready' && !state.value.length ? 'manual' : 'file');
+      setIntake('direct');
       setCreateOpen(false);
     }} /></div>}
     {section === 'all' && cohortActions}
@@ -256,9 +259,12 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
       <section className="panel stack t3-intake-methods">
         <h3>Tiếp nhận Placement từ danh sách</h3>
         <div className="button-row" aria-label="Cách tiếp nhận">
-          <button className="secondary" aria-pressed={intake === 'file'} onClick={() => setIntake('file')}>Tải tệp CSV/XLSX</button>
-          <button className="secondary" aria-pressed={intake === 'manual'} onClick={() => setIntake('manual')}>Dán danh sách UUID</button>
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake === 'direct'} onClick={() => setIntake('direct')}>Chọn sinh viên</button>
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake === 'file'} onClick={() => setIntake('file')}>Tải tệp CSV/XLSX</button>
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake === 'manual'} onClick={() => setIntake('manual')}>Dán danh sách UUID</button>
         </div>
+        <div hidden={intake !== 'direct'}><PlacementCandidateSelector key={assignment.id + ':' + cohort.cohortId + ':' + cohort.version}
+          assignment={assignment} cohort={cohort} changed={() => setReload(value => value + 1)} denied={reset} lockChanged={setIntakeLocked} /></div>
         <div hidden={intake !== 'file'}><CohortManagement key={cohort.cohortId + ':' + cohort.version} assignment={assignment} cohort={cohort}
           changed={() => setReload(value => value + 1)} denied={reset} fileImportOnly /></div>
         <div hidden={intake !== 'manual'}>{cohortActions}</div>
@@ -375,6 +381,7 @@ function GroupWorkspace({ assignment, cohort, gateway, reset, initialCaseId, sec
           <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected}
             groups={state.value} changed={() => setReload(value => value + 1)} />}
         {gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups') && <TaskBoard initialView={assignment.kind === 'MENTOR' ? 'overview' : 'board'} assignment={assignment} group={selected} />}
+        {gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups') && <GroupChat userId={assignment.userId} groupId={selected.groupId} contextId={assignment.id} />}
         {gateway === liveWorkspaceGateway && assignment.kind === 'HR' && (section === 'mentors' || section === 'all') &&
           <MentorInvitationForm key={selected.groupId} assignment={assignment} group={selected} groups={state.value} />}
       </div>

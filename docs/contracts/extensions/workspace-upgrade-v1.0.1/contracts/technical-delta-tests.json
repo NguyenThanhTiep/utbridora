@@ -1,0 +1,122 @@
+[
+  {
+    "id": "CT03-CURSOR",
+    "issue": "CT125-03",
+    "useCase": "UC17",
+    "requirement": "FR-C06",
+    "scenario": "Two devices advance cursor concurrently; stale lower cursor/no-op, beyond latest rejects; room version independent.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT03-PREF",
+    "issue": "CT125-03",
+    "useCase": "UC17",
+    "requirement": "FR-N04",
+    "scenario": "GET virtual default/version0 then two concurrent PUTs; one advances, other409; security mail unaffected.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT04-END",
+    "issue": "CT125-04",
+    "useCase": "UC21",
+    "requirement": "FR-M05",
+    "scenario": "End while provider down: persisted ENDING/ABSENT, join blocked, PENDING/DEGRADED until every identity revoked and room absent.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT04-ADMISSION",
+    "issue": "CT125-04",
+    "useCase": "UC20",
+    "requirement": "FR-M03",
+    "scenario": "Wait near300s then approve:60s starts at approval; reschedule/revoke invalidates; no token during WAITING.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT05-TEMPLATE",
+    "issue": "CT125-05",
+    "useCase": "UC22",
+    "requirement": "FR-R06",
+    "scenario": "Create template before plan with correct mandate/scope; wrong school/global HR denied; published immutable.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT07-OBLIGATION",
+    "issue": "CT125-07",
+    "useCase": "UC26",
+    "requirement": "FR-R09",
+    "scenario": "Close/replace active plan and race T5 ACCEPT; persisted requirement still demands latest live PASS; no quota increase.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT08-VERSION",
+    "issue": "CT125-08",
+    "useCase": "UC26",
+    "requirement": "FR-R08",
+    "scenario": "Case fresh/result stale or result fresh/case stale: publish409; neither overwritten.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT10-REVISION",
+    "issue": "CT125-10",
+    "useCase": "UC27",
+    "requirement": "FR-F02",
+    "scenario": "NEEDS_CHANGES snapshot not edited; successor DRAFT reviewed independently; old applications/agreements unchanged.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "CT11-LEASE",
+    "issue": "CT125-11",
+    "useCase": "UC33",
+    "requirement": "FR-N06",
+    "scenario": "Access revoke after claim suppresses before SMTP; old fence cannot resurrect; reclaim/manual never exceed5 call starts.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "PLAN01-REPLY",
+    "issue": "PLAN-01",
+    "useCase": "UC16",
+    "requirement": "FR-C02",
+    "scenario": "Cross-room reply/foreign mention reject whole send; replay hash includes both; no copied private preview.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "PLAN01-SUPPLEMENT",
+    "issue": "PLAN-01",
+    "useCase": "UC25",
+    "requirement": "FR-R07",
+    "scenario": "Latest submitted answer requests bounded supplement; old final immutable; assessor never sees draft; retry adds no extra version.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "PD01-NOSHOW",
+    "issue": "CT125-06",
+    "useCase": "UC24",
+    "requirement": "FR-R05",
+    "scenario": "NO_SHOW from exact ended meeting preserves case/reservation; new meeting/RSVP within source; expiry not automatic T5 rejection.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "PD02-CORRECTION",
+    "issue": "CT125-08",
+    "useCase": "UC26",
+    "requirement": "FR-R08",
+    "scenario": "Correction locks ACCEPT while preserving previous published result; new immutable revision notifies student; after T5 accepted/placed409.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "PD03-OFFER",
+    "issue": "CT125-09",
+    "useCase": "UC29",
+    "requirement": "FR-F06",
+    "scenario": "Close/select/revoke/replace/accept races preserve one pending seat and first-offer48h budget; existing offer survives recruitment close.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  },
+  {
+    "id": "PD04-RETENTION",
+    "issue": "CT125-12",
+    "useCase": "UC18",
+    "requirement": "FR-C08",
+    "scenario": "No automated180/365day content purge; SSE expiry requests resync; approved deferral does not become duration/AI quality acceptance.",
+    "executionStatus": "NOT_EXECUTED_RUNTIME_ACCEPTANCE"
+  }
+]

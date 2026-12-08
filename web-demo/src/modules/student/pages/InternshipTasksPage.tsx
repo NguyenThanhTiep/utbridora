@@ -1,6 +1,7 @@
 import type { Me } from '../../../api';
 import { TaskBoard } from '../../internship/pages/TaskBoard';
 import { MyInternship } from '../components/MyInternship';
+import { GroupChat } from '../../collaboration/GroupChat';
 import '../styles.css';
 
 // S07 (SRS 14.1) "Nhiệm vụ & sản phẩm": khối F22 của T2 phía trên bảng việc T3 dùng nguyên
@@ -12,6 +13,7 @@ export function InternshipTasksPage({ me }: { me: Me }) {
     <MyInternship userId={me.userId}>Bạn chỉ có thể bắt đầu nhiệm vụ và nộp bài khi kỳ thực tập chính thức bắt đầu.</MyInternship>
     <TodayInCalendar />
     <TaskBoard student showReports={false} />
+    <GroupChat userId={me.userId} />
   </div>;
 }
 

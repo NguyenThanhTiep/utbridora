@@ -1,0 +1,147 @@
+{
+  "version": "1.0.1-technical-delta",
+  "status": "DESIGN_PRODUCT_EXCEPTIONS_APPROVED_IMPLEMENTATION_PENDING",
+  "baseline": [
+    {
+      "path": "acceptance-cases.json",
+      "sha256": "c5cfd2f619fd7acff0a105678b7ae450c9443e0a01adc141cdac4e78426e5a58"
+    },
+    {
+      "path": "api-catalog.json",
+      "sha256": "95d103e7d7e9f258d08239767909ea514bd36ceda1f27c23a391817564f91b26"
+    },
+    {
+      "path": "data-dictionary.json",
+      "sha256": "5bf4908f54d200f8e5c4c47deff088aac287611e6efc85b0d8a66b671105fc8b"
+    },
+    {
+      "path": "decisions.json",
+      "sha256": "b88a0bcaba2a13a4f071eb54297360e2ca654437248b7365c0f672aeb951212a"
+    },
+    {
+      "path": "event-policies.json",
+      "sha256": "3440a865790bb7f22a490be6cd722a9e35b1cc8543e19371ec289c8bba4bc906"
+    },
+    {
+      "path": "EXAMPLE_VERIFICATION.json",
+      "sha256": "3a76399eed60e0fb9e345d22c2e0afe717c0fa216f377f17c88f9c4180396a8b"
+    },
+    {
+      "path": "examples.json",
+      "sha256": "23b5566f82a7085405329ddaac79ac0f79999d4b8fce36cc31f76c45021d0609"
+    },
+    {
+      "path": "negative-and-integration-tests.json",
+      "sha256": "d195853927dd3017f7de2b3a8462c8ae235153812b0cef21325a006038c32414"
+    },
+    {
+      "path": "openapi-upgrade-v1.0.json",
+      "sha256": "336c9f73091bf7264af769dd1573f976cdb9d111e3bc7975347ab49c16b1a3f6"
+    },
+    {
+      "path": "owner-ports.json",
+      "sha256": "b92a9981e7dabe618b17fbea9978bf60b9be2781476fc8d45b1c0783fe2fada5"
+    },
+    {
+      "path": "parameters.json",
+      "sha256": "fed7740548e8c1c259e2040e570e0f0f1ff0a4f92c50934a7325cf1446c0abd7"
+    },
+    {
+      "path": "permissions.json",
+      "sha256": "913374e4ada65e6e058ba49e40840b42299471a3db05180a771b8b78b253b582"
+    },
+    {
+      "path": "relations.json",
+      "sha256": "a3cbe17821281f169808fee45a6e26fa2cf90d651e0639476c76294901af5ae1"
+    },
+    {
+      "path": "schemas-v1.0.json",
+      "sha256": "95a3e17bcb784b25de8fa07933bab9f37d9aa6eb00b58ac8a186830214b7bcfb"
+    },
+    {
+      "path": "states.json",
+      "sha256": "f52be2f4c23f3fc86451a7bdafc33ca6113bce36e2f66ca5b52304068d61015a"
+    },
+    {
+      "path": "traceability.json",
+      "sha256": "c876c8f81bf9f7fdf2d71758d160ef741797ffc77e4730a2e07f95d30738145f"
+    },
+    {
+      "path": "transactions.json",
+      "sha256": "ec538145b3d20d77214739f62a1334c728ec7da092f9f174f5b7daa8add0b84c"
+    }
+  ],
+  "files": [
+    {
+      "path": "acceptance-cases.json",
+      "sha256": "24f7e57d49c5dad33b83750bb08bb4477901f261990a6912fc5c8573fcc576ba"
+    },
+    {
+      "path": "api-catalog.json",
+      "sha256": "940c97f90dcb18603be05df4f83815ffeb068cbf59f412788a31bd48b884d61f"
+    },
+    {
+      "path": "data-dictionary.json",
+      "sha256": "edd82ce26a818531314f6d1aa9e07a01d026abe3dfba59e0ad9f84c2fbf27796"
+    },
+    {
+      "path": "migration-and-retention.json",
+      "sha256": "b9c1cffa3ba02a36bf0dcd796f94fef592f50de6329c4833fe08326b5912e8ab"
+    },
+    {
+      "path": "openapi-upgrade-v1.0.1.json",
+      "sha256": "dcd271ad35f1f6cc220946b961ae1c15c18058b6b1f93032b30760c05e6f7ee6"
+    },
+    {
+      "path": "owner-ports.json",
+      "sha256": "a4c9293ea1857870942d94f0d5e2fc53960672fc6e9dab7c3d352a8909b08ea6"
+    },
+    {
+      "path": "permissions.json",
+      "sha256": "e934626a506f60f42f3aefa818b36a6159315fbe2ac49e9c686f64a0b2d539d5"
+    },
+    {
+      "path": "product-decisions-pending.json",
+      "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
+    },
+    {
+      "path": "product-decisions.json",
+      "sha256": "2941bc54c50c3700325565d05af3837c3ef1000f0ca5b981172af7ad44e26baf"
+    },
+    {
+      "path": "PRODUCT_APPROVAL.json",
+      "sha256": "76832abb0c252de54bc8d0b40c45e73e307d17c942bf6086feefd6911446b425"
+    },
+    {
+      "path": "registry.json",
+      "sha256": "b1f194f8eada9f9e02cbbf0a0abd6d8322d68f43edc95333b218ebf3a832da7a"
+    },
+    {
+      "path": "schemas-v1.0.1.json",
+      "sha256": "075d9854f46bfa19e0b2c73142b188324aa2a68242449d622340593af9f7d3c9"
+    },
+    {
+      "path": "source-reconciliation.json",
+      "sha256": "1909af86fbc53d674f5419a19ce047f84225b3a446ea0b6f0ea271ea64b0445e"
+    },
+    {
+      "path": "states.json",
+      "sha256": "129ace4c1cbb9381918cb0189baf3071ca677f00ca554314d788a07e02eaa405"
+    },
+    {
+      "path": "technical-delta-tests.json",
+      "sha256": "47a7de1cd4d5d66327c9f299d2de80051f9b69a1f14329dfe0ea919794a4dfca"
+    },
+    {
+      "path": "traceability.json",
+      "sha256": "1de9312347480ec5c952f897a939322c4a4d143d559ed2bbc8f18fe84061d69b"
+    },
+    {
+      "path": "transactions.json",
+      "sha256": "1a9b8e4324086068a2c6d0e341ee212f4ab324db78a5f5af924c88c3cae37120"
+    }
+  ],
+  "runtimeAcceptance": false,
+  "deploymentChanged": false,
+  "pendingProductDecisions": []
+}

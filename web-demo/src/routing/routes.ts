@@ -9,12 +9,13 @@ export type ViewRoute = {
   kind: 'workspace'; screen: string; portalPage?: PortalPage; section?: HrSection;
   studentTab?: StudentResponseTab; capabilityTab?: CapabilityTab; detailId?: string; caseId?: string;
   followup?: 'policy' | 'quality' | 'close';
+  ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
-  orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string;
+  orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
 };
 export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen} | {kind:'not-found'};
 const screenPaths:Record<string,string> = {
-  onboarding:'/onboarding', account:'/tai-khoan', 'admin-overview':'/admin/overview', users:'/admin/users', organizations:'/admin/organizations',
+  freelance:'/freelance', screening:'/tuyen-chon', onboarding:'/onboarding', account:'/tai-khoan', 'admin-overview':'/admin/overview', users:'/admin/users', organizations:'/admin/organizations',
   audit:'/admin/audit', 'matching-statistics':'/admin/matching-statistics', delegations:'/workspace/delegations',
   'assignment-management':'/workspace/assignments', 'school-preferences':'/school/preferences',
   'sent-mentor-invitations':'/enterprise/mentor-invitations', evaluations:'/workspace/evaluations',
@@ -60,6 +61,9 @@ export function routeHref(route:AppRoute):string {
   if(route.screen==='internship')return '/workspace/internship/'+(route.section || 'overview');
   if(route.screen==='student-capability')return '/ho-so/nang-luc?tab='+capabilityNames[route.capabilityTab || 'projects'];
   if(route.screen==='student-invitations')return (route.studentTab==='preferences'?'/nguyen-vong':'/loi-moi')+(route.detailId?'/'+encodeURIComponent(route.detailId):'');
+  if(route.screen==='freelance'){const q=new URLSearchParams();if(route.recordId){q.set('recordId',route.recordId);q.set('resourceType',route.resourceType||'PROJECT');}return '/freelance'+(q.size?'?'+q:'');}
+  if(route.screen==='conversation')return '/trao-doi?'+new URLSearchParams({ownerType:route.ownerType||'GROUP',ownerId:route.ownerId||''});
+  if(route.screen==='screening')return '/tuyen-chon'+(route.recordId?'?recordId='+encodeURIComponent(route.recordId):'');
   const path=Object.hasOwn(screenPaths,route.screen)?screenPaths[route.screen]:undefined;
   return path ? path+(route.screen==='student-opportunities' && route.detailId?'/'+encodeURIComponent(route.detailId):'') : '/404';
 }
@@ -121,6 +125,9 @@ export function readRoute(pathname:string, search=''):AppRoute {
       ...(detail[2]?{detailId:detail[2].toLowerCase()}:{}),...(detail[1]!=='co-hoi'?{studentTab:detail[1]==='nguyen-vong'?'preferences':'invitations'}:{}),
     });
   }
+  if(path==='/freelance'){const id=q.get('recordId'),type=q.get('resourceType');return [...q.keys()].some(k=>!['recordId','resourceType'].includes(k)||q.getAll(k).length!==1)||id&&!uuid.test(id)||type&&!['PROJECT','APPLICATION','OFFER','AGREEMENT'].includes(type)||type&&!id?{kind:'not-found'}:view('freelance',{...(id?{recordId:id}:{}),...(type?{resourceType:type as ViewRoute['resourceType']}:{})});}
+  if(path==='/trao-doi'){const type=q.get('ownerType'),id=q.get('ownerId');return q.size!==2||[...q.keys()].some(k=>!['ownerType','ownerId'].includes(k)||q.getAll(k).length!==1)||!type||!['GROUP','SCREENING_CASE','FREELANCE_AGREEMENT'].includes(type)||!id||!uuid.test(id)?{kind:'not-found'}:view('conversation',{ownerType:type as ViewRoute['ownerType'],ownerId:id});}
+  if(path==='/tuyen-chon'){const id=q.get('recordId');return [...q.keys()].some(k=>k!=='recordId')||q.getAll('recordId').length>1||id&&!uuid.test(id)?{kind:'not-found'}:view('screening',id?{recordId:id}:{});}
   const entry=Object.entries(screenPaths).find(([,p])=>p===path);
   return entry?view(entry[0]):{kind:'not-found'};
 }

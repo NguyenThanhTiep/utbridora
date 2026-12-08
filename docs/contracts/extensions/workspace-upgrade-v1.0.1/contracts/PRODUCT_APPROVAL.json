@@ -1,0 +1,60 @@
+{
+  "recordedAt": "2026-12-04T09:33:15.530203+00:00",
+  "status": "USER_CONFIRMED",
+  "source": "USER_REPLY_TO_REQUEST_USER_INPUT_ASYNC_IN_CURRENT_CONVERSATION",
+  "verbatimAnswer": "Duyệt cả gói đề xuất",
+  "approvedDecisionIds": [
+    "PD01",
+    "PD02",
+    "PD03",
+    "PD04"
+  ],
+  "approvalTarget": ".work/workspace-upgrade-20261204/repo/docs/contracts/extensions/workspace-upgrade-v1.0.1/contracts/product-decisions-pending.json",
+  "approvalTargetSha256": "f85363e7cd69e050a906dd0e6aaeb185d3550734e7ea3ecff98f875b6b1cf5c2",
+  "approvedProposals": [
+    {
+      "id": "PD01",
+      "issues": [
+        "CT125-06"
+      ],
+      "status": "PROPOSED_NOT_APPROVED",
+      "proposal": "NO_SHOW chỉ ghi nhận vắng, không tự FAIL; MANAGE hẹn lại, ứng viên RSVP lại; không giới hạn số lần trong cửa sổ nguồn hiện hành, không gia hạn quota/reservation. Hết cửa sổ -> EXPIRED, không tự REJECT T5.",
+      "alternative": "Chỉ cho phép một lần hẹn lại; sau đó người phụ trách đóng case có lý do."
+    },
+    {
+      "id": "PD02",
+      "issues": [
+        "CT125-08"
+      ],
+      "status": "PROPOSED_NOT_APPROVED",
+      "proposal": "Sửa kết quả đã công bố bằng revision mới có lý do/thông báo; khóa ACCEPT trong lúc chấm lại; giữ kết quả cũ. Chỉ trước T5 ENTERPRISE_ACCEPTED/PLACED; sau đó chuyển quy trình xử lý riêng, không sửa ngầm.",
+      "alternative": "Không sửa/chấm lại trong v1; giữ kết quả công bố và dùng quy trình ngoại lệ riêng."
+    },
+    {
+      "id": "PD03",
+      "issues": [
+        "CT125-09"
+      ],
+      "status": "PROPOSED_NOT_APPROVED",
+      "proposal": "Được ứng tuyển lại sau từ chối offer khi dự án còn tuyển và đủ điều kiện; đóng tuyển chặn offer mới, offer đã gửi vẫn được phản hồi tới hạn. Thu hồi offer PENDING có lý do -> application REJECTED, giải phóng chỗ; đổi offer phải sinh bản mới và sinh viên xem/xác nhận lại, tổng giữ chỗ tối đa48h từ offer đầu và trước workStart. Agreement đã nhận chỉ thay qua thỏa thuận riêng, không đơn phương sửa.",
+      "alternative": "Một lần ứng tuyển/dự án; đóng tuyển thu hồi mọi offer chưa nhận."
+    },
+    {
+      "id": "PD04",
+      "issues": [
+        "CT125-12"
+      ],
+      "status": "PROPOSED_NOT_APPROVED",
+      "proposal": "Chưa bật tự xóa nội dung chat/hồ sơ mới khi chưa duyệt retention; 180/365 ngày vẫn là DESIGN_DEFAULT. SSE replay7 ngày là cửa sổ đồng bộ kỹ thuật; cursor hết hạn buộc REST resync. Trước dữ liệu thật phải chốt chính sách lưu/xóa.",
+      "alternative": "Chốt riêng thời hạn và phạm vi lưu/xóa trước khi bật module mới với dữ liệu thật."
+    }
+  ],
+  "scope": "Gói ngoại lệ CT125 cho kế hoạch7 ngày; hẹn lại, revision kết quả trước T5 nhận, Freelance reapply/close/revoke/replace/48h, trì hoãn tự xóa khi chưa chốt retention. AI giữ nguyên.",
+  "doesNotAssert": [
+    "implementation complete",
+    "provider call verified",
+    "deployment authorized by this approval",
+    "QA acceptance",
+    "180/365day deletion policy approved"
+  ]
+}

@@ -204,6 +204,9 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   const requests: { path: string; body: Record<string, unknown>; context: string | undefined; key: string | undefined }[] = [];
   await page.route('**/api/v1/t3/cohorts**', route => {
     const request = route.request(), path = new URL(request.url()).pathname;
+    if (request.method() === 'GET' && path.endsWith('/placement-candidates')) return route.fulfill({ json: {
+      cohortVersion: cohort.version, content: [], page: 0, size: 25, totalElements: 0, totalPages: 0
+    } });
     if (request.method() === 'GET' && path === '/api/v1/t3/cohorts') {
       return route.fulfill({ json: { content: created ? [cohort] : [], page: 0, size: 100, totalElements: created ? 1 : 0, totalPages: created ? 1 : 0 } });
     }
@@ -228,6 +231,7 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.getByLabel('Mã đợt').fill('TEST-T3');
   await page.getByLabel('Tên đợt').fill('Đợt thử DEV05');
   await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
+  await page.getByRole('button', { name: 'Dán danh sách UUID', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nhận Placement từ T5 vào ' + cohort.name })).toBeVisible();
   await page.getByLabel('Placement ID').fill(ids.other);
   await page.getByRole('button', { name: 'Đối chiếu và nhận hồ sơ' }).click();

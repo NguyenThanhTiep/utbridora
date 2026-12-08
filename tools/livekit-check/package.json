@@ -1,0 +1,8 @@
+{
+  "name": "utbridora-livekit-local-check",
+  "private": true,
+  "type": "module",
+  "scripts": {"test": "node --test test.mjs", "check": "node check.mjs", "start": "node check.mjs --serve"},
+  "dependencies": {"livekit-server-sdk": "2.20.1", "livekit-client": "2.26.2"},
+  "engines": {"node": ">=22"}
+}

@@ -1,0 +1,12 @@
+export type Terms={schoolId:string;title:string;scope:string;deliverables:string;acceptanceCriteria:string;skills:string[];capacity:number;applyFrom:string;applyUntil:string;workStart:string;dueAt:string;referenceFee:string;currency:'VND'};
+export type Project={id:string;enterpriseOrgId:string;terms:Terms;revision:number;state:string;version?:number;pendingCount?:number;acceptedCount?:number;capabilities?:string[]};
+export type Application={id:string;projectId:string;projectRevision:number;studentUserId:string;state:string;version:number;message:string;sharedFields:string[]};
+export type Offer={id:string;applicationId:string;version:number;state:string;terms:Terms;confirmBy:string};
+export type Agreement={id:string;applicationId:string;projectId:string;studentUserId:string;state:string;version:number;terms:Terms;latestDeliveryVersion:number;capabilities?:string[]};
+export type Scope={cooperationId:string;enterpriseOrgId:string;schoolOrgId:string;termId:string;label:string};
+export type Page<T>={content:T[];nextCursor:string|null};
+export type Command=(path:string,body:object,method?:string)=>Promise<Record<string,unknown>|undefined>;
+export const root='/freelance';
+export const labels:Record<string,string>={DRAFT:'Bản nháp',UNDER_REVIEW:'Chờ trường duyệt',NEEDS_CHANGES:'Cần bổ sung',APPROVED:'Đã duyệt',REJECTED:'Đã từ chối',PUBLISHED:'Đang tuyển',RECRUITMENT_CLOSED:'Đã đóng tuyển',CANCELLED:'Đã hủy',APPLIED:'Đã ứng tuyển',SELECTED_PENDING_CONFIRM:'Chờ bạn xác nhận',ACCEPTED:'Đã xác nhận',DECLINED:'Đã từ chối offer',WITHDRAWN:'Đã rút đơn',OFFER_EXPIRED:'Offer hết hạn',PENDING:'Chờ xác nhận',EXPIRED:'Hết hạn',REVOKED:'Đã thu hồi',ACTIVE:'Đang thực hiện',DELIVERED:'Đã bàn giao',REVISION_REQUIRED:'Cần chỉnh sửa',CANCELLATION_PENDING:'Chờ giải quyết hủy',CLOSED:'Đã hoàn tất'};
+export const fields:Record<string,string>={DISPLAY_NAME:'Họ tên',STUDENT_CODE:'Mã sinh viên',SKILLS:'Kỹ năng',PROJECTS:'Dự án cá nhân',CV:'CV / minh chứng tải lên'};
+export const reason=(expectedVersion:number,reasonCode='USER_CONFIRMED',decisionRef='Xác nhận trực tiếp trên ứng dụng')=>({expectedVersion,reasonCode,decisionRef});

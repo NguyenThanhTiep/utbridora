@@ -1,0 +1,86 @@
+[
+  [
+    "PORT01",
+    "AuthorityPolicy",
+    "requireCapability(subject, action, ownerRef, now)",
+    "T1/Organization → all owners",
+    "Deny by default; scope from persisted owner; invalidate/recheck revoke; role/menu not sufficient."
+  ],
+  [
+    "PORT02",
+    "StudentProfileProjection",
+    "readAllowedIdentity(studentId, cooperationId, purpose, now)",
+    "T2/T5 → HR intake / screening",
+    "Existing whitelist+live share/consent/policy. Expected denial redacts intake; does not return raw profile SQL."
+  ],
+  [
+    "PORT03",
+    "ScreeningEligibility",
+    "assertSourceWindow(proposalItemId, plannedFinish)",
+    "T5 → screening / meeting",
+    "Require SHARED, reservation, share, consent, term live. Return latestAllowedAt and source versions; recheck at join/grade/accept."
+  ],
+  [
+    "PORT04",
+    "ScreeningDecisionGuard",
+    "requirePublishedPass(proposalItemId, expectedProposalVersion)",
+    "Screening → T5 enterprise ACCEPT",
+    "Under cooperation->proposal->requirement->case/result lock order, read persisted per-proposal requirement regardless of active plan. If required: latest applicable case must be live with immutable published PASS and current source. Closing/replacing plan, cancelling case or deleting activeSlot never clears required. Legacy only if no obligation ever attached. Publish binds current undecided SHARED proposals; new SHARED binds under same cooperation fence. A concurrent ACCEPT/publish serializes. No waive endpoint in v1.0.1."
+  ],
+  [
+    "PORT05",
+    "OwnerMembership",
+    "resolveReadSendMembers(ownerRef, subject, now)",
+    "T3/Screening/Freelance → collaboration",
+    "Separate current/history capability. revoke/group handover closes SSE and media admission; no room-only grant."
+  ],
+  [
+    "PORT06",
+    "FileBinding",
+    "assertCleanAndBind(resourceType, resourceId, purpose, fileIds)",
+    "T1 → message/attempt/delivery",
+    "Private files, content sniff/hash/scanner; all-or-nothing; download current owner check; unchanged baseline submission rules."
+  ],
+  [
+    "PORT07",
+    "MediaProvider",
+    "issueJoin / remove / end / reconcile",
+    "Meeting → LiveKit Cloud adapter",
+    "Server-side secrets. Outbox/operation+fence; explicit grants/90s TTL/revoke cutoff; provider failure visible, no fake enforcement."
+  ],
+  [
+    "PORT08",
+    "EnrollmentPolicy",
+    "requireActiveStudent(studentId,schoolId,at)",
+    "T2 → Freelance",
+    "Apply and offer accept verify school; post-accept enrollment changes freeze new privileges/escalate, no silent deletion of agreement."
+  ],
+  [
+    "PORT09",
+    "NotificationSink",
+    "appendDomainEvent(eventId, aggregateVersion, recipientsRef)",
+    "Every aggregate → outbox",
+    "Same local TX; recipient resolution current policy before send, deterministic dedup; no synchronous SMTP rollback."
+  ],
+  [
+    "PORT10",
+    "AuditSink",
+    "append(actor,action,owner,version,decisionRef,requestId)",
+    "All write boundaries → T1 audit",
+    "Metadata-only, include failures as safe outcome; not store full media credentials/message/answer."
+  ],
+  [
+    "PORT11",
+    "CaseLifecycle",
+    "applyPlacementEvent / assertActiveCase / completionProof",
+    "T5 ↔ T3 existing",
+    "Preserve inbox/idempotency/proof; ScreeningCase/FreelanceAgreement never substituted for InternshipCase."
+  ],
+  [
+    "PORT12",
+    "ProjectReviewPolicy",
+    "requireEnterpriseAuthorityAndSchoolReviewer(projectRevision)",
+    "Organization/School → Freelance",
+    "Explicit new capabilities; current organization verification/relation; no demo broad grant to make UI work."
+  ]
+]
