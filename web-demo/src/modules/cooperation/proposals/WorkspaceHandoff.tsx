@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useState } from 'react';
 import { Icon } from '../../../components';
 import { canLeaveDemand } from '../navigation';
@@ -28,7 +29,7 @@ export function WorkspaceHandoff({ link, placementId, effectiveAt, locked, schoo
       <dl className="portal-key-values"><div><dt>Nguồn</dt><dd>Hồ sơ tiếp nhận thực tập</dd></div>
         <div><dt>Điểm đến</dt><dd>Không gian thực tập</dd></div>
         <div><dt>Trạng thái bàn giao</dt><dd>{available ? 'Đã bàn giao' : 'Đang chờ bàn giao'}</dd></div>
-        <div><dt>Hiệu lực từ</dt><dd>{new Date(effectiveAt).toLocaleString('vi-VN')}</dd></div>
+        <div><dt>Hiệu lực từ</dt><dd>{formatDateTimeDMY(effectiveAt)}</dd></div>
         <div><dt>Quyền mở hồ sơ</dt><dd>Kiểm tra theo phân công HR (đúng trường/kỳ) hoặc Mentor (đúng nhóm) khi mở hồ sơ</dd></div>
       </dl><p>Quyền giao việc và nộp bài được kiểm tra khi mở hồ sơ thực tập.</p>
       {available && schoolOrgId && termId && caseId && <SchoolPlacementFollowUp org={schoolOrgId} termId={termId} caseId={caseId} placementId={placementId} placementState={placementState} />}

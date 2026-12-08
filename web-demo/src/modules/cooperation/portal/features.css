@@ -121,6 +121,9 @@
 .roster-selection-bar { padding: 12px 14px; border-radius: 12px; background: #f4fbf8; border: 1px solid #d5ece3; align-items: center; }
 .roster-filter-toolbar { margin-bottom: 0; }
 .roster-table table { width: 100%; border-collapse: collapse; }
+.school-roster-panel .roster-scroll { max-block-size: 20rem; overflow: auto; }
+.roster-scroll tbody tr { height: 4.25rem; }
+.roster-scroll thead th { position: sticky; top: 0; z-index: 1; background: #f5f8fb; }
 .roster-check-cell { width: 44px; text-align: center; }
 .roster-table input[type="checkbox"] { display: inline-block; width: 18px; min-width: 18px; height: 18px; min-height: 18px; margin: 0; padding: 0; accent-color: #0b927c; cursor: pointer; }
 .roster-row-error { margin-top: 6px; font-size: 12px; color: #b4233a; font-weight: 550; }

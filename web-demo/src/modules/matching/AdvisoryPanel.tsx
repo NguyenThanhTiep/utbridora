@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../ui/dateFormat';
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { PagerNav } from '../../ui/PagerNav';
@@ -146,7 +147,7 @@ export function AdvisoryPanel({ run, termId, cooperationId, organizationId, canC
       {canCreate && <button className="secondary" disabled={busy || !!meta && ['QUEUED', 'RUNNING'].includes(meta.state)} onClick={() => void create()}>{id ? 'Tạo lại gợi ý' : 'Tạo gợi ý AI'}</button>}</div>
     {error && <p role="alert" className="notice error">{error}</p>}{notice && <p role="status">{notice}</p>}
     {nomination.current && <button className="secondary" disabled={busy} onClick={() => void retryNomination()}>Kiểm tra kết quả lần đề cử trước</button>}
-    {meta && <p role="status">{statuses[meta.state] || 'Chưa sẵn sàng'} · Hết hạn {new Date(meta.expiresAt).toLocaleString('vi-VN')}</p>}
+    {meta && <p role="status">{statuses[meta.state] || 'Chưa sẵn sàng'} · Hết hạn {formatDateTimeDMY(meta.expiresAt)}</p>}
     {id && <button className="secondary" disabled={busy} onClick={() => { setRows(null); setSelected([]); setRefresh(n => n + 1); }}>Kiểm tra lại gợi ý</button>}
     {rows && <><p>Đã có điểm cho {rows.scoredCount}/{rows.eligibleCount} hồ sơ ({(rows.coverage * 100).toFixed(1)}%). Điểm tương đồng không phải xác suất trúng tuyển.</p>
       {rows.state === 'NO_DATA' && <p>Danh sách dưới đây giữ thứ tự Matching vì chưa có điểm AI.</p>}

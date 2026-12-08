@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../ui/dateFormat';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Grant } from '../../api';
 import { EmptyState, Icon, LoadingState, Notice, permissionNames } from '../../components';
@@ -19,7 +20,7 @@ type Candidate = { userId: string; displayName: string; email: string };
 const fieldNames: Record<string, string> = { displayName: 'Họ tên', studentCode: 'Mã sinh viên', majorCode: 'Ngành',
   skills: 'Kỹ năng', projects: 'Dự án', certificates: 'Chứng chỉ', cv: 'CV', evidence: 'Minh chứng', email: 'Email', phone: 'Điện thoại' };
 const localDate = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const stamp = (value: string) => new Date(value).toLocaleString('vi-VN');
+const stamp = (value: string) => formatDateTimeDMY(value);
 const initials = (name: string) => {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return (words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : words[0]?.slice(0, 2) || 'UB').toUpperCase();

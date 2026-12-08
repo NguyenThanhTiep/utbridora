@@ -1,3 +1,4 @@
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { ApiError, api, type Grant, type Me } from '../../../api';
 import { Icon, Notice } from '../../../components';
@@ -28,7 +29,7 @@ const greetingOf = (hour: number) => hour < 11 ? 'Chào buổi sáng' : hour < 1
 // Cùng nhãn với bảng nhiệm vụ T3 (TaskBoard).
 const ASSIGNMENT_STATES: Record<TaskAssignment['state'], string> = { NEW: 'Chưa bắt đầu', IN_PROGRESS: 'Đang làm', SUBMITTED: 'Đã nộp', REVISION_REQUIRED: 'Cần sửa', COMPLETED: 'Hoàn thành' };
 const pad = (value: number) => String(value).padStart(2, '0');
-const shortDate = (value: Date) => pad(value.getDate()) + '/' + pad(value.getMonth() + 1);
+const calendarDate = (value: Date) => formatDateDMY(value.toISOString());
 
 // S01 – giao diện theo frame Trang chủ 477:12990 (banner chào, 4 thẻ số liệu, việc cần thực hiện, lịch tuần), nội dung giữ của
 // frame Tổng quan 477:11121 + Bảng tin cơ hội thực tập đã công bố (T5-06/T5-09). Không dùng ảnh nền trường của frame vì hệ thống dùng chung cho nhiều trường.
@@ -135,7 +136,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
   return <div className="student-page">
     <section className="student-dash-hero" aria-labelledby={heroId}>
       <div className="student-dash-hero-text">
-        <p className="student-dash-kicker"><StudentIcon name={now.getHours() < 18 ? 'sun' : 'moon'} size={16} />{greetingOf(now.getHours())} · {WEEKDAYS[now.getDay()]}, {shortDate(now)}/{now.getFullYear()}</p>
+        <p className="student-dash-kicker"><StudentIcon name={now.getHours() < 18 ? 'sun' : 'moon'} size={16} />{greetingOf(now.getHours())} · {WEEKDAYS[now.getDay()]}, {calendarDate(now)}</p>
         <h2 id={heroId}>Xin chào, {me.displayName}!</h2>
         <p>Theo dõi hồ sơ, khám phá cơ hội thực tập và quản lý tiến độ học tập của bạn tại một nơi.</p>
         <ul className="student-dash-chips" aria-label="Thông tin nhanh">
@@ -185,7 +186,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
       </section>
       <section className="panel">
         <div className="student-home-head"><span className="student-home-head-icon" aria-hidden="true"><Icon name="calendar" size={20} /></span>
-          <div><h2>Lịch cá nhân / Tuần này</h2><p className="student-home-sub">Hạn nhiệm vụ thực tập từ {shortDate(weekFrom)} đến {shortDate(lastDay)}</p></div></div>
+          <div><h2>Lịch cá nhân / Tuần này</h2><p className="student-home-sub">Hạn nhiệm vụ thực tập từ {calendarDate(weekFrom)} đến {calendarDate(lastDay)}</p></div></div>
         <ol className="student-week" aria-label="Các ngày trong tuần">{weekDays.map((item, index) => <li key={index} className={(item.today ? 'is-today' : '') + (item.due ? ' has-due' : '')}>
           <small>{WEEK_SHORT[index]}</small><b>{item.date.getDate()}</b>
           <span className="student-week-dot" aria-hidden="true" />{item.today && <span className="student-sr-only">Hôm nay.</span>}{item.due > 0 && <span className="student-sr-only">{item.due} hạn nhiệm vụ.</span>}</li>)}</ol>
@@ -197,7 +198,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
             return <li key={task.taskId} className={'student-home-row tone-' + TONES[index % TONES.length]}><div>
               <span className="student-home-row-date" aria-hidden="true"><small>{WEEK_SHORT[(due.getDay() + 6) % 7]}</small><b>{pad(due.getDate())}</b></span>
               <span className="student-home-row-text"><strong>{WEEKDAYS[due.getDay()]} · {task.title}</strong>
-                <small>Hạn {pad(due.getHours())}:{pad(due.getMinutes())} ngày {shortDate(due)}{state ? ' · ' + ASSIGNMENT_STATES[state] : ''}</small></span>
+                <small>Hạn {pad(due.getHours())}:{pad(due.getMinutes())} ngày {calendarDate(due)}{state ? ' · ' + ASSIGNMENT_STATES[state] : ''}</small></span>
             </div></li>;
           })}</ul>}
       </section>
@@ -213,7 +214,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
           {schools.map(s => <option key={s.organizationId} value={s.organizationId || ''}>{s.organizationId?.slice(0, 8)}</option>)}
         </select></label>}
         <label>Kỳ thực tập<select value={termId} onChange={e => setTermId(e.target.value)} disabled={!terms.length}>
-          {terms.length === 0 ? <option value="">Chưa có kỳ thực tập</option> : terms.map(t => <option key={t.termId} value={t.termId}>{t.termCode} ({t.startDate} – {t.endDate})</option>)}
+          {terms.length === 0 ? <option value="">Chưa có kỳ thực tập</option> : terms.map(t => <option key={t.termId} value={t.termId}>{t.termCode} ({day(t.startDate)} – {day(t.endDate)})</option>)}
         </select></label>
         <label>Tìm theo vị trí hoặc doanh nghiệp<input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Nhập tên vị trí hoặc doanh nghiệp…" /></label>
       </div>
@@ -228,7 +229,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
             <span className="student-opp-badge">Chỉ xem · Trường đề cử</span>
           </div>
           <p className="student-opp-company">{opp.enterpriseName}{opp.location ? ` · ${opp.location}` : ''}</p>
-          <p className="student-opp-meta">Thời gian thực tập: {opp.dateRange.startDate} – {opp.dateRange.endDate} · Đóng công bố: {new Date(opp.closedAt).toLocaleString('vi-VN')}</p>
+          <p className="student-opp-meta">Thời gian thực tập: {day(opp.dateRange.startDate)} – {day(opp.dateRange.endDate)} · Đóng công bố: {formatDateTimeDMY(opp.closedAt)}</p>
           {opp.majorCodes.length > 0 && <div className="student-opp-tags">{opp.majorCodes.map(m => <span className="student-opp-tag" key={m}>Ngành: {m}</span>)}</div>}
           <button type="button" className="student-opp-more" aria-expanded={selectedDetail?.opportunityId === opp.opportunityId} onClick={() => {
             if (selectedDetail?.opportunityId === opp.opportunityId) { setSelectedDetail(null); return; }

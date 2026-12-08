@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useRef, useState } from 'react';
 import { api, apiBlob, ApiError } from '../../../api';
 import { EmptyState, Icon, LoadingState, Notice } from '../../../components';
@@ -24,7 +25,7 @@ function valid(value: Report, org: string, term: string, page: number): boolean 
       && (!term || row.termId === term) && typeof row.criteriaCurrent === 'boolean' && Number.isFinite(Date.parse(row.completedAt)))
     && new Set(value.content.map(row => row.demandId)).size === value.content.length;
 }
-const time = (value: string) => new Date(value).toLocaleString('vi-VN');
+const time = (value: string) => formatDateTimeDMY(value);
 const number = (value: number) => value.toLocaleString('vi-VN');
 class ReportFailure extends Error {}
 const failure = (error: unknown) => error instanceof ReportFailure ? error.message : error instanceof ApiError && [403, 404].includes(error.status)

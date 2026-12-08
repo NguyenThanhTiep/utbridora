@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { Notice } from '../../../components';
@@ -47,7 +48,7 @@ export function SchoolPlacementFollowUp({ org, termId, caseId, placementId, plac
       {!requested && <p>Chọn tải đánh giá để kiểm tra kết quả hiện tại của hồ sơ.</p>}
       {rows && (rows.length === 0 ? <p>Chưa có đánh giá được phép xem cho hồ sơ này.</p> : <ul className="school-evaluation-list">{rows.map(row => <li key={row.evaluationId + ':' + row.revisionNo}>
         <span className={'t5-badge ' + (row.state === 'PUBLISHED' ? 't5-badge-success' : 't5-badge-warning')}>{evaluationLabels[row.state]}</span>
-        <p>{evaluationLabels[row.state]}{row.revisionNo !== null && ` · Lần ${row.revisionNo}`} · {row.total100 === null ? 'Chưa có điểm tổng kết' : `Điểm: ${row.total100}/100`}{row.publishedAt && ` · Công bố: ${new Date(row.publishedAt).toLocaleString('vi-VN')}`}</p>
+        <p>{evaluationLabels[row.state]}{row.revisionNo !== null && ` · Lần ${row.revisionNo}`} · {row.total100 === null ? 'Chưa có điểm tổng kết' : `Điểm: ${row.total100}/100`}{row.publishedAt && ` · Công bố: ${formatDateTimeDMY(row.publishedAt)}`}</p>
         {row.comments.length > 0 && <div><strong>Nhận xét mentor</strong>{row.comments.map((comment, index) => <p key={index}>{comment}</p>)}</div>}
       </li>)}</ul>)}
       {rows && !rows.some(row => row.state === 'PUBLISHED') && <p>Chưa có đánh giá đã công bố từ T3 cho hồ sơ thực tập này.</p>}

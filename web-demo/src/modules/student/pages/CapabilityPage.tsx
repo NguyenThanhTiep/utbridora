@@ -1,3 +1,4 @@
+import { DateInput } from '../../../ui/DateInput';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useViewRouting } from '../../../routing/BrowserRouting';
 import { ApiError, type Grant, type Me } from '../../../api';
@@ -337,8 +338,8 @@ function CertificatesTab({ view, evidence, files, busy, save }: { view: SelfProf
       <legend>{editing === 'new' ? 'Thêm chứng chỉ' : 'Sửa chứng chỉ'}</legend>
       <label>Tên chứng chỉ<input autoFocus value={draft.title} onChange={event => setDraft({ ...draft, title: event.target.value })} /></label>
       <label>Đơn vị cấp<input value={draft.issuer} onChange={event => setDraft({ ...draft, issuer: event.target.value })} /></label>
-      <label>Ngày cấp<input type="date" value={draft.issuedOn} onChange={event => setDraft({ ...draft, issuedOn: event.target.value })} /></label>
-      <label>Ngày hết hạn (nếu có)<input type="date" value={draft.expiresOn} onChange={event => setDraft({ ...draft, expiresOn: event.target.value })} /></label>
+      <label>Ngày cấp<DateInput aria-label="Ngày cấp" type="date" value={draft.issuedOn} onChange={event => setDraft({ ...draft, issuedOn: event.target.value })} /></label>
+      <label>Ngày hết hạn (nếu có)<DateInput aria-label="Ngày hết hạn (nếu có)" type="date" value={draft.expiresOn} onChange={event => setDraft({ ...draft, expiresOn: event.target.value })} /></label>
       <label>Tệp minh chứng<select value={draft.fileId} onChange={event => setDraft({ ...draft, fileId: event.target.value })}>
         <option value="">Không đính kèm</option>
         {evidence.filter(id => id === kept || id === draft.fileId || isClean(files, id)).map(id => <option key={id} value={id}>{fileLabel(files, id)}</option>)}</select></label>

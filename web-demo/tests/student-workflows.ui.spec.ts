@@ -104,7 +104,8 @@ for (const width of [1440, 390, 320]) {
       expect(new Set(dots).size).toBe(5);
     }
     const date = page.getByLabel('Hạn đến ngày', { exact: true });
-    expect(await date.evaluate(node => node.parentElement!.tagName)).toBe('LABEL');
+    await expect(date).toBeEnabled();
+    await expect(page.locator('.student-tasks-page .vn-date-display', { hasText: 'dd/mm/yyyy' })).toBeVisible();
     await columns.last().getByRole('button', { name: 'Nhiệm vụ 1', exact: true }).click();
     const detail = page.locator('.student-tasks-page .workflow-surface > section.panel').filter({ has: page.getByRole('heading', { name: 'Nhiệm vụ 1', exact: true }) });
     await detailIsInView(page, detail);
@@ -128,13 +129,14 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator('.student-reports .t3-report-list')).toHaveCount(0);
     await expect(cards.first()).toHaveCSS('border-left-width', '3px');
     const date = page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true });
-    expect(await date.evaluate(node => node.parentElement!.matches('label:has(> input[type="date"])'))).toBe(true);
+    await expect(date).toBeEnabled();
     await cards.first().click();
     const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
     await detailIsInView(page, detail);
     await expect(detail.getByText('Việc đã hoàn thành từ API', { exact: true })).toBeVisible();
     const form = page.locator('.student-reports > .t3-workflow > .stack > form');
     await date.fill('2026-11-16');
+    await expect(form.locator('.vn-date-display', { hasText: '16/11/2026' })).toBeVisible();
     await form.getByLabel('Việc đã làm', { exact: true }).fill('Công việc tạo mới');
     await form.getByLabel('Khó khăn', { exact: true }).fill('');
     await form.getByLabel('Kế hoạch tiếp theo', { exact: true }).fill('Kế hoạch tạo mới');

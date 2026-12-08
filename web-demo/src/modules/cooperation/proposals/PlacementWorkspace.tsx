@@ -3,7 +3,7 @@ import { ApiError } from '../../../api';
 import { Notice } from '../../../components';
 import { PagerNav } from '../../../ui/PagerNav';
 import { DateInput } from '../../../ui/DateInput';
-import { formatDateDMY } from '../../../ui/dateFormat';
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import type { ContractPage } from '../../student/types';
 import type { Demand } from '../types';
 import type { SchoolProposal } from './types';
@@ -169,7 +169,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
         </div>
         <div className="placement-meta-item">
           <span className="placement-meta-label">Thời điểm có hiệu lực</span>
-          <span className="placement-meta-value">{new Date(item.effectiveAt).toLocaleString('vi-VN')}</span>
+          <span className="placement-meta-value">{formatDateTimeDMY(item.effectiveAt)}</span>
         </div>
         <div className="placement-meta-item">
           <span className="placement-meta-label">{identity?.displayName || identity?.studentCode ? 'Sinh viên thực tập' : 'Vị trí tiếp nhận'}</span>

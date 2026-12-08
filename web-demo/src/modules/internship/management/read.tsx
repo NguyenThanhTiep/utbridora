@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { PagerNav } from '../../../ui/PagerNav';
@@ -28,7 +29,7 @@ export function ManagementPager<T>({ data, disabled, change }: { data?: Workspac
   return data ? <PagerNav page={data.page} totalPages={data.totalPages} totalElements={data.totalElements} busy={disabled} prevLabel="Trang trước" nextLabel="Trang sau" ariaLabel="Phân trang" onChange={change} /> : null;
 }
 export const shortId = (id: string) => '…' + id.slice(-8);
-export const dateLabel = (v: string) => new Date(v).toLocaleString('vi-VN');
+export const dateLabel = (v: string) => formatDateTimeDMY(v);
 export const localDateTime = (v: string) => {
   const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };

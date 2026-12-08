@@ -11,3 +11,17 @@
 .org-page .org-card>.org-actions{align-items:flex-start}.org-page .org-card>.org-actions>span{flex:1;min-width:min(100%,180px);line-height:1.65}
 @media(max-width:1000px){.org-page .org-catalog-row,.org-page .org-catalog-row:has(label:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.org-page .org-facts,.org-page .org-check-row,.org-page .org-catalog-row,.org-page .org-catalog-row:has(label:nth-child(5)){grid-template-columns:minmax(0,1fr)}.org-page .org-facts{gap:6px;padding:14px}.org-page .org-facts dd{margin-bottom:10px}.org-page .org-check-row{gap:12px;padding:14px}.org-page fieldset>fieldset{padding:14px}.org-page button{white-space:normal}}
+
+.org-page .org-disclosure { padding: 12px 18px; }
+.org-page .org-disclosure > summary { display: list-item; list-style: disclosure-closed inside; padding: 4px 0; cursor: pointer; font-weight: 600; }
+.org-page .org-disclosure[open] > summary { list-style-type: disclosure-open; }
+.org-page .org-disclosure > summary:focus-visible { outline: 2px solid #097e70; outline-offset: 3px; }
+.org-page .org-ready { margin: 8px 0; color: #09695c; font-weight: 600; }
+.org-term-header { margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.org-page .org-term-header h3 { margin: 0; }
+.org-term-header button { flex: none; }
+.org-term-list { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+.org-page .org-term-list button { overflow-wrap: anywhere; }
+.org-page .org-term-choice[aria-pressed="false"] { background: #102f3d; border-color: #102f3d; color: #fff; }
+.org-page .org-term-choice[aria-pressed="false"]:hover { background: #204555; }
+.org-page .org-term-choice[aria-pressed="true"] { background: #087664; border-color: #087664; color: #fff; }

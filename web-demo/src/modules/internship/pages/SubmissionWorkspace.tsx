@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { Fragment, useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import type { InternshipTask, Review, Submission, TaskAssignment, TaskComment } from '../workflow';
@@ -80,7 +81,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     {loading ? <p role="status">Đang tải bài nộp…</p> : historyError ? <p role="alert">{historyError}</p>
       : history.length === 0 ? <p>Chưa có bài nộp.</p> : history.map(item => <article className="panel" key={item.submissionId}>
         <h5>Bản nộp v{item.versionNo}{item.submissionId === current.currentSubmissionId ? ' · Hiện tại' : ''}</h5>
-        <p>{new Date(item.submittedAt).toLocaleString('vi-VN')} · {item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</p>
+        <p>{formatDateTimeDMY(item.submittedAt)} · {item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</p>
         {item.url && (httpsArtifact(item.url) ? <a href={item.url} target="_blank" rel="noopener noreferrer">Mở URL bản v{item.versionNo}</a> : <p>URL không hợp lệ; không mở liên kết.</p>)}
         {item.note && <p className="t3-preserve-text">{item.note}</p>}
         {item.fileIds.length > 0 && <div><p>Bộ tệp bản v{item.versionNo} · {item.fileIds.length} tệp</p>{item.fileIds.map((id,i)=><BoundDownload key={id} id={id} contextId={contextId} onDenied={denied} label={'Tải tệp '+(i+1)+' · bản v'+item.versionNo}/>)}</div>}
@@ -104,7 +105,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
         </fieldset></form>}
     <h4>Trao đổi về nhiệm vụ</h4>
     {commentError && <p role="alert">{commentError}</p>}
-    {comments.map(item => <article key={item.commentId}><p>{student ? item.authorUserId : <strong title={item.authorUserId}>{formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {new Date(item.createdAt).toLocaleString('vi-VN')}</p><p className="t3-preserve-text">{item.text}</p></article>)}
+    {comments.map(item => <article key={item.commentId}><p>{student ? item.authorUserId : <strong title={item.authorUserId}>{formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt)}</p><p className="t3-preserve-text">{item.text}</p></article>)}
     {(student || mentor) && <form onSubmit={event => { event.preventDefault(); if (!textWithin(comment, 1, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/comments', { text: comment.trim() }, () => { setComment(''); reload(); });
     }}><fieldset disabled={blocked}><label>Nội dung trao đổi<textarea required value={comment} onChange={event => setComment(event.target.value)} /></label>
@@ -141,7 +142,7 @@ function SubmissionFeedback({ submission, contextId, denied, student }: {
       <p role="alert">{message}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Tải lại nhận xét bài nộp</button>
     </> : review ? <>
       <p>Kết quả: {review.verdict === 'ACCEPT' ? 'Chấp nhận' : 'Yêu cầu sửa'}</p>
-      <p>Người nhận xét: {student ? review.reviewerUserId : <span title={review.reviewerUserId}>{formatUserLabel(review.reviewerUserId, undefined, 'Mentor')}</span>} · {new Date(review.createdAt).toLocaleString('vi-VN')}</p>
+      <p>Người nhận xét: {student ? review.reviewerUserId : <span title={review.reviewerUserId}>{formatUserLabel(review.reviewerUserId, undefined, 'Mentor')}</span>} · {formatDateTimeDMY(review.createdAt)}</p>
       <p className="t3-preserve-text">{review.comment}</p>
     </> : <p>Bản nộp này chưa có nhận xét.</p>}
   </section>;
