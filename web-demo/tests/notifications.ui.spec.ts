@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 const enterprise = '11111111-1111-4111-8111-111111111111', school = '22222222-2222-4222-8222-222222222222';
 const other = '33333333-3333-4333-8333-333333333333', term = '44444444-4444-4444-8444-444444444444';
@@ -29,6 +30,10 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role, organizationId: org, permissions: ['cooperation:enterprise:create', 'cooperation:school:review'] },
       ...(!schoolSide ? [{ role, organizationId: other, permissions: ['cooperation:enterprise:create'] }] : [])] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-token' } });
+    if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: schoolSide ? [{
+      schoolOrgId: school, termId: term, permissionCode: 'cooperation:school:review',
+      validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+    }] : [] });
     if (path === '/enterprise/demand-references/schools') return route.fulfill({ json: pageOf([{ schoolOrgId: school, name: 'Trường từ API' }]) });
     if (path === '/enterprise/demand-references/terms' || path === '/terms') return route.fulfill({ json: pageOf([{ termId: term, termCode: 'TERM-API' }]) });
     const visible = !f.empty && route.request().headers()['x-organization-id'] === org;
@@ -58,7 +63,7 @@ const openCenter = (page: Page) => page.getByRole('button', { name: 'Mở trung 
 
 test('notification record rows open dossiers and marking a message read does not navigate', async ({ page }) => {
   await session(page);
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Thông báo', exact: true }).click();
+  await openWorkspacePage(page, 'Thông báo');
   const title = 'Nhà trường yêu cầu bổ sung hồ sơ BM-03';
   const row = page.getByRole('row').filter({ has: page.getByText(title, { exact: true }) });
   await row.getByRole('button', { name: 'Đánh dấu đã đọc ' + title, exact: true }).click();

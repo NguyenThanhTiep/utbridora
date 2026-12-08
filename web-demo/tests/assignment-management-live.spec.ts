@@ -52,7 +52,8 @@ test('school confirms coordinator, coordinator grants HR, HR hands over and scho
   expect((await coordinator.page.request.get('/api/v1/t3/context-assignments/me')).status()).toBe(401);
   expect((await hr.page.request.get('/api/v1/t3/context-assignments/me')).status()).toBe(401);
   await hr.page.reload(); await signIn(hr.page, cfg.hrEmail);
-  await openWorkspacePage(hr.page, 'Phân công thực tập');
+  await expect(hr.page.getByTestId('workspace-navigation')).not.toContainText('Phân công thực tập');
+  await hr.page.goto('/workspace/assignments');
   await expect(hr.page.getByText('Chưa có phạm vi cấp quyền phù hợp', { exact: true })).toBeVisible();
   await school.page.getByRole('checkbox', { name: 'Bao gồm phân công đã thu hồi', exact: true }).check();
   await expect(school.page.getByRole('row').filter({ hasText: 'New coordinator' })).toContainText('Đã thu hồi');

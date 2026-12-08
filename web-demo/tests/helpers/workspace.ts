@@ -5,32 +5,67 @@ export async function expectSignedIn(page: Page) {
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true })).toHaveCount(1);
 }
 
-/** Follow the visible UI, including the school accordion and phone drawer. */
+/** Follow the current grouped menu; captions stay independent of scope hints. */
 export async function openWorkspacePage(page: Page, title: string) {
+  if (title === 'Thông tin chung') title = 'Thông tin & kỹ năng';
+  if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
+  if (title === 'Thông báo') {
+    const channels = page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true });
+    if (await channels.getAttribute('aria-expanded') !== 'true') await channels.click();
+    await page.getByRole('region', { name: 'Các kênh thông báo', exact: true }).getByRole('button')
+      .filter({ has: page.getByText('Thông báo', { exact: true }) }).click();
+    return;
+  }
+  if (title === 'Tài khoản của tôi') {
+    const closeDrawer = page.locator('.sidebar.is-open').getByRole('button', { name: 'Đóng menu điều hướng', exact: true });
+    if (await closeDrawer.isVisible()) await closeDrawer.click();
+    const account = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
+    if (await account.getAttribute('aria-expanded') !== 'true') await account.click();
+    const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button', { name: title, exact: true });
+    await expect(personal).toBeVisible();
+    await personal.click();
+    return;
+  }
   const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   const expandRail = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
   if (await expandRail.isVisible()) await expandRail.click();
   const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  const entry = navigation.getByRole('button', { name: title, exact: true, includeHidden: true });
-  // The enterprise T3 submenu is mounted only after its parent is opened.
+  await expect(navigation.getByTestId('workspace-navigation')).toBeVisible();
+  await expect(page.locator('.navigation-scope-status [role="status"]')).toHaveCount(0);
+  // Once HR/Mentor has a selected assignment the selector is represented by
+  // the role's overview entry. Follow that entry instead of inventing authority.
+  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao'] : [title];
+  const caption = new RegExp('^(?:' + captions.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
+  const entry = navigation.locator('.workspace-nav-item, .workspace-nav-toggle')
+    .filter({ has: page.getByText(caption) });
+  // Children are mounted only for the expanded group. Opening a group does not
+  // navigate or change the organization, role, delegation or assignment.
+  const groups = navigation.locator('.workspace-nav-group');
+  for (let index = 0; index < await groups.count() && await entry.count() === 0; index++) {
+    const expand = groups.nth(index).locator('.workspace-nav-toggle');
+    const expanded = await expand.getAttribute('aria-expanded');
+    if (expanded !== null && expanded !== 'true') await expand.click();
+  }
   if (await entry.count() === 0) {
-    const internship = navigation.locator('button.internship-parent');
-    if (await internship.count() === 1 && await internship.getAttribute('aria-expanded') !== 'true') {
-      await internship.click();
-      // Opening the parent also navigates, which closes the phone drawer.
-      if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+    const closeDrawer = page.locator('.sidebar.is-open').getByRole('button', { name: 'Đóng menu điều hướng', exact: true });
+    if (await closeDrawer.isVisible()) await closeDrawer.click();
+    const account = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
+    if (await account.isVisible()) {
+      if (await account.getAttribute('aria-expanded') !== 'true') await account.click();
+      const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button', { name: title, exact: true });
+      if (await personal.count() === 1) {
+        await expect(personal).toBeVisible();
+        await expect(personal).toBeEnabled();
+        await personal.click();
+        return;
+      }
     }
   }
   await expect(entry).toHaveCount(1);
-  if (!await entry.isVisible()) {
-    const group = navigation.locator('.school-nav-group').filter({ has: page.getByRole('button', { name: title, exact: true, includeHidden: true }) });
-    await expect(group).toHaveCount(1);
-    const expand = group.locator('.school-nav-group-toggle');
-    if (await expand.getAttribute('aria-expanded') !== 'true') await expand.click();
-  }
   await expect(entry).toBeVisible();
+  await expect(entry).toBeEnabled();
   await entry.click();
 }
 

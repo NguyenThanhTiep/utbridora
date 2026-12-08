@@ -44,6 +44,7 @@ async function setup(page: Page, state: 'IN_PROGRESS' | 'SUBMITTED' = 'IN_PROGRE
       return route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.7\nSynthetic file\n%%EOF' });
     }
     if (path === '/t3/tasks') return route.fulfill({ json: pageOf([task]) });
+    if (path === '/t3/me/cases') return route.fulfill({ json: pageOf([{ caseId: ids.case }]) });
     if (path === '/t3/tasks/' + taskId) return route.fulfill({ json: task });
     if (path === '/t3/calendar') return route.fulfill({ json: pageOf([{ taskId, assignmentId, title: task.title, dueAt: task.dueAt, state: task.assignments[0].state }]) });
     if (path === '/t3/cases/' + ids.case) return route.fulfill({ json: { caseId: ids.case } });

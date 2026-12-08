@@ -132,7 +132,7 @@ test('week 5 S08 opens an owner case without tasks and clears a withdrawn result
     const tasks=await student.page.request.get('/api/v1/t3/tasks?page=0&size=100');
     expect(tasks.ok()).toBe(true);expect((await tasks.json()).content).toEqual([]);
     for(const a of [student,outsider]) {
-      await a.page.getByRole('button',{name:'Báo cáo & đánh giá',exact:true}).click();
+      await openWorkspacePage(a.page, "Báo cáo & đánh giá");
       await a.page.getByRole('tab',{name:'Kết quả đánh giá',exact:true}).click();
       await a.page.getByText('Mở hồ sơ bằng mã được cấp',{exact:true}).click();
       await a.page.getByLabel('Mã hồ sơ để xem kết quả',{exact:true}).fill(cfg!.caseId);

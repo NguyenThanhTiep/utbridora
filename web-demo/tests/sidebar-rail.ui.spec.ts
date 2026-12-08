@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 const enterprise = '11111111-1111-4111-8111-111111111111';
 const school = '22222222-2222-4222-8222-222222222222';
@@ -12,7 +13,7 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
     ? ['account:admin:status', 'membership:admin:write', 'audit:global:read', 'taxonomy:skills:read']
     : role === 'STUDENT'
       ? ['student_profile:self:read', 'student_profile:self:write']
-      : ['cooperation:enterprise:create', 'cooperation:school:review', 't3:workspace:read'];
+      : ['cooperation:enterprise:create', 'cooperation:school:review', 't3:workspace:read', 'matching:run:execute'];
 
   await page.route('**/api/v1/**', route => {
     const url = new URL(route.request().url());
@@ -28,6 +29,11 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
       });
     }
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role, organizationId, permissions }] });
+    if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: role === 'SCHOOL_STAFF' ? permissions.map(permissionCode => ({
+      schoolOrgId: school, termId: term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+    })) : [] });
+    if (path === '/organization-mandates') return route.fulfill({ json: pageOf([]) });
+    if (path === '/partner-discovery/eligibility') return route.fulfill({ json: { eligible: false } });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'rail-ui-csrf' } });
     if (path === '/cooperation/organizations') {
       return route.fulfill({
@@ -125,7 +131,7 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
   await expect(page.locator('.workspace')).toBeVisible();
 }
 
-test('admin sidebar toggles desktop icon-rail mode and glides active pill smoothly', async ({ page }) => {
+test('admin grouped sidebar preserves current entry and toggles desktop icon-rail mode', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'ADMIN');
 
@@ -141,18 +147,17 @@ test('admin sidebar toggles desktop icon-rail mode and glides active pill smooth
 
   await expect(track).toHaveAttribute('data-u417-ready', 'true');
   await nav.getByRole('button', { name: 'Tổng quan quản trị', exact: true }).click();
-  await expect.poll(async () => track.evaluate(node => parseFloat(getComputedStyle(node).getPropertyValue('--u417-py')))).toBeGreaterThan(0);
-  const overviewPy = await track.evaluate(node => parseFloat(getComputedStyle(node).getPropertyValue('--u417-py')));
+  await expect(nav.getByRole('button', { name: 'Tổng quan quản trị', exact: true })).toHaveAttribute('aria-current', 'page');
 
-  await nav.getByRole('button', { name: 'Nhật ký hệ thống', exact: true }).click();
-  await expect.poll(async () => track.evaluate(node => parseFloat(getComputedStyle(node).getPropertyValue('--u417-py')))).toBeGreaterThan(overviewPy + 100);
+  await openWorkspacePage(page, 'Nhật ký hệ thống');
+  await expect(nav.getByRole('button', { name: 'Nhật ký hệ thống', exact: true })).toHaveAttribute('aria-current', 'page');
 
   await toggle.click();
   await expect(workspace).toHaveClass(/is-rail/);
   const expandBtn = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
   await expect(expandBtn).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
-  await expect(nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true }).locator('span')).toHaveCSS('opacity', '0');
+  await expect(nav.getByRole('button', { name: 'Tổ chức & phân quyền', exact: true }).locator('span')).toBeHidden();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true }).click();
@@ -163,42 +168,40 @@ test('admin sidebar toggles desktop icon-rail mode and glides active pill smooth
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
 });
 
-test('enterprise sidebar keeps notification pill badge without altering accessible name in expanded and rail modes', async ({ page }) => {
+test('enterprise portal keeps its unread notification badge in expanded and rail modes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'ENTERPRISE', true);
 
-  const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  const notifBtn = nav.getByRole('button', { name: 'Thông báo', exact: true });
+  const notifBtn = page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true });
   await expect(notifBtn).toBeVisible();
-  await expect(notifBtn).toHaveText('Thông báo');
+  await expect(notifBtn).toHaveAccessibleName('Mở trung tâm thông báo');
 
-  const badge = notifBtn.locator('.u417-bd');
-  await expect(badge).toHaveAttribute('data-badge', '3');
+  const badge = notifBtn.locator('.notification-count:not(.is-loading)');
+  await expect(badge).toHaveText('3');
 
   await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(page.locator('.workspace')).toHaveClass(/is-rail/);
   await expect.poll(async () => Math.round((await page.locator('#main-navigation').boundingBox())!.width)).toBe(76);
   await expect(badge).toBeVisible();
-  await expect(notifBtn).toHaveCSS('position', 'relative');
+  await expect(notifBtn).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('school sidebar supports accordion pill fallback and clicking a group in rail mode expands cleanly', async ({ page }) => {
+test('school sidebar keeps its active group when closed and expands cleanly from rail mode', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'SCHOOL_STAFF');
 
   const workspace = page.locator('.workspace');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  const track = page.locator('.u417-nav-track');
 
   await nav.getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
   await nav.getByRole('button', { name: 'Duyệt hợp tác', exact: true }).click();
-  await expect.poll(async () => track.evaluate(node => parseFloat(getComputedStyle(node).getPropertyValue('--u417-py')))).toBeGreaterThan(150);
-  const subPy = await track.evaluate(node => parseFloat(getComputedStyle(node).getPropertyValue('--u417-py')));
+  await expect(nav.getByRole('button', { name: 'Duyệt hợp tác', exact: true })).toHaveAttribute('aria-current', 'page');
 
-  // Closing the parent group falls back indicator pill cleanly onto the parent toggle.
+  // Closing the group retains the current group marker and removes its children.
   await nav.getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
-  await expect.poll(async () => track.evaluate(node => parseFloat(getComputedStyle(node).getPropertyValue('--u417-py')))).toBeLessThan(subPy - 20);
+  await expect(nav.getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true })).toHaveClass(/active/);
+  await expect(nav.getByRole('button', { name: 'Duyệt hợp tác', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(workspace).toHaveClass(/is-rail/);
@@ -215,7 +218,7 @@ test('student sidebar supports ArrowDown, ArrowUp, Home and End keyboard navigat
 
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   const firstBtn = nav.getByRole('button', { name: 'Tổng quan', exact: true });
-  const secondBtn = nav.getByRole('button', { name: 'Thông tin chung', exact: true });
+  const secondBtn = nav.getByRole('button', { name: 'Hồ sơ của tôi', exact: true });
   const lastBtn = nav.locator('button.nav').last();
 
   await firstBtn.focus();
@@ -231,17 +234,15 @@ test('student sidebar supports ArrowDown, ArrowUp, Home and End keyboard navigat
   await expect(firstBtn).toBeFocused();
 });
 
-test('mobile keeps rail toggle hidden and reduced motion disables transitions without breaking pill placement', async ({ page }) => {
+test('mobile hides the rail toggle and reduced motion preserves the current grouped navigation', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockSession(page, 'ADMIN');
 
-  const ind = page.locator('.u417-ind');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true }).click();
-  await expect(ind).toHaveCSS('transition-duration', '0s');
-  const transform = await ind.evaluate(node => getComputedStyle(node).transform);
-  expect(transform).not.toBe('none');
+  await openWorkspacePage(page, 'Tổ chức & lời mời');
+  await expect(nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true })).toHaveCSS('transition-duration', '0s');
 
   await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(page.locator('.workspace')).toHaveClass(/is-rail/);
@@ -250,6 +251,7 @@ test('mobile keeps rail toggle hidden and reduced motion disables transitions wi
   await expect(page.locator('.u417-rail-toggle')).toBeHidden();
   await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true })).toBeVisible();
+  await nav.getByRole('button', { name: 'Tài khoản hệ thống', exact: true }).click();
   await expect(nav.getByRole('button', { name: 'Tài khoản & phân quyền', exact: true }).locator('span')).toHaveCSS('opacity', '1');
 });
 

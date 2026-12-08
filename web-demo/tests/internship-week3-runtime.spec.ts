@@ -1,3 +1,4 @@
+import { openWorkspacePage } from './helpers/workspace';
 import { signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 
@@ -15,9 +16,9 @@ async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outs
   await board(page, role); return { context, page };
 }
 async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider') {
-  if (role === 'student' || role === 'outsider') await page.getByRole('button', { name: 'Nhiệm vụ & sản phẩm', exact: true }).click();
+  if (role === 'student' || role === 'outsider') await openWorkspacePage(page, "Nhiệm vụ & sản phẩm");
   else {
-    await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+    await openWorkspacePage(page, "Không gian thực tập");
     await page.getByLabel('Phân công đang làm việc').selectOption(cfg![role === 'mentor' ? 'mentorContext' : 'hrContext']);
     await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);
@@ -31,8 +32,8 @@ async function detail(page: Page) {
 }
 // Sinh viên mở báo cáo tuần ở S08 "Báo cáo & đánh giá" (T2-10); Mentor mở trong bảng việc của nhóm.
 async function reports(page: Page, role: 'student' | 'mentor') {
-  if (role === 'student') await page.getByRole('button', { name: 'Báo cáo & đánh giá', exact: true }).click();
-  else {await page.getByRole('button',{name:'Báo cáo tuần',exact:true}).click();await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();}
+  if (role === 'student') await openWorkspacePage(page, "Báo cáo & đánh giá");
+  else {await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();}
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(cfg!.caseId);
 }
 async function createReport(page: Page, week: string, work: string) {

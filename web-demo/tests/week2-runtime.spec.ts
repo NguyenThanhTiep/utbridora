@@ -13,17 +13,17 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   };
   const student = await actor(browser, 'student@example.test');
   const studentIdentity = await (await student.page.request.get('/api/v1/auth/me')).json();
-  await student.page.getByRole('button', { name: 'Thông tin chung', exact: true }).click();
+  await openWorkspacePage(student.page, "Thông tin & kỹ năng");
   await expect(student.page.getByRole('heading', { name: 'Kỹ năng và mức hoàn thiện hồ sơ' })).toBeVisible();
   const note = student.page.getByLabel('Ghi chú', { exact: true }).first(); await note.fill('W2 browser preserved skill note');
   const savedSkills = student.page.waitForResponse(r => r.url().includes('/api/v1/students/me/profile') && r.request().method() === 'PUT');
   await student.page.getByRole('button', { name: 'Lưu kỹ năng', exact: true }).click();
   expect((await savedSkills).ok()).toBe(true);
   await expect(student.page.getByRole('button', { name: 'Lưu kỹ năng', exact: true })).toBeEnabled();
-  await student.page.reload(); await student.page.getByRole('button', { name: 'Thông tin chung', exact: true }).click();
+  await student.page.reload(); await openWorkspacePage(student.page, "Thông tin & kỹ năng");
   await expect(student.page.getByLabel('Ghi chú', { exact: true }).first()).toHaveValue('W2 browser preserved skill note');
   await student.page.screenshot({ path: '../target/week2-browser-skills.png', fullPage: true });
-  await student.page.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+  await openWorkspacePage(student.page, "Lời mời & nguyện vọng");
   await expect(student.page.getByText('Đang có hiệu lực', { exact: true })).toHaveCount(0);
   await student.page.getByLabel('Kỹ năng', { exact: true }).check();
   await student.page.getByRole('button', { name: 'Đồng ý chia sẻ các mục đã chọn', exact: true }).click();
@@ -66,7 +66,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await expect(cooperationRow.getByRole('heading', { name: 'W2 browser cooperation', exact: true })).toBeVisible(); await school.context.close();
 
   const mentor = await actor(browser, 'mentor@example.test');
-  await mentor.page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+  await openWorkspacePage(mentor.page, "Không gian thực tập");
   await mentor.page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption({ index: 1 });
   await mentor.page.getByLabel('Đợt thực tập', { exact: true }).selectOption({ index: 1 });
   await mentor.page.getByRole('button', { name: /Xem nhóm/ }).first().click();
@@ -85,7 +85,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await mentor.page.screenshot({ path: '../target/week2-browser-mentor.png', fullPage: true }); await mentor.context.close();
 
   const intern = await actor(browser, 'intern@example.test');
-  await intern.page.getByRole('button', { name: 'Nhiệm vụ & sản phẩm', exact: true }).click();
+  await openWorkspacePage(intern.page, "Nhiệm vụ & sản phẩm");
   const card = intern.page.locator('article').filter({ has: intern.page.getByRole('button', { name: 'W2 browser task', exact: true }) });
   await card.getByRole('button', { name: 'Bắt đầu làm', exact: true }).click();
   await expect(card.getByRole('button', { name: 'Bắt đầu làm', exact: true })).toHaveCount(0);
@@ -117,7 +117,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   }
   await author.context.close(); await reviewer.context.close();
   const decisions = await actor(browser, 'student@example.test');
-  await decisions.page.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+  await openWorkspacePage(decisions.page, "Lời mời & nguyện vọng");
   const accepted = decisions.page.locator('section.panel').filter({ has: decisions.page.getByRole('heading', { name: 'W2 UI accept invitation', exact: true }) });
   const declined = decisions.page.locator('section.panel').filter({ has: decisions.page.getByRole('heading', { name: 'W2 UI decline invitation', exact: true }) });
   await accepted.getByRole('button', { name: 'Nhận lời mời', exact: true }).click();
@@ -125,7 +125,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await declined.getByRole('button', { name: 'Từ chối', exact: true }).click();
   await decisions.page.getByRole('dialog', { name: 'Từ chối lời mời?', exact: true }).getByRole('button', { name: 'Từ chối lời mời', exact: true }).click();
   await expect(declined.getByText(/ · Đã từ chối$/)).toBeVisible();
-  await decisions.page.reload(); await decisions.page.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+  await decisions.page.reload(); await openWorkspacePage(decisions.page, "Lời mời & nguyện vọng");
   await expect(accepted.getByRole('button', { name: 'Rút nhận lời', exact: true })).toBeVisible();
   await expect(declined.getByText(/ · Đã từ chối$/)).toBeVisible();
   await expect(decisions.page.getByText('Đang có hiệu lực', { exact: true })).toHaveCount(0);

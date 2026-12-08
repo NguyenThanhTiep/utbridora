@@ -35,7 +35,7 @@ async function session(page: Page, grants = true) {
 }
 async function open(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
+  await openWorkspacePage(page, "Nhu cầu thực tập");
 }
 async function fill(page: Page, selectTaxonomy = true) {
   await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
@@ -394,7 +394,7 @@ test('uncertain save retries the same key and payload', async ({ page }) => {
   await expect(page.locator('.operation-toast')).toHaveCount(1);
   await expect(page.locator('.operation-toast strong')).toHaveText('Chưa xác nhận được kết quả');
   expect(attempts[1]).toEqual(attempts[0]);
-  await page.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
+  await openWorkspacePage(page, "Tài khoản của tôi");
   await expect(page.getByLabel('Tên nhu cầu')).toHaveValue('Java internship');
   await expect(page.getByText('Đang lưu hoặc chưa xác nhận được kết quả. Hãy hoàn tất lần lưu trước khi rời bản nhập.')).toBeVisible();
 });
@@ -422,7 +422,7 @@ test('unsaved editor can cancel close, navigation and organization switch', asyn
   page.on('dialog', dialog => dialog.dismiss());
   await page.getByRole('button', { name: 'Đóng bản nhập', exact: true }).click();
   await expect(page.getByLabel('Tên nhu cầu')).toHaveValue('Java internship');
-  await page.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
+  await openWorkspacePage(page, "Tài khoản của tôi");
   await expect(page.getByLabel('Tên nhu cầu')).toHaveValue('Java internship');
   await page.getByLabel('Doanh nghiệp đang làm việc').selectOption(school);
   await expect(page.getByLabel('Doanh nghiệp đang làm việc')).toHaveValue(org);
@@ -438,10 +438,10 @@ test('school workspace loads API-backed panels and has no approval action for an
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Xác minh doanh nghiệp', exact: true }).click();
+  await openWorkspacePage(page, "Xác minh doanh nghiệp");
   await expect(page.getByRole('heading', { name: 'Xác minh doanh nghiệp', level: 2, exact: true })).toBeVisible();
   await expect(page.getByText('Chưa có hồ sơ xác minh trong phạm vi này.', { exact: true })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Duyệt hợp tác', exact: true }).click();
+  await openWorkspacePage(page, "Duyệt hợp tác");
   await expect(page.getByRole('heading', { name: 'Duyệt hợp tác', exact: true, level: 2 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Lưu kết quả xét duyệt', exact: true })).toHaveCount(0);
 });
@@ -463,7 +463,7 @@ test('mobile demand form fits viewport', async ({ page }) => {
   await page.goto('/');
   // Navigate with a desktop-width sidebar, then verify the actual mobile editor layout.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
+  await openWorkspacePage(page, "Nhu cầu thực tập");
   await page.setViewportSize({ width: 390, height: 844 }); await fill(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

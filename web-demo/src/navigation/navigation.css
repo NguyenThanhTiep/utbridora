@@ -2,3 +2,4 @@
 @media(max-width:900px){.navigation-actions{gap:7px}.navigation-notifications{padding:9px}.navigation-notifications>span{display:none}.navigation-actions .workspace-account-label{max-width:85px;overflow:hidden;text-overflow:ellipsis}.navigation-scope-status{padding:8px 22px}.navigation-channel-panel{position:fixed;top:78px;right:14px}.navigation-v2 .topbar{gap:8px}.navigation-v2 .navigation-reference-links{margin-bottom:8px}}
 .workspace.navigation-v2:is(.workspace-t5,.workspace-student,.workspace-admin) .navigation-scope-status{color:#bbdad4}.navigation-v2 .role-menu-popover{max-height:calc(100dvh - 120px);overflow-y:auto}
 .navigation-reference-links{flex-wrap:wrap;gap:8px}
+.t3-context-actions > .navigation-actions{flex:0 0 auto}

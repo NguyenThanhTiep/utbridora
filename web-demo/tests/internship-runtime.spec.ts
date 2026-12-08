@@ -1,4 +1,4 @@
-import { signOutFromAccountMenu } from './helpers/workspace';
+import { openWorkspacePage, signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect } from '@playwright/test';
 
 // Real server/assignment/owner data from InternshipRuntimeIT. No intercepted API responses.
@@ -11,9 +11,7 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
     await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     // ENTERPRISE accounts may land on their portal overview; enter T3 through its menu.
-    const workspace = page.getByRole('button', { name: 'Không gian thực tập', exact: true });
-    await expect(workspace).toBeVisible();
-    await workspace.click();
+    await openWorkspacePage(page, 'Không gian thực tập');
     await page.getByLabel('Phân công đang làm việc').selectOption(assignment);
     await page.getByRole('button', { name: email === process.env.E2E_T3_HR_EMAIL ? 'Nhóm thực tập' : 'Nhóm được giao', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(process.env.E2E_T3_COHORT!);

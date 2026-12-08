@@ -24,10 +24,7 @@ async function signIn(page: Page, email: string, landing = 'Tổng quan') {
   await expect(page.getByRole('heading', { name: landing, exact: true })).toBeVisible();
 }
 async function navigate(page: Page, title: string) {
-  const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
-  await page.getByRole('button', { name: title, exact: true }).click();
-  await expect(page.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
+  await openWorkspacePage(page, title);
 }
 // Hộp xác nhận của giao diện (src/confirm.tsx) thay cho window.confirm: bấm nút theo tên trong đúng hộp có tiêu đề đó.
 async function confirmDialog(page: Page, title: string, button: string) {
@@ -72,12 +69,12 @@ test('Sinh viên thấy nhóm Sinh viên, mở Tổng quan và Thông tin chung'
   page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/v1/students/')) profileRequests.push(request.url()); });
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(nav.getByText('SINH VIÊN', { exact: true })).toBeVisible();
-  await expect(nav.getByText('QUẢN TRỊ HỆ THỐNG', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.workspace-student')).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Tổng quan quản trị', exact: true })).toHaveCount(0);
   await navigate(page, 'Tổng quan');
   await expect(page.getByText('KHÔNG GIAN SINH VIÊN', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mở thông tin chung', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Thông tin chung', exact: true })).toBeVisible();
+  await expect(page.locator('.topbar-title')).toHaveText('Thông tin & kỹ năng');
   await expect(page.getByRole('heading', { name: 'Chưa xác định học kỳ', exact: true })).toBeVisible();
   await expect(page.locator('main')).toContainText(fixture('E2E_STUDENT_EMAIL'));
   expect(profileRequests).toEqual([]);
@@ -86,7 +83,7 @@ test('Sinh viên thấy nhóm Sinh viên, mở Tổng quan và Thông tin chung'
 test('Quản trị viên không thấy nhóm Sinh viên', async ({ page }) => {
   await signIn(page, fixture('E2E_ADMIN_EMAIL'), 'Tài khoản của tôi');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(nav.getByRole('button', { name: 'Tài khoản & phân quyền', exact: true })).toBeVisible();
+  await expect(nav.getByRole('button', { name: 'Tài khoản hệ thống', exact: true })).toBeVisible();
   await expect(nav.getByText('SINH VIÊN', { exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Thông tin chung', exact: true })).toHaveCount(0);
@@ -115,7 +112,8 @@ test('UX UI mock: không có grant STUDENT hợp lệ thì không hiện nhóm S
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [] }));
   await signIn(page, fixture('E2E_STUDENT_EMAIL'), 'Tài khoản của tôi');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(nav.getByRole('button', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
+  await openWorkspacePage(page, 'Tài khoản của tôi');
+  await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   await expect(nav.getByText('SINH VIÊN', { exact: true })).toHaveCount(0);
   await expect(nav.getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
 });

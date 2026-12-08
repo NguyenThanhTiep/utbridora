@@ -1,3 +1,4 @@
+import { openWorkspacePage } from './helpers/workspace';
 import { expect, test, type Page } from '@playwright/test';
 import type { InternshipTask, WeeklyReport } from '../src/modules/internship/workflow';
 
@@ -25,6 +26,7 @@ async function session(page: Page) {
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role: 'STUDENT', organizationId: schoolId, permissions: ['student_profile:self:read', 'student_profile:self:write'] }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'workflow-ui-token' } });
     if (path === '/t3/tasks') return route.fulfill({ json: pageOf(tasks) });
+    if (path === '/t3/me/cases') return route.fulfill({ json: pageOf([{ caseId }]) });
     if (path === '/t3/tasks/calendar-task') return route.fulfill({ json: calendarTask });
     if (path === '/t3/tasks/task-0') return route.fulfill({ json: tasks[0] });
     if (path === '/t3/calendar') return route.fulfill({ json: pageOf([{ taskId: calendarTask.taskId, assignmentId: null, title: 'Mốc công việc trong lịch', state: 'COMPLETED', dueAt: '2026-11-20T10:00:00Z' }]) });
@@ -78,9 +80,7 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
   await page.screenshot({ path: '../target/student-reviewed-t2-reference.png', fullPage: false, animations: 'disabled' });
 });
 async function navigate(page: Page, name: string) {
-  const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name, exact: true }).click();
+  await openWorkspacePage(page, name);
 }
 async function detailIsInView(page: Page, locator: ReturnType<Page['locator']>) {
   await expect.poll(() => locator.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(440);
