@@ -10,10 +10,11 @@ import { dateLabel, ManagementPager, managementBase, shortId, useManagementRead,
 import './assignment-management.css';
 
 const modeNames = { SCHOOL: 'Nhà trường xác nhận', COORDINATOR: 'Coordinator quản lý HR', HR: 'HR quản lý Mentor' };
-export function AssignmentManagementPage() {
+export function AssignmentManagementPage({audience}:{audience?:string}={}) {
   const [page, setPage] = useState(0), [id, setId] = useState(''), [revision, setRevision] = useState(0), [locked, setLocked] = useState(false);
   const scopes = useManagementRead<WorkspacePage<ManagementScope>>(managementBase + '/scopes?page=' + page, undefined, revision);
-  const scope = scopes.data?.content.find(s => s.id === id) || (!id ? scopes.data?.content[0] : undefined);
+  const visibleScopes=scopes.data?.content.filter(s=>!audience||(audience==='school'?s.mode==='SCHOOL':audience==='enterprise'?['COORDINATOR','HR'].includes(s.mode):false));
+  const scope = visibleScopes?.find(s => s.id === id) || (!id ? visibleScopes?.[0] : undefined);
   const names = useOrganizationNames();
   useEffect(() => {
     if (!scope || locked) return;
@@ -22,12 +23,13 @@ export function AssignmentManagementPage() {
     return () => window.clearTimeout(timer);
   }, [scope?.id, scope?.validUntil, locked]);
   return <div className="stack assignment-management"><section className="panel stack"><h2>Quản lý phân công thực tập</h2>
-    <p>Xác nhận Coordinator, phân công HR, bàn giao Mentor và thu hồi quyền trong phạm vi đang được giao.</p>
+    <p>{audience==='school'?'Xác nhận và thu hồi đầu mối điều phối phía doanh nghiệp trong phạm vi trường và kỳ được giao.':'Phân công HR, bàn giao Mentor và thu hồi quyền trong phạm vi đang được giao.'}</p>
     <Notice message={scopes.error} tone="error" />{scopes.loading && <LoadingState />}
     <label>Phạm vi cấp quyền<select aria-label="Phạm vi cấp quyền" disabled={locked || scopes.loading} value={scope?.id || ''} onChange={e => setId(e.target.value)}>
-      <option value="">Chọn phạm vi…</option>{scopes.data?.content.map(s => <option key={s.id} value={s.id}>{modeNames[s.mode]} · {names[s.schoolOrgId] || 'Trường ' + shortId(s.schoolOrgId)} · {s.termCode}{s.enterpriseOrgId ? ' · ' + (names[s.enterpriseOrgId] || 'DN ' + shortId(s.enterpriseOrgId)) : ''}</option>)}
+      <option value="">Chọn phạm vi…</option>{visibleScopes?.map(s => <option key={s.id} value={s.id}>{modeNames[s.mode]} · {names[s.schoolOrgId] || 'Trường ' + shortId(s.schoolOrgId)} · {s.termCode}{s.enterpriseOrgId ? ' · ' + (names[s.enterpriseOrgId] || 'DN ' + shortId(s.enterpriseOrgId)) : ''}</option>)}
     </select></label><ManagementPager data={scopes.data} disabled={locked || scopes.loading} change={p => { setId(''); setPage(p); }} />
     <button type="button" className="secondary" disabled={locked} onClick={() => { setId(''); setRevision(n => n + 1); }}>Tải lại phạm vi cấp quyền</button>
+    {scopes.data&&scopes.data.totalElements>0&&visibleScopes?.length===0&&<p>Trang này không có phạm vi thuộc không gian đang chọn. Dùng phân trang để xem tiếp hoặc đổi không gian làm việc.</p>}
     {scopes.data?.totalElements === 0 && <EmptyState title="Chưa có phạm vi cấp quyền phù hợp" description="Cần ủy quyền xác nhận Coordinator, hoặc phân công Coordinator/HR còn hiệu lực. Vai trò doanh nghiệp hoặc Admin riêng lẻ chưa đủ." />}
   </section>
     {scope && <EnterpriseScope key={scope.id + ':' + revision} scope={scope} locked={locked} lock={setLocked} reset={() => { setId(''); setRevision(n => n + 1); }} />}

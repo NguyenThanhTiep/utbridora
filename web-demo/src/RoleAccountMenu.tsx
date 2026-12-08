@@ -15,6 +15,8 @@ export function RoleAccountMenu({
   onAccount,
   onLogout,
   logoutDisabled = false,
+  items = [],
+  workspaces = [],
 }: {
   badge: string;
   label: string;
@@ -28,6 +30,8 @@ export function RoleAccountMenu({
   onAccount?: () => void;
   onLogout: () => void;
   logoutDisabled?: boolean;
+  items?: {id:string;label:string;disabled?:boolean;onClick:()=>void}[];
+  workspaces?: {id:string;label:string;current:boolean;onClick:()=>void}[];
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -108,7 +112,13 @@ export function RoleAccountMenu({
                 <span>Tài khoản của tôi</span>
               </button>
             )}
-            {(onOverview || onAccount) && <div className="role-menu-divider" aria-hidden="true" />}
+            {items.map(item=><button type="button" key={item.id} className="role-menu-item" disabled={item.disabled} onClick={()=>{setOpen(false);item.onClick();}}><Icon name="layers" size={16}/><span>{item.label}</span></button>)}
+            {workspaces.length>1&&<section className="role-menu-workspaces" aria-label="Chuyển vai trò làm việc">
+              <div className="role-menu-divider" aria-hidden="true" />
+              <p className="role-menu-section-title">Vai trò làm việc</p>
+              {workspaces.map(item=><button type="button" key={item.id} className="role-menu-item" aria-current={item.current?'true':undefined} onClick={()=>{setOpen(false);item.onClick();}}><Icon name="building" size={16}/><span>{item.label}</span>{item.current&&<Icon name="check" size={16}/>}</button>)}
+            </section>}
+            {(onOverview || onAccount || items.length>0) && <div className="role-menu-divider" aria-hidden="true" />}
             <button
               type="button"
               className="role-menu-item is-danger"

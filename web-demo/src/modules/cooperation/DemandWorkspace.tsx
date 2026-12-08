@@ -5,8 +5,8 @@ import { PortalWorkspace } from './portal/PortalWorkspace';
 import type { PortalPage } from './portal/navigation';
 import './styles.css';
 
-export const canAuthorDemands = (grant: Grant) => grant.role === 'ENTERPRISE'
-  && !!grant.organizationId && grant.permissions.includes('cooperation:enterprise:create');
+import {canAuthorDemands} from './access';
+export {canAuthorDemands} from './access';
 
 export function DemandWorkspace({ grants, page, onNavigate, viewerId = 'session', user }: {
   grants: Grant[]; page?: PortalPage; onNavigate?: (page: PortalPage) => void; viewerId?: string;

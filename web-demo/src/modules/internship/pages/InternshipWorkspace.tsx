@@ -36,12 +36,15 @@ function Failure({ error, retry }: { error: unknown; retry: () => void }) {
 
 type CaseTarget = { caseId: string; schoolOrgId: string; enterpriseOrgId: string; termId: string; contextAssignmentId?: string };
 export type HrSection = 'overview' | 'cohorts' | 'groups' | 'mentors' | 'cases';
-export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway, initialCase, section, onKindChange, onSectionChange, topbarTarget, accountMenu }: {
+export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway, initialCase, section, onKindChange, onSectionChange, topbarTarget, accountMenu, selectedAssignmentId, onAssignmentChange, onRefreshAssignments }: {
   me: Me; grants: Grant[]; gateway?: WorkspaceGateway; initialCase?: CaseTarget; section?: HrSection;
   onKindChange?: (kind: 'HR' | 'MENTOR' | null) => void;
   onSectionChange?: (section: HrSection) => void;
   topbarTarget?: HTMLElement | null;
   accountMenu?: ReactNode;
+  selectedAssignmentId?: string;
+  onAssignmentChange?: (id:string)=>void;
+  onRefreshAssignments?: ()=>void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
@@ -73,7 +76,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
     return () => window.clearTimeout(timer);
   }, [state, now]);
   const assignments = state.status === 'ready' ? usableAssignments(state.value, me, grants, now) : [];
-  const selected = assignments.find(item => item.id === selectedId);
+  const selected = assignments.find(item => item.id === (selectedAssignmentId ?? selectedId));
   const organizationIds = [...new Set(assignments.flatMap(item =>
     [item.scope.enterpriseOrgId, item.scope.schoolOrgId].filter((id): id is string => !!id)))].sort();
   const organizationKey = `${me.userId}:${organizationIds.join(',')}`;
@@ -115,13 +118,13 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   }, [gateway, scopeKey]);
   const scopeLabels = scopeState.key === scopeKey ? scopeState : { school: '', term: '' };
   useEffect(() => { onKindChange?.(selected?.kind || null); }, [selected?.kind]);
-  const refresh = () => { setSelectedId(''); setState({ status: 'loading' }); setAttempt(value => value + 1); };
+  const refresh = () => { setSelectedId(''); onRefreshAssignments?.(); setState({ status: 'loading' }); setAttempt(value => value + 1); };
 
   const contextBar = <section className="portal-context-bar t3-context-bar" aria-label="Phạm vi thực tập">
       <div className="portal-organization-field"><span className="portal-organization-icon"><Icon name="briefcase" size={22} /></span>
         <div className="portal-context-select"><label htmlFor="internship-assignment">Phân công đang làm việc</label>
           <select id="internship-assignment" value={selected?.id || ''} disabled={state.status !== 'ready' || !assignments.length}
-            onChange={event => setSelectedId(event.target.value)}>
+            onChange={event => {setSelectedId(event.target.value);onAssignmentChange?.(event.target.value);}}>
             <option value="">{state.status === 'loading' ? 'Đang tải phân công…' : 'Chọn phân công…'}</option>
             {assignments.map(item => <option key={item.id} value={item.id}>
               {item.kind === 'HR' ? 'HR' : 'Mentor'} · {item.scope.enterpriseOrgId

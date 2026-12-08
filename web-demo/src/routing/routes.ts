@@ -21,7 +21,7 @@ const screenPaths:Record<string,string> = {
   'internship-operations':'/workspace/operations', 'school-internship-cases':'/school/internship-cases',
   'mentor-invitations':'/workspace/mentor-invitations', taxonomy:'/danh-muc/ky-nang',
   'student-overview':'/tong-quan', 'student-profile':'/ho-so', 'student-opportunities':'/co-hoi',
-  'student-tasks':'/thuc-tap/nhiem-vu', 'student-reports':'/thuc-tap/bao-cao-danh-gia',
+  'student-internship':'/thuc-tap/cua-toi', 'student-tasks':'/thuc-tap/nhiem-vu', 'student-reports':'/thuc-tap/bao-cao-danh-gia',
 };
 const authPaths:Record<AuthScreen,string>={login:'/dang-nhap',forgot:'/quen-mat-khau',reset:'/reset-password',activate:'/accept-invitation'};
 const capabilityNames:Record<CapabilityTab,string>={projects:'du-an',certificates:'chung-chi',cv:'cv',evidence:'minh-chung'};
