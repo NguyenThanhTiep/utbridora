@@ -19,7 +19,12 @@ for (const width of [1440, 390]) for (const role of ['SCHOOL_STAFF', 'STUDENT', 
       if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: role === 'SCHOOL_STAFF' ? permissions.map(permissionCode => ({
         schoolOrgId: organizationId, termId, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
       })) : [] });
-      if (path === '/school/school-delegations/scopes') return route.fulfill({ json: { content: [{ schoolOrgId: organizationId, termId }], page: 0, size: 100, totalPages: 1, totalElements: 1 } });
+      const scope = { schoolOrgId: organizationId, schoolName: 'School fixture', termId, termCode: 'UI-TERM', termStatus: 'ACTIVE' };
+      if (path === '/school/school-delegations/scopes') return route.fulfill({ json: { content: [scope], page: 0, size: 100, totalPages: 1, totalElements: 1 } });
+      if (path === '/school/school-delegations/options') return route.fulfill({ json: { scope, permissionCodes: permissions, profileReadFields: [], authorities: [{
+        id: '00000000-0000-4000-8000-000000000015', userId: 'test-user', schoolOrgId: organizationId, termId, permissionCodes: permissions,
+        profileReadFields: [], validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z', active: true, version: 1, grantedBy: 'fixture-admin', decisionRef: 'SYNTHETIC-UI',
+      }] } });
       if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'navigation-ui-token' } });
       if (path === '/t3/context-assignments/me') return route.fulfill({ json: role === 'ENTERPRISE' ? [{
         id: '00000000-0000-4000-8000-000000000013', userId: 'test-user', kind: 'HR', active: true, version: 1,

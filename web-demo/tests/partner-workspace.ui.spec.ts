@@ -23,8 +23,9 @@ async function fixture(page:Page,{denied=false,empty=false,count=3}={}){
     requests.push({path:path+url.search,method,workspace:request.headers()['x-organization-id'],body});
     const json=(value:unknown)=>route.fulfill({json:value});
     if(path==='/auth/csrf')return json({headerName:'X-CSRF-TOKEN',token:'partner-ui-csrf'});
-    if(path==='/auth/me/permissions')return json(page.url().includes('/admin/')?[{role:'ADMIN',organizationId:null,permissions:['organization:admin:review','organization:concern:review']}]:[]);
-    if(path==='/auth/me')return json({userId:target,email:'viewer@example.test',displayName:'Người xem kiểm thử',memberships:[]});
+    const schoolWorkspace=new URL(page.url()).pathname.startsWith('/organizations/');
+    if(path==='/auth/me/permissions')return json(page.url().includes('/admin/')?[{role:'ADMIN',organizationId:null,permissions:['organization:admin:review','organization:concern:review']}]:schoolWorkspace?[{role:'SCHOOL_STAFF',organizationId:org,permissions:[]}]:[]);
+    if(path==='/auth/me')return json({userId:target,email:'viewer@example.test',displayName:'Người xem kiểm thử',memberships:schoolWorkspace?[{role:'SCHOOL_STAFF',organizationId:org}]:[]});
     if(path==='/organization-mandates')return json(netPage(denied?[]:[mandate]));
     if(path==='/onboarding/organizations')return json([{id:org,name:'Nhà trường kiểm thử giao diện',type:'UNIVERSITY',status:'VERIFIED'}]);
     if(path==='/partner-discovery/eligibility')return json({eligible:true});

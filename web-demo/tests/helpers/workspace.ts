@@ -43,11 +43,17 @@ export async function openWorkspacePage(page: Page, title: string) {
     .filter({ has: page.getByText(caption) });
   // Children are mounted only for the expanded group. Opening a group does not
   // navigate or change the organization, role, delegation or assignment.
-  const groups = navigation.locator('.workspace-nav-group');
-  for (let index = 0; index < await groups.count() && await entry.count() === 0; index++) {
-    const expand = groups.nth(index).locator('.workspace-nav-toggle');
+  const controls = await navigation.locator('.workspace-nav-toggle[aria-controls]')
+    .evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-controls')!));
+  for (const control of controls) {
+    if (await entry.count()) break;
+    const expand = navigation.locator('.workspace-nav-toggle[aria-controls=' + JSON.stringify(control) + ']');
+    if (!await expand.count()) continue;
     const expanded = await expand.getAttribute('aria-expanded');
-    if (expanded !== null && expanded !== 'true') await expand.click();
+    if (expanded !== 'true') {
+      await expand.click();
+      await expect(expand).toHaveAttribute('aria-expanded', 'true');
+    }
   }
   if (await entry.count() === 0) {
     const closeDrawer = page.locator('.sidebar.is-open').getByRole('button', { name: 'Đóng menu điều hướng', exact: true });

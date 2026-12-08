@@ -10,7 +10,14 @@ test('admin bootstrap, school subdelegation and revocation use real APIs and cur
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page.locator('.workspace')).toBeVisible();
   };
-  const actor = async (browser: Browser, email: string) => { const context = await browser.newContext({ reducedMotion: 'reduce' }); const page = await context.newPage(); await page.goto('/'); await signIn(page, email); return { context, page }; };
+  const actor = async (browser: Browser, email: string) => { const context = await browser.newContext({ reducedMotion: 'reduce' }); const page = await context.newPage();
+    page.on('response', async response => {
+      const path = new URL(response.url()).pathname;
+      if (!path.endsWith('/school-delegations/scopes') && path !== '/api/v1/auth/me/navigation-school-scopes') return;
+      const value = await response.json().catch(() => null);
+      console.log(JSON.stringify({ actor: email, scopeRead: path, status: response.status(), count: Array.isArray(value) ? value.length : value?.content?.length, errorCode: value?.errorCode }));
+    });
+    await page.goto('/'); await signIn(page, email); return { context, page }; };
   const admin = await actor(browser, 'admin@example.test'), school = await actor(browser, 'school@example.test'), reviewer = await actor(browser, 'delegate@example.test');
   const schoolHeaders = { 'X-Organization-Id': '00000000-0000-4000-8000-000000000011' };
   expect((await reviewer.page.request.get('/api/v1/school/cooperations', { headers: schoolHeaders })).status()).toBe(404);
@@ -61,8 +68,9 @@ test('admin bootstrap, school subdelegation and revocation use real APIs and cur
   await reviewer.page.reload(); await signIn(reviewer.page, 'delegate@example.test');
   expect((await reviewer.page.request.get('/api/v1/school/cooperations', { headers: schoolHeaders })).status()).toBe(404);
   await school.page.reload(); await signIn(school.page, 'school@example.test');
-  await school.page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
-  await openWorkspacePage(school.page, 'Phân công quyền cán bộ');
+  await expect(school.page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true })
+    .getByRole('button', { name: 'Phân công quyền cán bộ', exact: true, includeHidden: true })).toHaveCount(0);
+  await school.page.goto('/workspace/delegations');
   await expect(school.page.getByRole('heading', { name: 'Chưa có kỳ được quản lý', exact: true })).toBeVisible();
   await Promise.all([admin.context.close(), school.context.close(), reviewer.context.close()]);
 });

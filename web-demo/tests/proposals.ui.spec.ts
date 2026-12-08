@@ -4,6 +4,11 @@ import { mockContextLabels } from './fixtures/internship';
 const fixture = '/tests/fixtures/proposals.html';
 const item = { proposalItemId: 'proposal-1', cooperationId: 'coop-1', state: 'SHARED', version: 4, shareId: 'share-1', reservationUntil: '2026-11-11T00:00:00Z' };
 function pageOf(content: unknown[]) { return { content, page: 0, size: 10, totalElements: content.length, totalPages: content.length ? 1 : 0 }; }
+async function mockNavigationReads(page: Page) {
+  await page.route('**/api/v1/organization-mandates?*', route => route.fulfill({ json: pageOf([]) }));
+  await page.route('**/api/v1/partner-discovery/eligibility', route => route.fulfill({ json: { eligible: false } }));
+  await page.route('**/api/v1/auth/me/navigation-school-scopes', route => route.fulfill({ json: [] }));
+}
 // Without an authorized school identity projection, the UI labels rows anonymously.
 function schoolCandidateRow(page: Page, number: number) {
   return page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: `Ứng viên ${number}`, exact: true }) });
@@ -441,6 +446,7 @@ test('enterprise aggregate consumes only the protected T4 bands and rejects raw 
 });
 
 test('case deep link opens the exact T3 resource and respects denied reads', async ({ page }) => {
+  await mockNavigationReads(page);
   const caseId = '00000000-0000-4000-8000-000000000099';
   await page.route('**/api/v1/auth/me', route => route.fulfill({json: {userId: 'school-staff', email: 'school@example.test', displayName: 'Cán bộ trường', memberships: [{role: 'SCHOOL_STAFF', organizationId: 'school-1'}]}}));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({json: [{role: 'SCHOOL_STAFF', organizationId: 'school-1', permissions: []}]}));
@@ -463,6 +469,7 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
     unexpected.push(new URL(r.request().url()).pathname);
     return r.fulfill({status: 401, json: {errorCode: 'SESSION_EXPIRED'}});
   });
+  await mockNavigationReads(page);
   await page.route('**/api/v1/auth/me', r => r.fulfill({json: {userId: 'hr-1', email: 'hr@example.test', displayName: 'HR', memberships: [membership]}}));
   await page.route('**/api/v1/auth/me/permissions', r => r.fulfill({json: [{...membership, permissions: ['t3:workspace:read']}]}));
   await page.route('**/api/v1/cooperation/organizations', r => r.fulfill({json: [

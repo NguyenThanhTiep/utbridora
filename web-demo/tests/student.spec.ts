@@ -103,7 +103,7 @@ test('Các màn sinh viên vừa màn hình 320px và 390px', async ({ page }) =
     await expectNoPageOverflow(page);
     await page.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expectNoPageOverflow(page);
-    await page.getByRole('tab', { name: 'Lời mời', exact: true }).click();
+    await page.getByRole('tab', { name: 'Lời mời & chia sẻ hồ sơ', exact: true }).click();
   }
 });
 
@@ -525,7 +525,7 @@ test('UX UI mock: nguyện vọng hiện trạng thái và lịch sử, chỉ r�
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
   await navigate(page, 'Lời mời & nguyện vọng');
   // Mặc định mở tab Lời mời; mũi tên phải chuyển sang tab Nguyện vọng và giữ focus trên tab.
-  await page.getByRole('tab', { name: 'Lời mời', exact: true }).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Lời mời & chia sẻ hồ sơ', exact: true }).press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toBeFocused();
   const submitted = preferenceItem(page, 'Thực tập Java thử nghiệm'), reviewed = preferenceItem(page, 'Cơ hội đã đóng hoặc không còn hiển thị');
@@ -561,6 +561,10 @@ const evaluation = (state: EvaluationDto['state']): EvaluationDto => ({
   total100: 76, state, revisionNo: 1, version: 3, publishedAt: state === 'PUBLISHED' ? '2026-12-20T08:00:00Z' : null, decisionRef: null
 });
 async function mockInternship(page: Page, studentUserId: string, tasks = true) {
+  await page.route('**/api/v1/t3/me/cases?**', route => route.fulfill({ json: termsPage(tasks ? [{
+    caseId: CASE_ID, studentUserId, schoolOrgId: SCHOOL_ID, schoolName: 'Trường thử nghiệm', enterpriseOrgId: ENTERPRISE_ID,
+    enterpriseName: 'Doanh nghiệp thử nghiệm', termId: TERM_ID, termCode: 'HK1-DEMO', state: 'IN_PROGRESS', version: 1,
+  }] : []) }));
   await page.route('**/api/v1/t3/tasks?**', route => route.fulfill({ json: termsPage(tasks ? [internshipTask(studentUserId)] : []) }));
   await page.route('**/api/v1/t3/calendar?**', route => route.fulfill({ json: termsPage([]) }));
   await page.route('**/api/v1/t3/cases/' + CASE_ID, route => route.fulfill({ json: { caseId: CASE_ID, placementId: PLACEMENT_ID, studentUserId,

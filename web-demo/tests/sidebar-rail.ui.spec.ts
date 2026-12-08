@@ -313,11 +313,12 @@ test('pending/discovery representative accounts share the unified dark-teal side
     }
     if (path === '/auth/me/permissions') return route.fulfill({ json: [] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'pending-csrf' } });
+    if (path === '/organization-mandates') return route.fulfill({ json: pageOf([]) });
     if (path === '/partner-discovery/eligibility') {
-      return route.fulfill({ json: { emailVerified: true, verifiedRepresentative: false, eligibilityState: 'EMAIL_VERIFIED_ONLY' } });
+      return route.fulfill({ json: { eligible: true, emailVerified: true, verifiedRepresentative: false, eligibilityState: 'EMAIL_VERIFIED_ONLY' } });
     }
     if (path === '/partner-discovery/references') return route.fulfill({ json: pageOf([]) });
-    if (path === '/partner-discovery') return route.fulfill({ json: pageOf([]) });
+    if (path === '/partner-discovery') return route.fulfill({ json: { items: [], facets: [], page: 0, size: 25, totalElements: 0, emptyReason: null } });
     return route.fulfill({ status: 404, json: { error: 'RESOURCE_NOT_FOUND' } });
   });
 
@@ -329,15 +330,15 @@ test('pending/discovery representative accounts share the unified dark-teal side
   await expect(page.locator('.workspace-t5')).toHaveCount(0);
   await expect(sidebar.locator('.brand-lockup')).toHaveClass(/\binverse\b/);
 
+  await expect(sidebar).toHaveCSS('background-image', /linear-gradient/);
   const sidebarBg = await sidebar.evaluate(el => getComputedStyle(el).backgroundImage);
-  expect(sidebarBg).toContain('linear-gradient');
   expect(sidebarBg).toContain('rgb(16, 47, 61)');
   expect(sidebarBg).toContain('rgb(12, 76, 79)');
 
   await expect(sidebar.getByRole('button', { name: 'Khám phá đối tác', exact: true })).toHaveCSS('background-color', 'rgb(11, 146, 124)');
   await expect(sidebar.locator('.sidebar-caption')).toHaveCSS('color', 'rgb(198, 216, 220)');
 
-  await page.locator('.workspace-main').locator('h1', { hasText: 'Khám phá đối tác' }).click();
+  await page.locator('.content > .page-header h1').filter({ hasText: 'Khám phá đối tác' }).click();
   await expect(workspace).toHaveClass(/\bis-rail\b/);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
 

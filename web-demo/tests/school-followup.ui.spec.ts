@@ -57,6 +57,10 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
   await page.route('**/api/v1/t3/**',route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname;
     if(path.endsWith('/context-assignments/me'))return route.fulfill({json:[assignment]});
+    if(path.endsWith('/assignment-management/scopes')){
+      expect(request.headers()['x-context-assignment-id']).toBeUndefined();
+      return route.fulfill({json:pageOf([])});
+    }
     expect(request.headers()['x-context-assignment-id']).toBe(grant);
     if(path.endsWith('/assignment-management/groups'))return route.fulfill({json:pageOf([{groupId:group,code:'G-ui',cohortCode:'UI'}])});
     if(path.endsWith('/revoke')){

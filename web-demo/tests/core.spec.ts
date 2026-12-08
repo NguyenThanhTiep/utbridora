@@ -6,8 +6,6 @@ async function signIn(page: Page, email: string, password = env('E2E_PASSWORD'))
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
-  const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
   await openWorkspacePage(page, "Tài khoản của tôi");
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
 }

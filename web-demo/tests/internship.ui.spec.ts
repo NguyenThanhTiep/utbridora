@@ -4,6 +4,11 @@ import { cohort, emptyGroup, grants, group, groupWithRepeatedMentors, hr, ids, m
 
 // UI fixture tests only: these do not establish backend assignment authorization.
 const fixtureUrl = '/tests/fixtures/internship.html';
+// Every UI-only session owns its API responses. In the full CI inventory an
+// unmocked navigation read must not reach CorePlatformIT's unrelated session.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/**', route => route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
+});
 async function defaults(page: Page) {
   await page.clock.install({ time: new Date('2026-11-05T10:00:00Z') });
   await page.route('**/api/v1/test-only/t3/assignments', route => route.fulfill({ json: [hr, mentor] }));
