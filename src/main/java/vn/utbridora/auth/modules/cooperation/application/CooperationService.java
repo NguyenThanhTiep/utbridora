@@ -20,6 +20,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 @Service
 public class CooperationService {
     public record CooperationDto(String cooperationId,String demandId,String schoolOrgId,String enterpriseOrgId,String termId,String state,int submissionNo,long version,Instant submittedAt,String decisionRef) {}
+    public record CooperationListDto(String cooperationId,String demandId,String schoolOrgId,String enterpriseOrgId,String termId,String state,int submissionNo,long version,Instant submittedAt,String decisionRef,String demandTitle) {}
     public record Submit(String demandId,Long expectedDemandVersion) {}
     public record Resubmit(Long expectedVersion,Long expectedDemandVersion) {}
     public record Decision(Long expectedVersion,String decision,String reasonCode,String decisionRef,List<String> missingFields) {}
@@ -156,10 +157,10 @@ public class CooperationService {
             var result=read(id);history(auth,result,"REOPEN",request);audit.workflow(actor(auth),"COOPERATION_DRAFT_SAVED",id,c.schoolOrgId(),Map.of("operation","REOPEN","version",result.version()));return result;
         },CooperationDto::cooperationId);
     }
-    @Transactional(readOnly=true) public Page<CooperationDto> list(Authentication auth,String org,boolean school,String term,String state,int page,int size) {
+    @Transactional(readOnly=true) public Page<CooperationListDto> list(Authentication auth,String org,boolean school,String term,String state,int page,int size) {
         return list(auth,org,school,term,state,page,size,null);
     }
-    @Transactional(readOnly=true) public Page<CooperationDto> list(Authentication auth,String org,boolean school,String term,String state,int page,int size,String schoolOrgId) {
+    @Transactional(readOnly=true) public Page<CooperationListDto> list(Authentication auth,String org,boolean school,String term,String state,int page,int size,String schoolOrgId) {
         uuid(org);page(page,size);if(term!=null) uuid(term);
         if(schoolOrgId!=null) uuid(schoolOrgId);
         if(school) scope.require(auth,org,term,"cooperation:school:review");else enterprise(auth,org);
@@ -169,8 +170,20 @@ public class CooperationService {
         where+=" AND (? IS NULL OR school_org_id=?)";
         Object[] args={org,term,term,state,state,schoolOrgId,schoolOrgId};
         var rows=jdbc.queryForList("SELECT id FROM cooperations"+where+" ORDER BY created_at DESC,id ASC",String.class,args);
-        var visible=rows.stream().map(this::read).filter(c->{if(!school)return true;try {scope.require(auth,org,c.termId(),"cooperation:school:review");return true;}catch(vn.utbridora.auth.operations.OperationFailure denied){return false;}}).toList();
+        var visible=rows.stream().map(this::read).filter(c->{if(!school)return true;try {scope.require(auth,org,c.termId(),"cooperation:school:review");return true;}catch(vn.utbridora.auth.operations.OperationFailure denied){return false;}})
+            .map(c->withDemandTitle(c,demandTitle(c,school))).toList();
         int from=Math.min(page*size,visible.size());return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
+    }
+    private String demandTitle(CooperationDto c,boolean school) {
+        String sql=school
+            ? "SELECT CASE WHEN d.state='DRAFT' THEN (SELECT JSON_UNQUOTE(JSON_EXTRACT(h.data_json,'$.demand.data.title')) FROM cooperation_history h WHERE h.cooperation_id=? AND h.operation='SUBMIT' AND h.submission_no=? ORDER BY h.created_at DESC,h.id DESC LIMIT 1) ELSE COALESCE((SELECT JSON_UNQUOTE(JSON_EXTRACT(h.data_json,'$.demand.data.title')) FROM cooperation_history h WHERE h.cooperation_id=? AND h.operation='SUBMIT' AND h.submission_no=? ORDER BY h.created_at DESC,h.id DESC LIMIT 1),JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title'))) END FROM demands d WHERE d.id=?"
+            : "SELECT JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title')) FROM demands d WHERE d.id=?";
+        var titles=school?jdbc.queryForList(sql,String.class,c.cooperationId(),c.submissionNo(),c.cooperationId(),c.submissionNo(),c.demandId())
+            :jdbc.queryForList(sql,String.class,c.demandId());
+        return titles.isEmpty()?null:titles.getFirst();
+    }
+    private static CooperationListDto withDemandTitle(CooperationDto c,String title) {
+        return new CooperationListDto(c.cooperationId(),c.demandId(),c.schoolOrgId(),c.enterpriseOrgId(),c.termId(),c.state(),c.submissionNo(),c.version(),c.submittedAt(),c.decisionRef(),title);
     }
     @Transactional public Page<SubmissionHistory> history(Authentication auth,String school,String id,int page,int size) {
         page(page,size);var c=owned(id,school,true);scope.require(auth,school,c.termId(),"cooperation:school:review");
