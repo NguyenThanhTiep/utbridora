@@ -185,7 +185,7 @@ test('T3 shell UI mock: enterprise loads current assignments; logout removes it'
   await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 204 }));
   const businessRequests: string[] = [];
   page.on('request', request => { const path = new URL(request.url()).pathname; if (path.startsWith('/api/v1/t3/')) businessRequests.push(path); });
-  await page.goto('/'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+  await page.goto('/dang-nhap'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
   expect([...new Set(businessRequests)]).toEqual(['/api/v1/t3/context-assignments/me']);
   await signOutFromAccountMenu(page);
@@ -224,7 +224,7 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
       expiresAt: '2026-11-19T10:15:00Z', groups: [{ ordinal: 1, caseIds: [ids.case] }] } });
     grouped = true; return route.fulfill({ json: [group] });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await page.getByRole('button', { name: 'Đợt thực tập', exact: true }).click();
   await expect(page.locator('.topbar .t3-context-bar')).toBeVisible();
@@ -313,7 +313,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
 test('T3 shell UI mock: global ADMIN has no implicit internship menu', async ({ page }) => {
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: { ...me, memberships: [{ role: 'ADMIN', organizationId: null }] } }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'ADMIN', organizationId: null, permissions: ['t3:workspace:read'] }] }));
-  await page.goto('/'); await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
+  await page.goto('/dang-nhap'); await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Không gian thực tập', exact: true })).toHaveCount(0);
 });
 
@@ -338,7 +338,7 @@ test('DEV06 School can open internship Case lookup and denied lookup clears prio
       placementId: ids.cohort, enterpriseOrgId: ids.enterprise, state: 'IN_PROGRESS', version: 2 } })
     : route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
 
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Theo dõi hồ sơ thực tập');
   await expect(page.getByRole('navigation', {name: 'Điều hướng chính'}).getByRole('button', {name: 'Đánh giá thực tập', exact: true})).toBeVisible();
   const field = page.getByLabel('Mã hồ sơ thực tập');
@@ -401,7 +401,7 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
       placementId: ids.cohort, enterpriseOrgId: ids.enterprise, state: 'WAITING_START', version: 2 } })
       : route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await page.getByRole('button', { name: 'Theo dõi hồ sơ thực tập', exact: true }).click();
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
@@ -419,7 +419,7 @@ test('T3 shell UI mock: session expiry leaves workspace and requires login', asy
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+  await page.goto('/dang-nhap'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
   await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
@@ -462,7 +462,7 @@ for (const width of [1440, 390, 320]) test('HR selects approved students across 
     }
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Đợt thực tập');
   await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.hr);
   await page.locator('.hr-cohort-directory').getByRole('button', { name: 'Xem chi tiết →', exact: true }).click();

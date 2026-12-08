@@ -6,7 +6,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
   test.setTimeout(210000);
   const coop = process.env.E2E_COOPERATION!, proposal = process.env.E2E_PROPOSAL!;
   async function actor(browser: Browser, email: string) {
-    const context = await browser.newContext(), page = await context.newPage();page.setDefaultTimeout(10000);await page.goto('/');
+    const context = await browser.newContext(), page = await context.newPage();page.setDefaultTimeout(10000);await page.goto('/dang-nhap');
     await page.getByLabel('Email', {exact: true}).fill(email);await page.getByLabel('Mật khẩu', {exact: true}).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', {name: 'Đăng nhập', exact: true}).click();
     await expectSignedIn(page);return {context, page};

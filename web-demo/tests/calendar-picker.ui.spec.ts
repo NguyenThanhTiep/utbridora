@@ -51,7 +51,7 @@ async function setupEnterpriseDemand(page: Page) {
     }
     return route.fulfill({ json: pageOf([]) });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Nhu cầu thực tập');
   await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
   await expect(page.getByLabel('Ngày bắt đầu thực tập', { exact: true })).toBeVisible();
@@ -183,7 +183,7 @@ test('student availability range calendar supports 320px viewport, keyboard arro
     return route.fulfill({ json: pageOf([]) });
   });
 
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Thông tin chung');
   await page.getByLabel('Tôi khai báo thời gian có thể tham gia thực tập', { exact: true }).check();
   await page.getByRole('button', { name: 'Thêm khoảng thời gian', exact: true }).click();
@@ -220,7 +220,7 @@ test('type="month" Lucian popover selects month across years and reduced motion 
   });
   await mockContextLabels(page);
 
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Không gian thực tập');
   await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.mentor);
   await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();

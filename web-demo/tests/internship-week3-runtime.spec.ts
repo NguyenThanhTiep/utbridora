@@ -9,7 +9,7 @@ const cfg: Fixture | null = process.env.E2E_T309_CONFIG ? JSON.parse(process.env
 test.beforeEach(() => { test.skip(!cfg, 'Requires isolated T309WorkflowBrowserIT server'); });
 async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outsider') {
   const context = await browser.newContext(), page = await context.newPage();
-  await page.goto('/'); await page.getByLabel('Email', { exact: true }).fill(cfg![role + 'Email' as keyof Fixture]);
+  await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(cfg![role + 'Email' as keyof Fixture]);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(cfg!.password); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
   await board(page, role); return { context, page };

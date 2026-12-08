@@ -37,7 +37,7 @@ async function fixtures(page: Page, mode: 'SCHOOL' | 'HR', seededDecision?: stri
     }
     return respond({ errorCode: 'RESOURCE_NOT_FOUND' }, 404);
   });
-  await page.goto('/'); await openWorkspacePage(page, 'Phân công thực tập');
+  await page.goto('/dang-nhap'); await openWorkspacePage(page, 'Phân công thực tập');
   return commands;
 }
 test('scope and candidate selects remain labelled after async options; confirmation and revocation work at 390px', async ({ page }) => {

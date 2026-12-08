@@ -2,7 +2,7 @@ import { signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect, type Page } from '@playwright/test';
 const env = (name: string) => { const value = process.env[name]; if (!value) throw new Error('Missing test fixture: ' + name); return value; };
 async function signIn(page: Page, email: string, password = env('E2E_PASSWORD')) {
-  await page.goto('/'); await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
@@ -25,7 +25,7 @@ test('Quản trị viên đăng nhập, tra cứu tài khoản, audit và đăng
   expect((await page.request.get('/api/v1/auth/me')).status()).toBe(401);
 });
 test('Sai mật khẩu có lỗi chung và khôi phục không tiết lộ email', async ({ page }) => {
-  await page.goto('/'); await page.getByLabel('Email', { exact: true }).fill('missing@example.test');
+  await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill('missing@example.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill('invalid-test-password');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Email, mật khẩu không đúng');

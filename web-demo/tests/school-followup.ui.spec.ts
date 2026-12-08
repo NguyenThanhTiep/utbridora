@@ -41,7 +41,7 @@ test('preference review reloads version after conflict, retries exact uncertain 
       : [{ ...value(), preferenceId: id(124), display: undefined }];
     return route.fulfill({json:pageOf(entries, listPage, 26)});
   });
-  await page.goto('/');await openWorkspacePage(page,'Rà soát nguyện vọng');
+  await page.goto('/dang-nhap');await openWorkspacePage(page,'Rà soát nguyện vọng');
   await expect(page.getByLabel('Phạm vi rà soát nguyện vọng',{exact:true})).toHaveValue(school+':'+term);
   await expect(page.getByLabel('Trạng thái nguyện vọng',{exact:true})).toHaveValue('');
   await expect(page.getByText('Kỳ thực tập 2026–2027',{exact:true})).toBeVisible();
@@ -113,7 +113,7 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
     if(path.endsWith('/sent')){const p=Number(url.searchParams.get('page')||0);return route.fulfill({json:{...pageOf(p?[value()]:[],p,26),totalPages:2}});}
     return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});
   });
-  await page.goto('/');await openWorkspacePage(page,'Lời mời Mentor đã gửi');
+  await page.goto('/dang-nhap');await openWorkspacePage(page,'Lời mời Mentor đã gửi');
   for(const width of [1440,390,320]){
     await page.setViewportSize({width,height:900});
     const scope=page.locator('.t3-sent-scope');await expect(scope).toBeVisible();

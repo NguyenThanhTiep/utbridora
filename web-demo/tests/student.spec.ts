@@ -16,7 +16,7 @@ const fixture = (name: string) => {
 };
 // Tài khoản sinh viên vào thẳng Tổng quan (S01) sau đăng nhập; tài khoản khác vào Tài khoản của tôi.
 async function signIn(page: Page, email: string, landing = 'Tổng quan') {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(fixture('E2E_PASSWORD'));
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

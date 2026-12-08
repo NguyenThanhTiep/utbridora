@@ -5,7 +5,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   test.skip(process.env.E2E_WEEK2 !== 'true', 'Run from Week2WorkflowIT on isolated MySQL');
   test.setTimeout(180000);
   const actor = async (browser: Browser, email: string) => {
-    const context = await browser.newContext(), page = await context.newPage(); page.setDefaultTimeout(15000); await page.goto('/');
+    const context = await browser.newContext(), page = await context.newPage(); page.setDefaultTimeout(15000); await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill(email); await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expectSignedIn(page);

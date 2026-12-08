@@ -34,7 +34,7 @@ async function session(page: Page, grants = true) {
   });
 }
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
 }
 async function fill(page: Page, selectTaxonomy = true) {
@@ -396,7 +396,7 @@ test('organization cannot switch during save and successful switch clears previo
 });
 
 test('verified enterprise sees workspace; missing effective grant hides it', async ({ page }) => {
-  await session(page, false); await page.goto('/');
+  await session(page, false); await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Tài khoản của tôi');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true })).toHaveCount(0);
@@ -530,7 +530,7 @@ test('school workspace loads API-backed panels and has no approval action for an
   await page.route('**/api/v1/school/cooperations?**', route => route.fulfill({ json: empty }));
   await page.route('**/api/v1/terms?**', route => route.fulfill({ json: empty }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school, permissions: [] }] }));
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Xác minh doanh nghiệp', exact: true }).click();
@@ -555,7 +555,7 @@ test('version conflict explains reload without discarding input', async ({ page 
 test('mobile demand form fits viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await session(page);
   await page.route('**/api/v1/enterprise/demands**', route => route.fulfill({ json: empty }));
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   // Navigate with a desktop-width sidebar, then verify the actual mobile editor layout.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();

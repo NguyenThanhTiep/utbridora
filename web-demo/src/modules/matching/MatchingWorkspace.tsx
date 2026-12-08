@@ -40,6 +40,7 @@ type SelectedRun = { evaluation: Evaluated; cooperationVersion: number; termId: 
 const outcomeLabels: Record<string, string> = { MATCH: 'Đáp ứng', MISSING_DATA: 'Thiếu dữ liệu', NOT_MATCH: 'Không đáp ứng' };
 const eligibilityReasons: Record<string, string> = {
   PROPOSAL_ALREADY_EXISTS: 'Đã có trong đề xuất',
+  ACTIVE_PLACEMENT_EXISTS: 'Đã có thực tập trong kỳ',
   SCHOOL_APPROVAL_REQUIRED: 'Chưa xác nhận điều kiện',
   TERM_INVALID: 'Kỳ chưa hoạt động',
   ACCESS_DENIED: 'Không còn hiệu lực',
@@ -56,6 +57,7 @@ function explain(error: unknown, fallback: string) {
     PROFILE_STALE: 'Hồ sơ sinh viên đã thay đổi sau lần Matching. Chạy lại để cập nhật kết quả.',
     SCHOOL_APPROVAL_REQUIRED: 'Sinh viên chưa được trường xác nhận đủ điều kiện thực tập. Xác nhận điều kiện trong danh sách kết quả trước khi đề cử.',
     PROPOSAL_ALREADY_EXISTS: 'Sinh viên đã có trong danh sách đề xuất của hợp tác này.',
+    ACTIVE_PLACEMENT_EXISTS: 'Sinh viên đã có thực tập được duyệt hoặc đang diễn ra trong kỳ này.',
     TERM_INVALID: 'Kỳ thực tập chưa ở trạng thái hoạt động hợp lệ.',
     ACCESS_DENIED: 'Tài khoản hiện tại không có quyền trong phạm vi trường/kỳ này.',
   };

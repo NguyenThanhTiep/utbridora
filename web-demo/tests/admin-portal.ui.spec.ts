@@ -43,7 +43,7 @@ async function session(page: Page, options: { canWrite?: boolean; permissions?: 
     if (path.endsWith('/aliases')) return json(aliases);
     return route.fulfill({ status: 404, json: { error: 'NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   return commands;
 }

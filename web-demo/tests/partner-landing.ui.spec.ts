@@ -8,178 +8,248 @@ async function mockAnonymous(page: Page) {
   });
 }
 
-test('public landing exposes the real routes, four benefits and four truthful cooperation steps', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  const apiRequests: string[] = [];
-  page.on('request', request => { if (request.url().includes('/api/')) apiRequests.push(request.url()); });
-  await page.goto('/mang-luoi-doi-tac');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mạng lưới đối tácNhà trường – Doanh nghiệp');
-  const nav = page.getByRole('navigation', { name: 'Điều hướng mạng lưới' });
-  await expect(nav.getByRole('link')).toHaveCount(5);
-  await expect(nav.getByRole('link', { name: 'Mạng lưới đối tác' })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('link', { name: 'Khám phá đối tác' })).toHaveAttribute('href', '/partners/discovery');
-  for (const link of await page.getByRole('link', { name: /Đăng nhập/ }).all()) await expect(link).toHaveAttribute('href', '/dang-nhap');
-  for (const link of await page.getByRole('link', { name: /Đăng ký/ }).all()) await expect(link).toHaveAttribute('href', '/dang-ky-to-chuc');
+test('serves the V2 HTML directly and links to the real UTBridora screens', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const reviewRequests: string[] = [];
+  await page.route('**/api/v1/community-reviews', route => route.fulfill({ json: [] }));
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/v1/community-reviews')) reviewRequests.push(path);
+  });
+
+  await page.goto('/?from=home#loi-ich');
+  await expect(page).toHaveURL('/mang-luoi-doi-tac?from=home#loi-ich');
+  await expect(page).toHaveTitle('Mạng lưới đối tác | UTBridora');
+  await expect(page.locator('#public-title')).toHaveText(/Tổng quan.*Nhà trường.*Doanh nghiệp/);
   await expect(page.locator('.public-benefit')).toHaveCount(4);
-  await expect(page.locator('.public-steps li')).toHaveCount(4);
-  await expect(page.getByText('Quyền đại diện, xác minh theo trường và duyệt hợp tác được xét riêng.')).toBeVisible();
-  const artwork = page.locator('.public-hero-artwork');
-  await expect(artwork).toBeVisible();
-  await expect.poll(() => artwork.evaluate(image => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0)).toBe(true);
-  await artwork.evaluate(image => (image as HTMLImageElement).decode());
-  await expect(page.locator('.partner-public img')).toHaveCount(1);
-  await expect(page.locator('.public-cta')).toHaveCSS('background-image', /partner-campus/);
-  expect(apiRequests).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: 'test-results/partner-landing-1440.png', fullPage: true, animations: 'disabled' });
-  await nav.getByRole('link', { name: 'Quy trình hợp tác' }).click();
-  await expect(page).toHaveURL(/#quy-trinh$/);
-  await expect(page.getByRole('heading', { name: 'Quy trình hợp tác trên UTBridora' })).toBeInViewport();
+  await expect(page.locator('.ut-flip-slot')).toHaveCount(4);
+  await expect(page.locator('#public-navigation a[href="#loi-ich"]')).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('#ut-clean-scenes img').first()).toHaveJSProperty('complete', true);
+  expect(await page.locator('#ut-clean-scenes img').first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('.public-nav-actions a[href="/dang-nhap"]')).toBeVisible();
+  const registration = page.locator('#tong-quan a[href="/dang-ky-to-chuc"]');
+  await expect(registration).toBeVisible();
+  await expect(page.locator('#co-hoi a[href="/partners/discovery"]:visible')).toHaveCount(3);
+  await expect(page.locator('#danh-gia .ur-note')).toHaveText('Chưa có đánh giá được công bố.');
+  expect(reviewRequests).toEqual(['/api/v1/community-reviews']);
+
+  await mockAnonymous(page);
+  await registration.click();
+  await expect(page).toHaveURL(/\/dang-ky-to-chuc$/);
+  await expect(page.locator('.org-registration')).toBeVisible();
+  await page.getByRole('link', { name: 'Về mạng lưới đối tác', exact: true }).click();
+  await page.locator('.public-nav-actions a[href="/dang-nhap"]').click();
+  await expect(page).toHaveURL(/\/dang-nhap$/);
 });
 
-test('the clicked navigation item receives the only active highlight', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/mang-luoi-doi-tac');
-  const nav = page.getByRole('navigation', { name: 'Điều hướng mạng lưới' });
-  for (const label of ['Tổng quan', 'Vì sao tham gia', 'Quy trình hợp tác']) {
-    const link = nav.getByRole('link', { name: label, exact: true });
-    await link.click();
-    await page.mouse.move(0, 0);
-    await expect(link).toHaveAttribute('aria-current', 'location');
-    await expect(link).toHaveCSS('background-color', 'rgb(11, 146, 124)');
-    await expect(nav.locator('a[aria-current]')).toHaveCount(1);
-    await expect(nav.getByRole('link', { name: 'Mạng lưới đối tác', exact: true })).not.toHaveAttribute('aria-current');
-  }
-});
-
-test('clicked desktop navigation stays highlighted across smooth scroll at laptop and desktop heights', async ({ page }) => {
+test('replays the opening animation on reload and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  for (const viewport of [{ width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
-    await page.setViewportSize(viewport);
-    await page.goto('/mang-luoi-doi-tac');
-    const nav = page.getByRole('navigation', { name: 'Điều hướng mạng lưới' });
-    for (const [label, expectedCurrent] of [['Tổng quan', 'location'], ['Vì sao tham gia', 'location'], ['Mạng lưới đối tác', 'page'], ['Quy trình hợp tác', 'location']] as const) {
-      const link = nav.getByRole('link', { name: label, exact: true });
-      await link.click();
-      await page.mouse.move(0, 0);
-      await page.waitForTimeout(700);
-      await expect(link).toHaveAttribute('aria-current', expectedCurrent);
-      await expect(link).toHaveCSS('background-color', 'rgb(11, 146, 124)');
-      await expect(nav.locator('a[aria-current]')).toHaveCount(1);
-    }
-  }
-});
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const splash = page.locator('#ut-imperial-splash');
+  await expect(splash).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(splash).toHaveCount(0);
 
-test('navigation restores the selected section from direct links and browser history', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(splash).toBeVisible();
+  await expect(splash).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveClass(/ut-intro-running/);
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/mang-luoi-doi-tac#loi-ich');
-  const nav = page.getByRole('navigation', { name: 'Điều hướng mạng lưới' });
-  const benefits = nav.getByRole('link', { name: 'Vì sao tham gia', exact: true });
-  const process = nav.getByRole('link', { name: 'Quy trình hợp tác', exact: true });
-  await expect(benefits).toHaveAttribute('aria-current', 'location');
-  await process.click();
-  await expect(process).toHaveAttribute('aria-current', 'location');
-  await page.goBack();
-  await expect(benefits).toHaveAttribute('aria-current', 'location');
-  await page.goForward();
-  await expect(process).toHaveAttribute('aria-current', 'location');
   await page.reload();
-  await expect(process).toHaveAttribute('aria-current', 'location');
-  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
+  await expect(splash).toHaveCount(0);
 });
 
-test('manual scrolling updates the active section without changing its link targets', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 600 });
+test('opens and closes navigation on mobile and fits narrow viewports', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/mang-luoi-doi-tac');
-  const nav = page.locator('#public-navigation');
-  await page.evaluate(() => window.scrollTo(0, document.getElementById('loi-ich')!.getBoundingClientRect().top + window.scrollY));
-  await expect(nav.getByRole('link', { name: 'Vì sao tham gia', exact: true, includeHidden: true })).toHaveAttribute('aria-current', 'location');
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(nav.getByRole('link', { name: 'Quy trình hợp tác', exact: true, includeHidden: true })).toHaveAttribute('aria-current', 'location');
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(nav.getByRole('link', { name: 'Tổng quan', exact: true, includeHidden: true })).toHaveAttribute('aria-current', 'location');
-  await expect(nav.getByRole('link', { name: 'Khám phá đối tác', exact: true, includeHidden: true })).toHaveAttribute('href', '/partners/discovery');
-  await expect(nav.locator('a[aria-current]')).toHaveCount(1);
-});
-
-test('mobile navigation is keyboard accessible and the entire landing fits 320px and 390px widths', async ({ page }) => {
-  for (const width of [390, 320]) {
+  const toggle = page.locator('.public-menu-toggle');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await page.locator('#public-navigation a[href="#faq"]').click();
+  await expect(page).toHaveURL(/#faq$/);
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/mang-luoi-doi-tac');
-    const toggle = page.getByRole('button', { name: 'Điều hướng mạng lưới' });
-    const nav = page.getByRole('navigation', { name: 'Điều hướng mạng lưới' });
-    await expect(nav).toBeHidden();
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await expect(nav.getByRole('link')).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-    await page.keyboard.press('Escape');
-    await expect(toggle).toBeFocused();
-    await expect(nav).toBeHidden();
-    await toggle.click();
-    await nav.getByRole('link', { name: 'Vì sao tham gia' }).click();
-    await expect(page).toHaveURL(/#loi-ich$/);
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#public-navigation a[href="#loi-ich"]')).toHaveAttribute('aria-current', 'location');
-    await expect(page.getByRole('heading', { name: 'Vì sao nên tham gia mạng lưới đối tác?' })).toBeInViewport();
-    await page.screenshot({ path: `test-results/partner-landing-${width}.png`, fullPage: true, animations: 'disabled' });
   }
 });
 
-test('illustration animates gently and stops all decorative motion when reduced motion is requested', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/mang-luoi-doi-tac');
-  await expect(page.locator('.public-network-node').first()).toHaveCSS('animation-name', 'public-partner-float');
-  await expect(page.locator('.public-bubble').first()).toHaveCSS('animation-name', 'public-partner-bubble');
-  await expect(page.locator('.public-network-ring')).toHaveCSS('animation-name', 'public-partner-orbit-reverse');
+test('preserves the V2 article reader fallback, FAQ and assistant', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(page.locator('.public-network-node').first()).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.public-network-orbit')).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.public-bubbles')).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Đăng ký tham gia miễn phí' })).toBeVisible();
-});
-
-test('scroll reveals content once and CTA motion responds to keyboard focus and reduced motion', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 800 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/mang-luoi-doi-tac');
-  const cta = page.locator('.public-cta');
-  await expect(cta).not.toBeInViewport();
-  await expect(cta).not.toHaveClass(/is-revealed/);
-  await cta.scrollIntoViewIfNeeded();
-  await expect(cta).toHaveClass(/is-revealed/);
-  await expect(cta).toHaveCSS('animation-name', 'public-partner-reveal');
-  const registration = page.getByRole('link', { name: 'Đăng ký tham gia miễn phí', exact: true });
-  await page.keyboard.press('Tab');
-  await registration.focus();
-  await expect(registration).toBeFocused();
-  await expect.poll(() => registration.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('public-partner-sweep');
-  await expect.poll(() => page.locator('.public-network-node').evaluate(element => getComputedStyle(element, '::before').animationName)).toBe('public-partner-ripple');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(cta).not.toHaveClass(/is-revealed/);
-  await expect(cta).toHaveCSS('animation-name', 'none');
-  await expect(page.locator('.public-hero-artwork')).toHaveCSS('animation-name', 'none');
-  await expect.poll(() => registration.evaluate(element => getComputedStyle(element, '::after').animationName)).toBe('none');
-  await expect.poll(() => page.locator('.public-network-node').evaluate(element => getComputedStyle(element, '::before').animationName)).toBe('none');
-  await expect(registration).toBeFocused();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-});
-
-test('all content and registration links stay usable when the reveal observer is unavailable', async ({ page }) => {
-  await page.addInitScript(() => Object.defineProperty(window, 'IntersectionObserver', { value: undefined, configurable: true }));
+  await page.route('**/api/v1/public-articles', route => route.fulfill({ status: 503 }));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/mang-luoi-doi-tac');
-  await expect(page.locator('.public-benefit').first()).toHaveCSS('opacity', '1');
-  const cta = page.locator('.public-cta');
-  await cta.scrollIntoViewIfNeeded();
-  await expect(cta).toBeVisible();
-  await expect(cta).toHaveCSS('opacity', '1');
-  await expect(cta.getByRole('link', { name: 'Đăng ký miễn phí', exact: true })).toHaveAttribute('href', '/dang-ky-to-chuc');
+  await page.locator('[data-filter="hop-tac"]').click();
+  await expect(page.locator('.portal-article:visible')).toHaveCount(1);
+  await page.locator('.portal-article:visible .portal-read').click();
+  const reader = page.locator('#portal-reader');
+  await expect(reader).toBeVisible();
+  await expect(reader.getByRole('heading')).toContainText('Đối thoại và kết nối');
+  await reader.locator('#portal-next').click();
+  await expect(reader.getByRole('heading')).toContainText('Gắn kiến thức');
+  await page.keyboard.press('Escape');
+  await expect(reader).toBeHidden();
+
+  const questions = page.locator('#faq .faq-signature-item button');
+  await questions.nth(1).click();
+  await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(questions.first()).toHaveAttribute('aria-expanded', 'false');
+
+  await page.locator('#ut-chat-launch').click();
+  await page.locator('#ut-chat-topics').getByRole('button', { name: /Quy trình hợp tác/ }).click();
+  await expect(page.locator('#ut-chat-log')).toContainText('Quy trình gồm 4 bước');
   expect(errors).toEqual([]);
+});
+
+test('paginates published reviews without repeating entries and adapts to screen width', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/v1/community-reviews', route => route.fulfill({ json: Array.from({ length: 7 }, (_, index) => ({
+    audience: 'ENTERPRISE', publicName: 'Doanh nghiệp ' + (index + 1), rating: 5, message: 'Đánh giá ' + (index + 1),
+  })) }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/mang-luoi-doi-tac#danh-gia');
+  const section = page.locator('#danh-gia');
+  const cards = section.locator('.ur-name');
+  const next = section.getByRole('button', { name: 'Trang đánh giá tiếp theo' });
+  const previous = section.getByRole('button', { name: 'Trang đánh giá trước' });
+  await expect(cards).toHaveText(['Doanh nghiệp 1', 'Doanh nghiệp 2', 'Doanh nghiệp 3']);
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(cards).toHaveText(['Doanh nghiệp 4', 'Doanh nghiệp 5', 'Doanh nghiệp 6']);
+  await next.click();
+  await expect(cards).toHaveText(['Doanh nghiệp 7']);
+  await expect(next).toBeDisabled();
+  await expect(section.locator('.ur-range')).toHaveText('7 / 7 đánh giá');
+  await page.setViewportSize({ width: 820, height: 850 });
+  await previous.click();
+  await expect(cards).toHaveText(['Doanh nghiệp 5', 'Doanh nghiệp 6']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(cards).toHaveText(['Doanh nghiệp 5']);
+  await next.click();
+  await expect(cards).toHaveText(['Doanh nghiệp 6']);
+  expect(await section.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('returns from login and publishes a student review on the landing page', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let signedIn = false;
+  let published = false;
+  const studentReview = { audience: 'STUDENT', publicName: 'Nguyễn Minh An', rating: 5, message: 'Góp ý từ sinh viên.' };
+  const me = { userId: 'reviewer', email: 'reviewer@example.test', displayName: 'Sinh viên', memberships: [{ role: 'STUDENT' }] };
+  await page.route('**/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/auth/csrf')) return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'review-csrf' } });
+    if (path.endsWith('/auth/login')) {
+      signedIn = true;
+      return route.fulfill({ json: me });
+    }
+    if (path.endsWith('/auth/me') && signedIn) return route.fulfill({ json: me });
+    if (path.endsWith('/community-reviews')) return route.fulfill({ json: [
+      { audience: 'ENTERPRISE', publicName: 'Công ty Minh Họa', rating: 4, message: 'Nội dung đã duyệt.' },
+      ...(published ? [studentReview] : []),
+    ] });
+    if (path.endsWith('/community-reviews/mine') && signedIn) {
+      if (route.request().method() === 'POST') {
+        expect(route.request().headers()['x-csrf-token']).toBe('review-csrf');
+        expect(route.request().postDataJSON()).toEqual({ audience: 'STUDENT', organizationId: null, rating: 5, message: 'Góp ý từ sinh viên.' });
+        published = true;
+        return route.fulfill({ status: 201, json: { status: 'PUBLISHED' } });
+      }
+      return route.fulfill({ json: {
+        attributions: [{ audience: 'STUDENT', organizationId: null, publicName: 'Nguyễn Minh An' }],
+        review: published ? { ...studentReview, status: 'PUBLISHED' } : null,
+      } });
+    }
+    return route.fulfill({ status: 401, json: { error: 'SESSION_EXPIRED' } });
+  });
+  await page.goto('/mang-luoi-doi-tac#danh-gia');
+  await expect(page.locator('.ur-track')).toContainText('Nội dung đã duyệt.');
+  await expect(page.locator('.ur-track')).toContainText('Công ty Minh Họa');
+  await page.locator('#ur-open').click();
+  await page.getByRole('link', { name: 'Đăng nhập để đánh giá' }).click();
+  await expect(page).toHaveURL('/dang-nhap?tiep-tuc=danh-gia');
+  await page.getByLabel('Email', { exact: true }).fill(me.email);
+  await page.getByLabel('Mật khẩu', { exact: true }).fill('Test-password-123!');
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  await expect(page).toHaveURL('/mang-luoi-doi-tac#danh-gia');
+  const review = page.locator('#ur-dialog');
+  await expect(review.locator('#ur-attribution-preview')).toContainText('Nguyễn Minh An');
+  await expect(review.getByLabel('Gửi đánh giá với tư cách')).toBeHidden();
+  await review.getByRole('button', { name: '5 sao' }).click();
+  await review.getByLabel('Cảm nhận').fill('Góp ý từ sinh viên.');
+  await review.getByRole('button', { name: 'Gửi đánh giá' }).click();
+  await expect(review.locator('#ur-status')).toContainText('Đánh giá đã được công bố ngay');
+  await page.reload();
+  await expect(page.locator('.ur-track')).toContainText(studentReview.message);
+  await page.locator('#ur-open').click();
+  await expect(review.locator('#ur-status')).toContainText('Đánh giá của bạn đã được công bố');
+});
+
+test('a reviewer with two organizations sees the selected public name before sending', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const choices = [
+    { audience: 'ENTERPRISE', organizationId: '11111111-1111-4111-8111-111111111111', publicName: 'Công ty Thứ Nhất' },
+    { audience: 'ENTERPRISE', organizationId: '22222222-2222-4222-8222-222222222222', publicName: 'Công ty Thứ Hai' },
+  ];
+  await page.route('**/api/v1/community-reviews', route => route.fulfill({ json: [] }));
+  await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'review-csrf' } }));
+  await page.route('**/api/v1/community-reviews/mine', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { attributions: choices, review: null } });
+    expect(route.request().postDataJSON()).toEqual({
+      audience: 'ENTERPRISE', organizationId: choices[1].organizationId, rating: 5, message: 'Góp ý từ doanh nghiệp.',
+    });
+    return route.fulfill({ status: 201, json: { status: 'PUBLISHED' } });
+  });
+  await page.goto('/mang-luoi-doi-tac#danh-gia');
+  await page.locator('#ur-open').click();
+  const dialog = page.getByRole('dialog', { name: 'Chia sẻ trải nghiệm' });
+  const choice = dialog.getByLabel('Gửi đánh giá với tư cách');
+  await expect(choice).toHaveValue('');
+  await choice.selectOption({ label: 'Doanh nghiệp · Công ty Thứ Hai' });
+  await expect(dialog.locator('#ur-attribution-preview')).toContainText('Công ty Thứ Hai');
+  await dialog.getByRole('button', { name: '5 sao' }).click();
+  await dialog.getByLabel('Cảm nhận').fill('Góp ý từ doanh nghiệp.');
+  await dialog.getByRole('button', { name: 'Gửi đánh giá' }).click();
+  await expect(dialog.locator('#ur-status')).toContainText('Đánh giá đã được công bố ngay');
+});
+
+test('the admin queue submits the decision with the version shown to the reviewer', async ({ page }) => {
+  const endpoint = '/api/v1/admin/community-reviews';
+  const item = { id: '11111111-1111-4111-8111-111111111111', audience: 'STUDENT', publicName: 'Nguyễn Minh An', rating: 5, message: 'Nội dung đã công bố.', version: 1 };
+  let hidden = false;
+  await page.route('**/api/v1/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/auth/me/permissions')) {
+      return route.fulfill({ json: [{ role: 'ADMIN', organizationId: null, permissions: ['organization:admin:review'] }] });
+    }
+    if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: {
+      userId: 'moderator', email: 'moderator@example.test', displayName: 'Quản trị viên',
+      memberships: [{ role: 'ADMIN', organizationId: null }],
+    } });
+    if (url.pathname.endsWith('/auth/csrf')) return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'review-csrf' } });
+    if (url.pathname === endpoint) {
+      const visible = url.searchParams.get('status') === (hidden ? 'REJECTED' : 'PUBLISHED');
+      return route.fulfill({ json: { items: visible ? [item] : [], hasNext: false } });
+    }
+    if (url.pathname === endpoint + '/' + item.id + '/decision') {
+      expect(route.request().postDataJSON()).toEqual({ decision: 'HIDE', version: 1 });
+      hidden = true;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto('/admin/community-reviews');
+  const queue = page.getByRole('region', { name: 'Quản lý đánh giá cộng đồng' });
+  await expect(queue).toContainText(item.message);
+  await expect(queue).toContainText(item.publicName);
+  await queue.getByRole('button', { name: 'Ẩn đánh giá' }).click();
+  await expect(queue.getByText('Đã ẩn đánh giá khỏi trang công khai.')).toBeVisible();
+  await expect(queue.getByText('Chưa có đánh giá nào khớp bộ lọc hiện tại.')).toBeVisible();
+  await queue.getByLabel('Trạng thái').selectOption('REJECTED');
+  await expect(queue.getByRole('button', { name: 'Hiện lại đánh giá' })).toBeVisible();
 });
 
 test('login partner links animate on hover and keyboard focus, preserve their size, and stop for reduced motion', async ({ page }) => {

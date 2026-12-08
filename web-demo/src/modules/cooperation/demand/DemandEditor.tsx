@@ -7,7 +7,7 @@ import { demandInput, initialForm, skillRow, type FormData } from './form';
 import { failureMessage } from './errors';
 import { SkillFields } from './SkillFields';
 import { SkillCatalogPicker } from './SkillCatalogPicker';
-import { DemandReferenceFields } from './DemandReferenceFields';
+import { DemandReferenceFields, useDemandSchools } from './DemandReferenceFields';
 import { useMajorNames } from '../referenceNames';
 import './demands.css';
 
@@ -16,12 +16,16 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
   onUnconfirmed: (value: boolean) => void; onClose: () => void; onSaved: (record: Demand) => void; schoolOrgId?: string; termId?: string;
 }) {
   const [form, setForm] = useState(() => ({ ...initialForm(existing), ...(!existing && schoolOrgId ? { schoolOrgId, termId } : {}) }));
+  const [referenceRevision, setReferenceRevision] = useState(0);
+  const schools = useDemandSchools(organizationId, referenceRevision, !!existing);
+  const selectedSchool = existing || schools.value?.some(school => school.schoolOrgId === form.schoolOrgId) ? form.schoolOrgId : '';
+  const canSaveForSchool = !!existing || !!selectedSchool;
   const [busy, setBusy] = useState(false), [retry, setRetry] = useState(false), [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const [details, setDetails] = useState<ApiFieldError[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
   const fieldError = (name: string) => details.filter(item => item.field === name || item.field.startsWith(name + '.')).map(item => item.message).join(' ');
-  const { majors } = useMajorNames({ side: 'enterprise', org: organizationId, schoolOrgId: form.schoolOrgId, termId: form.termId });
+  const { majors } = useMajorNames({ side: 'enterprise', org: organizationId, schoolOrgId: selectedSchool, termId: form.termId });
   const activeMajors = majors.filter(item => !item.status || item.status === 'ACTIVE');
   const selectedMajorCodes = form.majorCodes.split(/[,;]+/).map(code => code.trim()).filter(Boolean);
   const toggleMajorCode = (code: string) => {
@@ -63,7 +67,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
   const set = <K extends keyof FormData>(key: K, value: FormData[K]) => setForm(previous => ({ ...previous, [key]: value }));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (submitting.current) return;
+    if (submitting.current || (!retry && !canSaveForSchool)) return;
     setError(''); setFieldErrors([]); setDetails([]);
     try {
       if (!retry) {
@@ -113,6 +117,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
             <span className="demand-section-title"><Icon name="university" size={17} /><span>Trường và kỳ thực tập</span></span>
           </div>
           <DemandReferenceFields org={organizationId} form={form} existing={!!existing} schoolScope={schoolOrgId} termScope={termId} fieldError={fieldError}
+            schools={schools} selectedSchool={selectedSchool} revision={referenceRevision} reload={() => setReferenceRevision(value => value + 1)}
             change={values => setForm(previous => ({ ...previous, ...values }))} />
         </fieldset>
       </div>
@@ -247,7 +252,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       {fieldErrors.length > 0 && <ul className="cooperation-field-errors" aria-label="Chi tiết thông tin chưa hợp lệ">{fieldErrors.map((message, index) => <li key={index}>{message}</li>)}</ul>}
       {retry && <Notice message="Chưa xác nhận được kết quả lưu. Thử lưu lại với cùng nội dung để tránh tạo trùng; nội dung tạm khóa trong lúc chờ xác nhận." />}
       <div className="demand-editor-footer"><p><Icon name="info" size={16} />Bản nháp chưa được gửi tới nhà trường.</p><div className="button-row cooperation-actions">
-        <button className="t5-btn-teal" disabled={busy}>{busy ? <><span className="spinner spinner-light" />Đang lưu…</> : retry ? 'Thử lưu lại' : 'Lưu bản nháp'}</button>
+        <button className="t5-btn-teal" disabled={busy || (!retry && !canSaveForSchool)}>{busy ? <><span className="spinner spinner-light" />Đang lưu…</> : retry ? 'Thử lưu lại' : 'Lưu bản nháp'}</button>
         <button className="secondary" type="button" disabled={locked} onClick={onClose}>Đóng bản nhập</button>
       </div></div>
     </form>

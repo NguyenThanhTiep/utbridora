@@ -1,6 +1,5 @@
 import {OrganizationOnboarding,OrganizationRegistration} from './modules/onboarding/OrganizationOnboarding';
 import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspace';
-import {PartnerLanding} from './modules/partners/PartnerLanding';
 import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
 import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
@@ -9,6 +8,8 @@ import { Brand, EmptyState, Field, Icon, Notice, useAction } from './components'
 import { AccountOverview, PasswordChangeDialog } from './account/AccountOverview';
 import { MatchingStatistics } from './modules/matching/MatchingStatistics';
 import { AdminOverview, UserManagement, OrganizationManagement, AuditViewer } from './management';
+import { CommunityReviewModeration } from './modules/partners/CommunityReviewModeration';
+import { PublicArticlesAdmin } from './modules/partners/PublicArticlesAdmin';
 import { useAdminSpotlight } from './adminEffects';
 import { RotatingHeadline } from './auth/RotatingHeadline';
 import { ConstellationMesh } from './auth/ConstellationMesh';
@@ -56,6 +57,8 @@ const screens = [
   {id:'partner-full',title:'Danh bạ đối tác',description:'Hồ sơ đối tác theo tổ chức và quyền đại diện hiện hành.',icon:'building',permission:null},
   {id:'partner-manage',title:'Hồ sơ tổ chức của tôi',description:'Soạn, xem trước và chủ động công bố hồ sơ giới thiệu.',icon:'building',permission:null},
   {id:'partner-campaigns',title:'Mời công bố hồ sơ',description:'Chiến dịch mời tổ chức tự nguyện giới thiệu trong mạng lưới.',icon:'mail',permission:'organization:admin:review'},
+  {id:'community-reviews-admin',title:'Đánh giá cộng đồng',description:'Duyệt nội dung xuất hiện trên trang Mạng lưới đối tác.',icon:'shield',permission:'organization:admin:review'},
+  {id:'public-articles-admin',title:'Tin tức & hoạt động',description:'Soạn thảo, tải ảnh bìa và xuất bản bài viết trên trang Góc kết nối.',icon:'activity',permission:'organization:admin:review'},
   {id:'organization-review',title:'Xét duyệt tổ chức',description:'Kiểm tra hồ sơ, minh chứng và cấp quyền theo quyết định.',icon:'building',permission:'organization:admin:review'},
   {id:'organization-governance',title:'Duyệt hai Admin',description:'Xem căn cứ và xác nhận các quyết định nhạy cảm.',icon:'shield',permission:'organization:sensitive:confirm'},
   {id:'organization-lifecycle',title:'Vòng đời tổ chức',description:'Đại diện, đình chỉ, khôi phục và rà soát khẩn cấp.',icon:'building',permission:'organization:admin:review'},
@@ -130,7 +133,7 @@ function defaultDestination(user:Me, grants:Grant[]):ViewRoute {
     : isInternshipShell(grants) && canDiscoverWorkspace(user) ? view('internship',{section:'overview'})
     : studentGrants(grants).length ? view('student-overview') : view(grants.length?'account':'partner-discovery');
 }
-export default function App() { if(location.pathname.replace(/\/+$/,'')==='/mang-luoi-doi-tac')return <PartnerLanding/>;return <BrowserRouting><AppShell /></BrowserRouting>; }
+export default function App() { return <BrowserRouting><AppShell /></BrowserRouting>; }
 function AppShell() {
   const router=useBrowserRouting()!,route=router.route;
   const destination=route.kind==='workspace'?route:view('account');
@@ -180,6 +183,8 @@ function AppShell() {
   const schoolCaseAccess = grants.some(g => g.role === 'SCHOOL_STAFF' && !!g.organizationId && g.permissions.includes('t3:workspace:read'));
   const nestedEvaluations = enterpriseInternship || schoolGradeAccess;
   const menus = screens.filter(item => item.id === 'organization-lifecycle' ? !!destination.orgId && isAdmin : item.id === 'admin-overview' ? isAdmin : item.id === 'internship-case' ? !!caseId
+    : item.id === 'community-reviews-admin' ? isAdmin && permissions.has('organization:admin:review')
+    : item.id === 'public-articles-admin' ? isAdmin && permissions.has('organization:admin:review')
     : item.id === 'school-preferences' ? grants.some(g => g.role === 'SCHOOL_STAFF' && !!g.organizationId && g.permissions.includes('student:preference:school:review'))
     : item.id === 'sent-mentor-invitations' ? grants.some(g => g.role === 'ENTERPRISE' && !!g.organizationId && g.permissions.includes('t3:mentor:invite'))
     : item.id === 'assignment-management' ? grants.some(g => !!g.organizationId && (g.role === 'SCHOOL_STAFF' && g.permissions.includes('t3:coordinator:confirm') || g.role === 'ENTERPRISE' && (g.permissions.includes('t3:hr:manage') || g.permissions.includes('t3:mentors:manage'))))
@@ -367,9 +372,27 @@ function AppShell() {
     return () => { active = false; window.removeEventListener('session-expired', expired); window.removeEventListener('bridora:navigate', onNavigate); };
   }, []);
 
+  useEffect(() => {
+    if (!me) return;
+    let checking = false;
+    const verifySession = () => {
+      if (document.hidden || checking) return;
+      checking = true;
+      void whoAmI().catch(error => {
+        if (error instanceof ApiError && error.status === 401) window.dispatchEvent(new Event('session-expired'));
+      }).finally(() => { checking = false; });
+    };
+    document.addEventListener('visibilitychange', verifySession);
+    return () => document.removeEventListener('visibilitychange', verifySession);
+  }, [me?.userId]);
+
   useEffect(()=>{
     if(!me && route.kind==='workspace')requestedDestination.current=route;
     if(initializing)return;
+    if(me && route.kind==='auth' && route.communityReview) {
+      window.location.replace('/mang-luoi-doi-tac?viet-danh-gia=1#danh-gia');
+      return;
+    }
     if(route.kind==='home' || me && route.kind==='auth' && !mailAction)
       router.go(me?defaultDestination(me,grants):{kind:'auth',auth:'login'},{replace:true,guard:false});
   },[initializing,me,grants,route,mailAction,router.go]);
@@ -502,6 +525,10 @@ function AppShell() {
     return () => window.removeEventListener('bridora:logout', onLogout);
   });
   const signedIn = async (user: Me) => {
+    if (route.kind === 'auth' && route.communityReview) {
+      window.location.replace('/mang-luoi-doi-tac?viet-danh-gia=1#danh-gia');
+      return;
+    }
     const effective = await api<Grant[]>('/auth/me/permissions');
     const defaultTarget = defaultDestination(user, effective);
     const hasRoleOverview = Boolean(
@@ -832,6 +859,8 @@ function AppShell() {
               : screen === 'organization-governance' ? <OrganizationGovernanceWorkspace key={me.userId} me={me}/>
               : screen === 'organization-lifecycle' ? <OrganizationLifecycleWorkspace key={me.userId} me={me}/>
               : screen === 'admin-overview' ? <AdminOverview permissions={permissions} navigate={navigate} />
+              : screen === 'community-reviews-admin' ? <CommunityReviewModeration key={me.userId} />
+              : screen === 'public-articles-admin' ? <PublicArticlesAdmin key={me.userId} />
               : screen === 'users' ? <UserManagement me={me} permissions={permissions} invite={() => { navigate('organizations'); setOrganizationForm('invite'); }} />
               : screen === 'organizations' ? <OrganizationManagement permissions={permissions} initialForm={organizationForm} />
               : screen === 'matching-statistics' ? <MatchingStatistics key={me.userId} />

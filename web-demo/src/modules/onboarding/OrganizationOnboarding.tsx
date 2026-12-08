@@ -4,6 +4,7 @@ import { api, apiBlob, ApiError, type Me } from '../../api';
 import { useBrowserRouting } from '../../routing/BrowserRouting';
 import { view } from '../../routing/routes';
 import { EyeToggleIcon, Icon } from '../../components';
+import registrationHero from '../../assets/partners/registration-hero.webp';
 import './onboarding.css';
 import './registration.css';
 
@@ -183,10 +184,36 @@ export function OrganizationRegistration({ verify, token, clearToken, me }: { ve
 
   return (
     <main className="org-public org-registration">
+      <div className="living-bg living-bg-registration" aria-hidden="true">
+        <div className="living-aurora" />
+        <div className="living-mesh" />
+        <svg aria-hidden="true" className="living-silk" preserveAspectRatio="none" viewBox="0 0 1440 900">
+          <defs>
+            <linearGradient id="livingGlassRegistration" x1="0" x2="1" y1="0" y2="1">
+              <stop stopColor="#56bfa5" stopOpacity=".22" />
+              <stop offset=".48" stopColor="#fff" stopOpacity=".75" />
+              <stop offset="1" stopColor="#d6b78c" stopOpacity=".25" />
+            </linearGradient>
+          </defs>
+          <g className="living-wave">
+            <path d="M-100 180Q170 10 360 200T900 200T1540 65L1540 145Q1250 340 900 275T360 280T-100 260Z" fill="url(#livingGlassRegistration)" stroke="#58bfa5" strokeOpacity=".25" />
+            <path d="M-80 740Q220 480 500 740T1050 720T1520 560V650Q1230 850 1050 790T500 810T-80 820Z" fill="url(#livingGlassRegistration)" />
+            <path d="M-60 560Q260 365 570 660T1500 570" fill="none" stroke="#299f88" strokeOpacity=".16" />
+            <path d="M-60 585Q260 390 570 680T1500 595" fill="none" stroke="#299f88" strokeOpacity=".16" />
+            <path d="M-60 610Q260 415 570 700T1500 620" fill="none" stroke="#299f88" strokeOpacity=".16" />
+            <path d="M-60 635Q260 440 570 720T1500 645" fill="none" stroke="#299f88" strokeOpacity=".16" />
+            <path d="M-60 660Q260 465 570 740T1500 670" fill="none" stroke="#299f88" strokeOpacity=".16" />
+            <path d="M-60 685Q260 490 570 760T1500 695" fill="none" stroke="#299f88" strokeOpacity=".16" />
+          </g>
+        </svg>
+        <i className="living-orb living-o1" />
+        <i className="living-orb living-o2" />
+        <i className="living-orb living-o3" />
+      </div>
       <header className="org-registration-header">
         <a className="org-registration-brand" href="/mang-luoi-doi-tac">
           <span className="org-registration-monogram" aria-hidden="true">
-            U
+            <span className="ut-header-u-spin">U</span>
           </span>
           <span>
             <b>UTBridora</b>
@@ -195,40 +222,76 @@ export function OrganizationRegistration({ verify, token, clearToken, me }: { ve
         </a>
         <a className="org-registration-back" href="/mang-luoi-doi-tac" aria-label="Về mạng lưới đối tác">
           <Icon name="arrow-left" size={17} />
-          <span>Mạng lưới đối tác</span>
+          <span>Tổng quan</span>
         </a>
       </header>
       <div className="org-registration-layout">
+        <svg className="registration-energy-border" viewBox="0 0 1380 860" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="1" y="1" width="1378" height="858" rx="22" ry="22" pathLength={1000} stroke="#39c9af" strokeDasharray="85 915" strokeWidth="2.5" />
+        </svg>
         <aside className="org-registration-story" aria-label="Giới thiệu đăng ký tổ chức">
-          <p className="org-registration-kicker">NHÀ TRƯỜNG và DOANH NGHIỆP</p>
-          <h2>
-            Kết nối hôm nay.
+          <p className="org-registration-kicker">NHÀ TRƯỜNG &amp; DOANH NGHIỆP</p>
+          <h2 className="reg-cinematic-title">
+            <span className="reg-reveal-line reg-reveal-first">Kết nối hôm nay.</span>
             <br />
-            <span>Cùng phát triển ngày mai.</span>
+            <span className="reg-reveal-line reg-reveal-second">Cùng phát triển ngày mai.</span>
           </h2>
+          <div className="registration-orbit reg-photo-cinema" role="img" aria-label="Hình minh họa kết nối nhà trường và doanh nghiệp">
+            <img className="rpc-photo" src={registrationHero} alt="" decoding="async" />
+            <svg className="rpc-energy" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="rpcTrail">
+                  <stop stopColor="#c5e4d8" />
+                  <stop offset=".5" stopColor="#fffdf7" />
+                  <stop offset="1" stopColor="#cfba91" />
+                </linearGradient>
+              </defs>
+              <path className="rpc-line" d="M365 288 Q440 267 516 232 Q558 211 590 177" />
+              <path className="rpc-flow" d="M365 288 Q440 267 516 232 Q558 211 590 177" />
+              <path className="rpc-flow rpc-reverse" d="M365 288 Q440 267 516 232 Q558 211 590 177" />
+            </svg>
+            <div className="rpc-core" aria-hidden="true">
+              <i className="rpc-ring" />
+              <div className="rpc-glass">
+                <div className="rpc-spin">
+                  <span style={{ ['--depth' as string]: '-3px' }}>U</span>
+                  <span style={{ ['--depth' as string]: '-2px' }}>U</span>
+                  <span style={{ ['--depth' as string]: '-1px' }}>U</span>
+                  <span style={{ ['--depth' as string]: '0px' }}>U</span>
+                  <span style={{ ['--depth' as string]: '1px' }}>U</span>
+                  <span style={{ ['--depth' as string]: '2px' }}>U</span>
+                  <span style={{ ['--depth' as string]: '3px' }}>U</span>
+                </div>
+                <b>UTBridora</b>
+              </div>
+            </div>
+          </div>
           <ul className="org-registration-benefits">
             <li>
-              <span className="org-registration-feature-icon">
-                <Icon name="mail" size={21} />
+              <span className="org-registration-feature-icon" aria-hidden="true">
+                <Icon name="mail" size={20} />
               </span>
               <div>
-                <b>Xác thực email an toàn (48 giờ)</b>
+                <b>Xác thực email an toàn</b>
+                <p>Bảo vệ thông tin đăng ký</p>
               </div>
             </li>
             <li>
-              <span className="org-registration-feature-icon">
-                <Icon name="building" size={21} />
+              <span className="org-registration-feature-icon" aria-hidden="true">
+                <Icon name="building" size={20} />
               </span>
               <div>
-                <b>Nộp hồ sơ và minh chứng đại diện</b>
+                <b>Chủ động giới thiệu tổ chức</b>
+                <p>Mở rộng cơ hội hợp tác</p>
               </div>
             </li>
             <li>
-              <span className="org-registration-feature-icon">
-                <Icon name="shield" size={21} />
+              <span className="org-registration-feature-icon" aria-hidden="true">
+                <Icon name="shield" size={20} />
               </span>
               <div>
-                <b>Quản trị viên xét duyệt minh bạch</b>
+                <b>Quyền truy cập minh bạch</b>
+                <p>Xác minh và xét duyệt hồ sơ</p>
               </div>
             </li>
           </ul>
@@ -238,10 +301,45 @@ export function OrganizationRegistration({ verify, token, clearToken, me }: { ve
             <span className="org-registration-card-icon" aria-hidden="true">
               <Icon name={complete ? 'check-circle' : verify ? 'shield' : 'mail'} size={23} />
             </span>
-            <span className="org-registration-kicker">{verify ? 'XÁC THỰC EMAIL' : 'THAM GIA MẠNG LƯỚI'}</span>
+            {verify && <span className="org-registration-kicker">XÁC THỰC EMAIL</span>}
           </div>
-          <h1 id="org-registration-title">{verify ? 'Xác thực email tổ chức' : 'Đăng ký trường / doanh nghiệp'}</h1>
-          <p className="org-registration-description">{verify ? 'Liên kết dùng một lần trong 48 giờ.' : 'Nhập email để nhận liên kết xác thực.'}</p>
+          <h1 id="org-registration-title">{verify ? 'Xác thực email tổ chức' : 'Đăng ký tổ chức'}</h1>
+          <p className="org-registration-description">
+            {verify ? 'Liên kết dùng một lần trong 48 giờ.' : 'Xác thực email để bắt đầu kết nối.'}
+          </p>
+          {!verify && !complete && (
+            <div className="reg-pro-guide">
+              <div className="reg-pro-kicker">THAM GIA MẠNG LƯỚI</div>
+              <ol className="reg-pro-steps" aria-label="Lộ trình đăng ký">
+                <li aria-current="step">
+                  <b aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="m3 7 9 6 9-6" />
+                    </svg>
+                  </b>
+                  <span>Xác thực email</span>
+                </li>
+                <li>
+                  <b aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8M8 17h6" />
+                    </svg>
+                  </b>
+                  <span>Gửi hồ sơ</span>
+                </li>
+                <li>
+                  <b aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6" />
+                    </svg>
+                  </b>
+                  <span>Xét duyệt</span>
+                </li>
+              </ol>
+              <p>Bắt đầu bằng email. Hồ sơ và quyền đại diện được xét duyệt ở bước tiếp theo.</p>
+            </div>
+          )}
           {message && (
             <p role={error ? 'alert' : 'status'} className={error ? 'org-error' : 'org-message'}>
               <Icon name={error ? 'alert' : 'check-circle'} size={19} />
@@ -257,23 +355,26 @@ export function OrganizationRegistration({ verify, token, clearToken, me }: { ve
             >
               <fieldset disabled={busy}>
                 {!verify ? (
-                  <label>
-                    Email
-                    <span className="org-registration-input">
-                      <input
-                        required
-                        type="email"
-                        maxLength={254}
-                        autoComplete="email"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder="ban@tochuc.vn"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                      <Icon name="mail" size={19} />
-                    </span>
-                  </label>
+                  <>
+                    <label>
+                      Email
+                      <span className="org-registration-input">
+                        <input
+                          required
+                          type="email"
+                          maxLength={254}
+                          autoComplete="email"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          placeholder="ban@tochuc.vn"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                        />
+                        <Icon name="mail" size={19} />
+                      </span>
+                    </label>
+                    <p className="reg-pro-hint">Nhập email bạn có thể truy cập để nhận hướng dẫn.</p>
+                  </>
                 ) : !token ? (
                   <p role="alert" className="org-registration-guidance">
                     Không có mã xác thực. Mở liên kết trong email hoặc gửi lại.
@@ -394,20 +495,64 @@ export function OrganizationRegistration({ verify, token, clearToken, me }: { ve
             </form>
           )}
           <nav className="org-actions" aria-label="Điều hướng đăng ký">
-            <a href="/dang-nhap">
-              <Icon name="logout" size={18} />
-              Đăng nhập
-            </a>
+            <span>Đã có tài khoản?</span>
+            <a href="/dang-nhap">Đăng nhập</a>
             {me && <a href="/onboarding">Hồ sơ của tôi</a>}
             {verify && <a href="/dang-ky-to-chuc">Yêu cầu liên kết mới</a>}
           </nav>
+          {!verify && (
+            <details className="reg-pro-help">
+              <summary>
+                Cần hỗ trợ đăng ký? <span aria-hidden="true">+</span>
+              </summary>
+              <div>
+                <p>
+                  <strong>Ai có thể tham gia?</strong> Nhà trường và doanh nghiệp.
+                </p>
+                <p>
+                  <strong>Sau khi xác thực?</strong> Gửi hồ sơ và minh chứng quyền đại diện để quản trị viên xem xét.
+                </p>
+              </div>
+            </details>
+          )}
           <p className="org-muted org-registration-policy">
             <Icon name="shield" size={17} />
-            <span>Hồ sơ sẽ được quản trị viên xét duyệt sau khi xác thực email.</span>
+            <span>
+              Liên kết dùng một lần, hiệu lực 48 giờ. Xác thực email chưa cấp vai trò; hồ sơ và minh chứng quyền đại diện cần được quản trị viên xét duyệt.
+            </span>
           </p>
         </section>
       </div>
-      <footer className="org-registration-footer">UTBridora · Kết nối đào tạo và thực tiễn</footer>
+      <footer className="org-registration-footer">
+        <div className="footer-grid">
+          <div>
+            <strong>UTBridora</strong>
+            <p>Kết nối đào tạo và thực tiễn.</p>
+          </div>
+          <div>
+            <b>Khám phá</b>
+            <a href="/mang-luoi-doi-tac">Tổng quan</a>
+            <a href="/dang-ky-to-chuc">Đăng ký tổ chức</a>
+            <a href="/mang-luoi-doi-tac#bai-viet">Tin tức &amp; hoạt động</a>
+          </div>
+          <div>
+            <b>Hỗ trợ</b>
+            <a href="/mang-luoi-doi-tac#faq">Câu hỏi thường gặp</a>
+            <a href="/mang-luoi-doi-tac#quy-trinh">Quy trình hợp tác</a>
+          </div>
+          <div>
+            <b>Liên hệ</b>
+            <p>Điện thoại: đang cập nhật</p>
+            <p>Email: đang cập nhật</p>
+            <p>Địa chỉ: đang cập nhật</p>
+            <div className="marketing-social">
+              <span>Facebook · đang cập nhật</span>
+              <span>Instagram · đang cập nhật</span>
+            </div>
+          </div>
+        </div>
+        <div className="footer-bottom">UTBridora · Không công bố danh bạ riêng tư cho khách chưa đăng nhập.</div>
+      </footer>
     </main>
   );
 }

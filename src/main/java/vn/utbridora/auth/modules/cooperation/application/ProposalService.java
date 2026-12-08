@@ -67,6 +67,7 @@ public class ProposalService implements InternshipInvitationPort {
             for(String user:request.studentUserIds().stream().sorted().toList()) {
                 var result=jdbc.query("SELECT data_json FROM match_results WHERE run_id=? AND student_user_id=? AND overall_status='MATCH'",(r,n)->JSON.readValue(r.getString(1),MatchResult.class),runId,user).stream().findFirst().orElseThrow(()->failure(422,"CANDIDATE_NOT_MATCH"));
                 refs.add(new DecisionProfileRef(user,result.profileSnapshotId(),result.profileVersion(),result.relevantHash()));eligibility.assertEligibleForNomination(auth,user,c.schoolOrgId(),c.termId());
+                if(hasActivePlacement(user,c.termId())) throw failure(409,"ACTIVE_PLACEMENT_EXISTS");
             }
             profiles.assertCurrentForDecision(auth,refs);
             var batch=jdbc.queryForList("SELECT id FROM proposal_batches WHERE cooperation_id=? FOR UPDATE",String.class,c.cooperationId());String batchId;long batchVersion;            if(batch.isEmpty()) {
@@ -166,10 +167,11 @@ public class ProposalService implements InternshipInvitationPort {
             details=new MatchingService.Details(stored.run(),new Page<>(results,0,results.size(),results.size(),1));
         }
         var existing=new HashSet<>(jdbc.queryForList("SELECT i.student_user_id FROM proposal_items i JOIN proposal_batches b ON b.id=i.batch_id WHERE b.cooperation_id=?",String.class,c.cooperationId()));
+        var activePlaced=new HashSet<>(jdbc.queryForList("SELECT DISTINCT student_user_id FROM placements WHERE term_id=? AND state IN ('APPROVED','ACTIVE')",String.class,c.termId()));
         var batchVersion=jdbc.queryForList("SELECT version FROM proposal_batches WHERE cooperation_id=?",Long.class,c.cooperationId()).stream().findFirst().orElse(null);
         var candidates=details.results().content().stream().map(result->{
             var owner=eligibility.readForNomination(auth,result.studentUserId(),c.schoolOrgId(),c.termId());
-            String reason=existing.contains(result.studentUserId())?"PROPOSAL_ALREADY_EXISTS":!"MATCH".equals(result.overallStatus())?"CANDIDATE_NOT_MATCH":owner.reasonCode();
+            String reason=existing.contains(result.studentUserId())?"PROPOSAL_ALREADY_EXISTS":activePlaced.contains(result.studentUserId())?"ACTIVE_PLACEMENT_EXISTS":!"MATCH".equals(result.overallStatus())?"CANDIDATE_NOT_MATCH":owner.reasonCode();
             return new NominationCandidate(result,owner.studentCode(),owner.majorCode(),owner.version(),reason==null,reason);
         }).toList();
         var p=details.results();return new NominationContext(c.cooperationId(),c.version(),demand.version(),demand.criteriaVersion(),batchVersion,capacityOf(c,demand.data().quantity()),details.run(),new Page<>(candidates,p.page(),p.size(),p.totalElements(),p.totalPages()));
@@ -221,6 +223,7 @@ public class ProposalService implements InternshipInvitationPort {
             if(!"APPROVED".equals(c.state()) || !"SHARED".equals(current.state())) throw failure(409,"STATE_CONFLICT");
             if(!clock.instant().isBefore(current.reservationUntil())) throw failure(409,"RESERVATION_EXPIRED");
             shareAccess.require(auth,current,c);
+            if("ACCEPT".equals(request.decision()) && hasActivePlacement(current.studentUserId(),c.termId())) throw failure(409,"ACTIVE_PLACEMENT_EXISTS");
             String next="ACCEPT".equals(request.decision())?"ENTERPRISE_ACCEPTED":"DECLINED";
             jdbc.update("UPDATE proposal_items SET state=?,version=version+1 WHERE id=?",next,id);
             var metadata=new HashMap<String,Object>();metadata.put("version",current.version()+1);
@@ -251,6 +254,7 @@ public class ProposalService implements InternshipInvitationPort {
         return ledger.execute(new OperationLedger.Command(actor(auth),c.schoolOrgId(),"INTERNSHIP_INVITE",key,Map.of("id",id,"request",request),202),InternshipInvitation.class,()->{
             var i=item(id);if(i.version()!=request.expectedVersion()) throw failure(409,"VERSION_CONFLICT");
             if(!i.state().equals("RESERVED") || !clock.instant().isBefore(i.reservationUntil())) throw failure(409,"RESERVATION_EXPIRED");
+            if(hasActivePlacement(i.studentUserId(),c.termId())) throw failure(409,"ACTIVE_PLACEMENT_EXISTS");
             var d=demands.findLocked(c.demandId(),c.enterpriseOrgId()).orElseThrow();Instant now=clock.instant();
             Instant termEnd=jdbc.queryForObject("SELECT end_date FROM terms WHERE id=?",java.sql.Date.class,c.termId()).toLocalDate().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().minusNanos(1000);
             Instant limit=earlier(d.data().deadline(),termEnd),expires=request.expiresAt()==null?earlier(now.plusSeconds(7*86400),limit):request.expiresAt();
@@ -273,6 +277,7 @@ public class ProposalService implements InternshipInvitationPort {
         return ledger.execute(new OperationLedger.Command(actor(auth),before.schoolOrgId(),"INTERNSHIP_INVITATION_DECIDE",key,Map.of("id",id,"request",request),200),InternshipInvitation.class,()->{
             var i=invitation(id);if(i.version()!=request.expectedVersion()) throw failure(409,"VERSION_CONFLICT");
             if(!i.state().equals("PENDING")) throw failure(409,"INVITATION_STATE_CONFLICT");if(!clock.instant().isBefore(i.expiresAt())) throw failure(409,"INVITATION_EXPIRED");
+            if(request.decision().equals("ACCEPT") && hasActivePlacement(i.studentUserId(),i.termId())) throw failure(409,"ACTIVE_PLACEMENT_EXISTS");
             String next=request.decision().equals("ACCEPT")?"ACCEPTED":"DECLINED";
             Instant decided=clock.instant();
             jdbc.update("UPDATE internship_invitations SET state=?,version=version+1,decided_at=?,decision_reason_code=? WHERE id=?",next,utc(decided),request.reasonCode(),id);
@@ -323,5 +328,9 @@ public class ProposalService implements InternshipInvitationPort {
         return jdbc.query("SELECT v.*,c.school_org_id,c.enterprise_org_id,c.term_id,c.id AS cooperation_id,JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title')) AS title,o.name AS enterprise_name,i.placement_id FROM internship_invitations v JOIN proposal_items i ON i.id=v.proposal_item_id JOIN proposal_batches b ON b.id=i.batch_id JOIN cooperations c ON c.id=b.cooperation_id JOIN demands d ON d.id=c.demand_id JOIN organizations o ON o.id=c.enterprise_org_id WHERE v.id=? FOR UPDATE",(r,n)->new InternshipInvitation(r.getString("id"),r.getString("proposal_item_id"),r.getString("proposal_item_id"),r.getString("student_user_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),r.getString("cooperation_id"),r.getString("title"),r.getString("enterprise_name"),r.getString("state"),instant(r,"expires_at"),r.getTimestamp("decided_at")==null?null:instant(r,"decided_at"),r.getString("decision_reason_code"),r.getLong("version"),r.getString("placement_id")),id).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
     }
     private void history(Authentication auth,String id,String from,String to,long version,String reason) {jdbc.update("INSERT INTO internship_invitation_history VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP(6))",UUID.randomUUID().toString(),id,from,to,version,actor(auth),reason);}
+    private boolean hasActivePlacement(String studentUserId,String termId) {
+        Integer count=jdbc.queryForObject("SELECT COUNT(*) FROM placements WHERE student_user_id=? AND term_id=? AND state IN ('APPROVED','ACTIVE')",Integer.class,studentUserId,termId);
+        return count!=null && count>0;
+    }
     private static Instant earlier(Instant a,Instant b) {return a.isBefore(b)?a:b;}
 }

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useViewRouting } from '../../../routing/BrowserRouting';
 import type { Grant } from '../../../api';
 import { EmptyState, Icon, LoadingState, Notice, Pagination } from '../../../components';
-import { getOpportunity, listMajors, listMyPreferences, listOpportunities, newIdempotencyKey, sendPreference, type AcademicCatalogItem } from '../api';
+import { getOpportunity, listMajors, listMyInvitations, listMyPreferences, listOpportunities, newIdempotencyKey, sendPreference, type AcademicCatalogItem } from '../api';
 import { StudentIcon, StudentNote, StudentToast, orgInitials } from '../components/StudentUI';
 import { date, dateTime, groupPreferences, isStale, preferenceError, preferenceLabels, useStudentTerm } from '../preferences';
 import type { ContractPage, OpportunityView, PreferenceView, SubmitPreference } from '../types';
@@ -121,6 +121,7 @@ function OpportunityDetail({ opportunityId, majors, back, openPreferences }: {
 }) {
   const [opportunity, setOpportunity] = useState<OpportunityView | null>(null), [loadError, setLoadError] = useState('');
   const [preferences, setPreferences] = useState<PreferenceView[] | null>(null), [preferencesFailed, setPreferencesFailed] = useState(false);
+  const [hasPlacementInTerm, setHasPlacementInTerm] = useState(false);
   const [attempt, setAttempt] = useState(0), [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const pending = useRef(new Map<string, string>());
@@ -129,7 +130,18 @@ function OpportunityDetail({ opportunityId, majors, back, openPreferences }: {
     const controller = new AbortController();
     setLoadError('');
     getOpportunity(opportunityId, controller.signal)
-      .then(view => { if (!controller.signal.aborted) setOpportunity(view); })
+      .then(view => {
+        if (!controller.signal.aborted) {
+          setOpportunity(view);
+          listMyInvitations(controller.signal)
+            .then(invs => {
+              if (!controller.signal.aborted) {
+                setHasPlacementInTerm(invs.some(inv => inv.termId === view.termId && Boolean(inv.placementId)));
+              }
+            })
+            .catch(() => undefined);
+        }
+      })
       .catch(failure => { if (!controller.signal.aborted) setLoadError(preferenceError(failure)); });
     listMyPreferences(controller.signal)
       .then(items => { if (!controller.signal.aborted) { setPreferences(items); setPreferencesFailed(false); } })
@@ -197,6 +209,7 @@ function OpportunityDetail({ opportunityId, majors, back, openPreferences }: {
           <ol className="student-job-steps" aria-label="Các bước sau khi gửi nguyện vọng">
             <li><b>1</b>Gửi nguyện vọng</li><li><b>2</b>Nhà trường xét</li><li><b>3</b>Lời mời nếu được đề cử</li></ol>
           <Notice message={error} tone="error" />
+          {hasPlacementInTerm && <StudentNote>Lưu ý: Bạn đã có hồ sơ thực tập trong kỳ này. Bạn vẫn có thể gửi nguyện vọng dự phòng, nhưng mỗi kỳ chỉ được phê duyệt một nơi thực tập chính thức.</StudentNote>}
           {preferencesFailed ? <p className="student-error-note">Chưa tải được nguyện vọng của bạn nên chưa thể gửi.{' '}
             <button type="button" className="text-button" onClick={() => setAttempt(previous => previous + 1)}>Thử lại</button></p>
             : preferences === null ? <LoadingState label="Đang tải nguyện vọng…" />

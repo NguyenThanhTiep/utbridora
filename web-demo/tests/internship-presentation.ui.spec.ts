@@ -43,7 +43,7 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
     return route.fulfill({ json: rows([]) });
   });
   await mockContextLabels(page);
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, school ? 'Quản lý thực tập' : 'Không gian thực tập');
   if (!school) {
     await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(assignment.id);

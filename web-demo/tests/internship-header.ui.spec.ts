@@ -24,7 +24,7 @@ for (const author of [false, true]) for (const width of [1552, 1024, 768, 390, 3
     });
     await page.route('**/api/v1/t3/cohorts?*', route => route.fulfill({ json: pageOf([cohort]) }));
     await page.route('**/api/v1/t3/cohorts/*/groups?*', route => route.fulfill({ json: pageOf([group]) }));
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     await openWorkspacePage(page, 'Không gian thực tập');
     await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.hr);
     const header = page.locator('.t3-topbar');

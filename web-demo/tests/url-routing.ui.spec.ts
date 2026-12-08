@@ -28,7 +28,7 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
 }
 for(const width of [1440,390])test(`enterprise routes follow menus, Reload, Back and Forward at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await session(page);
-  await page.goto('/');await expect(page).toHaveURL(/\/enterprise\/overview$/);
+  await page.goto('/dang-nhap');await expect(page).toHaveURL(/\/enterprise\/overview$/);
   if(width>=901){const length=await page.evaluate(()=>history.length);await page.getByRole('link',{name:'UTBridora trang chủ',exact:true}).click();expect(await page.evaluate(()=>history.length)).toBe(length);}
   await openWorkspacePage(page,'Nhu cầu thực tập');await expect(page).toHaveURL(/\/enterprise\/demands$/);
   const before=await page.evaluate(()=>history.length);await openWorkspacePage(page,'Nhu cầu thực tập');expect(await page.evaluate(()=>history.length)).toBe(before);
@@ -46,7 +46,7 @@ test('school menu and term keep the same URL scope after Reload and Back',async(
   await page.goBack();await expect(page.getByRole('heading',{level:1,name:'Duyệt hợp tác',exact:true})).toBeVisible();await expect(page.getByLabel('Kỳ theo dõi',{exact:true})).toHaveValue(term);
 });
 test('student SRS pages and capability/response tabs restore their destination',async({page})=>{
-  await session(page,'STUDENT');await page.goto('/');await expect(page).toHaveURL(/\/tong-quan$/);
+  await session(page,'STUDENT');await page.goto('/dang-nhap');await expect(page).toHaveURL(/\/tong-quan$/);
   await openWorkspacePage(page,'Năng lực');await expect(page).toHaveURL(/\/ho-so\/nang-luc\?tab=du-an$/);
   await page.getByRole('tab',{name:/Chứng chỉ/}).click();await expect(page).toHaveURL(/\?tab=chung-chi$/);
   await page.getByRole('tab',{name:/Chứng chỉ/}).press('ArrowRight');await expect(page.getByRole('tab',{name:'CV',exact:true})).toBeFocused();await expect(page).toHaveURL(/\?tab=cv$/);

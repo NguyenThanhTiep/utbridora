@@ -121,7 +121,7 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
     if (route.request().method() === 'GET') return route.fulfill({ json: pageOf([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.locator('.workspace')).toBeVisible();
 }
 

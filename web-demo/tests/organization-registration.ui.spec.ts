@@ -15,9 +15,12 @@ async function mockSession(page: Page, signedIn = false) {
 test('registration uses the partner artwork and readable form without horizontal overflow on desktop and phones', async ({ page }) => {
   await mockSession(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/dang-ky-to-chuc');
-  await expect(page.getByRole('heading', { level: 1, name: 'Đăng ký trường / doanh nghiệp', exact: true })).toBeVisible();
-  await expect(page.locator('.org-registration')).toHaveCSS('background-image', /partner-campus/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Đăng ký tổ chức', exact: true })).toBeVisible();
+  const heroPhoto = page.locator('.reg-photo-cinema .rpc-photo');
+  await expect(heroPhoto).toBeVisible();
+  await expect.poll(() => heroPhoto.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(page.getByRole('link', { name: 'Đăng nhập', exact: true })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Về mạng lưới đối tác', exact: true })).toHaveAttribute('href', '/mang-luoi-doi-tac');
   for (const [width, height] of [[1440, 900], [1024, 600], [768, 1024], [390, 844], [320, 740]]) {
@@ -25,7 +28,6 @@ test('registration uses the partner artwork and readable form without horizontal
     await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Gửi hướng dẫn qua email', exact: true })).toBeEnabled();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: `test-results/organization-registration-${width}.png`, fullPage: true });
   }
 });

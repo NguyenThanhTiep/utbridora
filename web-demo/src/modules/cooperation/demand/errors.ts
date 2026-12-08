@@ -9,6 +9,7 @@ export function failureMessage(error: unknown): string {
     CONTRACT_NOT_SIGNED_OFF: 'Chức năng nhu cầu chưa được bật. Vui lòng liên hệ người phụ trách để hoàn tất cấu hình.',
     DEPENDENCY_UNAVAILABLE: 'Chưa thể xác minh danh mục hoặc kỳ thực tập. Dữ liệu nhập vẫn được giữ; vui lòng thử lại sau.',
     INVALID_CATALOG_REFERENCE: 'Mã ngành, kỹ năng hoặc phiên bản danh mục không hợp lệ. Hãy dùng mã chính thức do người phụ trách cung cấp.',
+    SCHOOL_VERIFICATION_REQUIRED: 'Trường tiếp nhận chưa duyệt xác minh doanh nghiệp. Hãy hoàn tất hồ sơ xác minh tại trường này và gửi lại đề nghị sau khi được duyệt.',
     DEMAND_LOCKED: 'Nhu cầu đã khóa và không còn được sửa bản nháp. Tải lại danh sách để xem trạng thái mới.',
     REQUEST_IN_PROGRESS: 'Yêu cầu trước đang được xử lý. Chờ một chút rồi thử lại để nhận đúng kết quả.',
     VERSION_CONFLICT: 'Nhu cầu đã thay đổi. Tải lại danh sách rồi mở lại bản nháp trước khi sửa.'

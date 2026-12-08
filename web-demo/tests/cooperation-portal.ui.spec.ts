@@ -383,7 +383,7 @@ for (const schoolSide of [false, true]) for (const width of [1440, 390]) test(`$
   await page.route(`**/api/v1/${side}/cooperations?*`, route => route.fulfill({ json: rows(details.map(detail => detail.cooperation)) }));
   await page.route('**/api/v1/enterprise/demands?*', route => route.fulfill({ json: rows(details.map(detail => detail.demand)) }));
   for (const detail of details) await page.route(`**/api/v1/${side}/cooperations/${detail.cooperation.cooperationId}`, route => route.fulfill({ json: detail }));
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   if (schoolSide) await openWorkspacePage(page, 'Duyệt hợp tác');
   else await openEnterpriseCooperations(page);
   const selected = page.locator(schoolSide ? '.school-cooperation-table tbody tr' : '.enterprise-cooperations-table tbody tr').nth(1);
@@ -560,7 +560,7 @@ async function session(page: Page, schoolSide = false, signedOut = false, autoLo
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
   if (autoLoad) {
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     if (!signedOut) await expect(page.getByRole('heading', { name: schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
   }
 }
@@ -655,7 +655,7 @@ for (const role of ['ADMIN', 'STUDENT']) {
       { role, organizationId: role === 'ADMIN' ? null : school, permissions: [] },
     ] }));
     // A role-default landing is tested at the root; explicit permitted URLs now survive Reload.
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
     await expect(page.locator('.workspace-t5')).toHaveCount(0);
   });
@@ -816,7 +816,7 @@ for (const width of [1440, 390, 320]) test(`school cooperation renders synthetic
   await session(page, true, false, false);
   await page.route('**/api/v1/terms?**', route => route.fulfill({ json: rows([{ termId: term, schoolOrgId: school,
     termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07' }]) }));
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Duyệt hợp tác');
   const cell = page.locator('.school-coop-term').first();
   await expect(cell).toContainText('Kỳ thực tập 2026–2027');
@@ -941,7 +941,7 @@ test('school cooperation title lookups are bounded, reusable and reject foreign 
     return route.fulfill({ json: { cooperation: entries[index], demand: { ...demand, data: { ...demand.data,
       schoolOrgId: index === 4 ? other : school, title: index === 4 ? 'PRIVATE-FOREIGN-TITLE' : 'Lập trình API ' + (index + 1) } }, feedback: null } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await nav.getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
   await nav.getByRole('button', { name: 'Duyệt hợp tác', exact: true }).click();

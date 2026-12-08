@@ -94,6 +94,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   const submitCooperation = async (record: Demand) => {
     const ref = record.demandId + ':' + record.version;
     if (!submitKeys.current.has(ref)) submitKeys.current.set(ref, newIdempotencyKey()); setSaving(true); setListError('');
+    setSuccess('');
     try { await api('/enterprise/demands/submit-with-cooperation', { method: 'POST', headers: { 'X-Organization-Id': organizationId, 'Idempotency-Key': submitKeys.current.get(ref)! }, body: JSON.stringify({ demandId: record.demandId, expectedDemandVersion: record.version }) }); submitKeys.current.delete(ref); setSuccess('Đã gửi đề nghị hợp tác.'); setRefresh(n => n + 1); window.dispatchEvent(new Event('cooperation-updated')); }
     catch (error) { setListError(failureMessage(error)); } finally { setSaving(false); }
   };

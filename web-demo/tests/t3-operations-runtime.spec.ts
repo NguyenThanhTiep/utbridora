@@ -6,7 +6,7 @@ test.skip(!process.env.T3OPS_E2E, 'Requires the isolated T3 operations backend h
 test.use({ actionTimeout: 20000 });
 const env = (name: string) => process.env['T3OPS_' + name]!;
 async function login(page: Page, email: string) {
-  await page.goto('/');await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.goto('/dang-nhap');await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(env('PASSWORD'));
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expectSignedIn(page);

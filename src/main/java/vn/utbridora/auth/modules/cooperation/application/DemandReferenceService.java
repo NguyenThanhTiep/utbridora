@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,9 +29,19 @@ public class DemandReferenceService {
     public DemandReferenceService(DemandService demands,OrganizationRepository organizations,TermRepository terms,ObjectProvider<DemandMajorCatalogPort> catalogs) {
         this.demands=demands;this.organizations=organizations;this.terms=terms;this.catalogs=catalogs;
     }
-    public Page<SchoolOption> schools(Authentication actor,String enterprise,int page,int size) {
+    public Page<SchoolOption> schools(Authentication actor,String enterprise,int page,int size,boolean approvedOnly) {
         demands.checkWorkspaceAccess(actor,enterprise);pagination(page,size);
-        var result=organizations.findAll((root,query,cb)->cb.and(cb.equal(root.get("type"),Organization.Type.UNIVERSITY),cb.equal(root.get("status"),Organization.Status.VERIFIED)),PageRequest.of(page,size,Sort.by("name").and(Sort.by("id"))));
+        Specification<Organization> schools=(root,query,cb)->cb.and(cb.equal(root.get("type"),Organization.Type.UNIVERSITY),cb.equal(root.get("status"),Organization.Status.VERIFIED));
+        if(approvedOnly) schools=schools.and((root,query,cb)->{
+            var approval=query.subquery(String.class);
+            var verification=approval.from(EnterpriseVerification.class);
+            approval.select(verification.get("id")).where(
+                cb.equal(verification.get("schoolOrgId"),root.get("id")),
+                cb.equal(verification.get("enterpriseOrgId"),enterprise),
+                cb.equal(verification.get("state"),VerificationState.APPROVED));
+            return cb.exists(approval);
+        });
+        var result=organizations.findAll(schools,PageRequest.of(page,size,Sort.by("name").and(Sort.by("id"))));
         return new Page<>(result.stream().map(s->new SchoolOption(s.id,s.name)).toList(),page,size,result.getTotalElements(),result.getTotalPages());
     }
     public Page<TermOption> terms(Authentication actor,String enterprise,String school,int page,int size) {

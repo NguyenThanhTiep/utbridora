@@ -6,7 +6,7 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
   test.skip(!process.env.E2E_T3_HR_EMAIL, 'Requires isolated InternshipRuntimeIT server');
   for (const [email, assignment] of [[process.env.E2E_T3_HR_EMAIL!, process.env.E2E_T3_HR_ASSIGNMENT!],
     [process.env.E2E_T3_MENTOR_EMAIL!, process.env.E2E_T3_MENTOR_ASSIGNMENT!]]) {
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

@@ -33,5 +33,5 @@ test('school role cannot discover global Matching statistics in navigation',asyn
     const p=new URL(route.request().url()).pathname.replace('/api/v1','');
     return route.fulfill({json:p==='/auth/me'?{userId:'school-user',email:'school@example.test',displayName:'School',memberships:[{role:'SCHOOL_STAFF',organizationId:'school-one'}]}:p==='/auth/me/permissions'?[{role:'SCHOOL_STAFF',organizationId:'school-one',permissions:['cooperation:school:review']}]:p==='/cooperation/organizations'?[{id:'school-one',name:'School',type:'UNIVERSITY'}]:{content:[],page:0,totalPages:0,totalElements:0}});
   });
-  await page.goto('/');await expect(page.locator('.workspace')).toBeVisible();await expect(page.getByRole('navigation',{name:'Điều hướng chính'}).getByRole('button',{name:'Thống kê Matching',exact:true,includeHidden:true})).toHaveCount(0);
+  await page.goto('/dang-nhap');await expect(page.locator('.workspace')).toBeVisible();await expect(page.getByRole('navigation',{name:'Điều hướng chính'}).getByRole('button',{name:'Thống kê Matching',exact:true,includeHidden:true})).toHaveCount(0);
 });

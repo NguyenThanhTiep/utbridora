@@ -1,7 +1,14 @@
-/* Public registration and email verification only; organization workspaces keep their styles. */
+/* Exact V2 public registration and email verification styles ported verbatim from UTBridora_V2.html. */
+@property --silk-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
 .org-public.org-registration {
-  --brand: #0b927c;
-  --brand-dark: #087463;
+  --brand: #126754;
+  --brand-dark: #103e38;
+  --green: #167d68;
   position: relative;
   isolation: isolate;
   display: flex;
@@ -9,154 +16,1318 @@
   align-items: stretch;
   min-height: 100dvh;
   padding: 0;
-  color: #142f40;
-  background: linear-gradient(180deg, rgba(245, 252, 250, .18) 0%, rgba(244, 251, 249, .05) 55%, rgba(239, 248, 245, .58) 100%), linear-gradient(112deg, rgba(245, 252, 250, .84) 0%, rgba(242, 250, 248, .66) 44%, rgba(233, 247, 243, .36) 100%), url('../../assets/partners/partner-campus.png') center bottom / cover;
+  overflow-x: clip;
+  color: #103b39;
+  background: #f7fbf9;
 }
-.org-registration *, .org-registration *::before, .org-registration *::after { box-sizing: border-box; }
-.org-registration :is(a, button):focus-visible { outline: 3px solid #0b927c; outline-offset: 4px; }
-.org-registration a { color: #087463; text-decoration: none; }
-.org-registration .icon { flex-shrink: 0; }
-.org-registration .org-registration-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: min(100%, 1280px); min-height: 88px; margin-inline: auto; padding: 20px 40px; }
-.org-registration .org-registration-brand { display: inline-flex; align-items: center; gap: 11px; color: #123e49; }
-.org-registration .org-registration-monogram { display: grid; place-items: center; flex-shrink: 0; width: 43px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #11b49c, #087463); box-shadow: 0 4px 12px -4px #0b927c3d; color: #fff; font-size: 29px; font-weight: 800; }
-.org-registration .org-registration-brand b { display: block; font-size: 25px; line-height: 1.25; letter-spacing: -.7px; }
-.org-registration .org-registration-brand small { display: block; margin-top: 3px; color: #456070; font-size: 12px; font-weight: 500; }
-.org-registration .org-registration-back { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 14px; border: 1px solid #cce5de; border-radius: 10px; background: rgba(255, 255, 255, .86); backdrop-filter: blur(8px); box-shadow: 0 3px 10px -4px #124a431a; font-size: 13px; font-weight: 600; }
-.org-registration .org-registration-back:hover { background: #fff; border-color: #87cbb9; box-shadow: 0 8px 18px -6px #0b927c30; }
-.org-registration .org-registration-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 490px); align-items: center; gap: clamp(36px, 6vw, 86px); flex: 1; width: min(100%, 1200px); margin-inline: auto; padding: 28px 40px 36px; }
-.org-registration .org-registration-story { min-width: 0; max-width: 480px; }
-.org-registration .org-registration-kicker { margin: 0; color: #066355; font-size: 12px; font-weight: 750; line-height: 1.6; letter-spacing: .8px; }
-.org-registration .org-registration-story h2 { margin: 18px 0 0; color: #102f3d; font-size: clamp(30px, 2.7vw, 40px); line-height: 1.22; letter-spacing: -1.3px; text-wrap: balance; text-shadow: 0 1px 12px rgba(255, 255, 255, .65); }
-.org-registration .org-registration-story h2 span { color: #076c5d; }
-.org-registration .org-registration-story-copy { max-width: 420px; margin: 18px 0 0; color: #2f4c5c; font-size: 16px; font-weight: 500; line-height: 1.7; text-shadow: 0 1px 10px rgba(255, 255, 255, .7); }
-.org-registration .org-registration-benefits { display: grid; gap: 12px; list-style: none; padding: 0; margin: 24px 0 0; }
-.org-registration .org-registration-benefits li { display: flex; align-items: center; gap: 13px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, .78); border-radius: 15px; background: rgba(255, 255, 255, .64); backdrop-filter: blur(8px); box-shadow: 0 4px 14px -6px #102f3d14; }
-.org-registration .org-registration-feature-icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border: 1px solid #cce9df; border-radius: 12px; background: #e5f5ee; color: #087463; }
-.org-registration .org-registration-benefits b { display: block; padding-top: 1px; color: #123444; font-size: 14px; font-weight: 650; }
-.org-registration .org-registration-benefits p { margin: 4px 0 0; color: #435e6e; font-size: 13px; line-height: 1.55; }
-.org-registration .org-registration-card { position: relative; min-width: 0; width: 100%; padding: 32px; margin: 0; border: 1px solid #dbece6; border-radius: 24px; background: #fffffff5; box-shadow: 0 18px 55px -12px #124a4321; }
-.org-registration .org-registration-card::before { content: ''; position: absolute; top: -1px; left: 32px; width: 64px; height: 4px; border-radius: 3px; background: #0b927c; }
-.org-registration .org-registration-card-top { display: flex; align-items: center; gap: 11px; margin-bottom: 18px; }
-.org-registration .org-registration-card-icon { display: grid; place-items: center; flex-shrink: 0; width: 42px; height: 42px; border: 1px solid #d5eee4; border-radius: 12px; background: #e7f6f0; color: #0b927c; }
-.org-registration .org-registration-card h1 { margin: 0; color: #142f40; font-size: 28px; font-weight: 750; line-height: 1.25; letter-spacing: -.7px; text-wrap: balance; }
-.org-registration .org-registration-description { margin: 12px 0 0; color: #64788a; font-size: 14px; line-height: 1.7; }
-.org-registration .org-form { margin-top: 24px; }
-.org-registration .org-form fieldset { gap: 18px; }
-.org-registration .org-form label { gap: 8px; color: #365363; font-size: 14px; font-weight: 600; }
-.org-registration .org-registration-field { display: grid; gap: 8px; }
-.org-registration .org-registration-input { position: relative; display: block; min-width: 0; }
-.org-registration .org-registration-input > .icon { position: absolute; top: 50%; right: 14px; color: #0b927c; translate: 0 -50%; pointer-events: none; }
-.org-registration .org-registration-password-toggle { display: inline-flex; align-items: center; justify-content: center; right: 6px; color: #0b927c; }
-.org-registration .org-registration-password-toggle:hover { background: #eaf7f2; color: #087463; }
-.org-registration .org-form input:not([type="checkbox"]) { display: block; min-width: 0; width: 100%; height: 50px; min-height: 50px; margin: 0; padding: 12px 46px 12px 14px; border: 1px solid #d6e4e9; border-radius: 11px; background: #fff; color: #142f40; font-size: 15px; line-height: 22px; }
-.org-registration .org-form input::placeholder { color: #7a8d99; opacity: 1; }
-.org-registration .org-form input:focus { outline: none; border-color: #0b927c; box-shadow: 0 0 0 3px #0b927c15; }
-.org-registration .org-form input:disabled { background: #f4f8f7; color: #64788a; }
-.org-registration .org-form small { color: #64788a; font-size: 12px; line-height: 1.6; }
-.org-registration .org-form .org-registration-existing { display: flex; align-items: flex-start; gap: 9px; line-height: 1.6; font-weight: 500; }
-.org-registration .org-registration-existing input { flex-shrink: 0; width: 17px; height: 17px; min-height: 17px; margin: 3px 0 0; padding: 0; accent-color: #0b927c; }
-.org-registration .org-registration-submit { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 12px 16px; overflow: hidden; border: 1px solid transparent; border-radius: 11px; background: #0b927c; color: #fff; box-shadow: 0 4px 12px #0b927c1c; font-size: 14px; font-weight: 650; }
-.org-registration .org-registration-submit > .icon { margin-left: auto; }
-.org-registration .org-registration-submit > span { margin-left: auto; }
-.org-registration .org-registration-submit:hover:not(:disabled) { background: #11aa91; }
-.org-registration .org-registration-submit:disabled { cursor: not-allowed; opacity: .6; box-shadow: none; }
-.org-registration .org-registration-card .org-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
-.org-registration .org-registration-card .org-actions > a { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 140px; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #d1e8e0; border-radius: 11px; background: #f7fcfa; color: #087463; font-size: 14px; font-weight: 600; text-align: center; }
-.org-registration .org-registration-card .org-actions > a:hover { border-color: #8ccfbe; background: #eaf7f2; box-shadow: 0 6px 16px -6px #0b927c26; }
-.org-registration .org-registration-policy { display: flex; align-items: flex-start; gap: 8px; padding-top: 16px; margin: 20px 0 0; border-top: 1px solid #e5eeeb; color: #64788a; font-size: 12px; line-height: 1.7; }
-.org-registration .org-registration-policy > .icon { margin-top: 2px; color: #0b927c; }
-.org-registration .org-registration-card :is(.org-message, .org-error) { display: flex; align-items: flex-start; gap: 9px; padding: 13px 14px; margin: 20px 0 0; border: 1px solid #c8e8db; border-radius: 11px; background: #eaf7f0; color: #176b54; font-size: 14px; line-height: 1.6; }
-.org-registration .org-registration-card .org-error { border-color: #f1cfce; background: #fff4f3; color: #a13434; }
-.org-registration .org-registration-card :is(.org-message, .org-error) > .icon { margin-top: 2px; }
-.org-registration .org-registration-guidance { margin: 0; padding: 12px 14px; border: 1px solid #d7e9e2; border-radius: 10px; background: #f2faf6; color: #526d7b; font-size: 14px; line-height: 1.7; }
-.org-registration .org-registration-footer { padding: 12px 24px 20px; color: #365363; font-size: 12px; font-weight: 500; text-align: center; text-shadow: 0 1px 8px rgba(255, 255, 255, .85); }
+
+.org-registration *,
+.org-registration *::before,
+.org-registration *::after {
+  box-sizing: border-box;
+}
+
+.org-registration a {
+  color: #176b5d;
+  text-decoration: none;
+}
+
+.org-registration .icon {
+  flex-shrink: 0;
+}
+
+.org-registration > .org-registration-header,
+.org-registration > .org-registration-layout,
+.org-registration > .org-registration-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Living background (style_11 + style_12) */
+.org-registration > .living-bg-registration {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  isolation: isolate;
+  background: #f8fcfa;
+}
+
+.org-registration .living-aurora {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(ellipse at 14% 25%, #7ed8bc66, transparent 32%),
+    radial-gradient(ellipse at 88% 74%, #e8d7be99, transparent 29%),
+    radial-gradient(ellipse at 80% 16%, #b5e5d499, transparent 36%);
+}
+
+.org-registration .living-silk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: .74;
+}
+
+.org-registration .living-wave {
+  transform-origin: center;
+}
+
+.org-registration .living-mesh {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(#088c7829 .85px, transparent .85px);
+  background-size: 25px 25px;
+  mask-image: linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000);
+}
+
+.org-registration .living-orb {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid #ffffffb0;
+  background: radial-gradient(circle at 28% 20%, #fff, #c5f5e466 25%, #40b89b55 65%, #fff9);
+  box-shadow: inset -8px -8px 20px #269b8c20, 0 12px 20px #0b6d5e18;
+}
+
+.org-registration .living-o1 {
+  width: 86px;
+  height: 86px;
+  right: 1%;
+  top: 15%;
+}
+
+.org-registration .living-o2 {
+  width: 55px;
+  height: 55px;
+  left: 1%;
+  bottom: 24%;
+}
+
+.org-registration .living-o3 {
+  width: 35px;
+  height: 35px;
+  right: 4%;
+  bottom: 9%;
+}
+
+/* Header (style_14 + style_29 + style_83 + style_87) */
+.org-registration > .org-registration-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+  min-height: 66px;
+  padding: 10px 2.5%;
+  background: linear-gradient(110deg, #103e38, #14534a);
+  color: #fff;
+  border-bottom: 1px solid rgba(121, 183, 166, .55);
+  box-shadow: 0 8px 24px rgba(9, 61, 58, .18);
+  z-index: 10;
+}
+
+.org-registration .org-registration-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -.65px;
+}
+
+.org-registration .org-registration-brand b {
+  display: block;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.org-registration .org-registration-brand small {
+  display: none;
+}
+
+.org-registration .org-registration-monogram {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0b7f71, #12a78f);
+  color: #fff;
+  font-size: 25px;
+  font-weight: 800;
+  perspective: 300px;
+  isolation: isolate;
+}
+
+.org-registration .org-registration-monogram::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(115deg, transparent 32%, #d5fff045 49%, transparent 66%);
+  pointer-events: none;
+  transform: translateX(-140%);
+}
+
+.org-registration .ut-header-u-spin {
+  display: block;
+  position: relative;
+  z-index: 2;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  font: inherit;
+  line-height: 1;
+  transform-origin: center;
+  transform-style: preserve-3d;
+  text-shadow: 1px 0 #bdded4, 2px 0 #78b09f, 3px 0 #387b68;
+}
+
+.org-registration .org-registration-back {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: #fff;
+  background: linear-gradient(120deg, #087769, #12a58d);
+  border: 1px solid #ffffff40;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px #088c7833, inset 0 1px 0 #ffffff25;
+  padding: 10px 16px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.org-registration .org-registration-back:hover {
+  background: linear-gradient(120deg, #096c61, #109982);
+  box-shadow: 0 9px 20px #002c3740;
+}
+
+.org-registration .org-registration-header a:focus-visible {
+  outline: 2px solid #b5f5e4;
+  outline-offset: 4px;
+}
+
+/* Unified 2-column card shell (style_29 + style_90) */
+.org-registration > .org-registration-layout {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  align-items: stretch;
+  gap: 0;
+  flex: 0 0 auto;
+  width: 94%;
+  max-width: 1380px;
+  margin: 18px auto 28px;
+  padding: 0;
+  border: 1px solid #c5e4d8;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fffdf7;
+  box-shadow: 0 12px 36px rgba(16, 62, 56, .086);
+}
+
+.org-registration-layout > * {
+  min-width: 0;
+}
+
+.org-registration .registration-energy-border {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.org-registration .registration-energy-border rect {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px #6ef2d099);
+}
+
+/* Left editorial column (style_76 + style_90 + style_91) */
+.org-registration .org-registration-story {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  padding: clamp(18px, 1.8vw, 26px);
+  background: linear-gradient(145deg, #dfefe5, #f5f8f2);
+}
+
+.org-registration .org-registration-story .org-registration-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin: 0 0 16px;
+  border: 1px solid #a4c9b8;
+  border-radius: 8px;
+  background: #fffdf7;
+  color: #125541;
+  font-size: clamp(12px, 1.05vw, 15px);
+  letter-spacing: .045em;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.org-registration .org-registration-story .org-registration-kicker::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #167d68;
+}
+
+.org-registration .org-registration-story h2.reg-cinematic-title {
+  position: relative;
+  font-size: clamp(27px, 2.55vw, 37px);
+  line-height: 1.23;
+  letter-spacing: -.035em;
+  margin: 0;
+  padding-bottom: 13px;
+  font-weight: 750;
+}
+
+.org-registration .org-registration-story h2.reg-cinematic-title .reg-reveal-first {
+  color: #092f29;
+}
+
+.org-registration .org-registration-story h2.reg-cinematic-title .reg-reveal-second {
+  color: #126752;
+  font-weight: 700;
+}
+
+.org-registration .org-registration-story h2.reg-cinematic-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 110px;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #167d68, #cfba91, #167d68);
+  background-size: 220% 100%;
+}
+
+/* Photo cinema + corner crystal U core (style_73 + style_74 + style_90 + style_91) */
+.org-registration .org-registration-story .registration-orbit.reg-photo-cinema {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  aspect-ratio: 1.95;
+  margin: 20px 0 0;
+  padding: 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #103e38;
+  border: 1px solid #a8cfc0;
+  box-shadow: 0 8px 24px #103e3822;
+}
+
+.org-registration .registration-orbit::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1px solid #b4f9e655;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.org-registration .reg-photo-cinema .rpc-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 43%;
+  display: block;
+  transform: scale(1.015);
+}
+
+.org-registration .reg-photo-cinema .rpc-energy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+
+.org-registration .rpc-line,
+.org-registration .rpc-flow {
+  fill: none;
+  stroke: url(#rpcTrail);
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+.org-registration .rpc-line {
+  opacity: .62;
+}
+
+.org-registration .rpc-flow {
+  stroke-width: 2.7;
+  stroke-dasharray: 20 275;
+  filter: drop-shadow(0 0 3px #b9ffe7) drop-shadow(0 0 5px #cfba91);
+}
+
+.org-registration .rpc-reverse {
+  stroke-width: 2.1;
+}
+
+.org-registration .reg-photo-cinema .rpc-core {
+  position: absolute;
+  left: 86%;
+  top: 77.3%;
+  width: clamp(44px, 12%, 77px);
+  aspect-ratio: 1;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.org-registration .rpc-ring {
+  position: absolute;
+  inset: -3px;
+  border: 1.5px solid #dcfff0;
+  border-radius: 50%;
+  box-shadow: 0 0 7px #79dcc0;
+}
+
+.org-registration .rpc-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 22%, #ffffffec, #d9f5e9e8 46%, #8acbb8df 80%, #ecfff6);
+  border: 1.5px solid #eafff5;
+  box-shadow: inset 0 0 10px #fff, 0 0 8px #e6fff5, 0 0 21px #79dcc0aa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  perspective: 300px;
+}
+
+.org-registration .rpc-glass::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  top: 9%;
+  width: 43%;
+  height: 13%;
+  border-radius: 50%;
+  background: #ffffffa8;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+
+.org-registration .rpc-spin {
+  position: relative;
+  width: 65%;
+  height: 48%;
+  transform-style: preserve-3d;
+}
+
+.org-registration .rpc-spin span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: Arial, sans-serif;
+  font-weight: 900;
+  font-size: clamp(19px, 2.45vw, 32px);
+  line-height: 1;
+  color: #146d54;
+  transform: translateZ(var(--depth, 0px));
+  text-shadow: 0 1px 1px #0b4d39;
+}
+
+.org-registration .rpc-spin span:last-child {
+  color: #167d68;
+}
+
+.org-registration .rpc-glass b {
+  font-size: clamp(6px, .72vw, 9px);
+  line-height: 1.2;
+  color: #103e38;
+  letter-spacing: -.2px;
+}
+
+/* Benefits list (style_76 + style_90 + style_91) */
+.org-registration .org-registration-story .org-registration-benefits {
+  display: grid;
+  gap: 11px;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+
+.org-registration .org-registration-story .org-registration-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  padding: 10px 12px;
+  border: 1px solid #c5ddd1;
+  border-radius: 12px;
+  background: #fffdf7;
+  box-shadow: 0 3px 10px #103e3808;
+}
+
+.org-registration .org-registration-story .org-registration-feature-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 10px;
+  background: #146d54;
+  border: 1px solid #146d54;
+  color: #fff;
+}
+
+.org-registration .org-registration-story .org-registration-benefits li b {
+  display: block;
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.35;
+  font-weight: 700;
+  color: #092f29;
+}
+
+.org-registration .org-registration-story .org-registration-benefits li p {
+  display: block;
+  margin: 3px 0 0;
+  font-size: clamp(12px, 1vw, 14px);
+  line-height: 1.35;
+  color: #354d43;
+}
+
+/* Right form column (style_29 + style_37 + style_75 + style_90) */
+.org-registration .org-registration-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  padding: clamp(22px, 2.5vw, 36px);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fffdf7;
+  box-shadow: none;
+}
+
+.org-registration .org-registration-card-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 6px;
+}
+
+.org-registration .org-registration-card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #edf9f3, #c5eadd);
+  border: 1px solid #b7e0d2;
+  color: #167d68;
+}
+
+.org-registration .org-registration-card-top .org-registration-kicker {
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .07em;
+  color: #088c78;
+}
+
+.org-registration .org-registration-card h1 {
+  margin: 10px 0;
+  color: #103b39;
+  font-size: clamp(26px, 2.55vw, 36.72px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -.04em;
+}
+
+.org-registration .org-registration-card .org-registration-description {
+  margin: 0 0 6px;
+  color: #405e51;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* 3-step roadmap (style_75 + style_90) */
+.org-registration .reg-pro-guide {
+  padding: 15px 14px 12px;
+  margin: 12px 0 20px;
+  border: 1px solid #d3e5db;
+  border-radius: 15px;
+  background: #f3f8f3;
+  color: #103e38;
+}
+
+.org-registration .reg-pro-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  color: #126752;
+  margin-bottom: 10px;
+}
+
+.org-registration .reg-pro-steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  align-items: start;
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+}
+
+.org-registration .reg-pro-steps li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  border: 0;
+  padding: 0 4px;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #354d43;
+  z-index: 1;
+}
+
+.org-registration .reg-pro-steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 18px;
+  left: calc(50% + 20px);
+  width: calc(100% - 40px);
+  height: 2px;
+  background: #bad6c8;
+  z-index: -1;
+}
+
+.org-registration .reg-pro-steps li[aria-current]::after {
+  background: linear-gradient(90deg, #167d68, #cfba91, #bad6c8);
+  background-size: 200% 100%;
+}
+
+.org-registration .reg-pro-steps li b {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #dcece2;
+  border: 1px solid #b8d8ca;
+  color: #126752;
+}
+
+.org-registration .reg-pro-steps li[aria-current] {
+  color: #103e38;
+  font-weight: 750;
+}
+
+.org-registration .reg-pro-steps li[aria-current] b {
+  background: #146d54;
+  border-color: #146d54;
+  color: #fff;
+  box-shadow: 0 0 0 4px #c5e4d8;
+}
+
+.org-registration .reg-pro-steps li b svg {
+  width: 19px;
+  height: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.org-registration .reg-pro-guide p,
+.org-registration .reg-pro-hint {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #405e51;
+  margin: 8px 0 0;
+}
+
+.org-registration .reg-pro-hint {
+  margin: 0 0 12px;
+  min-height: 18px;
+}
+
+/* Form */
+.org-registration .org-form {
+  margin-top: 6px;
+}
+
+.org-registration .org-form fieldset {
+  gap: 10px;
+}
+
+.org-registration .org-form label {
+  gap: 6px;
+  color: #103e38;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.org-registration .org-registration-field {
+  display: grid;
+  gap: 6px;
+}
+
+.org-registration .org-registration-input {
+  position: relative;
+  display: block;
+  min-width: 0;
+  margin: 6px 0 6px;
+  border-radius: 12px;
+}
+
+.org-registration .org-registration-input:focus-within {
+  box-shadow: 0 0 0 3px #79c9b044;
+}
+
+.org-registration .org-registration-input > .icon {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  color: #35584e;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.org-registration .org-registration-password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  right: 6px;
+  color: #167d68;
+}
+
+.org-registration .org-registration-password-toggle:hover {
+  background: #eaf7f2;
+  color: #103e38;
+}
+
+.org-registration .org-form input:not([type="checkbox"]) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 50px;
+  min-height: 50px;
+  margin: 0;
+  padding: 12px 42px 12px 14px;
+  border: 1px solid #c5dcd1;
+  border-radius: 12px;
+  background: #fff;
+  color: #103b39;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.org-registration .org-form input::placeholder {
+  color: #6b8177;
+  opacity: 1;
+}
+
+.org-registration .org-form input:focus {
+  outline: none;
+  border-color: #167d68;
+}
+
+.org-registration .org-form input:disabled {
+  background: #f2f7f5;
+  color: #64788a;
+}
+
+.org-registration .org-form small {
+  color: #405e51;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.org-registration .org-form .org-registration-existing {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  line-height: 1.55;
+  font-weight: 550;
+}
+
+.org-registration .org-registration-existing input {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  min-height: 17px;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: #167d68;
+}
+
+/* Primary submit button (style_65 + style_90) */
+.org-registration .org-registration-submit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 11px;
+  width: 100%;
+  min-height: 54px;
+  padding: 13px 19px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background:
+    linear-gradient(120deg, #126754, #167d68) padding-box,
+    conic-gradient(from var(--silk-angle), #69a995, #c5e4d8, #cfba91, #69a995 35%, #69a995) border-box;
+  color: #fff;
+  box-shadow: 0 7px 20px #167d6840, inset 0 1px 0 #ffffff45;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.org-registration .org-registration-submit:disabled {
+  cursor: not-allowed;
+  opacity: .68;
+  box-shadow: none;
+}
+
+/* Actions row (centered inline text + underlined link matching V2 screenshot) */
+.org-registration .org-registration-card .org-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 10px;
+  text-align: center;
+  color: #176b5d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.org-registration .org-registration-card .org-actions > span {
+  color: #176b5d;
+}
+
+.org-registration .org-registration-card .org-actions > a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #176b5d;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.org-registration .org-registration-card .org-actions > a:hover {
+  color: #103e38;
+}
+
+/* Minimalist help accordion (style_75 + style_90) */
+.org-registration .reg-pro-help {
+  border-top: 1px solid #c5dcd1;
+  margin: 10px 0;
+  padding: 10px 0;
+  color: #103e38;
+  font-size: 14px;
+}
+
+.org-registration .reg-pro-help summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 700;
+  color: #103e38;
+}
+
+.org-registration .reg-pro-help summary::-webkit-details-marker {
+  display: none;
+}
+
+.org-registration .reg-pro-help summary span {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.org-registration .reg-pro-help[open] summary span {
+  transform: rotate(45deg);
+}
+
+.org-registration .reg-pro-help p {
+  margin: 8px 0;
+  line-height: 1.5;
+  color: #354d43;
+  font-size: 13px;
+}
+
+/* Policy box & messages (style_00 + style_29 + style_90) */
+.org-registration .org-registration-policy {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 6px 0 0;
+  padding: 12px 13px;
+  border-radius: 10px;
+  background: #eaf3ee;
+  color: #354d43;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.org-registration .org-registration-policy > .icon {
+  margin-top: 2px;
+  color: #167d68;
+}
+
+.org-registration .org-registration-card :is(.org-message, .org-error) {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border: 1px solid #c5e4d8;
+  border-radius: 11px;
+  background: #eaf7f0;
+  color: #126752;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.org-registration .org-registration-card .org-error {
+  border-color: #f1cfce;
+  background: #fff4f3;
+  color: #a42a25;
+}
+
+.org-registration .org-registration-card :is(.org-message, .org-error) > .icon {
+  margin-top: 2px;
+}
+
+.org-registration .org-registration-guidance {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #d3e5db;
+  border-radius: 10px;
+  background: #f3f8f3;
+  color: #354d43;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 4-column dark emerald footer (style_00 + style_65) */
+.org-registration .org-registration-footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: auto;
+  background: linear-gradient(135deg, #103e38, #155349);
+  color: #d6e9df;
+  padding: 30px 4% 16px;
+  border-top: 1px solid #ffffff24;
+  text-align: left;
+}
+
+.org-registration .org-registration-footer::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  right: -100px;
+  bottom: -230px;
+  width: 600px;
+  height: 350px;
+  border: 1px solid #a3dcd225;
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px #a3dcd209, 0 0 0 58px #a3dcd207;
+  transform: rotate(-14deg);
+}
+
+.org-registration .footer-grid {
+  max-width: 1325px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1.15fr;
+  gap: 22px;
+}
+
+.org-registration .footer-grid strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+
+.org-registration .footer-grid b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.org-registration .footer-grid a,
+.org-registration .footer-grid p,
+.org-registration .marketing-social span {
+  display: block;
+  color: #bcd7cb;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 5px 0 0;
+}
+
+.org-registration .footer-grid a {
+  width: fit-content;
+}
+
+.org-registration .footer-grid a:hover {
+  color: #fff;
+  translate: 3px 0;
+}
+
+.org-registration .footer-bottom {
+  max-width: 1325px;
+  margin: 22px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, .14);
+  color: #9ec0b2;
+  font-size: 12px;
+}
+
+/* Motion (only when user allows motion) */
 @media (prefers-reduced-motion: no-preference) {
-  .org-registration :is(.org-registration-story, .org-registration-card) { animation: org-registration-enter .45s cubic-bezier(.2, .7, .3, 1) backwards; }
-  .org-registration .org-registration-card { animation-delay: .08s; }
-  .org-registration :is(a, button, input, .icon, .org-registration-monogram, .org-registration-card-icon, .org-registration-feature-icon, .org-registration-benefits li) {
-    transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease, transform .22s cubic-bezier(.2, .7, .3, 1);
+  .org-registration .living-aurora {
+    animation: livingAurora 15s ease-in-out infinite alternate;
   }
-  .org-registration .org-registration-brand:hover .org-registration-monogram { transform: rotate(-4deg) scale(1.06); box-shadow: 0 8px 18px -4px #0b927c4a; }
-  .org-registration .org-registration-card:hover .org-registration-card-icon { transform: rotate(-5deg) scale(1.06); background: #d8f2e8; }
-  .org-registration .org-registration-benefits li:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .82); border-color: #c2e5da; box-shadow: 0 10px 22px -10px #102f3d24; }
-  .org-registration .org-registration-benefits li:hover .org-registration-feature-icon { transform: rotate(-5deg) scale(1.06); background: #d6f3e8; }
-  .org-registration .org-registration-input input:focus + .icon { transform: translateY(-50%) scale(1.12); color: #087463; }
-  .org-registration :is(.org-registration-back, .org-actions > a)::before {
+
+  .org-registration .living-wave {
+    animation: livingWave 13s ease-in-out infinite alternate;
+  }
+
+  .org-registration .living-orb {
+    animation: livingFloat 7s ease-in-out infinite;
+  }
+
+  .org-registration .living-o2 {
+    animation-delay: -3s;
+  }
+
+  .org-registration .living-o3 {
+    animation-delay: -5s;
+  }
+
+  .org-registration .ut-header-u-spin {
+    animation: utHeaderLuxurySpin 5s cubic-bezier(.45, .05, .55, .95) infinite;
+  }
+
+  .org-registration .org-registration-monogram::after {
+    animation: utHeaderLuxurySweep 5s ease-in-out infinite;
+  }
+
+  .org-registration .registration-energy-border rect {
+    animation: heroBorderForward 8s linear infinite;
+  }
+
+  .org-registration .org-registration-story .org-registration-kicker::before {
+    animation: regEditorialBeacon 2.4s ease-in-out infinite;
+  }
+
+  .org-registration .org-registration-story h2.reg-cinematic-title::after {
+    animation: regEditorialFlow 3s linear infinite;
+  }
+
+  .org-registration .reg-photo-cinema .rpc-photo {
+    transition: transform .65s cubic-bezier(.2, .7, .2, 1);
+  }
+
+  .org-registration .reg-photo-cinema:hover .rpc-photo {
+    transform: scale(1.035);
+  }
+
+  .org-registration .rpc-flow {
+    animation: rpcCornerTravel 2.8s linear infinite;
+  }
+
+  .org-registration .rpc-reverse {
+    animation-direction: reverse;
+    animation-delay: -1.4s;
+  }
+
+  .org-registration .rpc-glass {
+    animation: rpcBeat 2.4s ease-in-out infinite;
+  }
+
+  .org-registration .rpc-glass::after {
+    animation: rpcCornerReflection 3s ease-in-out infinite;
+  }
+
+  .org-registration .rpc-spin {
+    animation: rpcSpin 5s linear infinite;
+  }
+
+  .org-registration .rpc-ring {
+    animation: rpcCornerWave 2.4s ease-out infinite;
+  }
+
+  .org-registration .org-registration-story .org-registration-benefits li {
+    animation: regBalanceGlow 9s ease-in-out infinite;
+    transition: transform .25s, box-shadow .25s;
+  }
+
+  .org-registration .org-registration-story .org-registration-benefits li:nth-child(2) {
+    animation-delay: 3s;
+  }
+
+  .org-registration .org-registration-story .org-registration-benefits li:nth-child(3) {
+    animation-delay: 6s;
+  }
+
+  .org-registration .org-registration-story .org-registration-benefits li:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 16px #103e3820;
+  }
+
+  .org-registration .org-registration-card-top .org-registration-card-icon {
+    animation: regMailTile 4s ease-in-out infinite;
+  }
+
+  .org-registration .org-registration-card-top .org-registration-card-icon svg {
+    animation: regMailIcon 4s ease-in-out infinite;
+  }
+
+  .org-registration .reg-pro-steps li[aria-current]::after {
+    animation: regBalanceFlow 3.5s linear infinite;
+  }
+
+  .org-registration .reg-pro-help summary span {
+    transition: transform .25s;
+  }
+
+  .org-registration .reg-pro-help[open] div {
+    animation: regProReveal .25s ease-out;
+  }
+
+  .org-registration :is(a, button, input, .icon) {
+    transition: background-color .22s ease, border-color .22s ease, box-shadow .22s ease, color .22s ease, transform .22s cubic-bezier(.2, .7, .3, 1);
+  }
+
+  .org-registration :is(.org-registration-back, .org-registration-card .org-actions > a)::before {
     content: '';
     position: absolute;
     z-index: -1;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(110deg, transparent 15%, #0b927c1f 50%, transparent 85%);
+    background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, .28) 50%, transparent 85%);
     transform: translateX(-115%);
   }
-  .org-registration .org-registration-back:is(:hover, :focus-visible) { transform: translateY(-2px); }
-  .org-registration .org-registration-back:is(:hover, :focus-visible) > .icon { transform: translateX(-3px); }
-  .org-registration .org-registration-card .org-actions > a:is(:hover, :focus-visible) { transform: translateY(-2px); }
-  .org-registration .org-registration-card .org-actions > a:is(:hover, :focus-visible) > .icon { transform: translateX(2px); }
+
+  .org-registration .org-registration-card .org-actions > a::before {
+    background: linear-gradient(110deg, transparent 15%, rgba(22, 125, 104, .18) 50%, transparent 85%);
+  }
+
+  .org-registration .org-registration-back:is(:hover, :focus-visible) {
+    transform: translateY(-2px);
+  }
+
+  .org-registration .org-registration-back:is(:hover, :focus-visible) > .icon {
+    transform: translateX(-3px);
+  }
+
   .org-registration :is(.org-registration-back, .org-registration-card .org-actions > a):is(:hover, :focus-visible)::before {
     animation: org-registration-sheen .78s cubic-bezier(.2, .7, .3, 1) both;
   }
-  .org-registration :is(.org-registration-back, .org-registration-card .org-actions > a):active { transform: translateY(0) scale(.98); transition-duration: .08s; }
+
   .org-registration .org-registration-submit::before {
     content: '';
     position: absolute;
     z-index: -1;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(110deg, transparent 15%, #ffffff4a 50%, transparent 85%);
+    background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, .32) 50%, transparent 85%);
     transform: translateX(-115%);
   }
-  .org-registration .org-registration-submit:not(:disabled)::before { animation: org-registration-idle-sheen 7.5s ease-in-out 1.4s infinite; }
-  .org-registration .org-registration-submit:not(:disabled):is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 10px 22px -6px #0b927c44; }
-  .org-registration .org-registration-submit:not(:disabled):is(:hover, :focus-visible)::before { animation: org-registration-sheen .8s cubic-bezier(.2, .7, .3, 1) both; }
-  .org-registration .org-registration-submit:not(:disabled, .is-busy):is(:hover, :focus-visible) > .icon { transform: translateX(3px); }
-  .org-registration .org-registration-submit:not(:disabled):active { transform: translateY(0) scale(.985); transition-duration: .08s; }
-  .org-registration .org-registration-submit.is-busy > .icon { animation: org-registration-spin 1s linear infinite; }
+
+  .org-registration .org-registration-submit:not(:disabled)::before {
+    animation: org-registration-idle-sheen 7.5s ease-in-out 1.4s infinite;
+  }
+
+  .org-registration .org-registration-submit:not(:disabled):is(:hover, :focus-visible) {
+    transform: translateY(-2px);
+    box-shadow: 0 9px 23px #167d6840, 0 0 0 3px #c5e4d850;
+  }
+
+  .org-registration .org-registration-submit:not(:disabled):is(:hover, :focus-visible)::before {
+    animation: org-registration-sheen .8s cubic-bezier(.2, .7, .3, 1) both;
+  }
+
+  .org-registration .org-registration-submit:not(:disabled, .is-busy):is(:hover, :focus-visible) > .icon {
+    transform: translateX(3px);
+  }
+
+  .org-registration .org-registration-submit.is-busy > .icon {
+    animation: org-registration-spin 1s linear infinite;
+  }
 }
-@keyframes org-registration-enter { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+
+@keyframes livingAurora { to { transform: translate(5%, 3%) rotate(12deg); } }
+@keyframes livingWave { to { transform: translate(0, 34px) scale(1.04); } }
+@keyframes livingFloat { 50% { transform: translate(8px, -20px); } }
+@keyframes utHeaderLuxurySpin { 0%, 12% { transform: rotateY(0deg); } 85%, 100% { transform: rotateY(360deg); } }
+@keyframes utHeaderLuxurySweep { 0%, 45% { transform: translateX(-140%); } 85%, 100% { transform: translateX(140%); } }
+@keyframes heroBorderForward { to { stroke-dashoffset: -1000; } }
+@keyframes regEditorialBeacon { 50% { box-shadow: 0 0 0 4px #167d6825; } }
+@keyframes regEditorialFlow { to { background-position: -220% 0; } }
+@keyframes rpcCornerTravel { to { stroke-dashoffset: -295; } }
+@keyframes rpcSpin { to { transform: rotateY(360deg); } }
+@keyframes rpcBeat { 0%, 35%, 65%, 100% { transform: scale(1); } 16% { transform: scale(1.065); } 44% { transform: scale(1.035); } }
+@keyframes rpcCornerWave { 0% { transform: scale(.94); opacity: .95; } 70%, 100% { transform: scale(1.34); opacity: 0; } }
+@keyframes rpcCornerReflection { 50% { opacity: .45; transform: translateX(6px) rotate(-12deg); } }
+@keyframes regBalanceGlow { 0%, 30%, 100% { border-color: #c5ddd1; } 12% { border-color: #79bba5; box-shadow: 0 0 10px #79c9b033; } }
+@keyframes regBalanceFlow { to { background-position: -200% 0; } }
+@keyframes regMailTile { 50% { box-shadow: 0 0 12px #6edcba55; } }
+@keyframes regMailIcon { 50% { transform: translateY(-2px); } }
+@keyframes regProReveal { from { opacity: .5; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes org-registration-sheen { to { transform: translateX(115%); } }
-@keyframes org-registration-idle-sheen {
-  0%, 66% { transform: translateX(-115%); opacity: 0; }
-  70% { opacity: 1; }
-  88%, 100% { transform: translateX(115%); opacity: 0; }
-}
+@keyframes org-registration-idle-sheen { 0%, 66% { transform: translateX(-115%); opacity: 0; } 70% { opacity: 1; } 88%, 100% { transform: translateX(115%); opacity: 0; } }
 @keyframes org-registration-spin { to { rotate: 360deg; } }
-@media (min-width: 901px) and (max-height: 740px) {
-  .org-registration .org-registration-header { min-height: 64px; padding-block: 10px; }
-  .org-registration .org-registration-layout { padding-block: 8px; }
-  .org-registration .org-registration-card { padding: 22px; }
-  .org-registration .org-registration-card-top { margin-bottom: 10px; }
-  .org-registration .org-registration-card-icon { width: 34px; height: 34px; }
-  .org-registration .org-registration-card h1 { font-size: 26px; }
-  .org-registration .org-registration-description { margin-top: 10px; font-size: 13px; }
-  .org-registration .org-form { margin-top: 16px; }
-  .org-registration .org-form fieldset { gap: 14px; }
-  .org-registration .org-registration-card .org-actions { margin-top: 12px; }
-  .org-registration .org-registration-policy { padding-top: 12px; margin-top: 14px; }
-  .org-registration .org-registration-benefits { gap: 10px; margin-top: 18px; }
-  .org-registration .org-registration-benefits li { padding: 8px 12px; }
-  .org-registration .org-registration-story h2 { font-size: 32px; }
-  .org-registration .org-registration-footer { padding-block: 6px 8px; }
-}
+
+/* Responsive (style_29 + style_90 + style_91) */
 @media (max-width: 900px) {
-  .org-registration .org-registration-layout { grid-template-columns: minmax(0, 520px); justify-content: center; padding: 24px; }
-  .org-registration .org-registration-story { display: none; }
-  .org-registration .org-registration-header { min-height: 80px; padding: 18px 24px; }
+  .org-registration .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
-@media (max-width: 480px) {
-  .org-registration .org-registration-header { min-height: 72px; gap: 12px; padding: 14px 20px; }
-  .org-registration .org-registration-brand b { font-size: 23px; }
-  .org-registration .org-registration-brand small { display: none; }
-  .org-registration .org-registration-back { justify-content: center; width: 40px; min-height: 40px; padding: 9px; }
-  .org-registration .org-registration-back > span { display: none; }
-  .org-registration .org-registration-layout { padding: 16px 16px 24px; }
-  .org-registration .org-registration-card { padding: 24px 20px; border-radius: 20px; }
-  .org-registration .org-registration-card::before { left: 24px; }
-  .org-registration .org-registration-card h1 { font-size: 25px; }
-  .org-registration .org-registration-card-top { gap: 9px; margin-bottom: 16px; }
-  .org-registration .org-registration-kicker { font-size: 10px; letter-spacing: .6px; }
-  .org-registration .org-registration-description { font-size: 14px; }
-  .org-registration .org-form { margin-top: 22px; }
-  .org-registration .org-registration-footer { font-size: 11px; }
+
+@media (max-width: 760px) {
+  .org-registration .living-orb {
+    display: none;
+  }
+
+  .org-registration .living-silk {
+    opacity: .5;
+  }
+
+  .org-registration > .org-registration-header {
+    padding: 9px 4%;
+    gap: 8px;
+  }
+
+  .org-registration .org-registration-brand {
+    font-size: 18px;
+    gap: 7px;
+  }
+
+  .org-registration .org-registration-brand b {
+    font-size: 19px;
+  }
+
+  .org-registration .org-registration-monogram {
+    width: 35px;
+    height: 35px;
+    font-size: 23px;
+  }
+
+  .org-registration .org-registration-back {
+    padding: 8px 11px;
+    font-size: 12px;
+    min-height: 36px;
+    gap: 5px;
+  }
+
+  .org-registration > .org-registration-layout {
+    grid-template-columns: minmax(0, 1fr);
+    width: 94%;
+    margin: 18px auto 28px;
+    border-radius: 22px;
+  }
+
+  .org-registration .registration-energy-border {
+    display: none;
+  }
+
+  .org-registration .org-registration-story,
+  .org-registration .org-registration-card {
+    padding: 20px;
+  }
+
+  .org-registration .org-registration-story h2.reg-cinematic-title {
+    font-size: clamp(24px, 6vw, 30px);
+  }
+
+  .org-registration .org-registration-story .registration-orbit.reg-photo-cinema {
+    aspect-ratio: 1.75;
+  }
+
+  .org-registration .org-registration-story .org-registration-benefits {
+    margin-top: 16px;
+  }
+
+  .org-registration .org-registration-story .org-registration-benefits li {
+    min-height: 60px;
+  }
+
+  .org-registration .footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .org-registration .org-registration-back {
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+
+  .org-registration .org-registration-brand b {
+    font-size: 16px;
+  }
 }

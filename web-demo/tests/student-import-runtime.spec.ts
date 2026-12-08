@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test.skip(!process.env.IMPORT_E2E, 'Requires the isolated student import backend harness');
 test('school imports one valid row, resends mail, and student activates the same bound roster', async ({ page, browser, request }) => {
   test.setTimeout(120000);
-  await page.goto('/');await page.getByLabel('Email', { exact: true }).fill(process.env.IMPORT_STAFF_EMAIL!);
+  await page.goto('/dang-nhap');await page.getByLabel('Email', { exact: true }).fill(process.env.IMPORT_STAFF_EMAIL!);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.IMPORT_PASSWORD!);await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true }).waitFor({ state: 'visible' });
   const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });

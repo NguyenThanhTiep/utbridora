@@ -9,7 +9,7 @@ test('school publication, student preference and matching use real T5 and T2 pro
   const school = await schoolContext.newPage(), student = await studentContext.newPage();
   school.setDefaultTimeout(15000); student.setDefaultTimeout(15000);
   async function login(page: Page, email: string) {
-    await page.goto('/'); await page.getByLabel('Email', { exact: true }).fill(email);
+    await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expectSignedIn(page);

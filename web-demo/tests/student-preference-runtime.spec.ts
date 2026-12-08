@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 // fixture cô lập của test vì API cơ hội T5 chưa có, nên đây không phải bằng chứng đã tích hợp T5.
 test('student sees and withdraws a real preference through the T2 API', async ({ page }) => {
   test.skip(process.env.E2E_T2_PREFERENCE !== 'true', 'Run from StudentPreferenceIT on isolated MySQL');
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill('student@example.test');
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD ?? '');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

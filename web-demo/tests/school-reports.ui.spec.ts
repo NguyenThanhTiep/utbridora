@@ -34,7 +34,7 @@ async function setup(page: Page) {
     if (path.endsWith('/cooperations') || path.endsWith('/verifications')) return route.fulfill({ json: paged([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');await openWorkspacePage(page, 'Thống kê đối chiếu');
+  await page.goto('/dang-nhap');await openWorkspacePage(page, 'Thống kê đối chiếu');
   return requests;
 }
 

@@ -6,13 +6,13 @@ test('school reviews intent, HR manages persisted invitations and school follows
   test.setTimeout(180000);
   const cfg=JSON.parse(process.env.E2E_SCHOOL_FOLLOWUP!) as Record<string,string>;
   const signIn=async (page:Page,email:string)=>{await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Mật khẩu',{exact:true}).fill(cfg.password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page.locator('.workspace')).toBeVisible();};
-  const schoolContext=await browser.newContext({reducedMotion:'reduce'}), school=await schoolContext.newPage();await school.goto('/');await signIn(school,cfg.staffEmail);
+  const schoolContext=await browser.newContext({reducedMotion:'reduce'}), school=await schoolContext.newPage();await school.goto('/dang-nhap');await signIn(school,cfg.staffEmail);
   await openWorkspacePage(school,'Rà soát nguyện vọng');await school.getByLabel('Phạm vi rà soát nguyện vọng',{exact:true}).selectOption(cfg.school+':'+cfg.term);
   await school.getByRole('button',{name:'Xem nguyện vọng',exact:true}).click();await expect(school.getByRole('region',{name:'Chi tiết nguyện vọng'})).toContainText('Synthetic phase two intent');
   await school.getByLabel('Mã lý do rà soát',{exact:true}).fill('INTENT_REVIEWED');await expect(school.getByRole('button',{name:'Ghi nhận đã rà soát',exact:true})).toBeDisabled();
   await school.getByRole('checkbox',{name:'Tôi xác nhận đã rà soát ý định này.',exact:true}).check();await school.getByRole('button',{name:'Ghi nhận đã rà soát',exact:true}).click();
   await expect(school.getByText('Đã ghi nhận rà soát nguyện vọng.',{exact:true})).toBeVisible();await school.getByLabel('Trạng thái nguyện vọng',{exact:true}).selectOption('REVIEWED');await expect(school.getByRole('row').filter({hasText:'Đã rà soát'})).toHaveCount(1);
-  const hrContext=await browser.newContext({reducedMotion:'reduce'}), hr=await hrContext.newPage();await hr.goto('/');await signIn(hr,cfg.hrEmail);
+  const hrContext=await browser.newContext({reducedMotion:'reduce'}), hr=await hrContext.newPage();await hr.goto('/dang-nhap');await signIn(hr,cfg.hrEmail);
   await openWorkspacePage(hr,'Lời mời Mentor đã gửi');await hr.getByLabel('Phân công HR quản lý lời mời',{exact:true}).selectOption(cfg.hrGrant);
   await hr.getByLabel('Email Mentor được mời',{exact:true}).fill(cfg.mentorEmail);await hr.getByLabel('Căn cứ mời Mentor',{exact:true}).fill('BROWSER-INVITATION');await hr.getByRole('checkbox',{name:/G-current/}).check();await hr.getByRole('button',{name:'Gửi lời mời Mentor',exact:true}).click();
   await expect(hr.getByText('Đã gửi lời mời. Mentor cần tự chấp thuận để nhận quyền.',{exact:true})).toBeVisible();

@@ -14,7 +14,7 @@ async function studentSession(page: Page, allowed = true, invitations: unknown[]
     if (path === '/terms' || path === '/preferences/me') return route.fulfill({ json: { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
 }
 
 for (const width of [1440, 390, 320]) test(`student keeps T2 pages and uses the shared sidebar at ${width}px`, async ({ page }) => {

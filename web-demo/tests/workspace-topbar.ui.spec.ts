@@ -30,7 +30,7 @@ async function session(page: Page, portal: typeof roles[number], extraPermission
       return route.fulfill({ json: { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.locator('.workspace-topbar .topbar-title')).toHaveText('Tổng quan');
 }
 
@@ -209,7 +209,7 @@ for (const portal of ['student', 'school', 'enterprise', 'hr', 'admin'] as const
       return route.fulfill({ json: { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } });
     });
 
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     const trigger = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
     await expect(trigger).toBeVisible();
 

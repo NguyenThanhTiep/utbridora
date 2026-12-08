@@ -47,6 +47,9 @@ public class SecurityConfig {
            .authorizeHttpRequests(auth->auth
                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/covers/*").permitAll()
+               .requestMatchers("/api/v1/community-reviews/mine").authenticated()
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()

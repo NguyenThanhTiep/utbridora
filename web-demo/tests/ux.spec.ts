@@ -13,7 +13,7 @@ const syntheticUser = (displayName: string, email: string) => ({
   status: 'ACTIVE', lockedUntil: null, memberships: []
 });
 async function signIn(page: Page) {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill(fixture('E2E_ADMIN_EMAIL'));
   await page.getByLabel('Mật khẩu', { exact: true }).fill(fixture('E2E_PASSWORD'));
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -34,7 +34,7 @@ async function waitForScreenData(page: Page, title: string) {
 }
 
 test('UX: hiện mật khẩu có trạng thái truy cập và đăng nhập được bằng bàn phím', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   const email = page.getByLabel('Email', { exact: true });
   const password = page.getByLabel('Mật khẩu', { exact: true });
   await email.fill(fixture('E2E_ADMIN_EMAIL'));
@@ -169,7 +169,7 @@ test('UX UI mock: yêu cầu đăng nhập chậm chặn gửi trùng và khôi 
     await route.fulfill({ status: 503, json: { error: 'SERVICE_UNAVAILABLE' } });
   });
   try {
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill('synthetic-loading@example.test');
     const password = page.getByLabel('Mật khẩu', { exact: true });
     await password.fill('Synthetic-loading-password');

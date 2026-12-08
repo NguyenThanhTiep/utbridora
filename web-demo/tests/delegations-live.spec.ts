@@ -10,7 +10,7 @@ test('admin bootstrap, school subdelegation and revocation use real APIs and cur
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page.locator('.workspace')).toBeVisible();
   };
-  const actor = async (browser: Browser, email: string) => { const context = await browser.newContext({ reducedMotion: 'reduce' }); const page = await context.newPage(); await page.goto('/'); await signIn(page, email); return { context, page }; };
+  const actor = async (browser: Browser, email: string) => { const context = await browser.newContext({ reducedMotion: 'reduce' }); const page = await context.newPage(); await page.goto('/dang-nhap'); await signIn(page, email); return { context, page }; };
   const admin = await actor(browser, 'admin@example.test'), school = await actor(browser, 'school@example.test'), reviewer = await actor(browser, 'delegate@example.test');
   const schoolHeaders = { 'X-Organization-Id': '00000000-0000-4000-8000-000000000011' };
   expect((await reviewer.page.request.get('/api/v1/school/cooperations', { headers: schoolHeaders })).status()).toBe(404);

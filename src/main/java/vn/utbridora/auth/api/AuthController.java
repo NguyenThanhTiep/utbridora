@@ -12,6 +12,8 @@ import org.springframework.security.core.context.*;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.*;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.Session;
 import org.springframework.web.bind.annotation.*;
 import vn.utbridora.auth.audit.AuditService;
 import vn.utbridora.auth.authorization.EffectivePermissionService;
@@ -30,14 +32,16 @@ public class AuthController {
     private final AccountTokenService tokens; private final AuditService audit;
     private final EffectivePermissionService effectivePermissions;
     private final SessionAuthenticationStrategy sessionStrategy;
+    private final FindByIndexNameSessionRepository<? extends Session> sessionRepository;
     public AuthController(AuthenticationManager authManager,SecurityContextRepository contexts,
             CsrfTokenRepository csrfTokens,AccountService accounts,UserRepository users,
             MembershipRepository memberships,AccountTokenService tokens,AuditService audit,
-            EffectivePermissionService effectivePermissions, SessionAuthenticationStrategy sessionStrategy) {
+            EffectivePermissionService effectivePermissions, SessionAuthenticationStrategy sessionStrategy,
+            FindByIndexNameSessionRepository<? extends Session> sessionRepository) {
         this.authManager=authManager;this.contexts=contexts;this.csrfTokens=csrfTokens;
         this.accounts=accounts;this.users=users;this.memberships=memberships;
         this.tokens=tokens;this.audit=audit;this.effectivePermissions=effectivePermissions;
-        this.sessionStrategy=sessionStrategy;
+        this.sessionStrategy=sessionStrategy;this.sessionRepository=sessionRepository;
     }
     @GetMapping("/csrf")
     public Map<String,String> csrf(HttpServletRequest request) {
@@ -55,6 +59,11 @@ public class AuthController {
             AppPrincipal principal=(AppPrincipal)authentication.getPrincipal();
             accounts.successfulLogin(principal);
             sessionStrategy.onAuthentication(authentication,request,response);
+            HttpSession currentSession=request.getSession(false);
+            String currentSessionId=currentSession!=null ? currentSession.getId() : null;
+            sessionRepository.findByPrincipalName(principal.getUsername()).keySet().stream()
+                .filter(sessionId->!sessionId.equals(currentSessionId))
+                .forEach(sessionRepository::deleteById);
             SecurityContext context=SecurityContextHolder.createEmptyContext();context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
             contexts.saveContext(context,request,response); // mandatory for manually-authenticated requests

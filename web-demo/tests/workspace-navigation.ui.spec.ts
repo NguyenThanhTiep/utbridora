@@ -20,7 +20,7 @@ for (const width of [1440, 390]) for (const role of ['SCHOOL_STAFF', 'STUDENT', 
       if (request.method() === 'GET') return route.fulfill({ json: { content: [], page: 0, number: 0, size: 100, totalElements: 0, totalPages: 0 } });
       return route.fulfill({ status: 400, json: { errorCode: 'SCHEMA_VALIDATION' } });
     });
-    await page.goto('/'); await expectSignedIn(page);
+    await page.goto('/dang-nhap'); await expectSignedIn(page);
     if (role === 'SCHOOL_STAFF') {
       for (const title of ['Phân công quyền cán bộ', 'Duyệt hợp tác', 'Đề xuất sinh viên', 'Quản lý thực tập', 'Đánh giá thực tập']) {
         await openWorkspacePage(page, title);

@@ -33,7 +33,7 @@ async function session(page: Page) {
     if (path === '/terms' || path === '/invitations/me' || path === '/preferences/me' || path.endsWith('/submissions') || path.endsWith('/comments')) return route.fulfill({ json: pageOf([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.locator('.workspace-student .topbar-title')).toHaveText('Tổng quan');
   return writes;
 }

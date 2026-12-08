@@ -49,7 +49,7 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
     if (path.endsWith('/placements/summary')) return route.fulfill({ json: { demandId: f.demand.demandId, cooperationId: coopId, target: 3, placed: 0, pending: 0, remaining: 3 } });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true })).toBeVisible();
   return f;
 }

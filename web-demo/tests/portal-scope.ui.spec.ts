@@ -39,7 +39,7 @@ async function setup(page: Page) {
     if (path.endsWith('/placements/summary')) return route.fulfill({ json: { demandId: q.get('demandId'), cooperationId: selected[0]?.cooperation.cooperationId || null, ...counters } });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
+  await page.goto('/dang-nhap');await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
   return queries;
 }
 

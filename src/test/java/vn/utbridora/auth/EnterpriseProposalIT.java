@@ -375,6 +375,19 @@ class EnterpriseProposalIT {
         assertEquals(200,schools.statusCode(),schools.body());
         assertTrue(schools.body().contains(id(11)));
         assertFalse(schools.body().contains("registrationCode"));
+        String unapprovedSchool=key();
+        jdbc.update("INSERT INTO organizations(id,name,type,status,created_at) VALUES(?,'Unapproved testing school','UNIVERSITY','VERIFIED',UTC_TIMESTAMP(6))",unapprovedSchool);
+        try {
+            var all=http(hr,"GET",base+"/schools?size=100",null,id(12),null,true);
+            assertEquals(200,all.statusCode(),all.body());
+            assertTrue(all.body().contains(unapprovedSchool));
+            var approved=http(hr,"GET",base+"/schools?approvedOnly=true&size=100",null,id(12),null,true);
+            assertEquals(200,approved.statusCode(),approved.body());
+            assertTrue(approved.body().contains(id(11)));
+            assertFalse(approved.body().contains(unapprovedSchool));
+        } finally {
+            jdbc.update("DELETE FROM organizations WHERE id=?",unapprovedSchool);
+        }
         var terms=http(hr,"GET",base+"/terms?schoolOrgId="+id(11),null,id(12),null,true);
         assertEquals(200,terms.statusCode(),terms.body());assertTrue(terms.body().contains(id(21)));
         var catalog=http(hr,"GET",base+"/academic-catalog?schoolOrgId="+id(11)+"&termId="+id(21),null,id(12),null,true);

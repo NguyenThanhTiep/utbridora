@@ -6,7 +6,7 @@ test.use({actionTimeout:15000});
 test.describe.configure({mode:'serial'}); // A single persisted evaluation is followed through revisions.
 test.beforeEach(()=>test.skip(!cfg,'Requires private T312EvaluationBrowserIT server'));
 async function actor(browser:Browser,role:string) {
-  const context=await browser.newContext(),page=await context.newPage();await page.goto('/');
+  const context=await browser.newContext(),page=await context.newPage();await page.goto('/dang-nhap');
   await page.getByLabel('Email',{exact:true}).fill(cfg![role+'Email']);await page.getByLabel('Mật khẩu',{exact:true}).fill(cfg!.password);
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await openWorkspacePage(page, 'Đánh giá thực tập');
   if(role==='mentor'||role==='hr')await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(cfg![role+'Context']);

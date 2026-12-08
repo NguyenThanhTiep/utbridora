@@ -293,6 +293,13 @@ class DemandIT {
     @Test
     @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="frontend.e2e",matches="true")
     void browserUsesRealDemandApiAndDatabase() throws Exception {
+        jdbc.update("""
+            INSERT INTO enterprise_verifications(id,enterprise_org_id,school_org_id,state,submission_no,
+                registration_code,registered_name,address,contact_name,contact_email,contact_phone,
+                evidence_file_ids_json,missing_fields_json,decision_ref,created_at,updated_at)
+            VALUES(?,?,?,'APPROVED',1,'DEMO','Demand test enterprise','Test address','Test contact',
+                'test@example.test','0901234567',JSON_ARRAY(),JSON_ARRAY(),'DEMAND-BROWSER',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+            """,UUID.randomUUID().toString(),org,school);
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         var builder=windows?new ProcessBuilder("cmd.exe","/c","npx.cmd playwright test tests/demand-live.spec.ts"):
             new ProcessBuilder("npx","playwright","test","tests/demand-live.spec.ts");
