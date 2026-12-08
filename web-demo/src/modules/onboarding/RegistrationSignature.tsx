@@ -56,8 +56,8 @@ export function RegistrationSignatureSection({ applicationId, version, taxCode }
     </div>
     {mock && <p className="tax-section-hint">Nút ký thử chỉ có ở chế độ DEMO, dùng để trình diễn khi không có USB token. Chữ ký DEMO không có giá trị pháp lý.</p>}
     {(error || downloadError) && <p role="alert" className="tax-validation is-warning">{downloadError || error}</p>}
-    {loading ? <p role="status">Đang kiểm tra chữ ký số…</p>
-      : check && <SignatureResult check={check} declaredTaxCode={taxCode} audience="registration" />}
+    <div aria-live="polite">{loading ? <p>Đang kiểm tra chữ ký số…</p>
+      : check && <SignatureResult check={check} declaredTaxCode={taxCode} audience="registration" announce={false} />}</div>
     <p className="tax-review-note">Hệ thống chỉ kiểm các tệp đã lưu trong hồ sơ. Kết quả hỗ trợ quản trị viên đối chiếu, không tự duyệt hồ sơ.</p>
   </section>;
 }
@@ -72,9 +72,9 @@ export function RegistrationSignaturePanel({ applicationId, version, taxCode }: 
         <p className="tax-section-hint">Doanh nghiệp ký số phiếu xác nhận để chứng minh người làm hồ sơ được công ty cho phép đại diện. Dùng để đối chiếu mục Thẩm quyền đại diện trong checklist.</p></div>
       <button type="button" className="secondary" disabled={loading} onClick={reload}><Icon name="refresh" size={16} />Kiểm tra lại chữ ký</button>
     </div>
-    {loading ? <p role="status">Đang kiểm tra chữ ký số…</p> : check
-      ? <SignatureResult check={check} declaredTaxCode={taxCode} audience="admin" />
-      : <p role="status">{error || 'Chưa tải được kết quả chữ ký số. Bấm Kiểm tra lại chữ ký để thử lại.'}</p>}
+    <div aria-live="polite">{loading ? <p>Đang kiểm tra chữ ký số…</p> : check
+      ? <SignatureResult check={check} declaredTaxCode={taxCode} audience="admin" announce={false} />
+      : <p>{error || 'Chưa tải được kết quả chữ ký số. Bấm Kiểm tra lại chữ ký để thử lại.'}</p>}</div>
     <p className="tax-review-note">Kết quả chữ ký số hỗ trợ đối chiếu. Quyết định hồ sơ do quản trị viên thực hiện.</p>
   </section>;
 }

@@ -25,10 +25,11 @@ const summaries = {
   },
 } as const;
 
-export function SignatureResult({ check, declaredTaxCode, audience }: { check: SignatureCheck; declaredTaxCode: string; audience: keyof typeof summaries }) {
+/** `announce=false` drops role="status" on pages whose action messages already own that role. */
+export function SignatureResult({ check, declaredTaxCode, audience, announce = true }: { check: SignatureCheck; declaredTaxCode: string; audience: keyof typeof summaries; announce?: boolean }) {
   const tone = check.status === 'VALID' ? 'success' : check.status === 'INVALID' ? 'danger' : 'neutral';
   const inspected = check.status === 'VALID' || check.status === 'INVALID';
-  return <div className={'tax-verdict tax-tone-' + tone} role="status">
+  return <div className={'tax-verdict tax-tone-' + tone} role={announce ? 'status' : undefined}>
     <div className="tax-result-heading">
       <span className="tax-result-icon" aria-hidden="true"><Icon name={tone === 'success' ? 'shield' : tone === 'danger' ? 'alert' : 'info'} size={19} /></span>
       <strong>{summaries[audience][check.status]}</strong>
