@@ -1,7 +1,9 @@
 import {captureWorkspaceUi} from './helpers/capture-workspace-ui';
 import { test, expect, type Page } from '@playwright/test';
-import { cohort, grants, hr, ids, me, mockContextLabels } from './fixtures/internship';
+import { cohort, grants, hr, ids, me, mockContextLabels, mockWorkspaceFeatureStatus } from './fixtures/internship';
 import { openWorkspacePage } from './helpers/workspace';
+
+test.beforeEach(async ({ page }) => { await mockWorkspaceFeatureStatus(page); });
 
 // Browser fixtures verify selection/review/retry behavior; server scope/privacy are tested with MySQL separately.
 const first = '10000000-0000-4000-8000-000000000001', second = '10000000-0000-4000-8000-000000000002';

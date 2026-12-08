@@ -1,6 +1,8 @@
 import { openWorkspacePage, signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect, type Page } from '@playwright/test';
-import { cohort, emptyGroup, grants, group, groupWithRepeatedMentors, hr, ids, me, mentor, mockContextLabels } from './fixtures/internship';
+import { cohort, emptyGroup, grants, group, groupWithRepeatedMentors, hr, ids, me, mentor, mockContextLabels, mockWorkspaceFeatureStatus } from './fixtures/internship';
+
+test.beforeEach(async ({ page }) => { await mockWorkspaceFeatureStatus(page); });
 
 // UI fixture tests only: these do not establish backend assignment authorization.
 const fixtureUrl = '/tests/fixtures/internship.html';
