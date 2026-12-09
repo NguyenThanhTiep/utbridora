@@ -1,11 +1,14 @@
+import {RegistrationSignaturePanel} from './RegistrationSignature';
 import {PagerNav} from '../../ui/PagerNav';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {api,apiBlob,ApiError,type Me} from '../../api';
 import {useBrowserRouting} from '../../routing/BrowserRouting';
 import {view} from '../../routing/routes';
-import {permissionNames} from '../../components';
+import {Icon,permissionNames} from '../../components';
+import {academicTermDisplay} from '../../ui/academicTerms';
+import {formatDateDMY} from '../../ui/dateFormat';
+import {SchoolTermFields,schoolTermDraft,schoolTermCode} from './SchoolTermFields';
 import {canLeaveDemand} from '../cooperation/navigation';
-import {RegistrationSignaturePanel} from './RegistrationSignature';
 import './onboarding.css';
 import './organization-operations.css';
 
@@ -48,7 +51,53 @@ const errorText=(e:unknown)=>e instanceof ApiError?`${e.message}${e.errorCode?' 
 function useDirtyGuard(dirty:boolean){useEffect(()=>{if(!dirty)return;const before=(e:BeforeUnloadEvent)=>e.preventDefault();const leave=(e:Event)=>{if(!e.defaultPrevented&&!window.confirm('Bạn có thay đổi chưa lưu. Rời màn hình này?'))e.preventDefault();};window.addEventListener('beforeunload',before);window.addEventListener('demand-before-leave',leave);return()=>{window.removeEventListener('beforeunload',before);window.removeEventListener('demand-before-leave',leave);};},[dirty]);}
 function useCommand(){const keys=useRef(new Map<string,string>());return <T,>(path:string,body:unknown,method='POST')=>{const signature=path+method+JSON.stringify(body);let key=keys.current.get(signature);if(!key){key=crypto.randomUUID();keys.current.set(signature,key);}return api<T>(path,{method,headers:{'Idempotency-Key':key},body:JSON.stringify(body)});};}
 function Pager({page,pages,setPage}:{page:number;pages:number;setPage:(n:number)=>void}){return pages>1?<PagerNav page={page} totalPages={pages} onChange={setPage} summary={<>Trang {page+1} / {pages}</>}/>:null;}
-function ReadinessPanel({organizationId,onBlocked}:{organizationId:string;onBlocked:()=>void}){const blockedCallback=useRef(onBlocked);blockedCallback.current=onBlocked;const [missing,setMissing]=useState<string[]|null>(null),[error,setError]=useState('');useEffect(()=>{let alive=true;const load=()=>api<{missing:string[]}>('/onboarding/organizations/'+organizationId+'/readiness').then(r=>{if(alive){setMissing(r.missing);setError('');if(r.missing.some(code=>['ORGANIZATION_NOT_VERIFIED','REPRESENTATIVE_MISSING','MANDATE_EXPIRED'].includes(code)))blockedCallback.current();}}).catch(e=>{if(alive){setMissing(null);setError(errorText(e));if(e instanceof ApiError&&[403,404].includes(e.status))blockedCallback.current();}});void load();const timer=setInterval(()=>void load(),10000);return()=>{alive=false;clearInterval(timer);};},[organizationId]);const names:Record<string,string>={ORGANIZATION_NOT_VERIFIED:'Tổ chức chưa hoạt động hoặc đang bị hạn chế',REPRESENTATIVE_MISSING:'Chưa có tư cách đại diện',MANDATE_EXPIRED:'Mandate không còn hiệu lực',TERM_MISSING:'Chưa có kỳ thực tập hoạt động',CATALOG_MISSING:'Chưa có danh mục học vụ hợp lệ',DELEGATION_MISSING:'Chưa có cán bộ được phân công hiện hành',SCHOOL_VERIFICATION_MISSING:'Chưa được nhà trường xét duyệt doanh nghiệp'};return <section className="org-card"><h3>Các bước cần hoàn tất</h3>{error?<p role="alert">{error}</p>:missing===null?<p role="status">Đang kiểm tra trạng thái thiết lập…</p>:missing.length?<ul>{missing.map(code=><li key={code}>{names[code]||code}</li>)}</ul>:<p>Đã đủ các bước thiết lập cơ bản. Quyền nghiệp vụ tiếp tục được kiểm tra theo tổ chức, trường/kỳ và phân công hiện hành.</p>}</section>;}
+const readinessNames: Record<string, string> = {
+  ORGANIZATION_NOT_VERIFIED: 'Tổ chức chưa hoạt động hoặc đang bị hạn chế',
+  REPRESENTATIVE_MISSING: 'Chưa có quyền đại diện',
+  MANDATE_EXPIRED: 'Quyền đại diện đã hết hiệu lực',
+  TERM_MISSING: 'Chưa có kỳ thực tập đang hoạt động',
+  CATALOG_MISSING: 'Chưa có danh mục học vụ hợp lệ',
+  DELEGATION_MISSING: 'Chưa phân công cán bộ',
+  SCHOOL_VERIFICATION_MISSING: 'Chưa được nhà trường xác minh',
+};
+function ReadinessPanel({ organizationId, onBlocked }: { organizationId: string; onBlocked: () => void }) {
+  const blockedCallback = useRef(onBlocked);
+  blockedCallback.current = onBlocked;
+  const [missing, setMissing] = useState<string[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let alive = true;
+    const load = () => api<{ missing: string[] }>('/onboarding/organizations/' + organizationId + '/readiness')
+      .then(result => {
+        if (!alive) return;
+        setMissing(result.missing);
+        setError('');
+        if (result.missing.some(code => ['ORGANIZATION_NOT_VERIFIED', 'REPRESENTATIVE_MISSING', 'MANDATE_EXPIRED'].includes(code))) {
+          blockedCallback.current();
+        }
+      })
+      .catch(cause => {
+        if (!alive) return;
+        setMissing(null);
+        setError(errorText(cause));
+        if (cause instanceof ApiError && [403, 404].includes(cause.status)) blockedCallback.current();
+      });
+    void load();
+    const timer = setInterval(() => void load(), 10000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [organizationId]);
+
+  if (!error && missing?.length === 0) return null;
+
+  return <section className="org-operations-readiness">
+    <Icon name={error ? 'alert' : 'info'} size={19} />
+    <div>
+      <h3>Các bước cần hoàn tất</h3>
+      {error ? <p role="alert">{error}</p> : missing === null ? <p role="status">Đang kiểm tra trạng thái thiết lập…</p>
+        : !!missing.length && <ul>{missing.map(code => <li key={code}>{readinessNames[code] || code}</li>)}</ul>}
+    </div>
+  </section>;
+}
 async function download(fileId:string,context?:{type:string;id:string}){const blob=await apiBlob('/files/'+fileId+'/content'+(context?'?reviewContextType='+context.type+'&reviewContextId='+context.id:''));const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='minh-chung';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 export function OrganizationReviewWorkspace({me}:{me:Me}){
@@ -69,35 +118,269 @@ function ReviewEditor({id}:{id:string}){
   const a=detail.application,editable=a.state==='SUBMITTED',needsMandate=['NEW_ORGANIZATION','JOIN_REPRESENTATIVE','CHANGE_REPRESENTATIVE'].includes(a.purpose),sensitive=['CHANGE_REPRESENTATIVE','CHANGE_IDENTITY','RESTORE'].includes(a.purpose)&&decision==='APPROVE';
   async function saveReview(e:FormEvent){e.preventDefault();await run(async()=>{const r=await command<Detail>('/admin/organization-applications/'+id+'/review',{expectedVersion:a.version,resolvedOrganizationId:resolved||null,expectedOrganizationVersion:orgVersion?Number(orgVersion):null,checks,internalNote:note},'PATCH');setDetail(r);setDirty(false);setMessage('Đã lưu checklist trên bản nộp hiện tại.');});}
   async function decide(e:FormEvent){e.preventDefault();await run(async()=>{const payload={expectedVersion:a.version,submissionNo:a.submissionNo,expectedOrganizationVersion:detail!.targetOrganizationVersion,decision,decisionRef:ref,reasonCode:reason,missingFields:missing,mandatePlan:decision==='APPROVE'&&needsMandate?{validFrom:mandateStart.current,validUntil:new Date(Date.parse(mandateStart.current)+days*86400000).toISOString(),partnerPermissionCeiling:partnerCeiling,schoolPermissionCeiling:a.organizationType==='UNIVERSITY'?ceiling:[],profileFieldCeiling:a.organizationType==='UNIVERSITY'?mask:[],revokePreviousMembership:revokeOld}:null};if(sensitive){const p=await command<Decision>('/admin/sensitive-decisions',{plan:{action:'APPLICATION_DECISION',targetId:id,payload},evidenceRefs:a.data.evidence.map(e=>({referenceType:'FILE',referenceId:e.fileId,entrySequence:null})),reason:proposalReason});setMessage('Đã lập đề nghị. Chờ một Admin độc lập xem căn cứ và xác nhận.');window.location.assign('/admin/sensitive-decisions/'+p.id);}else {await command('/admin/organization-applications/'+id+'/decision',payload);await load();setMessage(decision==='APPROVE'?'Đã duyệt và cấp quyền trong cùng giao dịch. Người nhận cần đăng nhập lại.':'Đã ghi quyết định và xếp hàng thông báo.');}});}
-  return <section className="org-page"><div className="org-actions"><a href="/admin/organization-applications">← Hàng đợi xét duyệt</a><button disabled={busy} onClick={()=>{if(!dirty||window.confirm('Tải lại sẽ bỏ thay đổi checklist chưa lưu.'))void run(load);}}>Tải lại hồ sơ</button></div>{message&&<p role="status" className="org-message">{message}</p>}<section className="org-card"><p className="org-muted">{a.organizationType==='UNIVERSITY'?'NHÀ TRƯỜNG':'DOANH NGHIỆP'} · {a.purpose}</p><h2>{a.data.registeredName}</h2><p>{labels[a.state]} · Bản nộp {a.submissionNo} · Phiên bản {a.version}</p><dl className="org-facts"><dt>Mã định danh</dt><dd>{a.data.identityKey.code}</dd><dt>Địa chỉ</dt><dd>{a.data.address}</dd><dt>Liên hệ</dt><dd>{a.data.contactName} · {a.data.contactEmail} · {a.data.contactPhone}</dd><dt>Căn cứ đại diện</dt><dd>{a.data.representativeBasis}</dd><dt>Chính sách</dt><dd>{a.data.policyVersion}</dd></dl><p className="org-muted">Kích hoạt tổ chức trên UT.Bridora được xét riêng với việc nhà trường chấp thuận doanh nghiệp và sự đồng ý chia sẻ dữ liệu của sinh viên.</p></section><section className="org-card"><h3>Minh chứng của bản nộp</h3>{a.data.evidence.map((f,i)=><div className="org-actions" key={f.fileId}><span>{i+1}. {f.category==='REGISTRATION'?'Đăng ký tổ chức':f.category==='REPRESENTATIVE_AUTHORITY'?'Thẩm quyền đại diện':f.category}</span><button disabled={busy} onClick={()=>void run(()=>download(f.fileId))}>Tải minh chứng {i+1}</button></div>)}</section>{a.organizationType==='ENTERPRISE'&&<RegistrationSignaturePanel applicationId={a.id} version={a.version} taxCode={a.data.identityKey.code}/>}<form className="org-card org-form" onSubmit={e=>void saveReview(e)}><h3>Checklist xét duyệt độc lập</h3><fieldset disabled={busy||!editable}>{a.purpose!=='NEW_ORGANIZATION'&&<div className="org-grid"><label>Tổ chức được đối chiếu<input required value={resolved} onChange={e=>{setResolved(e.target.value);setDirty(true);}}/></label><label>Phiên bản tổ chức<input required type="number" min={1} value={orgVersion} onChange={e=>{setOrgVersion(e.target.value);setDirty(true);}}/></label></div>}{checks.map((c,index)=><div className="org-check-row" key={c.code}><label>{labels[c.code]}<select aria-label={labels[c.code]} value={c.result} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,result:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}>{['FAIL','PASS','NOT_APPLICABLE'].map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><label>Nguồn kiểm tra<input required maxLength={500} value={c.sourceReference} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,sourceReference:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}/></label></div>)}<label>Ghi chú nội bộ<textarea maxLength={2000} value={note} onChange={e=>{setNote(e.target.value);setDirty(true);}}/></label><small>Người nộp không đọc được ghi chú nội bộ.</small><button>Lưu checklist xét duyệt</button></fieldset></form>{editable&&<form className="org-card org-form" onSubmit={e=>void decide(e)}><h3>Quyết định hồ sơ</h3><fieldset disabled={busy||dirty}><label>Hướng xử lý<select value={decision} onChange={e=>{setDecision(e.target.value);setReason(e.target.value==='APPROVE'?'EVIDENCE_ACCEPTED':e.target.value==='REQUEST_INFO'?'ADDITIONAL_INFO_REQUIRED':'AUTHORITY_UNPROVEN');setMissing([]);}}><option value="APPROVE">Phê duyệt</option><option value="REQUEST_INFO">Yêu cầu bổ sung</option><option value="REJECT">Từ chối</option></select></label><label>Số / tham chiếu quyết định<input required maxLength={120} value={ref} onChange={e=>setRef(e.target.value)}/></label>{decision==='REJECT'&&<label>Lý do<select value={reason} onChange={e=>setReason(e.target.value)}><option value="AUTHORITY_UNPROVEN">Chưa chứng minh thẩm quyền đại diện</option><option value="IDENTITY_MISMATCH">Thông tin định danh không khớp</option><option value="DUPLICATE_ORGANIZATION">Tổ chức trùng</option><option value="POLICY_NOT_MET">Không đáp ứng chính sách</option><option value="RESTORE_NOT_REMEDIATED">Chưa khắc phục nguyên nhân đình chỉ</option></select></label>}{decision==='REQUEST_INFO'&&<fieldset><legend>Thông tin cần bổ sung</legend>{['registeredName','identityKey','address','contactEmail','representativeBasis','evidence'].map(f=><label key={f}><input type="checkbox" checked={missing.includes(f)} onChange={e=>setMissing(e.target.checked?[...missing,f]:missing.filter(x=>x!==f))}/>{({registeredName:'Pháp danh',identityKey:'Mã định danh',address:'Địa chỉ',contactEmail:'Email liên hệ',representativeBasis:'Căn cứ đại diện',evidence:'Minh chứng'} as Record<string,string>)[f]}</label>)}</fieldset>}{decision==='APPROVE'&&needsMandate&&<><label>Thời hạn đại diện (ngày)<input type="number" min={1} max={365} value={days} onChange={e=>setDays(Number(e.target.value))}/></label><fieldset><legend>Quyền đối tác cho quyết định này</legend><p>Mặc định không cấp. Chỉ áp dụng cho mandate mới được ban hành; không thay phạm vi của đại diện cũ.</p>{[['partner:profile:manage','Quản lý và công bố hồ sơ đối tác'],['partner:directory:read','Đọc danh bạ đối tác đầy đủ'],['partner:connection:manage','Xử lý kết nối (chức năng lượt 4)']].map(([code,label])=><label key={code}><input type="checkbox" checked={partnerCeiling.includes(code)} onChange={e=>{setPartnerCeiling(e.target.checked?[...partnerCeiling,code]:partnerCeiling.filter(v=>v!==code));setPartnerPlanDirty(true);}}/>{label}</label>)}</fieldset>{a.organizationType==='UNIVERSITY'&&<fieldset><legend>Giới hạn quyền được phân công cho cán bộ</legend>{['schoolRosterImport:manage','school:delegation:manage','t3:coordinator:confirm','student_profile:school:read'].map(p=><label key={p}><input type="checkbox" checked={ceiling.includes(p)} onChange={e=>{setCeiling(e.target.checked?[...ceiling,p]:ceiling.filter(x=>x!==p));if(p==='student_profile:school:read'&&!e.target.checked)setMask([]);}}/>{({'schoolRosterImport:manage':'Nhập danh sách sinh viên','school:delegation:manage':'Phân công cán bộ theo kỳ','t3:coordinator:confirm':'Xác nhận Coordinator','student_profile:school:read':'Đọc hồ sơ sinh viên theo phạm vi'} as Record<string,string>)[p]}</label>)}{ceiling.includes('student_profile:school:read')&&['displayName','studentCode','majorCode','skills','projects','certificates','cv','evidence','email','phone'].map(f=><label key={f}><input type="checkbox" checked={mask.includes(f)} onChange={e=>setMask(e.target.checked?[...mask,f]:mask.filter(x=>x!==f))}/>{fieldNames[f]||f}</label>)}<small>Đây là giới hạn được ủy quyền; đại diện chưa có quyền đọc hồ sơ chỉ nhờ mandate.</small></fieldset>}{a.purpose==='CHANGE_REPRESENTATIVE'&&<label><input type="checkbox" checked={revokeOld} onChange={e=>setRevokeOld(e.target.checked)}/>Thu hồi membership cũ khi đủ điều kiện</label>}</>}{sensitive&&<><label>Căn cứ đề nghị Admin thứ hai<textarea required maxLength={1000} value={proposalReason} onChange={e=>setProposalReason(e.target.value)}/></label><p>Hai Admin độc lập cùng kiểm tra bản nộp và minh chứng. Chưa có quyền mới trước xác nhận.</p></>}<button disabled={decision==='REQUEST_INFO'&&!missing.length}>{sensitive?'Gửi đề nghị cho Admin thứ hai':decision==='APPROVE'?'Phê duyệt và cấp quyền':decision==='REQUEST_INFO'?'Gửi yêu cầu bổ sung':'Từ chối hồ sơ'}</button></fieldset>{dirty&&<p>Hãy lưu checklist trước khi ghi quyết định.</p>}</form>}{a.targetOrganizationId&&<a href={'/admin/organizations/'+a.targetOrganizationId+'/lifecycle'}>Vòng đời tổ chức và mandate</a>}</section>;
+  return <section className="org-page"><div className="org-actions"><a href="/admin/organization-applications">← Hàng đợi xét duyệt</a><button disabled={busy} onClick={()=>{if(!dirty||window.confirm('Tải lại sẽ bỏ thay đổi checklist chưa lưu.'))void run(load);}}>Tải lại hồ sơ</button></div>{message&&<p role="status" className="org-message">{message}</p>}<section className="org-card"><p className="org-muted">{a.organizationType==='UNIVERSITY'?'NHÀ TRƯỜNG':'DOANH NGHIỆP'} · {a.purpose}</p><h2>{a.data.registeredName}</h2><p>{labels[a.state]} · Bản nộp {a.submissionNo} · Phiên bản {a.version}</p><dl className="org-facts"><dt>Mã định danh</dt><dd>{a.data.identityKey.code}</dd><dt>Địa chỉ</dt><dd>{a.data.address}</dd><dt>Liên hệ</dt><dd>{a.data.contactName} · {a.data.contactEmail} · {a.data.contactPhone}</dd><dt>Căn cứ đại diện</dt><dd>{a.data.representativeBasis}</dd><dt>Chính sách</dt><dd>{a.data.policyVersion}</dd></dl><p className="org-muted">Kích hoạt tổ chức trên UTBridora được xét riêng với việc nhà trường chấp thuận doanh nghiệp và sự đồng ý chia sẻ dữ liệu của sinh viên.</p></section><section className="org-card"><h3>Minh chứng của bản nộp</h3>{a.data.evidence.map((f,i)=><div className="org-actions" key={f.fileId}><span>{i+1}. {f.category==='REGISTRATION'?'Đăng ký tổ chức':f.category==='REPRESENTATIVE_AUTHORITY'?'Thẩm quyền đại diện':f.category}</span><button disabled={busy} onClick={()=>void run(()=>download(f.fileId))}>Tải minh chứng {i+1}</button></div>)}</section>{a.organizationType==='ENTERPRISE'&&<RegistrationSignaturePanel applicationId={a.id} version={a.version} taxCode={a.data.identityKey.code}/>}<form className="org-card org-form" onSubmit={e=>void saveReview(e)}><h3>Checklist xét duyệt độc lập</h3><fieldset disabled={busy||!editable}>{a.purpose!=='NEW_ORGANIZATION'&&<div className="org-grid"><label>Tổ chức được đối chiếu<input required value={resolved} onChange={e=>{setResolved(e.target.value);setDirty(true);}}/></label><label>Phiên bản tổ chức<input required type="number" min={1} value={orgVersion} onChange={e=>{setOrgVersion(e.target.value);setDirty(true);}}/></label></div>}{checks.map((c,index)=><div className="org-check-row" key={c.code}><label>{labels[c.code]}<select aria-label={labels[c.code]} value={c.result} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,result:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}>{['FAIL','PASS','NOT_APPLICABLE'].map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label><label>Nguồn kiểm tra<input required maxLength={500} value={c.sourceReference} onChange={e=>{setChecks(current=>current.map((x,i)=>i===index?{...x,sourceReference:e.target.value,checkedAt:new Date().toISOString()}:x));setDirty(true);}}/></label></div>)}<label>Ghi chú nội bộ<textarea maxLength={2000} value={note} onChange={e=>{setNote(e.target.value);setDirty(true);}}/></label><small>Người nộp không đọc được ghi chú nội bộ.</small><button>Lưu checklist xét duyệt</button></fieldset></form>{editable&&<form className="org-card org-form" onSubmit={e=>void decide(e)}><h3>Quyết định hồ sơ</h3><fieldset disabled={busy||dirty}><label>Hướng xử lý<select value={decision} onChange={e=>{setDecision(e.target.value);setReason(e.target.value==='APPROVE'?'EVIDENCE_ACCEPTED':e.target.value==='REQUEST_INFO'?'ADDITIONAL_INFO_REQUIRED':'AUTHORITY_UNPROVEN');setMissing([]);}}><option value="APPROVE">Phê duyệt</option><option value="REQUEST_INFO">Yêu cầu bổ sung</option><option value="REJECT">Từ chối</option></select></label><label>Số / tham chiếu quyết định<input required maxLength={120} value={ref} onChange={e=>setRef(e.target.value)}/></label>{decision==='REJECT'&&<label>Lý do<select value={reason} onChange={e=>setReason(e.target.value)}><option value="AUTHORITY_UNPROVEN">Chưa chứng minh thẩm quyền đại diện</option><option value="IDENTITY_MISMATCH">Thông tin định danh không khớp</option><option value="DUPLICATE_ORGANIZATION">Tổ chức trùng</option><option value="POLICY_NOT_MET">Không đáp ứng chính sách</option><option value="RESTORE_NOT_REMEDIATED">Chưa khắc phục nguyên nhân đình chỉ</option></select></label>}{decision==='REQUEST_INFO'&&<fieldset><legend>Thông tin cần bổ sung</legend>{['registeredName','identityKey','address','contactEmail','representativeBasis','evidence'].map(f=><label key={f}><input type="checkbox" checked={missing.includes(f)} onChange={e=>setMissing(e.target.checked?[...missing,f]:missing.filter(x=>x!==f))}/>{({registeredName:'Pháp danh',identityKey:'Mã định danh',address:'Địa chỉ',contactEmail:'Email liên hệ',representativeBasis:'Căn cứ đại diện',evidence:'Minh chứng'} as Record<string,string>)[f]}</label>)}</fieldset>}{decision==='APPROVE'&&needsMandate&&<><label>Thời hạn đại diện (ngày)<input type="number" min={1} max={365} value={days} onChange={e=>setDays(Number(e.target.value))}/></label><fieldset><legend>Quyền đối tác cho quyết định này</legend><p>Mặc định không cấp. Chỉ áp dụng cho mandate mới được ban hành; không thay phạm vi của đại diện cũ.</p>{[['partner:profile:manage','Quản lý và công bố hồ sơ đối tác'],['partner:directory:read','Đọc danh bạ đối tác đầy đủ'],['partner:connection:manage','Xử lý kết nối (chức năng lượt 4)']].map(([code,label])=><label key={code}><input type="checkbox" checked={partnerCeiling.includes(code)} onChange={e=>{setPartnerCeiling(e.target.checked?[...partnerCeiling,code]:partnerCeiling.filter(v=>v!==code));setPartnerPlanDirty(true);}}/>{label}</label>)}</fieldset>{a.organizationType==='UNIVERSITY'&&<fieldset><legend>Giới hạn quyền được phân công cho cán bộ</legend>{['schoolRosterImport:manage','school:delegation:manage','t3:coordinator:confirm','student_profile:school:read'].map(p=><label key={p}><input type="checkbox" checked={ceiling.includes(p)} onChange={e=>{setCeiling(e.target.checked?[...ceiling,p]:ceiling.filter(x=>x!==p));if(p==='student_profile:school:read'&&!e.target.checked)setMask([]);}}/>{({'schoolRosterImport:manage':'Nhập danh sách sinh viên','school:delegation:manage':'Phân công cán bộ theo kỳ','t3:coordinator:confirm':'Xác nhận Coordinator','student_profile:school:read':'Đọc hồ sơ sinh viên theo phạm vi'} as Record<string,string>)[p]}</label>)}{ceiling.includes('student_profile:school:read')&&['displayName','studentCode','majorCode','skills','projects','certificates','cv','evidence','email','phone'].map(f=><label key={f}><input type="checkbox" checked={mask.includes(f)} onChange={e=>setMask(e.target.checked?[...mask,f]:mask.filter(x=>x!==f))}/>{fieldNames[f]||f}</label>)}<small>Đây là giới hạn được ủy quyền; đại diện chưa có quyền đọc hồ sơ chỉ nhờ mandate.</small></fieldset>}{a.purpose==='CHANGE_REPRESENTATIVE'&&<label><input type="checkbox" checked={revokeOld} onChange={e=>setRevokeOld(e.target.checked)}/>Thu hồi membership cũ khi đủ điều kiện</label>}</>}{sensitive&&<><label>Căn cứ đề nghị Admin thứ hai<textarea required maxLength={1000} value={proposalReason} onChange={e=>setProposalReason(e.target.value)}/></label><p>Hai Admin độc lập cùng kiểm tra bản nộp và minh chứng. Chưa có quyền mới trước xác nhận.</p></>}<button disabled={decision==='REQUEST_INFO'&&!missing.length}>{sensitive?'Gửi đề nghị cho Admin thứ hai':decision==='APPROVE'?'Phê duyệt và cấp quyền':decision==='REQUEST_INFO'?'Gửi yêu cầu bổ sung':'Từ chối hồ sơ'}</button></fieldset>{dirty&&<p>Hãy lưu checklist trước khi ghi quyết định.</p>}</form>}{a.targetOrganizationId&&<a href={'/admin/organizations/'+a.targetOrganizationId+'/lifecycle'}>Vòng đời tổ chức và mandate</a>}</section>;
 }
 
 export function OrganizationOperationWorkspace({me}:{me:Me}){
   const router=useBrowserRouting()!,route=router.route.kind==='workspace'?router.route:null;
-  const [mandates,setMandates]=useState<Mandate[]>([]),[orgs,setOrgs]=useState<{id:string;name:string;type:string;status:string}[]>([]),[org,setOrg]=useState(''),[message,setMessage]=useState('');
-  useEffect(()=>{let alive=true;void Promise.all([api<Page<Mandate>>('/organization-mandates?size=100'),api<typeof orgs>('/onboarding/organizations')]).then(([m,o])=>{if(alive){setMandates(m.content);setOrgs(o);}}).catch(e=>{if(alive)setMessage(errorText(e));});return()=>{alive=false;};},[me.userId]);
-  useEffect(()=>{let alive=true;if(route?.orgId){setOrg(route.orgId);return;}if(route?.recordId){setOrg('');void api<{schoolOrgId:string}>('/terms/'+route.recordId).then(t=>{if(alive)setOrg(t.schoolOrgId);}).catch(e=>{if(alive)setMessage(errorText(e));});}return()=>{alive=false;};},[route?.recordId,route?.orgId]);
-  const current=mandates.find(m=>m.organizationId===org&&m.effective),organization=orgs.find(o=>o.id===org);
-  return <section className="org-page"><h2>Vận hành tổ chức</h2><p>Chọn rõ tổ chức trước khi làm việc. Quyền được kiểm tra lại ở máy chủ cho từng thao tác.</p>{message&&<p role="alert">{message}</p>}<label>Tổ chức<select aria-label="Tổ chức vận hành" value={org} onChange={e=>{if(canLeaveDemand()){setOrg(e.target.value);router.go(view('organization-operations'),{guard:false});}}}><option value="">Chọn tổ chức…</option>{orgs.map(o=><option key={o.id} value={o.id}>{o.name} · {o.type==='UNIVERSITY'?'Trường':'Doanh nghiệp'} · {o.status}</option>)}</select></label>{org&&!current&&<section className="org-card"><h3>Chưa có mandate hiện hành</h3><p>Hãy gửi hồ sơ gia nhập, thay đại diện hoặc khôi phục phù hợp. Trạng thái tổ chức không tự gia hạn quyền.</p><a href="/onboarding/applications/new">Mở hồ sơ đăng ký</a></section>}{org&&<ReadinessPanel key={me.userId+org} organizationId={org} onBlocked={()=>setMandates(old=>old.some(m=>m.organizationId===org&&m.effective)?old.map(m=>m.organizationId===org?{...m,effective:false}:m):old)}/>}{current&&<div key={me.userId+org+current.version}><section className="org-card"><h3>{organization?.name}</h3><p>Đại diện đến {new Date(current.validUntil).toLocaleDateString('vi-VN')} · Phiên bản mandate {current.version}</p></section>{current.kind==='SCHOOL_PRIMARY'&&<SchoolSetup mandate={current}/>}<MemberManagement mandate={current}/></div>}<a href="/onboarding/member-invitations">Lời mời thành viên của tôi</a><a href="/onboarding/nominations">Đề nghị tôi làm đại diện</a></section>;
+  const [mandates, setMandates] = useState<Mandate[]>([]);
+  const [organizations, setOrganizations] = useState<{ id: string; name: string; status: string }[] | null>(null);
+  const [pickedOrg, setPickedOrg] = useState('');
+  const [termScope, setTermScope] = useState<{ termId: string; orgId: string } | null>(null);
+  const [message, setMessage] = useState('');
+  const orgs = organizations ?? [];
+  const effectiveMandates = new Map(mandates.filter(mandate => mandate.effective).map(mandate => [mandate.organizationId, mandate]));
+  const operableOrganizations = orgs.filter(organization => effectiveMandates.has(organization.id));
+  const orgId = route?.orgId;
+  const termId = route?.recordId;
+  const org = orgId || (termId
+    ? termScope?.termId === termId ? termScope.orgId : ''
+    : pickedOrg || (operableOrganizations.length === 1 ? operableOrganizations[0].id : ''));
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    async function loadMandates() {
+      const firstPage = await api<Page<Mandate>>('/organization-mandates?size=100', options);
+      const result = [...firstPage.content];
+      for (let page = 1; page < firstPage.totalPages; page += 1) {
+        const nextPage = await api<Page<Mandate>>('/organization-mandates?size=100&page=' + page, options);
+        result.push(...nextPage.content);
+      }
+      return result;
+    }
+    void Promise.all([loadMandates(), api<NonNullable<typeof organizations>>('/onboarding/organizations', options)])
+      .then(([loadedMandates, available]) => {
+        if (!controller.signal.aborted) {
+          setMandates(loadedMandates);
+          setOrganizations(available);
+        }
+      }).catch(error => { if (!controller.signal.aborted) setMessage(errorText(error)); });
+    return () => controller.abort();
+  }, [me.userId]);
+
+  useEffect(() => {
+    if (orgId) {
+      setPickedOrg(orgId);
+      return;
+    }
+    if (!termId) return;
+    const controller = new AbortController();
+    void api<{ schoolOrgId: string }>('/terms/' + termId, { signal: controller.signal })
+      .then(term => {
+        if (controller.signal.aborted) return;
+        setTermScope({ termId, orgId: term.schoolOrgId });
+        setPickedOrg(term.schoolOrgId);
+      }).catch(error => { if (!controller.signal.aborted) setMessage(errorText(error)); });
+    return () => controller.abort();
+  }, [termId, orgId]);
+  const current = effectiveMandates.get(org);
+  const organization = orgs.find(item => item.id === org);
+  const blocked = organizations !== null && !current && (operableOrganizations.length === 0 || !!org);
+  return <section className="org-page org-operations-workspace" aria-label="Vận hành tổ chức">
+    {message && <p className="org-error" role="alert">{message}</p>}
+    <section className="org-card org-operations-scope">
+      <span className="org-operations-symbol"><Icon name="building" size={21} /></span>
+      {operableOrganizations.length > 1 ? <label>Tổ chức vận hành
+        <select aria-label="Tổ chức vận hành" value={current ? org : ''} onChange={event => {
+          if (canLeaveDemand()) {
+            setPickedOrg(event.target.value);
+            router.go(view('organization-operations'), { guard: false });
+          }
+        }}>
+          <option value="">Chọn tổ chức…</option>
+          {operableOrganizations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label> : <div className="org-operations-identity">
+        <span>Tổ chức vận hành</span>
+        {organization ? <strong>{organization.name}</strong>
+          : !blocked && <p role="status">{!organizations && !message ? 'Đang tải tổ chức…'
+            : termId && !org && !message ? 'Đang xác định trường của kỳ thực tập…'
+            : 'Chưa xác định được tổ chức vận hành.'}</p>}
+      </div>}
+      {organization && (current || operableOrganizations.length <= 1) && <div className="org-operations-authority">
+        <span className="org-operation-badge" data-state={organization.status}>
+          {organization.status === 'VERIFIED' ? 'Đã xác minh' : labels[organization.status] || organization.status}
+        </span>
+        {current && <span>Quyền đại diện đến <strong>{formatDateDMY(current.validUntil)}</strong></span>}
+      </div>}
+    </section>
+    {blocked && <section className="org-card org-operations-blocked">
+      <h3>Chưa có quyền đại diện hiện hành</h3>
+      <p>{organization && operableOrganizations.length > 1
+        ? `Bạn chưa có quyền vận hành ${organization.name}. Bạn có thể chọn một tổ chức khác ở trên.`
+        : 'Hoàn tất hồ sơ đăng ký hoặc đề nghị thay đổi đại diện để được cấp quyền vận hành.'}</p>
+      <a href="/onboarding/applications/new">Mở hồ sơ đăng ký <Icon name="chevron-right" size={16} /></a>
+    </section>}
+    {organizations && org && organization && <ReadinessPanel key={me.userId + org} organizationId={org} onBlocked={() =>
+      setMandates(old => old.some(item => item.organizationId === org && item.effective)
+        ? old.map(item => item.organizationId === org ? { ...item, effective: false } : item) : old)
+    } />}
+    {current && <div className="org-operations-content" key={me.userId + org + current.version}>
+      <MemberManagement mandate={current} />
+      {current.kind === 'SCHOOL_PRIMARY' && <SchoolSetup mandate={current} />}
+    </div>}
+    <nav className="org-operations-links" aria-label="Tác vụ tổ chức">
+      <a href="/onboarding/member-invitations"><Icon name="mail" size={17} />Lời mời thành viên của tôi<Icon name="chevron-right" size={16} /></a>
+      <a href="/onboarding/nominations"><Icon name="users" size={17} />Đề nghị tôi làm đại diện<Icon name="chevron-right" size={16} /></a>
+    </nav>
+  </section>;
 }
+function schoolTermDisplay(term: Term) {
+  const { name, period } = academicTermDisplay(term);
+  return { name: name === term.termCode ? 'Kỳ thực tập' : name, period };
+}
+
 function SchoolSetup({mandate}:{mandate:Mandate}){
   const router=useBrowserRouting()!,route=router.route.kind==='workspace'?router.route:null;
-  const command=useCommand();const [terms,setTerms]=useState<Term[]>([]),[term,setTerm]=useState<Term|null>(null),[cat,setCat]=useState<Catalog>({catalogVersion:null,entries:[]}),[code,setCode]=useState(''),[start,setStart]=useState(''),[end,setEnd]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[members,setMembers]=useState<Member[]>([]),[subject,setSubject]=useState(''),[permissions,setPermissions]=useState<string[]>([]),[fields,setFields]=useState<string[]>([]),[until,setUntil]=useState(''),[ref,setRef]=useState('');
+  const command=useCommand();const [terms,setTerms]=useState<Term[]>([]),[term,setTerm]=useState<Term|null>(null),[cat,setCat]=useState<Catalog>({catalogVersion:null,entries:[]}),[termDraft,setTermDraft]=useState(()=>schoolTermDraft()),[start,setStart]=useState(''),[end,setEnd]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[members,setMembers]=useState<Member[]>([]),[subject,setSubject]=useState(''),[permissions,setPermissions]=useState<string[]>([]),[fields,setFields]=useState<string[]>([]),[until,setUntil]=useState(''),[ref,setRef]=useState('');
+  const code=schoolTermCode(termDraft);
   const [termDirty,setTermDirty]=useState(false);useDirtyGuard(dirty||termDirty);
   useEffect(()=>{if(route?.recordId&&terms.length){const current=terms.find(t=>t.id===route.recordId);if(current&&term?.id!==current.id)void select(current);}},[route?.recordId,terms]);
   const rootStart=useRef(new Date().toISOString());
   const alive=useRef(true);async function load(){const list=await api<Page<Term>>('/school/terms?schoolOrgId='+mandate.organizationId+'&size=100');if(alive.current)setTerms(list.content);}
   useEffect(()=>{alive.current=true;void load().catch(e=>setMessage(errorText(e)));void api<Page<Member>>('/organizations/'+mandate.organizationId+'/members?size=100').then(r=>{if(alive.current)setMembers(r.content);}).catch(e=>setMessage(errorText(e)));return()=>{alive.current=false;};},[mandate.organizationId]);
   async function run(f:()=>Promise<void>){setBusy(true);setMessage('');try{await f();}catch(e){setMessage(errorText(e));if(e instanceof ApiError&&[403,404].includes(e.status)){setTerm(null);setCat({catalogVersion:null,entries:[]});setMembers([]);}}finally{setBusy(false);}}
-  async function select(t:Term){if((dirty||termDirty)&&!window.confirm('Bỏ thay đổi danh mục chưa lưu?'))return;await run(async()=>{const c=await api<Catalog>('/school/terms/'+t.id+'/academic-catalog');setTerm(t);setCat(c);setDirty(false);setCode(t.termCode);setStart(t.startDate);setEnd(t.endDate);setTermDirty(false);router.go(view('organization-operations',{recordId:t.id,...(route?.recordId===t.id&&route?.detailId==='delegations'?{detailId:'delegations'}:{})}),{guard:false});});}
-  return <section className="org-card org-form"><h3>Thiết lập kỳ thực tập</h3>{message&&<p role="status">{message}</p>}<div className="org-actions">{terms.map(t=><button disabled={busy} key={t.id} onClick={()=>void select(t)}>{t.termCode} · {labels[t.status]}</button>)}<button disabled={busy} onClick={()=>{if(!dirty||window.confirm('Bỏ thay đổi chưa lưu?')){router.go(view('organization-operations'),{guard:false});setTerm(null);setCode('');setStart('');setEnd('');setDirty(false);setTermDirty(false);setCat({catalogVersion:null,entries:[]});}}}>Tạo kỳ mới</button></div>{!terms.length&&<p>Trường chưa có kỳ. Tạo kỳ nháp, lập danh mục ngành rồi kích hoạt.</p>}<form onSubmit={e=>{e.preventDefault();void run(async()=>{const payload={termCode:code,startDate:start,endDate:end,expectedMandateVersion:mandate.version};const t=await command<Term>('/school/terms'+(term?'/'+term.id:''),term?{...payload,expectedVersion:term.version}:{...payload,schoolOrgId:mandate.organizationId},term?'PATCH':'POST');setTerm(t);setTermDirty(false);router.go(view('organization-operations',{recordId:t.id}),{guard:false});await load();setMessage('Đã lưu kỳ thực tập.');});}}><fieldset disabled={busy||!!term&&term.status!=='DRAFT'}><div className="org-grid"><label>Mã kỳ<input required aria-label="Mã kỳ" pattern="[A-Z0-9][A-Z0-9._:/-]{1,63}" value={code} onChange={e=>{setCode(e.target.value);setTermDirty(true);}}/></label><label>Từ ngày<input required type="date" value={start} onChange={e=>{setStart(e.target.value);setTermDirty(true);}}/></label><label>Đến ngày<input required type="date" value={end} onChange={e=>{setEnd(e.target.value);setTermDirty(true);}}/></label></div><button>{term?'Lưu kỳ nháp':'Tạo kỳ nháp'}</button></fieldset></form>{term&&<><h4>Danh mục học vụ</h4><p>Mã đã công bố giữ nguyên ý nghĩa. Kỳ hoạt động chỉ cho thêm mã hoặc ngừng sử dụng.</p><fieldset disabled={busy||term.status==='CLOSED'}>{cat.entries.map((entry,i)=><div key={i} className="org-catalog-row"><label>Loại<select value={entry.kind} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,kind:e.target.value}:x)});setDirty(true);}}>{['MAJOR','SUBJECT','ORIENTATION'].map(k=><option key={k} value={k}>{k==='MAJOR'?'Ngành':k==='SUBJECT'?'Môn học':'Định hướng'}</option>)}</select></label><label>Mã<input required aria-label={'Mã danh mục '+(i+1)} value={entry.code} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,code:e.target.value}:x)});setDirty(true);}}/></label><label>Tên<input aria-label={'Tên danh mục '+(i+1)} value={entry.name} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,name:e.target.value}:x)});setDirty(true);}}/></label>{entry.kind!=='MAJOR'&&<label>Mã ngành (cách bởi dấu phẩy)<input value={entry.majorCodes.join(',')} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,majorCodes:e.target.value.split(',').map(s=>s.trim()).filter(Boolean)}:x)});setDirty(true);}}/></label>}<label>Trạng thái<select value={entry.status} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,status:e.target.value}:x)});setDirty(true);}}><option value="ACTIVE">Đang dùng</option><option value="DEPRECATED">Ngừng dùng</option></select></label></div>)}<div className="org-actions"><button onClick={()=>{setCat({...cat,entries:[...cat.entries,{kind:'MAJOR',code:'',name:'',majorCodes:[],status:'ACTIVE'}]});setDirty(true);}}>Thêm mục</button><button disabled={!dirty||cat.entries.some(e=>!e.code||!e.name)} onClick={()=>void run(async()=>{const r=await command<Catalog>('/school/terms/'+term.id+'/academic-catalog',{expectedCatalogVersion:cat.catalogVersion,expectedTermVersion:term.version,expectedMandateVersion:mandate.version,entries:cat.entries},'PUT');setCat(r);setDirty(false);setMessage('Đã lưu phiên bản danh mục.');})}>Lưu danh mục</button></div></fieldset><div className="org-actions">{term.status==='DRAFT'&&<button disabled={busy||dirty||termDirty||!cat.entries.some(e=>e.kind==='MAJOR'&&e.status==='ACTIVE')} onClick={()=>void run(async()=>{setTerm(await command<Term>('/school/terms/'+term.id+'/activate',{expectedVersion:term.version}));await load();setMessage('Đã kích hoạt kỳ.');})}>Kích hoạt kỳ</button>}{term.status==='ACTIVE'&&<button disabled={busy||dirty} onClick={()=>{if(window.confirm('Đóng kỳ sau khi các công việc liên quan đã kết thúc?'))void run(async()=>{setTerm(await command<Term>('/school/terms/'+term.id+'/close',{expectedVersion:term.version}));await load();setMessage('Đã đóng kỳ.');});}}>Đóng kỳ</button>}</div>{term.status==='ACTIVE'&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{await command('/school/terms/'+term.id+'/root-delegations',{subjectUserId:subject,expectedMandateVersion:mandate.version,permissionCodes:permissions,profileReadFields:fields,validFrom:rootStart.current,validUntil:new Date(until).toISOString(),decisionRef:ref});setMessage('Đã cấp phân công. Cán bộ cần đăng nhập lại.');});}}><h4>Phân công cán bộ theo kỳ</h4><fieldset disabled={busy}><label>Cán bộ nhận phân công<select required value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Chọn thành viên khác…</option>{members.filter(m=>m.active&&m.userId!==mandate.subjectUserId).map(m=><option key={m.userId} value={m.userId}>{m.displayName}</option>)}</select></label>{mandate.permissionCeiling.filter(p=>!p.startsWith('partner:')).map(p=><label key={p}><input type="checkbox" checked={permissions.includes(p)} onChange={e=>{setPermissions(e.target.checked?[...permissions,p]:permissions.filter(x=>x!==p));if(p==='student_profile:school:read'&&!e.target.checked)setFields([]);}}/>{permissionNames[p]||p}</label>)}{permissions.includes('student_profile:school:read')&&mandate.profileFieldCeiling.map(f=><label key={f}><input type="checkbox" checked={fields.includes(f)} onChange={e=>setFields(e.target.checked?[...fields,f]:fields.filter(x=>x!==f))}/>{f}</label>)}<label>Hết hiệu lực<input required type="datetime-local" value={until} onChange={e=>setUntil(e.target.value)}/></label><label>Tham chiếu quyết định<input required maxLength={120} value={ref} onChange={e=>setRef(e.target.value)}/></label><button disabled={!permissions.length}>Cấp phân công cho cán bộ</button></fieldset></form>}</>}</section>;
+  async function select(t:Term){if((dirty||termDirty)&&!window.confirm('Bỏ thay đổi danh mục chưa lưu?'))return;await run(async()=>{const c=await api<Catalog>('/school/terms/'+t.id+'/academic-catalog');setTerm(t);setCat(c);setDirty(false);setTermDraft(schoolTermDraft(t.termCode));setStart(t.startDate);setEnd(t.endDate);setTermDirty(false);router.go(view('organization-operations',{recordId:t.id,...(route?.recordId===t.id&&route?.detailId==='delegations'?{detailId:'delegations'}:{})}),{guard:false});});}
+  const selectedTerm = term && schoolTermDisplay(term);
+  return <section className="org-card org-form org-operation-panel">
+    <h3 className="org-operation-heading"><span className="org-operations-symbol"><Icon name="calendar" size={19} /></span>Thiết lập kỳ thực tập</h3>
+    {message && <p role="status">{message}</p>}
+    <div className="org-term-toolbar">
+      <div className="org-term-choices" aria-label="Kỳ thực tập" role="group">
+        {terms.map(item => {
+          const { name, period } = schoolTermDisplay(item);
+          const status = labels[item.status] || item.status;
+          return <button type="button" className="org-term-option" key={item.id} disabled={busy}
+            title={'Mã kỳ ' + item.termCode} aria-pressed={term?.id === item.id}
+            aria-label={[name, status, period].filter(Boolean).join(' · ')} onClick={() => void select(item)}>
+            <span className="org-term-option-copy"><strong>{name}</strong>{period && <small>{period}</small>}</span>
+            <span className="org-operation-badge" data-state={item.status}>{status}</span>
+          </button>;
+        })}
+        {!terms.length && <p className="org-operation-empty">Chưa có kỳ thực tập.</p>}
+      </div>
+      <button className="secondary org-operation-button" disabled={busy} onClick={() => {
+        if ((dirty || termDirty) && !window.confirm('Bỏ thay đổi chưa lưu?')) return;
+        router.go(view('organization-operations'), { guard: false });
+        setTerm(null);
+        setTermDraft(schoolTermDraft());
+        setStart('');
+        setEnd('');
+        setDirty(false);
+        setTermDirty(false);
+        setCat({ catalogVersion: null, entries: [] });
+      }}><Icon name="plus" size={17} />Tạo kỳ mới</button>
+    </div>
+
+    {term && selectedTerm && term.status !== 'DRAFT' ? <section className="org-term-editor org-term-summary">
+      <header className="org-term-summary-heading">
+        <h4>{selectedTerm.name}</h4>
+        <span className="org-operation-badge" data-state={term.status}>{labels[term.status] || term.status}</span>
+      </header>
+      <dl>
+        <div><dt>Bắt đầu</dt><dd><time dateTime={term.startDate}>{formatDateDMY(term.startDate)}</time></dd></div>
+        <div><dt>Kết thúc</dt><dd><time dateTime={term.endDate}>{formatDateDMY(term.endDate)}</time></dd></div>
+      </dl>
+      <details className="org-term-reference">
+        <summary>Mã kỳ</summary>
+        <code>{term.termCode}</code>
+      </details>
+    </section> : <form className="org-term-editor" onSubmit={event => {
+      event.preventDefault();
+      void run(async () => {
+        const payload = { termCode: code, startDate: start, endDate: end, expectedMandateVersion: mandate.version };
+        const saved = await command<Term>('/school/terms' + (term ? '/' + term.id : ''),
+          term ? { ...payload, expectedVersion: term.version } : { ...payload, schoolOrgId: mandate.organizationId }, term ? 'PATCH' : 'POST');
+        setTerm(saved);
+        setTermDirty(false);
+        router.go(view('organization-operations', { recordId: saved.id }), { guard: false });
+        await load();
+        setMessage('Đã lưu kỳ thực tập.');
+      });
+    }}>
+      <h4>{selectedTerm?.name || 'Kỳ thực tập mới'}</h4>
+      <fieldset disabled={busy}>
+        <SchoolTermFields value={termDraft} change={value => { setTermDraft(value); setTermDirty(true); }} />
+        <div className="org-grid">
+          <label>Từ ngày<input required type="date" value={start} onChange={event => { setStart(event.target.value); setTermDirty(true); }} /></label>
+          <label>Đến ngày<input required type="date" value={end} onChange={event => { setEnd(event.target.value); setTermDirty(true); }} /></label>
+        </div>
+        <button className="org-operation-button">{term ? 'Lưu kỳ nháp' : 'Tạo kỳ nháp'}</button>
+      </fieldset>
+    </form>}
+    {term&&<><section className="org-term-catalog"><h4>Danh mục học vụ</h4><p>Mã đã công bố giữ nguyên ý nghĩa. Kỳ hoạt động chỉ cho thêm mã hoặc ngừng sử dụng.</p><fieldset disabled={busy||term.status==='CLOSED'}>{cat.entries.map((entry,i)=><div key={i} className="org-catalog-row"><label>Loại<select value={entry.kind} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,kind:e.target.value}:x)});setDirty(true);}}>{['MAJOR','SUBJECT','ORIENTATION'].map(k=><option key={k} value={k}>{k==='MAJOR'?'Ngành':k==='SUBJECT'?'Môn học':'Định hướng'}</option>)}</select></label><label>Mã<input required aria-label={'Mã danh mục '+(i+1)} value={entry.code} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,code:e.target.value}:x)});setDirty(true);}}/></label><label>Tên<input aria-label={'Tên danh mục '+(i+1)} value={entry.name} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,name:e.target.value}:x)});setDirty(true);}}/></label>{entry.kind!=='MAJOR'&&<label>Mã ngành (cách bởi dấu phẩy)<input value={entry.majorCodes.join(',')} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,majorCodes:e.target.value.split(',').map(s=>s.trim()).filter(Boolean)}:x)});setDirty(true);}}/></label>}<label>Trạng thái<select value={entry.status} onChange={e=>{setCat({...cat,entries:cat.entries.map((x,j)=>i===j?{...x,status:e.target.value}:x)});setDirty(true);}}><option value="ACTIVE">Đang dùng</option><option value="DEPRECATED">Ngừng dùng</option></select></label></div>)}<div className="org-actions"><button onClick={()=>{setCat({...cat,entries:[...cat.entries,{kind:'MAJOR',code:'',name:'',majorCodes:[],status:'ACTIVE'}]});setDirty(true);}}>Thêm mục</button><button disabled={!dirty||cat.entries.some(e=>!e.code||!e.name)} onClick={()=>void run(async()=>{const r=await command<Catalog>('/school/terms/'+term.id+'/academic-catalog',{expectedCatalogVersion:cat.catalogVersion,expectedTermVersion:term.version,expectedMandateVersion:mandate.version,entries:cat.entries},'PUT');setCat(r);setDirty(false);setMessage('Đã lưu phiên bản danh mục.');})}>Lưu danh mục</button></div></fieldset></section><div className="org-actions org-term-lifecycle">{term.status==='DRAFT'&&<button disabled={busy||dirty||termDirty||!cat.entries.some(e=>e.kind==='MAJOR'&&e.status==='ACTIVE')} onClick={()=>void run(async()=>{setTerm(await command<Term>('/school/terms/'+term.id+'/activate',{expectedVersion:term.version}));await load();setMessage('Đã kích hoạt kỳ.');})}>Kích hoạt kỳ</button>}{term.status==='ACTIVE'&&<button disabled={busy||dirty} onClick={()=>{if(window.confirm('Đóng kỳ sau khi các công việc liên quan đã kết thúc?'))void run(async()=>{setTerm(await command<Term>('/school/terms/'+term.id+'/close',{expectedVersion:term.version}));await load();setMessage('Đã đóng kỳ.');});}}>Đóng kỳ</button>}</div>{term.status==='ACTIVE'&&<form className="org-term-delegation" onSubmit={e=>{e.preventDefault();void run(async()=>{await command('/school/terms/'+term.id+'/root-delegations',{subjectUserId:subject,expectedMandateVersion:mandate.version,permissionCodes:permissions,profileReadFields:fields,validFrom:rootStart.current,validUntil:new Date(until).toISOString(),decisionRef:ref});setMessage('Đã cấp phân công. Cán bộ cần đăng nhập lại.');});}}><h4>Phân công cán bộ theo kỳ</h4><fieldset disabled={busy}><label>Cán bộ nhận phân công<select required value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Chọn thành viên khác…</option>{members.filter(m=>m.active&&m.userId!==mandate.subjectUserId).map(m=><option key={m.userId} value={m.userId}>{m.displayName}</option>)}</select></label>{!members.some(m=>m.active&&m.userId!==mandate.subjectUserId)&&<p className="org-member-empty">Chưa có thành viên khác đang tham gia. Hãy mời thành viên ở mục "Thành viên tổ chức" phía trên trước khi phân công.</p>}{mandate.permissionCeiling.filter(p=>!p.startsWith('partner:')).map(p=><label key={p}><input type="checkbox" checked={permissions.includes(p)} onChange={e=>{setPermissions(e.target.checked?[...permissions,p]:permissions.filter(x=>x!==p));if(p==='student_profile:school:read'&&!e.target.checked)setFields([]);}}/>{permissionNames[p]||p}</label>)}{permissions.includes('student_profile:school:read')&&mandate.profileFieldCeiling.map(f=><label key={f}><input type="checkbox" checked={fields.includes(f)} onChange={e=>setFields(e.target.checked?[...fields,f]:fields.filter(x=>x!==f))}/>{f}</label>)}<label>Hết hiệu lực<input required type="datetime-local" value={until} onChange={e=>setUntil(e.target.value)}/></label><label>Tham chiếu quyết định<input required maxLength={120} value={ref} onChange={e=>setRef(e.target.value)}/></label><button disabled={!permissions.length}>Cấp phân công cho cán bộ</button></fieldset></form>}</>}</section>;
 }
 function MemberManagement({mandate}:{mandate:Mandate}){
   const command=useCommand(),[members,setMembers]=useState<Member[]>([]),[invites,setInvites]=useState<Invite[]>([]),[email,setEmail]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const alive=useRef(true);
   async function load(){const [m,i]=await Promise.all([api<Page<Member>>('/organizations/'+mandate.organizationId+'/members?size=100'),api<Page<Invite>>('/organizations/'+mandate.organizationId+'/member-invitations?size=100')]);if(alive.current){setMembers(m.content);setInvites(i.content);}}
   useEffect(()=>{alive.current=true;void load().catch(e=>setMessage(errorText(e)));return()=>{alive.current=false;};},[mandate.organizationId]);
   async function run(f:()=>Promise<unknown>){setBusy(true);try{await f();await load();setMessage('Đã ghi nhận. Lời mời cần được người nhận chấp thuận trước khi cấp quyền.');}catch(e){setMessage(errorText(e));}finally{setBusy(false);}}
-  return <section className="org-card org-form"><h3>Thành viên tổ chức</h3>{message&&<p role="status">{message}</p>}<form onSubmit={e=>{e.preventDefault();void run(()=>command('/organizations/'+mandate.organizationId+'/member-invitations',{email,role:mandate.kind==='SCHOOL_PRIMARY'?'SCHOOL_STAFF':'ENTERPRISE',expectedMandateVersion:mandate.version}));}}><fieldset disabled={busy}><label>Email người được mời<input required type="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><button>Gửi lời mời thành viên</button></fieldset></form>{members.map(m=><div className="org-actions" key={m.membershipId}><span>{m.displayName} · {m.active?'Đang tham gia':'Đã thu hồi'}</span>{m.active&&m.canRevoke&&m.userId!==mandate.subjectUserId&&<button disabled={busy} onClick={()=>{const decisionRef=window.prompt('Tham chiếu quyết định thu hồi thành viên');if(decisionRef)void run(()=>command('/organizations/'+mandate.organizationId+'/members/'+m.membershipId+'/revoke',{expectedMandateVersion:mandate.version,reasonCode:'LEFT_ORGANIZATION',decisionRef}));}}>Thu hồi thành viên</button>}</div>)}<h4>Lời mời đã gửi</h4>{!invites.length&&<p>Chưa gửi lời mời.</p>}{invites.map(i=><div key={i.id} className="org-actions"><span>{i.role} · {i.state} · Hạn {new Date(i.expiresAt).toLocaleString('vi-VN')}</span>{i.state==='PENDING'&&<><button disabled={busy} onClick={()=>void run(()=>command('/organizations/'+mandate.organizationId+'/member-invitations/'+i.id+'/resend',{expectedVersion:i.version}))}>Gửi lại</button><button disabled={busy} onClick={()=>void run(()=>command('/organizations/'+mandate.organizationId+'/member-invitations/'+i.id+'/revoke',{expectedVersion:i.version}))}>Thu hồi lời mời</button></>}</div>)}</section>;
+  return <section className="org-card org-form org-operation-panel">
+    <h3 className="org-operation-heading"><span className="org-operations-symbol"><Icon name="users" size={19} /></span>Thành viên tổ chức</h3>
+    {message && <p role="status">{message}</p>}
+    <div className="org-member-grid">
+      <section className="org-member-panel">
+        <header className="org-member-panel-heading">
+          <h4>Danh sách thành viên</h4><span className="org-member-count">{members.length} thành viên</span>
+        </header>
+        {!members.length && <p className="org-member-empty">Chưa có thành viên.</p>}
+        {!!members.length && <ul className="org-member-list" tabIndex={0} aria-label="Danh sách thành viên">
+          {members.map(member => <li className="org-member-row" key={member.membershipId}>
+            <div className="org-member-identity">
+              <span className="org-member-icon"><Icon name="user" size={17} /></span>
+              <strong>{member.displayName}</strong>
+            </div>
+            <span className="org-operation-badge" data-state={member.active ? 'ACTIVE' : 'CLOSED'}>{member.active ? 'Đang tham gia' : 'Đã thu hồi'}</span>
+            {member.active && member.canRevoke && member.userId !== mandate.subjectUserId && <button className="secondary"
+              disabled={busy} onClick={() => {
+                const decisionRef = window.prompt('Tham chiếu quyết định thu hồi thành viên');
+                if (decisionRef) void run(() => command('/organizations/' + mandate.organizationId + '/members/' + member.membershipId + '/revoke', {
+                  expectedMandateVersion: mandate.version, reasonCode: 'LEFT_ORGANIZATION', decisionRef,
+                }));
+              }}>Thu hồi thành viên</button>}
+          </li>)}
+        </ul>}
+      </section>
+      <section className="org-member-panel">
+        <header className="org-member-panel-heading"><h4>Mời thành viên</h4></header>
+        <form className="org-member-invite" onSubmit={event => {
+          event.preventDefault();
+          void run(() => command('/organizations/' + mandate.organizationId + '/member-invitations', {
+            email, role: mandate.kind === 'SCHOOL_PRIMARY' ? 'SCHOOL_STAFF' : 'ENTERPRISE', expectedMandateVersion: mandate.version,
+          }));
+        }}>
+          <fieldset disabled={busy}>
+            <label>Email người được mời<input required type="email" value={email} onChange={event => setEmail(event.target.value)} /></label>
+            <button className="org-operation-button">Gửi lời mời thành viên</button>
+          </fieldset>
+        </form>
+        <div className="org-member-panel-heading org-member-invitation-heading">
+          <h4>Lời mời đã gửi</h4><span className="org-member-count">{invites.length} lời mời</span>
+        </div>
+        {!invites.length && <p className="org-member-empty">Chưa gửi lời mời.</p>}
+        {!!invites.length && <ul className="org-member-list" tabIndex={0} aria-label="Lời mời đã gửi">
+          {invites.map(invite => <li key={invite.id} className="org-member-row">
+            <div>
+              <strong>{invite.role === 'SCHOOL_STAFF' ? 'Cán bộ nhà trường' : invite.role === 'ENTERPRISE' ? 'Thành viên doanh nghiệp' : invite.role}</strong>
+              <span className="org-operation-badge" data-state={invite.state}>
+                {invite.state === 'PENDING' ? 'Chờ phản hồi' : invite.state === 'ACCEPTED' ? 'Đã chấp thuận' : invite.state === 'REVOKED' ? 'Đã thu hồi' : labels[invite.state] || invite.state}
+              </span>
+              <small>Hạn {new Date(invite.expiresAt).toLocaleString('vi-VN')}</small>
+            </div>
+            {invite.state === 'PENDING' && <div className="org-member-actions">
+              <button className="secondary" disabled={busy} onClick={() => void run(() =>
+                command('/organizations/' + mandate.organizationId + '/member-invitations/' + invite.id + '/resend',{expectedVersion:invite.version})
+              )}>Gửi lại</button>
+              <button className="secondary" disabled={busy} onClick={() => void run(() =>
+                command('/organizations/' + mandate.organizationId + '/member-invitations/' + invite.id + '/revoke',{expectedVersion:invite.version})
+              )}>Thu hồi lời mời</button>
+            </div>}
+          </li>)}
+        </ul>}
+      </section>
+    </div>
+  </section>;
 }
 export function OrganizationConsents({me,nominations=false}:{me:Me;nominations?:boolean}){
   const command=useCommand(),[invites,setInvites]=useState<Invite[]>([]),[items,setItems]=useState<Nomination[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);async function load(){if(nominations)setItems((await api<Page<Nomination>>('/organization-nominations/me?size=100')).content);else setInvites((await api<Page<Invite>>('/organization-member-invitations/me?size=100')).content);}useEffect(()=>{void load().catch(e=>setMessage(errorText(e)));},[me.userId,nominations]);async function run(action:()=>Promise<unknown>){setBusy(true);try{await action();await load();setMessage(nominations?'Đã ghi lựa chọn. Việc cấp đại diện vẫn cần xét duyệt.':'Đã ghi lựa chọn. Nếu nhận lời, hãy đăng nhập lại để tải quyền mới.');}catch(e){setMessage(errorText(e));}finally{setBusy(false);}}return <section className="org-page"><h2>{nominations?'Đề nghị tôi làm đại diện':'Lời mời thành viên của tôi'}</h2>{message&&<p role="status">{message}</p>}{nominations?items.map(n=><article key={n.applicationId} className="org-card"><h3>{n.organizationName}</h3><p>{n.applicantDisplayName} đề nghị bạn nhận tư cách đại diện. Lựa chọn hiện tại: {n.accepted===null?'Chưa trả lời':n.accepted?'Đồng ý':'Không đồng ý'}.</p><div className="org-actions"><button disabled={busy} onClick={()=>void run(()=>command('/organization-applications/'+n.applicationId+'/nomination',{expectedVersion:n.version,accepted:true}))}>Tôi đồng ý nhận tư cách đại diện</button><button disabled={busy} onClick={()=>void run(()=>command('/organization-applications/'+n.applicationId+'/nomination',{expectedVersion:n.version,accepted:false}))}>Không đồng ý / rút chấp thuận</button></div></article>):invites.map(i=><article key={i.id} className="org-card"><h3>Lời mời {i.role==='SCHOOL_STAFF'?'cán bộ nhà trường':'thành viên doanh nghiệp'}</h3><p>{i.state} · Hạn {new Date(i.expiresAt).toLocaleString('vi-VN')}</p>{i.state==='PENDING'&&<div className="org-actions"><button disabled={busy} onClick={()=>void run(()=>api('/organization-member-invitations/'+i.id+'/accept',{method:'POST',body:JSON.stringify({expectedVersion:i.version,token:null,displayName:null,newPassword:null})}))}>Nhận lời và tham gia tổ chức</button><button disabled={busy} onClick={()=>void run(()=>api('/organization-member-invitations/'+i.id+'/decline',{method:'POST',body:JSON.stringify({expectedVersion:i.version,token:null})}))}>Từ chối lời mời</button></div>}</article>)}{!items.length&&!invites.length&&<p>Không có đề nghị trong phạm vi tài khoản của bạn.</p>}</section>;

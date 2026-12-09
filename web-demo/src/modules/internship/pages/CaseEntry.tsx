@@ -32,8 +32,8 @@ export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; gran
     {!value && !error && <p role="status">Đang kiểm tra quyền truy cập hồ sơ…</p>}
     {student && status}
     </section>{value?.caseId === caseId && scope && (operations
-      ? <ScopeOperations key={caseId+':'+revision} scope={scope} caseId={caseId} initialEvaluations={followup==='policy'} denied={()=>{setValue(null);setError('Quyền truy cập hồ sơ đã thay đổi. Hãy xác nhận lại quyền.');}} />
+      ? <ScopeOperations key={caseId+':'+revision} scope={scope} caseId={caseId} includePolicy={followup==='policy'} showQualityUnavailable={followup==='quality'} denied={()=>{setValue(null);setError('Quyền truy cập hồ sơ đã thay đổi. Hãy xác nhận lại quyền.');}} />
       : <button className="secondary" onClick={()=>setOperations(true)}>Mở vận hành hồ sơ theo quyền nhà trường</button>)}
     {value?.caseId === caseId && !scope && me.memberships.some(m => m.role === 'ENTERPRISE')
-      && <InternshipWorkspace me={me} grants={grants} initialCase={value} />}</div>;
+      && <InternshipWorkspace me={me} grants={grants} initialCase={value} section="groups" />}</div>;
 }

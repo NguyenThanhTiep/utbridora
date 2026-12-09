@@ -6,7 +6,7 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
   test.skip(!process.env.E2E_T3_HR_EMAIL, 'Requires isolated InternshipRuntimeIT server');
   for (const [email, assignment] of [[process.env.E2E_T3_HR_EMAIL!, process.env.E2E_T3_HR_ASSIGNMENT!],
     [process.env.E2E_T3_MENTOR_EMAIL!, process.env.E2E_T3_MENTOR_ASSIGNMENT!]]) {
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
@@ -17,8 +17,12 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
     await page.getByLabel('Phân công đang làm việc').selectOption(assignment);
     await page.getByRole('button', { name: email === process.env.E2E_T3_HR_EMAIL ? 'Nhóm thực tập' : 'Nhóm được giao', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(process.env.E2E_T3_COHORT!);
-    await page.getByRole('button', { name: 'Xem nhóm G-' + process.env.E2E_T3_GROUP! }).click();
-    await expect(page.getByRole('heading', { name: 'Nhóm G-' + process.env.E2E_T3_GROUP!, exact: true })).toBeVisible();
+    const groupCode = 'G-' + process.env.E2E_T3_GROUP!;
+    const groupCard = page.locator('.internship-group-card').filter({ has: page.getByRole('heading').and(page.getByTitle(groupCode, { exact: true })) });
+    await expect(groupCard).toBeVisible();
+    const heading = (await groupCard.getByRole('heading').innerText()).trim();
+    await groupCard.getByRole('button', { name: /^Xem nhóm / }).click();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     await signOutFromAccountMenu(page);
     await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
   }

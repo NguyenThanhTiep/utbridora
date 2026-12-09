@@ -47,6 +47,9 @@ public class SecurityConfig {
            .authorizeHttpRequests(auth->auth
                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/covers/*").permitAll()
+               .requestMatchers("/api/v1/community-reviews/mine").authenticated()
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()
@@ -81,7 +84,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.GET,"/api/v1/school/preferences","/api/v1/school/preferences/*").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/students/me/preferences","/api/v1/school/preferences/*/review").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demands").authenticated()
-               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demand-references/schools","/api/v1/enterprise/demand-references/terms","/api/v1/enterprise/demand-references/academic-catalog").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demand-references/schools","/api/v1/enterprise/demand-references/terms","/api/v1/enterprise/demand-references/academic-catalog","/api/v1/enterprise/demand-references/majors").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/enterprise/demands").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/demands/{id}").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/demands/*/reopen","/api/v1/enterprise/demands/*/soft-delete","/api/v1/enterprise/demands/*/restore").authenticated()
@@ -94,10 +97,11 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.POST,"/api/v1/invitations/*/decision","/api/v1/invitations/*/withdraw","/api/v1/students/me/consents","/api/v1/students/me/consents/*/revoke","/api/v1/school/proposals/*/shares","/api/v1/school/profile-shares/*/revoke","/api/v1/school/student-eligibilities/decisions").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/school/terms/*/profile-sharing-policy").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/cooperations/*").authenticated()
-               .requestMatchers(HttpMethod.POST,"/api/v1/matching/evaluate","/api/v1/matching/runs/*/nominate","/api/v1/enterprise/cooperations","/api/v1/enterprise/demands/submit-with-cooperation","/api/v1/school/proposals/*/invite").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/school/matching/runs/*/candidates","/api/v1/school/student-eligibilities/*","/api/v1/school/cooperations/*/nomination-candidates").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/school/matching/evaluate","/api/v1/matching/evaluate","/api/v1/matching/runs/*/nominate","/api/v1/enterprise/cooperations","/api/v1/enterprise/demands/submit-with-cooperation","/api/v1/school/proposals/*/invite").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/matching/runs/*/advisories").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/matching/advisories/*","/api/v1/matching/advisories/*/items").authenticated()
-               .requestMatchers(HttpMethod.GET,"/api/v1/matching/runs/*/details","/api/v1/enterprise/cooperations","/api/v1/school/cooperations","/api/v1/school/cooperations/*","/api/v1/school/cooperations/*/submission-history","/api/v1/school/cooperations/*/capacity","/api/v1/school/cooperations/*/proposals").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/matching/runs/*/details","/api/v1/enterprise/cooperations","/api/v1/school/cooperations","/api/v1/school/cooperations/*","/api/v1/school/cooperations/*/submission-history","/api/v1/school/cooperations/*/capacity","/api/v1/school/cooperations/*/proposals","/api/v1/school/terms/*/majors").authenticated()
                // DEV08 bổ sung: yêu cầu đăng nhập cho các route JSON, CSV và biểu đồ của release matching; MatchingService tiếp tục kiểm tra phạm vi tổ chức.
                .requestMatchers(HttpMethod.GET,"/api/v1/matching/runs/*/summary","/api/v1/matching/runs/*/summary.csv","/api/v1/matching/runs/*/summary.chart").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/school/matching-reports","/api/v1/school/matching-reports/export.csv").authenticated()

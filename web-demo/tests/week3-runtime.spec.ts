@@ -1,4 +1,4 @@
-import { expectSignedIn, openWorkspacePage } from './helpers/workspace';
+import { expectSignedIn, openWorkspacePage, selectWorkspaceOrganization } from './helpers/workspace';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 test('week 3 school, student and enterprise use real share, decision, Placement and T3 APIs', async ({ browser }) => {
@@ -6,7 +6,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
   test.setTimeout(210000);
   const coop = process.env.E2E_COOPERATION!, proposal = process.env.E2E_PROPOSAL!;
   async function actor(browser: Browser, email: string) {
-    const context = await browser.newContext(), page = await context.newPage();page.setDefaultTimeout(10000);await page.goto('/');
+    const context = await browser.newContext(), page = await context.newPage();page.setDefaultTimeout(10000);await page.goto('/dang-nhap');
     await page.getByLabel('Email', {exact: true}).fill(email);await page.getByLabel('Mật khẩu', {exact: true}).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', {name: 'Đăng nhập', exact: true}).click();
     await expectSignedIn(page);return {context, page};
@@ -16,8 +16,12 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     const entry = page.getByRole('button', {name: school ? 'Hợp tác doanh nghiệp' : 'Nhu cầu thực tập', exact: true});
     if (await entry.count()) await entry.click();
     await openWorkspacePage(page, placements ? 'Tiếp nhận thực tập' : school ? 'Đề xuất sinh viên' : 'Ứng viên đề xuất');
-    await page.getByLabel(school ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', {exact: true}).selectOption(org);
-    await page.getByLabel('Hợp tác đang xem', {exact: true}).selectOption(coop);
+    await selectWorkspaceOrganization(page, school ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', org);
+    if (placements) {
+      await page.goto(`/school/placements?orgId=${org}&cooperationId=${coop}&recordId=${coop}`);
+    } else {
+      await page.getByLabel('Hợp tác đang xem', {exact: true}).selectOption(coop);
+    }
     await expect(page.getByRole('button', {name: placements ? 'Tải lại tiếp nhận thực tập' : school ? 'Tải lại tiến trình' : 'Tải lại ứng viên', exact: true})).toBeVisible();
     if (placements && school) {
       await expect(page.getByRole('button', {name: 'Tải lại tiếp nhận thực tập', exact: true})).toBeEnabled();
@@ -39,7 +43,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     await expect(hr.page.getByText('Chưa có dữ liệu lô đề xuất', {exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Xem ứng viên được chia sẻ', exact: true}).click();
 
-    await student.page.getByRole('button', {name: 'Lời mời & nguyện vọng', exact: true}).click();
+    await student.page.getByRole('button', {name: 'Lời mời và nguyện vọng', exact: true}).click();
     const invitations = await (await student.page.request.get('/api/v1/invitations/me?page=0&size=100')).json();
     const index = invitations.content.findIndex((i: {invitationId: string}) => i.invitationId === invitation.invitationId);expect(index).toBeGreaterThanOrEqual(0);
     const panel = student.page.locator('.workflow-surface > section.panel').nth(index);
@@ -63,12 +67,12 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     await expect(school.page.getByText('Đã cấp chia sẻ', {exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Tải lại ứng viên', exact: true}).click();
     await hr.page.getByRole('button', {name: 'Xem hồ sơ', exact: true}).click();
-    const sharedJava = hr.page.locator('.proposal-profile .proposal-skills li').filter({has: hr.page.getByText('JAVA', {exact: true})});
+    const sharedJava = hr.page.locator('.proposal-profile .proposal-skills li').filter({has: hr.page.getByText(/^JAVA$/i)});
     await expect(sharedJava).toBeVisible();await expect(sharedJava).toContainText(/Cấp độ\s+\d+/);
     await expect(hr.page.locator('.proposal-profile').getByText('student@example.test')).toHaveCount(0);
     await hr.page.getByRole('dialog').getByRole('button', {name: 'Thu gọn hồ sơ', exact: true}).click();
     await hr.page.getByRole('tab', {name: 'Lô đề xuất', exact: true}).click();
-    await expect(hr.page.getByRole('cell', {name: '1 hồ sơ được chia sẻ', exact: true})).toBeVisible();
+    await expect(hr.page.getByRole('cell', {name: '1 ứng viên sẵn sàng xem hồ sơ', exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Xem ứng viên trong lô', exact: true}).click();
     await hr.page.getByRole('button', {name: 'Xem hồ sơ', exact: true}).click();
     await expect(sharedJava).toBeVisible();await expect(sharedJava).toContainText(/Cấp độ\s+\d+/);

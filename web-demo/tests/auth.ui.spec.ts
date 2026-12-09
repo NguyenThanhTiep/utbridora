@@ -4,12 +4,13 @@ import { openWorkspacePage } from './helpers/workspace';
 // Isolated browser contracts; live account/token coverage stays in core.spec.ts.
 const sessionExpired = 'Phiên đã hết hạn hoặc bị thu hồi. Vui lòng đăng nhập lại.';
 const password = 'Mật-khẩu-mới-an-toàn';
+const loginPath = '/dang-nhap';
 const tokenFlows = [
   { path: '/reset-password', endpoint: '/auth/password/reset', title: 'Mật khẩu mới', submit: 'Lưu mật khẩu mới', overline: 'BƯỚC 03 / ĐẶT LẠI', validity: '30 phút' },
   { path: '/accept-invitation', endpoint: '/auth/invitations/accept', title: 'Kích hoạt tài khoản', submit: 'Kích hoạt tài khoản', overline: 'TÀI KHOẢN / LỜI MỜI', validity: '48 giờ' },
 ];
 
-async function anonymous(page: Page, path = '/') {
+async function anonymous(page: Page, path = loginPath) {
   await page.route('**/api/v1/**', route => {
     const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
     if (path === '/auth/me') return route.fulfill({ status: 401, json: { error: 'SESSION_EXPIRED' } });
@@ -115,8 +116,8 @@ test('access help works on all four screens, closes with Escape and returns focu
   await anonymous(page);
   for (const width of [1440, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/forgot', '/reset-password', '/accept-invitation']) {
-      await page.goto(path === '/forgot' ? '/' : path);
+    for (const path of [loginPath, '/forgot', '/reset-password', '/accept-invitation']) {
+      await page.goto(path === '/forgot' ? loginPath : path);
       if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
       const help = page.getByRole('button', { name: 'Cần hỗ trợ?', exact: true });
       await help.click();
@@ -379,8 +380,8 @@ test('all four access screens fit desktop, tablet and small phones without horiz
   await anonymous(page);
   for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const path of ['/', '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
-      await page.goto(path === '/forgot' ? '/' : path);
+    for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
+      await page.goto(path === '/forgot' ? loginPath : path);
       if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
       await expect(page.locator('.auth-form')).toBeVisible();
       await expect(page.locator('.auth-submit')).toBeVisible();
@@ -390,8 +391,8 @@ test('all four access screens fit desktop, tablet and small phones without horiz
       expect(card!.x + card!.width).toBeLessThanOrEqual(width);
       if (width < 701) await expect(page.locator('.auth-story')).toBeHidden();
       else await expect(page.locator('.auth-story')).toBeVisible();
-      if (width === 390 && path === '/') await page.screenshot({ path: 'test-results/auth-mobile.png', fullPage: true });
-      if (width === 1440 && path !== '/') await page.screenshot({ path: `test-results/auth-${path.split('/')[1].split('#')[0]}-desktop.png`, fullPage: true });
+      if (width === 390 && path === loginPath) await page.screenshot({ path: 'test-results/auth-mobile.png', fullPage: true });
+      if (width === 1440 && path !== loginPath) await page.screenshot({ path: `test-results/auth-${path.split('/')[1].split('#')[0]}-desktop.png`, fullPage: true });
     }
   }
 });

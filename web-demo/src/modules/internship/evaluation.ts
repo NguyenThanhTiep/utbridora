@@ -5,7 +5,8 @@ export type Criterion = { criterionCode: string; label: string; weight: number }
 export type Rubric = { templateId: string; templateVersion: number; criteria: Criterion[] };
 export type Score = { criterionCode: string; score: number; comment: string | null; evidenceFileIds: string[] };
 export type Evaluation = { evaluationId: string; caseId: string; template: Rubric; scores: Score[]; total100: number;
-  state: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; revisionNo: number; version: number; publishedAt: string | null; decisionRef: string | null };
+  state: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; revisionNo: number; version: number; publishedAt: string | null; decisionRef: string | null;
+  studentName?: string };
 export type ScoreDraft = Omit<Score, 'score' | 'comment'> & { score: string; comment: string };
 export type StudentResult = { caseId: string; visibility: 'VISIBLE' | 'HIDDEN'; evaluation: Evaluation | null; reasonCode: 'VISIBLE' | 'NOT_AVAILABLE' };
 export type VisibilityPolicy = { enabled: boolean; version: number; termId: string; schoolOrgId?: string;

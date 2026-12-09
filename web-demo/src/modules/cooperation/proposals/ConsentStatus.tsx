@@ -12,10 +12,9 @@ export function ConsentStatus({ item }: { item: SchoolProposal }) {
   }, [until, now]);
   if (!item.activeConsentId || !item.activeConsentVersion || !Number.isFinite(until) || Math.max(now, Date.now()) >= until)
     return <p>Chưa có đồng ý chia sẻ còn hiệu lực.</p>;
-  return <div><p>Đồng ý chia sẻ còn hiệu lực.</p>
-    <p>Đến <time dateTime={item.activeConsentExpiresAt!}>{new Date(until).toLocaleString('vi-VN')}</time></p>
+  return <div className="school-proposal-consent"><strong>Đồng ý chia sẻ còn hiệu lực.</strong>
+    <small>Đến <time dateTime={item.activeConsentExpiresAt!}>{new Date(until).toLocaleString('vi-VN')}</time></small>
     <p>Thông tin có thể chia sẻ: {item.shareableFields.length
       ? item.shareableFields.map(f => profileFieldLabels[f] || f).join(', ') : 'Không có mục nào thuộc chính sách hiện hành.'}</p>
-    <small>Mục đích: đánh giá thực tập. Nhà trường cấp chia sẻ ở bước riêng.</small>
   </div>;
 }

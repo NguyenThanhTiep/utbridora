@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api } from '../../../api';
 import { Notice } from '../../../components';
-import { formatDateDMY } from '../../../ui/dateFormat';
+import { academicTermLabel } from '../../../ui/academicTerms';
 import type { DemandPage } from '../types';
 import type { FormData } from './form';
 import { failureMessage } from './errors';
@@ -12,6 +12,15 @@ type Term = { termId: string; termCode: string; startDate: string; endDate: stri
 type Academic = { schoolOrgId: string; termId: string; academicCatalogVersion: string };
 type Choice = { value: string; label: string };
 const base = '/enterprise/demand-references';
+
+function termChoices(terms: Term[]): Choice[] {
+  const labels = terms.map(academicTermLabel);
+  return terms.map((term, index) => ({
+    value: term.termId,
+    label: labels.indexOf(labels[index]) === labels.lastIndexOf(labels[index])
+      ? labels[index] : `${labels[index]} (${term.termCode})`,
+  }));
+}
 
 async function readPages<T>(org: string, path: string, signal: AbortSignal): Promise<T[]> {
   const read = (page: number) => api<Omit<DemandPage, 'content'> & { content: T[] }>(
@@ -35,51 +44,57 @@ function useChoices<T>(key: string, revision: number, read: (signal: AbortSignal
   return { value: current?.value, error: current?.error, loading: !!key && !current?.value && !current?.error };
 }
 
-function ReferenceSelect({ label, value, options, placeholder, disabled, error, change }: {
-  label: string; value: string; options: Choice[]; placeholder: string; disabled?: boolean; error: string; change: (value: string) => void;
+function ReferenceSelect({ label, value, options, placeholder, disabled, error, change, previousLabel }: {
+  label: string; value: string; options: Choice[]; placeholder: string; disabled?: boolean; error: string; change: (value: string) => void; previousLabel?: string;
 }) {
   const id = useId();
-  return <div><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || value || placeholder}
+  const previousText = previousLabel || `${value} (đã chọn trước đó)`;
+  return <div><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || (value ? previousText : placeholder)}
     aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} onChange={e => change(e.target.value)}>
     <option value="">{placeholder}</option>
-    {value && !options.some(option => option.value === value) && <option value={value} disabled>{value} (đã chọn trước đó)</option>}
+    {value && !options.some(option => option.value === value) && <option value={value} disabled>{previousText}</option>}
     {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
   </select>{error && <p className="field-error" id={id + '-error'}>{error}</p>}</div>;
 }
 
-export function DemandReferenceFields({ org, form, existing, change, fieldError, schoolScope = '', termScope = '' }: {
-  org: string; form: FormData; existing: boolean; change: (values: Partial<FormData>) => void; fieldError: (field: string) => string; schoolScope?: string; termScope?: string;
+export function useDemandSchools(org: string, revision: number, existing: boolean) {
+  return useChoices(org, revision, signal => readPages<School>(org, existing ? 'schools' : 'schools?approvedOnly=true', signal));
+}
+
+export function DemandReferenceFields({ org, form, existing, change, fieldError, schools, selectedSchool, revision, reload, schoolScope = '', termScope = '' }: {
+  org: string; form: FormData; existing: boolean; change: (values: Partial<FormData>) => void; fieldError: (field: string) => string;
+  schools: ReturnType<typeof useDemandSchools>; selectedSchool: string; revision: number; reload: () => void; schoolScope?: string; termScope?: string;
 }) {
-  const [revision, setRevision] = useState(0);
-  const schools = useChoices(org, revision, signal => readPages<School>(org, 'schools', signal));
-  const terms = useChoices(form.schoolOrgId ? org + ':' + form.schoolOrgId : '', revision,
+  const schoolUnavailable = !existing && !!form.schoolOrgId && !!schools.value && !selectedSchool;
+  const terms = useChoices(selectedSchool ? org + ':' + selectedSchool : '', revision,
     signal => readPages<Term>(org, 'terms?' + new URLSearchParams({ schoolOrgId: form.schoolOrgId }), signal));
-  const academic = useChoices(form.schoolOrgId && form.termId ? org + ':' + form.schoolOrgId + ':' + form.termId : '', revision,
+  const academic = useChoices(selectedSchool && form.termId ? org + ':' + selectedSchool + ':' + form.termId : '', revision,
     signal => api<Academic>(base + '/academic-catalog?' + new URLSearchParams({ schoolOrgId: form.schoolOrgId, termId: form.termId }),
       { signal, headers: { 'X-Organization-Id': org } }));
   const taxonomy = useChoices(org, revision, signal => readSkillCatalog('', 0, signal));
   const errors = [...new Set([schools.error, terms.error, academic.error, taxonomy.error].filter(Boolean))];
   return <div className="cooperation-reference-fields">
     <div className="cooperation-form-grid">
-      <ReferenceSelect label="Trường nhận nhu cầu" value={form.schoolOrgId} options={(schools.value || []).map(s => ({ value: s.schoolOrgId, label: s.name }))}
+      <ReferenceSelect label="Trường nhận nhu cầu" value={selectedSchool} options={(schools.value || []).map(s => ({ value: s.schoolOrgId, label: s.name }))}
         placeholder={schools.loading ? 'Đang tải trường…' : 'Chọn trường'} disabled={existing || !!schoolScope || schools.loading || !schools.value?.length}
         error={fieldError('schoolOrgId')} change={schoolOrgId => change({ schoolOrgId, termId: '', academicCatalogVersion: '', majorCodes: '' })} />
-      <ReferenceSelect label="Kỳ thực tập" value={form.termId} options={(terms.value || []).map(t => ({ value: t.termId, label: `${t.termCode} (${formatDateDMY(t.startDate)} – ${formatDateDMY(t.endDate)})` }))}
-        placeholder={!form.schoolOrgId ? 'Chọn trường trước' : terms.loading ? 'Đang tải kỳ…' : 'Chọn kỳ thực tập'}
-        disabled={existing || !!termScope || !form.schoolOrgId || terms.loading || !terms.value?.length} error={fieldError('termId')}
+      <ReferenceSelect label="Kỳ thực tập" value={selectedSchool ? form.termId : ''} options={termChoices(terms.value || [])}
+        placeholder={!selectedSchool ? 'Chọn trường trước' : terms.loading ? 'Đang tải kỳ…' : 'Chọn kỳ thực tập'}
+        disabled={existing || !!termScope || !selectedSchool || terms.loading || !terms.value?.length} error={fieldError('termId')}
         change={termId => change({ termId, academicCatalogVersion: '', majorCodes: '' })} />
-      <ReferenceSelect label="Phiên bản danh mục học vụ" value={form.academicCatalogVersion}
-        options={academic.value ? [{ value: academic.value.academicCatalogVersion, label: academic.value.academicCatalogVersion + ' (hiện hành)' }] : []}
-        placeholder={!form.termId ? 'Chọn kỳ trước' : academic.loading ? 'Đang tải phiên bản…' : 'Chọn phiên bản học vụ'}
+      <ReferenceSelect label="Danh mục ngành của trường" value={form.academicCatalogVersion} previousLabel="Danh mục đã lưu cùng nhu cầu"
+        options={academic.value ? [{ value: academic.value.academicCatalogVersion, label: 'Danh mục hiện hành' }] : []}
+        placeholder={!form.termId ? 'Chọn kỳ trước' : academic.loading ? 'Đang tải danh mục…' : 'Chọn danh mục ngành'}
         disabled={!academic.value || academic.loading} error={fieldError('academicCatalogVersion')} change={academicCatalogVersion => change({ academicCatalogVersion })} />
-      <ReferenceSelect label="Phiên bản danh mục kỹ năng" value={form.taxonomyVersion}
-        options={taxonomy.value ? [{ value: taxonomy.value.taxonomyVersion, label: taxonomy.value.taxonomyVersion + ' (hiện hành)' }] : []}
-        placeholder={taxonomy.loading ? 'Đang tải phiên bản…' : 'Chọn phiên bản kỹ năng'} disabled={!taxonomy.value || taxonomy.loading}
+      <ReferenceSelect label="Danh mục kỹ năng" value={form.taxonomyVersion} previousLabel="Danh mục đã lưu cùng nhu cầu"
+        options={taxonomy.value ? [{ value: taxonomy.value.taxonomyVersion, label: 'Danh mục hiện hành' }] : []}
+        placeholder={taxonomy.loading ? 'Đang tải danh mục…' : 'Chọn danh mục kỹ năng'} disabled={!taxonomy.value || taxonomy.loading}
         error={fieldError('taxonomyVersion')} change={taxonomyVersion => change({ taxonomyVersion })} />
     </div>
-    {schools.value?.length === 0 && <p role="status">Chưa có trường đã xác minh để nhận nhu cầu.</p>}
+    {schoolUnavailable && <p role="status">Trường trong phạm vi hiện tại chưa duyệt xác minh doanh nghiệp. Đổi bộ lọc trường hoặc hoàn tất xác minh theo trường.</p>}
+    {!existing && !schoolUnavailable && schools.value?.length === 0 && <p role="status">Chưa có trường nào duyệt xác minh doanh nghiệp. Vào Xác minh theo trường để gửi hồ sơ.</p>}
     {form.schoolOrgId && terms.value?.length === 0 && <p role="status">Trường này chưa có kỳ thực tập đang hoạt động.</p>}
     {errors.map(message => <Notice key={message} message={message!} tone="error" />)}
-    <button type="button" className="secondary" onClick={() => setRevision(n => n + 1)}>Tải lại trường, kỳ và danh mục</button>
+    <button type="button" className="secondary" onClick={reload}>Tải lại trường, kỳ và danh mục</button>
   </div>;
 }

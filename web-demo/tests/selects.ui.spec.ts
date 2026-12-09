@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function controls(page: Page, width = 1280) {
   await page.setViewportSize({ width, height: 840 });
   await page.route('**/api/v1/**', route => route.fulfill({ status: 401, json: {} }));
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   const stylesheet = new URL('/src/ui/selects.css', page.url()).href;
   // Exercise the actual shared stylesheet without a backend or business-data writes.
   await page.setContent(`<!doctype html><html lang="vi"><head>

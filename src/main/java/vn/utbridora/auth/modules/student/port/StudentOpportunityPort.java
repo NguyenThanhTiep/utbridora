@@ -1,7 +1,9 @@
 package vn.utbridora.auth.modules.student.port;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.security.core.Authentication;
 
 /**
@@ -15,4 +17,9 @@ public interface StudentOpportunityPort {
      * past closedAt so T2 can answer OPPORTUNITY_CLOSED; empty when it is unknown, unpublished or out of scope.
      */
     Optional<OpportunityRef> publishedForStudent(Authentication student,String opportunityId);
+
+    default Map<String, String> titlesForSchoolReview(Authentication reviewer, String school, String term,
+            Set<String> opportunityIds) {
+        return Map.of();
+    }
 }

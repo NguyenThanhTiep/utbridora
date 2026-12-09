@@ -18,8 +18,10 @@ for(const mobile of [false,true])test(`review and initialize a new school on ${m
   await page.getByLabel('Nhập danh sách sinh viên',{exact:true}).check();await page.getByRole('button',{name:'Phê duyệt và cấp quyền',exact:true}).click();await expect(page.getByRole('status')).toContainText('Đã duyệt và cấp quyền');
   const response=await page.request.get('/api/v1/admin/organization-applications/'+id);const approved=await response.json() as {application:{state:string;targetOrganizationId:string}};expect(approved.application.state).toBe('APPROVED');
   const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1366,height:768}}),school=await context.newPage();
-  await signIn(school,owner);await school.goto('/school/setup');await school.getByLabel('Tổ chức vận hành',{exact:true}).selectOption(approved.application.targetOrganizationId);
+  await signIn(school,owner);await school.goto('/school/setup');
+  await expect(school.getByLabel('Tổ chức vận hành',{exact:true})).toHaveCount(0);
   await expect(school.getByRole('heading',{name:'Thiết lập kỳ thực tập',exact:true})).toBeVisible();
+  await school.getByLabel('Loại kỳ',{exact:true}).selectOption('CUSTOM');
   await school.getByLabel('Mã kỳ',{exact:true}).fill('2027-'+(mobile?'MOBILE':'DESKTOP'));await school.getByLabel('Từ ngày',{exact:true}).fill('2026-12-01');await school.getByLabel('Đến ngày',{exact:true}).fill('2027-04-30');await school.getByRole('button',{name:'Tạo kỳ nháp',exact:true}).click();
   await expect(school.getByRole('button',{name:'Thêm mục',exact:true})).toBeVisible();await school.getByRole('button',{name:'Thêm mục',exact:true}).click();await school.getByLabel('Mã danh mục 1',{exact:true}).fill('CNTT');await school.getByLabel('Tên danh mục 1',{exact:true}).fill('Công nghệ thông tin');await school.getByRole('button',{name:'Lưu danh mục',exact:true}).click();await expect(school.getByText('Đã lưu phiên bản danh mục.',{exact:true})).toBeVisible();
   await school.getByRole('button',{name:'Kích hoạt kỳ',exact:true}).click();await expect(school.getByRole('button',{name:'Đóng kỳ',exact:true})).toBeVisible();

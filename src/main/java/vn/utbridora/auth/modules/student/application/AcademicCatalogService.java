@@ -54,6 +54,11 @@ public class AcademicCatalogService implements DemandMajorCatalogPort {
         source.entries().get(Kind.MAJOR).stream().filter(i->i.status().equals("ACTIVE")).forEach(i->codes.add(i.code()));
         return new Catalog(schoolOrgId,termId,source.version(),codes);
     }
+    @Override @Transactional(readOnly=true)
+    public List<MajorEntry> readMajors(String schoolOrgId,String termId) {
+        return snapshot(schoolOrgId,termId,false).entries().get(Kind.MAJOR).stream()
+            .map(i->new MajorEntry(i.code(),i.name(),i.status())).toList();
+    }
     @Transactional(propagation=Propagation.MANDATORY)
     public Snapshot forProfile(String school,String term) { return snapshot(school,term,true); }
     private Snapshot snapshot(String school,String term,boolean lock) {

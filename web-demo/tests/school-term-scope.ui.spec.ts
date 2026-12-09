@@ -52,7 +52,7 @@ async function session(page: Page, options: { beforeRead?: (path: string, term: 
       : json === undefined ? { status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } } : { json })
       .catch(() => { /* Switching scope may abort this response. */ }).finally(() => { read.finished = true; });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.locator('.school-overview-stat .school-stat-metric strong')).toHaveText(['3', '2', '3', '1']);
   await expect(page.getByLabel('Kỳ theo dõi', { exact: true }).locator('option')).toHaveCount(4);
   return reads;

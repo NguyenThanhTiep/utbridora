@@ -24,7 +24,7 @@ export function WorkspaceHandoff({ link, placementId, effectiveAt, locked, schoo
         <div><dt>Điểm đến</dt><dd>Không gian thực tập</dd></div>
         <div><dt>Trạng thái</dt><dd>{available ? 'Đã bàn giao' : 'Đang chờ bàn giao'}</dd></div>
         <div><dt>Hiệu lực từ</dt><dd>{new Date(effectiveAt).toLocaleString('vi-VN')}</dd></div>
-        <div><dt>Điều kiện bàn giao</dt><dd>Đã xác nhận đủ điều kiện & quyền truy cập</dd></div>
+        <div><dt>Điều kiện bàn giao</dt><dd>Đã xác nhận đủ điều kiện và quyền truy cập</dd></div>
       </dl><p>Quyền giao việc và nộp bài được kiểm tra khi mở hồ sơ thực tập.</p>
       {available && schoolOrgId && termId && caseId && <SchoolPlacementFollowUp org={schoolOrgId} termId={termId} caseId={caseId} placementId={placementId} placementState={placementState} />}
     </section>}

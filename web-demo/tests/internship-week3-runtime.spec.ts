@@ -9,15 +9,16 @@ const cfg: Fixture | null = process.env.E2E_T309_CONFIG ? JSON.parse(process.env
 test.beforeEach(() => { test.skip(!cfg, 'Requires isolated T309WorkflowBrowserIT server'); });
 async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outsider') {
   const context = await browser.newContext(), page = await context.newPage();
-  await page.goto('/'); await page.getByLabel('Email', { exact: true }).fill(cfg![role + 'Email' as keyof Fixture]);
+  await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(cfg![role + 'Email' as keyof Fixture]);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(cfg!.password); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('.workspace')).toBeVisible();
   await board(page, role); return { context, page };
 }
 async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider') {
-  if (role === 'student' || role === 'outsider') await page.getByRole('button', { name: 'Nhiệm vụ & sản phẩm', exact: true }).click();
+  if (role === 'student' || role === 'outsider') await page.getByRole('button', { name: 'Nhiệm vụ và sản phẩm', exact: true }).click();
   else {
-    await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+    const workspace = page.getByRole('button', { name: 'Không gian thực tập', exact: true });
+    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click();
     await page.getByLabel('Phân công đang làm việc').selectOption(cfg![role === 'mentor' ? 'mentorContext' : 'hrContext']);
     await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);
@@ -31,7 +32,7 @@ async function detail(page: Page) {
 }
 // Sinh viên mở báo cáo tuần ở S08 "Báo cáo & đánh giá" (T2-10); Mentor mở trong bảng việc của nhóm.
 async function reports(page: Page, role: 'student' | 'mentor') {
-  if (role === 'student') await page.getByRole('button', { name: 'Báo cáo & đánh giá', exact: true }).click();
+  if (role === 'student') await page.getByRole('button', { name: 'Báo cáo và đánh giá', exact: true }).click();
   else {await page.getByRole('button',{name:'Báo cáo tuần',exact:true}).click();await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();}
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(cfg!.caseId);
 }
@@ -105,11 +106,11 @@ test('T3-09 real backend: student URL v1, Mentor revision, URL v2, ACCEPT, comme
     await expect(student.page.getByRole('link', { name: 'Mở URL bản v2' })).toBeVisible();
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Bản nộp này chưa có nhận xét.');
     await expect(student.page.getByText('Please add browser tests', { exact: true })).toHaveCount(0);
-    await mentor.page.getByRole('button', { name: 'Tải phiên bản hiện tại', exact: true }).click();
+    await mentor.page.getByRole('button', { name: 'Tải lại bài nộp', exact: true }).click();
     await expect(mentor.page.getByRole('heading', { name: 'Bản nộp v2 · Hiện tại', exact: true })).toBeVisible();
-    await mentor.page.getByRole('combobox', { name: 'Kết quả review', exact: true }).selectOption('ACCEPT');
+    await mentor.page.getByRole('combobox', { name: 'Kết quả nhận xét', exact: true }).selectOption('ACCEPT');
     await mentor.page.getByRole('textbox', { name: 'Nhận xét bài nộp', exact: true }).fill('Accepted browser v2'); await mentor.page.getByRole('button', { name: 'Gửi nhận xét bài nộp', exact: true }).click();
-    await expect(mentor.page.getByText(/Trạng thái: COMPLETED/)).toBeVisible();
+    await expect(mentor.page.getByRole('region', { name: 'Bài nộp và trao đổi' }).locator('.t3-submission-heading .t3-state')).toHaveText(/Hoàn thành/);
     await student.page.reload(); await board(student.page, 'student'); await detail(student.page);
     await expect(student.page.getByText(/Trạng thái: COMPLETED/)).toBeVisible();
     await expect(student.page.getByRole('link', { name: 'Mở URL bản v1' })).toHaveAttribute('href', 'https://example.test/t309/v1');
@@ -130,7 +131,7 @@ test('T3-09 real backend: report review survives reload and historical revision 
   try {
     await reports(student.page, 'student'); const editor = await createReport(student.page, '2026-11-09', 'Browser report v1');
     await editor.getByRole('button', { name: 'Nộp báo cáo tuần', exact: true }).click(); await expect(editor).toContainText('SUBMITTED');
-    await reports(mentor.page, 'mentor'); await mentor.page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · SUBMITTED', exact: true }).click();
+    await reports(mentor.page, 'mentor'); await mentor.page.getByRole('button', { name: /Tuần từ 09\/11\/2026.*Đã nộp/ }).click();
     await mentor.page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true }).fill('Mentor report feedback');
     await mentor.page.getByRole('button', { name: 'Gửi nhận xét báo cáo', exact: true }).click();
     await expect(mentor.page.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');

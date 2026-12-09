@@ -5,10 +5,6 @@ const pageOf = (content: object[]) => ({ content, page: 0, size: 25, totalElemen
 const reserved = { proposalItemId: 'proposal-a', batchId: 'batch-1', studentUserId: 'student-a', cooperationId: 'coop-1', state: 'RESERVED', version: 1, reservationUntil: '2026-11-11T10:00:00Z',
   invitationId: null as string | null, shareId: null as string | null, placementId: null as string | null, activeConsentId: null, activeConsentVersion: null, activeConsentExpiresAt: null,
   shareableFields: [], shareIsActive: false, shareNeedsUpdate: false, shareVersion: null as number | null, eligibilityVersion: 7 };
-function candidate(id: string, code: string, eligible: boolean, status = 'MATCH', reason: string | null = null) {
-  return { studentCode: code, majorCode: 'SE', eligibilityVersion: 7, selectable: eligible, reasonCode: reason,
-    match: { studentUserId: id, overallStatus: status, fitScore: 90, details: [{ criterionCode: 'MAJOR', type: 'REQUIRED', status: status === 'MATCH' ? 'PASS' : status === 'MISSING_DATA' ? 'UNKNOWN' : 'FAIL' }] } };
-}
 async function setup(page: Page) {
   await page.clock.install({ time: new Date('2026-11-10T10:00:00Z') });
   await page.route('**/api/v1/auth/csrf', r => r.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-token' } }));
@@ -17,62 +13,36 @@ async function setup(page: Page) {
   await page.route('**/api/v1/school/cooperations/coop-1/publication', r => r.fulfill({ json: { cooperationId: 'coop-1', version: 3, publishedAt: null, closedAt: null } }));
   await page.route('**/api/v1/school/placements**', r => r.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
 }
-test('school selects eligible candidates, nominates once, adds to the same batch, and sends invitations', async ({ page }) => {
-  await setup(page);let nominated = false, invited = false, runNumber = 0;const requests: Record<string, unknown>[] = [];
-  await page.route('**/api/v1/matching/evaluate', r => {
-    expect(r.request().postDataJSON()).toEqual({ demandId: 'demand-1', expectedDemandVersion: 2, expectedCriteriaVersion: 1 });runNumber++;
-    return r.fulfill({ json: { audience: 'SCHOOL', summary: { run: { matchRunId: `run-${runNumber}`, demandId: 'demand-1', state: 'COMPLETED' }, matched: 2, missingData: 1, notMatched: 1 } } });
+test('school proposal progress reads Matching nominations and sends invitations without repeating Matching', async ({ page }) => {
+  await setup(page);let invited=false;const matchingRequests:string[]=[];
+  page.on('request',request=>{if(request.url().includes('/matching/'))matchingRequests.push(request.url());});
+  await page.route('**/api/v1/school/cooperations/coop-1/proposals?*',route=>route.fulfill({json:pageOf([{
+    ...reserved,state:invited?'INVITED':'RESERVED',invitationId:invited?'invite-a':null,version:invited?2:1,
+  }])}));
+  await page.route('**/api/v1/school/proposals/proposal-a/invite',route=>{
+    expect(route.request().postDataJSON()).toEqual({expectedVersion:1,expiresAt:null});
+    expect(route.request().headers()['x-csrf-token']).toBe('test-token');
+    expect(route.request().headers()['x-organization-id']).toBe('school-1');
+    invited=true;return route.fulfill({status:202,json:{invitationId:'invite-a',state:'PENDING'}});
   });
-  await page.route('**/api/v1/school/cooperations/coop-1/nomination-candidates?*', r => {
-    const filter = new URL(r.request().url()).searchParams.get('overallStatus');
-    const rows = filter === 'MATCH' ? [candidate('student-a', 'SV001', !nominated, 'MATCH', nominated ? 'PROPOSAL_ALREADY_EXISTS' : null), candidate('student-b', 'SV002', true)]
-      : [candidate('student-c', 'SV003', false, filter || 'MISSING_DATA', 'CANDIDATE_NOT_MATCH')];
-    return r.fulfill({ json: { cooperationId: 'coop-1', cooperationVersion: 3, demandVersion: 2, criteriaVersion: 1, batchVersion: nominated ? 1 : null,
-      capacity: { openForNomination: nominated ? 2 : 3 }, run: { matchRunId: `run-${runNumber}` }, candidates: pageOf(rows) } });
-  });
-  await page.route('**/api/v1/matching/runs/*/nominate', async r => {
-    const body = r.request().postDataJSON();requests.push(body);expect(r.request().headers()['x-csrf-token']).toBe('test-token');expect(r.request().headers()['x-organization-id']).toBe('school-1');
-    expect(body).toMatchObject({ expectedDemandVersion: 2, expectedCriteriaVersion: 1, expectedCooperationVersion: 3, expectedBatchVersion: nominated ? 1 : null });
-    nominated = true;
-    await page.route('**/api/v1/school/cooperations/coop-1/proposals?*', q => q.fulfill({ json: pageOf([{ ...reserved, state: invited ? 'INVITED' : 'RESERVED', invitationId: invited ? 'invite-a' : null, version: invited ? 2 : 1 }]) }));
-    await r.fulfill({ status: 201, json: { batchId: 'batch-1', batchVersion: requests.length, items: [{ proposalItemId: 'proposal-a' }] } });
-  });
-  await page.route('**/api/v1/school/proposals/proposal-a/invite', r => {
-    expect(r.request().postDataJSON()).toEqual({ expectedVersion: 1, expiresAt: null });invited = true;
-    return r.fulfill({ status: 202, json: { invitationId: 'invite-a', state: 'PENDING' } });
-  });
-  await page.goto(url);await page.getByRole('button', { name: 'Tìm sinh viên phù hợp', exact: true }).click();
-  await page.getByLabel('Kết quả đối chiếu').selectOption('MISSING_DATA');await expect(page.getByRole('checkbox', { name: 'Chọn SV003' })).toBeDisabled();
-  await page.getByLabel('Kết quả đối chiếu').selectOption('NOT_MATCH');await expect(page.getByRole('checkbox', { name: 'Chọn SV003' })).toBeDisabled();
-  await page.getByLabel('Kết quả đối chiếu').selectOption('MATCH');await page.getByRole('checkbox', { name: 'Chọn SV001' }).check();
-  // Hộp xác nhận của giao diện (confirm.tsx) thay cho window.confirm.
-  const answer = (title: string, label: string) => page.getByRole('dialog', { name: title, exact: true }).getByRole('button', { name: label, exact: true }).click();
-  await page.getByRole('button', { name: 'Tạo đề xuất cho sinh viên đã chọn' }).click();await answer('Tạo đề xuất sinh viên?', 'Quay lại');expect(requests).toHaveLength(0);
-  await page.getByRole('button', { name: 'Tạo đề xuất cho sinh viên đã chọn' }).click();await answer('Tạo đề xuất sinh viên?', 'Tạo đề xuất');
-  await expect(page.getByRole('button', { name: 'Gửi lời mời thực tập', exact: true })).toBeVisible();expect(requests[0].studentUserIds).toEqual(['student-a']);
-  await page.getByRole('button', { name: 'Gửi lời mời thực tập', exact: true }).click();await answer('Gửi lời mời thực tập?', 'Gửi lời mời');
-  await expect(page.getByText('Đang chờ sinh viên', { exact: true })).toBeVisible();await expect(page.getByRole('button', { name: 'Nhận lời mời', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tìm sinh viên phù hợp', exact: true }).click();await expect(page.getByRole('checkbox', { name: 'Chọn SV001' })).toBeDisabled();
-  await page.getByRole('checkbox', { name: 'Chọn SV002' }).check();await page.getByRole('button', { name: 'Tạo đề xuất cho sinh viên đã chọn' }).click();await answer('Tạo đề xuất sinh viên?', 'Tạo đề xuất');
-  await expect.poll(() => requests.length).toBe(2);expect(requests[1].expectedBatchVersion).toBe(1);
+  await page.goto(url);
+  await expect(page.getByRole('button',{name:'Tìm sinh viên phù hợp',exact:true})).toHaveCount(0);
+  await expect(page.locator('.proposal-nomination')).toHaveCount(0);
+  await expect(page.getByRole('table',{name:'Tiến trình của từng ứng viên'})).toContainText('Chưa gửi');
+  await page.getByRole('button',{name:'Gửi lời mời thực tập',exact:true}).click();
+  await page.getByRole('dialog',{name:'Gửi lời mời thực tập?',exact:true}).getByRole('button',{name:'Quay lại',exact:true}).click();
+  expect(invited).toBe(false);
+  await page.getByRole('button',{name:'Gửi lời mời thực tập',exact:true}).click();
+  await page.getByRole('dialog',{name:'Gửi lời mời thực tập?',exact:true}).getByRole('button',{name:'Gửi lời mời',exact:true}).click();
+  await expect(page.getByText('Đang chờ sinh viên',{exact:true})).toBeVisible();
+  expect(matchingRequests).toEqual([]);
 });
-test('T2 eligibility confirmation is explicit and candidate selection respects remaining slots', async ({ page }) => {
-  await setup(page);let approved = false;
-  await page.route('**/api/v1/matching/evaluate', r => r.fulfill({ json: { summary: { run: { matchRunId: 'run-1' } } } }));
-  await page.route('**/api/v1/school/cooperations/coop-1/nomination-candidates?*', r => r.fulfill({ json: {
-    cooperationId: 'coop-1', cooperationVersion: 3, demandVersion: 2, criteriaVersion: 1, batchVersion: null, capacity: { openForNomination: 1 }, run: { matchRunId: 'run-1' },
-    candidates: pageOf([candidate('student-a', 'SV001', true), candidate('student-b', 'SV002', approved, 'MATCH', approved ? null : 'SCHOOL_APPROVAL_REQUIRED')]),
-  } }));
-  await page.route('**/api/v1/school/student-eligibilities/decisions', r => {
-    expect(r.request().postDataJSON()).toEqual({ studentUserId: 'student-b', termId: 'term-1', expectedVersion: 7, schoolApproved: true, reasonCode: 'SCHOOL_ELIGIBLE', decisionRef: 'QD-ELIGIBLE-01' });approved = true;
-    return r.fulfill({ json: { studentUserId: 'student-b', schoolApproved: true } });
-  });
-  await page.goto(url);await page.getByRole('button', { name: 'Tìm sinh viên phù hợp', exact: true }).click();await expect(page.getByRole('checkbox', { name: 'Chọn SV002' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Xác nhận điều kiện cho SV002' }).click();await page.getByLabel('Căn cứ xác nhận điều kiện').fill('QD-ELIGIBLE-01');
-  await page.getByRole('button', { name: 'Xác nhận sinh viên đủ điều kiện', exact: true }).click();await expect(page.getByRole('checkbox', { name: 'Chọn SV002' })).toBeEnabled();
-  await page.getByRole('checkbox', { name: 'Chọn SV001' }).check();await expect(page.getByRole('checkbox', { name: 'Chọn SV002' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Chọn tất cả đủ điều kiện trên trang' })).toBeDisabled();
-  await expect(page.getByText('Chưa truy cập được chức năng tiếp nhận thực tập.', { exact: false })).toBeVisible();
+test('empty school proposal progress keeps publication and reception without a second candidate search', async ({page})=>{
+  await setup(page);await page.goto(url);
+  await expect(page.getByText('Chưa có ứng viên được đề xuất.',{exact:true})).toBeVisible();
+  await expect(page.locator('.proposal-nomination')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Tìm sinh viên phù hợp',exact:true})).toHaveCount(0);
+  await expect(page.getByText('Chưa truy cập được chức năng tiếp nhận thực tập.',{exact:false})).toBeVisible();
 });
 test('school revokes a share using its current version without revoking student consent', async ({ page }) => {
   await setup(page);let revoked = false;
@@ -129,6 +99,7 @@ test('Placement UI separates create, approve, activate, handoff and cancel; ente
   await page.getByRole('button', {name: 'Hủy tiếp nhận', exact: true}).click();await page.getByLabel('Căn cứ thao tác tiếp nhận').fill('QD-CANCEL');await page.getByRole('combobox', {name: 'Lý do hủy', exact: true}).selectOption('SCHOOL_CANCELLED');
   await page.getByRole('button', {name: 'Xác nhận hủy tiếp nhận', exact: true}).click();await expect(page.getByText('Tiếp nhận 1 · Đã hủy')).toBeVisible();expect(commands).toEqual(['create', 'approve', 'activate', 'cancel']);
   await page.route('**/api/v1/enterprise/placements**', r => r.fulfill({json: r.request().url().includes('/summary') ? {demandId: 'demand-1', cooperationId: 'coop-1', target: 3, placed: 0, pending: 0, remaining: 3} : pageOf(placements)}));
-  await page.goto('/tests/fixtures/proposals.html?enterprise-placement');await expect(page.getByText('Tiếp nhận 1 · Đã hủy')).toBeVisible();
+  await page.goto('/tests/fixtures/proposals.html?enterprise-placement');
+  await expect(page.getByRole('row').filter({ hasText: 'Hồ sơ tiếp nhận #1' })).toContainText('Đã hủy');
   await expect(page.getByRole('button', {name: 'Tạo hồ sơ chờ phê duyệt', exact: true})).toHaveCount(0);await expect(page.getByRole('button', {name: 'Hủy tiếp nhận', exact: true})).toHaveCount(0);
 });

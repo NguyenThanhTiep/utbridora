@@ -1,6 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ApiError } from '../../../api';
-import { EmptyState, LoadingState, Notice } from '../../../components';
+import { EmptyState, Icon, LoadingState, Notice } from '../../../components';
+import { academicTermScopeLabel } from '../../../ui/academicTerms';
+import { formatDateDMY } from '../../../ui/dateFormat';
+import { assignmentDecisionLabel } from '../../../ui/decisionReference';
+import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
+import { recordRow } from '../../cooperation/ui/recordRow';
+import { useSchoolTermNames } from '../../cooperation/workflow/useSchoolTermNames';
 import { useOrganizationNames } from '../../useOrganizationNames';
 import type { WorkspacePage } from '../types';
 import { useWorkflowCommand } from '../useWorkflowCommand';
@@ -8,43 +14,92 @@ import { accessLost } from '../workflow-api';
 import { CommandFeedback, GrantAssignment, MentorHandover } from './AssignmentForms';
 import { dateLabel, ManagementPager, managementBase, shortId, useManagementRead, type ManagedAssignment, type ManagementScope } from './read';
 import './assignment-management.css';
+import './assignment-workspace.css';
 
-const modeNames = { SCHOOL: 'Nhà trường xác nhận', COORDINATOR: 'Coordinator quản lý HR', HR: 'HR quản lý Mentor' };
+const modeNames = { SCHOOL: 'Xác nhận Coordinator', COORDINATOR: 'Phân công HR', HR: 'Quản lý Mentor' };
+
+function AssignmentStatus({ row }: { row: ManagedAssignment }) {
+  const status = !row.assignment.active ? 'revoked' : row.effective ? 'active' : 'inactive';
+  const labels = { revoked: 'Đã thu hồi', active: 'Đang có hiệu lực', inactive: 'Ngoài thời hạn' };
+  return <span className="assignment-status" data-status={status}>{labels[status]}</span>;
+}
+
 export function AssignmentManagementPage() {
   const [page, setPage] = useState(0), [id, setId] = useState(''), [revision, setRevision] = useState(0), [locked, setLocked] = useState(false);
   const scopes = useManagementRead<WorkspacePage<ManagementScope>>(managementBase + '/scopes?page=' + page, undefined, revision);
   const scope = scopes.data?.content.find(s => s.id === id) || (!id ? scopes.data?.content[0] : undefined);
   const names = useOrganizationNames();
+  const terms = useSchoolTermNames(scope?.schoolOrgId || '', !!scope);
+  const termLabel = (item: ManagementScope) => (item.schoolOrgId === scope?.schoolOrgId && terms[item.termId]) || academicTermScopeLabel(item.termCode);
+  const reset = useCallback(() => { setId(''); setRevision(n => n + 1); }, []);
   useEffect(() => {
     if (!scope || locked) return;
     const wait = Date.parse(scope.validUntil) - Date.now();
     const timer = window.setTimeout(() => { setId(''); setRevision(n => n + 1); }, Math.max(0, Math.min(wait + 10, 2_147_483_647)));
     return () => window.clearTimeout(timer);
   }, [scope?.id, scope?.validUntil, locked]);
-  return <div className="stack assignment-management"><section className="panel stack"><h2>Quản lý phân công thực tập</h2>
-    <p>Xác nhận Coordinator, phân công HR, bàn giao Mentor và thu hồi quyền trong phạm vi đang được giao.</p>
-    <Notice message={scopes.error} tone="error" />{scopes.loading && <LoadingState />}
-    <label>Phạm vi cấp quyền<select aria-label="Phạm vi cấp quyền" disabled={locked || scopes.loading} value={scope?.id || ''} onChange={e => setId(e.target.value)}>
-      <option value="">Chọn phạm vi…</option>{scopes.data?.content.map(s => <option key={s.id} value={s.id}>{modeNames[s.mode]} · {names[s.schoolOrgId] || 'Trường ' + shortId(s.schoolOrgId)} · {s.termCode}{s.enterpriseOrgId ? ' · ' + (names[s.enterpriseOrgId] || 'DN ' + shortId(s.enterpriseOrgId)) : ''}</option>)}
-    </select></label><ManagementPager data={scopes.data} disabled={locked || scopes.loading} change={p => { setId(''); setPage(p); }} />
-    <button type="button" className="secondary" disabled={locked} onClick={() => { setId(''); setRevision(n => n + 1); }}>Tải lại phạm vi cấp quyền</button>
-    {scopes.data?.totalElements === 0 && <EmptyState title="Chưa có phạm vi cấp quyền phù hợp" description="Cần ủy quyền xác nhận Coordinator, hoặc phân công Coordinator/HR còn hiệu lực. Vai trò doanh nghiệp hoặc Admin riêng lẻ chưa đủ." />}
-  </section>
-    {scope && <EnterpriseScope key={scope.id + ':' + revision} scope={scope} locked={locked} lock={setLocked} reset={() => { setId(''); setRevision(n => n + 1); }} />}
+  const scopePicker = <label>Phạm vi cấp quyền
+    <select aria-label="Phạm vi cấp quyền" disabled={locked || scopes.loading} value={scope?.id || ''} onChange={e => setId(e.target.value)}>
+      {!scope && <option value="">{scopes.loading ? 'Đang tải phạm vi…' : 'Chọn phạm vi…'}</option>}
+      {scopes.data?.content.map(item => <option key={item.id} value={item.id}>
+        {modeNames[item.mode]} · {names[item.schoolOrgId] || 'Nhà trường'} · {termLabel(item)}
+        {item.enterpriseOrgId ? ' · ' + (names[item.enterpriseOrgId] || 'Doanh nghiệp ' + shortId(item.enterpriseOrgId)) : ''}
+      </option>)}
+    </select>
+  </label>;
+  const scopePager = !!scopes.data && scopes.data.totalPages > 1 && <ManagementPager data={scopes.data}
+    disabled={locked || scopes.loading} change={next => { setId(''); setPage(next); }} />;
+  return <div className="assignment-management assignment-workspace">
+    <Notice message={scopes.error} tone="error" />
+    {scope ? <EnterpriseScope key={scope.id + ':' + revision} scope={scope}
+      scopePicker={scopePicker} scopePager={scopePager} locked={locked} lock={setLocked} reset={reset} />
+      : <section className="panel assignment-scope-panel">
+        {scopes.loading ? <LoadingState /> : scopes.data?.totalElements === 0
+          ? <EmptyState title="Chưa có phạm vi cấp quyền phù hợp" description="Bạn cần ủy quyền hoặc phân công còn hiệu lực để quản lý phân công thực tập." />
+          : scopePicker}
+        <button type="button" className="secondary assignment-button" disabled={scopes.loading} onClick={reset}>
+          <Icon name="refresh" size={16} />Tải lại phạm vi cấp quyền
+        </button>
+      </section>}
   </div>;
 }
-function EnterpriseScope({ scope, locked, lock, reset }: { scope: ManagementScope; locked: boolean; lock: (value: boolean) => void; reset: () => void }) {
-  const [page, setPage] = useState(0), [enterprise, setEnterprise] = useState('');
+function EnterpriseScope({ scope, scopePicker, scopePager, locked, lock, reset }: {
+  scope: ManagementScope; scopePicker: ReactNode; scopePager: ReactNode;
+  locked: boolean; lock: (value: boolean) => void; reset: () => void;
+}) {
+  const [page, setPage] = useState(0), [enterprise, setEnterprise] = useState<string | null>(null);
   const options = useManagementRead<WorkspacePage<{ enterpriseOrgId: string; name: string; canConfirm: boolean }>>(scope.mode === 'SCHOOL'
     ? managementBase + '/enterprises?' + new URLSearchParams({ schoolOrgId: scope.schoolOrgId, termId: scope.termId, page: String(page) }) : null);
-  const selected = scope.enterpriseOrgId || (options.data?.content.some(o => o.enterpriseOrgId === enterprise) ? enterprise : '');
+  const company = options.data?.content.find(option => option.enterpriseOrgId === enterprise)
+    || (enterprise === null && options.data?.totalElements === 1 ? options.data.content[0] : undefined);
+  const selected = scope.enterpriseOrgId || company?.enterpriseOrgId || '';
   return <>
-    {scope.mode === 'SCHOOL' && <section className="panel stack"><h2>Doanh nghiệp được xác nhận</h2><Notice message={options.error} tone="error" />
-      <label>Doanh nghiệp<select aria-label="Doanh nghiệp" disabled={locked || options.loading} value={selected} onChange={e => setEnterprise(e.target.value)}><option value="">Chọn doanh nghiệp…</option>{options.data?.content.map(o => <option key={o.enterpriseOrgId} value={o.enterpriseOrgId}>{o.name}{o.canConfirm ? '' : ' · Chỉ tra cứu/thu hồi'}</option>)}</select></label>
-      {options.data?.totalElements === 0 && <p>Chưa có doanh nghiệp VERIFIED và có hồ sơ xác minh được trường chấp thuận.</p>}
-      <ManagementPager data={options.data} disabled={locked || options.loading} change={p => { setEnterprise(''); setPage(p); }} />
-    </section>}
-    {selected && <ScopeManagement key={scope.id + ':' + selected} scope={scope} enterprise={selected} canGrant={scope.mode !== 'SCHOOL' || !!options.data?.content.find(o => o.enterpriseOrgId === selected)?.canConfirm} lock={lock} reset={reset} />}
+    <section className="panel assignment-scope-panel">
+      <div className="assignment-toolbar">
+        {scopePicker}
+        {scope.mode === 'SCHOOL' && <label>Doanh nghiệp
+          <select aria-label="Doanh nghiệp" disabled={locked || options.loading} value={selected} onChange={e => setEnterprise(e.target.value)}>
+            <option value="">{options.loading ? 'Đang tải doanh nghiệp…' : 'Chọn doanh nghiệp…'}</option>
+            {options.data?.content.map(item => <option key={item.enterpriseOrgId} value={item.enterpriseOrgId}>
+              {item.name}{item.canConfirm ? '' : ' · Chỉ tra cứu và thu hồi'}
+            </option>)}
+          </select>
+        </label>}
+        <button type="button" className="secondary assignment-button" disabled={locked} onClick={reset}>
+          <Icon name="refresh" size={16} />Tải lại phạm vi cấp quyền
+        </button>
+      </div>
+      <p className="assignment-validity"><Icon name="calendar" size={16} />
+        <span>Phạm vi có hiệu lực đến <strong>{dateLabel(scope.validUntil)}</strong></span>
+      </p>
+      {scopePager}
+      {!!options.data && options.data.totalPages > 1 && <ManagementPager data={options.data} disabled={locked || options.loading}
+        change={next => { setEnterprise(''); setPage(next); }} />}
+      <Notice message={options.error} tone="error" />
+      {options.data?.totalElements === 0 && <p>Chưa có doanh nghiệp được xác minh trong kỳ này.</p>}
+    </section>
+    {selected && <ScopeManagement key={scope.id + ':' + selected} scope={scope} enterprise={selected}
+      canGrant={scope.mode !== 'SCHOOL' || !!company?.canConfirm} lock={lock} reset={reset} />}
   </>;
 }
 function ScopeManagement({ scope, enterprise, canGrant, lock, reset }: { scope: ManagementScope; enterprise: string; canGrant: boolean; lock: (value: boolean) => void; reset: () => void }) {
@@ -59,36 +114,79 @@ function ScopeManagement({ scope, enterprise, canGrant, lock, reset }: { scope: 
   useEffect(() => { if (rows.status === 403 || rows.status === 404) reset(); }, [rows.status, reset]);
   const detail = useManagementRead<ManagedAssignment>(selected ? managementBase + '/assignments/' + selected + '?' + query : null, context, revision);
   const changed = (text: string) => { setMessage(text); setSelected(''); setConfirm(false); setReason(''); setRevision(n => n + 1); };
+  const open = (id: string) => { command.setMessage(''); setSelected(id); setConfirm(false); setReason(''); };
+  const reload = () => { command.setMessage(''); setConfirm(false); setRevision(n => n + 1); };
+  const reloadButton = <button className="secondary assignment-button" type="button" disabled={busy} onClick={reload}>
+    <Icon name="refresh" size={16} />{selected ? 'Tải lại chi tiết' : 'Tải lại phân công'}
+  </button>;
   const child = scope.mode === 'SCHOOL' ? 'Coordinator' : scope.mode === 'COORDINATOR' ? 'HR' : 'Mentor';
   return <>
-    <section className="panel assignment-authority"><p><strong>{modeNames[scope.mode]}</strong> · Kỳ {scope.termCode}</p><p>Thời hạn cấp quyền: {dateLabel(scope.validFrom)} → {dateLabel(scope.validUntil)}</p>
-      <p className="muted">Chỉ hiển thị phân công do bạn cấp trong phạm vi này. Thu hồi có thể làm mất hiệu lực quyền phụ thuộc và yêu cầu người nhận đăng nhập lại.</p>
-      <Notice message={message} /><CommandFeedback command={command} />
-    </section>
+    <Notice message={message} />
+    {!selected && (command.message || busy) && <section className="panel assignment-feedback"><CommandFeedback command={command} /></section>}
     {scope.mode !== 'HR' && canGrant && <GrantAssignment scope={scope} enterprise={enterprise} query={query} command={command} changed={changed} />}
-    {scope.mode === 'SCHOOL' && !canGrant && <p className="panel">Doanh nghiệp chưa đủ điều kiện xác nhận mới. Bạn vẫn có thể tra cứu và thu hồi các phân công đã cấp.</p>}
-    <section className="panel stack"><h2>Phân công {child} đã cấp</h2>
-      <label className="assignment-check"><input type="checkbox" checked={inactive} disabled={busy} onChange={e => { setInactive(e.target.checked); setPage(0); setSelected(''); }} />Bao gồm phân công đã thu hồi</label>
-      {rows.loading && <LoadingState />}<Notice message={rows.error} tone="error" />
-      <div className="assignment-table"><table><thead><tr><th>Người nhận</th><th>Phạm vi</th><th>Hiệu lực</th><th>Thao tác</th></tr></thead><tbody>
-        {rows.data?.content.map(row => <tr key={row.assignment.id}><td>{row.displayName}<small>{child} · {shortId(row.assignment.id)}</small></td>
-          <td>{row.assignment.scope.groupId ? 'Nhóm ' + shortId(row.assignment.scope.groupId) : 'Toàn phạm vi trường–doanh nghiệp–kỳ'}{row.assignment.scope.caseId && <small>Case {shortId(row.assignment.scope.caseId)}</small>}</td>
-          <td>{!row.assignment.active ? 'Đã thu hồi' : row.effective ? 'Đang có hiệu lực' : 'Chưa/không còn hiệu lực'}<small>{dateLabel(row.assignment.validUntil)}</small></td>
-          <td><button className="secondary" disabled={busy} onClick={() => { setSelected(row.assignment.id); setConfirm(false); setReason(''); }}>Chi tiết phân công</button></td></tr>)}
-      </tbody></table></div>
-      {rows.data?.totalElements === 0 && <p>Chưa có phân công {child} do bạn cấp trong phạm vi này.</p>}
-      <ManagementPager data={rows.data} disabled={busy || rows.loading} change={p => { setPage(p); setSelected(''); }} />
-      <button className="secondary" disabled={busy} onClick={() => { setConfirm(false); setRevision(n => n + 1); }}>Tải phiên bản hiện tại</button>
-      {selected && <section className="assignment-detail stack" aria-label="Chi tiết phân công"><Notice message={detail.error} tone="error" />
-        {detail.data && <><h3>{detail.data.displayName}</h3><dl><dt>Mã phân công</dt><dd>{detail.data.assignment.id}</dd><dt>Căn cứ quyết định</dt><dd>{detail.data.assignment.decisionRef}</dd><dt>Thời hạn</dt><dd>{dateLabel(detail.data.assignment.validFrom)} → {dateLabel(detail.data.assignment.validUntil)}</dd><dt>Phiên bản</dt><dd>{detail.data.assignment.version}</dd></dl>
-          {detail.data.canRevoke && <form className="stack" onSubmit={e => { e.preventDefault(); if (!detail.data || !confirm || !/^[A-Z0-9_]{3,64}$/.test(reason)) return;
-            command.run('/t3/context-assignments/' + detail.data.assignment.id, { expectedVersion: detail.data.assignment.version, reasonCode: reason }, () => changed('Đã thu hồi phân công. Quyền phụ thuộc được kiểm tra lại; người bị ảnh hưởng cần đăng nhập lại.'), 'DELETE');
-          }}><fieldset disabled={busy}><label>Mã lý do thu hồi<input value={reason} onChange={e => setReason(e.target.value.toUpperCase())} minLength={3} maxLength={64} pattern="[A-Z0-9_]{3,64}" required /></label>
-            <label className="assignment-check"><input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} />Tôi xác nhận thu hồi và hiểu ảnh hưởng tới quyền phụ thuộc.</label>
-            <button disabled={!confirm || !/^[A-Z0-9_]{3,64}$/.test(reason)}>Thu hồi phân công</button></fieldset></form>}
-        </>}
-      </section>}
-    </section>
     {scope.mode === 'HR' && <MentorHandover scope={scope} query={query} command={command} changed={changed} />}
+    {scope.mode === 'SCHOOL' && !canGrant && <Notice message="Doanh nghiệp hiện chỉ cho phép tra cứu và thu hồi phân công đã cấp." />}
+    <section className="panel assignment-list-panel">
+      <header className="assignment-list-heading">
+        <h2>Phân công {child} đã cấp</h2>
+        {rows.data && <span>{rows.data.totalElements.toLocaleString('vi-VN')} phân công</span>}
+      </header>
+      <div className="assignment-list-tools">
+        <label className="assignment-check"><input type="checkbox" checked={inactive} disabled={busy} onChange={e => { setInactive(e.target.checked); setPage(0); setSelected(''); }} />Bao gồm phân công đã thu hồi</label>
+        {!selected && reloadButton}
+      </div>
+      {rows.loading && <LoadingState />}<Notice message={rows.error} tone="error" />
+      {!!rows.data?.content.length && <div className="assignment-table" tabIndex={0} role="region" aria-label="Bảng phân công">
+        <table role="table"><thead role="rowgroup"><tr role="row">
+          <th scope="col">Người nhận</th><th scope="col">Phạm vi</th><th scope="col">Hiệu lực</th><th scope="col" aria-label="Chi tiết" />
+        </tr></thead><tbody role="rowgroup">
+          {rows.data.content.map(row => <tr role="row" key={row.assignment.id} {...recordRow(() => open(row.assignment.id), busy)} tabIndex={-1}>
+            <td role="cell"><strong>{row.displayName}</strong></td>
+            <td role="cell">{row.assignment.scope.groupId ? 'Nhóm ' + shortId(row.assignment.scope.groupId) : 'Toàn phạm vi'}
+              {row.assignment.scope.caseId && <small>Hồ sơ {shortId(row.assignment.scope.caseId)}</small>}</td>
+            <td role="cell"><AssignmentStatus row={row} /><small>Đến {formatDateDMY(row.assignment.validUntil)}</small></td>
+            <td role="cell"><button type="button" className="secondary assignment-open" disabled={busy} aria-haspopup="dialog"
+              aria-label="Chi tiết phân công" title="Chi tiết phân công" onClick={() => open(row.assignment.id)}>
+              <Icon name="chevron-right" size={18} />
+            </button></td>
+          </tr>)}
+        </tbody></table>
+      </div>}
+      {rows.data?.totalElements === 0 && <p className="assignment-empty">Chưa có phân công {child} trong phạm vi này.</p>}
+      {!!rows.data && rows.data.totalPages > 1 && <ManagementPager data={rows.data} disabled={busy || rows.loading} change={next => { setPage(next); setSelected(''); }} />}
+    </section>
+    {selected && <WorkflowDetailDialog label="Thông tin phân công" className="assignment-detail-dialog" compact blocked={busy} onClose={() => setSelected('')}>
+      <header className="candidate-dialog-header"><h2>Chi tiết phân công</h2>
+        <button type="button" className="secondary assignment-button" disabled={busy} onClick={() => setSelected('')}>
+          <Icon name="close" size={16} />Đóng
+        </button>
+      </header>
+      <section className="assignment-detail-content" aria-label="Chi tiết phân công">
+        <Notice message={detail.error} tone="error" /><CommandFeedback command={command} />
+        {detail.loading && <LoadingState />}
+        {detail.data && <>
+          <div className="assignment-list-heading"><h3>{detail.data.displayName}</h3><AssignmentStatus row={detail.data} /></div>
+          <dl className="assignment-facts">
+            <div><dt>Căn cứ quyết định</dt><dd>{assignmentDecisionLabel(detail.data.assignment.decisionRef)}</dd></div>
+            <div><dt>Hiệu lực từ</dt><dd>{dateLabel(detail.data.assignment.validFrom)}</dd></div>
+            <div><dt>Hiệu lực đến</dt><dd>{dateLabel(detail.data.assignment.validUntil)}</dd></div>
+          </dl>
+          {detail.data.canRevoke && <form className="assignment-revoke" onSubmit={e => {
+            e.preventDefault();
+            if (!detail.data || !confirm || !/^[A-Z0-9_]{3,64}$/.test(reason)) return;
+            command.run('/t3/context-assignments/' + detail.data.assignment.id, {
+              expectedVersion: detail.data.assignment.version, reasonCode: reason,
+            }, () => changed('Đã thu hồi phân công. Quyền phụ thuộc được kiểm tra lại; người bị ảnh hưởng cần đăng nhập lại.'), 'DELETE');
+          }}>
+            <fieldset disabled={busy}>
+              <label>Mã lý do thu hồi<input value={reason} onChange={e => setReason(e.target.value.toUpperCase())} minLength={3} maxLength={64} pattern="[A-Z0-9_]{3,64}" required /></label>
+              <label className="assignment-check"><input type="checkbox" checked={confirm} onChange={e => setConfirm(e.target.checked)} />Tôi xác nhận thu hồi và hiểu ảnh hưởng tới quyền phụ thuộc.</label>
+              <button disabled={!confirm || !/^[A-Z0-9_]{3,64}$/.test(reason)}>Thu hồi phân công</button>
+            </fieldset>
+          </form>}
+        </>}
+        {reloadButton}
+      </section>
+    </WorkflowDetailDialog>}
   </>;
 }

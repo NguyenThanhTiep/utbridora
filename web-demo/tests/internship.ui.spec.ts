@@ -37,18 +37,18 @@ test('T3 UI contract fixture: repeated mentor IDs count people once in cards and
   await defaults(page);
   await page.route('**/api/v1/test-only/t3/groups/**', route => route.fulfill({ json: [groupWithRepeatedMentors] }));
   await page.goto(fixtureUrl); await choose(page, ids.mentor);
-  await expect(page.getByText('1 hồ sơ thực tập · 2 mentor', { exact: true })).toBeVisible();
+  await expect(page.locator('.t3-group-counts').getByText('2 người hướng dẫn', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem nhóm N-01' }).click();
-  await expect(page.locator('.internship-facts > div').filter({ hasText: 'Mentor được phân công' }).locator('dd')).toHaveText('2');
+  await expect(page.locator('.internship-facts > div').filter({ hasText: 'Người hướng dẫn' }).locator('dd')).toHaveText('2');
   await page.getByRole('button', { name: 'Về danh sách nhóm' }).click();
-  await expect(page.getByText('1 hồ sơ thực tập · 2 mentor', { exact: true })).toBeVisible();
+  await expect(page.locator('.t3-group-counts').getByText('2 người hướng dẫn', { exact: true })).toBeVisible();
 });
 
 test('T3 UI contract fixture: HR can view an existing group with empty member lists', async ({ page }) => {
   await defaults(page);
   await page.route('**/api/v1/test-only/t3/groups/**', route => route.fulfill({ json: [emptyGroup] }));
   await page.goto(fixtureUrl); await choose(page);
-  await expect(page.getByText('0 hồ sơ thực tập · 0 mentor', { exact: true })).toBeVisible();
+  await expect(page.locator('.t3-group-counts').getByText('Chưa có người hướng dẫn', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem nhóm N-01' }).click();
   await expect(page.locator('.internship-group-detail .internship-facts dd')).toHaveText(['0', '0']);
 });
@@ -185,7 +185,7 @@ test('T3 shell UI mock: enterprise loads current assignments; logout removes it'
   await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 204 }));
   const businessRequests: string[] = [];
   page.on('request', request => { const path = new URL(request.url()).pathname; if (path.startsWith('/api/v1/t3/')) businessRequests.push(path); });
-  await page.goto('/'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+  await page.goto('/dang-nhap'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
   expect([...new Set(businessRequests)]).toEqual(['/api/v1/t3/context-assignments/me']);
   await signOutFromAccountMenu(page);
@@ -200,26 +200,31 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [hr] }));
-  let created = false, grouped = false;
+  let created = false, grouped = false, intaken = false;
   const requests: { path: string; body: Record<string, unknown>; context: string | undefined; key: string | undefined }[] = [];
   await page.route('**/api/v1/t3/cohorts**', route => {
     const request = route.request(), path = new URL(request.url()).pathname;
     if (request.method() === 'GET' && path === '/api/v1/t3/cohorts') {
-      return route.fulfill({ json: { content: created ? [cohort] : [], page: 0, size: 100, totalElements: created ? 1 : 0, totalPages: created ? 1 : 0 } });
+      return route.fulfill({ json: { content: created ? [{ ...cohort, version: intaken ? 2 : cohort.version }] : [], page: 0, size: 100, totalElements: created ? 1 : 0, totalPages: created ? 1 : 0 } });
     }
     if (request.method() === 'GET' && path.endsWith('/groups')) {
       return route.fulfill({ json: { content: grouped ? [group] : [], page: 0, size: 100, totalElements: grouped ? 1 : 0, totalPages: grouped ? 1 : 0 } });
     }
+    if (request.method() === 'GET' && path.endsWith('/placements/candidates')) {
+      expect(request.headers()['x-context-assignment-id']).toBe(ids.hr);
+      return route.fulfill({ json: { cohortId: ids.cohort, cohortVersion: cohort.version, page: 0, size: 25, totalElements: 1, totalPages: 1,
+        content: [{ placementId: ids.other, studentUserId: ids.user, studentName: 'Sinh viên được duyệt', state: 'APPROVED', startDate: '2026-01-01', endDate: '2027-01-01', alreadyPresent: false, canIntake: true }] } });
+    }
     const body = request.postDataJSON() as Record<string, unknown>;
     requests.push({ path, body, context: request.headers()['x-context-assignment-id'], key: request.headers()['idempotency-key'] });
     if (path === '/api/v1/t3/cohorts') { created = true; return route.fulfill({ status: 201, json: cohort }); }
-    if (path.endsWith('/members:batch')) return route.fulfill({ json: { cohortId: ids.cohort, version: 2,
-      items: [{ placementId: ids.other, caseId: ids.case, outcome: 'ADDED', reasonCode: 'NONE' }] } });
+    if (path.endsWith('/members:batch')) { intaken = true; return route.fulfill({ json: { cohortId: ids.cohort, version: 2,
+      items: [{ placementId: ids.other, caseId: ids.case, outcome: 'ADDED', reasonCode: 'NONE' }] } }); }
     if (body.mode === 'PREVIEW') return route.fulfill({ json: { planId: ids.other, cohortVersion: 2,
       expiresAt: '2026-11-19T10:15:00Z', groups: [{ ordinal: 1, caseIds: [ids.case] }] } });
     grouped = true; return route.fulfill({ json: [group] });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await page.getByRole('button', { name: 'Đợt thực tập', exact: true }).click();
   await expect(page.locator('.topbar .t3-context-bar')).toBeVisible();
@@ -228,10 +233,12 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.getByLabel('Mã đợt').fill('TEST-T3');
   await page.getByLabel('Tên đợt').fill('Đợt thử DEV05');
   await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Nhận Placement từ T5 vào ' + cohort.name })).toBeVisible();
-  await page.getByLabel('Placement ID').fill(ids.other);
-  await page.getByRole('button', { name: 'Đối chiếu và nhận hồ sơ' }).click();
-  await expect(page.getByText(ids.other + ': Đã nhận')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();
+  await expect(page.locator('.t3-placement-intake input[type="file"]')).toHaveCount(0);
+  await page.getByRole('checkbox', { name: 'Chọn sinh viên Sinh viên được duyệt', exact: true }).check();
+  await page.getByRole('button', { name: 'Tiếp nhận 1 sinh viên', exact: true }).click();
+  await expect(page.getByText('Đã thêm 1; đã có 0; không hợp lệ 0.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Tải phiên bản đợt mới', exact: true }).click();
   await openWorkspacePage(page, 'Nhóm thực tập');
   await page.getByRole('button', { name: 'Xem trước nhóm' }).click();
   await expect(page.getByText('1 nhóm dự kiến', { exact: false })).toBeVisible();
@@ -249,7 +256,8 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.setViewportSize({ width: 1440, height: 320 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(120);
-  await expect.poll(() => page.locator('.t3-topbar').evaluate(node => Math.round(node.getBoundingClientRect().top))).toBe(0);
+  await expect.poll(() => page.locator('.t3-topbar').evaluate(node =>
+    Math.round(node.getBoundingClientRect().top - parseFloat(getComputedStyle(node).top)))).toBe(0);
   await page.setViewportSize({ width: 390, height: 500 });
   await expect(page.locator('.t3-topbar')).toHaveClass(/is-condensed/);
   await expect.poll(() => page.locator('.t3-topbar').evaluate(node => node.getBoundingClientRect().height)).toBeLessThan(100);
@@ -257,6 +265,7 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
 });
 
 test('DEV05 HR adds and moves a Case using current Case and group versions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-19T10:00:00Z') });
   await mockContextLabels(page);
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
@@ -282,17 +291,17 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
     writes.push(route.request().postDataJSON() as Record<string, unknown>);
     return route.fulfill({ status: 201, json: { toGroupId: ids.group, toGroupVersion: 4 } });
   });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
-  await page.getByRole('button', { name: 'Nhóm thực tập', exact: true }).click();
+  await page.goto('/workspace/internship/groups');
   await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
   await page.getByRole('button', { name: 'Xem nhóm ' + group.code }).click();
-  await page.getByLabel('Case ID chưa có nhóm').fill(ids.other);
+  await page.getByText('Thêm hồ sơ vào nhóm', { exact: true }).click();
+  await page.getByLabel('Mã hồ sơ chưa có nhóm').fill(ids.other);
   await page.getByRole('button', { name: 'Thêm vào nhóm' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ caseId: ids.other, expectedCaseVersion: 7, expectedGroupVersion: group.version });
-  await page.getByLabel('Hồ sơ trong nhóm').selectOption(ids.case);
+  await page.getByText('Chuyển hồ sơ sang nhóm khác', { exact: true }).click();
+  await page.getByRole('combobox', { name: /^Hồ sơ trong nhóm/ }).selectOption(ids.case);
   await page.getByLabel('Nhóm đích').selectOption(ids.other);
   await page.getByLabel('Mã lý do').fill('GROUP_REBALANCE');
   await page.getByRole('button', { name: 'Chuyển hồ sơ' }).click();
@@ -304,7 +313,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
 test('T3 shell UI mock: global ADMIN has no implicit internship menu', async ({ page }) => {
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: { ...me, memberships: [{ role: 'ADMIN', organizationId: null }] } }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'ADMIN', organizationId: null, permissions: ['t3:workspace:read'] }] }));
-  await page.goto('/'); await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
+  await page.goto('/dang-nhap'); await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Không gian thực tập', exact: true })).toHaveCount(0);
 });
 
@@ -329,7 +338,7 @@ test('DEV06 School can open internship Case lookup and denied lookup clears prio
       placementId: ids.cohort, enterpriseOrgId: ids.enterprise, state: 'IN_PROGRESS', version: 2 } })
     : route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
 
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Theo dõi hồ sơ thực tập');
   await expect(page.getByRole('navigation', {name: 'Điều hướng chính'}).getByRole('button', {name: 'Đánh giá thực tập', exact: true})).toBeVisible();
   const field = page.getByLabel('Mã hồ sơ thực tập');
@@ -392,9 +401,9 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
       placementId: ids.cohort, enterpriseOrgId: ids.enterprise, state: 'WAITING_START', version: 2 } })
       : route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
-  await page.getByRole('button', { name: 'Theo dõi Case', exact: true }).click();
+  await page.getByRole('button', { name: 'Theo dõi hồ sơ thực tập', exact: true }).click();
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
   await page.getByLabel('Hồ sơ theo dõi').selectOption(ids.case);
   await expect(page.getByText('Trạng thái: Chờ bắt đầu')).toBeVisible();
@@ -410,9 +419,77 @@ test('T3 shell UI mock: session expiry leaves workspace and requires login', asy
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
-  await page.goto('/'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
+  await page.goto('/dang-nhap'); await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
   await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Chờ tích hợp dữ liệu' })).toHaveCount(0);
+});
+
+for (const width of [1440, 390, 320]) test('HR selects approved students across pages and safely retries intake at ' + width + 'px', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: new Date('2026-11-19T10:00:00Z') });
+  await mockContextLabels(page);
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
+  await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
+  const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+  const candidates = Array.from({ length: 26 }, (_, i) => ({ placementId: uuid(100 + i), studentUserId: uuid(200 + i),
+    studentName: i === 0 ? 'Trần Hải Linh' : i === 25 ? 'Huỳnh Ngọc Mai' : 'Sinh viên ' + i,
+    state: i === 2 ? 'CANCELLED' : 'APPROVED', startDate: '2026-11-20', endDate: '2027-02-20',
+    alreadyPresent: i === 1, canIntake: i === 0 || i === 25 }));
+  const commands: { body: string | null; key: string | undefined }[] = [];
+  let view: 'normal' | 'wrong-cohort' | 'denied' = 'normal';
+  await page.route('**/api/v1/t3/**', async route => {
+    const request = route.request(), url = new URL(request.url()), path = url.pathname;
+    if (path.endsWith('/context-assignments/me')) return route.fulfill({ json: [hr] });
+    expect(request.headers()['x-context-assignment-id']).toBe(ids.hr);
+    if (path === '/api/v1/t3/cohorts') return route.fulfill({ json: { content: [cohort], page: 0, size: 100, totalElements: 1, totalPages: 1 } });
+    if (path.endsWith('/placements/candidates')) {
+      if (view === 'denied') return route.fulfill({ status: 403, json: { errorCode: 'ACCESS_DENIED' } });
+      const p = Number(url.searchParams.get('page') || '0'), search = url.searchParams.get('search') || '';
+      expect(url.searchParams.get('expectedCohortVersion')).toBe(String(cohort.version));
+      const filtered = candidates.filter(item => item.studentName.includes(search));
+      return route.fulfill({ json: { cohortId: view === 'wrong-cohort' ? ids.other : cohort.cohortId, cohortVersion: cohort.version,
+        content: filtered.slice(p * 25, p * 25 + 25), page: p, size: 25, totalElements: filtered.length, totalPages: Math.ceil(filtered.length / 25) } });
+    }
+    if (path.endsWith('/members:batch')) {
+      commands.push({ body: request.postData(), key: request.headers()['idempotency-key'] });
+      if (commands.length === 1) return route.fulfill({ status: 503, json: { errorCode: 'DEPENDENCY_UNAVAILABLE' } });
+      return route.fulfill({ json: { cohortId: cohort.cohortId, version: cohort.version + 1,
+        items: [candidates[0], candidates[25]].map(item => ({ placementId: item.placementId, caseId: ids.case, outcome: 'ADDED', reasonCode: 'NONE' })) } });
+    }
+    return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
+  });
+  await page.goto('/dang-nhap');
+  await openWorkspacePage(page, 'Đợt thực tập');
+  await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.hr);
+  await page.locator('.hr-cohort-directory').getByRole('button', { name: 'Xem chi tiết →', exact: true }).click();
+  const intake = page.getByRole('region', { name: 'Tiếp nhận sinh viên vào đợt', exact: true });
+  await expect(intake.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();
+  await expect(intake.locator('input[type=file],textarea')).toHaveCount(0);
+  await expect(intake.getByRole('checkbox', { name: 'Chọn sinh viên Sinh viên 1', exact: true })).toBeDisabled();
+  await expect(intake.getByRole('checkbox', { name: 'Chọn sinh viên Sinh viên 2', exact: true })).toBeDisabled();
+  await intake.getByRole('checkbox', { name: 'Chọn sinh viên Trần Hải Linh', exact: true }).check();
+  await expect(intake.getByText('Đã chọn 1 sinh viên', { exact: true })).toBeVisible();
+  if (width < 700) expect((await intake.locator('tbody tr').first().boundingBox())!.height).toBeLessThan(135);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await intake.screenshot({ path: testInfo.outputPath('placement-selection-' + width + '.png'), animations: 'disabled' });
+  await intake.getByRole('button', { name: 'Trang sau', exact: true }).click();
+  await intake.getByRole('checkbox', { name: 'Chọn sinh viên Huỳnh Ngọc Mai', exact: true }).check();
+  await intake.getByRole('button', { name: 'Tiếp nhận 2 sinh viên', exact: true }).click();
+  await expect(intake.getByRole('button', { name: 'Thử lại thao tác vừa gửi', exact: true })).toBeVisible();
+  await expect(intake.getByRole('checkbox', { name: 'Chọn sinh viên Huỳnh Ngọc Mai', exact: true })).toBeDisabled();
+  await intake.getByRole('button', { name: 'Thử lại thao tác vừa gửi', exact: true }).click();
+  await expect(intake.getByText('Đã thêm 2; đã có 0; không hợp lệ 0.', { exact: true })).toBeVisible();
+  expect(commands).toHaveLength(2); expect(commands[1]).toEqual(commands[0]);
+  expect(JSON.parse(commands[0].body!)).toEqual({ expectedVersion: cohort.version, placementIds: [candidates[0].placementId, candidates[25].placementId].sort(), previewId: null, fileHash: null });
+  view = 'wrong-cohort'; await intake.getByRole('button', { name: 'Tải phiên bản đợt mới', exact: true }).click();
+  await expect(intake.getByText('Không thể xác nhận danh sách thuộc đợt đang xem. Hãy tải lại đợt thực tập.', { exact: true })).toBeVisible();
+  await expect(intake.getByRole('checkbox')).toHaveCount(0);
+  await expect(intake.getByRole('button', { name: 'Tiếp nhận sinh viên', exact: true })).toBeDisabled();
+  view = 'denied'; await intake.getByRole('button', { name: 'Tải lại danh sách', exact: true }).click();
+  await expect(intake.getByRole('checkbox')).toHaveCount(0);
+  await expect(intake.getByText('Huỳnh Ngọc Mai', { exact: true })).toHaveCount(0);
 });

@@ -22,6 +22,13 @@ import static vn.utbridora.auth.partner.PartnerJson.*;import static vn.utbridora
     @GetMapping("/review-cases/{id}")public Object caseRead(Authentication a,HttpServletRequest r,@PathVariable String id){self(r);noQuery(r);return cases.read(a,uuid(id),false);}
     @PutMapping("/review-cases/{id}/draft")public Object caseSave(Authentication a,HttpServletRequest r,@PathVariable String id,@RequestHeader("Idempotency-Key")String k,@RequestBody String b){self(r);noQuery(r);return PartnerController.retry(()->cases.save(a,uuid(id),k,input(b,"NetReviewDraftUpdate"),false));}
     @PostMapping("/review-cases/{id}/submit")public Object caseSubmit(Authentication a,HttpServletRequest r,@PathVariable String id,@RequestHeader("Idempotency-Key")String k,@RequestBody String b){self(r);noQuery(r);return PartnerController.retry(()->cases.save(a,uuid(id),k,input(b,"NetVersion"),true));}
+    @PostMapping("/review-cases/{id}/soft-delete")
+    public Object caseDiscard(Authentication auth,HttpServletRequest request,@PathVariable String id,
+                              @RequestHeader("Idempotency-Key") String key,@RequestBody String body) {
+        self(request);
+        noQuery(request);
+        return PartnerController.retry(() -> cases.deleteDraft(auth,uuid(id),key,input(body,"NetVersion")));
+    }
     @PostMapping("/review-cases/{id}/responses")public Object caseResponse(Authentication a,HttpServletRequest r,@PathVariable String id,@RequestHeader("Idempotency-Key")String k,@RequestBody String b){self(r);noQuery(r);return PartnerController.retry(()->cases.respond(a,uuid(id),k,input(b,"NetReviewResponse")));}
     @GetMapping("/review-cases/{id}/entries")public Object caseEntries(Authentication a,HttpServletRequest r,@PathVariable String id){self(r);var q=PartnerQuery.parse(r,PartnerQuery.PAGE);return cases.entries(a,uuid(id),false,q.page(),q.size());}
     @GetMapping("/admin/review-cases")public Object adminCaseList(Authentication a,HttpServletRequest r){self(r);var q=PartnerQuery.parse(r,Set.of("page","size","state"));return cases.list(a,true,q.values().get("state"),q.page(),q.size());}

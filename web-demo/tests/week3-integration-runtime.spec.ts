@@ -1,4 +1,4 @@
-import { expectSignedIn, openWorkspacePage } from './helpers/workspace';
+import { expectSignedIn, openWorkspacePage, selectWorkspaceOrganization } from './helpers/workspace';
 import { expect, test, type Page } from '@playwright/test';
 
 test('school publication, student preference and matching use real T5 and T2 providers', async ({ browser }) => {
@@ -9,7 +9,7 @@ test('school publication, student preference and matching use real T5 and T2 pro
   const school = await schoolContext.newPage(), student = await studentContext.newPage();
   school.setDefaultTimeout(15000); student.setDefaultTimeout(15000);
   async function login(page: Page, email: string) {
-    await page.goto('/'); await page.getByLabel('Email', { exact: true }).fill(email);
+    await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expectSignedIn(page);
@@ -28,7 +28,7 @@ test('school publication, student preference and matching use real T5 and T2 pro
   try {
     await login(school, 'school@example.test'); await login(student, 'student@example.test');
     await openWorkspacePage(school, 'Duyệt hợp tác');
-    await school.getByLabel('Nhà trường đang làm việc', { exact: true }).selectOption('00000000-0000-4000-8000-000000000011');
+    await selectWorkspaceOrganization(school, 'Nhà trường đang làm việc', '00000000-0000-4000-8000-000000000011');
     const cooperationPanel = school.locator('section.panel').filter({ has: school.getByRole('heading', { name: 'Đề nghị hợp tác', exact: true }) });
     let positionInList = -1;
     for (let page = 0; page < 100; page++) {
@@ -72,11 +72,11 @@ test('school publication, student preference and matching use real T5 and T2 pro
     const submitted = student.waitForResponse(r => r.url().endsWith('/students/me/preferences') && r.request().method() === 'POST');
     await student.getByRole('button', { name: 'Gửi nguyện vọng', exact: true }).click();
     expect((await submitted).status()).toBe(201);
-    await student.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+    await student.getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
     await student.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expect(student.getByText('Lời nhắn: Real provider week 3 browser', { exact: true })).toBeVisible();
     await student.reload();
-    await student.getByRole('button', { name: 'Lời mời & nguyện vọng', exact: true }).click();
+    await student.getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
     await student.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     const preference = student.locator('li.student-list-item').filter({ hasText: 'Real provider week 3 browser' });
     await preference.getByRole('button', { name: 'Rút nguyện vọng', exact: true }).click();

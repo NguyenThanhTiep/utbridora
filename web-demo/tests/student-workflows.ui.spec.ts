@@ -33,7 +33,7 @@ async function session(page: Page) {
     if (path === '/terms' || path === '/invitations/me' || path === '/preferences/me' || path.endsWith('/submissions') || path.endsWith('/comments')) return route.fulfill({ json: pageOf([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.locator('.workspace-student .topbar-title')).toHaveText('Tổng quan');
   return writes;
 }
@@ -51,7 +51,7 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
     return route.fulfill({ json: path.endsWith('/reviews') ? { reportId: record.reportId, revisionNo: 1,
       reviewerUserId: 'mentor-test', reviewedAt: record.reviewedAt, comment: 'Nhận xét đã lưu từ Mentor.' } : record });
   });
-  await navigate(page, 'Báo cáo & đánh giá');
+  await navigate(page, 'Báo cáo và đánh giá');
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(caseId);
   const cards = page.locator('.student-reports > .t3-workflow > .stack > button.secondary:not(:first-child)');
   await expect(cards).toHaveCount(5);
@@ -91,7 +91,7 @@ async function detailIsInView(page: Page, locator: ReturnType<Page['locator']>) 
 for (const width of [1440, 390, 320]) {
   test(`Student task board preserves T2 columns, calendar and detail reveal at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' });
-    const writes = await session(page); await navigate(page, 'Nhiệm vụ & sản phẩm');
+    const writes = await session(page); await navigate(page, 'Nhiệm vụ và sản phẩm');
     const board = page.locator('.student-tasks-page .workflow-surface > div:has(> section.panel > h4)');
     const columns = board.locator(':scope > section.panel');
     await expect(columns).toHaveCount(5);
@@ -121,7 +121,7 @@ for (const width of [1440, 390, 320]) {
 
   test(`Student weekly reports preserve T2 cards and reveal selected or created drafts at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' });
-    const writes = await session(page); await navigate(page, 'Báo cáo & đánh giá');
+    const writes = await session(page); await navigate(page, 'Báo cáo và đánh giá');
     await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(caseId);
     const cards = page.locator('.student-reports > .t3-workflow > .stack > button.secondary:not(:first-child)');
     await expect(cards).toHaveCount(40);

@@ -1,12 +1,16 @@
 #root .t5-detail-dialog {
   --t5-dialog-gap: clamp(20px, 3dvh, 28px);
   --t5-dialog-padding: 22px;
+  --t5-dialog-radius: 18px;
   position: fixed; inset: 50% auto auto 50%; translate: -50% -50%;
   box-sizing: border-box; width: min(1080px, calc(100% - 32px)); max-width: none;
   height: fit-content; min-height: 0; max-height: calc(100dvh - 2 * var(--t5-dialog-gap)); margin: 0; padding: var(--t5-dialog-padding);
-  border: 1px solid var(--saas-teal-border, #9fdcd0); border-radius: 18px;
+  border: 1px solid var(--saas-teal-border, #9fdcd0); border-radius: var(--t5-dialog-radius);
   background: var(--saas-surface, var(--surface, #fff)); color: var(--saas-ink-body, var(--ink, #142f40));
   box-shadow: 0 24px 80px #102f3d38; overflow: auto; overscroll-behavior: contain;
+  /* Clip the native scroll gutter too, so it cannot square off the right corners. */
+  clip-path: inset(0 round var(--t5-dialog-radius));
+  scrollbar-width: thin; scrollbar-color: #a4bdb6 transparent;
   scrollbar-gutter: stable; animation: t5-detail-enter 180ms ease-out;
 }
 #root .t5-detail-dialog.is-compact { width: min(760px, calc(100% - 32px)); }
@@ -39,7 +43,7 @@
 #root .t5-detail-dialog :is(.workflow-review-form, .placement-decision-panel) { background: var(--saas-teal-soft, #e7f6f0); border-color: var(--saas-teal-border, #9fdcd0); }
 @keyframes t5-detail-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 600px) {
-  #root .t5-detail-dialog, #root .t5-detail-dialog.is-compact { --t5-dialog-gap: 12px; --t5-dialog-padding: 14px; width: calc(100% - 24px); border-radius: 14px; }
+  #root .t5-detail-dialog, #root .t5-detail-dialog.is-compact { --t5-dialog-gap: 12px; --t5-dialog-padding: 14px; --t5-dialog-radius: 14px; width: calc(100% - 24px); }
   #root .t5-detail-dialog :is(.placement-meta-item, .demand-preview-meta > div, .school-coop-fact, .enterprise-coop-meta > div, .bm03-dl-row, .candidate-contact-grid > div) { padding: 12px !important; }
 }
 @media (prefers-reduced-motion: reduce) { #root .t5-detail-dialog { animation: none; } }

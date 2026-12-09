@@ -45,5 +45,20 @@ public class OrganizationAuthority {
     public Map<String,Object> own(Authentication auth,int page,int size){String user=identity.current(auth);OrganizationApplications.bounds(page,size);var all=jdbc.queryForList("SELECT * FROM organization_mandates WHERE subject_user_id=? ORDER BY valid_from DESC,id LIMIT ? OFFSET ?",user,size,page*size);return OrganizationApplications.page(all.stream().map(this::view).toList(),jdbc.queryForObject("SELECT COUNT(*) FROM organization_mandates WHERE subject_user_id=?",Long.class,user),page,size);}
     public Map<String,Object> view(Map<String,Object> r){var o=new LinkedHashMap<String,Object>();for(var f:new String[][]{{"id","id"},{"organizationId","organization_id"},{"subjectUserId","subject_user_id"},{"kind","kind"},{"state","state"},{"version","version"},{"decisionRef","decision_ref"}})o.put(f[0],r.get(f[1]));for(var f:new String[][]{{"validFrom","valid_from"},{"validUntil","valid_until"}})o.put(f[0],OnboardingIdentity.time(r.get(f[1])));o.put("permissionCeiling",wire(stored(r.get("permission_ceiling_json").toString())));o.put("profileFieldCeiling",wire(stored(r.get("profile_field_ceiling_json").toString())));o.put("effective",effective(r));return o;}
     public boolean effective(Map<String,Object> r){return "ACTIVE".equals(r.get("state"))&&!clock.instant().isBefore(OnboardingIdentity.time(r.get("valid_from")))&&clock.instant().isBefore(OnboardingIdentity.time(r.get("valid_until")))&&!restrictions.denied((String)r.get("subject_user_id"),(String)r.get("organization_id"),(String)r.get("id"))&&jdbc.queryForObject("SELECT COUNT(*) FROM users u JOIN memberships m ON m.user_id=u.id JOIN organizations o ON o.id=m.organization_id WHERE u.id=? AND o.id=? AND u.status='ACTIVE' AND m.active=true AND o.status='VERIFIED' AND ((o.type='UNIVERSITY' AND m.role='SCHOOL_STAFF') OR (o.type='ENTERPRISE' AND m.role='ENTERPRISE'))",Long.class,r.get("subject_user_id"),r.get("organization_id"))>0;}
+
+    @Transactional(propagation=Propagation.MANDATORY)
+    public Set<String> effectivePrimaryOrganizations(Authentication auth) {
+        var rows = jdbc.queryForList("""
+            SELECT * FROM organization_mandates
+            WHERE subject_user_id = ? AND state = 'ACTIVE'
+              AND kind IN ('SCHOOL_PRIMARY', 'ENTERPRISE_PRIMARY')
+            FOR SHARE
+            """, identity.current(auth));
+        var organizations = new HashSet<String>();
+        for (var row : rows) {
+            if (effective(row)) organizations.add((String) row.get("organization_id"));
+        }
+        return organizations;
+    }
     @SuppressWarnings("unchecked") public Map<String,Object> command(OperationLedger ledger,String user,String org,String operation,String key,Object payload,java.util.function.Supplier<Map<String,Object>> effect){return ledger.execute(new OperationLedger.Command(user,org,operation,key,payload,200),Map.class,effect::get,r->(String)r.get("id"));}
 }

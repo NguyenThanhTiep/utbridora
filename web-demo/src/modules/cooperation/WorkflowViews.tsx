@@ -211,6 +211,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
       {!school ? indexedItems.length > 0 && <EnterpriseCooperationList items={indexedItems} titles={demandTitles} schools={schoolNames} schoolIds={cooperationSchools}
         selectedId={detail?.cooperation.cooperationId} openingId={openingId} busy={action.busy} idPrefix="enterprise-cooperation-open-" open={openEnterpriseCooperation} />
       : <SchoolCooperationList items={indexedItems} selectedId={detail?.cooperation.cooperationId} termNames={termNames} demandTitles={demandTitles} titlesLoading={titles.loading}
+        scrollKey={page + ':' + stateFilter + ':' + searchText}
         loading={loading || Boolean(error)} busy={action.busy}
         emptyMessage={items.length === 0 ? 'Chưa có đề nghị trong phạm vi này.' : 'Không tìm thấy đề nghị hợp tác phù hợp bộ lọc hiện tại.'}
         open={c => {if(routing)routing.go({...routing.route,orgId:org,recordId:c.cooperationId});else void api<Detail>('/school/cooperations/' + c.cooperationId, { headers: { 'X-Organization-Id': org } }).then(setDetail).catch(() => setError('Không đọc được đề nghị.'));}} />}
@@ -218,7 +219,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
       {total > 1 && <PagerNav page={page} totalPages={total} busy={!school && (action.busy || loading)} onChange={setPage} ariaLabel="Phân trang hợp tác" />}
     </div>
 
-    {detail && <WorkflowDetailDialog key={detail.cooperation.cooperationId} label="Chi tiết đề nghị hợp tác" blocked={action.busy}
+    {detail && <WorkflowDetailDialog key={detail.cooperation.cooperationId} label="Chi tiết đề nghị hợp tác" blocked={action.busy} className={school ? 'school-cooperation-dialog' : ''}
       onClose={() => { if (closeRoute()) setDetail(null); }}>
       <Notice message={action.message || detailError} tone="error" />
       {action.retryable && <button disabled={action.retrying} onClick={() => void action.retry()}>Thử lại yêu cầu đã gửi</button>}
@@ -232,10 +233,11 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
           if (!action.busy && canLeaveDemand() && closeRoute()) setDetail(null);
         }} />}
 
-      {school && <CooperationSubmissionHistory key={org+':'+detail.cooperation.cooperationId+':'+detail.cooperation.version} org={org} cooperationId={detail.cooperation.cooperationId} disabled={action.busy} />}
+      {school && <CooperationSubmissionHistory key={org+':'+detail.cooperation.cooperationId+':'+detail.cooperation.version} org={org} cooperationId={detail.cooperation.cooperationId} disabled={action.busy} compact />}
 
       {school && detail.cooperation.state === 'SUBMITTED' && (
         <ReviewDecision
+          compact
           busy={action.busy}
           fields={['title', 'description', 'quantity', 'required', 'preferred', 'deadline']}
           submit={data => action.command('/school/cooperations/' + detail.cooperation.cooperationId + '/decision', 'PATCH', { expectedVersion: detail.cooperation.version, ...data })}

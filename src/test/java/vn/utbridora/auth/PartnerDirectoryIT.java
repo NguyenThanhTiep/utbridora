@@ -31,6 +31,20 @@ class PartnerDirectoryIT extends PartnerDirectoryFixture {
         assertCode(404,"RESOURCE_NOT_FOUND",()->partners.own(p.actor(),p.org(),false));assertEquals(p.org(),partners.detail(early,null,p.org(),true,true).get("organizationId"));assertEquals(p.org(),partners.detail(viewer.actor(),viewer.org(),p.org(),false,true).get("organizationId"));
         jdbc.update("UPDATE organization_mandates SET state='ACTIVE',version=version+1 WHERE id=?",mandate);var own=partners.own(p.actor(),p.org(),false);partners.withdraw(p.actor(),p.org(),key(),partner(PartnerJson.obj("expectedVersion",own.get("draftVersion"),"expectedPublicationVersion",own.get("publishedVersion"),"expectedReleaseVersion",own.get("releaseVersion"),"audience",PartnerProfiles.EARLY,"groups",List.of("CORE")),"WithdrawInput"),false);
         assertCode(404,"RESOURCE_NOT_FOUND",()->partners.detail(early,null,p.org(),true,true));assertCode(404,"RESOURCE_NOT_FOUND",()->files.metadata(early,logo.fileId(),null,null));assertEquals(p.org(),partners.detail(viewer.actor(),viewer.org(),p.org(),false,true).get("organizationId"));
+        assertCode(404,"RESOURCE_NOT_FOUND",()->partners.workspaceLogo(early,p.org()));
+        String memberEmail=account();
+        var member=auth(memberEmail);
+        String memberId=vn.utbridora.auth.operations.WorkflowValues.actor(member);
+        jdbc.update("INSERT INTO memberships(id,user_id,organization_id,role,active,created_at,updated_at) VALUES(?,?,?,'ENTERPRISE',true,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",key(),memberId,p.org());
+        var staff=auth(memberEmail);
+        try(var bytes=partners.workspaceLogo(staff,p.org())){
+            assertEquals(logo.fileId(),bytes.file().fileId());
+            assertEquals("image/png",bytes.file().contentType());
+        }
+        assertCode(404,"RESOURCE_NOT_FOUND",()->partners.detail(staff,p.org(),p.org(),false,true));
+        assertCode(404,"RESOURCE_NOT_FOUND",()->files.metadata(staff,logo.fileId(),null,p.org()));
+        jdbc.update("UPDATE memberships SET active=false WHERE user_id=? AND organization_id=?",memberId,p.org());
+        assertCode(404,"RESOURCE_NOT_FOUND",()->partners.workspaceLogo(staff,p.org()));
         assertCode(503,"DEPENDENCY_UNAVAILABLE",()->partners.list(early,null,true,Map.of("acceptingConnections","true"),0,25));
     }
 

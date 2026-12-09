@@ -31,7 +31,7 @@ export function demandInput(form: FormData, existing: Demand | null): DemandInpu
   if (new Set(codes).size !== codes.length) throw new Error('Mỗi mã kỹ năng chỉ xuất hiện một lần trong cả phần Bắt buộc và Ưu tiên.');
   if (form.endDate < form.startDate) throw new Error('Ngày kết thúc thực tập phải bằng hoặc sau ngày bắt đầu.');
   if (!form.title.trim() || !form.description.trim()) throw new Error('Tên nhu cầu và mô tả không được chỉ có khoảng trắng.');
-  if (!form.academicCatalogVersion.trim() || !form.taxonomyVersion.trim()) throw new Error('Cần phiên bản danh mục học vụ và kỹ năng chính thức.');
+  if (!form.academicCatalogVersion.trim() || !form.taxonomyVersion.trim()) throw new Error('Chọn danh mục ngành của trường và danh mục kỹ năng trước khi lưu.');
   return { schoolOrgId: form.schoolOrgId.trim(), termId: form.termId.trim(), title: form.title.trim(), quantity: Number(form.quantity),
     description: form.description.trim(), location: form.location.trim() || null, benefits: form.benefits.trim() || null,
     deadline: existing && form.deadline === localDateTime(existing.data.deadline) ? existing.data.deadline : new Date(form.deadline).toISOString(),

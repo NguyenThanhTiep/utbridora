@@ -10,6 +10,8 @@ import { useCooperationTitles } from './workflow/useCooperationTitles';
 import { SchoolOverviewCards } from './portal/SchoolOverviewCards';
 import { PortalStatusSummary } from './portal/PortalStatusSummary';
 import { recordRow } from './ui/recordRow';
+import { OverviewNotifications } from './portal/OverviewNotifications';
+import './portal/overview.css';
 
 export function PortalDashboard({ side, organizationId, revision, demands, cooperations, verifications, navigate, openTask, notifications, termId = '' }: {
   organizationId: string; revision: number; termId?: string;
@@ -65,7 +67,7 @@ export function PortalDashboard({ side, organizationId, revision, demands, coope
       </div>
       {!loading && tasks.length > 0 && <span className="school-task-counter">{tasks.length} mục chờ</span>}
     </div>
-    {loading ? <p className="rc-loading-state" role="status">Đang tải công việc…</p> : tasks.length ? <div className="proposal-table"><table>
+    {loading ? <p className="rc-loading-state" role="status">Đang tải công việc…</p> : tasks.length ? <div className="proposal-table portal-task-scroll" role="region" aria-label="Danh sách công việc cần xử lý" tabIndex={0}><table>
       <thead><tr><th>Nội dung</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
       <tbody>{tasks.map(task => <tr key={task.page + ':' + task.id} className={!school ? 'enterprise-task' : undefined} {...recordRow(() => openTask(task.target))}>
         <td>
@@ -74,18 +76,18 @@ export function PortalDashboard({ side, organizationId, revision, demands, coope
               <Icon name={task.page === 'verifications' ? 'shield' : 'briefcase'} size={17} />
             </span>
             <div className="school-task-item-text">
-              {school ? <strong className="portal-task-title">{task.title}</strong>
-                : <h3 className="portal-task-title">{task.title}</h3>}
-              <span className="portal-task-description">{task.description}</span>
+              {school ? <strong className="portal-task-title" title={task.title}>{task.title}</strong>
+                : <h3 className="portal-task-title" title={task.title}>{task.title}</h3>}
+              <span className="portal-task-description" title={task.description}>{task.description}</span>
             </div>
           </div>
         </td>
         <td><span className="t5-badge t5-badge-warning">{task.status}</span></td>
-        <td><button type="button" className="secondary school-task-action-btn" title={'Xem hồ sơ: ' + task.title} onClick={() => openTask(task.target)}>Xem hồ sơ<Icon name="arrow-right" size={14} /></button></td>
+        <td><button type="button" className="secondary school-task-action-btn" aria-label="Xem hồ sơ" title={'Xem hồ sơ: ' + task.title} onClick={() => openTask(task.target)}><span className="overview-sr-only">Xem hồ sơ</span><Icon name="chevron-right" size={16} /></button></td>
       </tr>)}</tbody>
     </table></div> : !failed.length ? <EmptyState icon="shield" title="Không có hồ sơ cần xử lý" description={school ? 'Các hồ sơ mới sẽ xuất hiện tại đây khi được gửi lên hệ thống.' : 'Hồ sơ cần bổ sung và phản hồi mới từ nhà trường sẽ hiển thị tại đây.'} /> : null}
   </section>;
-  const shortcutSection = <section className="panel" aria-label="Truy cập nhanh">
+  const shortcutSection = <section className="panel portal-dashboard-shortcuts" aria-label="Truy cập nhanh">
     <div className="school-section-head">
       <div className="school-section-title">
         <span className="school-section-icon is-shortcuts" aria-hidden="true"><Icon name="layers" size={18} /></span>
@@ -102,17 +104,12 @@ export function PortalDashboard({ side, organizationId, revision, demands, coope
         <span className="portal-shortcut-icon"><Icon name="briefcase" size={19} /></span><span><b>Gửi yêu cầu hợp tác</b><small aria-hidden="true">Theo dõi đề nghị và phản hồi từ trường</small></span><Icon name="chevron-right" size={16} /></button>
       <button className="secondary portal-shortcut is-tone-blue" aria-label="Xem ứng viên được đề xuất" onClick={() => navigate('proposals')}>
         <span className="portal-shortcut-icon"><Icon name="users" size={19} /></span><span><b>Xem ứng viên được đề xuất</b><small aria-hidden="true">Hồ sơ được chia sẻ và các lô đề xuất</small></span><Icon name="chevron-right" size={16} /></button>
-      <button className="secondary portal-shortcut is-tone-violet" aria-label="Thực tập & bàn giao" onClick={() => navigate('placements')}>
-        <span className="portal-shortcut-icon"><Icon name="graduation" size={19} /></span><span><b>Thực tập & bàn giao</b><small aria-hidden="true">Kết quả tiếp nhận và không gian thực tập</small></span><Icon name="chevron-right" size={16} /></button>
+      <button className="secondary portal-shortcut is-tone-violet" aria-label="Thực tập và bàn giao" onClick={() => navigate('placements')}>
+        <span className="portal-shortcut-icon"><Icon name="graduation" size={19} /></span><span><b>Thực tập và bàn giao</b><small aria-hidden="true">Kết quả tiếp nhận và không gian thực tập</small></span><Icon name="chevron-right" size={16} /></button>
     </>}
   </div></section>;
-  return <>
-    {!school && notifications && !notifications.loading && !notifications.errors.length && notifications.unread > 0 && <section className="notification-banner">
-      <span className="portal-banner-icon" aria-hidden="true"><Icon name="bell" size={20} /></span>
-      <div><strong>Bạn có {notifications.unread} thông báo chưa đọc</strong>
-        <p>Hồ sơ xác minh, hợp tác và ứng viên có cập nhật mới.</p></div>
-      <button className="t5-btn-teal" onClick={() => navigate('notifications')}>Xem thông báo</button>
-    </section>}
+  return <div className={'portal-overview overview-' + side}>
+    <div className="portal-overview-kpis">
     {school ? <SchoolOverviewCards organizationId={organizationId} revision={revision} cooperations={cooperations} verifications={verifications} navigate={navigate} termId={termId} />
       : <div className="portal-stat-grid">{cards.map((card, index) => <button key={card.title} className={'portal-stat tone-' + card.tone + (card.resource.loading ? ' is-sk-loading' : '')}
       style={{ '--d': `${index * 65}ms` } as CSSProperties} onClick={() => navigate(card.page)}>
@@ -121,16 +118,21 @@ export function PortalDashboard({ side, organizationId, revision, demands, coope
       <small className="portal-stat-sub">{card.hint}</small>
       <span className="portal-stat-action">Xem chi tiết <Icon name="arrow-right" size={14} /></span>
     </button>)}</div>}
+    </div>
     {failed.map((error, index) => <Notice key={index} tone="error" message={error} />)}
     {school && termId && failed.length > 0 && (
       <p className="muted" role="note">
         Lưu ý: Nếu kỳ đang chọn ở trạng thái Đã đóng/Nháp hoặc tài khoản chưa được ủy quyền trong riêng kỳ đó, dữ liệu của kỳ sẽ bị ẩn theo phạm vi ủy quyền. Hãy chọn «Tất cả kỳ» hoặc một kỳ đang hoạt động.
       </p>
     )}
-    <PortalStatusSummary cooperations={cooperations} verifications={verifications} />
-    <div className={school ? 'school-dashboard-grid' : 'enterprise-dashboard-grid'}>
+    <div className={'portal-overview-grid ' + (school ? 'school-dashboard-grid' : 'enterprise-dashboard-grid')}>
+      <PortalStatusSummary cooperations={cooperations} verifications={verifications} />
       {taskSection}
       {shortcutSection}
+      <OverviewNotifications store={notifications} viewAll={() => navigate('notifications')} open={notification => {
+        notifications?.markRead([notification.id]);
+        openTask(notification.target);
+      }} />
     </div>
-  </>;
+  </div>;
 }

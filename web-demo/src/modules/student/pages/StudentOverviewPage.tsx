@@ -34,7 +34,21 @@ const shortDate = (value: Date) => pad(value.getDate()) + '/' + pad(value.getMon
 // frame Tổng quan 477:11121 + Bảng tin cơ hội thực tập đã công bố (T5-06/T5-09). Không dùng ảnh nền trường của frame vì hệ thống dùng chung cho nhiều trường.
 // Số liệu chỉ đếm từ API thật: tiêu chí hồ sơ (BC11), lời mời chờ phản hồi (BC23), phân công nhiệm vụ của chính sinh viên (T3),
 // số cơ hội trong kỳ (thay ô "10 chức năng" viết cứng của Figma). Lịch tuần là hạn nhiệm vụ T3 đã tải, không thêm lời gọi API.
-export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; schools: Grant[]; openProfile: () => void }) {
+export function StudentOverviewPage({
+  me,
+  schools,
+  openProfile,
+  openInvitations,
+  openTasks,
+  openOpportunities,
+}: {
+  me: Me;
+  schools: Grant[];
+  openProfile: () => void;
+  openInvitations?: () => void;
+  openTasks?: () => void;
+  openOpportunities?: () => void;
+}) {
   const defaultSchool = schools[0]?.organizationId || '';
   const [schoolId, setSchoolId] = useState(defaultSchool);
   const [terms, setTerms] = useState<TermReference[]>([]);
@@ -103,17 +117,21 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
   const passed = view?.completeness.checks.filter(check => check.passed).length ?? 0, total = view?.completeness.checks.length ?? 0;
   const failing = (codes: string[]) => !!view?.completeness.checks.some(check => codes.includes(check.code) && !check.passed);
   const actionable = assignments?.filter(item => ACTIONABLE.includes(item.state)).length;
-  // Việc thuộc hồ sơ mở được Thông tin chung; việc ở màn khác chỉ ghi tên mục vì trang này không có lối điều hướng sang đó.
+  // Mỗi việc cần thực hiện điều hướng thẳng tới màn hình xử lý tương ứng (hồ sơ, lời mời hoặc nhiệm vụ).
   // Biểu tượng và tông theo loại việc: hồ sơ (xanh lá), lời mời (xanh dương), nhiệm vụ (tím).
-  type Todo = { text: string; where?: string; icon: string; tone: (typeof TONES)[number] };
-  const profileTodo = (text: string): Todo => ({ text, icon: 'user', tone: 'green' });
+  type Todo = { text: string; targetLabel: string; onOpen: () => void; icon: string; tone: (typeof TONES)[number] };
+  const profileTodo = (text: string): Todo => ({ text, targetLabel: 'Mở Thông tin chung', onOpen: openProfile, icon: 'user', tone: 'green' });
   const todos: Todo[] = [
     ...(profile === 'missing' ? [profileTodo('Tạo hồ sơ sinh viên ở Thông tin chung')] : []),
     ...(failing(['MAJOR_VALID']) ? [profileTodo('Khai báo ngành học hợp lệ')] : []),
     ...(failing(['SKILLS_DECLARED', 'SKILLS_VALID']) ? [profileTodo('Bổ sung kỹ năng chuẩn theo danh mục')] : []),
     ...(failing(['AVAILABILITY_DECLARED', 'AVAILABILITY_VALID']) ? [profileTodo('Xác nhận lịch rảnh của kỳ học')] : []),
-    ...(typeof pendingInvitations === 'number' && pendingInvitations > 0 ? [{ text: 'Kiểm tra lời mời đang chờ phản hồi', where: 'Lời mời & nguyện vọng', icon: 'mail', tone: 'blue' as const }] : []),
-    ...(actionable ? [{ text: 'Thực hiện các nhiệm vụ được giao', where: 'Nhiệm vụ & sản phẩm', icon: 'check', tone: 'purple' as const }] : [])
+    ...(typeof pendingInvitations === 'number' && pendingInvitations > 0
+      ? [{ text: 'Kiểm tra lời mời đang chờ phản hồi', targetLabel: 'Mở Lời mời và nguyện vọng', onOpen: openInvitations || openProfile, icon: 'mail', tone: 'blue' as const }]
+      : []),
+    ...(actionable
+      ? [{ text: 'Thực hiện các nhiệm vụ được giao', targetLabel: 'Mở Nhiệm vụ và sản phẩm', onOpen: openTasks || openProfile, icon: 'check', tone: 'purple' as const }]
+      : [])
   ];
   const completenessValue = !profileTerm.terms ? '…' : !profileTerm.termId ? 'Chưa xác định học kỳ'
     : profile === 'loading' || profile === null ? '…' : profile === 'missing' ? 'Chưa có hồ sơ' : profile === 'error' ? 'Chưa tải được' : pad(passed) + '/' + pad(total);
@@ -164,11 +182,17 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
           <button type="button" className="text-button student-kpi-link" onClick={openProfile}>Mở thông tin chung<Icon name="arrow-right" size={14} /></button>
         </StudentStat>
         <StudentStat tone="blue" icon="mail" value={pendingInvitations === 'loading' ? '…' : pendingInvitations === 'error' ? 'Chưa tải được' : pad(pendingInvitations)}
-          label="Lời mời thực tập" hint="Đang chờ bạn phản hồi · xem ở Lời mời & nguyện vọng" />
+          label="Lời mời thực tập" hint="Lời mời thực tập đang chờ bạn phản hồi">
+          {openInvitations && <button type="button" className="text-button student-kpi-link" onClick={openInvitations}>Mở lời mời và nguyện vọng<Icon name="arrow-right" size={14} /></button>}
+        </StudentStat>
         <StudentStat tone="purple" icon="check" value={taskError ? 'Chưa tải được' : actionable === undefined ? '…' : pad(actionable)}
-          label="Việc cần làm" hint="Nhiệm vụ mới, đang làm hoặc cần sửa · xem ở Nhiệm vụ & sản phẩm" />
+          label="Việc cần làm" hint="Nhiệm vụ mới, đang làm hoặc cần sửa">
+          {openTasks && <button type="button" className="text-button student-kpi-link" onClick={openTasks}>Mở nhiệm vụ và sản phẩm<Icon name="arrow-right" size={14} /></button>}
+        </StudentStat>
         <StudentStat tone="amber" icon="briefcase" value={openTotal === 'loading' ? '…' : openTotal === 'error' ? 'Chưa tải được' : pad(openTotal)}
-          label="Cơ hội thực tập" hint="Nhà trường công bố trong kỳ · xem bên dưới" />
+          label="Cơ hội thực tập" hint="Vị trí nhà trường công bố trong kỳ">
+          {openOpportunities && <button type="button" className="text-button student-kpi-link" onClick={openOpportunities}>Mở cơ hội thực tập<Icon name="arrow-right" size={14} /></button>}
+        </StudentStat>
       </div>
     </section>
 
@@ -179,8 +203,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
           {todos.length > 0 && <span className="student-home-count" aria-label={todos.length + ' việc'}>{todos.length}</span>}</div>
         {todos.length === 0 ? <div className="student-home-done"><span aria-hidden="true"><Icon name="check" size={22} /></span><p className="student-card-note">Chưa có việc cần làm từ hồ sơ, lời mời hoặc nhiệm vụ đã tải.</p></div>
           : <ul className="student-home-list">{todos.map(todo => <li key={todo.text} className={'student-home-row tone-' + todo.tone}>
-            {todo.where ? <div><span className="student-home-row-icon" aria-hidden="true"><Icon name={todo.icon} size={17} /></span><span className="student-home-row-text">{todo.text}<small>Xem ở mục {todo.where}</small></span></div>
-              : <button type="button" onClick={openProfile}><span className="student-home-row-icon" aria-hidden="true"><Icon name={todo.icon} size={17} /></span><span className="student-home-row-text">{todo.text}<small>Mở Thông tin chung</small></span><Icon name="arrow-right" size={16} /></button>}
+            <button type="button" onClick={todo.onOpen}><span className="student-home-row-icon" aria-hidden="true"><Icon name={todo.icon} size={17} /></span><span className="student-home-row-text">{todo.text}<small>{todo.targetLabel}</small></span><Icon name="arrow-right" size={16} /></button>
           </li>)}</ul>}
       </section>
       <section className="panel">
@@ -191,14 +214,15 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
           <span className="student-week-dot" aria-hidden="true" />{item.today && <span className="student-sr-only">Hôm nay.</span>}{item.due > 0 && <span className="student-sr-only">{item.due} hạn nhiệm vụ.</span>}</li>)}</ol>
         {taskError ? <p className="student-card-note">Chưa tải được nhiệm vụ để dựng lịch tuần.</p>
           : !thisWeek ? <p className="student-card-note" role="status">Đang tải lịch tuần…</p>
-          : thisWeek.length === 0 ? <p className="student-card-note">Tuần này chưa có hạn nhiệm vụ nào. Xem toàn bộ ở Nhiệm vụ &amp; sản phẩm.</p>
+          : thisWeek.length === 0 ? <div className="student-week-empty"><p className="student-card-note">Tuần này chưa có hạn nhiệm vụ nào.</p>{openTasks && <button type="button" className="text-button student-kpi-link" onClick={openTasks}>Mở nhiệm vụ và sản phẩm<Icon name="arrow-right" size={14} /></button>}</div>
           : <ul className="student-home-list">{thisWeek.map((task, index) => {
             const due = new Date(task.dueAt), state = task.assignments.find(item => item.studentUserId === me.userId)?.state;
-            return <li key={task.taskId} className={'student-home-row tone-' + TONES[index % TONES.length]}><div>
-              <span className="student-home-row-date" aria-hidden="true"><small>{WEEK_SHORT[(due.getDay() + 6) % 7]}</small><b>{pad(due.getDate())}</b></span>
+            const body = <><span className="student-home-row-date" aria-hidden="true"><small>{WEEK_SHORT[(due.getDay() + 6) % 7]}</small><b>{pad(due.getDate())}</b></span>
               <span className="student-home-row-text"><strong>{WEEKDAYS[due.getDay()]} · {task.title}</strong>
-                <small>Hạn {pad(due.getHours())}:{pad(due.getMinutes())} ngày {shortDate(due)}{state ? ' · ' + ASSIGNMENT_STATES[state] : ''}</small></span>
-            </div></li>;
+                <small>Hạn {pad(due.getHours())}:{pad(due.getMinutes())} ngày {shortDate(due)}{state ? ' · ' + ASSIGNMENT_STATES[state] : ''}</small></span></>;
+            return <li key={task.taskId} className={'student-home-row tone-' + TONES[index % TONES.length]}>
+              {openTasks ? <button type="button" onClick={openTasks}>{body}<Icon name="arrow-right" size={16} /></button> : <div>{body}</div>}
+            </li>;
           })}</ul>}
       </section>
     </div>
@@ -238,7 +262,7 @@ export function StudentOverviewPage({ me, schools, openProfile }: { me: Me; scho
             <p><strong>Doanh nghiệp tiếp nhận:</strong> {selectedDetail.enterpriseName}</p>
             <p><strong>Địa điểm làm việc:</strong> {selectedDetail.location || 'Theo sắp xếp của doanh nghiệp'}</p>
             <p><strong>Quyền lợi / Hỗ trợ:</strong> {selectedDetail.benefits || 'Theo chính sách thực tập của doanh nghiệp'}</p>
-            <p><strong>Hướng dẫn tham gia:</strong> Cập nhật đầy đủ kỹ năng và lịch trống tại mục <em>Thông tin chung</em>. Khi nhà trường đề cử bạn vào vị trí này, lời mời sẽ xuất hiện tại mục <em>Lời mời & nguyện vọng</em>.</p>
+            <p><strong>Hướng dẫn tham gia:</strong> Cập nhật đầy đủ kỹ năng và lịch trống tại mục <em>Thông tin chung</em>. Khi nhà trường đề cử bạn vào vị trí này, lời mời sẽ xuất hiện tại mục <em>Lời mời và nguyện vọng</em>.</p>
           </div>}
         </article>)}
       </div>}

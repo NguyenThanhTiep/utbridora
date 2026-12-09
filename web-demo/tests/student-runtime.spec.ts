@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('student creates and updates a profile through the real term and profile APIs', async ({ page }) => {
   test.skip(!process.env.E2E_PROFILE_STUDENT_EMAIL, 'Run from StudentProfileIT with isolated MySQL fixtures');
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill(process.env.E2E_PROFILE_STUDENT_EMAIL!);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();

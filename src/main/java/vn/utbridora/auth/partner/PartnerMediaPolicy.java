@@ -9,6 +9,19 @@ public class PartnerMediaPolicy implements FileResourcePolicy {
     @org.springframework.beans.factory.annotation.Value("${app.partner-directory.enabled:false}") private boolean enabled;
     public PartnerMediaPolicy(JdbcTemplate j,PartnerAuthority a,DirectoryReadBudget b){jdbc=j;authority=a;budget=b;}
     public ResourceType resourceType(){return ResourceType.PARTNER_PROFILE;}
+    @Override
+    public Grant checkWorkspaceLogo(ActorContext actor,ResourceRef resource,FilePurpose purpose,String fileId){
+        if(!enabled||purpose!=FilePurpose.PARTNER_MEDIA||actor.organizationId()==null)return Grant.deny();
+        var p=root(resource.resourceId());
+        String org=p.get("organization_id").toString();
+        if(!org.equals(actor.organizationId())||!released(p,PartnerProfiles.FULL))return Grant.deny();
+        authority.requireWorkspaceMember(actor.authentication(),org);
+        if(jdbc.queryForList("""
+                SELECT file_id FROM partner_publication_files
+                WHERE profile_id=? AND publication_version=? AND slot='LOGO' AND file_id=? FOR SHARE
+                """,String.class,p.get("id"),p.get("published_version"),fileId).isEmpty())return Grant.deny();
+        return Grant.owner(((Number)p.get("published_version")).longValue(),org,true);
+    }
     public Grant check(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,Instant now){
         if(!enabled)throw vn.utbridora.auth.operations.WorkflowValues.failure(503,"DEPENDENCY_UNAVAILABLE");
         if(purpose!=FilePurpose.PARTNER_MEDIA)return Grant.deny();var p=root(resource.resourceId());String org=p.get("organization_id").toString();authority.legal(org);

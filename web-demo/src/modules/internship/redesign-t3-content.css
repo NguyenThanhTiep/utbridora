@@ -3,83 +3,214 @@
 
 /* ========== 0. Unified Top Context Bar & Slim Page Header (Fixes Misalignment & Stacked Boxes) ========== */
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .workspace-main > .topbar.t3-topbar {
+  top: 12px;
+  z-index: 30;
   border: 1px solid #e3eaf2;
   border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 2px 10px rgba(20, 47, 64, 0.05);
+  box-shadow: 0 3px 14px rgba(20, 47, 64, 0.06), 0 -16px 0 12px #f3f6fb;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar-slot > .t3-context-bar {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.3fr) max-content;
-  align-items: end;
-  gap: 8px 16px;
-  padding: 10px 18px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
   border-radius: inherit;
 }
 
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 18px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-heading {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 3px solid #097b69;
+  min-width: 0;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #097b69;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #142f40;
+  line-height: 1.3;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-title:focus {
+  outline: none;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-select-kicker {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) auto;
+  align-items: center;
+  gap: 12px 14px;
+  padding: 10px 18px;
+}
+
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-organization-field {
-  align-items: end;
-  gap: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-context-select {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-organization-icon {
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  min-height: 38px;
-  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 11px;
   background: #e7f6f0;
   border: 1px solid #cbe9de;
-  color: #0b927c;
-}
-
-#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar :is(.portal-context-select label, .t3-context-label) {
-  display: block;
-  margin: 0 0 4px;
-  font-size: 11px;
-  line-height: 14px;
-  font-weight: 600;
-  color: #64788a;
-}
-
-#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar :is(select, .t3-context-value) {
-  height: 38px;
-  min-height: 38px;
-  margin: 0;
-  padding: 6px 12px;
-  border: 1px solid #dce6ef;
-  border-radius: 10px;
-  font-size: 13px;
-  line-height: 22px;
+  color: #097b69;
   box-sizing: border-box;
 }
 
-#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-context-select select {
-  padding-right: 32px;
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-organization-icon.has-logo {
+  flex: 0 0 68px;
+  width: 68px;
+  height: 68px;
+  min-height: 68px;
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-organization-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  object-fit: contain;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar select {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 34px 0 14px;
+  border: 1px solid #e3eaf2;
+  border-radius: 10px;
   background-color: #f7fbf9;
-  border-color: #d2e7df;
   color: #142f40;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 42px;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-scope {
+  grid-column: auto;
+  grid-row: auto;
+  min-width: 0;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-scope .notification-scope-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-school-pill,
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-term-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-term-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #d6ebe3;
+  border-radius: 10px;
+  background: #e7f6f0;
+  color: #097b69;
+  box-sizing: border-box;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-value {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  background: #f5f8fc;
-  border-color: #e6edf4;
-  color: #142f40;
+  min-height: 44px;
+  height: auto;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid #e3eaf2;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-term-pill .t3-context-value {
+  background: #f8fafc;
+  color: #1e293b;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions {
+  grid-column: auto;
+  grid-row: auto;
   display: flex;
   align-items: center;
-  align-self: end;
+  align-self: center;
   gap: 10px;
-  padding: 0 0 0 14px;
-  border-top: 0;
-  border-left: 1px solid #e3eaf2;
+  padding: 0;
+  border: 0;
 }
 
 /* Force identical geometry, radius, vertical baseline, and hover behavior on both topbar action buttons */
@@ -119,13 +250,19 @@
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-details {
-  padding: 2px 0 0;
+  margin: 0;
+  padding: 6px 18px 10px;
+  border-top: 1px solid #f1f5f9;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-details summary {
   font-size: 12px;
   color: #64788a;
   font-weight: 600;
+}
+
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-feedback {
+  padding: 0 18px 12px;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions > :is(button.secondary, button.role-menu-trigger):enabled:hover {
@@ -136,41 +273,61 @@
   transform: none;
 }
 
-@media (max-width: 1280px) {
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar-slot > .t3-context-bar {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+@media (max-width: 1120px) {
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-body {
+    grid-template-columns: minmax(0, 1fr);
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: end;
-    padding-left: 0;
-    border-left: 0;
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-value {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 900px) {
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .workspace-main > .topbar.t3-topbar {
+    top: 0;
+    border-radius: 0;
+    box-shadow: 0 2px 10px rgba(20, 47, 64, 0.06);
+  }
+}
+
+@media (601px <= width <= 900px) {
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-head {
+    padding-inline-start: 66px;
   }
 }
 
 @media (max-width: 600px) {
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar-slot > .t3-context-bar {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 58px 14px 14px;
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-head {
+    padding: 58px 14px 10px;
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-scope {
-    grid-column: 1;
-    grid-row: 2;
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-body {
+    padding: 10px 14px 12px;
+  }
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-details {
+    padding: 6px 14px 10px;
   }
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions {
-    grid-column: 1;
-    grid-row: 3;
-    justify-self: stretch;
+    width: 100%;
     justify-content: space-between;
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-topbar-slot > .t3-context-bar {
-    padding: 10px 64px 10px 58px;
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-term-icon {
+    display: none;
   }
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-head {
+    padding: 10px 14px 10px 58px;
+    border-bottom: 0;
+  }
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-eyebrow,
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-body,
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-details,
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions > button,
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-label,
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-caret {
     display: none;
+  }
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions {
+    width: auto;
   }
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions button.role-menu-trigger {
     width: 42px;
@@ -211,6 +368,10 @@
   --t3-control-size: 14px;
   display: grid;
   gap: 14px;
+}
+
+#root .workspace-native-t3:not(.workspace-t5-chrome):not(.workspace-student):not(:has(.student-nav-group))
+.content:not(:has(.t3-evaluations:not(.t3-pro-surface))):not(:where(.t3-context-bar, .t3-context-bar *)) {
   padding-top: 16px;
 }
 
@@ -745,6 +906,10 @@
     align-content: end;
     gap: 6px;
   }
+  & .hr-overview-scope > .internship-context {
+    width: 100%;
+    max-width: none;
+  }
   & .t3-scope-toolbar > button {
     height: 42px;
     min-height: 42px;
@@ -752,6 +917,9 @@
     align-self: end;
   }
   & .t3-scope-toolbar .internship-role {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: 42px;
     box-sizing: border-box;
     padding: 0 14px;
@@ -762,7 +930,7 @@
     font-size: 12.5px;
     font-weight: 700;
     letter-spacing: 0.03em;
-    align-self: end;
+    align-self: center;
   }
   & .t3-scope-summary {
     margin-inline-start: auto;
@@ -1000,15 +1168,20 @@
   /* HR Overview Lower Split & Figma Quick Actions */
   & .t3-overview-columns {
     display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
     align-items: stretch;
   }
 
   & .t3-overview-columns > * {
     min-width: 0;
     margin: 0;
-    height: 100%;
+    align-content: start;
+    gap: 10px;
+  }
+
+  & .t3-overview-columns h3 {
+    margin: 0;
   }
 
   & .t3-priorities {
@@ -1016,31 +1189,20 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 8px;
+    gap: 0;
   }
 
   & .t3-priorities li {
     display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) auto;
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
     align-items: center;
-    padding: 12px 14px;
-    border: 1px solid var(--t3-border);
-    border-radius: 10px;
-    background: var(--t3-subtle);
+    min-height: 52px;
+    padding: 8px 0;
   }
 
-  & .t3-priorities li small {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 28px;
-    border-radius: 8px;
-    background: var(--t3-info-bg);
-    color: var(--t3-info-ink);
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
+  & .t3-priorities li + li {
+    border-top: 1px solid var(--t3-border);
   }
 
   & .t3-priorities li > div { display: grid; gap: 2px; min-width: 0; }
@@ -1054,13 +1216,14 @@
 
   & .t3-quick-actions button.t3-quick-action {
     width: 100%;
-    height: 48px;
-    min-height: 48px;
-    padding: 0 16px;
+    min-height: 44px;
+    padding: 8px 12px;
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    text-align: left;
     font-size: 13.5px;
     font-weight: 600;
     background: #eef8f4;
@@ -1672,6 +1835,64 @@
   & .t3-group-card-foot { display: flex; justify-content: flex-end; width: 100%; padding-top: 8px; border-top: 1px solid #edf2f7; }
   & .internship-group-card { min-height: 0; padding: 16px 18px; gap: 10px; }
 
+  & .t3-group-page .t3-group-toolbar {
+    column-gap: 16px;
+  }
+  & .t3-group-page .t3-group-toolbar :is(.internship-context, label:has(input[type="search"])) {
+    min-width: min(100%, 180px);
+  }
+  & .t3-group-page .t3-group-toolbar:not(:has(input[type="search"])) .internship-context {
+    max-width: none;
+  }
+  & .t3-group-page .internship-group-count {
+    margin: 0;
+    padding-inline: 2px;
+    color: var(--t3-muted);
+  }
+  & .t3-group-page .t3-group-rows:empty { display: none; }
+  & .t3-group-rows {
+    overflow: clip;
+    border: 1px solid var(--t3-border);
+    border-radius: 14px;
+    background: var(--t3-surface);
+    box-shadow: var(--t3-shadow-xs);
+  }
+  & .t3-group-rows > .internship-group-card {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    justify-items: stretch;
+    gap: 12px 18px;
+    border: 0;
+    border-radius: 0;
+  }
+  & .t3-group-rows > .internship-group-card + .internship-group-card { border-top: 1px solid var(--t3-border); }
+  & .t3-group-rows .t3-group-card-head > div { min-width: 0; overflow-wrap: anywhere; }
+  & .t3-group-rows .t3-group-card-foot { padding: 0; border: 0; }
+  & .t3-group-rows .t3-group-card-foot > button { white-space: nowrap; }
+  & .t3-group-page .t3-group-title { min-width: 0; overflow-wrap: anywhere; }
+  & .t3-group-page .t3-group-banner { background: #f3faf7; border-color: var(--t3-teal-border); }
+  & .t3-group-mgmt-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  & .t3-group-members-pane th:last-child,
+  & .t3-group-members-pane td:last-child { text-align: right; }
+  & .t3-group-record-detail,
+  & .t3-group-forms-pane > details {
+    padding: 12px 14px;
+    border: 1px solid var(--t3-border);
+    border-radius: 10px;
+    background: var(--t3-subtle);
+  }
+  & .t3-group-record-detail { display: grid; justify-items: start; gap: 8px; overflow-wrap: anywhere; }
+  & :is(.t3-group-record-detail, .t3-group-forms-pane) summary { cursor: pointer; color: var(--t3-teal-hover); font-weight: 600; }
+  & .t3-group-forms-pane > details > form { margin-top: 12px; }
+  @media (max-width: 1120px) {
+    & .t3-group-rows > .internship-group-card { grid-template-columns: minmax(0, 1fr) auto; }
+    & .t3-group-rows .t3-group-card-head { grid-column: 1 / -1; }
+  }
+  @media (max-width: 560px) {
+    & .t3-group-rows > .internship-group-card { grid-template-columns: minmax(0, 1fr); }
+    & .t3-group-rows .t3-group-card-foot { justify-content: flex-start; }
+  }
+
   & .t3-intake-methods .button-row { padding: 4px; width: fit-content; background: #f1f5f9; border: 1px solid var(--t3-border); border-radius: 10px; gap: 4px; }
   & .t3-intake-methods .button-row button { border: 0; height: 34px; min-height: 34px; padding: 0 14px; border-radius: 7px; font-size: 13px; background: transparent; color: var(--t3-muted); box-shadow: none; }
   & .t3-intake-methods .button-row button[aria-pressed="true"] { background: #ffffff; color: var(--t3-teal-hover); box-shadow: 0 1px 3px rgba(20, 47, 64, 0.08); }
@@ -1863,5 +2084,130 @@
       }
     }
     & button:enabled:active:not(:where(.t3-context-bar *)) { transform: scale(.985); }
+  }
+}
+
+/* Direct selection of approved students; scoped away from the student workspace. */
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) #main-content .t3-placement-intake {
+  display:grid;gap:16px;min-width:0;padding:20px 22px;background:#fff;
+  & .t3-intake-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+  & .t3-intake-heading > div {min-width:0}
+  & .t3-intake-heading h3 {margin:0 0 5px;font-size:18px;line-height:1.4;color:var(--t3-ink,#142f40)}
+  & .t3-intake-heading p {margin:0;max-width:76ch;font-size:13px;line-height:1.6;color:var(--t3-muted,#64788a)}
+  & .t3-intake-heading button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;height:auto;padding:8px 12px;font-size:13px;white-space:nowrap}
+  & .t3-intake-toolbar {display:flex;align-items:end;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid var(--t3-border,#e3eaf2);border-radius:10px;background:#f8fafc}
+  & .t3-intake-toolbar label {display:grid;gap:7px;width:min(100%,480px);margin:0;font-size:13px}
+  & .t3-intake-toolbar input {min-height:40px;max-width:100%;width:100%;font-size:14px;padding:9px 12px}
+  & .t3-intake-toolbar > span {padding-bottom:10px;font-size:12px;white-space:nowrap}
+  & .t3-intake-selection {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--t3-muted,#64788a)}
+  & .t3-intake-selection label {display:flex;align-items:center;gap:9px;min-height:32px;margin:0;font-size:13px;color:var(--t3-ink,#142f40)}
+  & .t3-intake-table {margin:0;max-height:540px;overflow:auto;border:1px solid var(--t3-border,#e3eaf2);border-radius:10px;box-shadow:none}
+  & .t3-intake-table table {width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+  & .t3-intake-table thead th {position:sticky;top:0;z-index:1;background:#f8fafc;text-align:left;text-transform:none;letter-spacing:0;font-size:12px;padding:11px 14px}
+  & .t3-intake-table .t3-intake-check {width:44px;padding:12px 14px}
+  & .t3-intake-table :is(td,th) {vertical-align:middle;overflow-wrap:anywhere}
+  & .t3-intake-table tbody :is(td,th) {padding:13px 14px;border-bottom:1px solid #edf2f6;font-size:13px;line-height:1.6;text-align:left;background:transparent}
+  & .t3-intake-table tbody th {font-weight:600;color:var(--t3-ink,#142f40)}
+  & .t3-intake-table tbody tr:last-child > * {border-bottom:0}
+  & .t3-intake-table tbody tr:hover {background:#f7fbf9}
+  & .t3-intake-table tbody tr.is-selected {background:#eff9f5}
+  & input[type='checkbox'] {display:block;width:17px;height:17px;min-height:0;padding:0;margin:0;accent-color:#0b927c;border-radius:4px}
+  & .t3-intake-table .t3-status-pill {font-size:12px;line-height:18px;white-space:normal}
+  & .t3-intake-footer {display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:14px;border-top:1px solid #edf2f6}
+  & .t3-intake-footer > span {font-size:13px;color:var(--t3-muted,#64788a)}
+  & .t3-intake-footer button {min-height:40px;height:auto;padding:10px 16px;font-size:13px;line-height:20px}
+  & .t3-intake-empty {display:grid;justify-items:center;gap:8px;padding:30px 18px;border:1px dashed #d6e5df;border-radius:10px;background:#fbfdfc;text-align:center}
+  & .t3-intake-empty > .icon {color:#087b68}
+  & .t3-intake-empty h4 {margin:0;font-size:15px}
+  & .t3-intake-empty p {margin:0;max-width:62ch;font-size:13px;line-height:1.6;color:var(--t3-muted,#64788a)}
+  & .t3-intake-result {display:flex;align-items:flex-start;gap:14px;padding:18px;border:1px solid #bfe6d2;border-radius:10px;background:#eff9f5}
+  & .t3-intake-result > .icon {flex:none;color:#087b68}
+  & .t3-intake-result h4 {margin:0 0 6px;font-size:16px}
+  & .t3-intake-result p {margin:0 0 12px;font-size:14px;line-height:1.6}
+  @media(max-width:699px) {
+    padding:16px;gap:14px;
+    & .t3-intake-heading {flex-direction:column;gap:12px}
+    & .t3-intake-heading h3 {font-size:17px}
+    & .t3-intake-heading button {min-height:44px}
+    & .t3-intake-toolbar {align-items:stretch;flex-direction:column;gap:7px}
+    & .t3-intake-toolbar label {width:100%}
+    & .t3-intake-toolbar input {font-size:16px;min-height:44px}
+    & .t3-intake-toolbar > span {padding:0}
+    & .t3-intake-selection {align-items:flex-start;flex-direction:column;gap:0}
+    & .t3-intake-selection label {min-height:44px}
+    & .t3-intake-table {max-height:600px}
+    & .t3-intake-table table,& .t3-intake-table tbody {display:block;width:100%;min-width:0}
+    & .t3-intake-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    & .t3-intake-table tbody tr {display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px 10px;padding:14px;border-bottom:1px solid #edf2f6}
+    & .t3-intake-table tbody tr:last-child {border-bottom:0}
+    & .t3-intake-table tbody tr > :is(td,th) {display:block;width:auto;padding:0;border:0;text-align:left;background:transparent}
+    & .t3-intake-table tbody .t3-intake-check {grid-row:1 / span 3;padding-top:3px}
+    & .t3-intake-table tbody td:not(.t3-intake-check) {grid-column:2}
+    & .t3-intake-table tbody td::before {display:none}
+    & .t3-intake-footer {align-items:stretch;flex-direction:column;gap:10px}
+    & .t3-intake-footer button {width:100%;min-height:44px}
+  }
+}
+
+/* Cohort directory vertical scroll + elevated inline create card + clean intake toolbar */
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) {
+  & .hr-cohort-directory .t3-cohort-scroll {max-height:340px;overflow:auto}
+  & .hr-cohort-directory .t3-cohort-scroll thead th {position:sticky;top:0;z-index:1;background:#f5f8fb}
+  & .t3-create-cohort {border:1px solid #bfe6d8;border-top:3px solid #0b927c;background:linear-gradient(180deg,#f7fcfa 0%,#ffffff 34%);box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  & .t3-create-scope-pill {display:inline-flex;align-items:center;margin:6px 0 0;padding:3px 10px;border-radius:999px;background:#e8f7f1;border:1px solid #c6e9dc;color:#087b68;font-size:12px;font-weight:600}
+  & .t3-create-cohort-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:14px}
+  & .t3-create-cohort-actions {display:flex;justify-content:flex-end;gap:10px}
+  & .t3-placement-intake .t3-intake-toolbar {padding:0;border:0;background:transparent;box-shadow:none}
+  @media(max-width:720px) {
+    & .t3-create-cohort-grid {grid-template-columns:minmax(0,1fr)}
+    & .t3-create-cohort-actions button {width:100%}
+  }
+  & .t3-mentor-invitation-form {display:grid;gap:16px}
+  & .t3-mentor-history-link {white-space:nowrap;flex-shrink:0}
+  & .t3-mentor-form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  & .t3-mentor-group-picker {display:grid;gap:8px;padding:0;border:0}
+  & .t3-mentor-group-chips {display:flex;flex-wrap:wrap;gap:10px}
+  & .t3-mentor-group-chip {display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid #d5dfe8;border-radius:10px;background:#f8fafc;font-size:13px;font-weight:600;color:#0f172a;cursor:pointer;margin:0}
+  & .t3-mentor-group-chip:hover {border-color:#0b927c;background:#f2faf7}
+  & .t3-mentor-group-chip.is-checked {border-color:#0b927c;background:#e8f7f1;color:#087b68}
+  & .t3-mentor-group-chip input {width:auto;margin:0;flex:none}
+  & .t3-mentor-form-actions {display:flex;justify-content:flex-start}
+  & .t3-mentor-invite-status {margin:0;padding:10px 14px;border-radius:10px;background:#eef9f5;border:1px solid #c6e9dc;color:#087b68;font-size:13px}
+  & .t3-mentor-revoke-card {padding:14px 16px;border-radius:10px;background:#fff8f8;border:1px solid #f2d5d5}
+  @media(max-width:720px) {
+    & .t3-mentor-form-grid {grid-template-columns:minmax(0,1fr)}
+    & .t3-mentor-history-link, & .t3-mentor-form-actions button {width:100%}
+  }
+  & .t3-case-tracker .t3-table-scroll {max-height:320px;overflow:auto}
+  & .t3-case-tracker .t3-table-scroll thead th {position:sticky;top:0;z-index:1;background:#f5f8fb}
+  & .t3-case-total-pill {display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:#eef8f5;border:1px solid #ccebe2;color:#087b68;font-size:12px;font-weight:700;white-space:nowrap}
+  & .t3-case-row-name {display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+  & .t3-case-row-name strong {font-size:13.5px;color:#0f172a}
+  & .t3-group-tag {display:inline-flex;align-items:center;padding:3px 9px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:12.5px;font-weight:600}
+  & .t3-case-tracker :is(th,td).t3-case-col-action {text-align:right;white-space:nowrap}
+  & .t3-case-view-btn {min-height:34px;padding:5px 12px;border-radius:9px;font-size:12.5px;font-weight:600}
+  & .t3-case-loading-row {display:flex;align-items:center;justify-content:space-between;gap:12px}
+  & .t3-case-detail-card {padding:18px 20px;border:1px solid #d5e7e1;border-radius:14px;background:#f8fbfa;gap:14px}
+  & .t3-case-detail-head {display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 14px;padding-bottom:12px;border-bottom:1px solid #e2ece9}
+  & .t3-case-detail-eyebrow {display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#087b68}
+  & .t3-case-detail-head h4 {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 0;font-size:16px;font-weight:700;color:#0f172a}
+  & .t3-case-detail-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  & .t3-case-reload-btn, & .t3-case-close-btn {display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:5px 11px;font-size:12.5px;font-weight:600;border-radius:9px}
+  & .t3-case-detail-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+  & .t3-case-detail-grid > div {background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px}
+  & .t3-case-detail-grid dt {font-size:11.5px;font-weight:600;color:#64748b;margin-bottom:5px}
+  & .t3-case-detail-grid dd {margin:0;font-size:13.5px;font-weight:600;color:#0f172a}
+  & .t3-case-waiting-note {margin:0;font-size:12.5px;color:#64748b}
+  @media(max-width:760px) {
+    & .t3-case-detail-grid {grid-template-columns:minmax(0,1fr)}
+  }
+  & .t3-eval-reload-btn {display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  & .t3-visibility-scope-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px}
+  & .t3-visibility-scope-head > div {flex:1 1 320px;min-width:0}
+  & .t3-visibility-scope-head h2 {margin:0;font-size:17px;font-weight:700;color:#0f172a}
+  & .t3-visibility-scope-head p {margin:4px 0 0;font-size:13px;line-height:1.5;color:#64748b}
+  & .t3-visibility-mode-field {flex:0 0 260px;max-width:100%;margin:0}
+  @media(max-width:720px) {
+    & .t3-visibility-mode-field {flex:1 1 100%;width:100%}
   }
 }

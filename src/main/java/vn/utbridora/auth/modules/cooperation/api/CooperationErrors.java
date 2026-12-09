@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /** T5 domain/provider errors keep C.0 when consumed by workflow controllers. */
 @Order(-110)
-@RestControllerAdvice(assignableTypes={CooperationController.class,ProposalController.class,PlacementController.class,MatchingController.class,ProfileShareController.class,SchoolSharingPolicyController.class})
+@RestControllerAdvice(assignableTypes={CooperationController.class,ProposalController.class,PlacementController.class,MatchingController.class,ProfileShareController.class,SchoolSharingPolicyController.class,SchoolMajorController.class})
 public class CooperationErrors {
     @ExceptionHandler(DemandFailure.class)
     ResponseEntity<DemandErrorHandler.ErrorBody> domain(DemandFailure e,HttpServletRequest r) {

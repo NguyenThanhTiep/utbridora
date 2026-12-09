@@ -55,4 +55,11 @@ public class FileAccess implements FileResourceAuthorizer {
         if(!(context==null?policies.get(resource.resourceType()).mayReadFile(actor,fileId,owner,resource,purpose):policies.get(resource.resourceType()).mayReadFileForReview(actor,fileId,owner,resource,purpose,context))) throw failure(404,"RESOURCE_NOT_FOUND");
         return grant;
     }
+    @Transactional(propagation=Propagation.MANDATORY)
+    public FileResourcePolicy.Grant requireWorkspaceLogo(ActorContext actor,ResourceRef resource,FilePurpose purpose,String fileId){
+        var policy=policies.get(resource.resourceType());
+        var grant=policy==null?FileResourcePolicy.Grant.deny():policy.checkWorkspaceLogo(actor,resource,purpose,fileId);
+        if(!grant.authorization().allowed())throw failure(404,"RESOURCE_NOT_FOUND");
+        return grant;
+    }
 }

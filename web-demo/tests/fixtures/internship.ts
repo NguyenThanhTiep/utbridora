@@ -29,6 +29,8 @@ export const emptyGroup: InternshipGroup = wire.emptyGroup;
 
 export async function mockContextLabels(page: Page, scope = hr.scope) {
   const pageOf = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: 1 });
+  await page.route('**/api/v1/partner-media/workspace/*/logo', route =>
+    route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
   await page.route('**/api/v1/cooperation/organizations', route => route.fulfill({ json: [
     { id: scope.enterpriseOrgId, name: 'Enterprise fixture' }, { id: scope.schoolOrgId, name: 'School fixture' }
   ] }));

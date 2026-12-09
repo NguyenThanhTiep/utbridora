@@ -13,6 +13,7 @@ export function RoleAccountMenu({
   overviewLabel = 'Tổng quan',
   onOverview,
   onAccount,
+  onChangePassword,
   onLogout,
   logoutDisabled = false,
 }: {
@@ -26,6 +27,7 @@ export function RoleAccountMenu({
   overviewLabel?: string;
   onOverview?: () => void;
   onAccount?: () => void;
+  onChangePassword?: () => void;
   onLogout: () => void;
   logoutDisabled?: boolean;
 }) {
@@ -108,7 +110,20 @@ export function RoleAccountMenu({
                 <span>Tài khoản của tôi</span>
               </button>
             )}
-            {(onOverview || onAccount) && <div className="role-menu-divider" aria-hidden="true" />}
+            {onChangePassword && (
+              <button
+                type="button"
+                className="role-menu-item"
+                onClick={() => {
+                  setOpen(false);
+                  onChangePassword();
+                }}
+              >
+                <Icon name="lock" size={16} />
+                <span>Đổi mật khẩu</span>
+              </button>
+            )}
+            {(onOverview || onAccount || onChangePassword) && <div className="role-menu-divider" aria-hidden="true" />}
             <button
               type="button"
               className="role-menu-item is-danger"

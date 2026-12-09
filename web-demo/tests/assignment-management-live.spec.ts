@@ -13,7 +13,7 @@ test('school confirms coordinator, coordinator grants HR, HR hands over and scho
   };
   const actor = async (email: string) => {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
-    const page = await context.newPage(); await page.goto('/'); await signIn(page, email);
+    const page = await context.newPage(); await page.goto('/dang-nhap'); await signIn(page, email);
     return { context, page };
   };
   const school = await actor(cfg.staffEmail);

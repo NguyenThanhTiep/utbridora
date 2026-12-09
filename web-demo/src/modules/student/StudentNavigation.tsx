@@ -16,6 +16,6 @@ export function StudentNavigation({ items, activeScreen, navigate }: {
   return <div className="student-navigation">
     <p className="nav-group-label student-nav-group">SINH VIÊN</p>
     {items.filter(item => item.group === 'student').map(entry)}
-    {utilities.length > 0 && <><p className="nav-group-label student-nav-utilities">TÀI KHOẢN & TIỆN ÍCH</p>{utilities.map(entry)}</>}
+    {utilities.length > 0 && <><p className="nav-group-label student-nav-utilities">TÀI KHOẢN và TIỆN ÍCH</p>{utilities.map(entry)}</>}
   </div>;
 }

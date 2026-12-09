@@ -43,28 +43,28 @@
 .candidate-sharing-fields[open] { flex-basis: 100%; margin: 4px 0 0; }
 .candidate-sharing-fields .proposal-whitelist-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 .candidate-sharing-fields .placement-seq-badge { padding: 4px 8px; border: 1px solid #dceae4; border-radius: 6px; background: #fff; font-size: 12px; letter-spacing: 0; }
-#root .enterprise-proposals .candidate-contact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 18px; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid #e5edf3; border-radius: 10px; background: #f8fafc; }
-.candidate-contact-grid > div { min-width: 0; }
-.candidate-contact-grid dt { margin-bottom: 6px; color: #64788a; font-size: 13px; font-weight: 450; }
-.candidate-contact-grid dd { margin: 0; color: #142f40; font-size: 15px; font-weight: 550; overflow-wrap: anywhere; }
-.candidate-profile-section { min-width: 0; padding: 12px 14px; border: 1px solid #e5edf3; border-radius: 10px; background: #fbfcfe; }
+#root .enterprise-proposals .candidate-contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; grid-column: 1 / -1; min-width: 0; margin: 0; padding: 14px 16px; border: 1px solid #e5edf3; border-radius: 12px; background: #f8fafc; }
+.candidate-contact-grid > div { min-width: 0; padding: 10px 12px; border: 1px solid #edf2f7; border-radius: 9px; background: #fff; }
+.candidate-contact-grid dt { margin-bottom: 4px; color: #64748b; font-size: 12px; font-weight: 500; }
+.candidate-contact-grid dd { margin: 0; color: #0f172a; font-size: 14.5px; font-weight: 700; overflow-wrap: anywhere; }
+.candidate-profile-section { min-width: 0; padding: 16px 18px; border: 1px solid #e5edf3; border-radius: 12px; background: #fff; }
 .candidate-profile-section:has(.proposal-skills) { grid-column: 1 / -1; }
 .candidate-profile-section:has(.candidate-project-items), .candidate-profile-section.candidate-cv { grid-column: 1 / -1; }
 .candidate-profile-section-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-#root .enterprise-proposals .candidate-profile-section h5 { margin: 0; color: #142f40; font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.candidate-section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 23px; height: 23px; padding-inline: 6px; border-radius: 6px; background: #edf2f6; color: #64788a; font-size: 12px; font-weight: 550; }
+#root .enterprise-proposals .candidate-profile-section h5 { margin: 0; color: #0f172a; font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.candidate-section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding-inline: 7px; border-radius: 999px; background: #eef4f8; color: #475569; font-size: 12px; font-weight: 600; }
 .candidate-profile-items { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .candidate-profile-items > li { min-width: 0; margin: 0; padding-bottom: 12px; border-bottom: 1px solid #e5edf3; overflow-wrap: anywhere; }
 .candidate-profile-items > li:last-child { padding-bottom: 0; border-bottom: 0; }
-#root .enterprise-proposals .candidate-profile-items p { margin: 5px 0 0; color: #52687a; font-size: 14px; line-height: 1.7; }
-#root .enterprise-proposals .candidate-profile-items strong { color: #142f40; font-size: 15px; font-weight: 600; }
-#root .enterprise-proposals .candidate-project-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-#root .enterprise-proposals .candidate-project-items > li { padding: 14px; border: 1px solid #e5edf3; border-radius: 9px; background: #fff; }
-#root .enterprise-proposals .proposal-skills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-#root .enterprise-proposals .proposal-skills > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 9px; max-width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #d5e9e1; border-radius: 8px; background: #eef8f3; color: #087b68; font-size: 14px; font-weight: 400; }
-#root .enterprise-proposals .proposal-skills b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-#root .enterprise-proposals .proposal-skills span { color: #52687a; font-size: 13px; }
-#root .enterprise-proposals .proposal-skills p { flex-basis: 100%; margin-top: 2px; }
+#root .enterprise-proposals .candidate-profile-items p { margin: 4px 0 0; color: #64748b; font-size: 12.5px; line-height: 1.55; }
+#root .enterprise-proposals .candidate-profile-items strong { color: #0f172a; font-size: 14.5px; font-weight: 600; }
+#root .enterprise-proposals .candidate-project-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+#root .enterprise-proposals .candidate-project-items > li { padding: 14px; border: 1px solid #e5edf3; border-radius: 10px; background: #fbfdff; }
+#root .enterprise-proposals .proposal-skills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+#root .enterprise-proposals .proposal-skills > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; align-content: flex-start; gap: 4px 10px; width: 100%; min-width: 0; padding: 12px 14px; border: 1px solid #d5ebe3; border-radius: 10px; background: #f4fbf8; color: #087b68; font-size: 13.5px; font-weight: 400; }
+#root .enterprise-proposals .proposal-skills b { font-size: 14px; font-weight: 700; color: #087b68; overflow-wrap: anywhere; }
+#root .enterprise-proposals .proposal-skills span { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #e3f5ed; color: #087b68; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+#root .enterprise-proposals .proposal-skills p { flex-basis: 100%; margin: 4px 0 0; color: #52687a; font-size: 12.5px; line-height: 1.5; }
 #root .enterprise-proposals .candidate-show-more { margin-top: 13px; font-size: 13px; }
 #root .enterprise-proposals .candidate-section-empty { margin: 0; color: #64788a; font-size: 14px; }
 .candidate-file-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; margin-top: 10px; }
@@ -89,12 +89,20 @@
 .candidate-next-step > .icon { flex-shrink: 0; margin-top: 2px; }
 .candidate-retry { margin: 14px 0; padding: 14px; border: 1px solid #f0dfb8; border-radius: 10px; background: #fff8e9; }
 .candidate-retry p { margin: 0 0 10px; color: #946415; font-size: 14px; }
-.enterprise-candidates .candidate-batches-toolbar { margin-bottom: 10px; }
-.enterprise-candidates .candidate-batches-hint { margin: 0 0 16px; color: #64788a; font-size: 14px; line-height: 1.6; }
+.enterprise-candidates .candidate-batches-toolbar { margin-bottom: 6px; }
+.enterprise-candidates .candidate-batches-hint { margin: 0 0 12px; color: #64748b; font-size: 13px; line-height: 1.5; }
+.candidate-batches-empty-wrap { display: grid; justify-items: center; gap: 12px; padding-bottom: 8px; }
 .candidate-batch-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.candidate-batch-name > div { min-width: 0; }
-.candidate-batch-count { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; margin-right: 4px; padding: 3px 8px; border: 1px solid #cde6df; border-radius: 7px; background: #eaf7f2; color: #087b68; font-size: 15px; font-weight: 600; }
+.candidate-batch-name .candidate-batch-icon { border-color: #cde8df; background: #eaf7f2; color: #087b68; }
+.candidate-batch-name > div { display: grid; gap: 3px; min-width: 0; }
+.candidate-batch-name strong { font-size: 14px; font-weight: 700; color: #0f172a; }
+.candidate-batch-name .proposal-batch-reference { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 0; font-size: 11.5px; color: #64748b; }
+.candidate-batch-name .proposal-batch-reference code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; color: #475569; background: #f1f5f9; padding: 1px 7px; border-radius: 5px; max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap; }
+.candidate-batch-pill { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; font-weight: 500; }
+.candidate-batch-count { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 8px; border: 1px solid #bce7d5; border-radius: 999px; background: #ecfdf5; color: #087b68; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .candidate-batches-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.candidate-batches-table thead th:last-child, .candidate-batches-table tbody td:last-child { text-align: right; }
+.candidate-batches-table tbody tr:hover td, .candidate-batches-table tbody tr:hover th { background: #f7fbf9; }
 
 /* Long candidate lists stay compact; only one authorized profile opens at a time. */
 #root .enterprise-proposals .candidate-card-list { gap: 8px; }
@@ -144,7 +152,7 @@
   .candidate-identity { flex-basis: 100%; gap: 10px; }
   .candidate-avatar { flex-basis: 42px; width: 42px; height: 42px; font-size: 15px; }
   #root .enterprise-proposals .candidate-identity h4 { font-size: 16px; }
-  #root .enterprise-proposals .proposal-profile, #root .enterprise-proposals .candidate-contact-grid { grid-template-columns: minmax(0, 1fr); }
+  #root .enterprise-proposals .proposal-profile, #root .enterprise-proposals .candidate-contact-grid, #root .enterprise-proposals .proposal-skills { grid-template-columns: minmax(0, 1fr); }
   #root .enterprise-proposals .candidate-project-items { grid-template-columns: minmax(0, 1fr); }
   #root .enterprise-proposals .candidate-contact-grid { padding: 14px; gap: 14px; }
   #root .enterprise-proposals .proposal-whitelist-bar { align-items: flex-start; font-size: 13px; }

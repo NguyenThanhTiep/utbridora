@@ -15,6 +15,7 @@ const labels: Record<ProfileField, string> = { majorCode: 'Ngành', skills: 'K�
 const errorMessages: Record<string, string> = {
   INVITATION_EXPIRED: 'Lời mời đã hết hạn phản hồi.',
   INVITATION_STATE_CONFLICT: 'Lời mời vừa đổi trạng thái; đã tải lại trạng thái mới.',
+  ACTIVE_PLACEMENT_EXISTS: 'Bạn đã có thực tập trong kỳ này.',
   PLACEMENT_ALREADY_EXISTS: 'Lời mời đã có Placement nên không thể rút nhận lời.',
   VERSION_CONFLICT: 'Dữ liệu vừa thay đổi; đã tải lại bản mới nhất, kiểm tra rồi thao tác lại.',
   CONSENT_CHANGED: 'Quyền chia sẻ vừa thay đổi; đã tải lại, lựa chọn của bạn vẫn được giữ.',
@@ -24,7 +25,7 @@ const errorMessages: Record<string, string> = {
   REQUEST_IN_PROGRESS: 'Yêu cầu trước đang được xử lý. Đợi giây lát rồi tải lại.'
 };
 // Các lỗi này nghĩa là dữ liệu trên màn đã cũ: tải lại nhưng giữ lựa chọn đang nhập.
-const STALE_CODES = new Set(['INVITATION_EXPIRED', 'INVITATION_STATE_CONFLICT', 'PLACEMENT_ALREADY_EXISTS', 'VERSION_CONFLICT', 'CONSENT_CHANGED', 'CONSENT_INVALID', 'CONSENT_FIELDS_NOT_ALLOWED']);
+const STALE_CODES = new Set(['INVITATION_EXPIRED', 'INVITATION_STATE_CONFLICT', 'ACTIVE_PLACEMENT_EXISTS', 'PLACEMENT_ALREADY_EXISTS', 'VERSION_CONFLICT', 'CONSENT_CHANGED', 'CONSENT_INVALID', 'CONSENT_FIELDS_NOT_ALLOWED']);
 const messageOf = (error: unknown) => !(error instanceof ApiError) ? (error instanceof Error ? error.message : 'Thao tác chưa hoàn tất.')
   : (error.errorCode && errorMessages[error.errorCode]) || error.message + (error.requestId ? ' Mã yêu cầu: ' + error.requestId + '.' : '');
 const time = (value: string) => new Date(value).toLocaleString('vi-VN');

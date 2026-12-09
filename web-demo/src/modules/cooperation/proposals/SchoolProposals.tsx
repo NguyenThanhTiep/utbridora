@@ -6,13 +6,13 @@ import { scopedRead, workflowError } from './api';
 import { proposalStates, type SchoolProposal, type Capacity } from './types';
 import { PublicationEditor } from './PublicationEditor';
 import { ShareEditor } from './ShareEditor';
-import { NominationPanel } from './NominationPanel';
 import { InvitationAction } from './InvitationAction';
 import type { Demand } from '../types';
 import { PlacementWorkspace } from './PlacementWorkspace';
 import { ConsentStatus } from './ConsentStatus';
 import { ProposalStateFilter } from './ProposalStateFilter';
 import { useStudentIdentities } from './useStudentIdentities';
+import { resolveMajorLabel, useMajorNames } from '../referenceNames';
 import './styles.css';
 
 function invitationLabel(item: SchoolProposal) {
@@ -30,6 +30,7 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
   const [state, setState] = useState('');
   const studentIds = useMemo(() => result?.content.map(item => item.studentUserId) ?? [], [result]);
   const identities = useStudentIdentities(studentIds, demand?.data.termId);
+  const { majorNames } = useMajorNames({ side: 'school', schoolOrgId: org, termId: demand?.data.termId });
   const markPending = useCallback((id: string, active: boolean) => setPending(old => {
     if (old.has(id) === active) return old;
     const next = new Set(old); if (active) next.add(id); else next.delete(id); return next;
@@ -53,33 +54,23 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
       .finally(() => { if (!c.signal.aborted) setLoading(false); });
     return () => c.abort();
   }, [org, cooperationId, page, revision, state]);
-  return <section className="proposal-workspace" aria-label="Tiến trình đề xuất">
+  return <section className="proposal-workspace school-proposal-workspace" aria-label="Tiến trình đề xuất">
+    <PublicationEditor key={org + cooperationId} org={org} cooperationId={cooperationId} />
     <div className="placement-header-bar">
-      <div>
-        <h3 aria-label="Tiến trình đề xuất và chỉ tiêu">Tiến trình đề xuất</h3>
-        <ol className="proposal-flow-pills" aria-hidden="true">
-          <li>1. Lập đề xuất</li>
-          <li>2. Mời sinh viên</li>
-          <li>3. Chia sẻ hồ sơ</li>
-          <li>4. Doanh nghiệp duyệt</li>
-        </ol>
-      </div>
+      <h3 aria-label="Tiến trình đề xuất và chỉ tiêu">Tiến trình đề xuất</h3>
       <button className="secondary" disabled={loading || pending.size > 0} onClick={() => setRevision(n => n + 1)}>Tải lại tiến trình</button>
     </div>
-    <Notice message={error} tone="error" /><p role="status">{notice}</p>
+    <Notice message={error} tone="error" /><p className="school-proposal-notice" role="status">{notice}</p>
     {loading && <p className="rc-loading-state" role="status">Đang tải tiến trình…</p>}
     {capacity && <dl className="proposal-capacity"><div className="kpi-pending"><dt>Chỉ tiêu tuyển</dt><dd>{capacity.quantity}</dd></div>
-      <div className="kpi-warning"><dt>Đang giữ chỗ</dt><dd>{capacity.activeReservations}</dd></div><div className="kpi-approved"><dt>Đã nhận (chốt thực tập)</dt><dd>{capacity.placedCount}</dd></div>
+      <div className="kpi-warning"><dt>Đang giữ chỗ</dt><dd>{capacity.activeReservations}</dd></div><div className="kpi-approved"><dt>Đã chốt thực tập</dt><dd>{capacity.placedCount}</dd></div>
       <div className="kpi-open"><dt>Còn lại</dt><dd>{capacity.openForNomination}</dd></div></dl>}
-    {demand && <NominationPanel key={org + cooperationId + ':' + revision} org={org} cooperationId={cooperationId} demand={demand}
-      locked={pending.size > 0 && !pending.has('nomination')} pendingChanged={active => markPending('nomination', active)}
-      changed={message => { setNotice(message); setRevision(n => n + 1); }} />}
     <div className="school-proposal-progress"><div className="proposal-filter-toolbar">
       <ProposalStateFilter school value={state} disabled={loading || pending.size > 0} changed={value => {setState(value);setPage(0);}} />
       {result && <span className="workflow-count-pill">{result.totalElements} ứng viên</span>}
     </div>
-    {result && <div className="proposal-table"><table><caption>Tiến trình của từng ứng viên</caption>
-      <thead><tr><th>Ứng viên</th><th>Lời mời</th><th>Sinh viên đồng ý chia sẻ</th><th>Chia sẻ hồ sơ</th><th>Doanh nghiệp phản hồi</th><th>Trạng thái hiện tại</th></tr></thead>
+    {result && <div className="proposal-table" role="region" aria-label="Bảng tiến trình ứng viên" tabIndex={0}><table><caption>Tiến trình của từng ứng viên</caption>
+      <thead><tr><th>Ứng viên</th><th>Lời mời</th><th>Sinh viên đồng ý chia sẻ</th><th>Chia sẻ hồ sơ</th><th>Doanh nghiệp phản hồi</th><th>Trạng thái</th></tr></thead>
       <tbody>{result.content.map((item, n) => {
         const identity = identities[item.studentUserId];
         return <tr key={item.proposalItemId}>
@@ -87,37 +78,32 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
             {identity?.displayName ? (
               <div className="proposal-student-ident">
                 <strong>{identity.displayName}</strong>
-                {(identity.studentCode || identity.majorCode) && (
-                  <small>
-                    {identity.studentCode ? `MSSV ${identity.studentCode}` : ''}
-                    {identity.majorCode ? `${identity.studentCode ? ' · ' : ''}Ngành ${identity.majorCode}` : ''}
-                  </small>
-                )}
+                {identity.studentCode && <small>MSSV {identity.studentCode}</small>}
+                {identity.majorCode && <small>Ngành {resolveMajorLabel(majorNames, identity.majorCode)}</small>}
               </div>
             ) : identity?.studentCode ? (
               <div className="proposal-student-ident">
                 <strong>MSSV {identity.studentCode}</strong>
-                {identity.majorCode && <small>Ngành {identity.majorCode}</small>}
+                {identity.majorCode && <small>Ngành {resolveMajorLabel(majorNames, identity.majorCode)}</small>}
               </div>
             ) : (
               <span>Ứng viên {page * 25 + n + 1}</span>
             )}
           </th>
-          <td>{invitationLabel(item)}<InvitationAction key={item.proposalItemId + ':invite:' + revision} org={org} item={item}
+          <td><span className="school-proposal-response">{invitationLabel(item)}</span><InvitationAction key={item.proposalItemId + ':invite:' + revision} org={org} item={item}
             locked={pending.size > 0 && !pending.has(item.proposalItemId)} pendingChanged={active => markPending(item.proposalItemId, active)}
             changed={message => { setNotice(message); setRevision(n => n + 1); }} /></td>
           <td><ConsentStatus item={item} /></td><td><ShareEditor key={item.proposalItemId + ':' + item.version + ':' + revision} org={org} item={item}
             locked={pending.size > 0 && !pending.has(item.proposalItemId)}
             changed={message => { setNotice(message); setRevision(n => n + 1); }}
             pendingChanged={active => markPending(item.proposalItemId, active)} /></td>
-          <td>{['ENTERPRISE_ACCEPTED', 'PLACED'].includes(item.state) ? 'Đã đồng ý' : item.state === 'DECLINED' && item.shareId ? 'Đã từ chối' : 'Chưa phản hồi'}</td>
-          <td>{proposalStates[item.state] || item.state}</td>
+          <td><span className="school-proposal-response">{['ENTERPRISE_ACCEPTED', 'PLACED'].includes(item.state) ? 'Đã đồng ý' : item.state === 'DECLINED' && item.shareId ? 'Đã từ chối' : 'Chưa phản hồi'}</span></td>
+          <td><span className="school-proposal-state" data-state={item.state}>{proposalStates[item.state] || item.state}</span></td>
         </tr>;
       })}{!result.content.length && <tr><td colSpan={6}>{state ? 'Không có đề xuất trong trạng thái đã chọn.' : 'Chưa có ứng viên được đề xuất.'}</td></tr>}</tbody></table></div>}
     {result && result.totalPages > 1 && <PagerNav page={page} totalPages={result.totalPages} busy={loading || pending.size > 0} prevLabel="Trang tiến trình trước" nextLabel="Trang tiến trình sau" ariaLabel="Phân trang tiến trình" onChange={setPage} />}
     </div>
     {demand && includePlacement && <PlacementWorkspace org={org} school cooperationId={cooperationId} demand={demand} candidates={result?.content || []}
       locked={pending.size > 0 && !pending.has('placement')} pendingChanged={active => markPending('placement', active)} changed={() => setRevision(n => n + 1)} />}
-    <PublicationEditor key={org + cooperationId} org={org} cooperationId={cooperationId} />
   </section>;
 }

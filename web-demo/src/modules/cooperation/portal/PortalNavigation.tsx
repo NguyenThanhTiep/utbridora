@@ -47,7 +47,7 @@ export function PortalNavigation({
       title: 'Sinh viên',
       icon: 'user',
       children: [
-        { kind: 'portal', id: 'students', title: 'Danh sách & kích hoạt' },
+        { kind: 'portal', id: 'students', title: 'Danh sách và kích hoạt' },
       ],
     },
     {
@@ -79,7 +79,7 @@ export function PortalNavigation({
       ? [
           {
             id: 'utilities',
-            title: 'Tài khoản & Tiện ích',
+            title: 'Tài khoản và Tiện ích',
             icon: 'layers',
             children: extraItems.map(item => ({
               kind: 'screen' as const,
@@ -112,7 +112,7 @@ export function PortalNavigation({
     return (
       <div className={'portal-navigation is-' + side}>
         <p className="nav-group-label">CỔNG DOANH NGHIỆP</p>
-        {pagesFor(side).map(item => (
+        {pagesFor(side).filter(item => item.id !== 'statistics' && item.id !== 'cooperations').map(item => (
           <button
             key={item.id}
             className={'nav' + (page === item.id ? ' active' : '')}

@@ -1,0 +1,74 @@
+/* Compact summary cards for School and Enterprise function pages only. */
+#root .workspace.workspace-t5-portal #main-content .portal-page-stage:not(.is-overview) {
+  & :is(.workflow-kpi-grid,.matching-counts,.proposal-capacity,.placement-progress-counters,.roster-kpi-grid) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));
+    gap:12px;min-width:0;margin:0 0 16px;padding:0;list-style:none;align-items:stretch;
+  }
+  & :is(.kpi-card,.matching-counts > button,.proposal-capacity > div,.placement-progress-counters > li,.roster-kpi) {
+    --summary-accent:#2868b0;--summary-soft:#f0f7ff;--summary-border:#d6e6fc;
+    position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;
+    gap:4px;min-width:0;min-height:112px;height:auto;margin:0;padding:16px;
+    border:1px solid var(--summary-border);border-radius:14px;
+    background:linear-gradient(115deg,#fff 0%,var(--summary-soft) 100%);
+    box-shadow:0 2px 8px #142f4006;color:var(--ink,#142f40);text-align:left;
+    transform:none;overflow:hidden;isolation:isolate;
+    transition:border-color .18s ease,box-shadow .18s ease;
+  }
+  & :is(.kpi-card.kpi-approved,.proposal-capacity > .kpi-approved,.matching-counts > button:first-child,
+    .placement-progress-counters > li:is([data-counter="placed"],[data-counter="enterpriseAccepted"]),.roster-kpi:is(.tone-mint,.tone-teal)) {
+    --summary-accent:#087b68;--summary-soft:#f1fbf7;--summary-border:#d4eee3;
+  }
+  & :is(.kpi-card.kpi-warning,.proposal-capacity > .kpi-warning,.matching-counts > button:nth-child(2),
+    .placement-progress-counters > li:is([data-counter="pending"],[data-counter="reservations"],[data-counter="pendingCreation"],[data-counter="pendingApproval"]),.roster-kpi.tone-warning) {
+    --summary-accent:#a56b10;--summary-soft:#fff9ee;--summary-border:#f6e6c7;
+  }
+  & :is(.kpi-card.kpi-rejected,.matching-counts > button:nth-child(3),.placement-progress-counters > li[data-counter="declined"],.roster-kpi.tone-danger) {
+    --summary-accent:#b83d4b;--summary-soft:#fff4f5;--summary-border:#f3d7dc;
+  }
+  & :is(.kpi-card,.matching-counts > button,.proposal-capacity > div,.placement-progress-counters > li,.roster-kpi)::before,
+  & :is(.kpi-card,.matching-counts > button,.proposal-capacity > div,.placement-progress-counters > li,.roster-kpi)::after {content:none;animation:none}
+  & :is(button.kpi-card,.matching-counts > button):hover:not(:disabled) {transform:none;border-color:var(--summary-accent);box-shadow:0 3px 10px #142f4009}
+  & :is(.kpi-card.is-active,.matching-counts > button.selected) {border-color:var(--summary-accent);box-shadow:inset 0 0 0 1px var(--summary-accent)}
+  & :is(button.kpi-card,.matching-counts > button):focus-visible {outline:2px solid var(--summary-accent);outline-offset:3px}
+  & :is(.kpi-card-top,.kpi-card-bottom) {display:contents}
+  & :is(.kpi-card-label,.matching-count-meta,.proposal-capacity dt,.placement-progress-counters > li > span,.roster-kpi > span) {
+    display:block;min-width:0;margin:0;font-size:14px;line-height:20px;font-weight:600;
+    color:var(--ink,#142f40);white-space:normal;overflow-wrap:anywhere;text-transform:none;letter-spacing:0;
+  }
+  & :is(.kpi-card-value,.matching-counts > button strong,.proposal-capacity dd,.placement-progress-counters > li > strong,.roster-kpi > strong) {
+    display:block;min-width:0;margin:0;font-size:28px;line-height:32px;font-weight:700;
+    color:var(--ink,#142f40);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+  }
+  & .kpi-card-hint {display:block;margin:0;font-size:12px;line-height:18px;font-weight:400;color:var(--muted,#64788a);white-space:normal}
+  & :is(.kpi-card,.matching-counts > button):has(.school-stat-icon-tile) {grid-template-columns:40px minmax(0,1fr);column-gap:12px}
+  & :is(.kpi-card,.matching-counts > button):has(.school-stat-icon-tile) :is(.kpi-card-label,.matching-count-meta) {grid-column:2;grid-row:1}
+  & :is(.kpi-card,.matching-counts > button):has(.school-stat-icon-tile) :is(.kpi-card-value,strong) {grid-column:2;grid-row:2}
+  & :is(.kpi-card,.matching-counts > button):has(.school-stat-icon-tile) .kpi-card-hint {grid-column:2;grid-row:3}
+  & :is(.kpi-card,.matching-counts > button) .school-stat-icon-tile {
+    grid-column:1;grid-row:1 / 4;align-self:start;display:grid;place-items:center;flex:none;
+    width:40px;height:40px;margin:0;border:1px solid #ffffffd9;border-radius:11px;
+    background:#fff;color:var(--summary-accent);box-shadow:0 2px 5px #142f4006;transform:none;
+  }
+  @media(max-width:600px) {
+    & :is(.workflow-kpi-grid,.matching-counts,.proposal-capacity,.placement-progress-counters,.roster-kpi-grid) {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+    & :is(.kpi-card,.matching-counts > button,.proposal-capacity > div,.placement-progress-counters > li,.roster-kpi) {min-height:100px;padding:12px}
+    & :is(.kpi-card,.matching-counts > button):has(.school-stat-icon-tile) {grid-template-columns:minmax(0,1fr)}
+    & :is(.kpi-card,.matching-counts > button) .school-stat-icon-tile {display:none}
+    & :is(.kpi-card,.matching-counts > button):has(.school-stat-icon-tile) :is(.kpi-card-label,.matching-count-meta,.kpi-card-value,strong,.kpi-card-hint) {grid-column:1}
+    & :is(.kpi-card-label,.matching-count-meta,.proposal-capacity dt,.placement-progress-counters > li > span,.roster-kpi > span) {font-size:13px;line-height:18px}
+    & :is(.kpi-card-value,.matching-counts > button strong,.proposal-capacity dd,.placement-progress-counters > li > strong,.roster-kpi > strong) {font-size:26px;line-height:30px}
+  }
+  @media(prefers-reduced-motion:reduce) {
+    & :is(.kpi-card,.matching-counts > button,.proposal-capacity > div,.placement-progress-counters > li,.roster-kpi) {transition:none}
+  }
+}
+#root .workspace.workspace-t5-portal #main-content .portal-page-stage .school-page-placements .placement-progress-counters {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+
+@media (max-width: 1100px) {
+  #root .workspace.workspace-t5-portal #main-content .portal-page-stage .school-page-placements .placement-progress-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

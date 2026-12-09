@@ -442,6 +442,7 @@ test('enterprise aggregate consumes only the protected T4 bands and rejects raw 
 
 test('case deep link opens the exact T3 resource and respects denied reads', async ({ page }) => {
   const caseId = '00000000-0000-4000-8000-000000000099';
+  await page.route('**/api/v1/**', route => route.fulfill({ json: pageOf([]) }));
   await page.route('**/api/v1/auth/me', route => route.fulfill({json: {userId: 'school-staff', email: 'school@example.test', displayName: 'Cán bộ trường', memberships: [{role: 'SCHOOL_STAFF', organizationId: 'school-1'}]}}));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({json: [{role: 'SCHOOL_STAFF', organizationId: 'school-1', permissions: []}]}));
   let denied = false;
@@ -489,7 +490,7 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
   await page.goto(`/workspace/cases/${caseId}`);
   await expect(page.getByText('Trạng thái: Đang thực tập', {exact: true})).toBeVisible();
   await expect(page.getByLabel('Phân công đang làm việc')).toHaveValue('current-scope');
-  await expect(page.getByText('TERM-FIXTURE', {exact: true})).toBeVisible();
+  await expect(page.getByText('Kỳ thực tập', {exact: true})).toBeVisible();
   expect(selected).toContain('');expect(selected.filter(Boolean)).toEqual(['other-scope', 'current-scope']);
   denied = true;await page.getByRole('button', {name: 'Tải lại hồ sơ thực tập'}).click();
   await expect(page.getByText('Không đọc được hồ sơ thực tập. Kiểm tra phân công và quyền truy cập hiện hành.', {exact: true})).toBeVisible();
@@ -626,4 +627,46 @@ test('student withdraw confirmation cancels the opportunity, while consent revok
   await page.getByRole('button', { name: 'Rút nhận lời', exact: true }).click();
   await withdrawDialog.getByRole('button', { name: 'Rút nhận lời', exact: true }).click();
   await expect.poll(() => withdrawals).toBe(1);
+});
+
+test('school publication banner sits at top of proposals and collapses when schedule already exists', async ({ page }) => {
+  await schoolSetup(page, schoolItem);
+  let currentPublication = {
+    cooperationId: 'coop-1',
+    publishedAt: '2026-11-09T02:00:00Z',
+    closedAt: '2026-11-20T02:00:00Z',
+    version: 3,
+  };
+  await page.route('**/api/v1/school/cooperations/coop-1/publication', async route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      currentPublication = {
+        cooperationId: 'coop-1',
+        publishedAt: body.publishedAt,
+        closedAt: body.closedAt,
+        version: currentPublication.version + 1,
+      };
+      await route.fulfill({ json: currentPublication });
+      return;
+    }
+    await route.fulfill({ json: currentPublication });
+  });
+
+  await page.goto(fixture + '?school');
+  const publicationBox = await page.locator('.proposal-publication').boundingBox();
+  const progressBox = await page.getByRole('heading', { name: 'Tiến trình đề xuất và chỉ tiêu', exact: true }).boundingBox();
+  expect(publicationBox).not.toBeNull();
+  expect(progressBox).not.toBeNull();
+  expect(publicationBox!.y).toBeLessThan(progressBox!.y);
+
+  await expect(page.locator('.proposal-publication-badge')).toHaveText('Đang công bố');
+  await expect(page.getByLabel('Thời điểm công bố')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Chỉnh sửa lịch', exact: true }).click();
+  await expect(page.getByLabel('Thời điểm công bố')).toBeVisible();
+  await page.getByLabel('Thời điểm đóng').fill('2026-11-25T16:30');
+  await page.getByRole('button', { name: 'Lưu thời gian công bố', exact: true }).click();
+
+  await expect(page.getByText('Đã lưu thời gian công bố cơ hội.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Thời điểm công bố')).toHaveCount(0);
 });

@@ -4,6 +4,7 @@ import { formatDateDMY } from '../../../ui/dateFormat';
 import { states, fieldLabels, type Detail } from './types';
 import { CooperationDescription } from './CooperationDescription';
 import { CooperationSkillCriteria } from './CooperationSkillCriteria';
+import { useMajorNames, useTaxonomySkillNames } from '../referenceNames';
 import './cooperation-review.css';
 
 const messages: Record<string, string> = {
@@ -22,6 +23,8 @@ export function EnterpriseCooperationSummary({ detail, schoolName, busy, close }
 }) {
   const { demand, cooperation, feedback } = detail;
   const data = demand.data;
+  const skillNames = useTaxonomySkillNames();
+  const { majorNames } = useMajorNames({ side: 'enterprise', org: cooperation.enterpriseOrgId, schoolOrgId: data.schoolOrgId, termId: data.termId });
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -49,8 +52,8 @@ export function EnterpriseCooperationSummary({ detail, schoolName, busy, close }
       <div><dt><Icon name="building" size={16} />Địa điểm</dt><dd>{data.location || 'Chưa ghi nhận địa điểm'}</dd></div>
     </dl>
     <CooperationDescription text={data.description} />
-    <div className="enterprise-coop-criteria"><CooperationSkillCriteria label="Tiêu chí bắt buộc" skills={data.required.skills} majorCodes={data.required.majorCodes} />
-      {data.preferred.length > 0 && <CooperationSkillCriteria label="Tiêu chí ưu tiên" skills={data.preferred} />}
+    <div className="enterprise-coop-criteria"><CooperationSkillCriteria label="Tiêu chí bắt buộc" skills={data.required.skills} majorCodes={data.required.majorCodes} majorNames={majorNames} skillNames={skillNames} />
+      {data.preferred.length > 0 && <CooperationSkillCriteria label="Tiêu chí ưu tiên" skills={data.preferred} majorNames={majorNames} skillNames={skillNames} />}
     </div>
     {data.benefits && <section className="enterprise-coop-benefits"><h4>Quyền lợi</h4><p>{data.benefits}</p></section>}
   </div>;

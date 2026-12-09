@@ -80,6 +80,7 @@ class CorePlatformIT {
         jdbc.update("DELETE FROM invitation_claims");
         SecurityContextHolder.clearContext();
         for(String table:List.of("SPRING_SESSION_ATTRIBUTES","SPRING_SESSION","audit_logs","account_status_history",
+                "organization_mandates","org_application_submissions","organization_applications",
                 "one_time_tokens","files","memberships","users","organizations")) jdbc.update("DELETE FROM "+table);
         university=organization(Organization.Type.UNIVERSITY);
         orgA=organization(Organization.Type.ENTERPRISE);orgB=organization(Organization.Type.ENTERPRISE);
@@ -128,6 +129,113 @@ class CorePlatformIT {
         HttpResponse<String> me() throws Exception {return send("GET","/api/v1/auth/me",null,false);}
     }
     Browser signedIn(UserAccount user) throws Exception {Browser b=new Browser();var res=b.login(user);assertEquals(200,res.statusCode(),res.body());b.csrf();return b;}
+
+    @Test void communityReviewsRequireMembershipAndCanBeModeratedAfterPublication() throws Exception {
+        String publicPath = "/api/v1/community-reviews";
+        String mine = publicPath + "/mine";
+        String adminPath = "/api/v1/admin/community-reviews";
+        Browser visitor = new Browser();
+        var submission = Map.of("audience", "STUDENT", "rating", 5, "message", "Helpful support during the internship.");
+        assertEquals("[]", visitor.send("GET", publicPath, null, false).body());
+        assertEquals(401, visitor.send("GET", mine, null, false).statusCode());
+        visitor.csrf();
+        assertEquals(401, visitor.send("POST", mine, submission, true).statusCode());
+        Browser author = signedIn(student);
+        Browser moderator = signedIn(admin);
+        assertEquals(403, author.send("POST", mine, submission, false).statusCode());
+        assertEquals(403, author.send("POST", mine, Map.of("audience", "ENTERPRISE", "rating", 5,
+            "message", "Invalid audience for this account."), true).statusCode());
+        assertEquals(403, author.send("GET", adminPath, null, false).statusCode());
+        assertEquals(400, author.send("POST", mine, Map.of("audience", "STUDENT", "rating", 9,
+            "message", "Invalid score for this review."), true).statusCode());
+        var accepted = author.send("POST", mine, submission, true);
+        assertEquals(202, accepted.statusCode(), accepted.body());
+        assertEquals("PUBLISHED", JsonPath.read(accepted.body(), "$.status"));
+        assertEquals(409, author.send("POST", mine, submission, true).statusCode());
+        String decisionPath = adminPath + "/" + JsonPath.<String>read(accepted.body(), "$.id") + "/decision";
+        assertEquals(403, author.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 1), true).statusCode());
+        var published = visitor.send("GET", publicPath, null, false);
+        assertEquals(200, published.statusCode());
+        assertEquals(Map.of("audience", "STUDENT", "publicName", student.displayName, "rating", 5,
+                "message", submission.get("message")),
+            JsonPath.read(published.body(), "$[0]"));
+        assertEquals(409, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 2), true).statusCode());
+        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 1), true).statusCode());
+        assertEquals("[]", visitor.send("GET", publicPath, null, false).body());
+        assertEquals(409, moderator.send("POST", decisionPath, Map.of("decision", "PUBLISH", "version", 1), true).statusCode());
+        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "PUBLISH", "version", 2), true).statusCode());
+        assertEquals(published.body(), visitor.send("GET", publicPath, null, false).body());
+        assertEquals(204, moderator.send("POST", decisionPath, Map.of("decision", "HIDE", "version", 3), true).statusCode());
+        var resubmitted = author.send("POST", mine, submission, true);
+        assertEquals(202, resubmitted.statusCode(), resubmitted.body());
+        assertEquals("PUBLISHED", JsonPath.read(resubmitted.body(), "$.status"));
+    }
+
+    @Test void communityReviewsUseOnlyTheSelectedOrganizationNameForStaff() throws Exception {
+        String publicPath = "/api/v1/community-reviews";
+        String mine = publicPath + "/mine";
+        UserAccount staff = user(Role.SCHOOL_STAFF, university.id);
+        Membership second = new Membership();
+        second.userId = enterprise.id;
+        second.role = Role.ENTERPRISE;
+        second.organizationId = orgB.id;
+        memberships.saveAndFlush(second);
+        reviewMandate(enterprise, orgA, false);
+        reviewMandate(enterprise, orgB, true);
+        reviewMandate(staff, university, true);
+
+        Browser representative = signedIn(enterprise);
+        Browser school = signedIn(staff);
+        var preview = representative.send("GET", mine, null, false);
+        assertEquals(200, preview.statusCode());
+        assertEquals(List.of(orgB.name), JsonPath.<List<String>>read(preview.body(), "$.attributions[*].publicName"));
+        assertFalse(preview.body().contains(enterprise.displayName));
+        assertEquals(403, representative.send("POST", mine, Map.of("audience", "ENTERPRISE", "rating", 5,
+                "message", "No organization selected."), true).statusCode());
+        assertEquals(403, representative.send("POST", mine, Map.of("audience", "ENTERPRISE", "organizationId", orgA.id,
+                "rating", 5, "message", "Organization without a current mandate."), true).statusCode());
+        var enterpriseReview = representative.send("POST", mine, Map.of("audience", "ENTERPRISE", "organizationId", orgB.id,
+                "rating", 5, "message", "Review from the selected company."), true);
+        var schoolReview = school.send("POST", mine, Map.of("audience", "SCHOOL_STAFF", "organizationId", university.id,
+                "rating", 4, "message", "Review from the school."), true);
+        for (var review : List.of(enterpriseReview, schoolReview)) {
+            assertEquals(202, review.statusCode(), review.body());
+            assertEquals("PUBLISHED", JsonPath.read(review.body(), "$.status"));
+        }
+        var published = new Browser().send("GET", publicPath, null, false);
+        assertEquals(200, published.statusCode());
+        assertEquals(Set.of(orgB.name, university.name), new HashSet<>(
+                JsonPath.<List<String>>read(published.body(), "$[*].publicName")));
+        assertFalse(published.body().contains(enterprise.displayName));
+        assertFalse(published.body().contains(staff.email));
+        assertFalse(published.body().contains(orgB.id));
+    }
+
+    private void reviewMandate(UserAccount owner, Organization organization, boolean current) {
+        String application = UUID.randomUUID().toString();
+        String type = organization.type.name();
+        String policy = jdbc.queryForObject("SELECT MIN(policy_version) FROM org_verification_policies", String.class);
+        jdbc.update("""
+            INSERT INTO organization_applications
+                (id,owner_user_id,purpose,organization_type,target_organization_id,state,submission_no,
+                 identity_fingerprint,data_json,policy_version,missing_fields_json,created_at,updated_at)
+            VALUES (?,?,'NEW_ORGANIZATION',?,?,'APPROVED',1,REPEAT('0',64),JSON_OBJECT(),?,JSON_ARRAY(),
+                UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+            """, application, owner.id, type, organization.id, policy);
+        jdbc.update("""
+            INSERT INTO org_application_submissions
+                (application_id,submission_no,application_version,snapshot_json,snapshot_sha256,submitted_by,submitted_at)
+            VALUES (?,1,1,JSON_OBJECT(),REPEAT('0',64),?,UTC_TIMESTAMP(6))
+            """, application, owner.id);
+        jdbc.update("""
+            INSERT INTO organization_mandates
+                (id,organization_id,subject_user_id,kind,state,source_application_id,source_submission_no,
+                 granted_by,decision_ref,valid_from,valid_until,permission_ceiling_json,profile_field_ceiling_json)
+            VALUES (?,?,?,?,'ACTIVE',?,1,?,'SYNTHETIC-REVIEW',UTC_TIMESTAMP(6)-INTERVAL 2 DAY,
+                UTC_TIMESTAMP(6)+INTERVAL ? DAY,JSON_ARRAY(),JSON_ARRAY())
+            """, UUID.randomUUID().toString(), organization.id, owner.id,
+            type.equals("UNIVERSITY") ? "SCHOOL_PRIMARY" : "ENTERPRISE_PRIMARY", application, admin.id, current ? 1 : -1);
+    }
 
     @Test void anonymousPrivateApiIs401AndMockMvcCsrfIs403() throws Exception {
         mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
@@ -287,8 +395,9 @@ class CorePlatformIT {
     }
     @Test void passwordChangeRequiresCurrentSecretAndRevokesOtherSessions() throws Exception {
         Browser a=signedIn(student),b=signedIn(student);String next="Next-"+UUID.randomUUID();
-        assertEquals(400,a.send("POST","/api/v1/auth/password/change",Map.of("currentPassword","wrong","newPassword",next),true).statusCode());
-        assertEquals(200,a.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword",next),true).statusCode());
+        assertEquals(200,a.me().statusCode());
+        assertEquals(400,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword","wrong","newPassword",next),true).statusCode());
+        assertEquals(200,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword",next),true).statusCode());
         assertEquals(401,a.me().statusCode());assertEquals(401,b.me().statusCode());
         assertEquals(200,new Browser().login(student,next).statusCode());
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='PASSWORD_CHANGED'",Integer.class));
@@ -423,7 +532,7 @@ class CorePlatformIT {
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/frontend-e2e.log"));
         Process process=builder.start();
         // The full UI inventory now exceeds 600 cases; keep every case enabled on the sequential runner.
-        if(!process.waitFor(1200,TimeUnit.SECONDS)) {
+        if(!process.waitFor(1440,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }

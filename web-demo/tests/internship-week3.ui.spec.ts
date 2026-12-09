@@ -100,7 +100,11 @@ async function setup(page: Page, state: 'IN_PROGRESS' | 'SUBMITTED' = 'IN_PROGRE
   });
   return { task, submissions, submissionReviews, comments, reports, feedback, files, mutations, intercept: (handler: typeof intercept) => { intercept = handler; } };
 }
-async function openTask(page: Page, role = 'student') { await page.goto(fixture + '?role=' + role); await page.getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click(); }
+async function openTask(page: Page, role = 'student') {
+  await page.goto(fixture + '?role=' + role);
+  const tasks = role === 'student' ? page : page.getByRole('region', { name: 'Bảng Kanban', exact: true });
+  await tasks.getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click();
+}
 async function openReports(page: Page, role = 'student') {
   await page.goto(fixture + '?role=' + role); await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
@@ -243,11 +247,11 @@ test('T3-09 report 409 preserves edits and file refs, refresh updates expectedVe
 
 test('T3-09 Mentor report review is scoped; HR has read-only reports', async ({ page }) => {
   const server = await setup(page); server.reports.push(report({ state: 'SUBMITTED', version: 3 })); await openReports(page, 'mentor');
-  await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · SUBMITTED', exact: true }).click();
+  await page.getByRole('button', { name: /Tuần từ 09\/11\/2026.*Đã nộp/ }).click();
   await page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true }).fill('Đã kiểm tra'); await page.getByRole('button', { name: 'Gửi nhận xét báo cáo' }).click();
-  await expect(page.getByRole('region', { name: 'Chi tiết báo cáo' })).toContainText('REVIEWED'); expect(server.mutations[0]).toMatchObject({ context: ids.mentor, body: { expectedVersion: 3, comment: 'Đã kiểm tra' } });
-  await openReports(page, 'hr'); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · REVIEWED', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Chi tiết báo cáo' })).toContainText('REVIEWED');
+  await expect(page.getByRole('region', { name: 'Chi tiết báo cáo' })).toContainText('Đã nhận xét'); expect(server.mutations[0]).toMatchObject({ context: ids.mentor, body: { expectedVersion: 3, comment: 'Đã kiểm tra' } });
+  await openReports(page, 'hr'); await page.getByRole('button', { name: /Tuần từ 09\/11\/2026.*Đã nhận xét/ }).click();
+  await expect(page.getByRole('region', { name: 'Chi tiết báo cáo' })).toContainText('Đã nhận xét');
   await expect(page.getByRole('button', { name: /Gửi nhận xét báo cáo|Tạo bản sửa báo cáo|Tạo bản nháp báo cáo/ })).toHaveCount(0);
 });
 
@@ -368,7 +372,8 @@ test('T3-09 persisted submission feedback survives reload; 204 on v2 never inher
   await page.getByRole('button', { name: 'Xem nhận xét bản v2', exact: true }).click();
   await expect(feedback).toContainText('Bản nộp này chưa có nhận xét.'); await expect(page.getByText('Nhận xét v1 đã lưu')).toHaveCount(0);
   server.submissionReviews.set('sub-2', { ...reviewedV1(), reviewId: 'review-2', submissionId: 'sub-2', reviewedVersionNo: 2, verdict: 'ACCEPT', comment: 'Chấp nhận v2 đã lưu' });
-  await page.reload(); await page.getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click();
+  await page.reload();
+  await page.getByRole('region', { name: 'Bảng Kanban', exact: true }).getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click();
   await expect(feedback).toContainText('Chấp nhận v2 đã lưu');
   await page.getByRole('button', { name: 'Xem nhận xét bản v1', exact: true }).click(); await expect(feedback).toContainText('Nhận xét v1 đã lưu');
   expect(reads.length).toBeGreaterThanOrEqual(5);

@@ -211,6 +211,9 @@ public class PlacementService {
         eligibility.assertEligibleForPlacement(
             auth, item.studentUserId(), coop.schoolOrgId(), coop.termId(),
             body.expectedEligibilityVersion());
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM placements WHERE student_user_id=? AND term_id=? AND state IN ('APPROVED','ACTIVE')",
+                Integer.class, item.studentUserId(), coop.termId()) > 0)
+            throw failure(409, "ACTIVE_PLACEMENT_EXISTS");
 
         // Consent/share still valid (T2 port + T5 consent/share summary)
         if (!consentSummary.read(item, coop).shareIsActive())

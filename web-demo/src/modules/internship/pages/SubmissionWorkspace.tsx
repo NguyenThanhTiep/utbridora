@@ -52,10 +52,10 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   return <section className="panel stack t3-workflow" aria-label="Bài nộp và trao đổi">
     {student ? <><h4>Bài nộp · hồ sơ …{current.caseId.slice(-6)}</h4>
       <p>Trạng thái: {current.state} · Phiên bản phân công: {current.version}</p></> : <>
-    <div className="t3-card-heading"><h4 title={current.caseId}>Bài nộp · hồ sơ {formatEntityShort(current.caseId)}</h4>
+    <header className="t3-card-heading t3-submission-heading"><div><h4>Bài nộp <small>Hồ sơ {formatEntityShort(current.caseId)}</small></h4>
       <span className={'t3-state t3-state-' + current.state}>{assignmentStateLabel(current.state)}</span></div>
-    <p className="t3-tech-meta">Trạng thái: {current.state} · Phiên bản phân công: {current.version}</p></>}
-    <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải phiên bản hiện tại</button>
+      <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải lại bài nộp</button></header></>}
+    {student && <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải phiên bản hiện tại</button>}
     {currentError && <p role="alert">{currentError}</p>}
     <CommandFeedback command={command} />
     {student && ['NEW', 'REVISION_REQUIRED'].includes(current.state) && <button disabled={blocked}
@@ -78,14 +78,16 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     {taskSummary}
     <h4>Lịch sử bài nộp</h4>
     {loading ? <p role="status">Đang tải bài nộp…</p> : historyError ? <p role="alert">{historyError}</p>
-      : history.length === 0 ? <p>Chưa có bài nộp.</p> : history.map(item => <article className="panel" key={item.submissionId}>
+      : history.length === 0 ? <p>Chưa có bài nộp.</p> : history.map(item => <article className="panel t3-submission-record" key={item.submissionId}>
         <h5>Bản nộp v{item.versionNo}{item.submissionId === current.currentSubmissionId ? ' · Hiện tại' : ''}</h5>
         <p>{new Date(item.submittedAt).toLocaleString('vi-VN')} · {item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</p>
         {item.url && (httpsArtifact(item.url) ? <a href={item.url} target="_blank" rel="noopener noreferrer">Mở URL bản v{item.versionNo}</a> : <p>URL không hợp lệ; không mở liên kết.</p>)}
         {item.note && <p className="t3-preserve-text">{item.note}</p>}
-        {item.fileIds.length > 0 && <div><p>Bộ tệp bản v{item.versionNo} · {item.fileIds.length} tệp</p>{item.fileIds.map((id,i)=><BoundDownload key={id} id={id} contextId={contextId} onDenied={denied} label={'Tải tệp '+(i+1)+' · bản v'+item.versionNo}/>)}</div>}
-        <button type="button" className="secondary" aria-pressed={reviewedSubmission?.submissionId === item.submissionId}
-          onClick={() => setSelectedReview(item.submissionId)}>Xem nhận xét bản v{item.versionNo}</button>
+        {item.fileIds.length > 0 && <div className="t3-submission-files"><p>{item.fileIds.length} tệp đính kèm</p>
+          <div>{item.fileIds.map((id,i)=><BoundDownload key={id} id={id} contextId={contextId} onDenied={denied} label={'Tải tệp '+(i+1)+' · bản v'+item.versionNo}/>)}</div>
+        </div>}
+        {(student || history.length > 1) && <button type="button" className="secondary" aria-pressed={reviewedSubmission?.submissionId === item.submissionId}
+          onClick={() => setSelectedReview(item.submissionId)}>Xem nhận xét bản v{item.versionNo}</button>}
         {reviewedSubmission?.submissionId === item.submissionId && <SubmissionFeedback key={item.submissionId}
           submission={item} contextId={contextId} denied={denied} student={student} />}
 
@@ -97,13 +99,14 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
           command.run<Review>('/t3/submissions/' + latest.submissionId + '/reviews',
             { expectedAssignmentVersion: current.version, verdict, comment: reviewText.trim() }, () => { setSelectedReview(latest.submissionId); setReviewText(''); reload(); });
         }}><fieldset disabled={blocked}><legend>Nhận xét bản nộp hiện tại</legend>
-          <label>Kết quả review<select value={verdict} onChange={event => setVerdict(event.target.value as Review['verdict'])}>
+          <label>Kết quả nhận xét<select value={verdict} onChange={event => setVerdict(event.target.value as Review['verdict'])}>
             <option value="REQUEST_REVISION">Yêu cầu sửa</option><option value="ACCEPT">Chấp nhận</option></select></label>
           <label>Nhận xét bài nộp<textarea required value={reviewText} onChange={event => setReviewText(event.target.value)} /></label>
           <button disabled={!textWithin(reviewText, 1, 2000)}>Gửi nhận xét bài nộp</button>
         </fieldset></form>}
     <h4>Trao đổi về nhiệm vụ</h4>
     {commentError && <p role="alert">{commentError}</p>}
+    {!student && !loading && !commentError && !comments.length && <p className="muted">Chưa có trao đổi.</p>}
     {comments.map(item => <article key={item.commentId}><p>{student ? item.authorUserId : <strong title={item.authorUserId}>{formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {new Date(item.createdAt).toLocaleString('vi-VN')}</p><p className="t3-preserve-text">{item.text}</p></article>)}
     {(student || mentor) && <form onSubmit={event => { event.preventDefault(); if (!textWithin(comment, 1, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/comments', { text: comment.trim() }, () => { setComment(''); reload(); });
@@ -135,7 +138,10 @@ function SubmissionFeedback({ submission, contextId, denied, student }: {
       }).finally(() => { if (!c.signal.aborted) setLoading(false); });
     return () => c.abort();
   }, [submission.submissionId, submission.versionNo, contextId, retry]);
-  return <section aria-label="Nhận xét bài nộp đã lưu">
+  if (!student && !loading && !message && !review) {
+    return <section className="muted" aria-label="Nhận xét bài nộp đã lưu"><p>Bản nộp này chưa có nhận xét.</p></section>;
+  }
+  return <section className="t3-submission-feedback" aria-label="Nhận xét bài nộp đã lưu">
     <h5>Nhận xét đã lưu · bản v{submission.versionNo}</h5>
     {loading ? <p role="status">Đang tải nhận xét…</p> : message ? <>
       <p role="alert">{message}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Tải lại nhận xét bài nộp</button>

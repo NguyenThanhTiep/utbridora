@@ -95,6 +95,27 @@ class AssignmentManagementIT {
     }
     Map<String,Object> scope(String groupId,String caseId) {var result=new LinkedHashMap<String,Object>();result.put("schoolOrgId",school);result.put("enterpriseOrgId",enterprise);result.put("termId",term);result.put("groupId",groupId);result.put("caseId",caseId);return result;}
 
+    @Test void communityReviewUsesOnlyTheCurrentHrAssignment() throws Exception {
+        String otherOrganization = org(Organization.Type.ENTERPRISE);
+        var membership = new Membership();
+        membership.userId = hr.id;
+        membership.organizationId = otherOrganization;
+        membership.role = Role.ENTERPRISE;
+        memberships.saveAndFlush(membership);
+        var session = login(hr);
+        String mine = "/community-reviews/mine";
+        var preview = get(session, mine);
+        assertEquals(200, preview.status(), preview.body().toString());
+        assertEquals(1, preview.body().get("attributions").size());
+        assertEquals(enterprise, preview.body().get("attributions").get(0).get("organizationId").asString());
+        var review = new HashMap<String, Object>(Map.of("audience", "ENTERPRISE", "organizationId", otherOrganization,
+                "rating", 5, "message", "Scope check for an HR review."));
+        assertEquals(403, call(session, "POST", mine, review, null, true).status());
+        review.put("organizationId", enterprise);
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?", hrGrant);
+        assertEquals(403, call(session, "POST", mine, review, null, true).status());
+    }
+
     @Test void managementReadsAreScopedPaginatedMinimalAndDenyGlobalAdminOrUnassignedEnterprise() throws Exception {
         var schoolSession=login(staff);var ec=login(coordinator).context(coordinatorGrant);
         var scopes=get(schoolSession,managed("scopes?size=1"));assertEquals(200,scopes.status());assertEquals(1,scopes.body().get("totalElements").asInt());assertEquals("SCHOOL",scopes.body().get("content").get(0).get("mode").asString());

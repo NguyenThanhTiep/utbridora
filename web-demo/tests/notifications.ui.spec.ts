@@ -49,12 +49,66 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
     if (path.endsWith('/placements/summary')) return route.fulfill({ json: { demandId: f.demand.demandId, cooperationId: coopId, target: 3, placed: 0, pending: 0, remaining: 3 } });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true })).toBeVisible();
   return f;
 }
 const bellCount = (page: Page) => page.locator('.notification-count:not(.is-loading)');
 const openCenter = (page: Page) => page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true }).click();
+
+test('the school notification center opens network notices and marks them read through the network API', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await session(page, true);
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  let readAt: string | null = null;
+  await page.route('**/api/v1/onboarding/organizations', route => route.fulfill({ json: [{ id: school, name: 'Trường từ API' }] }));
+  await page.route('**/api/v1/organization-mandates?*', route => route.fulfill({ json: pageOf([
+    { organizationId: school, state: 'ACTIVE', permissionCeiling: ['partner:connection:manage'] },
+  ]) }));
+  await page.route('**/api/v1/network-notifications?*', route => {
+    expect(route.request().headers()['x-organization-id']).toBeUndefined();
+    return route.fulfill({ json: pageOf([{ id, targetType: 'CONNECTION', targetId: coopId,
+      createdAt: '2026-11-30T00:00:00Z', readAt, message: 'Đề nghị kết nối đã được cập nhật.', deliveryState: 'SENT' }]) });
+  });
+  await page.route('**/api/v1/network-notifications/' + id + '/read', route => {
+    expect(route.request().method()).toBe('POST');
+    expect(route.request().headers()['idempotency-key']).toBeTruthy();
+    readAt = '2026-12-01T00:00:00Z';
+    return route.fulfill({ json: { readAt } });
+  });
+  await openCenter(page);
+  const panel = page.locator('.notification-center');
+  await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })
+    .getByRole('button', { name: 'Thông báo mạng lưới', exact: true, includeHidden: true })).toHaveCount(0);
+  await panel.getByRole('tab', { name: 'Mạng lưới', exact: true }).click();
+  const item = panel.locator('.partner-notification');
+  await expect(item.getByRole('link', { name: 'Mở đề nghị theo tổ chức đã chọn' }))
+    .toHaveAttribute('href', '/partners/connections/' + coopId + '?workspace=' + school);
+  await item.getByRole('button', { name: 'Đánh dấu đã xem' }).click();
+  await expect(item).toHaveClass(/is-read/);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await panel.getByRole('tab', { name: 'Nghiệp vụ', exact: true }).click();
+  await expect(panel.getByRole('tab', { name: 'Tất cả', exact: true })).toBeVisible();
+  await page.goto('/partners/notifications');
+  await expect(page).toHaveURL(/\/school\/notifications\?tab=network$/);
+  await expect(panel.getByRole('tab', { name: 'Mạng lưới', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(item).toHaveClass(/is-read/);
+});
+
+for (const schoolSide of [true, false]) test(`auxiliary pages share the ${schoolSide ? 'school' : 'enterprise'} header without inventing scope`, async ({ page }) => {
+  await session(page, schoolSide);
+  const header = page.locator('.workspace-topbar');
+  await header.getByRole('button', { name: /Mở menu tài khoản/ }).click();
+  await header.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
+  await expect(header.getByRole('heading', { name: 'Tài khoản của tôi' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Tải lại trang' })).toBeVisible();
+  const scope = page.getByRole('region', { name: 'Phạm vi tổ chức' });
+  if (schoolSide) await expect(scope).toContainText('Trường từ API');
+  else await expect(scope).toBeVisible();
+  await openCenter(page);
+  await expect(page.locator('.notification-center')).toBeVisible();
+  await expect(page.locator('.portal-context-bar')).toHaveCount(1);
+});
 
 test('notification record rows open dossiers and marking a message read does not navigate', async ({ page }) => {
   await session(page);
@@ -70,8 +124,8 @@ test('notification record rows open dossiers and marking a message read does not
 test('enterprise receives the five API-driven cases, real timestamps, and translated missing fields', async ({ page }) => {
   await session(page);
   await expect(bellCount(page)).toHaveText('5');
-  await expect(page.getByText('Bạn có 5 thông báo chưa đọc', { exact: true })).toBeVisible();
   await openCenter(page);
+  await expect(page.locator('.notification-filter-summary > span')).toHaveText(['5 đang hiển thị', '5 chưa đọc']);
   await expect(page.locator('.notification-center tbody tr')).toHaveCount(5);
   await expect(page.getByText('Cần bổ sung: Địa chỉ, Minh chứng', { exact: true })).toBeVisible();
   await expect(page.locator('time').first()).toHaveAttribute('datetime', '2026-11-10T02:00:00Z');
@@ -91,9 +145,10 @@ test('quick unread filters retain browser read state after refresh without writi
   await panel.getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expect(panel.getByRole('button', { name: 'Làm mới', exact: true })).toBeEnabled();
   await expect(panel.locator('tbody tr')).toHaveCount(1);
-  await expect(panel.locator('.notification-filter-summary')).toHaveText('1 thông báo đang hiển thị · 4 chưa đọc');
+  await expect(panel.locator('.notification-filter-summary > span')).toHaveText(['1 đang hiển thị', '4 chưa đọc']);
   await panel.getByRole('tab', { name: 'Chưa đọc', exact: true }).click();await expect(panel.locator('tbody tr')).toHaveCount(4);
   await panel.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
+  await expect(panel.locator('.notification-filter-summary > span')).toHaveText(['0 đang hiển thị', '0 chưa đọc']);
   await expect(panel.getByText('Không có thông báo phù hợp', { exact: true })).toBeVisible();
   expect(writes).toEqual([]);
 });
@@ -249,8 +304,13 @@ for (const schoolSide of [false, true]) for (const width of [1440, 390, 320]) te
     await expect(row).toHaveCSS('display', 'grid');
     const card = (await row.boundingBox())!, title = (await row.locator('.notification-kind').boundingBox())!;
     expect(title.width).toBeGreaterThan(card.width - 95);
-    for (const action of ['Mở hồ sơ ', 'Đánh dấu đã đọc '])
-      expect((await row.getByRole('button', { name: new RegExp('^' + action) }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const action of ['Mở hồ sơ ', 'Đánh dấu đã đọc ']) {
+      const button = (await row.getByRole('button', { name: new RegExp('^' + action) }).boundingBox())!;
+      expect(button.height).toBeGreaterThanOrEqual(44);
+      expect(button.x).toBeGreaterThanOrEqual(card.x);
+      expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width);
+      expect(button.width).toBeGreaterThan(70);
+    }
   }
   await page.screenshot({ path: `../target/notifications-redesign-${schoolSide ? 'school' : 'enterprise'}-${width}.png`, fullPage: true, animations: 'disabled' });
   const read = panel.locator('tbody tr').first().getByRole('button', { name: /^Đánh dấu đã đọc / });

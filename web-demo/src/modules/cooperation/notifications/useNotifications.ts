@@ -4,12 +4,14 @@ import { readAll, type Resource } from '../portal/data';
 import type { Demand } from '../types';
 import type { EnterpriseProposal, SchoolProposal } from '../proposals/types';
 import { workflowError } from '../proposals/api';
+import { useCooperationTitles } from '../workflow/useCooperationTitles';
 import { projectNotifications, readStorageKey, saveReadIds, storedReadIds, type NotificationScope, type ProposalNotificationSource } from './notificationService';
 
 export function useNotifications(scope: NotificationScope, sources: {
   cooperations: Resource<CooperationRecord>; verifications: Resource<VerificationRecord>; demands: Resource<Demand>;
 }) {
   const scopeKey = `${scope.side}:${scope.viewerId}:${scope.org}`;
+  const titles = useCooperationTitles(scope.org, scope.side === 'school', sources.cooperations.items);
   const [readState, setReadState] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] });
   const [proposals, setProposals] = useState<{ key: string; groups: ProposalNotificationSource[]; loading: boolean; errors: string[] }>({ key: '', groups: [], loading: true, errors: [] });
   useEffect(() => {
@@ -41,14 +43,14 @@ export function useNotifications(scope: NotificationScope, sources: {
     return () => controller.abort();
   }, [scopeKey, scope.org, scope.side, sources.cooperations.items, sources.cooperations.loading]);
   const groups = proposals.key === scopeKey ? proposals.groups : [];
-  const items = useMemo(() => projectNotifications(scope, sources.verifications.items, sources.cooperations.items, sources.demands.items, groups),
-    [scopeKey, scope.schoolOrgId, scope.termId, sources.verifications.items, sources.cooperations.items, sources.demands.items, groups]);
+  const items = useMemo(() => projectNotifications(scope, sources.verifications.items, sources.cooperations.items, sources.demands.items, groups, titles.names),
+    [scopeKey, scope.schoolOrgId, scope.termId, sources.verifications.items, sources.cooperations.items, sources.demands.items, groups, titles.names]);
   const read = useMemo(() => new Set(readState.key === scopeKey ? readState.ids : []), [readState, scopeKey]);
   const markRead = useCallback((ids: string[]) => {
     const allowed = new Set(items.map(row => row.id));
     setReadState(previous => ({ key: scopeKey, ids: [...new Set([...(previous.key === scopeKey ? previous.ids : []), ...saveReadIds(scope.org, ids.filter(id => allowed.has(id)))])] }));
   }, [scopeKey, scope.org, items]);
-  const loading = sources.cooperations.loading || sources.verifications.loading || proposals.key !== scopeKey || proposals.loading;
+  const loading = sources.cooperations.loading || sources.verifications.loading || proposals.key !== scopeKey || proposals.loading || titles.loading;
   const errors = [...new Set([sources.cooperations.error, sources.verifications.error, ...proposals.errors].filter(Boolean))];
   return { items, read, unread: items.filter(row => !read.has(row.id)).length, loading, errors, markRead, markAllRead: () => markRead(items.map(row => row.id)) };
 }

@@ -15,7 +15,7 @@ test('real demand editor retains unsaved input when menu and multi-entry Back ar
   await enterprise(page);await page.goto('/enterprise/overview');await openWorkspacePage(page,'Tài khoản của tôi');await openWorkspacePage(page,'Nhu cầu thực tập');
   await page.getByRole('button',{name:'Tạo nhu cầu',exact:true}).click();const title=page.getByLabel('Tên nhu cầu',{exact:true});await title.fill('Unsaved routing demand');
   let prompts=0;page.on('dialog',async dialog=>{prompts++;await dialog.dismiss();});
-  await openWorkspacePage(page,'Hợp tác');await expect(page).toHaveURL('/enterprise/demands');await expect(title).toHaveValue('Unsaved routing demand');expect(prompts).toBe(1);
+  await openWorkspacePage(page,'Ứng viên đề xuất');await expect(page).toHaveURL('/enterprise/demands');await expect(title).toHaveValue('Unsaved routing demand');expect(prompts).toBe(1);
   await page.evaluate(()=>history.go(-2));await expect.poll(()=>prompts).toBe(2);await expect(page).toHaveURL('/enterprise/demands');await expect(title).toHaveValue('Unsaved routing demand');
   page.removeAllListeners('dialog');page.once('dialog',dialog=>dialog.accept());await page.goBack();await expect(page).toHaveURL('/tai-khoan');await page.goForward();await expect(page).toHaveURL('/enterprise/demands');
 });

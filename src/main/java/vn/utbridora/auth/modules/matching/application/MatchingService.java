@@ -14,6 +14,9 @@ import vn.utbridora.auth.user.Role;
 import vn.utbridora.auth.modules.cooperation.integration.DemandCriteriaPort;
 import vn.utbridora.auth.modules.cooperation.domain.DemandModels.Page;
 import vn.utbridora.auth.modules.student.port.StudentProfileSnapshotPort;
+import vn.utbridora.auth.modules.student.port.SchoolMatchingStudentPort;
+import vn.utbridora.auth.modules.matching.domain.AcademicMatching;
+import vn.utbridora.auth.modules.matching.domain.AcademicPriority;
 import vn.utbridora.auth.modules.matching.domain.StrictClassifier;
 import vn.utbridora.auth.modules.matching.domain.StrictClassifier.MatchResult;
 import vn.utbridora.auth.modules.matching.domain.ProtectedAggregatePolicy;
@@ -32,10 +35,17 @@ public class MatchingService {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Evaluated(String audience,Summary summary,ProtectedAggregatePolicy.ProtectedAggregate release) {}
     public record Details(MatchRunRef run,Page<MatchResult> results) {}
-    public record StoredRun(MatchRunRef run,String schoolOrgId,String enterpriseOrgId,String termId) {}
+    public record AcademicSnapshot(String ruleVersion,AcademicMatching.Criteria criteria,Map<String,SchoolMatchingStudentPort.AcademicProgress> students) {}
+    public record StoredRun(MatchRunRef run,String schoolOrgId,String enterpriseOrgId,String termId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) AcademicSnapshot academics) {
+        public StoredRun(MatchRunRef run,String schoolOrgId,String enterpriseOrgId,String termId) {this(run,schoolOrgId,enterpriseOrgId,termId,null);}
+    }
     private final JdbcTemplate jdbc;private final DemandCriteriaPort demands;private final StudentProfileSnapshotPort profiles;
     private final SchoolDelegationAccess access;private final AuthorizationPolicy authorization;private final OperationLedger ledger;private final AuditService audit;
     private final SchoolSemanticObserver semantic;
+    private SchoolMatchingStudentPort students;
+    @org.springframework.beans.factory.annotation.Autowired
+    void schoolStudents(SchoolMatchingStudentPort students) {this.students=students;}
     public MatchingService(JdbcTemplate jdbc,DemandCriteriaPort demands,StudentProfileSnapshotPort profiles,SchoolDelegationAccess access,AuthorizationPolicy authorization,OperationLedger ledger,AuditService audit,SchoolSemanticObserver semantic) {
         this.jdbc=jdbc;this.demands=demands;this.profiles=profiles;this.access=access;this.authorization=authorization;this.ledger=ledger;this.audit=audit;
         this.semantic=semantic;
@@ -46,26 +56,38 @@ public class MatchingService {
         if(enterpriseOrg!=null && authorization.hasOrganization(auth,enterpriseOrg,Role.ENTERPRISE,"matching:enterprise:aggregate_read"))
             return evaluateEnterprise(auth,key,input,enterpriseOrg);
         var criteria=demands.readForSchool(auth,input.demandId(),null);
+        return evaluateSchool(auth,key,input,criteria,null,input);
+    }
+    @Transactional public Evaluated evaluateAcademic(Authentication auth,String school,String key,Evaluate input,AcademicMatching.Criteria academic) {
+        uuid(key);uuid(school);uuid(input.demandId());version(input.expectedDemandVersion());version(input.expectedCriteriaVersion());
+        if(academic==null) throw failure(400,"SCHEMA_VALIDATION");academic.validate();
+        var criteria=demands.readForSchool(auth,input.demandId(),null);
+        if(!school.equals(criteria.schoolOrgId())) throw failure(404,"RESOURCE_NOT_FOUND");
+        return evaluateSchool(auth,key,input,criteria,academic,Map.of("demand",input,"academicCriteria",academic));
+    }
+    private Evaluated evaluateSchool(Authentication auth,String key,Evaluate input,vn.utbridora.auth.modules.cooperation.domain.DemandModels.DemandCriteriaSnapshot criteria,AcademicMatching.Criteria academic,Object payload) {
         access.require(auth,criteria.schoolOrgId(),criteria.termId(),"matching:run:execute");
-        return ledger.execute(new OperationLedger.Command(actor(auth),criteria.schoolOrgId(),"MATCH_EVALUATE",key,input,200),Evaluated.class,()->{
+        return ledger.execute(new OperationLedger.Command(actor(auth),criteria.schoolOrgId(),"MATCH_EVALUATE",key,payload,200),Evaluated.class,()->{
             if(criteria.demandVersion()!=input.expectedDemandVersion() || criteria.criteriaVersion()!=input.expectedCriteriaVersion()) throw failure(409,"CRITERIA_STALE");
             var dataset=profiles.captureForMatching(auth,criteria.termId(),criteria.academicCatalogVersion(),criteria.taxonomyVersion(),key);
+            // Freeze owner-provided academic facts for automatic tie-breaking, including runs without thresholds.
+            var academicFacts=students==null?Map.<String,SchoolMatchingStudentPort.AcademicProgress>of():students.academicProgress(auth,criteria.schoolOrgId(),criteria.termId());
             String id=UUID.randomUUID().toString();Instant now=Instant.now();
             audit.workflow(actor(auth),"MATCH_RUN_REQUESTED",id,criteria.schoolOrgId(),Map.of("demandId",criteria.demandId(),"criteriaHash",criteria.criteriaHash(),"criteriaVersion",criteria.criteriaVersion(),"ruleVersion",StrictClassifier.RULE_VERSION,"taxonomyVersion",criteria.taxonomyVersion()));
             Map<String,String> aliases=new HashMap<>();
             jdbc.query("SELECT a.alias,s.skill_code FROM skill_aliases a JOIN skills s ON s.id=a.skill_id WHERE s.status='ACTIVE' FOR SHARE",r->{aliases.put(r.getString(1),r.getString(2));});
             var results=new ArrayList<MatchResult>();String cursor=null;
-            var shadowProfiles=semantic.enabled()?new ArrayList<StudentProfileSnapshotPort.ProfileSnapshot>():null;
+            var shadowProfiles=academic==null && semantic.enabled()?new ArrayList<StudentProfileSnapshotPort.ProfileSnapshot>():null;
             do {
                 var p=profiles.readPage(auth,dataset.datasetSnapshotId(),cursor,100);
-                for(var profile:p.items()) results.add(StrictClassifier.evaluate(profile,criteria.required(),criteria.preferred(),aliases));
+                for(var profile:p.items()) results.add(AcademicMatching.apply(StrictClassifier.evaluate(profile,criteria.required(),criteria.preferred(),aliases),academic,academicFacts.get(profile.studentUserId())));
                 // Bounded snapshot capture only; no HTTP or inference in this transaction.
                 // Keep one page beyond the cap so the entire shadow run is rejected, never silently sampled.
                 if(shadowProfiles!=null && shadowProfiles.size()<=semantic.captureLimit()) shadowProfiles.addAll(p.items());
                 cursor=p.nextCursor();
             } while(cursor!=null);
             var run=new MatchRunRef(id,criteria.demandId(),criteria.demandVersion(),criteria.criteriaVersion(),criteria.criteriaHash(),dataset.datasetSnapshotId(),dataset.profileSnapshotVersion(),StrictClassifier.RULE_VERSION,criteria.taxonomyVersion(),StrictClassifier.SCORING_VERSION,"COMPLETED",now,Instant.now(),null);
-            var stored=new StoredRun(run,criteria.schoolOrgId(),criteria.enterpriseOrgId(),criteria.termId());
+            var stored=new StoredRun(run,criteria.schoolOrgId(),criteria.enterpriseOrgId(),criteria.termId(),students==null?null:new AcademicSnapshot(academic==null?"school-academic-priority-v1":"school-academic-v1",academic,academicFacts));
             jdbc.update("INSERT INTO match_runs(id,demand_id,school_org_id,enterprise_org_id,term_id,dataset_id,data_json) VALUES(?,?,?,?,?,?,?)",id,run.demandId(),stored.schoolOrgId(),stored.enterpriseOrgId(),stored.termId(),run.datasetSnapshotId(),JSON.writeValueAsString(stored));
             jdbc.update("INSERT INTO matching_run_origins(run_id,audience) VALUES(?,'SCHOOL')",id);
             for(var result:results) jdbc.update("INSERT INTO match_results VALUES(?,?,?,?,?)",id,result.studentUserId(),result.overallStatus(),result.fitScore(),JSON.writeValueAsString(result));
@@ -146,7 +168,13 @@ public class MatchingService {
         long count=jdbc.queryForObject("SELECT COUNT(*) FROM match_results WHERE run_id=? AND overall_status=?",Long.class,id,status);
         // DEV8 đã sửa từ ORDER BY fit_score cho mọi nhóm thành chỉ sắp điểm nhóm MATCH;
         // nhóm NOT_MATCH/MISSING_DATA chỉ xếp studentUserId để không ngụ ý có xếp hạng, phục vụ R11.
-        var rows=jdbc.query("SELECT data_json FROM match_results WHERE run_id=? AND overall_status=? ORDER BY CASE WHEN overall_status='MATCH' THEN fit_score ELSE NULL END DESC,student_user_id ASC LIMIT ? OFFSET ?",(r,n)->JSON.readValue(r.getString(1),MatchResult.class),id,status,size,page*size);
+        List<MatchResult> rows;
+        if("MATCH".equals(status) && stored.academics()!=null) {
+            var ordered=jdbc.query("SELECT data_json FROM match_results WHERE run_id=? AND overall_status=?",(r,n)->JSON.readValue(r.getString(1),MatchResult.class),id,status)
+                .stream().sorted(AcademicPriority.ranking(stored.academics().students())).toList();
+            int from=(int)Math.min((long)page*size,ordered.size());
+            rows=List.copyOf(ordered.subList(from,Math.min(from+size,ordered.size())));
+        } else rows=jdbc.query("SELECT data_json FROM match_results WHERE run_id=? AND overall_status=? ORDER BY CASE WHEN overall_status='MATCH' THEN fit_score ELSE NULL END DESC,student_user_id ASC LIMIT ? OFFSET ?",(r,n)->JSON.readValue(r.getString(1),MatchResult.class),id,status,size,page*size);
         audit.workflow(actor(auth),"MATCH_DETAILS_VIEWED",id,stored.schoolOrgId(),Map.of("schoolOrgId",stored.schoolOrgId(),"termId",stored.termId(),"page",page,"size",size));
         return new Details(stored.run(),new Page<>(rows,page,size,count,(int)((count+size-1)/size)));
     }

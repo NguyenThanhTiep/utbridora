@@ -27,6 +27,28 @@ class PartnerNetworkIT extends PartnerDirectoryFixture {
         var measurements=new ArrayList<Double>();for(int n=0;n<8;n++){long start=System.nanoTime();var page=partners.list(early,null,true,Map.of("name",tag),n,25);measurements.add((System.nanoTime()-start)/1_000_000d);assertEquals(500,((Number)page.get("totalElements")).intValue());assertEquals(25,((List<?>)page.get("items")).size());assertFalse(encode(page).contains("private-contact@synthetic.test"));assertFalse(encode(page).contains("\"state\":\"AVAILABLE\""));}assertEquals(1000,((Number)partners.list(p.actor(),p.org(),false,Map.of("name",tag),0,25).get("totalElements")).intValue());assertEquals(0,((Number)partners.list(early,null,true,Map.of("name",tag,"acceptingConnections","true"),0,25).get("totalElements")).intValue());java.nio.file.Files.writeString(java.nio.file.Path.of("target/network-directory-population.json"),encode(Map.of("scope","ISOLATED_SERVICE_MEASUREMENT_NOT_PRODUCTION_R31_OR_LOAD_ACCEPTANCE","population",1000,"earlyOptIn",500,"pageSize",25,"sequentialSamples",8,"elapsedMs",measurements,"fixture","Direct SQL synthetic DEMO projection fixtures; not evidence of real opt-in, legal verification or publication workflow","notMeasured",List.of("Production HTTP/browser p95","Concurrent peak throughput","Import throughput"))));}
     @Test @SuppressWarnings("unchecked")void network13ActivitySourceFailureDoesNotServeStaleValuesOrHideIntroduction()throws Exception{var p=published(false);var early=auth(account());assertEquals("AVAILABLE",((Map<String,Object>)partners.detail(early,null,p.org(),true,true).get("activity")).get("state"));jdbc.execute("RENAME TABLE org_application_submissions TO test_hidden_activation_submissions");try{var result=partners.detail(early,null,p.org(),true,true);PartnerJson.require(PartnerJson.tree(result),"DiscoveryProfile");assertEquals(p.org(),result.get("organizationId"));assertEquals("TEMPORARILY_UNAVAILABLE",((Map<String,Object>)result.get("activity")).get("state"));assertFalse(encode(result.get("activity")).contains("\"state\":\"AVAILABLE\""));}finally{jdbc.execute("RENAME TABLE test_hidden_activation_submissions TO org_application_submissions");}assertEquals("AVAILABLE",((Map<String,Object>)partners.detail(early,null,p.org(),true,true).get("activity")).get("state"));}
     @Autowired org.springframework.transaction.PlatformTransactionManager manager;
+
+    @Test void requesterCanDeleteOnlyTheirCurrentDraftAndRetrySafely() throws Exception {
+        var owner = publisher(true);
+        var outsider = auth(account());
+        var input = partner(Map.of("kind","ORGANIZATION","contextId",owner.org(),"message","Bản nháp có nội dung riêng"),"NetReviewDraftCreate");
+        var draft = cases.create(owner.actor(),key(),input);
+        String id = draft.get("id").toString();
+        var v1 = partner(Map.of("expectedVersion",1),"NetVersion");
+        var v2 = partner(Map.of("expectedVersion",2),"NetVersion");
+
+        assertCode(404,"RESOURCE_NOT_FOUND",() -> cases.deleteDraft(outsider,id,key(),v1));
+        assertCode(409,"VERSION_CONFLICT",() -> cases.deleteDraft(owner.actor(),id,key(),v2));
+        String requestKey = key();
+        assertEquals(Map.of("id",id,"deleted",true),cases.deleteDraft(owner.actor(),id,requestKey,v1));
+        assertEquals(Map.of("id",id,"deleted",true),cases.deleteDraft(owner.actor(),id,requestKey,v1));
+        assertCode(404,"RESOURCE_NOT_FOUND",() -> cases.read(owner.actor(),id,false));
+        assertEquals(0,((Number)cases.list(owner.actor(),false,null,0,25).get("totalElements")).intValue());
+
+        String submittedId = cases.create(owner.actor(),key(),input).get("id").toString();
+        cases.save(owner.actor(),submittedId,key(),v1,true);
+        assertCode(409,"STATE_CONFLICT",() -> cases.deleteDraft(owner.actor(),submittedId,key(),v2));
+    }
     JsonNode caseAction(Map<String,Object> r,String action,String party,String org){return partner(PartnerJson.obj("expectedVersion",r.get("version"),"action",action,"publicReason","Thông tin xử lý được phép chia sẻ","internalNote","Ghi chú nội bộ không đưa cho các bên","requestedParty",party,"recipientOrganizationId",org),"NetReviewAction");}
 
     @Test void network14ExplicitAffectedGrantDoesNotEraseRequesterOwnership()throws Exception{var p=published(false);var draft=cases.create(p.actor(),key(),partner(Map.of("kind","ORGANIZATION","contextId",p.org(),"message","Nội dung riêng trong ca một người có hai vai trò"),"NetReviewDraftCreate"));String id=draft.get("id").toString();var submitted=cases.save(p.actor(),id,key(),partner(Map.of("expectedVersion",1),"NetVersion"),true);var admin=administrator();var taken=as(admin,()->cases.action(admin,id,key(),caseAction(submitted,"TAKE","REQUESTER",null)));var asked=as(admin,()->cases.action(admin,id,key(),caseAction(taken,"REQUEST_INFO","AFFECTED",p.org())));assertEquals(false,cases.read(p.actor(),id,false).get("redacted"));assertTrue(cases.writable(p.actor(),id));assertEquals(2,((Number)cases.entries(p.actor(),id,false,0,25).get("totalElements")).intValue());var answer=cases.respond(p.actor(),id,key(),partner(Map.of("expectedVersion",asked.get("version"),"message","Phản hồi theo grant AFFECTED tường minh","evidence",List.of()),"NetReviewResponse"));assertEquals("UNDER_REVIEW",answer.get("state"));assertTrue(encode(cases.entries(p.actor(),id,false,0,25)).contains("Phản hồi theo grant"));}

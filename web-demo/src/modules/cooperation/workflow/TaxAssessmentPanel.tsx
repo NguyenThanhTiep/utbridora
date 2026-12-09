@@ -44,9 +44,18 @@ export function TaxAssessmentPanel({ org, record, busy, requestInfo }: { org: st
   }, [org, record.verificationId, record.submissionNo, record.version, identity, refresh, command]);
   const [tone, summary] = data ? verdicts[data.verdict] : ['neutral', denied ? 'Không còn quyền đọc kết quả đối chiếu trong phạm vi này.' : 'Chưa tải được kết quả đối chiếu. Chọn Kiểm tra lại MST để thử lại.'];
   return <section className="tax-assessment" aria-label="Trợ lý đối chiếu Mã số thuế">
-    <div className="tax-assessment-heading"><div><h4>Trợ lý đối chiếu Mã số thuế</h4><p className="tax-section-hint">So sánh thông tin doanh nghiệp trước khi xét duyệt hồ sơ.</p></div><button type="button" className="secondary" disabled={loading || busy || pending} onClick={() => {
-      setCommand({ key: identity, value: refresh + 1 }); setRefresh(n => n + 1);
-    }}><Icon name="refresh" size={16} />Kiểm tra lại MST</button></div>
+    <div className="tax-assessment-heading">
+      <div className="tax-assessment-title-wrap">
+        <span className="tax-assessment-icon" aria-hidden="true"><Icon name="shield" size={18} /></span>
+        <div>
+          <h4>Trợ lý đối chiếu Mã số thuế</h4>
+          <p className="tax-section-hint">So sánh thông tin doanh nghiệp trước khi xét duyệt hồ sơ.</p>
+        </div>
+      </div>
+      <button type="button" className="secondary tax-recheck-btn" disabled={loading || busy || pending} onClick={() => {
+        setCommand({ key: identity, value: refresh + 1 }); setRefresh(n => n + 1);
+      }}><Icon name="refresh" size={15} />Kiểm tra lại MST</button>
+    </div>
     {loading ? <p role="status">Đang tải kết quả đối chiếu…</p> : pending ? <div role="status" className="tax-verdict tax-tone-neutral">
       <strong>{check.attemptCount > 0 && check.state === 'PENDING' ? 'Nguồn tra cứu tạm thời chưa sẵn sàng — hệ thống sẽ thử lại.' : 'Hệ thống đang tự động kiểm tra thông tin doanh nghiệp.'}</strong>
       <p>Kết quả sẽ tự cập nhật tại đây. Hồ sơ vẫn chờ cán bộ nhà trường xét duyệt.</p>
@@ -55,8 +64,12 @@ export function TaxAssessmentPanel({ org, record, busy, requestInfo }: { org: st
       <div role="status" className={'tax-verdict tax-tone-' + tone}><div className="tax-result-heading">
         <span className="tax-result-icon" aria-hidden="true"><Icon name={tone === 'success' ? 'check' : tone === 'danger' || tone === 'warning' ? 'alert' : 'info'} size={19} /></span><strong>{summary}</strong>
         </div>
-        {data?.taxpayerStatusLabel && <p>{data.taxpayerStatusLabel}</p>}
-        {data?.taxDepartment && <p>Cơ quan thuế: {data.taxDepartment}</p>}
+        {(data?.taxpayerStatusLabel || data?.taxDepartment) && (
+          <div className="tax-verdict-facts">
+            {data?.taxpayerStatusLabel && <span className="tax-fact-chip">{data.taxpayerStatusLabel}</span>}
+            {data?.taxDepartment && <span className="tax-fact-chip">Cơ quan thuế: {data.taxDepartment}</span>}
+          </div>
+        )}
         {data && <TaxSourceMeta provider={data.provider} checkedAt={data.checkedAt} />}
         {!!data?.reasons.length && <details className="tax-result-details"><summary>Chi tiết đối chiếu</summary><ul>{data.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul></details>}
       </div>

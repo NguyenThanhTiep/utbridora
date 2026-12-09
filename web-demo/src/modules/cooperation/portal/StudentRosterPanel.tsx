@@ -4,11 +4,12 @@ import { Icon, Notice } from '../../../components';
 import { PagerNav } from '../../../ui/PagerNav';
 import { FileDropzone } from '../../../ui/FileDropzone';
 import { askConfirm } from '../../../confirm';
+import { academicTermDisplay, academicTermLabel } from '../../../ui/academicTerms';
 import { formatDateDMY } from '../../../ui/dateFormat';
 import { readAll } from './data';
 import { workflowError } from '../proposals/api';
 
-type Term = { termId: string; termCode: string; schoolOrgId: string; status: string };
+type Term = { termId: string; termCode: string; schoolOrgId: string; status: string; startDate?: string; endDate?: string };
 type MajorItem = { code: string; name: string; status: string };
 type ExistingRosterRow = {
   id: string;
@@ -213,29 +214,26 @@ export function StudentRosterPanel({ org, viewerId, embedded = false, termId, on
   const currentStep = !term ? 1 : step;
 
   const steps = [
-    { no: 1, title: 'Chọn kỳ & tệp' },
-    { no: 2, title: 'Kiểm tra & xem trước' },
+    { no: 1, title: 'Chọn kỳ và tệp' },
+    { no: 2, title: 'Kiểm tra và xem trước' },
     { no: 3, title: 'Xác nhận nhập' },
-    { no: 4, title: 'Gửi thư & kích hoạt' },
+    { no: 4, title: 'Gửi thư và kích hoạt' },
   ];
 
   return (
     <section
       className={'panel school-roster-panel' + (embedded ? ' is-embedded' : '')}
-      aria-label="Nhập danh sách & Kích hoạt sinh viên"
+      aria-label="Nhập danh sách và Kích hoạt sinh viên"
     >
       <div className="roster-header-row">
         <div className="t5-section-heading">
           <span className="portal-card-icon"><Icon name="users" /></span>
           <div>
             <p className="portal-eyebrow">QUẢN LÝ SINH VIÊN</p>
-            <h2>Nhập danh sách & Kích hoạt sinh viên</h2>
-            <p>Chuẩn bị danh sách theo trường và kỳ trước khi cấp tài khoản.</p>
+            <h2>Nhập danh sách và Kích hoạt sinh viên</h2>
           </div>
         </div>
         <div className="roster-header-actions">
-          <span className="roster-spec-chip">CSV UTF-8 · XLSX</span>
-          <span className="roster-spec-chip">≤ 5 MB · 5.000 dòng</span>
           <button
             type="button"
             className="secondary"
@@ -256,38 +254,13 @@ export function StudentRosterPanel({ org, viewerId, embedded = false, termId, on
         ))}
       </ol>
 
-      <div className="t5-detail-grid roster-guide-grid">
-        <div className="t5-detail-card">
-          <div className="t5-card-heading">
-            <h3>Cấu trúc tệp &amp; cột dữ liệu</h3>
-            <span className="t5-badge t5-badge-neutral">UTF-8 / Text</span>
-          </div>
-          <p>
-            Nhập CSV UTF-8 hoặc XLSX một trang tính, tối đa 5 MB và 5.000 dòng. MSSV trong Excel phải là văn bản để giữ số 0 đầu và chữ hoa, chữ thường.
-          </p>
-          <dl className="t5-roster-columns">
-            <div>
-              <dt>Cột bắt buộc</dt>
-              <dd><code>studentCode,email,fullName,majorCode,termCode</code></dd>
-            </div>
-            <div>
-              <dt>Cột tùy chọn</dt>
-              <dd><code>cohortCode,classCode,schoolOrgId</code></dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="t5-detail-card roster-term-card">
-          <div className="t5-card-heading">
-            <h3>Phạm vi kỳ nhập danh sách</h3>
-            <span className="t5-badge t5-badge-neutral">{terms.length} kỳ đang mở</span>
-          </div>
-          <div className="t5-rule-note">
-            <strong>Quy định ủy quyền</strong>
-            <p>Cần ủy quyền nhập danh sách trong trường và kỳ hiện hành. Dữ liệu nhập không tự xác nhận điều kiện thực tập.</p>
-          </div>
+      <div className="t5-detail-card roster-scope-card">
+        <div className="roster-scope-row">
           <div className="roster-term-field">
-            <label htmlFor={id}>Kỳ nhập danh sách</label>
+            <div className="roster-term-label-row">
+              <label htmlFor={id}>Kỳ nhập danh sách</label>
+              <span className="t5-badge t5-badge-neutral">{terms.length} kỳ đang mở</span>
+            </div>
             <select
               id={id}
               value={term}
@@ -299,12 +272,56 @@ export function StudentRosterPanel({ org, viewerId, embedded = false, termId, on
             >
               <option value="">Chọn kỳ đang hoạt động</option>
               {term && !selectedTerm && <option value={term} disabled>Kỳ đang theo dõi không mở nhập danh sách</option>}
-              {terms.map(row => <option key={row.termId} value={row.termId}>{row.termCode}</option>)}
+              {terms.map(row => (
+                <option key={row.termId} value={row.termId} title={row.termCode}>
+                  {academicTermLabel(row)}
+                </option>
+              ))}
             </select>
           </div>
-          {error && <Notice message={error} tone="error" />}
+          <div className="roster-spec-pills" aria-label="Giới hạn tệp">
+            <span className="roster-spec-chip"><Icon name="file" size={14} />CSV / XLSX</span>
+            <span className="roster-spec-chip">≤ 5 MB · 5.000 dòng</span>
+          </div>
         </div>
+
+        <details className="roster-format-help">
+          <summary>
+            <Icon name="info" size={15} />
+            <span>Hướng dẫn cấu trúc cột và lưu ý nhập file</span>
+            <Icon name="chevron-down" size={15} className="roster-help-caret" />
+          </summary>
+          <div className="roster-format-body">
+            <div className="roster-col-group">
+              <span className="roster-col-title">Bắt buộc</span>
+              <div className="roster-col-tags">
+                {['studentCode', 'email', 'fullName', 'majorCode', 'termCode'].map(col => <code key={col}>{col}</code>)}
+              </div>
+            </div>
+            <div className="roster-col-group">
+              <span className="roster-col-title">Tùy chọn</span>
+              <div className="roster-col-tags">
+                {['cohortCode', 'classCode', 'schoolOrgId'].map(col => <code key={col}>{col}</code>)}
+              </div>
+            </div>
+            <p className="roster-format-note">
+              Định dạng cột MSSV dạng <strong>Text</strong> để giữ số 0 đầu. Cần có ủy quyền nhập danh sách theo trường và kỳ đang chọn.
+            </p>
+          </div>
+        </details>
+
+        {error && <Notice message={error} tone="error" />}
       </div>
+
+      {!selectedTerm && !error && !(term && !selectedTerm) && (
+        <div className="roster-empty-prompt">
+          <span className="roster-empty-icon" aria-hidden="true"><Icon name="calendar" size={22} /></span>
+          <div>
+            <strong>Chọn kỳ đang hoạt động để bắt đầu</strong>
+            <p>Sau khi chọn kỳ, bạn có thể tải tệp danh sách CSV/XLSX, kiểm tra dữ liệu và gửi thư kích hoạt cho sinh viên.</p>
+          </div>
+        </div>
+      )}
 
       {term && !selectedTerm && <Notice message="Kỳ đang theo dõi không mở nhập danh sách. Chọn một kỳ đang hoạt động để tiếp tục." tone="error" />}
       {selectedTerm && (
@@ -313,6 +330,7 @@ export function StudentRosterPanel({ org, viewerId, embedded = false, termId, on
           org={org}
           term={term}
           termCode={selectedTerm?.termCode || ''}
+          termLabel={academicTermDisplay(selectedTerm).name}
           onStepChange={setStep}
           onPrimaryMajor={setActiveMajor}
         />
@@ -325,12 +343,14 @@ function ImportSession({
   org,
   term,
   termCode,
+  termLabel,
   onStepChange,
   onPrimaryMajor,
 }: {
   org: string;
   term: string;
   termCode: string;
+  termLabel: string;
   onStepChange: (step: number) => void;
   onPrimaryMajor: (code: string) => void;
 }) {
@@ -582,7 +602,7 @@ function ImportSession({
                 {file && <span className="t5-badge t5-badge-neutral">{formatFileSize(file.size)}</span>}
               </div>
               <div>
-                <p>Chọn tệp bảng tính chứa thông tin sinh viên thuộc kỳ <strong>{termCode || 'đã chọn'}</strong>.</p>
+                <p>Chọn tệp bảng tính chứa thông tin sinh viên thuộc <strong>{termLabel || termCode || 'kỳ đã chọn'}</strong>.</p>
                 <FileDropzone
                   label="Tệp danh sách sinh viên" hint="CSV hoặc XLSX · Tối đa 5 MiB" maxBytes={5 * 1024 * 1024}
                   file={file} state={busy ? 'processing' : 'selected'}
@@ -627,7 +647,7 @@ function ImportSession({
 
             <div className="t5-detail-card">
               <div className="t5-card-heading">
-                <h3>Theo dõi tiến độ &amp; đợt nhập gần đây</h3>
+                <h3>Theo dõi tiến độ và đợt nhập gần đây</h3>
                 {recentJobs.length > 0 && <span className="t5-badge t5-badge-neutral">{recentJobs.length} đợt gần nhất</span>}
               </div>
               <div className="roster-track-form">
@@ -901,7 +921,7 @@ function ImportSession({
           {existingRoster.length > 0 && (
             <div className="t5-detail-card roster-existing-card">
               <div className="t5-card-heading">
-                <h3>Danh sách sinh viên đã ghi nhận trong kỳ {termCode}</h3>
+                <h3>Danh sách sinh viên đã ghi nhận — {termLabel}</h3>
                 <span className="t5-badge t5-badge-success">{existingRoster.length} sinh viên</span>
               </div>
               <div className="portal-list-toolbar">
@@ -934,8 +954,8 @@ function ImportSession({
                       <tr key={item.id + ':' + item.termCode}>
                         <td><code>{item.studentCode || 'Không được cấp quyền xem'}</code></td>
                         <td>{item.fullName || 'Không được cấp quyền xem'}<br /><small>{item.email || 'Không được cấp quyền xem'}</small></td>
-                        <td><span className="t5-badge t5-badge-neutral">{item.majorCode}</span></td>
-                        <td>{item.termCode}</td>
+                        <td><span className="t5-badge t5-badge-neutral">{(item.majorCode && majors.find(m => m.code === item.majorCode)?.name) || item.majorCode}</span></td>
+                        <td title={item.termCode}>{item.termCode === termCode ? termLabel : academicTermDisplay({ termCode: item.termCode }).name}</td>
                         <td>{formatDateDMY(item.createdAt)}</td>
                       </tr>
                     ))}

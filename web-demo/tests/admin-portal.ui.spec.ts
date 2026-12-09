@@ -43,7 +43,7 @@ async function session(page: Page, options: { canWrite?: boolean; permissions?: 
     if (path.endsWith('/aliases')) return json(aliases);
     return route.fulfill({ status: 404, json: { error: 'NOT_FOUND' } });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   return commands;
 }
@@ -66,7 +66,7 @@ test('operation toast confirms completed creation, stays across navigation and c
     await pending;
     return route.fulfill({ json: { id: 'created-organization', name: 'Tổ chức kiểm thử thông báo', type: 'ENTERPRISE', status: 'PENDING' } });
   });
-  await navigate(page, 'Tổ chức & lời mời');
+  await navigate(page, 'Tổ chức và lời mời');
   await page.locator('.admin-table-tools').getByRole('button', { name: 'Tạo tổ chức', exact: true }).click();
   const form = page.locator('#admin-create-organization');
   await form.getByLabel('Tên tổ chức', { exact: true }).fill('Tổ chức kiểm thử thông báo');
@@ -94,7 +94,7 @@ for (const status of [403, 503]) test(`operation feedback preserves form data an
   await session(page);
   await page.route('**/api/v1/admin/organizations', route => route.request().method() === 'GET' ? route.fallback()
     : route.fulfill({ status, json: { errorCode: status === 403 ? 'ACCESS_DENIED' : 'DEPENDENCY_UNAVAILABLE' } }));
-  await navigate(page, 'Tổ chức & lời mời');
+  await navigate(page, 'Tổ chức và lời mời');
   await page.locator('.admin-table-tools').getByRole('button', { name: 'Tạo tổ chức', exact: true }).click();
   const form = page.locator('#admin-create-organization');
   await form.getByLabel('Tên tổ chức', { exact: true }).fill('Giữ nguyên nội dung đang nhập');
@@ -116,7 +116,7 @@ test('accepted work is shown as pending and toast dismisses automatically on a 3
   await session(page);
   await page.route('**/api/v1/admin/organizations', route => route.request().method() === 'GET' ? route.fallback()
     : route.fulfill({ status: 202, json: { message: 'Accepted' } }));
-  await navigate(page, 'Tổ chức & lời mời');
+  await navigate(page, 'Tổ chức và lời mời');
   await page.locator('.admin-table-tools').getByRole('button', { name: 'Tạo tổ chức', exact: true }).click();
   const form = page.locator('#admin-create-organization');
   await form.getByLabel('Tên tổ chức', { exact: true }).fill('Tổ chức kiểm thử tiếp nhận');
@@ -135,7 +135,7 @@ test('admin keeps account as the landing screen; overview reads real-shaped page
   await session(page);
   await expect(page.locator('.workspace-admin')).toBeVisible();
   const navNames = await page.getByRole('navigation').getByRole('button').allTextContents();
-  expect(navNames.slice(0, 6)).toEqual(['Tổng quan quản trị', 'Tài khoản & phân quyền', 'Tổ chức & lời mời', 'Danh mục kỹ năng', 'Nhật ký hệ thống', 'Phân công quyền cán bộ']);
+  expect(navNames.slice(0, 6)).toEqual(['Tổng quan quản trị', 'Tài khoản và phân quyền', 'Tổ chức và lời mời', 'Danh mục kỹ năng', 'Nhật ký hệ thống', 'Phân công quyền cán bộ']);
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
   await navigate(page, 'Tổng quan quản trị');
   for (const value of ['17', '8', '3', '29']) await expect(page.locator('.admin-metric-value strong').filter({ hasText: new RegExp('^' + value + '$') })).toBeVisible();
@@ -159,7 +159,7 @@ test('overview handles dependency failures without presenting stale counts or lo
 
 test('account detail preserves status, membership, session and history actions', async ({ page }) => {
   const commands = await session(page);
-  await navigate(page, 'Tài khoản & phân quyền');
+  await navigate(page, 'Tài khoản và phân quyền');
   await expect(page.getByRole('columnheader')).toHaveCount(5);
   await page.getByRole('button', { name: 'Quy tắc trạng thái' }).click();
   await expect(page.locator('#account-status-rules')).toBeVisible();
@@ -178,7 +178,7 @@ test('account detail preserves status, membership, session and history actions',
 
 test('organization filtering keeps the invitation choices independent and both forms use existing APIs', async ({ page }) => {
   const commands = await session(page);
-  await navigate(page, 'Tổ chức & lời mời');
+  await navigate(page, 'Tổ chức và lời mời');
   await page.getByRole('combobox', { name: 'Lọc loại tổ chức', exact: true }).selectOption('UNIVERSITY');
   await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
   await expect(page.getByLabel('Tên tổ chức', { exact: true })).toBeHidden();
@@ -214,7 +214,7 @@ test('audit retains all six filters and request IDs while advanced filters can c
 test('taxonomy tabs preserve editing versions, idempotency, aliases and resolver requests', async ({ page }) => {
   const commands = await session(page);
   await navigate(page, 'Danh mục kỹ năng');
-  await page.getByLabel('Tìm kỹ năng').fill('BROWSER_TEST');
+  await page.getByRole('searchbox', { name: 'Tìm kỹ năng' }).fill('BROWSER_TEST');
   await page.locator('.skill-node').click();
   const editor = page.locator('.taxonomy-editor');
   await expect(editor.getByRole('heading', { name: 'Chi tiết kỹ năng', exact: true })).toBeVisible();
@@ -225,17 +225,28 @@ test('taxonomy tabs preserve editing versions, idempotency, aliases and resolver
   expect(commands.find(item => item.path === '/taxonomy/skills/BROWSER_TEST')?.key).toMatch(/^[0-9a-f-]{36}$/);
   await expect(page.locator('.taxonomy-success')).toContainText('Đã cập nhật kỹ năng');
   await editor.getByRole('button', { name: 'Xem tên thay thế' }).click();
-  await expect(page.getByRole('tab', { name: 'Tên thay thế & Tra cứu' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Tên thay thế và tra cứu' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.taxonomy-module')).not.toHaveCSS('padding-left', '0px');
   await expect(page.getByRole('cell', { name: 'Tên thử nghiệm', exact: true })).toBeVisible();
   await page.getByLabel('Thêm tên gọi khác').fill('Tên bổ sung');
-  await page.getByRole('button', { name: 'Thêm alias' }).click();
+  await page.getByRole('button', { name: 'Thêm tên', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Tên bổ sung', exact: true })).toBeVisible();
-  await page.getByRole('row').filter({ hasText: 'Tên bổ sung' }).getByRole('button', { name: 'Gỡ', exact: true }).click();
+  await page.getByRole('button', { name: 'Gỡ Tên bổ sung', exact: true }).click();
   await expect(page.getByRole('cell', { name: 'Tên bổ sung', exact: true })).toHaveCount(0);
   await page.getByLabel('Các tên cần tra cứu').fill('Tên thử nghiệm');
   await page.getByRole('button', { name: 'Tra cứu', exact: true }).click();
-  await expect(page.getByRole('cell', { name: 'Đã phân giải', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Đã khớp', exact: true })).toBeVisible();
   expect(commands.find(item => item.path === '/taxonomy/skills/resolve')?.body).toEqual({ values: ['Tên thử nghiệm'] });
+  const names = Array.from({ length: 18 }, (_, index) => 'Tên kiểm thử ' + index);
+  await page.getByLabel('Các tên cần tra cứu').fill(names.join('\n'));
+  await page.getByRole('button', { name: 'Tra cứu', exact: true }).click();
+  const results = page.getByRole('region', { name: 'Bảng kết quả tra cứu' });
+  await expect(results.locator('tbody tr')).toHaveCount(names.length);
+  await results.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect.poll(() => results.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => results.evaluate(element => Math.abs(
+    element.getBoundingClientRect().top - element.querySelector('th')!.getBoundingClientRect().top
+  ))).toBeLessThan(4);
   await page.getByRole('tab', { name: 'Cây kỹ năng chuẩn', exact: true }).click();
   await page.getByRole('button', { name: 'Ngừng sử dụng', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Kích hoạt lại', exact: true })).toBeVisible();
@@ -246,15 +257,19 @@ test('taxonomy tabs preserve editing versions, idempotency, aliases and resolver
 test('read-only taxonomy prevents mutation and preserves lookup', async ({ page }) => {
   await session(page, { canWrite: false });
   await navigate(page, 'Danh mục kỹ năng');
-  await expect(page.getByRole('button', { name: 'Thêm danh mục', exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Thêm kỹ năng', exact: true })).toBeDisabled();
-  await page.getByRole('tab', { name: 'Tên thay thế & Tra cứu' }).click();
-  await page.getByRole('combobox', { name: 'Kỹ năng quản lý tên thay thế', exact: true }).selectOption('BROWSER_TEST');
-  await expect(page.getByRole('button', { name: 'Thêm alias', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Thêm danh mục', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thêm kỹ năng', exact: true })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Tên thay thế và tra cứu' }).click();
+  const picker = page.locator('.taxonomy-skill-picker');
+  await picker.getByRole('searchbox', { name: 'Tìm kỹ năng' }).fill('browser_test');
+  const skillOption = picker.getByRole('button', { name: /BROWSER_TEST/ });
+  await skillOption.click();
+  await expect(skillOption).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Thêm tên', exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Các tên cần tra cứu')).toBeVisible();
   await page.getByLabel('Các tên cần tra cứu').fill('Tên thử nghiệm');
   await page.getByRole('button', { name: 'Tra cứu', exact: true }).click();
-  await expect(page.getByRole('cell', { name: 'Đã phân giải', exact: true })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Đã khớp', exact: true })).toBeVisible();
   await expect(page.locator('.operation-toast')).toHaveCount(0);
 });
 
@@ -262,10 +277,10 @@ test('admin screens fit mobile including detail, both taxonomy tabs and navigati
   await session(page);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    for (const title of ['Tài khoản của tôi', 'Tổng quan quản trị', 'Tài khoản & phân quyền', 'Tổ chức & lời mời', 'Nhật ký hệ thống', 'Danh mục kỹ năng', 'Phân công quyền cán bộ']) {
+    for (const title of ['Tài khoản của tôi', 'Tổng quan quản trị', 'Tài khoản và phân quyền', 'Tổ chức và lời mời', 'Nhật ký hệ thống', 'Danh mục kỹ năng', 'Phân công quyền cán bộ']) {
       await navigate(page, title);
-      if (title === 'Tài khoản & phân quyền') await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
-      if (title === 'Danh mục kỹ năng') { await page.getByRole('tab', { name: 'Tên thay thế & Tra cứu' }).click(); await page.getByRole('combobox', { name: 'Kỹ năng quản lý tên thay thế', exact: true }).selectOption('BROWSER_TEST'); }
+      if (title === 'Tài khoản và phân quyền') await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
+      if (title === 'Danh mục kỹ năng') { await page.getByRole('tab', { name: 'Tên thay thế và tra cứu' }).click(); await page.locator('.taxonomy-skill-picker').getByRole('button', { name: /BROWSER_TEST/ }).click(); }
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: title + ' at ' + width }).toBeLessThanOrEqual(0);
     }
   }
@@ -278,7 +293,7 @@ test('desktop admin surfaces match the shared shell and all six design screens r
   // Keep enough room for the unchanged menu names without crowding the desktop content.
   expect(sidebar!.width).toBeGreaterThanOrEqual(260);
   expect(sidebar!.width).toBeLessThanOrEqual(280);
-  for (const [title, file] of [['Tổng quan quản trị', 'overview'], ['Tài khoản & phân quyền', 'users'], ['Tổ chức & lời mời', 'organizations'], ['Nhật ký hệ thống', 'audit'], ['Danh mục kỹ năng', 'taxonomy']]) {
+  for (const [title, file] of [['Tổng quan quản trị', 'overview'], ['Tài khoản và phân quyền', 'users'], ['Tổ chức và lời mời', 'organizations'], ['Nhật ký hệ thống', 'audit'], ['Danh mục kỹ năng', 'taxonomy']]) {
     await navigate(page, title);
     if (file === 'overview') {
       await expect(page.locator('.admin-recent-audit li')).toHaveCount(5);
@@ -295,7 +310,7 @@ test('desktop admin surfaces match the shared shell and all six design screens r
       expect(Math.abs(panels[0].bottom - panels[1].bottom)).toBeLessThan(1);
       await expect(page.locator('.admin-metric-description')).toHaveCount(4);
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      const hoverLink = page.getByRole('navigation').getByRole('button', { name: 'Tài khoản & phân quyền', exact: true });
+      const hoverLink = page.getByRole('navigation').getByRole('button', { name: 'Tài khoản và phân quyền', exact: true });
       await hoverLink.hover();
       await expect(hoverLink).toHaveCSS('transform', 'none');
       await expect(hoverLink).toHaveCSS('transition-duration', '0s');
@@ -320,21 +335,21 @@ test('desktop admin surfaces match the shared shell and all six design screens r
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: screenshotPath(`admin-${file}-desktop.png`), fullPage: true, animations: 'disabled' });
   }
-  await page.getByRole('tab', { name: 'Tên thay thế & Tra cứu' }).click();
+  await page.getByRole('tab', { name: 'Tên thay thế và tra cứu' }).click();
   await expect(page.getByRole('cell', { name: 'Tên thử nghiệm', exact: true })).toBeVisible();
   await page.screenshot({ path: screenshotPath('admin-aliases-desktop.png'), fullPage: true, animations: 'disabled' });
 });
 
 test('organization forms collapse without discarding input and apply filter refreshes the actual query', async ({ page }) => {
   await session(page);
-  await navigate(page, 'Tổ chức & lời mời');
+  await navigate(page, 'Tổ chức và lời mời');
   await page.getByRole('button', { name: 'Mời tài khoản', exact: true }).click();
   await page.getByLabel('Email người nhận').fill('preserved@example.test');
   await page.getByRole('button', { name: 'Thu gọn form mời tài khoản' }).click();
   await expect(page.getByLabel('Email người nhận')).toBeHidden();
   await page.getByRole('button', { name: 'Mời tài khoản', exact: true }).click();
   await expect(page.getByLabel('Email người nhận')).toHaveValue('preserved@example.test');
-  await navigate(page, 'Tài khoản & phân quyền');
+  await navigate(page, 'Tài khoản và phân quyền');
   await page.getByLabel('Tìm tên hoặc email').fill('staff-ui');
   await expect(page.locator('.loading-state')).toHaveCount(0);
   const requested = page.waitForRequest(request => request.url().includes('/admin/users?') && new URL(request.url()).searchParams.get('search') === 'staff-ui');
@@ -368,7 +383,7 @@ test('delegation forms, effectiveness badges and populated detail fit desktop an
   const details = Array.from({ length: 4 }, (_, index) => ({
     delegation: { id: 'delegation-' + index, userId: staffId, schoolOrgId: schoolId, termId: scope.termId, permissionCodes: permissions,
       profileReadFields: ['displayName', 'email'], validFrom: '2026-01-01T00:00:00Z', validUntil: '2099-12-31T23:59:00Z',
-      active: index !== 2, version: 1, grantedBy: me.userId, decisionRef: 'DEMO-UI-' + index },
+      active: index !== 2, version: 1, grantedBy: me.userId, decisionRef: index === 3 ? 'utb-synth-20261128-v1/SYNTHETIC' : 'DEMO-UI-' + index },
     displayName: staff.displayName, email: staff.email, grantorName: me.displayName, parentId: null,
     effectivePermissionCodes: index === 0 ? permissions : index === 1 ? permissions.slice(0, 1) : [], canRevoke: index === 0
   }));
@@ -396,6 +411,12 @@ test('delegation forms, effectiveness badges and populated detail fit desktop an
   await expect(dialog).toBeVisible();
   await expect(detail.getByText('DEMO-UI-0', { exact: true })).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Thu hồi phân công', exact: true })).toBeVisible();
+  const permissionSummary = detail.locator('.delegation-permissions summary');
+  const reviewPermission = detail.getByText('Xét duyệt hợp tác được phân công', { exact: true });
+  await expect(reviewPermission).toBeHidden();
+  await permissionSummary.click();
+  await expect(reviewPermission).toBeVisible();
+  await permissionSummary.click();
   await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({ path: screenshotPath('delegation-ui-desktop.png'), fullPage: true, animations: 'disabled' });
   for (const width of [320, 390]) {
@@ -416,6 +437,10 @@ test('delegation forms, effectiveness badges and populated detail fit desktop an
   await page.getByRole('button', { name: 'Xem phân công DEMO-UI-0', exact: true }).click();
   await expect(dialog).toBeVisible();await expect(dialog).toHaveCount(1);
   await expect(detail.getByText('DEMO-UI-0', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await table.getByRole('button', { name: 'Xem phân công Phân công mẫu', exact: true }).click();
+  await expect(detail.getByText('Phân công mẫu', { exact: true })).toBeVisible();
+  await expect(detail.getByText('utb-synth-20261128-v1/SYNTHETIC')).toHaveCount(0);
 });
 
 test('audit enriches actor and organization from permitted real-shaped API pages and keeps original codes', async ({ page }) => {
@@ -530,7 +555,7 @@ test('animated pagination switches pages via slots and arrows and fits 320px mob
     });
   });
 
-  await navigate(page, 'Tài khoản & phân quyền');
+  await navigate(page, 'Tài khoản và phân quyền');
   const pager = page.locator('.u-pager').first();
   const nav = pager.getByRole('navigation', { name: 'Phân trang' });
   await expect(nav).toBeVisible();
@@ -605,7 +630,7 @@ test('skeleton shimmer cards cross-fade into metrics, spin reload icon and respe
     if (holdList) await listGate;
     await route.fulfill({ json: pageOf([staff], 17) });
   });
-  await navigate(page, 'Tài khoản & phân quyền');
+  await navigate(page, 'Tài khoản và phân quyền');
   const skeletonCard = page.locator('.loading-state .u-sk-card');
   await expect(skeletonCard).toBeVisible();
   await expect(skeletonCard.locator('.u-sk-bar.is-title')).toHaveCSS('animation-name', 'u-sk-sweep');

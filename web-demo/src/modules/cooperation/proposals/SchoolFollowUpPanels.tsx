@@ -1,24 +1,53 @@
 import { canLeaveDemand } from '../navigation';
+import { placementStateLabels } from './placementLabels';
 import type { SchoolEvaluation } from './schoolEvaluation';
 
-/** Navigation carries a Case reference only. T3 revalidates school/term, authority and current version. */
-export function SchoolFollowUpPanels({ evaluations, placementState, caseId }: { evaluations: SchoolEvaluation[] | null; placementState?: string; caseId: string }) {
-  const published=evaluations?.some(row=>row.state==='PUBLISHED');
-  const link=(label:string,section:string)=><a className="button secondary" href={'/workspace/cases/'+caseId+'?followup='+section} onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>{label}</a>;
-  return <>
-    <section className="t5-detail-card" aria-label="Chính sách hiển thị điểm nhà trường"><h5>Chính sách hiển thị điểm nhà trường</h5>
-      <p>Sinh viên chỉ xem điểm khi đánh giá đã công bố, chính sách trường và quyền hiển thị của HR cùng cho phép. Chính sách trường áp dụng cho toàn kỳ.</p>
-      {link('Mở công bố điểm và chính sách T3','policy')}
-    </section>
-    <section className="t5-detail-card" aria-label="Đánh giá doanh nghiệp & vấn đề phối hợp"><h5>Đánh giá doanh nghiệp & vấn đề phối hợp</h5>
-      <p>Rubric chất lượng doanh nghiệp và yêu cầu phối hợp được quản lý tại T3. Quyền ghi nhận được kiểm tra riêng; đánh giá chất lượng không tham gia điểm sinh viên.</p>
-      {link('Mở chất lượng doanh nghiệp và phối hợp T3','quality')}
-    </section>
-    <section className="t5-detail-card" aria-label="Đóng hồ sơ và lịch sử nghiệp vụ"><h5>Đóng hồ sơ / chấm dứt thực tập sớm</h5>
-      {placementState && <p>Trạng thái tiếp nhận hiện tại: {placementState}.</p>}<p>{published?'Đã đọc được đánh giá công bố từ T3.':'Chưa xác nhận đánh giá đã công bố.'} Máy chủ kiểm tra ngày kết thúc, nhiệm vụ, báo cáo, đánh giá và quyết định trước khi đóng Case.</p>
-      {link('Mở tổng kết và đóng Case T3','close')}
-      <p>Kết quả tiếp nhận được đồng bộ qua sự kiện sau quyết định đóng Case. Tải lại màn tiếp nhận để xem kết quả đồng bộ.</p>
-      <h5>Lịch sử audit theo trường</h5><p>Chưa có API audit dành cho trường. Lịch sử quyết định hợp tác xem tại màn Duyệt hợp tác.</p>
-    </section>
-  </>;
+/** Scoped deep links into the internship workspace dossier sections. */
+export function SchoolFollowUpPanels({ evaluations, placementState, caseId }: {
+  evaluations: SchoolEvaluation[] | null; placementState?: string; caseId: string;
+}) {
+  const published = Boolean(evaluations?.some(row => row.state === 'PUBLISHED'));
+  const stateLabel = placementState ? (placementStateLabels[placementState] || placementState) : '';
+  const link = (label: string, section: string) => (
+    <a
+      className="button secondary"
+      href={'/workspace/cases/' + caseId + '?followup=' + section}
+      onClick={e => {
+        if (!canLeaveDemand()) e.preventDefault();
+      }}
+    >
+      {label}
+    </a>
+  );
+
+  return (
+    <>
+      <section className="t5-detail-card" aria-label="Chính sách hiển thị điểm nhà trường">
+        <h5>Chính sách hiển thị điểm nhà trường</h5>
+        <p>
+          Sinh viên chỉ xem được điểm khi đánh giá đã công bố và được cả nhà trường lẫn doanh nghiệp cho phép hiển thị theo học kỳ.
+        </p>
+        {link('Mở chính sách và công bố điểm', 'policy')}
+      </section>
+      <section className="t5-detail-card" aria-label="Đánh giá doanh nghiệp và vấn đề phối hợp">
+        <h5>Đánh giá doanh nghiệp và vấn đề phối hợp</h5>
+        <p>
+          Ghi nhận chất lượng tiếp nhận của doanh nghiệp và các vấn đề phối hợp trong quá trình thực tập (không tính vào điểm của sinh viên).
+        </p>
+        {link('Mở đánh giá chất lượng và phối hợp', 'quality')}
+      </section>
+      <section className="t5-detail-card" aria-label="Đóng hồ sơ và lịch sử nghiệp vụ">
+        <h5>Đóng hồ sơ / chấm dứt thực tập sớm</h5>
+        {stateLabel && <p>Trạng thái tiếp nhận: <strong>{stateLabel}</strong>.</p>}
+        <p>
+          {published ? 'Đã có kết quả đánh giá công bố.' : 'Chưa có đánh giá công bố.'}{' '}
+          Hệ thống sẽ đối soát ngày kết thúc, nhiệm vụ, báo cáo và đánh giá trước khi chốt kết thúc thực tập.
+        </p>
+        {link('Mở tổng kết và đóng hồ sơ', 'close')}
+        <p className="field-hint">
+          Sau khi chốt tổng kết thực tập, trạng thái tiếp nhận sẽ tự động đồng bộ lại. Lịch sử quyết định hợp tác xem tại mục Duyệt hợp tác.
+        </p>
+      </section>
+    </>
+  );
 }

@@ -9,13 +9,16 @@ export type ViewRoute = {
   kind: 'workspace'; screen: string; portalPage?: PortalPage; section?: HrSection;
   studentTab?: StudentResponseTab; capabilityTab?: CapabilityTab; detailId?: string; caseId?: string;
   followup?: 'policy' | 'quality' | 'close';
+  notificationTab?: 'network';
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
   orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string;
 };
-export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen} | {kind:'not-found'};
+export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen;communityReview?:true} | {kind:'not-found'};
 const screenPaths:Record<string,string> = {
   onboarding:'/onboarding', account:'/tai-khoan', 'admin-overview':'/admin/overview', users:'/admin/users', organizations:'/admin/organizations',
   audit:'/admin/audit', 'matching-statistics':'/admin/matching-statistics', delegations:'/workspace/delegations',
+  'community-reviews-admin':'/admin/community-reviews',
+  'public-articles-admin':'/admin/articles',
   'assignment-management':'/workspace/assignments', 'school-preferences':'/school/preferences',
   'sent-mentor-invitations':'/enterprise/mentor-invitations', evaluations:'/workspace/evaluations',
   'internship-operations':'/workspace/operations', 'school-internship-cases':'/school/internship-cases',
@@ -40,7 +43,7 @@ export function routeHref(route:AppRoute):string {
   if(route.kind==='workspace'&&route.screen==='organization-lifecycle')return route.orgId?'/admin/organizations/'+route.orgId+'/lifecycle':'/admin/organizations';
   if(route.kind==='organization-auth')return route.verify?'/xac-thuc-email-to-chuc':'/dang-ky-to-chuc';
   if(route.kind==='home')return '/';
-  if(route.kind==='auth')return authPaths[route.auth];
+  if(route.kind==='auth')return authPaths[route.auth]+(route.auth==='login'&&route.communityReview?'?tiep-tuc=danh-gia':'');
   if(route.kind==='not-found')return '/404';
   if(route.screen==='network-connections'){const q=new URLSearchParams();if(route.orgId)q.set('workspace',route.orgId);if(route.recordId)q.set('target',route.recordId);return '/partners/connections'+(route.detailId?'/'+route.detailId:'')+(q.size?'?'+q:'');}
   if(route.screen==='network-notifications')return '/partners/notifications';
@@ -55,6 +58,7 @@ export function routeHref(route:AppRoute):string {
   if(route.screen==='internship-case')return '/workspace/cases/'+encodeURIComponent(route.caseId || '')+(route.followup?'?followup='+route.followup:'');
   if(route.screen==='demands' || route.screen==='school'){
     const q=new URLSearchParams();for(const k of scopeKeys)if(route[k])q.set(k,route[k]!);
+    if (route.portalPage === 'notifications' && route.notificationTab) q.set('tab', route.notificationTab);
     return '/'+(route.screen==='school'?'school':'enterprise')+'/'+(route.portalPage || 'overview')+(q.size?'?'+q:'');
   }
   if(route.screen==='internship')return '/workspace/internship/'+(route.section || 'overview');
@@ -91,6 +95,7 @@ export function readRoute(pathname:string, search=''):AppRoute {
   const application=/^\/onboarding\/applications\/(new|[0-9a-f-]{36})(\/history)?$/.exec(path);
   if(application){if(application[1]!=='new'&&!uuid.test(application[1])||application[1]==='new'&&application[2])return {kind:'not-found'};return view('onboarding',{recordId:application[1],...(application[2]?{detailId:'history'}:{})});}
   if(path==='/')return {kind:'home'};
+  if(path==='/dang-nhap' && q.size===1 && q.get('tiep-tuc')==='danh-gia')return {kind:'auth',auth:'login',communityReview:true};
   for(const [auth,p] of Object.entries(authPaths))if(path===p)return {kind:'auth',auth:auth as AuthScreen};
   if(path==='/login')return {kind:'auth',auth:'login'};
   if(path==='/forgot-password')return {kind:'auth',auth:'forgot'};
@@ -110,6 +115,10 @@ export function readRoute(pathname:string, search=''):AppRoute {
   if(portal && pagesFor(portal[1] as 'enterprise'|'school').some(p=>p.id===portal[2])){
     const options:Omit<ViewRoute,'kind'|'screen'>={};
     for(const k of scopeKeys){const value=q.get(k);if(q.getAll(k).length>1 || value!==null && !opaqueId.test(value))return {kind:'not-found'};if(value)options[k]=value;}
+    if (portal[2] === 'notifications' && q.has('tab')) {
+      if (q.getAll('tab').length !== 1 || q.get('tab') !== 'network') return {kind:'not-found'};
+      options.notificationTab = 'network';
+    }
     return view(portal[1]==='school'?'school':'demands',{...options,portalPage:portal[2] as PortalPage});
   }
   const internship=/^\/workspace\/internship\/([^/]+)$/.exec(path);

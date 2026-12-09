@@ -19,8 +19,8 @@ export function MentorInvitations() {
     <Icon name="mail" /><div><strong>{i.groupIds.length} nhóm</strong> <span className="t3-invitation-state">{invitationStateLabel(i.state)}</span>
     {i.expiresAt && <p>Hạn chấp nhận · <time dateTime={i.expiresAt}>{new Date(i.expiresAt).toLocaleString('vi-VN')}</time></p>}</div>{i.state === 'MEMBERSHIP_PENDING' && <button disabled={busy} onClick={() => void accept(i)}>Chấp thuận hướng dẫn</button>}</article>)}</section>;
 }
-export function MentorInvitationForm({ assignment, group, groups = [group] }: {
-  assignment: WorkspaceAssignment; group: InternshipGroup; groups?: InternshipGroup[];
+export function MentorInvitationForm({ assignment, group, groups = [group], onOpenSentInvitations }: {
+  assignment: WorkspaceAssignment; group: InternshipGroup; groups?: InternshipGroup[]; onOpenSentInvitations?: () => void;
 }) {
   const [email, setEmail] = useState(''), [decision, setDecision] = useState('');
   const [selected, setSelected] = useState<string[]>([group.groupId]);
@@ -39,7 +39,7 @@ export function MentorInvitationForm({ assignment, group, groups = [group] }: {
         method: 'POST', body: revokePending.current.body,
         headers: { 'X-Context-Assignment-Id': assignment.id, 'Idempotency-Key': revokePending.current.key }
       });
-      revokePending.current = null; setLastInvite(value); setMessage('Đã thu hồi lời mời và phân công liên quan theo kết quả backend.');
+      revokePending.current = null; setLastInvite(value); setMessage('Đã thu hồi lời mời và phân công liên quan.');
     } catch { setMessage('Chưa thu hồi được. Kiểm tra trạng thái lời mời và quyền HR rồi thử lại.'); }
     finally { setBusy(false); }
   }
@@ -55,19 +55,28 @@ export function MentorInvitationForm({ assignment, group, groups = [group] }: {
         : 'Đã gửi lời mời. Mentor cần tự chấp thuận trước khi nhận quyền.'); })
       .catch(() => setMessage('Chưa gửi được lời mời. Kiểm tra phân công và thử lại.'))
       .finally(() => setBusy(false));
-  }}><h3>Mời Mentor cho nhóm {formatGroupCode(group.code)}</h3><Notice message={message} />
-    <fieldset disabled={busy}><label>Email Mentor<input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <label>Căn cứ phân công<input required maxLength={120} value={decision} onChange={e => setDecision(e.target.value)} /></label>
-      <fieldset><legend>Nhóm được mời hướng dẫn</legend>{groups.map(item => <label key={item.groupId}>
+  }}>
+    <div className="t3-card-heading">
+      <div><h3>Mời Mentor cho nhóm {formatGroupCode(group.code)}</h3><p className="muted">Gửi lời mời trực tiếp cho Mentor phụ trách nhóm này. Xem trạng thái hoặc thu hồi ở mục Lời mời Mentor đã gửi.</p></div>
+      {onOpenSentInvitations && <button type="button" className="secondary t3-mentor-history-link" onClick={onOpenSentInvitations}>Xem lời mời đã gửi →</button>}
+    </div>
+    <Notice message={message} />
+    <fieldset disabled={busy}>
+      <div className="t3-mentor-form-grid">
+        <label>Email Mentor<input type="email" required placeholder="mentor@congty.vn" value={email} onChange={e => setEmail(e.target.value)} /></label>
+        <label>Căn cứ phân công<input required maxLength={120} placeholder="VD: Quyết định phân công hướng dẫn" value={decision} onChange={e => setDecision(e.target.value)} /></label>
+      </div>
+      <fieldset className="t3-mentor-group-picker"><legend>Nhóm được mời hướng dẫn</legend><div className="t3-mentor-group-chips">{groups.map(item => <label key={item.groupId} className={'t3-mentor-group-chip' + (selected.includes(item.groupId) ? ' is-checked' : '')}>
         <input type="checkbox" checked={selected.includes(item.groupId)}
           onChange={e => setSelected(current => e.target.checked ? [...current, item.groupId] : current.filter(id => id !== item.groupId))} />
-        <span title={item.code}>{formatGroupCode(item.code)}</span></label>)}</fieldset>
-      <button>Gửi lời mời hướng dẫn</button></fieldset>
-    {lastInvite && <p role="status">Lời mời {formatEntityShort(lastInvite.invitationId)} · {invitationStateLabel(lastInvite.state)} · {lastInvite.groupIds.length} nhóm.</p>}
-    {lastInvite && lastInvite.state !== 'REVOKED' && <div className="stack">
+        <span title={item.code}>{formatGroupCode(item.code)}</span></label>)}</div></fieldset>
+      <div className="t3-mentor-form-actions"><button>Gửi lời mời hướng dẫn</button></div>
+    </fieldset>
+    {lastInvite && <p role="status" className="t3-mentor-invite-status">Trạng thái lời mời vừa gửi: <strong>{invitationStateLabel(lastInvite.state)}</strong> · {lastInvite.groupIds.length} nhóm ({formatEntityShort(lastInvite.invitationId)}).</p>}
+    {lastInvite && lastInvite.state !== 'REVOKED' && <div className="stack t3-mentor-revoke-card">
       <label>Mã lý do thu hồi<input value={revokeReason}
         onChange={e => { setRevokeReason(e.target.value.toUpperCase()); revokePending.current = null; }}
-        pattern="[A-Z0-9_]{3,64}" minLength={3} maxLength={64} placeholder="ASSIGNMENT_CHANGED" /></label>
+        pattern="[A-Z0-9_]{3,64}" minLength={3} maxLength={64} placeholder="VD: ASSIGNMENT_CHANGED" /></label>
       <button type="button" className="secondary" disabled={busy || !/^[A-Z0-9_]{3,64}$/.test(revokeReason.trim())}
         onClick={() => void revoke()}>Thu hồi lời mời vừa gửi</button>
     </div>}

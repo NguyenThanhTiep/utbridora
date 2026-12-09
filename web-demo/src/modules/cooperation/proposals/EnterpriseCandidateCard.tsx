@@ -8,10 +8,10 @@ import { useCandidateVisibility } from './useCandidateVisibility';
 import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
 import { recordCard } from '../ui/recordRow';
 
-export function EnterpriseCandidateCard({ org, item, number, changed, locked, markPending, expanded, onToggle }: {
+export function EnterpriseCandidateCard({ org, item, number, changed, locked, markPending, expanded, onToggle, schoolOrgId, termId }: {
   org: string; item: EnterpriseProposal; number: number; changed: (notice: string) => void;
   locked: boolean; markPending: (id: string, active: boolean) => void;
-  expanded: boolean; onToggle: () => void;
+  expanded: boolean; onToggle: () => void; schoolOrgId?: string; termId?: string;
 }) {
   const { cardRef, enabled } = useCandidateVisibility(expanded);
   const { profile, error, clear } = useSharedProfile(org, item, enabled);
@@ -63,7 +63,7 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
       <button type="button" className="secondary" aria-expanded="true" aria-controls={detailsId} disabled={locked || command.blocked} onClick={onToggle}><Icon name="close" size={16} />Thu gọn hồ sơ</button></header>
     <div id={detailsId} className="candidate-expanded-content">
     <Notice message={fileError || error || command.message} tone="error" />
-    {profile && <SharedProfileView profile={profile} hideDisplayName={!!name} files={{ org, proposalItemId: item.proposalItemId,
+    {profile && <SharedProfileView profile={profile} hideDisplayName={!!name} schoolOrgId={schoolOrgId} termId={termId} files={{ org, proposalItemId: item.proposalItemId,
       denied: message => {setFileError(message);clear();setUnavailable(true);} }} />}
     {!profile && !error && !unavailable && <p className="candidate-profile-loading" role="status"><span className="spinner" />Đang tải hồ sơ được chia sẻ…</p>}
     {unavailable && <button type="button" className="secondary" disabled={locked} onClick={() => changed('Đã yêu cầu tải lại trạng thái ứng viên.')}><Icon name="refresh" size={16} />Kiểm tra lại ứng viên</button>}

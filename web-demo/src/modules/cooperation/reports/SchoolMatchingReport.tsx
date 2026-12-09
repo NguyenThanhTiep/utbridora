@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { api, apiBlob, ApiError } from '../../../api';
 import { EmptyState, Icon, LoadingState, Notice } from '../../../components';
 import { PagerNav } from '../../../ui/PagerNav';
+import { academicTermLabel } from '../../../ui/academicTerms';
 import { workflowError } from '../proposals/api';
 import { recordRow } from '../ui/recordRow';
 import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
+import { useSchoolTermNames } from '../workflow/useSchoolTermNames';
 import './school-reports.css';
 
 type Counts = { matched: number; missingData: number; notMatched: number };
@@ -36,6 +38,8 @@ export function SchoolMatchingReport({ org, termId = '', openMatching }: { org: 
   return <ReportScope key={org + ':' + termId} org={org} termId={termId} openMatching={openMatching} />;
 }
 function ReportScope({ org, termId, openMatching }: { org: string; termId: string; openMatching: () => void }) {
+  const schoolTermNames = useSchoolTermNames(org, Boolean(org));
+  const termLabel = (row: ReportRow) => schoolTermNames[row.termId] || academicTermLabel(row);
   const [report, setReport] = useState<Report | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [draft, setDraft] = useState(''), [query, setQuery] = useState(''), [page, setPage] = useState(0), [revision, setRevision] = useState(0);
   const [selected, setSelected] = useState<ReportRow | null>(null), [exporting, setExporting] = useState(false), [notice, setNotice] = useState('');
@@ -81,7 +85,6 @@ function ReportScope({ org, termId, openMatching }: { org: string; termId: strin
       <div className="button-row"><button type="button" className="secondary" disabled={loading || exporting} onClick={() => setRevision(value => value + 1)}><Icon name="refresh" size={16} />Tải lại báo cáo</button>
         <button type="button" disabled={loading || exporting || !report?.totalElements} onClick={() => void exportCsv()}><Icon name="download" size={16} />{exporting ? 'Đang xuất báo cáo…' : 'Xuất CSV'}</button></div>
     </div>
-    <p className="school-report-note">Mỗi nhu cầu lấy kết quả đối chiếu gần nhất đã hoàn tất. Một sinh viên có thể được đối chiếu với nhiều nhu cầu; số lượt hồ sơ không phải số sinh viên duy nhất.</p>
     <form className="school-report-filter" onSubmit={event => {event.preventDefault();setQuery(draft.trim());setPage(0);setNotice('');}}>
       <label>Tìm nhu cầu hoặc doanh nghiệp<input type="search" maxLength={150} value={draft} disabled={exporting} onChange={event => setDraft(event.target.value)} placeholder="Nhập tên nhu cầu, doanh nghiệp hoặc mã kỳ…" /></label>
       <button type="submit" disabled={loading || exporting}>Áp dụng bộ lọc</button>
@@ -89,17 +92,19 @@ function ReportScope({ org, termId, openMatching }: { org: string; termId: strin
     </form>
     <Notice message={error} tone="error" /><Notice message={notice} tone="success" />
     <div className="school-report-metrics" aria-label="Tổng hợp kết quả đối chiếu">{metrics.map(([value, title, tone]) => <div key={tone} className={'school-report-metric is-' + tone}><span>{title}</span><strong>{value === undefined ? '—' : number(value)}</strong></div>)}</div>
+    {report && <p className="school-report-note">Một sinh viên có thể được tính ở nhiều nhu cầu.</p>}
     {loading ? <LoadingState label="Đang tải báo cáo đối chiếu…" /> : report && report.totalElements === 0 ? <div className="school-report-empty"><EmptyState icon="activity" title="Chưa có kết quả đối chiếu trong phạm vi này"
       description="Chọn kỳ khác hoặc chạy đối chiếu hồ sơ cho nhu cầu cần báo cáo." /><button type="button" className="secondary" onClick={openMatching}>Mở đối chiếu hồ sơ</button></div>
-      : report && <><div className="school-report-table"><table><caption>Kết quả gần nhất của từng nhu cầu</caption><thead><tr><th>Nhu cầu / Doanh nghiệp</th><th>Kỳ thực tập</th><th>Thời điểm đối chiếu</th><th>Đáp ứng</th><th>Thiếu dữ liệu</th><th>Không đáp ứng</th><th>Thao tác</th></tr></thead>
-        <tbody>{report.content.map(row => <tr key={row.matchRunId} {...recordRow(() => setSelected(row), exporting)}><th scope="row"><strong>{row.title}</strong><small>{row.enterpriseName}</small>
-          {!row.criteriaCurrent && <span className="school-report-stale">Tiêu chí đã thay đổi</span>}</th><td data-label="Kỳ thực tập">{row.termCode}</td><td data-label="Thời điểm đối chiếu">{time(row.completedAt)}</td>
+      : report && <><div className="school-report-table"><table><caption>Kết quả gần nhất của từng nhu cầu</caption><thead><tr><th>Nhu cầu / Doanh nghiệp</th><th>Kỳ thực tập</th><th>Thời điểm đối chiếu</th><th>Đáp ứng</th><th>Thiếu dữ liệu</th><th>Không đáp ứng</th></tr></thead>
+        <tbody>{report.content.map(row => <tr key={row.matchRunId} {...recordRow(() => setSelected(row), exporting)} tabIndex={-1}><th scope="row">
+          <button type="button" className="school-report-title" disabled={exporting} aria-label={'Xem báo cáo ' + row.title} onClick={() => setSelected(row)}>{row.title}</button><small>{row.enterpriseName}</small>
+          {!row.criteriaCurrent && <span className="school-report-stale">Tiêu chí đã thay đổi</span>}</th><td className="school-report-term" data-label="Kỳ thực tập">{termLabel(row)}</td><td data-label="Thời điểm đối chiếu">{time(row.completedAt)}</td>
           <td data-label="Đáp ứng" className="is-match">{number(row.matched)}</td><td data-label="Thiếu dữ liệu" className="is-missing">{number(row.missingData)}</td><td data-label="Không đáp ứng" className="is-unmatched">{number(row.notMatched)}</td>
-          <td><button type="button" className="secondary" disabled={exporting} aria-label={'Xem báo cáo ' + row.title} onClick={() => setSelected(row)}>Xem chi tiết<Icon name="arrow-right" size={14} /></button></td></tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></div>
         <PagerNav page={page} totalPages={report.totalPages} totalElements={report.totalElements} unitLabel="nhu cầu" busy={loading || exporting} onChange={setPage} ariaLabel="Phân trang báo cáo đối chiếu" /></>}
     {selected && <WorkflowDetailDialog label={'Báo cáo đối chiếu ' + selected.title} onClose={() => setSelected(null)} compact>
-      <header className="candidate-dialog-header"><div><h3>{selected.title}</h3><p>{selected.enterpriseName} · {selected.termCode}</p></div><button type="button" className="secondary" onClick={() => setSelected(null)}>Đóng báo cáo</button></header>
-      <p>Đối chiếu lúc {time(selected.completedAt)}</p>
+      <header className="candidate-dialog-header"><div><h3>{selected.title}</h3><p>{selected.enterpriseName} · {termLabel(selected)}</p></div><button type="button" className="secondary" onClick={() => setSelected(null)}>Đóng báo cáo</button></header>
+      <p className="school-report-note">Đối chiếu lúc {time(selected.completedAt)}</p>
       <div className="school-report-metrics">{[[selected.matched, 'Đáp ứng', 'match'], [selected.missingData, 'Thiếu dữ liệu', 'missing'], [selected.notMatched, 'Không đáp ứng', 'unmatched']].map(([value, title, tone]) =>
         <div key={tone} className={'school-report-metric is-' + tone}><span>{title}</span><strong>{number(Number(value))}</strong></div>)}</div>
       {!selected.criteriaCurrent && <Notice tone="error" message="Tiêu chí của nhu cầu đã thay đổi sau lần đối chiếu này. Cần chạy lại đối chiếu để có báo cáo theo tiêu chí mới." />}

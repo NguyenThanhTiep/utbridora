@@ -81,6 +81,24 @@ public class SchoolDelegationAccess {
         }
         return Set.copyOf(result);
     }
+    private static final List<String> TERM_READ_PERMISSIONS = List.of(
+        "matching:run:execute", "matching:school:detail_read", "matching:school:nominate",
+        "cooperation:school:review", "t5:proposal:manage", "opportunity:school:publish",
+        "student:eligibility:school:approve", "student_profile:share:school:manage",
+        "student_profile:school:read", "placement:school:write",
+        "schoolRosterImport:manage", "matching:school:report_read",
+        "school:catalog:manage"
+    );
+    public void requireAnyTermAccess(Authentication actor,String school,String term) {
+        if(access.holdOrganization(actor,school,Role.SCHOOL_STAFF,"school:catalog:manage")) return;
+        for(String permission:TERM_READ_PERMISSIONS) {
+            if(!access.hasOrganization(actor,school,Role.SCHOOL_STAFF,permission)) continue;
+            String user=((AppPrincipal)actor.getPrincipal()).userId();
+            List<String> roots=jdbc.queryForList("SELECT id FROM school_delegations WHERE user_id=? AND school_org_id=? AND term_id=? AND active=true AND valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<valid_until",String.class,user,school,term);
+            if(roots.stream().anyMatch(id->current(id,school,term,permission,new HashSet<>(),0))) return;
+        }
+        throw missing();
+    }
     private static String lockSuffix() {
         // Authority checks read the chain; SHARE fences revocation through commit.
         // UPDATE would upgrade Core's user/org SHARE locks and deadlock parallel

@@ -165,7 +165,8 @@
 .student-page .panel .notice { margin: 12px 0; }
 
 /* Liên kết nhỏ trong thẻ số liệu ("Mở thông tin chung →"). */
-.student-page button.student-kpi-link { min-height: 0; padding: 0; color: var(--brand); font-size: var(--text-caption); font-weight: 600; background: none; }
+.student-page button.student-kpi-link { min-height: 0; padding: 0; color: var(--tone, var(--brand)); font-size: var(--text-caption); font-weight: 600; background: none; }
+.student-page button.student-kpi-link:hover { text-decoration: underline; }
 /* S07 "Kỳ thực tập của tôi": một thẻ ngang gọn (không lặp ô số liệu lớn của Tổng quan). Hàng đầu: nhãn mục + nút tải lại nhỏ;
    mỗi vị trí là một dải nền mint → xanh dương nhạt gồm biểu tượng nền chuyển màu, tên + doanh nghiệp bên trái và các chip
    (kỳ thực tập xanh dương, trạng thái có chấm màu, số việc đang làm / chờ phản hồi) bên phải, hẹp thì chip xuống dòng;
@@ -276,7 +277,8 @@
 .student-page .student-home-title::before { content: ""; width: 4px; height: 20px; background: var(--student-accent); border-radius: 2px; }
 .student-home-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .student-home-stat { --tone: #097b69; --tone-grad: linear-gradient(135deg, #0b927c, #086859); --tone-glow: rgba(11, 146, 124, .16); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
-  align-items: center; align-content: start; gap: 4px 12px; min-width: 0; overflow: hidden; padding: 18px 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--student-shadow); }
+  align-items: center; align-content: stretch; grid-template-rows: auto auto 1fr auto; gap: 4px 12px; min-width: 0; overflow: hidden; padding: 18px 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--student-shadow); }
+.student-home-stat:has(.student-home-stat-bar) { grid-template-rows: auto auto auto 1fr auto; }
 .student-home-stat::after { content: ""; position: absolute; top: -50px; right: -50px; width: 140px; height: 140px; pointer-events: none; background: radial-gradient(circle, var(--tone-glow), transparent 70%); }
 .student-home-stat.tone-blue, .student-home-row.tone-blue { --tone: #2969a9; --tone-bg: #eef5ff; --tone-grad: linear-gradient(135deg, #3b82c4, #2969a9); --tone-glow: rgba(41, 105, 169, .14); }
 .student-home-stat.tone-purple, .student-home-row.tone-purple { --tone: #6b4fbb; --tone-bg: #f3f0fc; --tone-grad: linear-gradient(135deg, #8064d0, #6b4fbb); --tone-glow: rgba(107, 79, 187, .14); }
@@ -287,8 +289,8 @@
 .student-home-stat-value.is-text { font-size: 18px; letter-spacing: 0; line-height: 26px; }
 .student-home-stat-bar { grid-column: 1 / -1; height: 6px; margin: 4px 0 2px; overflow: hidden; background: #e6eef2; border-radius: 999px; }
 .student-home-stat-bar > span { display: block; width: var(--value); height: 100%; background: var(--tone-grad); border-radius: 999px; }
-.student-home-stat-hint { grid-column: 1 / -1; color: #4f6475; font-size: var(--text-caption); line-height: 17px; }
-.student-home-stat > .student-kpi-link { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
+.student-home-stat-hint { grid-column: 1 / -1; align-self: start; color: #4f6475; font-size: var(--text-caption); line-height: 17px; }
+.student-home-stat > .student-kpi-link { grid-column: 1 / -1; justify-self: start; align-self: end; margin-top: 8px; }
 /* Hai cột "Việc cần thực hiện" và "Lịch cá nhân / Tuần này": đầu thẻ có ô biểu tượng mint + số việc; mỗi việc là hàng có ô biểu tượng tròn
    theo loại (hồ sơ xanh lá, lời mời xanh dương, nhiệm vụ tím), hàng mở được nổi lên khi rê; hết việc thì hiện ô "đã xong". */
 .student-home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 18px; }
@@ -305,7 +307,9 @@
   text-align: left; background: var(--student-subtle); border: 1px solid var(--line); border-radius: 14px; transition: transform .18s ease, box-shadow .18s ease, border-color .18s; }
 .student-page .student-home-row > button { justify-content: flex-start; }
 .student-page .student-home-row > button:hover { color: var(--ink); background: var(--surface); border-color: #c9e6dc; transform: translateY(-2px); box-shadow: 0 8px 18px rgba(16, 44, 57, .08); }
-.student-home-row > button > .icon { flex-shrink: 0; margin-left: auto; color: var(--brand); }
+.student-home-row > button > .icon { flex-shrink: 0; margin-left: auto; color: var(--tone, var(--brand)); }
+.student-week-empty { display: grid; justify-items: start; gap: 6px; }
+.student-week-empty > .student-card-note { margin: 0; }
 .student-home-row-icon { display: grid; flex-shrink: 0; place-items: center; width: 36px; height: 36px; color: var(--tone); background: var(--tone-bg); border-radius: 50%; }
 .student-home-row-date { display: grid; flex-shrink: 0; place-items: center; width: 44px; padding: 4px 0; color: var(--tone); line-height: 1.1; background: var(--tone-bg); border-radius: 10px; }
 .student-home-row-date > small { font-size: 10px; font-weight: 700; }
