@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cohort, grants, group, hr, ids, me, mentor, mockContextLabels } from './fixtures/internship';
 import { openWorkspacePage } from './helpers/workspace';
+import {isSessionActivity} from './helpers/session-activity';
 
 test.use({ locale: 'en-US' });
 const rows = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
@@ -14,6 +15,7 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/api/v1/**', route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '');
+    if(isSessionActivity(request))return route.fulfill({json:{idleTimeoutSeconds:1800,lastActivityAt:new Date().toISOString()}});
     requests.push({ path: path + url.search, method: request.method(), context: request.headers()['x-context-assignment-id'], body: request.method() === 'GET' ? null : request.postDataJSON() });
     if (path === '/auth/me') return route.fulfill({ json: school ? { ...me, memberships: [{ role: 'SCHOOL_STAFF', organizationId: ids.school }] } : me });
     if (path.endsWith('/permissions')) return route.fulfill({ json: [school ? { role: 'SCHOOL_STAFF', organizationId: ids.school, permissions: schoolPermissions }
@@ -277,7 +279,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
   test(`${role} expanded workflows have comfortable form spacing at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const writes: string[] = [];
-    page.on('request', request => { if (request.url().includes('/api/') && request.method() !== 'GET') writes.push(request.url()); });
+    page.on('request', request => { if (request.url().includes('/api/') && request.method() !== 'GET' && !isSessionActivity(request)) writes.push(request.url()); });
     await workspace(page, role, true);
     const { title } = await expandedRecords(page);
     const issues: string[] = [];

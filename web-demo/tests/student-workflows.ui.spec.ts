@@ -1,4 +1,5 @@
 import { openWorkspacePage } from './helpers/workspace';
+import {isSessionActivity} from './helpers/session-activity';
 import { expect, test, type Page } from '@playwright/test';
 import type { InternshipTask, WeeklyReport } from '../src/modules/internship/workflow';
 
@@ -18,6 +19,7 @@ async function session(page: Page) {
   const calendarTask = { ...tasks[0], taskId: 'calendar-task', title: 'Nhiệm vụ mở từ lịch' };
   await page.route('**/api/v1/**', route => {
     const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '');
+    if(isSessionActivity(request))return route.fulfill({json:{idleTimeoutSeconds:1800,lastActivityAt:new Date().toISOString()}});
     if (request.method() !== 'GET') {
       writes.push({ path, body: request.postDataJSON(), key: request.headers()['idempotency-key'] });
       if (path === '/t3/reports' && request.method() === 'POST') return route.fulfill({ json: reports[0] });

@@ -1,4 +1,5 @@
 import {expect,test} from '@playwright/test';
+import {expectNoStoredCredentials} from './helpers/browser-storage';
 
 test.skip(!process.env.ORG_E2E,'Requires isolated MySQL/SMTP/scanner backend harness');
 for(const mobile of [false,true])test(`applicant saves organization draft and sees scan/submit workflow ${mobile?'mobile':'desktop'}`,async({page})=>{
@@ -48,5 +49,5 @@ test('public registration opens a single-use email link and signs in with no org
   expect(page.url()).not.toContain(token);await page.getByRole('button',{name:'Xác thực email',exact:true}).click();await expect(page.getByRole('status')).toContainText('đã được xác thực');
   await page.getByRole('link',{name:'Đăng nhập',exact:true}).click();await page.getByLabel('Email',{exact:true}).fill(process.env.ORG_NEW_EMAIL!);await page.getByLabel('Mật khẩu',{exact:true}).fill(process.env.ORG_PASSWORD!);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await expect(page).toHaveURL(/\/partners\/discovery$/);
   const directory=await page.request.get('/api/v1/partner-discovery');expect(directory.status()).toBe(200);const applications=await(await page.request.get('/api/v1/organization-applications')).json() as {content:unknown[]};expect(applications.content).toEqual([]);const me=await(await page.request.get('/api/v1/auth/me')).json() as {memberships:unknown[]};expect(me.memberships).toEqual([]);
-  expect(await page.evaluate(()=>localStorage.length)).toBe(0);
+  await expectNoStoredCredentials(page,[process.env.ORG_PASSWORD!,token]);
 });

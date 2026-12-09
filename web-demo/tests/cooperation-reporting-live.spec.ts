@@ -19,8 +19,9 @@ test('protected routing survives login, Reload and Back with real sessions and c
   test.skip(!process.env.E2E_COOPERATION_REPORTING,'Run through CooperationReportingIT with isolated MySQL');test.setTimeout(180000);
   const cfg=JSON.parse(process.env.E2E_COOPERATION_REPORTING!) as Record<string,string>;
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),page=await context.newPage();
-  const path='/school/cooperations?'+new URLSearchParams({orgId:cfg.schoolId,recordId:cfg.cooperationId});
-  await page.goto(path);await expect(page.getByRole('heading',{name:'Đăng nhập',exact:true})).toBeVisible();await expect(page).toHaveURL(path);
+  const legacyPath='/school/cooperations?'+new URLSearchParams({orgId:cfg.schoolId,recordId:cfg.cooperationId});
+  const path='/school/cooperations?'+new URLSearchParams({o:Buffer.from(cfg.schoolId.replaceAll('-',''),'hex').toString('base64url'),recordId:cfg.cooperationId});
+  await page.goto(legacyPath);await expect(page.getByRole('heading',{name:'Đăng nhập',exact:true})).toBeVisible();await expect(page).toHaveURL(path);
   await page.getByLabel('Email',{exact:true}).fill(cfg.staffEmail);await page.getByLabel('Mật khẩu',{exact:true}).fill(cfg.password);await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   const history=page.getByRole('region',{name:'Lịch sử các lần gửi hợp tác',exact:true});await expect(history).toBeVisible();await expect(page).toHaveURL(path);
   await history.getByRole('button',{name:'Tải lịch sử các lần gửi',exact:true}).click();await expect(history.getByRole('cell',{name:/^Lần gửi 26/})).toBeVisible();

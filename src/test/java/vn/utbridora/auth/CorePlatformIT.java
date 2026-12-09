@@ -535,7 +535,7 @@ class CorePlatformIT {
         String invitationEmail=tokens.findByTokenHashAndPurpose(TokenCodec.hash(invitation),OneTimeToken.Purpose.INVITATION).orElseThrow().email;
         String reset=token(resetUser,OneTimeToken.Purpose.PASSWORD_RESET,browserFixtureExpiresAt);
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
-        ProcessBuilder builder=windows?new ProcessBuilder("cmd.exe","/c","npm.cmd run test:e2e"):new ProcessBuilder("npm","run","test:e2e");
+        ProcessBuilder builder=windows?new ProcessBuilder("cmd.exe","/c","npm.cmd run test:core"):new ProcessBuilder("npm","run","test:core");
         builder.directory(new java.io.File("web-demo"));
         Map<String,String> env=builder.environment();env.put("API_PROXY_TARGET","http://localhost:"+port);
         env.put("E2E_REPORT_FILE","../target/core-browser-results.xml");
@@ -545,7 +545,8 @@ class CorePlatformIT {
         env.put("E2E_RESET_TOKEN",reset);env.put("E2E_RESET_EMAIL",resetUser.email);env.put("E2E_ORG_B_ID",orgB.id);
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/frontend-e2e.log"));
         Process process=builder.start();
-        // The full UI inventory now exceeds 600 cases; keep every case enabled on the sequential runner.
+        // The inventory verifier keeps every UI case exactly once. Shared account
+        // mutations remain sequential while independent fixture files can overlap.
         if(!process.waitFor(1440,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");

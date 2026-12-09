@@ -30,10 +30,10 @@ async function detail(page: Page) {
   // Mentor/HR calendar entries have a task title without an assignment; open the actual board card.
   await page.locator('article').getByRole('button', { name: 'Synthetic T309', exact: true }).click();
 }
-// Sinh viên mở báo cáo tuần ở S08 "Báo cáo & đánh giá" (T2-10); Mentor mở trong bảng việc của nhóm.
+// Sinh viên mở S08; Mentor dùng tab báo cáo riêng của workspace nhóm.
 async function reports(page: Page, role: 'student' | 'mentor') {
   if (role === 'student') await openWorkspacePage(page, "Báo cáo & đánh giá");
-  else {await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();}
+  else await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(cfg!.caseId);
 }
 async function createReport(page: Page, week: string, work: string) {

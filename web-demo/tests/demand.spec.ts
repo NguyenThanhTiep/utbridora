@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { openWorkspacePage } from './helpers/workspace';
+import {expectNoStoredCredentials} from './helpers/browser-storage';
 
 // Browser behavior tests: API responses are isolated fixtures, not real integration evidence.
 const org = '11111111-1111-4111-8111-111111111111';
@@ -327,15 +328,18 @@ test('skill suggestions use a light accessible popup, support mouse and keyboard
   await expect.poll(() => posted?.required.skills).toEqual([{ skillCode: 'SEC_2', minLevel: 3, minYearsPractice: 1.5 }]);
 });
 
-test('expired session removes editor without persisting draft in browser storage', async ({ page }) => {
+test('expired session locks the editor while preserving its draft without storing credentials or command metadata', async ({ page }) => {
   await session(page);
   await page.route('**/api/v1/enterprise/demands**', route => route.request().method() === 'GET'
     ? route.fulfill({ json: empty }) : route.fulfill({ status: 401, json: { errorCode: 'SESSION_EXPIRED' } }));
   await open(page); await fill(page);
+  const destination=page.url();
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Tên nhu cầu')).toHaveCount(0);
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
+  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
+  await expect(page).toHaveURL(destination);
+  await expect(page.locator('.workspace')).toHaveAttribute('inert','');
+  await expect(page.getByLabel('Tên nhu cầu')).toHaveValue('Java internship');
+  await expectNoStoredCredentials(page,['test-csrf']);
 });
 
 test('confirmed discard closes editor and a new form starts empty', async ({ page }) => {

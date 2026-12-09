@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { TaxAssessment } from '../src/modules/cooperation/workflow/taxApi';
 import { openWorkspacePage } from './helpers/workspace';
+import {isSessionActivity} from './helpers/session-activity';
 
 const taxFixture = (overrides: Partial<TaxAssessment> = {}): TaxAssessment => ({
   rawRegistrationCode: '0101248141', normalizedTaxCode: '0101248141', codeKind: 'ENTERPRISE_10', checksumValid: true,
@@ -379,7 +380,7 @@ for (const schoolSide of [false, true]) for (const width of [1440, 390]) test(`$
       demand: { ...demand, demandId: `row-demand-${n}`, cooperationId: id, data: { ...demand.data, title: `Vị trí được chọn ${n + 1}` } } };
   });
   const side = schoolSide ? 'school' : 'enterprise', mutations: string[] = [];
-  page.on('request', request => { if (request.method() !== 'GET' && request.url().includes('/api/v1/')) mutations.push(request.method()); });
+  page.on('request', request => { if (request.method() !== 'GET' && request.url().includes('/api/v1/') && !isSessionActivity(request)) mutations.push(request.method()); });
   await page.route(`**/api/v1/${side}/cooperations?*`, route => route.fulfill({ json: rows(details.map(detail => detail.cooperation)) }));
   await page.route('**/api/v1/enterprise/demands?*', route => route.fulfill({ json: rows(details.map(detail => detail.demand)) }));
   for (const detail of details) await page.route(`**/api/v1/${side}/cooperations/${detail.cooperation.cooperationId}`, route => route.fulfill({ json: detail }));
@@ -892,7 +893,7 @@ for (const width of [1440, 390, 320]) test(`school cooperation supports long con
   const preferred = Array.from({ length: 8 }, (_, index) => ({ skillCode: 'PREFERRED_' + index, minLevel: 2, minYearsPractice: null }));
   const longDemand = { ...demand, data: { ...demand.data, description, preferred,
     required: { ...demand.data.required, skills, majorCodes: Array.from({ length: 12 }, (_, index) => 'MAJOR_' + index) } } };
-  const writes: string[] = []; page.on('request', request => { if (request.url().includes('/api/v1/') && request.method() !== 'GET') writes.push(request.method() + request.url()); });
+  const writes: string[] = []; page.on('request', request => { if (request.url().includes('/api/v1/') && request.method() !== 'GET' && !isSessionActivity(request)) writes.push(request.method() + request.url()); });
   await page.route('**/api/v1/school/cooperations/' + cooperationId, route => route.fulfill({ json: { demand: longDemand, cooperation,
     feedback: { reasonCode: null, missingFields: [], decisionRef: 'QD-' + 'R'.repeat(117) } } }));
   const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });

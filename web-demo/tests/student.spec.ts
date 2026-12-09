@@ -274,7 +274,9 @@ test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page
     await expect(save).toBeEnabled();
   }
   await save.click();
-  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
+  await expect(page.locator('.workspace')).toHaveAttribute('inert','');
+  await expect(page.getByLabel('Số điện thoại',{exact:true})).toHaveValue('0901234567');
   await expect(page.getByText('Phiên đã hết hạn hoặc bị thu hồi', { exact: false })).toBeVisible();
   // Cùng nội dung bản nháp thì thử lại bằng cùng Idempotency-Key (C.0 v1.0 dòng 92-94).
   expect(keys).toHaveLength(5);
@@ -480,7 +482,7 @@ test('UX UI mock: cơ hội lọc theo kỳ và ngành, xem chi tiết, gửi ng
   expect(posts[0].body).toEqual({ action: 'SUBMIT', opportunityId: OPPORTUNITY_ID, message: 'Em mong muốn vị trí này', expectedIntentVersion: 0 });
   expect(posts[0].key).toMatch(UUID_V4);
   await page.getByRole('button', { name: 'Xem hoặc rút nguyện vọng', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lời mời và nguyện vọng', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lời mời & nguyện vọng', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(preferenceItem(page, 'Thực tập Java thử nghiệm').getByText('Đã gửi, chờ nhà trường xét', { exact: true })).toBeVisible();
 });

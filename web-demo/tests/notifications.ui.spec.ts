@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openWorkspacePage } from './helpers/workspace';
+import {isSessionActivity} from './helpers/session-activity';
 
 const enterprise = '11111111-1111-4111-8111-111111111111', school = '22222222-2222-4222-8222-222222222222';
 const other = '33333333-3333-4333-8333-333333333333', term = '44444444-4444-4444-8444-444444444444';
@@ -145,7 +146,7 @@ test('enterprise receives the five API-driven cases, real timestamps, and transl
 test('quick unread filters retain browser read state after refresh without writing notification records', async ({ page }) => {
   await session(page);await openCenter(page);
   const panel = page.locator('.notification-center'), writes: string[] = [];
-  page.on('request', request => {if (request.url().includes('/api/v1/') && request.method() !== 'GET') writes.push(request.method() + ' ' + request.url());});
+  page.on('request', request => {if (request.url().includes('/api/v1/') && request.method() !== 'GET' && !isSessionActivity(request)) writes.push(request.method() + ' ' + request.url());});
   await panel.getByRole('tab', { name: 'Chưa đọc', exact: true }).click();
   await expect(panel.locator('tbody tr')).toHaveCount(5);
   await panel.locator('tbody tr').first().getByRole('button', { name: /^Đánh dấu đã đọc / }).click();

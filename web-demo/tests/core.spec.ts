@@ -1,5 +1,6 @@
 import { openWorkspacePage, signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect, type Page } from '@playwright/test';
+import {expectNoStoredCredentials} from './helpers/browser-storage';
 const env = (name: string) => { const value = process.env[name]; if (!value) throw new Error('Missing test fixture: ' + name); return value; };
 async function signIn(page: Page, email: string, password = env('E2E_PASSWORD')) {
   await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(email);
@@ -41,7 +42,7 @@ test('Kích hoạt lời mời và đăng nhập bằng tài khoản mới', asy
   await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
   await signIn(page, env('E2E_INVITATION_EMAIL'));
   await expect(page.getByRole('button', { name: 'Nhật ký hệ thống' })).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await expectNoStoredCredentials(page,[env('E2E_PASSWORD'),env('E2E_INVITATION_TOKEN')]);
 });
 test('Đặt lại mật khẩu một lần, liên kết cũ bị từ chối', async ({ page }) => {
   const path = '/reset-password#token=' + env('E2E_RESET_TOKEN'); await page.goto(path);
@@ -88,7 +89,7 @@ test('Khóa, mở tài khoản và quản lý membership trên giao diện', asy
   await confirm('Thu hồi vai trò?', 'Thu hồi vai trò');
   await expect(page.getByRole('button', { name: 'Thu hồi', exact: true })).toHaveCount(1);
 });
-test('Phiên bị thu hồi đưa người dùng về đăng nhập khi gọi API', async ({ page, browser, baseURL }) => {
+test('Phiên bị thu hồi chặn API và khóa trang bằng hộp đăng nhập lại', async ({ page, browser, baseURL }) => {
   const studentContext = await browser.newContext({ baseURL });
   const studentPage = await studentContext.newPage();
   try {
@@ -98,12 +99,15 @@ test('Phiên bị thu hồi đưa người dùng về đăng nhập khi gọi AP
     await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
     await page.getByRole('button', { name: 'Thu hồi phiên đăng nhập', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Đã thu hồi các phiên cũ');
-    await studentPage.getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click();
-    await studentPage.getByLabel('Mật khẩu hiện tại', { exact: true }).fill(env('E2E_PASSWORD'));
-    await studentPage.getByLabel('Mật khẩu mới', { exact: true }).fill(env('E2E_NEW_PASSWORD'));
-    await studentPage.getByLabel('Xác nhận mật khẩu', { exact: true }).fill(env('E2E_NEW_PASSWORD'));
-    await studentPage.getByRole('button', { name: 'Cập nhật mật khẩu', exact: true }).click();
-    await expect(studentPage.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
-    await expect(studentPage.getByRole('status')).toContainText('Phiên đã hết hạn hoặc bị thu hồi');
+    const destination=studentPage.url();
+    await studentPage.evaluate(async()=>{
+      const path='/src/api.ts';const client=await import(path);
+      try{await client.api('/auth/me/permissions');}catch{}
+    });
+    expect((await studentPage.request.get('/api/v1/auth/me')).status()).toBe(401);
+    await expect(studentPage).toHaveURL(destination);
+    await expect(studentPage.locator('.workspace')).toHaveAttribute('inert','');
+    await expect(studentPage.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
+    await expect(studentPage.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toContainText('Phiên đã hết hạn hoặc bị thu hồi');
   } finally { await studentContext.close(); }
 });

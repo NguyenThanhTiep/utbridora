@@ -62,6 +62,9 @@ jobs:
         run: ./scripts/tax-demo/wrapper.test.ps1
       - run: npm ci && npm run build
         working-directory: web-demo
+      - name: Verify every Core browser case is scheduled exactly once
+        run: node scripts/verify-core-ui-inventory.cjs
+        working-directory: web-demo
       - run: mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums -DskipITs verify
       - name: Verify advisory extension against production DTOs
         run: python scripts/contracts/verify_ai_advisory_runtime.py --output target/ai-advisory-contract.json
@@ -92,6 +95,7 @@ jobs:
           name: test-results
           path: |
             target/surefire-reports/
+            target/core-ui-inventory.json
             target/ci-result-summary.json
             target/ai-python-results.xml
             target/ai-advisory-contract.json

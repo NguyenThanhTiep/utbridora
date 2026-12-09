@@ -1,4 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
+import {isSessionActivity} from '../helpers/session-activity';
+const compactFixtureId=(id:string)=>Buffer.from(id.replaceAll('-',''),'hex').toString('base64url');
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 const captures=resolve(process.env.NAVIGATION_CAPTURE_DIR||'test-results/navigation-captures');
@@ -23,6 +25,7 @@ async function fixture(page:Page,data:Fixture){
   const req=route.request(),url=new URL(req.url());
   if(url.hostname!=='127.0.0.1'){external.push(url.origin);await route.abort();return;}
   if(!url.pathname.startsWith('/api/v1/')){await route.continue();return;}
+  if(isSessionActivity(req)){await route.fulfill({json:{idleTimeoutSeconds:1800,lastActivityAt:new Date().toISOString()}});return;}
   if(req.method()!=='GET'){mutations.push(req.method()+' '+url.pathname);await route.fulfill({status:403,json:{errorCode:'FIXTURE_MUTATION_BLOCKED'}});return;}
   const path=url.pathname.slice('/api/v1'.length);let body:unknown=paged([]);
   if(path==='/auth/me')body={userId:viewer,email:'synthetic@example.test',displayName:'Tài khoản minh họa',memberships:data.grants.map(({role,organizationId})=>({role,organizationId}))};
@@ -106,7 +109,8 @@ test('full school role catalogue only shows the delegated duties and describes t
  for(const text of ['Danh sách & kích hoạt','Xác minh doanh nghiệp','Duyệt hợp tác','Đối chiếu hồ sơ','Đề xuất sinh viên','Đánh giá thực tập'])await expect(nav(page)).not.toContainText(text);
  await nav(page).getByRole('button',{name:'Đợt thực tập',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Tiếp nhận thực tập',exact:true})).toBeVisible();
  await page.goto('/tai-khoan');await ready(page);await expect(page.locator('.delegated-permissions')).toContainText('1 quyền có hiệu lực');
- await expect(page.locator('.delegated-permissions')).not.toContainText('Nhập danh sách');expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+ await expect(page.locator('.delegated-permissions .permissions')).not.toContainText('Nhập danh sách');
+ await expect(page.locator('.delegated-permissions').getByRole('note')).toContainText('Tài khoản này chưa có quyền đó');expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
 });
 test('delegated scope lookup failure blocks the school links until a successful retry',async({page})=>{
  const f=await fixture(page,{grants:[schoolGrant],capabilityError:true});await page.goto('/school/overview');await ready(page);
@@ -207,7 +211,7 @@ test('enterprise representative without HR keeps business workflows and contextu
  await expect(nav(page).getByRole('button',{name:'Xác minh theo trường',exact:true})).toBeVisible();
  await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Báo cáo',exact:true}).click();await nav(page).getByRole('button',{name:'Thống kê bảo mật',exact:true}).click();
- await expect(page).toHaveURL(new RegExp('/enterprise/statistics\\?orgId='+enterprise+'&schoolId='+school+'&termId='+term+'$'));
+ await expect(page).toHaveURL('/enterprise/statistics?'+new URLSearchParams({o:compactFixtureId(enterprise),s:compactFixtureId(school),t:compactFixtureId(term)}));
  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/demands\?/);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const menu=page.locator('.role-menu-popover');
  await expect(menu.getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.screenshot({path:resolve(captures,'ENTERPRISE_REPRESENTATIVE.png')});
@@ -236,7 +240,7 @@ test('enterprise directory exposes discovery contextually and the mobile account
 });
 test('menu navigation keeps portal scope, drops detail IDs and Back restores deep link',async({page})=>{
  await fixture(page,{grants:[schoolGrant]});const initial='/school/proposals?orgId='+school+'&termId='+term+'&recordId=old&cooperationId=coop';await page.goto(initial);await ready(page);
- await nav(page).getByRole('button',{name:'Sinh viên',exact:true}).click();await nav(page).getByRole('button',{name:'Danh sách & kích hoạt',exact:true}).click();await expect(page).toHaveURL(new RegExp('/school/students\\?orgId='+school+'&termId='+term+'$'));
+ await nav(page).getByRole('button',{name:'Sinh viên',exact:true}).click();await nav(page).getByRole('button',{name:'Danh sách & kích hoạt',exact:true}).click();await expect(page).toHaveURL('/school/students?'+new URLSearchParams({o:compactFixtureId(school),t:compactFixtureId(term)}));
  await page.goBack();await expect(page).toHaveURL(new RegExp('recordId=old'));await page.reload();await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);
 });
 test('scope API failure is an error with retry, not an empty-permissions result',async({page})=>{

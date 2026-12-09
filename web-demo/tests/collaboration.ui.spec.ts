@@ -70,6 +70,30 @@ test('revoked scope clears cached messages, composer and member choices', async 
   await expect(page.getByText('Bạn không còn quyền truy cập trao đổi nhóm này.', { exact: true })).toBeVisible();
   await expect(page.getByText(source, { exact: true })).toHaveCount(0); await expect(page.getByLabel('Nội dung tin nhắn')).toHaveCount(0);
 });
+
+test('401 hides private chat snapshots and restores an uncertain intent only after authorized reads',async({page})=>{
+  const state=await fixture(page,{uncertain:true});
+  await page.getByLabel('Nội dung tin nhắn').fill('Giữ ý định sau khi đăng nhập lại');
+  await page.getByRole('button',{name:'Gửi tin nhắn',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Thử gửi lại',exact:true})).toBeVisible();
+  const path='**/api/v1/collaboration/conversations?*';
+  const expired=(route:import('@playwright/test').Route)=>route.fulfill({status:401,json:{errorCode:'SESSION_EXPIRED'}});
+  await page.route(path,expired);
+  await page.getByRole('button',{name:'Tải lại trao đổi',exact:true}).click();
+  await expect(page.locator('.chat-messages li')).toHaveCount(0);
+  await expect(page.getByLabel('Nội dung tin nhắn')).toHaveCount(0);
+  await expect(page.locator('.chat-mentions input')).toHaveCount(0);
+  expect(state.sends).toHaveLength(1);
+  await page.unroute(path,expired);
+  await page.evaluate(async()=>{const path='/src/api.ts';const client=await import(path);client.resumeSession();});
+  await page.evaluate(()=>(window as unknown as {emitCollaboration:(type:string)=>void}).emitCollaboration('RESYNC_REQUIRED'));
+  await expect(page.getByText(source,{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Nội dung tin nhắn')).toHaveValue('Giữ ý định sau khi đăng nhập lại');
+  expect(state.sends).toHaveLength(1);
+  await page.getByRole('button',{name:'Thử gửi lại',exact:true}).click();
+  await expect(page.locator('.chat-messages li')).toHaveCount(2);
+  expect(state.sends).toHaveLength(2);expect(state.sends[1]).toEqual(state.sends[0]);
+});
 test('mobile composer and history fit the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await fixture(page);
   await page.getByLabel('Nội dung tin nhắn').fill('Tin nhắn trên điện thoại');

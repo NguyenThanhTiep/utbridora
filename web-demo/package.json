@@ -8,6 +8,7 @@
     "build": "tsc -b && npm run typecheck:tests && vite build",
     "typecheck:tests": "tsc -p tests/tsconfig.json",
     "test:e2e": "playwright test",
+    "test:core": "playwright test --config playwright.core.config.ts",
     "test:internship": "playwright test internship",
     "test:unit": "playwright test --config playwright.unit.config.ts",
     "test:navigation": "node scripts/test-navigation.cjs"

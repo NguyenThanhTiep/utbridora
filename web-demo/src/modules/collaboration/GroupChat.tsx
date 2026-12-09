@@ -78,7 +78,7 @@ export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onB
     if (!groupCursor || groupBusy) return; const epoch = groupEpoch.current; setGroupBusy(true); setGroupError('');
     function failed(e: unknown) {
       if (epoch !== groupEpoch.current) return;
-      if (e instanceof ApiError && [401, 403, 404].includes(e.status) && e.errorCode !== 'CSRF_INVALID') { groupEpoch.current++; setGroups([]); setSelected(''); setGroupCursor(null); setGroupBusy(false); }
+      if (e instanceof SessionPausedError || e instanceof ApiError && [401, 403, 404].includes(e.status) && e.errorCode !== 'CSRF_INVALID') { groupEpoch.current++; setGroups([]); setSelected(''); setGroupCursor(null); setGroupBusy(false); }
       setGroupError('Chưa tải lại được danh sách nhóm.');
     }
     try { const page = await api<Page<{ id: string; label: string }>>('/collaboration/groups?' + new URLSearchParams({ cursor: groupCursor })); if (epoch !== groupEpoch.current) return; setGroups(old => [...new Map([...old, ...page.content].map(g => [g.id, g])).values()]); setSelected(old => old || page.content[0]?.id || ''); setGroupCursor(page.nextCursor); }
@@ -87,7 +87,7 @@ export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onB
       if (e instanceof ApiError && e.status === 410) {
         try { const page = await api<Page<{ id: string; label: string }>>('/collaboration/groups'); if (epoch === groupEpoch.current) { setGroups(page.content); setSelected(old => page.content.some(g => g.id === old) ? old : page.content[0]?.id || ''); setGroupCursor(page.nextCursor); setGroupError('Danh sách cũ đã hết hạn. Đã tải lại các nhóm hiện tại.'); } }
         catch (refreshError) { failed(refreshError); }
-      } else if (e instanceof ApiError && [401, 403, 404].includes(e.status)) failed(e);
+      } else if (e instanceof SessionPausedError || e instanceof ApiError && [401, 403, 404].includes(e.status)) failed(e);
       else setGroupError('Chưa tải được các nhóm tiếp theo.');
     } finally { if (epoch === groupEpoch.current) setGroupBusy(false); }
   }
@@ -125,6 +125,12 @@ function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisable
   const filesChanged = useCallback((value: ChatFileSelection) => setFiles(value), []);
   const loading = useRef(false), alive = useRef(true), cursorInitialized = useRef(false), accessEpoch = useRef(0), memberPages = useRef(1), memberEpoch = useRef(0);
   function denied(e: unknown) {
+    if(e instanceof SessionPausedError){
+      // Hide protected snapshots until the same viewer signs in and the owner APIs authorize a fresh read.
+      // Keep the unsent intent and its key in memory; reauthentication never sends it automatically.
+      accessEpoch.current++;setMessages([]);setMembers([]);setRoom(null);setCursor(null);setMemberCursor(null);
+      cursorInitialized.current=false;memberPages.current=1;setError('Đăng nhập lại để tải trao đổi trong phạm vi được cấp.');return true;
+    }
     if (e instanceof ApiError && [401, 403, 404].includes(e.status) && e.errorCode !== 'CSRF_INVALID') {
       accessEpoch.current++;
       setMessages([]); setMembers([]); setRoom(null); setCursor(null); setPending(null); setDraft(''); setReply(null); setMentions([]); setFiles({ ids: [], ready: true }); setMemberCursor(null); setResource(null);

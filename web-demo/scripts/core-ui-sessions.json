@@ -1,0 +1,14 @@
+[
+  "core.spec.ts",
+  "student.spec.ts",
+  "ux.spec.ts",
+  "demand-live.spec.ts",
+  "delegations-live.spec.ts",
+  "internship-runtime.spec.ts",
+  "week3-runtime.spec.ts",
+  "student-runtime.spec.ts",
+  "week2-runtime.spec.ts",
+  "student-preference-runtime.spec.ts",
+  "week3-integration-runtime.spec.ts",
+  "qa01-week1.spec.ts"
+]
