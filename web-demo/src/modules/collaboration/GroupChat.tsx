@@ -1,6 +1,6 @@
 import '../workspace-ui/lumen-seven-day.css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { api, apiGetWithHeaders, ApiError } from '../../api';
+import { api, apiGetWithHeaders, ApiError, SessionPausedError } from '../../api';
 import { formatGroupCode } from '../internship/displayLabels';
 import './chat.css';
 import {Badge,Empty,Icon,Loading,Notice,SectionTitle} from '../workspace-ui';
@@ -262,7 +262,7 @@ function Inbox() {
   const [unread, setUnread] = useState(0), [cursor, setCursor] = useState<string | null>(null), [busy, setBusy] = useState(false);
   const live = useRef(true), cursorInitialized = useRef(false), accessEpoch = useRef(0);
   function denied(e: unknown) {
-    if (!(e instanceof ApiError) || ![401, 403].includes(e.status)) return false;
+    if (!(e instanceof SessionPausedError) && (!(e instanceof ApiError) || ![401, 403].includes(e.status))) return false;
     accessEpoch.current++; setItems([]); setCursor(null); setUnread(0); cursorInitialized.current = false; return true;
   }
   async function load(before?: string, replace = false) {

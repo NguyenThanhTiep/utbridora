@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {openWorkspacePage} from './helpers/workspace';
 import {cohort,grants as hrGrants,group,hr,ids,me as hrMe,mentor} from './fixtures/internship';
+import {routeHref,view} from '../src/routing/routes';
 
 const org='00000000-0000-4000-8000-000000000011',other='00000000-0000-4000-8000-000000000012',term='00000000-0000-4000-8000-000000000021';
 const rows=(content:unknown[]=[])=>({content,page:0,size:25,totalElements:content.length,totalPages:content.length?1:0});
@@ -41,8 +42,8 @@ for(const width of [1440,390])test(`enterprise routes follow menus, Reload, Back
 });
 test('school menu and term keep the same URL scope after Reload and Back',async({page})=>{
   await session(page,'SCHOOL_STAFF');await page.goto('/school/cooperations');await expect(page.getByRole('heading',{level:1,name:'Duyệt hợp tác',exact:true})).toBeVisible();
-  await page.getByLabel('Kỳ theo dõi',{exact:true}).selectOption(term);await expect(page).toHaveURL(new RegExp('/school/cooperations\\?orgId='+org+'&termId='+term+'$'));
-  await openWorkspacePage(page,'Đề xuất sinh viên');await expect(page).toHaveURL(new RegExp('/school/proposals\\?orgId='+org+'&termId='+term+'$'));
+  await page.getByLabel('Kỳ theo dõi',{exact:true}).selectOption(term);await expect(page).toHaveURL(routeHref(view('school',{portalPage:'cooperations',orgId:org,termId:term})));
+  await openWorkspacePage(page,'Đề xuất sinh viên');await expect(page).toHaveURL(routeHref(view('school',{portalPage:'proposals',orgId:org,termId:term})));
   await page.reload();await expect(page.getByLabel('Kỳ theo dõi',{exact:true})).toHaveValue(term);
   await page.goBack();await expect(page.getByRole('heading',{level:1,name:'Duyệt hợp tác',exact:true})).toBeVisible();await expect(page.getByLabel('Kỳ theo dõi',{exact:true})).toHaveValue(term);
 });

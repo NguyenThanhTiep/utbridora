@@ -8,7 +8,8 @@ import vn.utbridora.auth.organization.*;
 public final class ApiDtos {
     private ApiDtos() {}
     public record Login(@NotBlank @Email @Size(max=254) String email,@NotBlank @Size(max=1000) String password) {}
-    public record ChangePassword(@NotBlank @Size(max=1000) String currentPassword,@NotBlank @Size(max=1000) String newPassword) {}
+    public record ChangePassword(@NotBlank @Size(max=1000) String currentPassword,@NotBlank @Size(max=1000) String newPassword,@Size(max=128) String emailToken) {}
+    public record PasswordChangeRequest(@NotBlank @Size(max=1000) String currentPassword) {}
     public record ForgotPassword(@NotBlank @Email @Size(max=254) String email) {}
     public record ResetPassword(@NotBlank @Size(max=128) String token,@NotBlank @Size(max=1000) String newPassword) {}
     public record AcceptInvitation(@NotBlank @Size(max=128) String token,@NotBlank @Size(max=150) String displayName,@NotBlank @Size(max=1000) String password) {}

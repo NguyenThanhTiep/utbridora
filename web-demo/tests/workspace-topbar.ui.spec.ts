@@ -184,9 +184,8 @@ for (const portal of ['student', 'school', 'enterprise', 'hr', 'admin'] as const
           json: orgScope ? [{ id: orgScope, name: portal === 'school' ? 'Đại học Cần Thơ' : 'Công ty Hóa chất Đức Giang', type: portal === 'school' ? 'UNIVERSITY' : 'ENTERPRISE' }] : [],
         });
       }
-      if (path === '/auth/password/change') {
+      if (path === '/auth/password/change/request') {
         payload = route.request().postDataJSON();
-        authenticated = false;
         return route.fulfill({ json: { message: 'OK' } });
       }
       if (path === '/t3/context-assignments/me' || path === '/organization-mandates') {
@@ -218,20 +217,14 @@ for (const portal of ['student', 'school', 'enterprise', 'hr', 'admin'] as const
     }
     await page.setViewportSize({ width: 1440, height: 900 });
 
-    // Open Đổi mật khẩu modal from topbar menu, validate mismatch + eye toggle, then submit cleanly.
+    // Email confirmation is required before choosing a new password.
     await trigger.click();
     await popup.getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click();
     const dialog = page.locator('dialog.account-password-dialog');
     await expect(dialog).toBeVisible();
 
     await dialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('Old-Password-2026');
-    const nextInput = dialog.getByLabel('Mật khẩu mới', { exact: true });
-    await nextInput.fill('New-Password-2026!');
-    await dialog.getByRole('button', { name: 'Hiện mật khẩu mới', exact: true }).click();
-    await expect(nextInput).toHaveAttribute('type', 'text');
-    await dialog.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('Different-Pass-2026!');
-    await dialog.getByRole('button', { name: 'Cập nhật mật khẩu', exact: true }).click();
-    await expect(dialog.getByRole('status')).toContainText('Mật khẩu xác nhận chưa khớp.');
+    await expect(dialog.getByLabel('Mật khẩu mới', { exact: true })).toHaveCount(0);
     expect(payload).toBeUndefined();
 
     // Closing with Escape returns focus to the topbar account trigger.
@@ -239,16 +232,14 @@ for (const portal of ['student', 'school', 'enterprise', 'hr', 'admin'] as const
     await expect(dialog).toHaveCount(0);
     await expect(trigger).toBeFocused();
 
-    // Reopen and submit valid new password.
+    // Requesting a link must keep the current account signed in and avoid sending a new password.
     await trigger.click();
     await popup.getByRole('button', { name: 'Đổi mật khẩu', exact: true }).click();
     await expect(dialog).toBeVisible();
     await dialog.getByLabel('Mật khẩu hiện tại', { exact: true }).fill('Old-Password-2026');
-    await dialog.getByLabel('Mật khẩu mới', { exact: true }).fill('New-Password-2026!');
-    await dialog.getByLabel('Xác nhận mật khẩu', { exact: true }).fill('New-Password-2026!');
-    await dialog.getByRole('button', { name: 'Cập nhật mật khẩu', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
-    await expect(page.getByRole('status')).toContainText('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
-    expect(payload).toEqual({ currentPassword: 'Old-Password-2026', newPassword: 'New-Password-2026!' });
+    await dialog.getByRole('button', { name: 'Gửi liên kết xác nhận', exact: true }).click();
+    await expect(dialog.getByRole('status')).toContainText('Đã gửi liên kết xác nhận');
+    await expect(page.locator('.workspace')).toBeVisible();
+    expect(payload).toEqual({ currentPassword: 'Old-Password-2026' });
   });
 }

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {api,ApiError,type Grant,type Me} from '../api';
+import {api,ApiError,SessionPausedError,type Grant,type Me} from '../api';
 import type {ContextAssignment} from '../modules/internship/types';
 import type {ManagementScope} from '../modules/internship/management/read';
 import {usableAssignments} from '../modules/internship/access';
@@ -21,15 +21,15 @@ export async function readNavigationPages<T>(url:string,signal:AbortSignal):Prom
   return rows;
 }
 function useSource<T>(url:string|null,viewer:string,revision:number,paged:boolean,empty:T):Source<T> {
-  const key=JSON.stringify([viewer,url,revision]),[state,setState]=useState<{key:string;value:Source<T>}>({key:'',value:{state:'loading'}});
+  const key=JSON.stringify([viewer,url]),[state,setState]=useState<{key:string;value:Source<T>}>({key:'',value:{state:'loading'}});
   useEffect(()=>{
-    const c=new AbortController();setState({key,value:{state:'loading'}});
+    const c=new AbortController();setState(old=>old.key===key?old:{key,value:{state:'loading'}});
     if(url&&viewer)void(paged?readNavigationPages<unknown>(url,c.signal):api<T>(url,{signal:c.signal})).then(data=>{
       if(Array.isArray(empty)&&!Array.isArray(data))throw Error('Invalid navigation scope response');
-      if(!c.signal.aborted)setState({key,value:{state:'ready',data:data as T}});
-    }).catch(error=>{if(!c.signal.aborted)setState({key,value:{state:'error',denied:error instanceof ApiError&&[401,403,404].includes(error.status),message:error instanceof ApiError?error.message:'Không tải được phạm vi điều hướng. Hãy thử lại.'}});});
+      if(!c.signal.aborted)setState(old=>old.key===key&&old.value.state==='ready'&&JSON.stringify(old.value.data)===JSON.stringify(data)?old:{key,value:{state:'ready',data:data as T}});
+    }).catch(error=>{if(!c.signal.aborted&&!(error instanceof SessionPausedError))setState({key,value:{state:'error',denied:error instanceof ApiError&&[401,403,404].includes(error.status),message:error instanceof ApiError?error.message:'Không tải được phạm vi điều hướng. Hãy thử lại.'}});});
     return()=>c.abort();
-  },[key]);
+  },[key,revision]);
   if(!url||!viewer)return {state:'ready',data:empty};
   return state.key===key?state.value:{state:'loading'};
 }
@@ -55,7 +55,7 @@ export function useNavigation(me:Me|null,grants:Grant[],route:ViewRoute,go:(rout
     const next=dates.flatMap(d=>[Date.parse(d.validFrom),Date.parse(d.validUntil)]).filter(t=>Number.isFinite(t)&&t>now).sort((a,b)=>a-b)[0];
     if(!next)return;const timer=window.setTimeout(()=>setNow(Date.now()),Math.min(Math.max(0,next-Date.now()+1),2_147_483_647));return()=>clearTimeout(timer);
   },[assignments,mandates,management,schoolCapabilities,now]);
-  useEffect(()=>{const focus=()=>{setNow(Date.now());setRevision(n=>n+1);};window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
+  useEffect(()=>{const focus=()=>{setNow(Date.now());setRevision(n=>n+1);};window.addEventListener('focus',focus);window.addEventListener('session-restored',focus);return()=>{window.removeEventListener('focus',focus);window.removeEventListener('session-restored',focus);};},[]);
   const usable=me&&assignments.state==='ready'?usableAssignments(assignments.data,me,grants,now):[];
   const selectedId=assignmentChoice?.viewer===viewer?assignmentChoice.id:undefined;
   const selected=usable.find(a=>a.id===selectedId)||(selectedId===undefined&&usable.length===1?usable[0]:undefined);

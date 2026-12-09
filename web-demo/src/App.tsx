@@ -1,4 +1,7 @@
 import {AccountOverview as RichAccountOverview,PasswordChangeDialog} from './account/AccountOverview';
+import {SessionRecovery} from './auth/SessionRecovery';
+import {useSessionActivity} from './auth/sessionActivity';
+import {FormDraftRecovery,clearFormDrafts} from './ui/FormDraftRecovery';
 import {CommunityReviewModeration} from './modules/partners/CommunityReviewModeration';
 import {PublicArticlesAdmin} from './modules/partners/PublicArticlesAdmin';
 import {OrganizationOnboarding,OrganizationRegistration} from './modules/onboarding/OrganizationOnboarding';
@@ -6,7 +9,7 @@ import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspac
 import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
 import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { api, send, login, logout, whoAmI, ApiError, type Me, type Grant } from './api';
+import { api, send, login, logout, whoAmI, resumeSession, ApiError, type Me, type Grant } from './api';
 import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
 import { MatchingStatistics } from './modules/matching/MatchingStatistics';
 import { AdminOverview, UserManagement, OrganizationManagement, AuditViewer } from './management';
@@ -73,7 +76,7 @@ function initials(name: string) {
 }
 
 function PartnerLanding(){useEffect(()=>{location.replace('/partner-network/index.html');},[]);return <main><p role="status">Đang mở Mạng lưới đối tác…</p><a href="/partner-network/index.html">Mở Mạng lưới đối tác</a></main>;}
-export default function App() { if(location.pathname.replace(/\/+$/,'')==='/mang-luoi-doi-tac')return <PartnerLanding/>;return <BrowserRouting><AppShell /></BrowserRouting>; }
+export default function App() { if(['','/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/,'')))return <PartnerLanding/>;return <BrowserRouting><AppShell /></BrowserRouting>; }
 function AppShell() {
   const router=useBrowserRouting()!,route=router.route;
   const destination=route.kind==='workspace'?route:view('account');
@@ -92,6 +95,9 @@ function AppShell() {
   const [memberInvitationVersion] = useState(()=>Number(new URLSearchParams(location.hash.slice(1)).get('version')||'1'));
   const mailAction=route.kind==='auth' && ['reset','activate'].includes(route.auth) && !!token;
   const [sessionMessage, setSessionMessage] = useState('');
+  const [sessionPaused,setSessionPaused]=useState(false);
+  const viewerRef=useRef(me);viewerRef.current=me;
+  useSessionActivity(me?.userId,sessionPaused);
   const [context, setContext] = useState('0');
   const [organizationForm, setOrganizationForm] = useState<'invite' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -251,6 +257,7 @@ function AppShell() {
     })();
     const expired = () => {
       generation.current += 1;
+      if(viewerRef.current){setSessionPaused(true);return;}
       setJustSignedIn(false); setJustSignedOut(false); setMe(null); setGrants([]); setMobileOpen(false);
       setSidebarCollapsed(false); setPortalUnreadCount(0);
       setInternshipKind(null);
@@ -350,7 +357,7 @@ function AppShell() {
   }, [justSignedOut]);
   const signOut = async () => {
     if (!canLeaveDemand()) return;
-    await logout(); generation.current += 1;
+    await logout();if(me)clearFormDrafts(me.userId);resumeSession();setSessionPaused(false); generation.current += 1;
     setJustSignedIn(false); setJustSignedOut(true); setMe(null); setGrants([]); setContext('0'); setMobileOpen(false); setSidebarCollapsed(false); setPortalUnreadCount(0); requestedDestination.current=null;setToken('');
     setInternshipKind(null);
     setSessionMessage(''); router.go({kind:'auth',auth:'login'},{replace:true,guard:false});
@@ -404,7 +411,17 @@ function AppShell() {
     <button className="text-button full" disabled={action.busy} onClick={() => { setToken(''); router.go(view('account'),{replace:true,guard:false}); }}>Về tài khoản của tôi</button>
   </AuthLayout>;
 
-  return <div className={'workspace navigation-v2' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
+  return <div inert={sessionPaused} aria-hidden={sessionPaused||undefined} className={'workspace navigation-v2' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
+    {sessionPaused&&<SessionRecovery user={me} restored={async user=>{
+      const effective=await api<Grant[]>('/auth/me/permissions');
+      setMe(old=>JSON.stringify(old)===JSON.stringify(user)?old:user);
+      setGrants(old=>JSON.stringify(old)===JSON.stringify(effective)?old:effective);
+      setSessionPaused(false);setSessionMessage('');resumeSession();
+    }} discard={()=>{
+      clearFormDrafts(me.userId);void logout().catch(()=>{});resumeSession();setSessionPaused(false);
+      setMe(null);setGrants([]);requestedDestination.current=null;
+      router.go({kind:'auth',auth:'login'},{replace:true,guard:false});
+    }}/>}
     {justSignedIn && <SessionFeedback variant="login" title="Đăng nhập thành công" subtitle={`Chào mừng ${me.displayName}`} />}
     <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
     {mobileOpen && <button className="sidebar-backdrop" aria-label="Đóng phần nền menu" onClick={() => setMobileOpen(false)} tabIndex={-1} />}
@@ -473,6 +490,7 @@ function AppShell() {
 
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
+        <FormDraftRecovery userId={me.userId} scope={JSON.stringify([destination,navigation.selectedAssignmentId])}/>
         {screen !== 'internship' && (!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'screening' ? 'TUYỂN CHỌN' : screen === 'freelance' ? 'CÔNG VIỆC FREELANCE'
               : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
           <h1 ref={heading} tabIndex={-1}>{nativeInternship ? screenTitle : current.title}</h1><p className="page-description">{current.description}</p></div>
@@ -649,6 +667,10 @@ function AccountOverview({me,grants,context,setContext,signedOut,schoolCapabilit
      :delegatedCodes.length?<><p>{delegatedCodes.length} quyền có hiệu lực tại ít nhất một kỳ của trường đang xem.</p><ul className="permissions">{delegatedCodes.map(code=><li key={code}>{permissionNames[code]||code}</li>)}</ul>
        <details><summary>Phạm vi cán bộ do trường xác nhận</summary><ul>{delegated.map((cap,index)=><li key={index}>{permissionNames[cap.permissionCode]||cap.permissionCode} · {cap.termCode||'Kỳ được phân công'} · {new Date(cap.validUntil).toLocaleString('vi-VN')}</li>)}</ul></details></>
      :<p>Chưa có ủy nhiệm nghiệp vụ còn hiệu lực tại trường đang xem.</p>}
+   {schoolCapabilities.state==='ready'&&!delegatedCodes.includes('schoolRosterImport:manage')&&<p className="notice" role="note">
+     Chức năng Danh sách &amp; kích hoạt cần quyền “Nhập danh sách sinh viên” được ủy nhiệm theo kỳ.
+     Tài khoản này chưa có quyền đó. Người quản lý ủy nhiệm của trường cần cấp phạm vi trước khi chức năng được mở.
+   </p>}
  </section>}
  {passwordOpen&&<PasswordChangeDialog user={me} onClose={()=>setPasswordOpen(false)} signedOut={signedOut}/>}</>;
 }

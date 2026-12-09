@@ -8,7 +8,9 @@ async function student(page:Page){
   const invitations=[invitationId,id(102)].map((v,n)=>({invitationId:v,proposalItemId:id(301+n),placementCandidateId:id(301+n),studentUserId:id(2),schoolOrgId:school,enterpriseOrgId:id(12),termId:term,opportunityId,title:'Synthetic invitation '+n,enterpriseName:'Synthetic employer',state:'PENDING',expiresAt:'2099-01-01T00:00:00Z',decidedAt:null,decisionReasonCode:null,version:1,placementId:null}));
   const preferences=[{preferenceId:oldId,intentVersion:1,status:'WITHDRAWN',withdrawnAt:'2026-01-01T01:00:00Z'},{preferenceId:latestId,intentVersion:2,status:'SUBMITTED',withdrawnAt:null}].map(p=>({...p,studentUserId:id(2),schoolOrgId:school,termId:term,opportunityId,version:2,message:null,createdAt:'2026-01-01T00:00:00Z',reviewedAt:null,reviewedByUserId:null}));
   await page.route('**/api/v1/**',route=>{
-    const request=route.request(),path=new URL(request.url()).pathname.replace('/api/v1','');calls.push({path,method:request.method()});
+    const request=route.request(),path=new URL(request.url()).pathname.replace('/api/v1','');
+    if(path==='/auth/activity')return route.fulfill({json:{idleTimeoutSeconds:1800,lastActivityAt:new Date().toISOString()}});
+    calls.push({path,method:request.method()});
     if(path==='/auth/me')return route.fulfill({json:{userId:id(2),email:'student-routing@example.test',displayName:'Student routing',memberships:[{role:'STUDENT',organizationId:school}]}});
     if(path==='/auth/me/permissions')return route.fulfill({json:[{role:'STUDENT',organizationId:school,permissions:['student_profile:self:read']}]});
     if(path==='/terms')return route.fulfill({json:rows([{termId:term,schoolOrgId:school,termCode:'Synthetic term',status:'ACTIVE',startDate:'2020-01-01',endDate:'2099-01-01',version:1}])});

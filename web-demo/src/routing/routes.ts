@@ -1,5 +1,6 @@
 import type { PortalPage } from '../modules/cooperation/portal/navigation';
 import { pagesFor } from '../modules/cooperation/portal/navigation';
+import {compactId,expandId,compactKeys} from './compactScope';
 import type { HrSection } from '../modules/internship/pages/InternshipWorkspace';
 import type { CapabilityTab } from '../modules/student/pages/CapabilityPage';
 import type { StudentResponseTab } from '../modules/student/pages/InvitationsPreferencesPage';
@@ -58,7 +59,10 @@ export function routeHref(route:AppRoute):string {
   if(route.screen==='onboarding')return '/onboarding'+(route.recordId?'/applications/'+encodeURIComponent(route.recordId)+(route.detailId==='history'?'/history':''):'');
   if(route.screen==='internship-case')return '/workspace/cases/'+encodeURIComponent(route.caseId || '')+(route.followup?'?followup='+route.followup:'');
   if(route.screen==='demands' || route.screen==='school'){
-    const q=new URLSearchParams();for(const k of scopeKeys)if(route[k])q.set(k,route[k]!);
+    const q=new URLSearchParams();for(const k of scopeKeys)if(route[k]){
+      const short=k in compactKeys?compactId(route[k]!):null;
+      q.set(short?compactKeys[k as keyof typeof compactKeys]:k,short||route[k]!);
+    }
     if (route.portalPage === 'notifications' && route.notificationTab) q.set('tab', route.notificationTab);
     return '/'+(route.screen==='school'?'school':'enterprise')+'/'+(route.portalPage || 'overview')+(q.size?'?'+q:'');
   }
@@ -118,7 +122,13 @@ export function readRoute(pathname:string, search=''):AppRoute {
   const portal=/^\/(enterprise|school)\/([^/]+)$/.exec(path);
   if(portal && pagesFor(portal[1] as 'enterprise'|'school').some(p=>p.id===portal[2])){
     const options:Omit<ViewRoute,'kind'|'screen'>={};
-    for(const k of scopeKeys){const value=q.get(k);if(q.getAll(k).length>1 || value!==null && !opaqueId.test(value))return {kind:'not-found'};if(value)options[k]=value;}
+    for(const k of scopeKeys){
+      const alias=k in compactKeys?compactKeys[k as keyof typeof compactKeys]:null;
+      if(q.getAll(k).length+(alias?q.getAll(alias).length:0)>1)return {kind:'not-found'};
+      const encoded=alias?q.get(alias):null,value=encoded!==null?expandId(encoded):q.get(k);
+      if(encoded!==null&&!value||value!==null&&!opaqueId.test(value))return {kind:'not-found'};
+      if(value)options[k]=value;
+    }
     if (portal[2] === 'notifications' && q.has('tab')) {
       if (q.getAll('tab').length !== 1 || q.get('tab') !== 'network') return {kind:'not-found'};
       options.notificationTab = 'network';

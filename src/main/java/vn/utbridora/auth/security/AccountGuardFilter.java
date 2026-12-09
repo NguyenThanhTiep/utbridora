@@ -22,7 +22,9 @@ public final class AccountGuardFilter extends OncePerRequestFilter {
                     user.status==AccountStatus.ACTIVE && user.securityVersion==principal.securityVersion()
                     && (user.lockedUntil==null || !user.lockedUntil.isAfter(java.time.Instant.now())))
                 .orElse(false);
-            if(!allowed || restrictions!=null&&restrictions.denied(principal.userId(),null,null)) {
+            HttpSession currentSession=request.getSession(false);
+            boolean idle=currentSession!=null&&SessionActivity.expired(currentSession,java.time.Instant.now());
+            if(!allowed || idle || restrictions!=null&&restrictions.denied(principal.userId(),null,null)) {
                 HttpSession session=request.getSession(false);
                 if(session!=null) session.invalidate();
                 SecurityContextHolder.clearContext();

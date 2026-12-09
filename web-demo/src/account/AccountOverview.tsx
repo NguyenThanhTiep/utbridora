@@ -11,7 +11,7 @@ function accountInitials(name: string) {
 const DEFAULT_VISIBLE_PERMISSIONS = 9;
 
 export function PasswordForm({
-  signedOut,
+  signedOut: _signedOut,
   onCancel,
   variant = 'dialog',
 }: {
@@ -20,15 +20,12 @@ export function PasswordForm({
   variant?: 'card' | 'dialog';
 }) {
   const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [requested,setRequested]=useState(false);
   const submitting = useRef(false);
   const action = useAction();
 
   useEffect(() => () => {
     setCurrent('');
-    setNext('');
-    setConfirm('');
   }, []);
 
   const isDialog = variant === 'dialog';
@@ -43,22 +40,16 @@ export function PasswordForm({
         submitting.current = true;
         void action.run(async () => {
           try {
-            if (next !== confirm) throw new Error('Mật khẩu xác nhận chưa khớp.');
-            if ([...next].length < 12 || new TextEncoder().encode(next).length > 72) {
-              throw new Error('Mật khẩu cần ít nhất 12 ký tự, tối đa 72 byte UTF-8.');
-            }
-            await send('/auth/password/change', 'POST', { currentPassword: current, newPassword: next });
+            await send('/auth/password/change/request', 'POST', { currentPassword: current });
             setCurrent('');
-            setNext('');
-            setConfirm('');
-            signedOut();
+            setRequested(true);
           } finally {
             submitting.current = false;
           }
         });
       }}
     >
-      <Field
+      {!requested&&<Field
         label="Mật khẩu hiện tại"
         type="password"
         value={current}
@@ -67,28 +58,8 @@ export function PasswordForm({
         autoComplete="current-password"
         placeholder="Nhập mật khẩu hiện tại"
         disabled={action.busy}
-      />
-      <Field
-        label="Mật khẩu mới"
-        type="password"
-        value={next}
-        onChange={setNext}
-        toggleTarget="mật khẩu mới"
-        autoComplete="new-password"
-        placeholder="Tạo mật khẩu mới"
-        hint="Ít nhất 12 ký tự, tối đa 72 byte UTF-8."
-        disabled={action.busy}
-      />
-      <Field
-        label="Xác nhận mật khẩu"
-        type="password"
-        value={confirm}
-        onChange={setConfirm}
-        toggleTarget="mật khẩu xác nhận"
-        autoComplete="new-password"
-        placeholder="Nhập lại mật khẩu mới"
-        disabled={action.busy}
-      />
+      />}
+      {requested&&<p role="status">Đã gửi liên kết xác nhận đến email tài khoản. Mở liên kết trong vòng 30 phút để đặt mật khẩu mới. Mật khẩu hiện tại chưa thay đổi.</p>}
 
       <Notice message={action.message} tone={action.error ? 'error' : 'success'} />
 
@@ -99,15 +70,15 @@ export function PasswordForm({
               Đóng
             </button>
           )}
-          <button type="submit" disabled={action.busy}>
+          {!requested&&<button type="submit" disabled={action.busy||!current}>
             {action.busy ? <span className="spinner spinner-light" /> : <Icon name="key" size={17} />}
-            Cập nhật mật khẩu
-          </button>
+            Gửi liên kết xác nhận
+          </button>}
         </div>
       ) : (
-        <button type="submit" className="full" disabled={action.busy}>
+        !requested&&<button type="submit" className="full" disabled={action.busy||!current}>
           {action.busy ? <span className="spinner spinner-light" /> : <Icon name="key" size={17} />}
-          Cập nhật mật khẩu
+          Gửi liên kết xác nhận
         </button>
       )}
     </form>
@@ -166,7 +137,7 @@ export function PasswordChangeDialog({
       </div>
       <div className="account-dialog-body">
         <p id={descId} className="account-dialog-subtitle">
-          Nhập mật khẩu hiện tại và mật khẩu mới. Sau khi cập nhật, bạn sẽ cần đăng nhập lại.
+          Xác nhận mật khẩu hiện tại để nhận liên kết qua email. Mật khẩu chỉ thay đổi sau khi bạn mở liên kết và đặt mật khẩu mới.
         </p>
         <PasswordForm
           variant="dialog"

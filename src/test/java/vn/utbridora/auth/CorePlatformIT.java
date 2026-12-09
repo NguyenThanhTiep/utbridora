@@ -396,11 +396,22 @@ class CorePlatformIT {
     @Test void passwordChangeRequiresCurrentSecretAndRevokesOtherSessions() throws Exception {
         Browser a=signedIn(student),b=signedIn(student);String next="Next-"+UUID.randomUUID();
         assertEquals(200,a.me().statusCode());
-        assertEquals(400,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword","wrong","newPassword",next),true).statusCode());
-        assertEquals(200,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword",next),true).statusCode());
+        assertEquals(428,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword",next),true).statusCode());
+        assertEquals(400,b.send("POST","/api/v1/auth/password/change/request",Map.of("currentPassword","wrong"),true).statusCode());
+        assertEquals(200,b.send("POST","/api/v1/auth/password/change/request",Map.of("currentPassword",password),true).statusCode());
+        var proof=org.mockito.ArgumentCaptor.forClass(String.class);verify(email).reset(eq(student.email),proof.capture());
+        assertEquals(200,a.me().statusCode()); // Email issuance alone does not change credentials or revoke a session.
+        assertEquals(200,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword",next,"emailToken",proof.getValue()),true).statusCode());
         assertEquals(401,a.me().statusCode());assertEquals(401,b.me().statusCode());
         assertEquals(200,new Browser().login(student,next).statusCode());
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='PASSWORD_CHANGED'",Integer.class));
+    }
+    @Test void passwordChangeCannotUseAnotherAccountsEmailToken() throws Exception {
+        Browser b=signedIn(student);
+        String foreign=token(enterprise,OneTimeToken.Purpose.PASSWORD_RESET,Instant.now().plusSeconds(300));
+        assertEquals(400,b.send("POST","/api/v1/auth/password/change",Map.of("currentPassword",password,"newPassword","Next-"+UUID.randomUUID(),"emailToken",foreign),true).statusCode());
+        assertEquals(200,b.me().statusCode());
+        assertNull(tokens.findByTokenHashAndPurpose(TokenCodec.hash(foreign),OneTimeToken.Purpose.PASSWORD_RESET).orElseThrow().consumedAt);
     }
     @Test void resetTokenIsOneTimeExpiresAndRevokesSessions() throws Exception {
         Browser b=signedIn(student),anonymous=new Browser();anonymous.csrf();String next="Next-"+UUID.randomUUID();

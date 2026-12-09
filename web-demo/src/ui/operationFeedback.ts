@@ -36,7 +36,7 @@ export function mutationFeedback(path: string, init: RequestInit): MutationFeedb
   const method = (init.method || 'GET').toUpperCase();
   const route = path.split('?')[0].replace(/\/$/, '');
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)
-    || /^\/auth\/(login|logout)$/.test(route)
+    || /^\/auth\/(login|logout|activity)$/.test(route)
     || /\/(resolve|preview|validate|export|check|handoff-check|readiness)$/.test(route)) return null;
 
   let title = method === 'DELETE' ? 'Xóa thành công' : ['PUT', 'PATCH'].includes(method) ? 'Lưu thành công' : 'Thao tác thành công';

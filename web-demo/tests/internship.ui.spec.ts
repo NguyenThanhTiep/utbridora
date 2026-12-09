@@ -432,15 +432,46 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
   expect([...new Set(contexts)]).toEqual([ids.hr]);
 });
 
-test('T3 shell UI mock: session expiry leaves workspace and requires login', async ({ page }) => {
+test('T3 shell UI mock: session expiry locks workspace and requires reauthentication without navigation', async ({ page }) => {
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
   await page.goto('/dang-nhap'); await openWorkspacePage(page, "Không gian thực tập");
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
+  const destination=page.url();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
-  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Đăng nhập lại để tiếp tục', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(destination);
+  await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Chờ tích hợp dữ liệu' })).toHaveCount(0);
+});
+
+test('HR cohort draft survives a 401 during assignment refresh and same-permission reauthentication',async({page})=>{
+  await page.clock.install({time:new Date('2026-11-19T10:00:00Z')});
+  await mockContextLabels(page);
+  let expired=false,reads=0;
+  await page.route('**/api/v1/auth/me',r=>r.fulfill({json:me}));
+  await page.route('**/api/v1/auth/me/permissions',r=>r.fulfill({json:grants}));
+  await page.route('**/api/v1/auth/csrf',r=>r.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'fixture-csrf'}}));
+  await page.route('**/api/v1/auth/activity',r=>r.fulfill({json:{idleTimeoutSeconds:1800}}));
+  await page.route('**/api/v1/auth/login',r=>{expired=false;return r.fulfill({json:me});});
+  await page.route('**/api/v1/t3/context-assignments/me',r=>{
+    reads++;return expired?r.fulfill({status:401,json:{errorCode:'AUTH_REQUIRED'}}):r.fulfill({json:[hr]});
+  });
+  await page.route('**/api/v1/t3/cohorts?*',r=>r.fulfill({json:{content:[],page:0,totalPages:0,totalElements:0}}));
+  await page.goto('/dang-nhap');await openWorkspacePage(page,'Không gian thực tập');await openWorkspacePage(page,'Đợt thực tập');
+  await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
+  await page.getByLabel('Mã đợt').fill('KEEP-DRAFT');await page.getByLabel('Tên đợt').fill('Giữ bản nháp HR');
+  const destination=page.url(),before=reads;expired=true;
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await expect.poll(()=>reads).toBeGreaterThan(before);
+  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục'})).toBeVisible();
+  await page.getByLabel('Mật khẩu để tiếp tục',{exact:true}).fill('Synthetic-Password-123');
+  await page.getByRole('button',{name:'Đăng nhập và tiếp tục'}).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(destination);
+  await expect(page.getByLabel('Mã đợt')).toHaveValue('KEEP-DRAFT');
+  await expect(page.getByLabel('Tên đợt')).toHaveValue('Giữ bản nháp HR');
 });
 
 for (const width of [1440, 390, 320]) test('HR selects approved students across pages and safely retries intake at ' + width + 'px', async ({ page }, testInfo) => {

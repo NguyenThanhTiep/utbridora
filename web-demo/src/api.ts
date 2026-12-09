@@ -11,6 +11,10 @@ export type Audit = { id: string; actorId: string | null; action: string; result
 export type History = { id: string; actorId: string; fromStatus: string; toStatus: string; reasonCode: string; changedAt: string };
 type Csrf = { headerName: string; token: string };
 let csrf: Csrf | null = null;
+let sessionPaused=false;
+export class SessionPausedError extends Error {constructor(){super('Đăng nhập lại để tiếp tục; nội dung đang nhập được giữ.');}}
+export function pauseSession(){if(!sessionPaused){sessionPaused=true;window.dispatchEvent(new Event('session-expired'));}}
+export function resumeSession(){sessionPaused=false;window.dispatchEvent(new Event('session-restored'));}
 export type FieldError = { field: string; code: string; message: string };
 export type ApiFieldError = FieldError;
 export class ApiError extends Error {
@@ -18,6 +22,9 @@ export class ApiError extends Error {
     public errorCode: string | null = null, public fieldErrors: FieldError[] = [], public retryAfterSeconds: number | null = null) { super(message); }
 }
 const messages: Record<string, string> = {
+  EMAIL_VERIFICATION_REQUIRED:'Cần xác nhận qua email trước khi đổi mật khẩu.',
+  PASSWORD_EMAIL_RATE_LIMIT:'Vừa gửi email xác nhận. Hãy chờ một phút trước khi gửi lại.',
+  MAIL_DELIVERY_UNAVAILABLE:'Chưa gửi được email xác nhận. Mật khẩu chưa thay đổi; vui lòng thử lại sau.',
   SCREENING_PASS_REQUIRED: 'Hồ sơ cần kết quả tuyển chọn Đạt đã công bố và còn hiệu lực. Mở mục Tuyển chọn để hoàn tất trước khi quyết định tiếp nhận.',
   SCREENING_SOURCE_INVALID: 'Quyền chia sẻ hoặc thời hạn của hồ sơ tuyển chọn đã thay đổi. Tải lại hồ sơ để xem trạng thái hiện tại.',
   NO_GROUPABLE_CASES: 'Không còn hồ sơ chưa được phân nhóm trong đợt này. Hãy xem các nhóm đã có hoặc tiếp nhận thêm hồ sơ.',
@@ -56,6 +63,7 @@ export async function getCsrf(): Promise<Csrf> {
   return csrf;
 }
 async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
+  if(sessionPaused&&!path.startsWith('/auth/'))throw new SessionPausedError();
   const mutation = !['GET', 'HEAD', 'OPTIONS'].includes((init.method || 'GET').toUpperCase());
   if (mutation && !csrf) await getCsrf();
   const headers = new Headers(init.headers);
@@ -68,17 +76,21 @@ async function apiResponse(path: string, init: RequestInit = {}): Promise<Respon
   catch { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và thử lại.'); }
   if (!response.ok) {
     if ([401, 403].includes(response.status)) csrf = null;
-    if (response.status === 401 && !['/auth/login', '/auth/me'].includes(path)) window.dispatchEvent(new Event('session-expired'));
+    if (response.status === 401 && !['/auth/login', '/auth/me'].includes(path)) {pauseSession();throw new SessionPausedError();}
     throw await errorOf(response);
   }
   return response;
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const operation = mutationFeedback(path, init);
+  const submittedForm=operation?document.activeElement?.closest('form'):null;
   try {
     const response = await apiResponse(path, init);
     const value = response.status === 204 ? undefined as T : await response.json() as T;
-    if (operation && !init.signal?.aborted) mutationSucceeded(operation, response.status);
+    if (operation && !init.signal?.aborted) {
+      mutationSucceeded(operation, response.status);
+      if(submittedForm)window.dispatchEvent(new CustomEvent('bridora:form-saved',{detail:submittedForm}));
+    }
     return value;
   } catch (error) {
     if (operation && !init.signal?.aborted) mutationFailed(operation, error);
@@ -98,6 +110,7 @@ export async function login(email: string, password: string): Promise<Me> {
   const me = await send<Me>('/auth/login', 'POST', { email, password });
   csrf = null;
   await getCsrf();
+  resumeSession();
   return me;
 }
 export async function logout(): Promise<void> {
