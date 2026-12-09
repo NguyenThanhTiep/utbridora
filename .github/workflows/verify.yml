@@ -53,6 +53,21 @@ jobs:
         run: python -m pytest tests --junitxml=../target/ai-python-results.xml
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '21', cache: maven}
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p ~/.m2
+          cat <<'XML' > ~/.m2/settings.xml
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>GCS Maven Central mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm, cache-dependency-path: web-demo/package-lock.json}
       - name: Verify isolated MST demo seeder with mocked HTTP
@@ -112,6 +127,21 @@ jobs:
       - run: python -m pip install -r scripts/ops/requirements.txt
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '21', cache: maven}
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p ~/.m2
+          cat <<'XML' > ~/.m2/settings.xml
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>google-maven-central</id>
+                <name>GCS Maven Central mirror</name>
+                <url>https://maven-central.storage-download.googleapis.com/maven2</url>
+                <mirrorOf>central</mirrorOf>
+              </mirror>
+            </mirrors>
+          </settings>
+          XML
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm, cache-dependency-path: web-demo/package-lock.json}
       - run: npm ci
