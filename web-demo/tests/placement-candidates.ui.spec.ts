@@ -14,12 +14,19 @@ function row(placementId: string, displayName: string, studentCode: string) {
 }
 async function setup(page: Page, version = cohort.version) {
   await page.clock.install({ time: new Date('2026-11-19T10:00:00Z') });await mockContextLabels(page);
+  await page.route('**/api/v1/organization-mandates?*', r => r.fulfill({ json: { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }));
+  await page.route('**/api/v1/partner-discovery/eligibility', r => r.fulfill({ json: { eligible: false } }));
+  await page.route('**/api/v1/auth/me/navigation-school-scopes', r => r.fulfill({ json: [] }));
   await page.route('**/api/v1/auth/me', r => r.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', r => r.fulfill({ json: grants }));
   await page.route('**/api/v1/auth/csrf', r => r.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
   await page.route('**/api/v1/t3/context-assignments/me', r => r.fulfill({ json: [hr] }));
   await page.route('**/api/v1/t3/cohorts/*/groups?*', r => r.fulfill({ json: { content: [], page: 0, size: 100, totalElements: 0, totalPages: 0 } }));
   await page.route('**/api/v1/t3/cohorts?*', r => r.fulfill({ json: { content: [cohort], page: 0, size: 100, totalElements: 1, totalPages: 1 } }));
+  // The other intake tab is mounted alongside the direct selector, but has no candidates in this fixture.
+  await page.route('**/api/v1/t3/cohorts/*/placements/candidates?*', r => r.fulfill({ json: {
+    cohortId: ids.cohort, cohortVersion: version, content: [], page: 0, size: 25, totalElements: 0, totalPages: 0,
+  } }));
   await page.route('**/api/v1/t3/cohorts/*/placement-candidates?*', r => {
     const p = Number(new URL(r.request().url()).searchParams.get('page'));
     return r.fulfill({ json: { cohortVersion: version, page: p, size: 25, totalElements: 26, totalPages: 2,

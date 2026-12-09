@@ -2,6 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { mockContextLabels, mockWorkspaceFeatureStatus } from './fixtures/internship';
 // Browser contract fixtures; backend privacy/authorization is covered separately in EnterpriseProposalIT.
 const fixture = '/tests/fixtures/proposals.html';
+test.beforeEach(async ({page}) => {
+  await page.route('**/api/v1/taxonomy/skills?*', route => route.fulfill({json: {
+    taxonomyVersion: 'fixture-taxonomy', skills: pageOf([]),
+  }}));
+  await page.route('**/api/v1/school/terms/term-1/majors', route => route.fulfill({json: []}));
+});
 const item = { proposalItemId: 'proposal-1', cooperationId: 'coop-1', state: 'SHARED', version: 4, shareId: 'share-1', reservationUntil: '2026-11-11T00:00:00Z' };
 function pageOf(content: unknown[]) { return { content, page: 0, size: 10, totalElements: content.length, totalPages: content.length ? 1 : 0 }; }
 async function mockNavigationReads(page: Page) {
@@ -472,6 +478,7 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
   });
   await mockNavigationReads(page);
   await page.route('**/api/v1/auth/me', r => r.fulfill({json: {userId: 'hr-1', email: 'hr@example.test', displayName: 'HR', memberships: [membership]}}));
+  await page.route('**/api/v1/auth/csrf', r => r.fulfill({json: {headerName: 'X-CSRF-TOKEN', token: 'fixture-token'}}));
   await page.route('**/api/v1/auth/me/permissions', r => r.fulfill({json: [{...membership, permissions: ['t3:workspace:read']}]}));
   await page.route('**/api/v1/cooperation/organizations', r => r.fulfill({json: [
     {id: 'school-1', name: 'Synthetic School', type: 'UNIVERSITY'},

@@ -7,6 +7,10 @@ const reserved = { proposalItemId: 'proposal-a', batchId: 'batch-1', studentUser
   shareableFields: [], shareIsActive: false, shareNeedsUpdate: false, shareVersion: null as number | null, eligibilityVersion: 7 };
 async function setup(page: Page) {
   await page.clock.install({ time: new Date('2026-11-10T10:00:00Z') });
+  await page.route('**/api/v1/school/terms/term-1/majors', r => r.fulfill({ json: [] }));
+  await page.route('**/api/v1/taxonomy/skills?*', r => r.fulfill({ json: { taxonomyVersion: 'fixture-taxonomy', skills: pageOf([]) } }));
+  // The school has no shared identity projection; keep student labels anonymous.
+  await page.route(/\/api\/v1\/students\/student-a\/profile(?:\?.*)?$/, r => r.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
   await page.route('**/api/v1/auth/csrf', r => r.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-token' } }));
   await page.route('**/api/v1/school/cooperations/coop-1/proposals?*', r => r.fulfill({ json: pageOf([]) }));
   await page.route('**/api/v1/school/cooperations/coop-1/capacity', r => r.fulfill({ json: { quantity: 3, placedCount: 0, activeReservations: 0, openForNomination: 3, declinedCount: 0 } }));
