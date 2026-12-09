@@ -422,12 +422,12 @@ class CorePlatformIT {
         env.put("E2E_RESET_TOKEN",reset);env.put("E2E_RESET_EMAIL",resetUser.email);env.put("E2E_ORG_B_ID",orgB.id);
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/frontend-e2e.log"));
         Process process=builder.start();
-        // The full UI inventory now exceeds 600 cases; keep every case enabled on the sequential runner.
-        if(!process.waitFor(1200,TimeUnit.SECONDS)) {
+        // The sequential browser suite can take over 20 minutes on CI.
+        if(!process.waitFor(1350,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }
-        assertEquals(0,process.exitValue(),"See target/frontend-e2e.log and web-demo/test-results/e2e.xml");
+        assertEquals(0,process.exitValue(),"See target/frontend-e2e.log and target/core-browser-results.xml");
     }
     HttpResponse<String> replay(String cookie,String path) throws Exception {
         return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path)).header("Cookie","SESSION="+cookie).GET().build(),HttpResponse.BodyHandlers.ofString());
