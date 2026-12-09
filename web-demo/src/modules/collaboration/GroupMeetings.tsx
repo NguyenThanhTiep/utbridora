@@ -14,8 +14,8 @@ function localInput(iso: string) { const date = new Date(iso); return new Date(d
 const responseLabel: Record<string, string> = { ACCEPT: 'Tham dự', DECLINE: 'Không tham dự', PROPOSE_TIME: 'Đề nghị giờ khác' };
 
 /** GROUP calendar; media/admission controls are added only when their backend is ready. */
-export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, disabled = false, onBusyChange }: { userId: string; groupId: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; members: Member[]; disabled?: boolean; onBusyChange?: (busy: boolean) => void }) {
-  const [enabled, setEnabled] = useState(false), [open, setOpen] = useState(false), [lost, setLost] = useState(false), [media, setMedia] = useState(false), [mediaBusy, setMediaBusy] = useState(false);
+export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, disabled = false, onBusyChange, embedded = false }: { userId: string; groupId: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; members: Member[]; disabled?: boolean; onBusyChange?: (busy: boolean) => void; embedded?: boolean }) {
+  const [enabled, setEnabled] = useState(false), [open, setOpen] = useState(embedded), [lost, setLost] = useState(false), [media, setMedia] = useState(false), [mediaBusy, setMediaBusy] = useState(false);
   const [items, setItems] = useState<Meeting[]>([]), [cursor, setCursor] = useState<string | null>(null), [organize, setOrganize] = useState(false);
   const [from, setFrom] = useState(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
   const [until, setUntil] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
@@ -33,11 +33,11 @@ export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, d
   useEffect(() => () => busyChanged.current?.(false), []);
   useEffect(() => {
     live.current = true; const generation = ++epoch.current, controller = new AbortController();
-    setEnabled(false); setOpen(false); setLost(false); setItems([]); setSelected(null); setPeople([]); setCursor(null); setOrganize(false); setPending(null); setError(''); setNotice(''); setBusy(false); setLoading(false); locked.current = false; setEditing(false); setTitle(''); setStart(''); setEnd(''); setInvited([userId]); setHost(userId); setReason(''); setNote(''); setSuggested(''); setDecision('');
+    setEnabled(false); setOpen(embedded); setLost(false); setItems([]); setSelected(null); setPeople([]); setCursor(null); setOrganize(false); setPending(null); setError(''); setNotice(''); setBusy(false); setLoading(false); locked.current = false; setEditing(false); setTitle(''); setStart(''); setEnd(''); setInvited([userId]); setHost(userId); setReason(''); setNote(''); setSuggested(''); setDecision('');
     setMedia(false);setMediaBusy(false);setEditorDirty(false);
     void api<{ enabled: boolean; features?: string[] }>('/meetings/status', { signal: controller.signal }).then(value => { if (!controller.signal.aborted && generation === epoch.current) {setEnabled(value.enabled);setMedia(value.features?.includes('MEDIA') || false);} }).catch(() => {});
     return () => { live.current = false; epoch.current++; reads.current++; controller.abort(); };
-  }, [userId, groupId, ownerType]);
+  }, [userId, groupId, ownerType, embedded]);
   function current(generation: number) { return live.current && generation === epoch.current; }
   function denied(e: unknown) {
     if (!(e instanceof ApiError) || ![401, 403, 404].includes(e.status) || e.errorCode === 'CSRF_INVALID') return false;
@@ -83,7 +83,7 @@ export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, d
   const frozen = disabled || busy || !!pending || mediaBusy;
   const duration = (Date.parse(end) - Date.parse(start)) / 60000;
   const valid = title.trim().length > 0 && [...title].length <= 160 && Number.isFinite(duration) && duration >= 10 && duration <= 120 && Date.parse(start) > Date.now() && invited.length >= 2 && invited.length <= 20 && invited.includes(host) && invited.every(id => members.some(m => m.userId === id)) && (!editing || reason.trim().length > 0);
-  const label = (id: string) => id === userId ? 'Bạn' : members.find(m => m.userId === id)?.displayLabel || `Thành viên ${id.slice(0, 8)}`;
+  const label = (id: string) => id === userId ? 'Bạn' : members.find(m => m.userId === id)?.displayLabel || 'Thành viên';
   if (!enabled) return null;
   return <section className="panel stack workspace-meetings" aria-label="Lịch họp nhóm">
     <SectionTitle title={ownerType === 'SCREENING_CASE' ? 'Lịch phỏng vấn' : 'Lịch họp nhóm'} icon="calendar" description="Xem lịch, phản hồi lời mời và tham gia cuộc họp trong phạm vi được cấp quyền."/><button className="secondary" disabled={frozen} aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Đóng lịch họp' : 'Mở lịch họp'}</button>

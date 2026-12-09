@@ -7,3 +7,16 @@
 
 #root .meeting-controls button:focus-visible{outline-color:#51d0c7}
 #root .meeting-list button.meeting-card:disabled{opacity:1;cursor:default;box-shadow:none}#root .meeting-list button.meeting-card:disabled .meeting-card-copy{color:#526975}
+
+#root .meeting-stage{display:grid;gap:16px;min-width:0}
+#root .meeting-stage.has-share{grid-template-columns:minmax(0,1fr) minmax(180px,23%);align-items:start}
+#root .meeting-presentation{min-width:0;background:#102537;border-radius:10px;overflow:hidden}
+#root .meeting-presentation figure{margin:0}
+#root .meeting-presentation figcaption{display:flex;align-items:center;gap:8px;padding:10px 14px;color:#fff;font-size:12px}
+#root .meeting-presentation .meeting-media-track{max-height:70vh;min-height:220px;object-fit:contain}
+#root .meeting-stage.has-share .meeting-media-grid{grid-template-columns:minmax(0,1fr)}
+#root .meeting-stage.has-share .meeting-camera-off{min-height:100px}
+#root .meeting-participant>p{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#root .meeting-stage .meeting-participant>p>span{font-size:10px;color:#cfdee9}
+#root .meeting-controls{background:#183247;gap:8px;border-radius:8px}
+#root .meeting-detail .meeting-room{box-shadow:none}

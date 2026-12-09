@@ -48,7 +48,7 @@ test('plain text, reply/mention and explicit own read cursor use the persisted A
   await expect(page.locator('.chat-messages img')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { chatInjected?: boolean }).chatInjected)).toBeUndefined();
   await page.getByRole('button', { name: 'Trả lời', exact: true }).click();
-  await page.getByText('Nhắc thành viên (0)', { exact: true }).click(); await page.getByLabel('Thành viên 22222222', { exact: true }).check();
+  await page.getByText('Nhắc thành viên (0)', { exact: true }).click(); await page.locator('.chat-mentions input[value="'+peer+'"]').check();
   await page.getByLabel('Nội dung tin nhắn').fill('Đã xem yêu cầu.'); await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
   await expect(page.locator('.chat-messages').getByText('Đã xem yêu cầu.', { exact: true })).toBeVisible();
   await expect.poll(() => api.sends.length).toBe(1);
@@ -121,7 +121,7 @@ test('member paging loads later choices and refresh removes a revoked label', as
   await page.route(`**/api/v1/collaboration/conversations/${roomId}/members*`, r => r.fulfill({ json: r.request().url().includes('cursor=') ? { content: [{ userId: later, displayLabel: allowed ? 'Tên được chia sẻ' : null, canMention: true }], nextCursor: null } : { content: [{ userId: self, displayLabel: null, canMention: true }], nextCursor: 'opaque-member-page' } }));
   await page.getByRole('button', { name: 'Tải lại trao đổi', exact: true }).click(); await page.getByRole('button', { name: 'Xem thêm thành viên', exact: true }).click();
   await page.getByText('Nhắc thành viên (0)', { exact: true }).click(); await expect(page.getByLabel('Tên được chia sẻ', { exact: true })).toBeVisible();
-  allowed = false; await page.getByRole('button', { name: 'Tải lại trao đổi', exact: true }).click(); await expect(page.getByLabel('Tên được chia sẻ', { exact: true })).toHaveCount(0); await expect(page.getByLabel('Thành viên 88888888', { exact: true })).toBeVisible();
+  allowed = false; await page.getByRole('button', { name: 'Tải lại trao đổi', exact: true }).click(); await expect(page.getByLabel('Tên được chia sẻ', { exact: true })).toHaveCount(0); await expect(page.getByLabel(/^Thành viên [0-9]+$/).last()).toBeVisible();
 });
 
 test('task links contain only the target id and opening checks its current owner API', async ({ page }) => {
@@ -241,7 +241,7 @@ test('expired inbox receipt replaces stale entries, uses the current unread coun
     return r.fulfill({ headers: { 'X-Unread-Count': refreshed ? read ? '0' : '1' : '5' }, json: { content, nextCursor: cursor ? null : refreshed ? 'fresh-inbox' : 'expired-inbox' } });
   });
   await page.evaluate(() => (window as unknown as { emitCollaboration: (type: string) => void }).emitCollaboration('NOTIFICATION_CREATED'));
-  await page.getByText('Thông báo trong ứng dụng (5 chưa đọc)', { exact: true }).click(); await expect(page.getByText('Thông báo cũ không còn trong trang hiện tại', { exact: true })).toBeVisible();
+  await page.getByRole('tab',{name:'Thông báo & email',exact:true}).click(); await page.getByText('Thông báo trong ứng dụng (5 chưa đọc)', { exact: true }).click(); await expect(page.getByText('Thông báo cũ không còn trong trang hiện tại', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem thông báo cũ hơn', exact: true }).click(); await expect(page.getByText('Thông báo hiện tại', { exact: true })).toBeVisible();
   await expect(page.getByText('Thông báo cũ không còn trong trang hiện tại', { exact: true })).toHaveCount(0); await expect(page.getByText('Thông báo trong ứng dụng (1 chưa đọc)', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem thông báo cũ hơn', exact: true }).click(); await expect(page.getByText('Thông báo trang tiếp', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Xem thông báo cũ hơn', exact: true })).toHaveCount(0);
@@ -259,7 +259,7 @@ for (const deniedStatus of [401, 403]) test(`inbox receipt recovery cannot resto
     return r.fulfill({ headers: { 'X-Unread-Count': '3' }, json: { content: [{ id: 'private', safeTitle: 'Thông báo riêng không được khôi phục', createdAt: '2026-12-04T09:00:00Z', readAt: null, version: 1 }], nextCursor: resetting ? null : 'expired-inbox' } });
   });
   await page.evaluate(() => (window as unknown as { emitCollaboration: (type: string) => void }).emitCollaboration('NOTIFICATION_CREATED'));
-  await page.getByText('Thông báo trong ứng dụng (3 chưa đọc)', { exact: true }).click(); await page.getByRole('button', { name: 'Xem thông báo cũ hơn', exact: true }).click(); await expect.poll(() => resetStarted).toBe(true);
+  await page.getByRole('tab',{name:'Thông báo & email',exact:true}).click(); await page.getByText('Thông báo trong ứng dụng (3 chưa đọc)', { exact: true }).click(); await page.getByRole('button', { name: 'Xem thông báo cũ hơn', exact: true }).click(); await expect.poll(() => resetStarted).toBe(true);
   denied = true; await page.evaluate(() => (window as unknown as { emitCollaboration: (type: string) => void }).emitCollaboration('ACCESS_CHANGED'));
   await expect(page.getByText('Chưa tải được thông báo.', { exact: true })).toBeVisible(); release();
   await page.waitForResponse(r => r.url().endsWith('/notifications') && r.status() === 200);

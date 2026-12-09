@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useEffect, useRef, useState } from 'react';
 import { gradeAccessLost, type Evaluation, type VisibilityPolicy } from '../evaluation';
 import { workflowError, workflowPages, workflowRead } from '../workflow-api';
@@ -94,7 +95,7 @@ function SchoolGradeScope({ schoolId, termId, denied, canPublish, canPolicy }: P
     return () => c.abort();
   }, [listPath, state, caseFilter, refresh, canPublish]);
   const value = rows.find(v => v.evaluationId === selected);
-  return <div className="stack t3-school-grades">
+  return <div className="stack t3-school-grades enterprise-workspace">
     {canPolicy && <VisibilityEditor title="Chính sách nhà trường" path={'/t3/schools/' + schoolId + '/terms/' + termId + '/result-visibility'}
       validate={p => p.schoolOrgId === schoolId && p.termId === termId} denied={denied} />}
     {canPublish && <section className="panel stack" aria-label="Danh sách đánh giá nhà trường">

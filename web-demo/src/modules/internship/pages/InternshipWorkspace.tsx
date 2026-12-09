@@ -14,7 +14,7 @@ import { HrGroupManagement } from './HrGroupManagement';
 import { HrCaseTracker } from './HrCaseTracker';
 import { CohortManagement } from './CohortManagement';
 import { PlacementCandidateSelector } from './PlacementCandidateSelector';
-import { GroupChat } from '../../collaboration/GroupChat';
+import {GroupWorkspaceDetail} from './GroupWorkspaceDetail';
 import { readAll } from '../../cooperation/portal/data';
 import '../../cooperation/portal/context-bar.css';
 
@@ -157,7 +157,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
           description="Bạn cần phân công HR hoặc Mentor còn hiệu lực và quyền xem trong đúng phạm vi. Liên hệ người phụ trách để kiểm tra." /></div>
         : !selected ? <p className="t3-context-feedback muted">Chọn phân công để xem dữ liệu thực tập trong đúng phạm vi.</p> : null}
     </section>;
-  return <div className="internship-workspace stack">
+  return <div className="internship-workspace stack enterprise-workspace">
     {topbarTarget === undefined ? contextBar : topbarTarget ? createPortal(contextBar, topbarTarget) : null}
     {selected && <AssignmentWorkspace key={selected.id + ':' + selected.version + ':' + attempt}
       assignment={selected} gateway={gateway} reset={refresh} initialCaseId={initialCase?.caseId} onSectionChange={onSectionChange}
@@ -318,6 +318,7 @@ function GroupWorkspace({ assignment, cohort, gateway, reset, initialCaseId, sec
   const [state, setState] = useState<ReadState<InternshipGroup[]>>({ status: 'loading' });
   const [groupId, setGroupId] = useState('');
   const [reload, setReload] = useState(0);
+  const [detailView,setDetailView]=useState('overview');
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
@@ -362,29 +363,16 @@ function GroupWorkspace({ assignment, cohort, gateway, reset, initialCaseId, sec
     {section === 'overview' ? null : state.status === 'loading' ? <LoadingState label="Đang tải nhóm được phân công…" />
       : state.status === 'error' ? <Failure error={state.error} retry={reset} />
       : state.value.length === 0 ? <EmptyState icon="users" title="Chưa có nhóm được phân công" description="Nhóm sẽ xuất hiện sau khi người phụ trách hoàn tất phân công." />
-      : selected ? <div className="internship-group-detail">
-        <header className="t3-group-banner"><button className="text-button" onClick={() => setGroupId('')}><Icon name="arrow-left" size={16} />Về danh sách nhóm</button>
-        <div><h3 title={selected.code} aria-label={'Nhóm ' + selected.code}>Nhóm {formatGroupCode(selected.code)}</h3><small>{cohort.code} — {cohort.name}</small></div>
-        <dl className="internship-facts"><div><dt><Icon name="briefcase" size={16} />Hồ sơ thực tập</dt><dd>{selected.caseIds.length}</dd></div>
-          <div><dt><Icon name="users" size={16} />Mentor được phân công</dt><dd>{new Set(selected.mentorUserIds).size}</dd></div></dl>
-        {section === 'mentors' && selected.mentorUserIds.length > 0 && <div className="t3-group-banner-mentors">
-          <span className="t3-group-mentors-label">Mentor phụ trách</span>
-          <ul className="t3-case-chips" aria-label="Mentor trong nhóm">
-            {[...new Set(selected.mentorUserIds)].map(id => <li key={id} title={id}><Icon name="user" size={14} /><span>{formatUserLabel(id, assignment.userId, 'Mentor')}</span></li>)}
-          </ul>
-        </div>}</header>
-        {section !== 'mentors' && !(gateway === liveWorkspaceGateway && assignment.kind === 'HR') &&
-          (gateway === liveWorkspaceGateway && assignment.kind === 'MENTOR'
-            ? <details className="t3-member-disclosure"><summary>Hồ sơ trong nhóm ({selected.caseIds.length})</summary><GroupMembers group={selected} /></details>
-            : <section className="panel stack"><h4>Hồ sơ trong nhóm</h4><GroupMembers group={selected} /></section>)}
-        {gateway === liveWorkspaceGateway && assignment.kind === 'HR' && section !== 'mentors' &&
-          <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected}
-            groups={state.value} changed={() => setReload(value => value + 1)} />}
-        {gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups') && <TaskBoard initialView={assignment.kind === 'MENTOR' ? 'overview' : 'board'} assignment={assignment} group={selected} />}
-        {gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups') && <GroupChat userId={assignment.userId} groupId={selected.groupId} contextId={assignment.id} />}
-        {gateway === liveWorkspaceGateway && assignment.kind === 'HR' && (section === 'mentors' || section === 'all') &&
-          <MentorInvitationForm key={selected.groupId} assignment={assignment} group={selected} groups={state.value} />}
-      </div>
+      : selected ? <GroupWorkspaceDetail key={assignment.id + ':' + selected.groupId} assignment={assignment} cohort={cohort} group={selected} initialView={detailView} onViewChange={setDetailView}
+        live={gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups')}
+        back={() => setGroupId('')} denied={reset}
+        members={gateway === liveWorkspaceGateway && assignment.kind === 'HR' && section !== 'mentors'
+          ? <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected} groups={state.value} changed={() => setReload(value => value + 1)} />
+          : <GroupMembers group={selected}/>}
+        tasks={<TaskBoard initialView={assignment.kind === 'MENTOR' ? 'overview' : 'board'} assignment={assignment} group={selected} showReports={false}/>}
+        mentors={gateway === liveWorkspaceGateway && assignment.kind === 'HR' && (section === 'mentors' || section === 'all')
+          ? <MentorInvitationForm key={selected.groupId} assignment={assignment} group={selected} groups={state.value}/> : null}/>
+
       : <><p className="internship-group-count">{state.value.length} nhóm trong phạm vi đã chọn</p>
         {visibleGroups.length === 0 && <p>Không tìm thấy nhóm phù hợp.</p>}
         {section === 'mentors' ? <div className="t3-table-scroll"><table><thead><tr>

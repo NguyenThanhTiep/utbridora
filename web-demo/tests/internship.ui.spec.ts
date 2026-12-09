@@ -294,7 +294,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
   await page.getByRole('button', { name: 'Xem nhóm ' + group.code }).click();
-  await page.getByLabel('Case ID chưa có nhóm').fill(ids.other);
+  await page.getByRole('tab',{name:'Thành viên',exact:true}).click();await page.getByLabel('Case ID chưa có nhóm').fill(ids.other);
   await page.getByRole('button', { name: 'Thêm vào nhóm' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ caseId: ids.other, expectedCaseVersion: 7, expectedGroupVersion: group.version });

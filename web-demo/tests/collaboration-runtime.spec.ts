@@ -26,7 +26,7 @@ test('two authorized browsers exchange durable text and CLEAN files by SSE, relo
     await hp.getByLabel('Nội dung tin nhắn').fill('Synthetic real API chat from HR'); await hp.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
     await expect(sp.getByText('Synthetic real API chat from HR', { exact: true })).toBeVisible();
     await sp.getByRole('button', { name: 'Trả lời', exact: true }).click(); await sp.getByText('Nhắc thành viên (0)', { exact: true }).click();
-    await sp.getByLabel('Thành viên ' + env('HR_ID').slice(0, 8), { exact: true }).check();
+    await sp.locator('.chat-mentions input[value="'+env('HR_ID')+'"]').check();
     await sp.getByLabel('Nội dung tin nhắn').fill('Synthetic student reply'); await sp.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
     await expect(hp.getByText('Synthetic student reply', { exact: true })).toBeVisible();
     const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n');

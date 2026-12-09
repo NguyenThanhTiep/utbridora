@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { EvaluationView } from './EvaluationView';
 export { EvaluationView } from './EvaluationView';
 export { SchoolEvaluations, VisibilityEditor } from './SchoolGradePanels';
@@ -54,10 +55,11 @@ export function MentorEvaluation({ caseId, termId, contextId, denied }: Scope & 
   const blocked=loading || !!error || command.busy || command.pending;
   const done=()=>{setDirty(false);setVersion('');setRefresh(n=>n+1);};
   const change=(index:number,patch:Partial<ScoreDraft>)=>{setDirty(true);setScores(old=>old.map((s,i)=>i===index?{...s,...patch}:s));};
-  return <section className="stack" aria-label="Mentor chấm rubric"><div className="t3-card-heading"><h2>Chấm đánh giá thực tập</h2>
+  return <section className="stack enterprise-workspace" aria-label="Mentor chấm rubric"><div className="t3-card-heading"><h2>Chấm đánh giá thực tập</h2>
     <button type="button" className="secondary" disabled={command.busy || command.pending} onClick={()=>setRefresh(n=>n+1)}>Tải lại đánh giá</button></div>
     {loading && <p role="status">Đang tải đánh giá…</p>}{error && <p role="alert">{error}</p>}<CommandFeedback command={command}/>
     {!loading && !error && <>
+      {value && <ol className="ws-timeline" aria-label="Tiến trình đánh giá">{[['DRAFT','Soạn đánh giá'],['SUBMITTED','Đã nộp'],['PUBLISHED','Đã công bố']].map(([state,label])=><li key={state} aria-current={value.state===state?'step':undefined}>{label}</li>)}</ol>}
       {!value && <label>Rubric áp dụng<select value={templateKey} disabled={blocked} onChange={e=>{
         const t=templates.find(t=>t.templateId+':'+t.templateVersion===e.target.value);setTemplateKey(e.target.value);setDirty(false);
         setScores(t?.criteria.map(c=>({criterionCode:c.criterionCode,score:'',comment:'',evidenceFileIds:[]})) || []);

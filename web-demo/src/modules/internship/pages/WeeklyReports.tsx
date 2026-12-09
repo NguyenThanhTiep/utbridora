@@ -35,7 +35,7 @@ export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
       .finally(() => { if (!c.signal.aborted) setLookupBusy(false); });
     return () => c.abort();
   }, [lookupId, attempt, student]);
-  return <section className="panel stack t3-workflow"><h3>Báo cáo tuần</h3>
+  return <section className="panel stack t3-workflow enterprise-workspace"><h3>Báo cáo tuần</h3>
     {message && <p role="alert">{message}</p>}
     <label>Hồ sơ cho báo cáo<select disabled={sharing} value={caseId} onChange={event => setCaseId(event.target.value)}>
       <option value="">Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}
@@ -67,12 +67,12 @@ function ReportList({ caseId, contextId, student, mentor, denied, sharing, onSha
     return () => c.abort();
   }, [caseId, contextId, refresh]);
   const valid = mondayDate(week) && reportTextValid(completedWork, difficulties, nextPlan);
-  return <div className="stack"><button className="secondary" disabled={loading || command.busy || sharing} onClick={() => setRefresh(n => n + 1)}>Tải danh sách báo cáo</button>
+  return <div className="t3-report-layout"><aside className="t3-report-directory"><button className="secondary" disabled={loading || command.busy || sharing} onClick={() => setRefresh(n => n + 1)}>Tải danh sách báo cáo</button>
     {loading && <p role="status">Đang tải báo cáo…</p>}{message && <p role="alert">{message}</p>}
     {!loading && !message && items.length === 0 && <p>Chưa có báo cáo cho hồ sơ này.</p>}
     {items.map(item => <button className={student ? 'secondary student-report-card' : 'secondary t3-week-choice'} key={item.reportId} disabled={sharing} onClick={() => { setSelected(item.reportId); if (student) reveal.request(); }}>
       Tuần {item.weekStart} · Bản {item.revisionNo} · {student ? item.state : <span className="t3-grade-status" data-state={item.state}>{item.state}</span>}</button>)}
-    {selected && <ReportEditor key={selected} reportId={selected} caseId={caseId} contextId={contextId} student={student} mentor={mentor}
+    </aside><div className="t3-report-content">{selected && <ReportEditor key={selected} reportId={selected} caseId={caseId} contextId={contextId} student={student} mentor={mentor}
       denied={denied} changed={() => setRefresh(n => n + 1)} revealRef={student ? reveal.ref : undefined}
       sharing={sharing} onSharingChange={onSharingChange} listBlocked={scopeBlocked || loading || command.busy || command.pending} />}
     {student && <form onSubmit={event => { event.preventDefault(); if (!valid || sharing) return;
@@ -88,7 +88,7 @@ function ReportList({ caseId, contextId, student, mentor, denied, sharing, onSha
         completed={setCompletedWork} difficulty={setDifficulties} plan={setNextPlan} />
       <button disabled={!valid}>Tạo bản nháp báo cáo</button></fieldset></form>}
     <CommandFeedback command={command} />
-  </div>;
+    </div></div>;
 }
 
 function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, changed, revealRef, sharing, onSharingChange, listBlocked }: {

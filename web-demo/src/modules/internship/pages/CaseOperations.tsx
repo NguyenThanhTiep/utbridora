@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { workflowPages, workflowRead, workflowError } from '../workflow-api';
@@ -21,7 +22,7 @@ export function CaseOperations({scope,initialCaseId='',onDenied}:{scope:Operatio
   },[id,revision,scope]);
   useEffect(()=>{const check=()=>{if(!document.hidden)setRevision(n=>n+1);};window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
     return ()=>{window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};},[]);
-  return <section className="panel stack t3-case-operations"><h2>Vận hành hồ sơ thực tập</h2>
+  return <section className="panel stack t3-case-operations enterprise-workspace"><h2>Vận hành hồ sơ thực tập</h2>
     {!initialCaseId && <form onSubmit={e=>{e.preventDefault();setValue(null);setMessage('');setError('');if(uuidPattern.test(input)){setId(input.toLowerCase());setRevision(n=>n+1);}}}>
       <label>Mã Case được cấp<input value={input} onChange={e=>{setInput(e.target.value);setId('');setValue(null);setMessage('');}} required/></label>
       <button disabled={!uuidPattern.test(input)}>Mở hồ sơ vận hành</button></form>}

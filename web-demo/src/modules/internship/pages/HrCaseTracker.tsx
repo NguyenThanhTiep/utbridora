@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { Notice } from '../../../components';
@@ -15,7 +16,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
     .filter(group => group.caseIds.length > 0 && (!groupId || group.groupId === groupId));
   const selected = choices.some(group => group.caseIds.includes(caseId)) ? caseId : '';
 
-  return <section className="panel stack t3-case-tracker" aria-label="Theo dõi Case cho HR">
+  return <section className="panel stack t3-case-tracker enterprise-workspace" aria-label="Theo dõi Case cho HR">
     <h3>Trạng thái hồ sơ thực tập</h3>
     <p>Danh sách gồm các hồ sơ đã được xếp vào nhóm trong đợt thực tập đang chọn.</p>
     <div className="t3-filter-pair">{groups.length > 1 && <label>Nhóm thực tập<select value={groupId} onChange={event => {
