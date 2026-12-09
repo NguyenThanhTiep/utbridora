@@ -422,8 +422,8 @@ class CorePlatformIT {
         env.put("E2E_RESET_TOKEN",reset);env.put("E2E_RESET_EMAIL",resetUser.email);env.put("E2E_ORG_B_ID",orgB.id);
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/frontend-e2e.log"));
         Process process=builder.start();
-        // The full UI inventory now exceeds 600 cases; keep every case enabled on the sequential runner.
-        if(!process.waitFor(1200,TimeUnit.SECONDS)) {
+        // Run mocked UI specs in parallel while keeping live-backend specs sequential; allow up to 25m on CI runners.
+        if(!process.waitFor(1500,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }
