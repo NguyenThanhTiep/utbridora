@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 test('real API: sign in, create, reload, edit, reload', async ({ page }) => {
   test.skip(!process.env.DEMAND_E2E_EMAIL, 'Run through DemandIT with -Dfrontend.e2e=true');
@@ -6,7 +7,7 @@ test('real API: sign in, create, reload, edit, reload', async ({ page }) => {
   await page.getByLabel('Email', { exact: true }).fill(process.env.DEMAND_E2E_EMAIL!);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.DEMAND_E2E_PASSWORD!);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
+  await openWorkspacePage(page, 'Nhu cầu thực tập');
   await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
   await page.getByLabel('Trường nhận nhu cầu', { exact: true }).selectOption(process.env.DEMAND_E2E_SCHOOL!);
   await page.getByLabel('Kỳ thực tập', { exact: true }).selectOption(process.env.DEMAND_E2E_TERM!);
@@ -28,11 +29,11 @@ test('real API: sign in, create, reload, edit, reload', async ({ page }) => {
   await page.getByLabel('Danh mục ngành của trường').selectOption(process.env.DEMAND_E2E_ACADEMIC || 'v1');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Live demand', exact: true })).toBeVisible();
-  await page.reload(); await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
+  await page.reload(); await openWorkspacePage(page, 'Nhu cầu thực tập');
   await page.getByRole('button', { name: /Sửa bản nháp/ }).click();
   await page.getByLabel('Tên nhu cầu').fill('Live updated');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Live updated', exact: true })).toBeVisible();
-  await page.reload(); await page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
+  await page.reload(); await openWorkspacePage(page, 'Nhu cầu thực tập');
   await expect(page.getByRole('heading', { name: 'Live updated', exact: true })).toBeVisible();
 });

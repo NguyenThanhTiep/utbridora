@@ -103,12 +103,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v6
         with: {python-version: '3.12'}
-      - run: python scripts/ci/integration_shards.py plan --shard ${{ matrix.shard }} --shards 4
+      - run: python scripts/ci/integration_shards.py plan --shard ${{ matrix.shard }} --shards 5
       - run: python -m pip install -r scripts/ops/requirements.txt
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21', cache: maven}
@@ -167,6 +167,8 @@ jobs:
             target/scanner-deployment.json
             target/scanner-deployment.log
             target/student-browser.log
+            target/new-account-authority/BROWSER.log
+            target/new-account-authority/BROWSER_RESULT.json
             web-demo/test-results/
   # Keep the existing required-check name, and fail if any dependency is skipped/failed.
   verify:

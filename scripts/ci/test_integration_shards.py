@@ -1,10 +1,29 @@
 import tempfile
+import json
 import unittest
 from pathlib import Path
-from integration_shards import check_reports, discover, partition
+from integration_shards import check_reports, discover, partition, make_plan
 
 
 class IntegrationShardsTest(unittest.TestCase):
+    def test_browser_inventory_has_its_own_runner_and_all_other_suites_remain_covered(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'src/test/java/vn/utbridora/auth'
+            source.mkdir(parents=True)
+            names = ['CorePlatformIT', 'OtherIT', 'NewIT', 'LastIT', 'AnotherIT']
+            for name in names:
+                (source / (name + '.java')).write_text('package vn.utbridora.auth;\nclass ' + name + ' {}', encoding='utf-8')
+            config = root / 'scripts/ci/integration-timings.json'
+            config.parent.mkdir(parents=True)
+            config.write_text(json.dumps({}), encoding='utf-8')
+            for count in (1, 3, 4, 5):
+                groups = [make_plan(root, i, count)['classes'] for i in range(1, count + 1)]
+                self.assertEqual(discover(root), sorted(c for group in groups for c in group))
+                self.assertTrue(all(groups))
+                if count > 1:
+                    self.assertEqual(['vn.utbridora.auth.CorePlatformIT'], groups[0])
+
     def test_complete_disjoint_balanced_partition_including_new_classes(self):
         classes = ['p.SlowIT', 'p.MediumIT', 'p.NewIT', 'p.OtherIT']
         for count in (3, 4):

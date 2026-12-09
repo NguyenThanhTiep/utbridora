@@ -26,6 +26,7 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
   await page.getByLabel('Mã đợt', { exact: true }).fill('SYNTHETIC-T3-UI');
   await page.getByLabel('Tên đợt', { exact: true }).fill('Synthetic T3 runtime UI');
   await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
+  await page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();
   console.log('T3 runtime: cohort created');
   const intake=page.getByRole('region',{name:'Tiếp nhận sinh viên vào đợt',exact:true});

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 // Dedicated backend harness with real MySQL/ClamAV/Mailpit; no routes are intercepted.
 test.skip(!process.env.IMPORT_E2E, 'Requires the isolated student import backend harness');
@@ -7,11 +8,7 @@ test('school imports one valid row, resends mail, and student activates the same
   await page.goto('/dang-nhap');await page.getByLabel('Email', { exact: true }).fill(process.env.IMPORT_STAFF_EMAIL!);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.IMPORT_PASSWORD!);await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true }).waitFor({ state: 'visible' });
-  const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await menu.isVisible()) await menu.click();
-  const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await navigation.getByRole('button', { name: 'Sinh viên', exact: true }).click();
-  await navigation.getByRole('button', { name: 'Danh sách và kích hoạt', exact: true }).click();
+  await openWorkspacePage(page, 'Danh sách & kích hoạt');
   const panel = page.getByRole('region', { name: 'Nhập danh sách và Kích hoạt sinh viên', exact: true });await expect(panel).toBeVisible();
   await panel.getByLabel('Kỳ nhập danh sách', { exact: true }).selectOption(process.env.IMPORT_TERM!);
   const csv = 'studentCode,email,fullName,majorCode,termCode\n000UI,' + process.env.IMPORT_STUDENT_EMAIL + ',Synthetic UI Student,IT,' + process.env.IMPORT_TERM_CODE + '\n,bad,Invalid Name,IT,WRONG\n';

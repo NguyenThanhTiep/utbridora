@@ -18,9 +18,10 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
     const groupCode = 'G-' + process.env.E2E_T3_GROUP!;
     const groupCard = page.locator('.internship-group-card').filter({ has: page.getByRole('heading').and(page.getByTitle(groupCode, { exact: true })) });
     await expect(groupCard).toBeVisible();
-    const heading = (await groupCard.getByRole('heading').innerText()).trim();
     await groupCard.getByRole('button', { name: /^Xem nhóm / }).click();
-    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    const detail=page.locator('.internship-group-detail');
+    await expect(detail.getByRole('heading',{name:'Nhóm G-'+process.env.E2E_T3_GROUP!.slice(0,6).toUpperCase(),exact:true})).toBeVisible();
+    await expect(detail.getByRole('tab',{name:'Tổng quan',exact:true})).toBeVisible();
     await signOutFromAccountMenu(page);
     await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
   }
