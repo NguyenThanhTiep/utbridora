@@ -51,6 +51,8 @@ class EnterpriseProposalIT {
     @Autowired ProposalService proposals; @Autowired StudentConsentService consents; @Autowired ProfileShareService shares;
     @Autowired OpportunityPort opportunityPort; @Autowired PlatformTransactionManager transactions;
     @Autowired PlacementService placements;
+    @Autowired vn.utbridora.auth.modules.internship.infrastructure.PlacementCandidateService intakeCandidates;
+    @Autowired vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime workspaceRuntime;
     @Autowired vn.utbridora.auth.modules.cooperation.persistence.TermRepository terms;
     @Autowired vn.utbridora.auth.modules.cooperation.integration.DemandReferencePort demandReferences;
     @Autowired StudentPreferenceService preferences;
@@ -891,6 +893,41 @@ class EnterpriseProposalIT {
     }
     private static OperationFailure failure(int status,String code,org.junit.jupiter.api.function.Executable action) {
         var f=assertThrows(OperationFailure.class,action);assertEquals(status,f.status);assertEquals(code,f.code);return f;
+    }
+    @Test void intakeCandidateIdentityRechecksRealSharePolicyExpiryAndConsentWithoutRollbackPoisoning() throws Exception {
+        String policyPath="/school/terms/"+id(21)+"/profile-sharing-policy";
+        var fields=List.of("displayName","studentCode","majorCode","skills","projects");
+        assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(0L,fields)),id(11),key(),true).statusCode());
+        try {
+            var invitation=proposals.invite(as(2),f.proposalId(),key(),new ProposalService.Invite(1L,null));
+            proposals.decide(as(6),invitation.invitationId(),key(),new ProposalService.InvitationDecision("ACCEPT",1L,null,null));
+            long lineage=jdbc.queryForObject("SELECT COALESCE(MAX(version),0) FROM student_consent_lineages WHERE student_user_id=? AND term_id=? AND recipient_org_id=?",Long.class,id(6),id(21),id(12));
+            var consent=consents.grant(as(6),key(),new StudentConsentService.GrantConsent(invitation.invitationId(),"INTERNSHIP_SELECTION",fields,Instant.now().plusSeconds(3600),"demo-consent-v1",1L,lineage));
+            var share=shares.grant(as(2),f.proposalId(),key(),new ProfileShareService.GrantProfileShare(f.proposalId(),consent.consentId(),consent.consentVersion(),3L,fields,consent.expiresAt()));
+            var item=proposals.item(f.proposalId());proposals.enterpriseDecide(as(4),id(12),f.proposalId(),key(),new ProposalService.EnterpriseDecision(item.version(),"ACCEPT",null));
+            var pending=pending(Instant.now().plusSeconds(3600));
+            var approved=placements.approve(as(2),pending.placementId(),key(),new PlacementService.PlacementCommand(pending.version(),"SYNTHETIC_INTAKE_IDENTITY","SCHOOL_APPROVED"));deliver(approved.placementId());
+            var request=new org.springframework.mock.web.MockHttpServletRequest();request.addHeader("X-Context-Assignment-Id",id(72));
+            org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(new org.springframework.web.context.request.ServletRequestAttributes(request));
+            try {
+                var cohort=workspaceRuntime.createCohort(as(4),key(),new vn.utbridora.auth.modules.internship.api.CohortGroupDtos.CreateCohort(UUID.fromString(id(21)),"IDENTITY-"+key(),"Synthetic identity intake"));
+                var c=cohort.cohortId();
+                java.util.function.Supplier<vn.utbridora.auth.modules.internship.infrastructure.PlacementCandidateService.Candidate> read=()->intakeCandidates.list(as(4),c,0,100).content().stream().filter(row->row.placementId().equals(approved.placementId())).findFirst().orElseThrow();
+                var visible=read.get();assertTrue(visible.selectable());assertEquals(List.of("displayName","studentCode"),visible.allowedIdentityFields());
+                assertEquals(jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,id(6)),visible.displayName());
+                assertEquals(jdbc.queryForObject("SELECT student_code FROM student_rosters WHERE user_id=?",String.class,id(6)),visible.studentCode());
+                String original=jdbc.queryForObject("SELECT data_json FROM profile_shares WHERE id=?",String.class,share.shareId());
+                try {
+                    jdbc.update("UPDATE profile_shares SET data_json=JSON_SET(data_json,'$.expiresAt',?) WHERE id=?",Instant.now().minusSeconds(1).toString(),share.shareId());
+                    var expired=read.get();assertTrue(expired.selectable());assertTrue(expired.allowedIdentityFields().isEmpty());assertNull(expired.displayName());assertNull(expired.studentCode());
+                } finally {jdbc.update("UPDATE profile_shares SET data_json=? WHERE id=?",original,share.shareId());}
+                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(1L,List.of("displayName"))),id(11),key(),true).statusCode());
+                var partial=read.get();assertEquals(List.of("displayName"),partial.allowedIdentityFields());assertNotNull(partial.displayName());assertNull(partial.studentCode());
+                consents.revoke(as(6),consent.consentId(),key(),new StudentConsentService.Revoke(consent.lineageVersion(),"STUDENT_REVOKED"));
+                var revoked=read.get();assertTrue(revoked.allowedIdentityFields().isEmpty());assertNull(revoked.displayName());assertNull(revoked.studentCode());
+                assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM internship_cohort_cases WHERE cohort_id=?",Integer.class,c.toString()));
+            } finally {org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();}
+        } finally {jdbc.update("DELETE FROM school_sharing_policies WHERE school_org_id=? AND term_id=?",id(11),id(21));}
     }
     @Test void approvedPlacementAndCooperationRemainReadableAfterConsentRevocation() throws Exception {
         var shared=enterpriseAccepted();

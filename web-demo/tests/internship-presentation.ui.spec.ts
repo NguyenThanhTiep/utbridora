@@ -72,7 +72,7 @@ test('school operations hides empty quality evaluation and keeps student grades 
 for (const width of [1440, 390, 320]) test(`Mentor presentation keeps selected tabs and a Vietnamese calendar month at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   const requests = await workspace(page, 'MENTOR');
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   const calendar = page.getByRole('button', { name: 'Lịch công việc', exact: true });
   await calendar.click();
   await calendar.hover();
@@ -161,10 +161,10 @@ async function layoutIssues(page: Page) {
   });
 }
 
-for (const width of [1440, 1024, 768, 390, 320]) test(`T3 cards and controls do not overlap across workbench views at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and controls do not overlap across workbench views at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
   const requests = await workspace(page, 'MENTOR', true);
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   const issues: string[] = [];
   const check = async (stage: string) => {
     await page.evaluate(() => window.scrollTo(0, 0));
@@ -175,8 +175,7 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`T3 cards and controls do 
     await page.getByRole('button', { name: label, exact: true }).click();
     await check(stage);
   }
-  await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
+  await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
   await check('reports');
   const navigate = (label: string) => openWorkspacePage(page, label);
@@ -199,7 +198,7 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`T3 cards and controls do 
   expect(issues).toEqual([]);
 });
 
-for (const width of [1440, 768, 320]) test(`HR expanded cohort and mentor forms stay within their cards at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [1280, 1440, 1920, 768, 320]) test(`HR expanded cohort and mentor forms stay within their cards at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
   const requests = await workspace(page, 'HR', true);
   const issues: string[] = [];
@@ -214,7 +213,7 @@ for (const width of [1440, 768, 320]) test(`HR expanded cohort and mentor forms 
   await expect(page.getByRole('heading', { name: 'Tạo đợt thực tập', exact: true })).toBeVisible();
   await check('cohort-create-and-intake');
   await navigate('Nhóm thực tập');
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   await check('group-management');
   await navigate('Người hướng dẫn');
   const openGroup = page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true });
@@ -274,7 +273,7 @@ async function expandedRecords(page: Page) {
   return { title };
 }
 
-for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width of [1440, 390, 320]) {
+for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width of [1280, 1440, 1920, 390, 320]) {
   test(`${role} expanded workflows have comfortable form spacing at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const writes: string[] = [];
@@ -288,7 +287,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
       await page.screenshot({ path: testInfo.outputPath(stage + '.png'), fullPage: true, animations: 'disabled' });
     };
     if (role === 'MENTOR') {
-      await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+      await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
       await page.getByRole('button', { name: 'Bảng Kanban', exact: true }).click();
       await page.locator('.t3-kanban').getByRole('button', { name: title, exact: true }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét bài nộp', exact: true })).toBeVisible();
@@ -321,9 +320,8 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
       await detail.getByRole('button', { name: 'Về danh sách', exact: true }).click();
       await expect(search).toHaveValue('đang chờ nhận xét');
       await expect(taskButton).toBeFocused();
-      await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();
-      await expect(detail).toHaveCount(0);
-      await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
+      await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
+      await expect(detail).toBeHidden();
       await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
       await page.getByRole('button', { name: /Tuần từ 16\/11\/2026/ }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true })).toBeVisible();

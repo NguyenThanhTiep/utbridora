@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / 'docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md'
 OUTPUT = ROOT / 'docs/contracts/v1.1'
 SCHEMA_ID = 'urn:utbridora:contracts:1.1'
+RUNTIME_AUDIT_REGISTRIES = ('docs/contracts/extensions/workspace-upgrade-v1.0.1/runtime-audit.json',)
 
 
 def digest(path):
@@ -421,6 +422,7 @@ def build(check=False):
     frozen += [ROOT/'pom.xml',ROOT/'docs/openapi.json',ROOT/'docs/contracts/permission_matrix.csv']
     frozen += [ROOT/'src/main/resources/application.yml']
     frozen += [extension_path,source,ROOT/extension['approvalRecord']]
+    frozen += [ROOT/path for path in RUNTIME_AUDIT_REGISTRIES]
     errors = sorted(set(re.findall(r'\b(?:400|401|403|404|409|413|416|422|429|500|503)\s*([A-Z][A-Z0-9_]{2,})', text)))
     manifest=dict(packVersion='1.1',baseVersion='1.0',baseApproval='USER_APPROVED_2026-11-05',
                   candidateApproval=('USER_APPROVED_2026-11-13'
@@ -431,7 +433,8 @@ def build(check=False):
                   legacyCoreOperations=legacy,errorCodesInHttpExamples=errors,
                   sourceHashEncoding='raw for frozen v1.0/DOCX; UTF-8 LF for other text',
                   sourceHashes={str(p.relative_to(ROOT)).replace('\\','/'):digest(p) for p in frozen},
-                  currentContractHash=digest(CONTRACT),approvedExtensions=[dict(source=extension['approvedSource'],rawSha256=extension['approvedRawSha256'],approval=extension['approval'],approvalRecord=extension['approvalRecord'])])
+                  currentContractHash=digest(CONTRACT),approvedExtensions=[dict(source=extension['approvedSource'],rawSha256=extension['approvedRawSha256'],approval=extension['approval'],approvalRecord=extension['approvalRecord'])],
+                  runtimeAuditExtensions=[dict(path=path,sha256=digest(ROOT/path)) for path in RUNTIME_AUDIT_REGISTRIES])
     if not check:OUTPUT.mkdir(parents=True, exist_ok=True)
     rendered_files={name:json.dumps(data,ensure_ascii=False,indent=2)+'\n'
                     for name,data in [('schemas.json',schema),('manifest.json',manifest),('examples.json',examples(text))]}

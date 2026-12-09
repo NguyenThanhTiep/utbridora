@@ -34,7 +34,7 @@ async function session(page: Page, grants = true) {
   });
 }
 async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, "Nhu cầu thực tập");
 }
 async function fill(page: Page, selectTaxonomy = true) {
@@ -537,7 +537,7 @@ test('school workspace loads API-backed panels and has no approval action for an
   await page.route('**/api/v1/auth/me/navigation-school-scopes', route => route.fulfill({ json: permissions.map(permissionCode => ({
     schoolOrgId: school, termId: term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
   })) }));
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true })).toBeVisible();
   await openWorkspacePage(page, "Xác minh doanh nghiệp");
   await expect(page.getByRole('heading', { name: 'Xác minh doanh nghiệp', level: 2, exact: true })).toBeVisible();

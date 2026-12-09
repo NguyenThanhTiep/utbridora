@@ -34,6 +34,12 @@ public class OrganizationAuthority {
         if(actor.equals(app.get("owner_user_id"))||actor.equals(app.get("nominee_user_id")))throw failure(403,"REVIEWER_CONFLICT");
         String org=(String)app.get("target_organization_id");if(org!=null)noInterest(actor,org);
     }
+    /** Read predicate for menus/owner projections. Expected lack of mandate is a value, not a failed nested TX. */
+    @Transactional(propagation=Propagation.MANDATORY)
+    public Optional<Map<String,Object>> findMandate(Authentication auth,String org,String capability){
+        try{return Optional.of(mandate(auth,org,capability,null));}
+        catch(vn.utbridora.auth.operations.OperationFailure denied){if(denied.status==403||denied.status==404)return Optional.empty();throw denied;}
+    }
     public void noInterest(String actor,String org){if(jdbc.queryForObject("SELECT COUNT(*) FROM memberships WHERE user_id=? AND organization_id=? AND active=true",Long.class,actor,org)>0||jdbc.queryForObject("SELECT COUNT(*) FROM organization_mandates WHERE subject_user_id=? AND organization_id=? AND state='ACTIVE'",Long.class,actor,org)>0||jdbc.queryForObject("SELECT COUNT(*) FROM organization_applications WHERE target_organization_id=? AND (owner_user_id=? OR nominee_user_id=?) AND state IN ('DRAFT','SUBMITTED','NEEDS_CHANGES')",Long.class,org,actor,actor)>0)throw failure(403,"REVIEWER_CONFLICT");}
     public void unrestricted(String user,String org,String mandate){if(restrictions.denied(user,org,mandate))throw failure(409,"EMERGENCY_RESTRICTION_ACTIVE");}
     public Map<String,Object> organization(String id,boolean lock){return jdbc.queryForList("SELECT * FROM organizations WHERE id=?"+(lock?" FOR UPDATE":""),uuid(id)).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));}

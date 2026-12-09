@@ -1,0 +1,722 @@
+[
+  {
+    "id": "AC-B01",
+    "requirement": "FR-B01",
+    "useCase": "UC01",
+    "given": [
+      "Tài khoản tồn tại và có trạng thái cho phép; các membership/delegation hợp lệ theo baseline."
+    ],
+    "when": "Đăng nhập, đổi/khôi phục mật khẩu, vô hiệu phiên và kiểm quyền theo membership, tổ chức và phân công hiện hành.",
+    "then": "Người mất quyền bị từ chối ở backend; đổi tab không tạo phiên tài khoản khác.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B02",
+    "requirement": "FR-B02",
+    "useCase": "UC02",
+    "given": [
+      "Đúng trường/kỳ và quyền nhập hoặc self-profile; tệp theo policy import."
+    ],
+    "when": "Nhà trường nhập roster; sinh viên cập nhật kỹ năng, dự án, minh chứng và nguyện vọng theo kỳ.",
+    "then": "Có preview import và nguồn định danh thật; không tạo UUID giả để vượt kiểm tra.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B03",
+    "requirement": "FR-B03",
+    "useCase": "UC03",
+    "given": [
+      "Doanh nghiệp/trường tồn tại; người gửi có authority đúng tổ chức."
+    ],
+    "when": "Phân biệt xác minh toàn hệ thống với xác minh theo trường; tệp cần CLEAN, người trường quyết định.",
+    "then": "Nguồn MST MOCK được ghi rõ; kết quả khớp không tự phê duyệt.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B04",
+    "requirement": "FR-B04",
+    "useCase": "UC04",
+    "given": [
+      "Quan hệ trường/doanh nghiệp và kỳ hợp lệ; đúng quyền demand/cooperation."
+    ],
+    "when": "Doanh nghiệp tạo nhu cầu, trường duyệt hợp tác, người có quyền công bố trong cửa sổ nhận nguyện vọng.",
+    "then": "Đã duyệt chưa đồng nghĩa đang công bố; cơ hội đóng hoặc chưa công bố không hiện để ứng tuyển.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B05",
+    "requirement": "FR-B05",
+    "useCase": "UC05",
+    "given": [
+      "Đúng kỳ; có hồ sơ/eligibility và quyền matching/nomination."
+    ],
+    "when": "Rà nguyện vọng, đối chiếu điều kiện, đề xuất theo quota; matching hỗ trợ, không thay quyết định.",
+    "then": "Có nguồn snapshot/phiên bản; kết quả AI không được gọi là xác nhận năng lực thật.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B06",
+    "requirement": "FR-B06",
+    "useCase": "UC06",
+    "given": [
+      "Proposal/reservation còn hạn; đúng chủ sinh viên."
+    ],
+    "when": "Sinh viên nhận lời mời, cấp consent đúng purpose, trường tạo share theo whitelist và chính sách.",
+    "then": "Chưa có share/consent hợp lệ thì doanh nghiệp không đọc hồ sơ; CV chỉ tải nếu được cấp cụ thể.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B07",
+    "requirement": "FR-B07",
+    "useCase": "UC07",
+    "given": [
+      "Proposal hợp lệ; nếu có screening đang áp dụng thì kiểm FR-R09."
+    ],
+    "when": "Doanh nghiệp nhận/từ chối; trường tạo, duyệt, kích hoạt Placement; bàn giao sự kiện sang T3.",
+    "then": "Phê duyệt và kích hoạt là hai bước; chưa tới effectiveAt không giao/nộp nhiệm vụ.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B08",
+    "requirement": "FR-B08",
+    "useCase": "UC09",
+    "given": [
+      "Có phân công HR đúng phạm vi; Cases đã nhận vào đợt."
+    ],
+    "when": "Coordinator cấp HR; HR tổ chức cohort/group và mời Mentor; Mentor tự chấp thuận.",
+    "then": "Một Case không được nhập sang hai cohort; lời mời chờ không cấp quyền Mentor.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B09",
+    "requirement": "FR-B09",
+    "useCase": "UC10",
+    "given": [
+      "Case IN_PROGRESS, Placement ACTIVE và effectiveAt đã đến; Mentor đúng assignment."
+    ],
+    "when": "Assignment độc lập cho từng Case; nộp URL HTTPS hoặc bộ PDF/ZIP, yêu cầu sửa và nộp lại.",
+    "then": "Giữ v1 khi có v2; sinh viên không tự đánh COMPLETED; tệp chưa CLEAN bị chặn.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B10",
+    "requirement": "FR-B10",
+    "useCase": "UC11",
+    "given": [
+      "Case đang cho phép ghi, sinh viên là owner."
+    ],
+    "when": "Báo cáo theo tuần/Case, nháp, nộp, Mentor nhận xét và revision có căn cứ.",
+    "then": "Không sửa đè bản đã nộp/đã review; bản xem trước hoặc tệp chat không phải báo cáo đã nộp.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B11",
+    "requirement": "FR-B11",
+    "useCase": "UC12",
+    "given": [
+      "Đúng Case/template và quyền Mentor; trường có quyền công bố; chính sách hiện hành được đọc."
+    ],
+    "when": "Mentor chấm rubric, nộp; trường công bố đúng revision; quyền xem kiểm cả School và HR.",
+    "then": "Điểm 4/5 ở mọi tiêu chí cho 80/100; PUBLISHED vẫn bị ẩn nếu một chính sách không cho phép.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B12",
+    "requirement": "FR-B12",
+    "useCase": "UC13",
+    "given": [
+      "Đúng quyền tổng kết; dữ liệu điều kiện do backend xác nhận."
+    ],
+    "when": "Tổng kết Case theo điều kiện, chuyển kết quả về T5 bằng proof; audit ghi người, tài nguyên, phiên bản.",
+    "then": "Đóng bình thường cần đến ngày kết thúc và đủ điều kiện; đóng sớm có quyết định hợp lệ, khóa ghi mới.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-B13",
+    "requirement": "FR-B13",
+    "useCase": "UC14",
+    "given": [
+      "Theo onboarding/network baseline và audience/grant hiện có."
+    ],
+    "when": "Dùng workflow onboarding, thành viên, hồ sơ tổ chức và directory hiện hành; xem trước không đồng nghĩa có quyền vận hành.",
+    "then": "Quyền sửa logo/hồ sơ do mandate/membership thực tế, không suy từ việc thấy thẻ đối tác.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-I01",
+    "requirement": "FR-I01",
+    "useCase": "UC08",
+    "given": [
+      "HR toàn phạm vi còn hiệu lực; cohort đúng school/enterprise/term."
+    ],
+    "when": "Danh sách phân trang lấy scope từ cohort đã lưu; chỉ HR toàn phạm vi với chuỗi cấp quyền còn hiệu lực.",
+    "then": "Mentor, Coordinator, HR giới hạn điểm và HR khác trường bị từ chối; GET không đổi membership.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-I02",
+    "requirement": "FR-I02",
+    "useCase": "UC08",
+    "given": [
+      "HR toàn phạm vi còn hiệu lực; cohort đúng school/enterprise/term."
+    ],
+    "when": "Chỉ displayName/studentCode được phép từ projection T2 sau kiểm policy/share/consent; không join bảng users để bỏ guard.",
+    "then": "Không có quyền trả null và mask rỗng; share hết hạn/consent thu hồi không làm list lỗi rollback.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-I03",
+    "requirement": "FR-I03",
+    "useCase": "UC08",
+    "given": [
+      "HR toàn phạm vi còn hiệu lực; cohort đúng school/enterprise/term."
+    ],
+    "when": "Chọn qua trang, tìm trong trang, kiểm tra trước xác nhận, dùng command batch và key cũ khi kết quả chưa chắc chắn.",
+    "then": "WAITING_HANDOFF/đã có/đợt khác không chọn; trạng thái đổi giữa GET và POST phải được kiểm lại.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C01",
+    "requirement": "FR-C01",
+    "useCase": "UC15",
+    "given": [
+      "Resource nguồn tồn tại, có quyền đọc; membership được owner tính hiện hành."
+    ],
+    "when": "Tạo duy nhất phòng GROUP, SCREENING_CASE hoặc FREELANCE_AGREEMENT theo owner resource đã có; không tự tạo tài nguyên nghiệp vụ.",
+    "then": "Ứng viên chưa Placement không vào phòng thực tập; application chưa được nhận không vào phòng làm việc Freelance.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C02",
+    "requirement": "FR-C02",
+    "useCase": "UC16",
+    "given": [
+      "FR-C01 cho phép send; tệp nếu có đã CLEAN và bound đúng phòng."
+    ],
+    "when": "Gửi text 1–4.000 ký tự hoặc 1–5 tệp sạch; tối thiểu một nội dung. Lưu sender/time/sequence và clientMessageId.",
+    "then": "Tải lại vẫn có lịch sử; gửi lại cùng clientMessageId không tạo hai tin; timeout cho phép retry cùng payload.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C03",
+    "requirement": "FR-C03",
+    "useCase": "UC16",
+    "given": [
+      "FR-C01 cho phép send; tệp nếu có đã CLEAN và bound đúng phòng."
+    ],
+    "when": "Tệp chat gắn resource phòng, purpose CHAT_ATTACHMENT; thẻ task/báo cáo/họp chỉ chứa tham chiếu, owner xác thực khi mở.",
+    "then": "Không tải file chéo phòng; gửi tệp vào chat không tạo submission hoặc đánh dấu nhiệm vụ hoàn thành.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C04",
+    "requirement": "FR-C04",
+    "useCase": "UC16",
+    "given": [
+      "FR-C01 cho phép send; tệp nếu có đã CLEAN và bound đúng phòng."
+    ],
+    "when": "Đọc 25 tin/lần, tối đa 100 theo cursor opaque; render text an toàn, không chấp nhận HTML thực thi.",
+    "then": "Không mất hoặc lặp khi có tin mới chen vào; nội dung script được hiển thị như text.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C05",
+    "requirement": "FR-C05",
+    "useCase": "UC16",
+    "given": [
+      "FR-C01 cho phép send; tệp nếu có đã CLEAN và bound đúng phòng."
+    ],
+    "when": "SSE thông báo thay đổi sau commit; event chỉ chứa ID/tham chiếu; đọc nội dung lại qua REST có kiểm quyền.",
+    "then": "SSE trùng không nhân bản tin; cursor quá cũ buộc đồng bộ; không nhận nội dung mới sau thu hồi quyền.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C06",
+    "requirement": "FR-C06",
+    "useCase": "UC17",
+    "given": [
+      "Session hiện hành; recipient là chính người dùng."
+    ],
+    "when": "Lưu lastReadSequence cho mỗi người/phòng; cập nhật tới sequence đã tồn tại và không lùi.",
+    "then": "Đổi thiết bị giữ trạng thái; chỉ mở phòng/xem tin mới đánh đã đọc; badge không cấp quyền.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C07",
+    "requirement": "FR-C07",
+    "useCase": "UC18",
+    "given": [
+      "Quyết định owner hợp lệ và đã commit."
+    ],
+    "when": "Chuyển nhóm/bàn giao/đóng Case được owner phát sự kiện; đọc, gửi, tải file và SSE kiểm quyền hiện hành.",
+    "then": "Không sao chép chat nhóm cũ sang nhóm mới; lịch sử task bàn giao đi qua cơ chế T3, không mở cả phòng cũ.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-C08",
+    "requirement": "FR-C08",
+    "useCase": "UC18",
+    "given": [
+      "Quyết định owner hợp lệ và đã commit."
+    ],
+    "when": "Case/agreement terminal hoặc vòng tuyển chọn kết thúc làm phòng read-only theo policy; không sửa/xóa tin người khác trong v1.",
+    "then": "Admin không tự có quyền xem chat; quyền xem cũ sau kết thúc vẫn phải được owner cho phép.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M01",
+    "requirement": "FR-M01",
+    "useCase": "UC19",
+    "given": [
+      "Có capability tạo họp; host và người mời thuộc owner scope; đủ cửa sổ thời gian."
+    ],
+    "when": "Lịch có owner resource, organizer, host, danh sách người được mời, start/end UTC và version. Đổi lịch tạo scheduleVersion mới.",
+    "then": "Không mời người ngoài phạm vi owner; thay lịch hủy reminder cũ; lịch tuyển chọn không vượt eligibilityUntil.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M02",
+    "requirement": "FR-M02",
+    "useCase": "UC19",
+    "given": [
+      "Có capability tạo họp; host và người mời thuộc owner scope; đủ cửa sổ thời gian."
+    ],
+    "when": "Người được mời nhận/từ chối hoặc đề nghị giờ khác bằng phản hồi; organizer quyết định lịch thay thế.",
+    "then": "Đề nghị giờ không tự đổi lịch chính thức; lịch hủy không nhận RSVP hay token.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M03",
+    "requirement": "FR-M03",
+    "useCase": "UC20",
+    "given": [
+      "Meeting SCHEDULED/OPEN chưa hủy/đóng; account, owner và assignment còn hợp lệ."
+    ],
+    "when": "Kiểm account/assignment/scope/lifecycle/window khi xin vào và khi cấp token; host duyệt admission trước cấp token media.",
+    "then": "Biết meetingId/link không đủ vào; người ở phòng chờ chưa được nghe/xem media.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M04",
+    "requirement": "FR-M04",
+    "useCase": "UC20",
+    "given": [
+      "Meeting SCHEDULED/OPEN chưa hủy/đóng; account, owner và assignment còn hợp lệ."
+    ],
+    "when": "Kiểm camera/micro, tham gia âm thanh/video, chia sẻ màn hình, trạng thái kết nối; không ghi hình trong bản 1.0.",
+    "then": "Gọi thật hai thiết bị khác mạng qua HTTPS; từ chối micro vẫn hiện hướng dẫn và cho tham gia phù hợp.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M05",
+    "requirement": "FR-M05",
+    "useCase": "UC21",
+    "given": [
+      "Host/worker đúng nguồn; webhook chữ ký hợp lệ."
+    ],
+    "when": "Chỉ host của cuộc họp gọi command quản lý; backend dùng credential riêng để remove/end và ghi audit.",
+    "then": "Người dự không được cấp roomAdmin; kết thúc/revoke phải xử lý người đang kết nối, không chỉ chặn token mới.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M06",
+    "requirement": "FR-M06",
+    "useCase": "UC21",
+    "given": [
+      "Host/worker đúng nguồn; webhook chữ ký hợp lệ."
+    ],
+    "when": "Xác thực chữ ký raw payload qua SDK, dedup eventId, đối chiếu opaque room/generation và participant; lưu lần vào/rời.",
+    "then": "Webhook lặp/đến muộn không mở lại họp đã hủy hoặc tự kết luận phỏng vấn đạt.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M07",
+    "requirement": "FR-M07",
+    "useCase": "UC21",
+    "given": [
+      "Host/worker đúng nguồn; webhook chữ ký hợp lệ."
+    ],
+    "when": "Hiển thị reconnect; cập nhật provider job và trạng thái đồng bộ; ngăn cấp token khi backend không xác nhận được điều kiện.",
+    "then": "Provider lỗi trả lỗi có thể retry; không ghi ENDED/revocation thành công khi chưa có xác nhận tương ứng.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-M08",
+    "requirement": "FR-M08",
+    "useCase": "UC20",
+    "given": [
+      "Meeting SCHEDULED/OPEN chưa hủy/đóng; account, owner và assignment còn hợp lệ."
+    ],
+    "when": "Secret ở backend; participant/room dùng opaque ID; token 90 giây, explicit grants; không đưa MSSV/email/ghi chú nội bộ vào JWT.",
+    "then": "Không có secret trong bundle FE/log; không tuyên bố E2EE đã bật khi chưa cấu hình/kiểm chứng.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R01",
+    "requirement": "FR-R01",
+    "useCase": "UC22",
+    "given": [
+      "Cooperation đúng trường/doanh nghiệp/kỳ; người quản lý có capability và assignment riêng."
+    ],
+    "when": "Một active plan/cooperation; chọn INTERVIEW hoặc WRITTEN, trường/enterprise/term kế thừa từ T5; publish snapshot bất biến.",
+    "then": "Không có BOTH; sau gửi lời mời không sửa đề/phương thức tại chỗ; cần hủy và kế hoạch phiên bản mới.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R02",
+    "requirement": "FR-R02",
+    "useCase": "UC22",
+    "given": [
+      "Cooperation đúng trường/doanh nghiệp/kỳ; người quản lý có capability và assignment riêng."
+    ],
+    "when": "Cấp ScreeningAssignment với capabilities quản lý/phỏng vấn/chấm, cooperation, thời hạn và căn cứ.",
+    "then": "Có HR/Mentor T3 không tự có quyền tuyển chọn; giám khảo khác cooperation không đọc ứng viên.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R03",
+    "requirement": "FR-R03",
+    "useCase": "UC23",
+    "given": [
+      "Share/consent/policy và reservation còn hiệu lực; đủ thời gian thực hiện, chấm, quyết định."
+    ],
+    "when": "Chỉ proposal SHARED với share/consent/policy hiện hành; một ScreeningCase cho một plan revision và proposal.",
+    "then": "Nominate hoặc lời mời thực tập chưa đủ tạo phòng phỏng vấn; không tạo Case T3 giả.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R04",
+    "requirement": "FR-R04",
+    "useCase": "UC23",
+    "given": [
+      "Share/consent/policy và reservation còn hiệu lực; đủ thời gian thực hiện, chấm, quyết định."
+    ],
+    "when": "eligibilityUntil=min(reservationUntil,shareExpiry,consentExpiry,planCloseAt,hạn liên quan); cả thực hiện, chấm và quyết định phải trước hạn.",
+    "then": "Hạn đề/lịch/decisionDueAt vượt cửa sổ bị 422; hết hạn thành EXPIRED, thu hồi quyền thành CANCELLED với lý do ACCESS_REVOKED.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R05",
+    "requirement": "FR-R05",
+    "useCase": "UC24",
+    "given": [
+      "Đủ source window, interviewer assignment và quyền xem hồ sơ tối thiểu."
+    ],
+    "when": "Lịch INTERVIEW tạo Meeting SCREENING_CASE riêng; ứng viên RSVP, vào phòng chờ, phỏng vấn, người được giao ghi nhận xét.",
+    "then": "Ứng viên không thấy phòng hay hồ sơ ứng viên khác; ghi chú nội bộ không đi vào chat chung/email.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R06",
+    "requirement": "FR-R06",
+    "useCase": "UC25",
+    "given": [
+      "Đúng sinh viên, case CONFIRMED và các hạn nguồn còn hiệu lực."
+    ],
+    "when": "WRITTEN có prompt, rubric, hướng dẫn, thời hạn và durationMinutes tùy chọn; đóng băng phiên bản khi publish.",
+    "then": "Không gửi đáp án nội bộ; không tự chấm trắc nghiệm; sửa đề phải phát hành round mới và thông báo.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R07",
+    "requirement": "FR-R07",
+    "useCase": "UC25",
+    "given": [
+      "Đúng sinh viên, case CONFIRMED và các hạn nguồn còn hiệu lực."
+    ],
+    "when": "Một attempt/case; thời gian do server; autosave có version; nộp một dạng TEXT/URL/FILES, tệp CLEAN đúng binding.",
+    "then": "Mất mạng không nhân attempt; nháp chưa phải bài nộp; quá hạn không cho nộp mới và không tự nộp nháp.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R08",
+    "requirement": "FR-R08",
+    "useCase": "UC26",
+    "given": [
+      "Assessor đúng assignment, nguồn chưa hết hạn và case chờ đánh giá."
+    ],
+    "when": "Giám khảo chấm thủ công PASS/FAIL với nhận xét theo template; bản nháp/internal note tách phần công bố cho ứng viên.",
+    "then": "Student chỉ xem kết quả được công bố của mình; thông báo không lộ nội dung nội bộ.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R09",
+    "requirement": "FR-R09",
+    "useCase": "UC26",
+    "given": [
+      "Assessor đúng assignment, nguồn chưa hết hạn và case chờ đánh giá."
+    ],
+    "when": "Nếu có kế hoạch tuyển chọn đang áp dụng, ACCEPT của T5 cần kết quả cuối PASS còn hiệu lực; kết quả PASS không tự gọi ACCEPT hoặc tạo Placement.",
+    "then": "Duyệt đồng thời vẫn kiểm quota và expectedProposalVersion; FAIL chưa tự làm mất audit hoặc ghi điểm thực tập.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-R10",
+    "requirement": "FR-R10",
+    "useCase": "UC23",
+    "given": [
+      "Share/consent/policy và reservation còn hiệu lực; đủ thời gian thực hiện, chấm, quyết định."
+    ],
+    "when": "Ứng viên có thể rút trước quyết định; organizer hủy có lý do; vòng cũ giữ lịch sử và không còn cấp quyền họp/nộp.",
+    "then": "Không reset attempt để làm lại cùng round; round thay thế phải kiểm lại nguồn và quyền.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F01",
+    "requirement": "FR-F01",
+    "useCase": "UC27",
+    "given": [
+      "Organization/authority hợp lệ; một school owner được chọn, relation theo owner guard."
+    ],
+    "when": "Một trường duyệt/dự án; khai scope, tiêu chí sản phẩm, số vị trí, ngày, kỹ năng, referenceFee/currency và điều kiện công bố.",
+    "then": "Đúng doanh nghiệp có authority mới tạo; mô tả việc cấm hoặc thiếu tiêu chí bị trả bổ sung, không công bố nháp.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F02",
+    "requirement": "FR-F02",
+    "useCase": "UC27",
+    "given": [
+      "Organization/authority hợp lệ; một school owner được chọn, relation theo owner guard."
+    ],
+    "when": "Cán bộ đúng trường có capability duyệt APPROVE/NEEDS_CHANGES/REJECT với căn cứ; lưu snapshot revision.",
+    "then": "Đổi trường, scope, tiêu chí, vị trí, tiền tham chiếu hoặc ngày sau duyệt phải duyệt revision mới trước công bố.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F03",
+    "requirement": "FR-F03",
+    "useCase": "UC28",
+    "given": [
+      "Cửa sổ công bố/nhận đăng ký hợp lệ; doanh nghiệp còn authority."
+    ],
+    "when": "Chỉ revision APPROVED, tổ chức/quan hệ hợp lệ và start<=now<applyUntil mới PUBLISHED; hết hạn đóng tuyển.",
+    "then": "Khách chỉ thấy whitelist công khai; đóng tuyển không tự hủy agreement đang thực hiện.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F04",
+    "requirement": "FR-F04",
+    "useCase": "UC29",
+    "given": [
+      "Student active thuộc trường dự án; còn hạn đăng ký; chưa có active application trùng."
+    ],
+    "when": "Student đang thuộc trường của dự án gửi lời nhắn và application snapshot tự chọn fields, tệp; purpose FREELANCE_SELECTION riêng.",
+    "then": "Không dùng consent INTERNSHIP_SELECTION để đọc CV Freelance; một active application/student/project.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F05",
+    "requirement": "FR-F05",
+    "useCase": "UC29",
+    "given": [
+      "Student active thuộc trường dự án; còn hạn đăng ký; chưa có active application trùng."
+    ],
+    "when": "Chọn application hợp lệ, phát offer snapshot scope/due/criteria/referenceFee và confirmBy; giữ chỗ trong transaction.",
+    "then": "Hai người chọn chỗ cuối chỉ một thành công; pending hết hạn trả chỗ, không tự tạo agreement.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F06",
+    "requirement": "FR-F06",
+    "useCase": "UC30",
+    "given": [
+      "OfferVersion đúng; application SELECTED_PENDING_CONFIRM; quota và quyền nguồn hợp lệ."
+    ],
+    "when": "Chấp nhận đúng offerVersion trước confirmBy mới tạo một ACTIVE agreement và phòng làm việc. Có thể từ chối.",
+    "then": "Không xác nhận thay sinh viên; retry trả cùng agreement; thay offer làm thao tác trên offer cũ bị 409.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F07",
+    "requirement": "FR-F07",
+    "useCase": "UC30",
+    "given": [
+      "OfferVersion đúng; application SELECTED_PENDING_CONFIRM; quota và quyền nguồn hợp lệ."
+    ],
+    "when": "Agreement giữ projectRevision, application, owner student, manager, terms và một milestone bất biến.",
+    "then": "Không có Placement/Case T3 giả; không cộng điểm thực tập hay tín chỉ; người chưa nhận việc không vào phòng.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F08",
+    "requirement": "FR-F08",
+    "useCase": "UC31",
+    "given": [
+      "Agreement ACTIVE/REVISION_REQUIRED, đúng student, chưa quá dueAt; tệp nếu có CLEAN."
+    ],
+    "when": "Nộp một dạng URL HTTPS hoặc bộ tệp PDF/ZIP CLEAN, có ghi chú; versionNo tăng nguyên tử, lưu nguyên bản cũ.",
+    "then": "Retry không nhân phiên bản; hạn cuối và agreement state kiểm ở commit; tệp chat không trở thành delivery.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F09",
+    "requirement": "FR-F09",
+    "useCase": "UC31",
+    "given": [
+      "Agreement ACTIVE/REVISION_REQUIRED, đúng student, chưa quá dueAt; tệp nếu có CLEAN."
+    ],
+    "when": "Chỉ manager được giao review bản mới nhất; REQUEST_REVISION có nhận xét; ACCEPT đóng băng delivery được nghiệm thu.",
+    "then": "Review bản cũ/stale version bị 409; yêu cầu mới vượt phạm vi cũ không được coi là chỉnh sửa bắt buộc.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F10",
+    "requirement": "FR-F10",
+    "useCase": "UC32",
+    "given": [
+      "Đúng parties/cán bộ được giao; có căn cứ; agreement chưa terminal."
+    ],
+    "when": "Agreement ACCEPTED có thể CLOSED với căn cứ; sau đóng khóa ghi mới, giữ history theo chính sách.",
+    "then": "Không tự ghi trạng thái đã thanh toán; referenceFee chỉ là thông tin, không chứng minh giao dịch.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F11",
+    "requirement": "FR-F11",
+    "useCase": "UC32",
+    "given": [
+      "Đúng parties/cán bộ được giao; có căn cứ; agreement chưa terminal."
+    ],
+    "when": "Trước nhận việc dùng rút/từ chối/hết hạn application. Sau nhận việc dùng cancellation request, phản hồi bên còn lại và cán bộ được giao xử lý có căn cứ.",
+    "then": "Không xóa delivery hoặc tự đổi tiền; từ chối hủy trả lại priorState; hủy không phải phán quyết tài chính/pháp lý.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-F12",
+    "requirement": "FR-F12",
+    "useCase": "UC29",
+    "given": [
+      "Student active thuộc trường dự án; còn hạn đăng ký; chưa có active application trùng."
+    ],
+    "when": "Applicant chỉ thấy dữ liệu mình; manager đúng dự án đọc application còn hiệu lực; trường chỉ đọc phần cần cho duyệt và xử lý được giao.",
+    "then": "Rút/hết hạn che application chưa nhận; agreement giữ dữ liệu vận hành tối thiểu đã xác nhận, không mở lại toàn bộ hồ sơ.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-N01",
+    "requirement": "FR-N01",
+    "useCase": "UC17",
+    "given": [
+      "Session hiện hành; recipient là chính người dùng."
+    ],
+    "when": "Ghi inbox server theo event và recipient; unread, pagination, mark-read, điều hướng lại qua owner.",
+    "then": "Đổi thiết bị giữ read state; không coi thông báo là giấy cấp quyền; tài nguyên thu hồi hiện không còn truy cập.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-N02",
+    "requirement": "FR-N02",
+    "useCase": "UC33",
+    "given": [
+      "Event có owner/type/version/recipients được xác định bằng policy; cấu hình sender hợp lệ."
+    ],
+    "when": "Business commit và event outbox cùng transaction; dispatcher tạo inbox/mail bằng dedup key; mail lỗi không rollback nghiệp vụ.",
+    "then": "Replay sự kiện không tạo hai inbox; không dùng audit log làm hàng đợi gửi thư.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-N03",
+    "requirement": "FR-N03",
+    "useCase": "UC33",
+    "given": [
+      "Event có owner/type/version/recipients được xác định bằng policy; cấu hình sender hợp lệ."
+    ],
+    "when": "Mời/đổi/hủy họp, giao việc, nộp/sửa/duyệt, tuyển chọn, offer, nhận việc, nghiệm thu và công bố điểm có policy gửi.",
+    "then": "Reminder gắn scheduleVersion/current deadline; lịch cũ bị bỏ sau reschedule; không gửi từ bản snapshot đã mất quyền.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-N04",
+    "requirement": "FR-N04",
+    "useCase": "UC33",
+    "given": [
+      "Event có owner/type/version/recipients được xác định bằng policy; cấu hình sender hợp lệ."
+    ],
+    "when": "Dùng SMTP adapter; người nhận không cần kết nối Gmail cá nhân. Mail chứa nhãn sự kiện và link HTTPS cần đăng nhập.",
+    "then": "Không có CV, đáp án, điểm số hoặc nội dung tin nhắn/ghi chú nội bộ trong email; SENT chỉ là SMTP accepted.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-N05",
+    "requirement": "FR-N05",
+    "useCase": "UC17",
+    "given": [
+      "Session hiện hành; recipient là chính người dùng."
+    ],
+    "when": "Phân biệt thư tài khoản bắt buộc và tùy chọn cộng tác; mặc định không gửi email mỗi tin, digest 15 phút cho tin chưa đọc đủ quyền.",
+    "then": "Tắt digest không tắt thư bảo mật; người đọc rồi không nhận digest cũ; mention chỉ notify thành viên hợp lệ.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  },
+  {
+    "id": "AC-N06",
+    "requirement": "FR-N06",
+    "useCase": "UC33",
+    "given": [
+      "Event có owner/type/version/recipients được xác định bằng policy; cấu hình sender hợp lệ."
+    ],
+    "when": "Lưu attempts, nextAttemptAt, provider status, event key và lỗi an toàn; retry có backoff, sau 5 lần sang DEAD/DLQ.",
+    "then": "Admin retry cùng event/delivery key sau kiểm quyền; không phát lại hàng loạt thư demo hoặc lộ token.",
+    "executionStatus": "NOT_EXECUTED_AS_THIS_ACCEPTANCE_CASE",
+    "evidenceNote": "Existing local intake evidence is separate from this test plan."
+  }
+]

@@ -15,7 +15,7 @@ import vn.utbridora.auth.files.*;
 import vn.utbridora.auth.support.ClamdFixture;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Package9 operational tools against isolated real MySQL/ClamD/private files. Never a shared daemon locally. */
+/** Reviewed V49 retirement plus latest-schema refusal on isolated MySQL/private files. */
 class Package9OperationsIT {
     static final JsonMapper JSON=JsonMapper.builder().build();
     static String uid(){return UUID.randomUUID().toString();}
@@ -26,7 +26,8 @@ class Package9OperationsIT {
         try(var mysql=new MySQLContainer<>("mysql:8.4").withDatabaseName(source).withUsername("root").withPassword(uid());
             var clamd=ClamdFixture.start()) {
             mysql.start();
-            Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load().migrate();
+            // The offline retirement tool's reviewed nullable back-references end at V49.
+            Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).target("49").load().migrate();
             String server;
             try(var c=connection(mysql,source);var s=c.createStatement()){
                 try(var rows=s.executeQuery("SELECT @@server_uuid")){assertTrue(rows.next());server=rows.getString(1);}
@@ -88,7 +89,7 @@ class Package9OperationsIT {
             try(var channel=new PrivateFileStorage(cloneStorage.toString()).open(key,pdf.length,sha)){
                 assertArrayEquals(pdf,java.nio.channels.Channels.newInputStream(channel).readAllBytes());
             }
-            var cloneFlyway=Flyway.configure().dataSource(url(mysql,clone),mysql.getUsername(),mysql.getPassword()).load();
+            var cloneFlyway=Flyway.configure().dataSource(url(mysql,clone),mysql.getUsername(),mysql.getPassword()).target("49").load();
             cloneFlyway.validate();assertEquals(0,cloneFlyway.migrate().migrationsExecuted);
             run(mysql,false,clonePath,root.resolve("not-empty.json"),"restore-files","--bundle",bundle.toString());
             // A real tampered blob must fail before attaching any bytes to a fresh restored root.
@@ -130,7 +131,7 @@ class Package9OperationsIT {
             run(mysql,true,cfgPath,root.resolve("day91-result.json"),"apply-retention","--plan",day91.toString(),"--now","2026-04-02T00:00:00Z","--confirm-scope",scope);
             try(var c=connection(mysql,source);var s=c.createStatement();var r=s.executeQuery("SELECT COUNT(*) FROM audit_logs WHERE id='"+audit+"'")){assertTrue(r.next());assertEquals(0,r.getInt(1));}
             // Retirement preserves Flyway history/checksums and leaves every FK enabled.
-            Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load().validate();
+            Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).target("49").load().validate();
             Files.createDirectories(Path.of("target/package9"));
             var evidence=new LinkedHashMap<String,Object>();evidence.put("status","PASS");evidence.put("commit",System.getenv().getOrDefault("GITHUB_SHA","LOCAL_UNVERIFIED"));
             evidence.put("restore",JSON.readTree(Files.readString(restored)));evidence.put("day31",JSON.readTree(Files.readString(receipt)));
@@ -140,6 +141,33 @@ class Package9OperationsIT {
         } finally {
             // Only this test-created path. No shared/private developer storage is touched.
             try(var paths=Files.walk(root)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}
+        }
+    }
+    @Test void unreviewedWorkspaceCyclesRefuseRetirementWithoutChangingDatabaseOrPrivateFiles(
+            @org.junit.jupiter.api.io.TempDir Path root) throws Exception {
+        String database=schema(),scope=uid(),user=uid();
+        try(var mysql=new MySQLContainer<>("mysql:8.4").withDatabaseName(database).withUsername("root").withPassword(uid())) {
+            mysql.start();
+            var latest=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load();
+            latest.migrate();assertEquals("57",latest.info().current().getVersion().getVersion());
+            String server;
+            try(var c=connection(mysql,database);var s=c.createStatement()) {
+                try(var rows=s.executeQuery("SELECT @@server_uuid")){assertTrue(rows.next());server=rows.getString(1);}
+                s.execute("INSERT INTO users(id,email,password_hash,display_name,status,created_at,updated_at) VALUES('"+user+"','preserved@synthetic.invalid','!UNCHANGED!','Preserved','ACTIVE','2026-01-01','2026-01-01')");
+            }
+            var cfg=config(root.resolve("scope"),database,scope,server,mysql);
+            Path cfgPath=root.resolve("scope.json");write(cfgPath,cfg);
+            Path storage=Path.of(((Map<?,?>)((List<?>)cfg.get("resources")).getFirst()).get("path").toString());
+            Path privateFile=storage.resolve("preserved.pdf");byte[] bytes="%PDF-1.7\nRetained synthetic evidence\n%%EOF".getBytes(StandardCharsets.UTF_8);Files.write(privateFile,bytes);
+            Path before=root.resolve("before.json"),after=root.resolve("after.json");
+            run(mysql,true,cfgPath,before,"plan-retention","--now","2026-02-01T00:00:00Z");
+            var refused=operation(mysql,cfgPath,root.resolve("refused.json"),"apply-retention","--plan",before.toString(),"--now","2026-02-01T00:00:00Z","--confirm-scope",scope);
+            assertNotEquals(0,refused.code());assertTrue(refused.log().contains("Unreviewed FK cycle"),"V57 must stop on its unreviewed graph before any mutation");
+            run(mysql,true,cfgPath,after,"plan-retention","--now","2026-02-01T00:00:00Z");
+            var original=JSON.readTree(Files.readString(before));var current=JSON.readTree(Files.readString(after));
+            assertEquals(original.get("database"),current.get("database"));assertEquals(original.get("resources"),current.get("resources"));
+            assertArrayEquals(bytes,Files.readAllBytes(privateFile));assertEquals(1,count(mysql,database,"users"));assertEquals(0,count(mysql,database,"audit_logs"));
+            latest.validate();assertEquals(0,latest.migrate().migrationsExecuted);
         }
     }
     static Map<String,Object> config(Path base,String schema,String scope,String server,MySQLContainer<?> mysql) throws Exception {
@@ -158,10 +186,14 @@ class Package9OperationsIT {
         if(success)assertEquals(0,code,"Operational command must succeed");else assertNotEquals(0,code,"Operation should have refused");
     }
     static int outcome(MySQLContainer<?> mysql,Path cfg,Path output,String...args) throws Exception {
+        var result=operation(mysql,cfg,output,args);if(result.code()!=0)System.out.println(result.log());return result.code();
+    }
+    record CommandResult(int code,String log){}
+    static CommandResult operation(MySQLContainer<?> mysql,Path cfg,Path output,String...args) throws Exception {
         var command=new ArrayList<>(List.of(System.getenv().getOrDefault("PYTHON","python3"),"scripts/ops/handoff.py","--config",cfg.toString(),"--output",output.toString()));command.addAll(List.of(args));
         var builder=new ProcessBuilder(command).redirectErrorStream(true);builder.environment().put("UTB_OPS_DB_PASSWORD",mysql.getPassword());
         var process=builder.start();String log=new String(process.getInputStream().readAllBytes(),StandardCharsets.UTF_8);int code=process.waitFor();
-        if(code!=0)System.out.println(log);return code;
+        return new CommandResult(code,log);
     }
     static long count(MySQLContainer<?> mysql,String schema,String table) throws Exception {try(var c=connection(mysql,schema);var s=c.createStatement();var r=s.executeQuery("SELECT COUNT(*) FROM `"+table+"`")){assertTrue(r.next());return r.getLong(1);}}
     static String url(MySQLContainer<?> mysql,String schema){return mysql.getJdbcUrl().replace("/"+mysql.getDatabaseName(),"/"+schema);}

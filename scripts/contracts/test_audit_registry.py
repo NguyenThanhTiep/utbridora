@@ -2,7 +2,8 @@
 import json
 from pathlib import Path
 import unittest
-from verify_contracts import check_audit_enum
+from verify_contracts import check_audit_enum, check_runtime_audits
+from build_contract_bundle import ROOT, digest, RUNTIME_AUDIT_REGISTRIES
 
 
 class AuditRegistryTest(unittest.TestCase):
@@ -20,6 +21,33 @@ class AuditRegistryTest(unittest.TestCase):
 
     def test_unknown_action_is_rejected(self):
         self.assertTrue(check_audit_enum(self.legacy | {'UNREGISTERED_EVENT'}, self.actions))
+
+    def test_registered_runtime_extension_preserves_legacy_and_rejects_unknown_names(self):
+        allowed={'MEETING_SCHEDULED'}
+        self.assertEqual([],check_audit_enum(self.legacy | allowed,self.actions,allowed))
+        self.assertTrue(check_audit_enum(self.legacy | {'MEETING_UNREGISTERED'},self.actions,allowed))
+        self.assertTrue(check_audit_enum(self.legacy | allowed,self.actions))
+        self.assertTrue(check_audit_enum(set(sorted(self.legacy)[1:]) | allowed,self.actions,allowed))
+
+    def runtime_inputs(self):
+        return ({'runtimeAuditExtensions':[{'path':p,'sha256':digest(ROOT/p)}for p in RUNTIME_AUDIT_REGISTRIES]},
+                (ROOT/'src/main/java/vn/utbridora/auth/audit/WorkflowAuditRegistry.java').read_text(encoding='utf-8'))
+
+    def test_workspace_registry_has_exact_runtime_resource_and_metadata(self):
+        manifest,source=self.runtime_inputs();actions,problems=check_runtime_audits(manifest,source)
+        self.assertEqual([],problems);self.assertEqual(26,len(actions))
+
+    def test_runtime_registry_hash_drift_is_rejected(self):
+        manifest,source=self.runtime_inputs();manifest['runtimeAuditExtensions'][0]['sha256']='0'*64
+        actions,problems=check_runtime_audits(manifest,source)
+        self.assertEqual(set(),actions);self.assertTrue(problems)
+
+    def test_runtime_resource_and_private_metadata_drift_are_rejected(self):
+        manifest,source=self.runtime_inputs()
+        for changed in [source.replace('new Spec("meeting",','new Spec("wrong_owner",',1),
+                        source.replace('Set.of("version","scheduleVersion")','Set.of("version","scheduleVersion","privateNote")',1)]:
+            with self.subTest(changed=changed!=source):
+                self.assertTrue(check_runtime_audits(manifest,changed)[1])
 
 
 if __name__ == '__main__':

@@ -5,6 +5,14 @@ import java.util.Optional;
 
 /** Internal T5 authority for T3. No HTTP callback and no client-provided Placement snapshot. */
 public interface PlacementReadPort {
+    /** Internal owner projection; student/share identifiers never become the public intake DTO. */
+    record IntakeCandidate(PlacementView placement,String shareId) {}
+    record IntakePage(java.util.List<IntakeCandidate> content,long totalElements) {
+        public IntakePage {content=java.util.List.copyOf(content);}
+    }
+    default IntakePage findIntakeCandidates(String school,String enterprise,String term,int page,int size) {
+        throw new UnsupportedOperationException("Placement candidate read unavailable");
+    }
     record PlacementView(String placementId,String studentUserId,String schoolOrgId,String enterpriseOrgId,
         String termId,String demandId,String cooperationId,String proposalItemId,String state,long version,
         Instant effectiveAt,LocalDate startDate,LocalDate endDate,Instant approvedAt,Instant cancelledAt,

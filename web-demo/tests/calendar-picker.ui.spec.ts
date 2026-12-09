@@ -224,6 +224,7 @@ test('type="month" Lucian popover selects month across years and reduced motion 
   await openWorkspacePage(page, 'Không gian thực tập');
   await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.mentor);
   await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('tab', { name: 'Nhiệm vụ', exact: true }).click();
   await page.getByRole('button', { name: 'Lịch công việc', exact: true }).click();
 
   const monthInput = page.getByLabel('Tháng', { exact: true });

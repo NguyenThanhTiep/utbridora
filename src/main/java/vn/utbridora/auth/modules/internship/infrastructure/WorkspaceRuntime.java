@@ -22,6 +22,8 @@ import static vn.utbridora.auth.modules.internship.domain.WorkspaceRuleException
 /** Week 1 runtime for create/read cohorts, direct-ID intake, grouping, membership and task creation. */
 @Service
 public class WorkspaceRuntime {
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    private vn.utbridora.auth.contracts.GroupConversationLifecyclePort groupConversations;
     public record Page<T>(List<T> content,int page,int size,long totalElements,int totalPages) {}
     public record BatchCases(Long expectedVersion,List<UUID> placementIds,UUID previewId,String fileHash) {
         public BatchCases {
@@ -145,6 +147,7 @@ public class WorkspaceRuntime {
             for(var planned:data.groups()) {
                 UUID groupId=UUID.randomUUID();
                 jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES (?,?,?,1)",groupId.toString(),id.toString(),"G-"+groupId);
+                if(groupConversations!=null)groupConversations.groupCreated(groupId.toString());
                 InternshipGroup group=group(groupId);
                 for(UUID caseId:planned.caseIds()) {
                     long version=data.caseVersions().get(caseId.toString());cases.requireMembership(actor,c,caseId,version);

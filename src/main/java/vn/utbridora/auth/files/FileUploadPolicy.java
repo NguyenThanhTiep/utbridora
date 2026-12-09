@@ -22,10 +22,14 @@ final class FileUploadPolicy {
             case COHORT -> purpose==FilePurpose.PLACEMENT_IMPORT;
             case PARTNER_PROFILE -> purpose==FilePurpose.PARTNER_MEDIA;
             case REVIEW_CASE -> purpose==FilePurpose.CONCERN_EVIDENCE;
+            case CONVERSATION -> purpose==FilePurpose.CHAT_ATTACHMENT;
+            case ASSESSMENT_ATTEMPT -> purpose==FilePurpose.ASSESSMENT_ANSWER;
+            case FREELANCE_APPLICATION -> purpose==FilePurpose.FREELANCE_APPLICATION_EVIDENCE;
+            case FREELANCE_AGREEMENT -> purpose==FilePurpose.FREELANCE_DELIVERY;
         };
         if(!supported) throw failure(422,"BUSINESS_VALIDATION");
         return switch(purpose) {
-            case SUBMISSION -> new Policy(20L*1024*1024,Set.of("application/pdf","application/zip"));
+            case SUBMISSION, ASSESSMENT_ANSWER, FREELANCE_DELIVERY -> new Policy(20L*1024*1024,Set.of("application/pdf","application/zip"));
             case PARTNER_MEDIA -> new Policy(2L*1024*1024,Set.of("image/png","image/jpeg"));
             case ROSTER_IMPORT,PLACEMENT_IMPORT -> new Policy(5L*1024*1024,Set.of("text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
             default -> new Policy(10L*1024*1024,DOCUMENTS);

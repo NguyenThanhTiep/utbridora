@@ -13,7 +13,7 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
     ? ['account:admin:status', 'membership:admin:write', 'audit:global:read', 'taxonomy:skills:read']
     : role === 'STUDENT'
       ? ['student_profile:self:read', 'student_profile:self:write']
-      : ['cooperation:enterprise:create', 'cooperation:school:review', 't3:workspace:read', 'matching:run:execute'];
+      : ['cooperation:enterprise:create', 'cooperation:school:review', 't3:workspace:read', 'matching:run:execute']);
 
   await page.route('**/api/v1/**', route => {
     const url = new URL(route.request().url());

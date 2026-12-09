@@ -1,0 +1,37 @@
+{
+  "CT125-01": {
+    "status": "SOURCE_RECONCILED_NOT_RUNTIME_RETESTED",
+    "source": "src/main/java/vn/utbridora/auth/partner/PartnerConnections.java",
+    "states": [
+      "PENDING",
+      "NEEDS_INFORMATION",
+      "ACCEPTED",
+      "DECLINED",
+      "WITHDRAWN",
+      "EXPIRED",
+      "CLOSED"
+    ],
+    "terminal": [
+      "DECLINED",
+      "WITHDRAWN",
+      "EXPIRED",
+      "CLOSED"
+    ],
+    "rules": [
+      "Only DECLINED sets pair declined_until=decision+7d; withdraw/expire/close do not create a new cooldown. Existing pair fence still applies.",
+      "ACCEPTED blocks new connection until explicit CLOSE; requests expire after30d without extending on supplement.",
+      "Resend needs current publications/readiness/authority, pair lock, sender10/24h quota and any unexpired decline cooldown; receipt rechecks current access."
+    ]
+  },
+  "CT125-02": {
+    "status": "BASELINE_DEFERRALS_PRESERVED",
+    "source": "docs/contracts/extensions/partner-directory-v1.1-delta-final/METRIC_DICTIONARY.md",
+    "rules": [
+      "Only source/release-gated activation date and activation timeline; partner/activity counts remain deferred; no invented zeros."
+    ]
+  },
+  "CT125-13": {
+    "status": "EXISTING_AI_PRESERVED_QUALITY_PENDING",
+    "source": "docs/contracts/extensions/ai-advisory-v1/EVALUATION_PLAN.md"
+  }
+}

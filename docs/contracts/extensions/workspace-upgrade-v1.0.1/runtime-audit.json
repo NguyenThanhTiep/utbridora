@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "status": "IMPLEMENTATION_REGISTRY_NOT_USER_OR_DEPLOYMENT_ACCEPTANCE",
+  "scope": "Exact audit names/resource types/metadata implemented by the seven-day workspace extension. The original 94-action contract and 30 legacy enum actions remain protected.",
+  "actions": [
+    {"action":"COLLABORATION_MESSAGE_CREATED","resourceType":"collaboration_message","metadata":["conversationId","sequence","version"]},
+    {"action":"COLLABORATION_CURSOR_ADVANCED","resourceType":"conversation_read_cursor","metadata":["throughSequence","version"]},
+    {"action":"COLLABORATION_PREFERENCE_CHANGED","resourceType":"notification_preference","metadata":["version"]},
+    {"action":"MEETING_SCHEDULED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_RESCHEDULED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_CANCELLED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_RSVP_CHANGED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_ADMISSION_REQUESTED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_ADMISSION_APPROVED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_ADMISSION_DENIED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_JOIN_ISSUED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_PARTICIPANT_REMOVED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_END_REQUESTED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_SOURCE_ENDED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"MEETING_MEDIA_CONFIRMED","resourceType":"meeting","metadata":["version","scheduleVersion"]},
+    {"action":"SCREENING_PLAN_CHANGED","resourceType":"screening_plan","metadata":["version","eventType"]},
+    {"action":"SCREENING_CASE_CHANGED","resourceType":"screening_case","metadata":["version","eventType"]},
+    {"action":"SCREENING_ASSIGNMENT_CHANGED","resourceType":"screening_assignment","metadata":["version","eventType"]},
+    {"action":"SCREENING_TEMPLATE_CHANGED","resourceType":"screening_template","metadata":["version","eventType"]},
+    {"action":"SCREENING_ATTEMPT_CHANGED","resourceType":"screening_attempt","metadata":["version","eventType"]},
+    {"action":"SCREENING_REQUIREMENT_CHANGED","resourceType":"screening_requirement","metadata":["version","eventType"]},
+    {"action":"FREELANCE_PROJECT_CHANGED","resourceType":"freelance_project","metadata":["version","eventType"]},
+    {"action":"FREELANCE_APPLICATION_CHANGED","resourceType":"freelance_application","metadata":["version","eventType"]},
+    {"action":"FREELANCE_OFFER_CHANGED","resourceType":"freelance_offer","metadata":["version","eventType"]},
+    {"action":"FREELANCE_AGREEMENT_CHANGED","resourceType":"freelance_agreement","metadata":["version","eventType"]},
+    {"action":"FREELANCE_ASSIGNMENT_CHANGED","resourceType":"freelance_assignment","metadata":["version","eventType"]}
+  ]
+}

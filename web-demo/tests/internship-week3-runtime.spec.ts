@@ -22,7 +22,7 @@ async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider')
     await page.getByLabel('Phân công đang làm việc').selectOption(cfg![role === 'mentor' ? 'mentorContext' : 'hrContext']);
     await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);
-    await page.getByRole('button', { name: 'Xem nhóm G1', exact: true }).click();
+    await page.getByRole('button', { name: 'Xem nhóm G1', exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
     await page.getByRole('button',{name:'Bảng Kanban',exact:true}).click();
   }
 }

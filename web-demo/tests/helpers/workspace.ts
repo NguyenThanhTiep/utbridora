@@ -7,6 +7,9 @@ export async function expectSignedIn(page: Page) {
 
 /** Follow the current grouped menu; captions stay independent of scope hints. */
 export async function openWorkspacePage(page: Page, title: string) {
+  if (title === 'Tổ chức và lời mời') title = 'Tổ chức & lời mời';
+  if (title === 'Tài khoản và phân quyền') title = 'Tài khoản & phân quyền';
+  if (title === 'Danh sách và kích hoạt') title = 'Danh sách & kích hoạt';
   if (title === 'Thông tin chung') title = 'Thông tin & kỹ năng';
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
@@ -39,7 +42,9 @@ export async function openWorkspacePage(page: Page, title: string) {
   // the role's overview entry. Follow that entry instead of inventing authority.
   const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao'] : [title];
   const caption = new RegExp('^(?:' + captions.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
-  const entry = navigation.locator('.workspace-nav-item, .workspace-nav-toggle')
+  // A group and its destination may share a caption after modules are combined.
+  // Expand groups below, then choose the actual destination rather than its toggle.
+  const entry = navigation.locator('.workspace-nav-item, .workspace-nav-toggle:not([aria-controls])')
     .filter({ has: page.getByText(caption) });
   // Children are mounted only for the expanded group. Opening a group does not
   // navigate or change the organization, role, delegation or assignment.

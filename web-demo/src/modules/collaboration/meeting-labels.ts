@@ -1,0 +1,2 @@
+export function meetingStateLabel(state:string){return ({SCHEDULED:'Đã lên lịch',OPEN:'Đang diễn ra',ENDING:'Đang kết thúc',ENDED:'Đã kết thúc',CANCELLED:'Đã hủy'} as Record<string,string>)[state]||'Đang cập nhật';}
+export function admissionLabel(state:string){return ({WAITING:'Đang chờ duyệt',APPROVED:'Được phép vào',CONSUMED:'Đã tham gia',EXPIRED:'Hết hạn',DENIED:'Bị từ chối',REVOKED:'Đã thu hồi'} as Record<string,string>)[state]||'Đang cập nhật';}

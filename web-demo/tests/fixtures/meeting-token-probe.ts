@@ -1,0 +1,2 @@
+import { Room,ConnectionError,ConnectionErrorReason } from 'livekit-client';
+export async function rejected(url: string, token: string) { const probe = new Room(); let timer: ReturnType<typeof setTimeout> | undefined; try { return await Promise.race([probe.connect(url, token).then(() => false, error => error instanceof ConnectionError && error.reason===ConnectionErrorReason.NotAllowed && error.status===401), new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), 12000); })]); } finally { clearTimeout(timer); await probe.disconnect(); } }

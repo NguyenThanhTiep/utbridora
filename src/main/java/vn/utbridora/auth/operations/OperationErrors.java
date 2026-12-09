@@ -28,6 +28,8 @@ public class OperationErrors {
         String id=request.getAttribute("bridora.request_id") instanceof String value
                 ? value : UUID.randomUUID().toString();
         var response=ResponseEntity.status(failure.status);
+        // Before an SSE stream starts, errors still use the C.0 JSON envelope.
+        if("/api/v1/realtime/events".equals(request.getServletPath()))response.contentType(org.springframework.http.MediaType.APPLICATION_JSON);
         if (failure.retryAfterSeconds!=null) response.header("Retry-After",failure.retryAfterSeconds.toString());
         return response.body(new Error(failure.code,failure.code,failure.getMessage(),id,failure.fieldErrors,failure.retryAfterSeconds));
     }

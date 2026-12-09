@@ -22,6 +22,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class ProposalService implements InternshipInvitationPort {
+    @org.springframework.beans.factory.annotation.Autowired private T5ScreeningBoundary screening;
     public record Nominate(List<String> studentUserIds,Long expectedDemandVersion,Long expectedCriteriaVersion,Long expectedCooperationVersion,Long expectedBatchVersion) {}
     public record Item(String proposalItemId,String batchId,String studentUserId,String cooperationId,String state,long version,Instant reservationUntil,String invitationId,String shareId,String placementId) {}
     public record SchoolItem(String proposalItemId,String batchId,String studentUserId,String cooperationId,String state,long version,Instant reservationUntil,String invitationId,String shareId,String placementId,
@@ -224,6 +225,7 @@ public class ProposalService implements InternshipInvitationPort {
             if(!clock.instant().isBefore(current.reservationUntil())) throw failure(409,"RESERVATION_EXPIRED");
             shareAccess.require(auth,current,c);
             if("ACCEPT".equals(request.decision()) && hasActivePlacement(current.studentUserId(),c.termId())) throw failure(409,"ACTIVE_PLACEMENT_EXISTS");
+            if("ACCEPT".equals(request.decision())&&screening!=null)screening.accept(auth,id,current.version());
             String next="ACCEPT".equals(request.decision())?"ENTERPRISE_ACCEPTED":"DECLINED";
             jdbc.update("UPDATE proposal_items SET state=?,version=version+1 WHERE id=?",next,id);
             var metadata=new HashMap<String,Object>();metadata.put("version",current.version()+1);

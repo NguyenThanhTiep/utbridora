@@ -59,7 +59,6 @@ export function GrantAssignment({ scope, schoolName, enterpriseName, enterprise,
       </div>
       {!periodValid && <p role="alert">Thời hạn phải nằm trong phân công cấp quyền hiện hành và ngày kết thúc phải sau ngày bắt đầu.</p>}
       <div className="assignment-toolbar">
-        <label>Căn cứ quyết định<input required maxLength={120} value={decision} onChange={e => setDecision(e.target.value)} /></label>
         <button disabled={!valid}>{coordinator ? 'Xác nhận Coordinator' : 'Cấp phân công HR'}</button>
       </div></fieldset>
     </form>

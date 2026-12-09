@@ -94,6 +94,7 @@ for (const author of [false, true]) for (const width of [1552, 1024, 768, 390, 3
         if (route === 'groups') {
           await expect(page.locator('.t3-group-rows').getByText(cohort.name, {exact:true})).toBeVisible();
           await page.getByRole('button',{name:'Xem nhóm ' + group.code,exact:true}).click();
+          await page.getByRole('tab',{name:'Thành viên',exact:true}).click();
           const records=page.getByRole('region',{name:'Danh sách hồ sơ trong nhóm'});
           await expect(records.getByRole('rowheader')).toHaveText('Hồ sơ 1');
           await expect(records.getByRole('columnheader',{name:'Nhóm',exact:true})).toHaveCount(0);

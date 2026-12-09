@@ -62,7 +62,7 @@ jobs:
         run: ./scripts/tax-demo/wrapper.test.ps1
       - run: npm ci && npm run build
         working-directory: web-demo
-      - run: mvn -B -DskipITs verify
+      - run: mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums -DskipITs verify
       - name: Verify advisory extension against production DTOs
         run: python scripts/contracts/verify_ai_advisory_runtime.py --output target/ai-advisory-contract.json
       - name: Verify advisory component with mocked HTTP
@@ -137,7 +137,8 @@ jobs:
       - name: Run integration tests
         timeout-minutes: 27
         run: >-
-          mvn -B test-compile failsafe:integration-test failsafe:verify
+          mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums
+          test-compile failsafe:integration-test failsafe:verify
           -Dfailsafe.includesFile=target/ci-includes.txt
           -Dfrontend.e2e=true -Dt5.week3.browser=true
       - name: Verify official scanner deployment on isolated runner

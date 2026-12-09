@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { Icon } from '../../../components';
@@ -22,7 +23,7 @@ export function CaseOperations({scope,initialCaseId='',onDenied}:{scope:Operatio
   },[id,revision,scope]);
   useEffect(()=>{const check=()=>{if(!document.hidden)setRevision(n=>n+1);};window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
     return ()=>{window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};},[]);
-  return <section className="panel stack t3-case-operations operations-case-panel">
+  return <section className="panel stack t3-case-operations operations-case-panel enterprise-workspace">
     <header className="operations-panel-heading"><h2>Quản lý hồ sơ thực tập</h2></header>
     {!initialCaseId && <form className="operations-case-picker" onSubmit={e=>{e.preventDefault();setValue(null);setMessage('');setError('');if(uuidPattern.test(input.trim())){setId(input.trim().toLowerCase());setRevision(n=>n+1);}}}>
       <label>Mã hồ sơ được cấp<input aria-label="Mã hồ sơ được cấp" placeholder="Nhập mã hồ sơ" value={input} onChange={e=>{setInput(e.target.value);setId('');setValue(null);setMessage('');}} required/></label>

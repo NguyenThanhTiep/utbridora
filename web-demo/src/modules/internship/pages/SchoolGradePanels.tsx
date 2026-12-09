@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components';
 import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';

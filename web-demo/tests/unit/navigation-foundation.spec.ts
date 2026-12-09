@@ -21,16 +21,25 @@ const baseline:Baseline=JSON.parse(readFileSync(fileURLToPath(new URL('./fixture
 for(const fixture of baseline.scenarios)test('legacy entry/default parity: '+fixture.name,()=>{
   const me:Me={userId:'viewer',displayName:'Synthetic',email:'synthetic@example.test',memberships:fixture.grants.map(({role,organizationId})=>({role,organizationId}))};
   const route=fixture.destination?view(fixture.destination.screen,{orgId:fixture.destination.orgId}):view('account');
-  expect(entryScreens(me,fixture.grants,route).map(s=>s.id)).toEqual(fixture.expected.menuIds);
+  const adminReview=fixture.grants.some(g=>g.role==='ADMIN'&&g.organizationId===null&&g.permissions.includes('organization:admin:review'));
+  const additions=['conversation','screening','freelance',...(adminReview?['community-reviews-admin','public-articles-admin']:[])];
+  expect(entryScreens(me,fixture.grants,route).map(s=>s.id)).toEqual([...additions,...fixture.expected.menuIds]);
   expect(defaultDestination(me,fixture.grants)).toEqual(fixture.expected.defaultDestination);
   expect(defaultPortalSide(fixture.grants)).toBe(fixture.expected.portalSide);
   expect(isInternshipShell(fixture.grants)).toBe(fixture.expected.internshipShell);
 });
 
 test('mapping covers every screen and child including student self cases',()=>{
-  expect(screens).toHaveLength(42);expect(childDestinations).toHaveLength(28);
+  expect(screens).toHaveLength(47);expect(childDestinations).toHaveLength(28);
   expect(Object.keys(placements).sort()).toEqual([...entries].sort());
-  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(70);
+  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(75);
+});
+test('combined modules remain discoverable in every audience without changing owner authority',()=>{
+  for(const audience of ['personal','student','school','enterprise','admin'] as const){
+    const model=buildNavigation({viewerId:'viewer',context:{audience},entryIds:['screening','freelance','conversation']});
+    expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(['screening','freelance']);
+    expect(model.contextual.find(n=>n.id==='conversation')?.route).toBeNull();
+  }
 });
 test('changing workspace does not merge school and enterprise entries',()=>{
   const school=buildNavigation({viewerId:'viewer',context,entryIds:entries});

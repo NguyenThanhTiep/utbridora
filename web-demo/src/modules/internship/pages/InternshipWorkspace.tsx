@@ -15,6 +15,8 @@ import { HrCohortManagement, HrCreateCohort } from './HrCohortActions';
 import { HrGroupManagement } from './HrGroupManagement';
 import { HrCaseTracker } from './HrCaseTracker';
 import { CohortManagement } from './CohortManagement';
+import { PlacementCandidateSelector } from './PlacementCandidateSelector';
+import {GroupWorkspaceDetail} from './GroupWorkspaceDetail';
 import { readAll } from '../../cooperation/portal/data';
 import { useWorkspaceLogo } from '../../cooperation/portal/workspaceLogo';
 import '../../cooperation/portal/context-bar.css';
@@ -104,6 +106,13 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   }, [state, now]);
   const assignments = state.status === 'ready' ? usableAssignments(state.value, me, grants, now) : [];
   const selected = assignments.find(item => item.id === (selectedAssignmentId ?? selectedId));
+  // Restore only a choice revalidated by both workspace reads and the shell's
+  // assignment callback; stored identifiers never establish authority.
+  useEffect(() => {
+    if (selectedAssignmentId === '' && selectedId && assignments.some(item => item.id === selectedId)) {
+      onAssignmentChange?.(selectedId);
+    }
+  }, [selectedAssignmentId, selectedId, state, now, onAssignmentChange]);
   const organizationLogo = useWorkspaceLogo(gateway === liveWorkspaceGateway ? selected?.scope.enterpriseOrgId ?? undefined : undefined, attempt);
   const organizationIds = [...new Set(assignments.flatMap(item =>
     [item.scope.enterpriseOrgId, item.scope.schoolOrgId].filter((id): id is string => !!id)))].sort();
@@ -168,7 +177,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
       item.scope.groupId ? 'Nhóm ' + formatEntityShort(item.scope.groupId) : ''].filter(Boolean).join(' · ');
   };
   useEffect(() => { onKindChange?.(selected?.kind || null); }, [selected?.kind]);
-  const refresh = () => {onRefreshAssignments?.();setSelectedId(''); onRefreshAssignments?.(); setState({ status: 'loading' }); setAttempt(value => value + 1); };
+  const refresh = () => { onRefreshAssignments?.(); setSelectedId(''); setState({ status: 'loading' }); setAttempt(value => value + 1); };
 
   const contextBar = <section className="portal-context-bar t3-context-bar t3-chrome-bar" aria-label="Phạm vi thực tập">
       <div className="t3-chrome-head">
@@ -194,6 +203,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
                 const id = event.target.value;
                 setSelectedId(id);
                 rememberSelection(selectionKey, id);
+                onAssignmentChange?.(id);
               }}>
               <option value="">{state.status === 'loading' ? 'Đang tải phân công…' : 'Chọn phân công…'}</option>
               {assignments.map(item => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}
@@ -213,7 +223,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
           description="Bạn cần phân công HR hoặc Mentor còn hiệu lực và quyền xem trong đúng phạm vi. Liên hệ người phụ trách để kiểm tra." /></div>
         : !selected ? <p className="t3-context-feedback muted">Chọn phân công để xem dữ liệu thực tập trong đúng phạm vi.</p> : null}
     </section>;
-  return <div className="internship-workspace stack">
+  return <div className="internship-workspace stack enterprise-workspace">
     {topbarTarget === undefined ? contextBar : topbarTarget ? createPortal(contextBar, topbarTarget) : null}
     {selected && <AssignmentWorkspace key={selected.id + ':' + selected.version + ':' + attempt}
       assignment={selected} gateway={gateway} reset={refresh} initialCaseId={initialCase?.caseId} onSectionChange={onSectionChange}
@@ -233,8 +243,9 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
   const [cohortId, setCohortId] = useState(() => readSelection(selectionKey) ?? '');
   const [reload, setReload] = useState(0);
   const [createOpen, setCreateOpen] = useState<boolean | null>(null);
-  const [intake,setIntake]=useState<'file'|'manual'|'candidates'>('candidates');
+  const [intake,setIntake]=useState<'direct'|'file'|'manual'|'candidates'>('direct');
   const [cohortQuery, setCohortQuery] = useState('');
+  const [intakeLocked,setIntakeLocked]=useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
@@ -280,7 +291,7 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
       : state.status === 'error' ? <Failure error={state.error} retry={reset} />
       : state.value.length === 0 ? <EmptyState icon="calendar" title="Chưa có đợt thực tập" description="Chưa có đợt thực tập trong phạm vi phân công này." />
       : <div className="internship-context"><label htmlFor="internship-cohort">Đợt thực tập</label>
-        <select id="internship-cohort" value={cohortId} onChange={event => selectCohort(event.target.value)}>
+        <select id="internship-cohort" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
           <option value="">Chọn đợt thực tập…</option>
           {state.value.map(item => <option key={item.cohortId} value={item.cohortId}>
             {section === 'overview' || section === 'groups' ? cohortTitle(item) : `${item.code} — ${item.name}`}
@@ -330,7 +341,7 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
       </tr></thead><tbody>{visibleCohorts.map(item => <tr key={item.cohortId} className={item.cohortId === cohortId ? 'is-active-row' : undefined}>
         <th scope="row">{item.name}</th><td><span className="t3-code-pill">{item.code}</span></td>
         <td><span className="t3-status-pill" data-tone={item.cohortId === cohortId ? 'teal' : 'neutral'}>{item.cohortId === cohortId ? 'Đang xem' : 'Chưa chọn'}</span></td>
-        <td><button className="secondary" aria-pressed={item.cohortId === cohortId} onClick={() => selectCohort(item.cohortId)}>Xem chi tiết →</button></td>
+        <td><button className="secondary" disabled={intakeLocked} aria-pressed={item.cohortId === cohortId} onClick={() => selectCohort(item.cohortId)}>Xem chi tiết →</button></td>
       </tr>)}</tbody></table>{visibleCohorts.length === 0 && <p>Không tìm thấy đợt phù hợp.</p>}</div>}
       {state.value.length === 0 && <EmptyState icon="calendar" title="Chưa có đợt trong phạm vi này." description="Tạo đợt đầu tiên để bắt đầu." />}
     </section>}
@@ -350,10 +361,12 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
           {onSectionChange && <button type="button" className="secondary" onClick={() => onSectionChange('groups')}>Sang Nhóm thực tập để chia nhóm →</button>}
         </div>
         <div className="button-row" aria-label="Cách tiếp nhận">
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake==='direct'} onClick={()=>setIntake('direct')}>Chọn Placement có sẵn</button>
           <button className="secondary" aria-pressed={intake === 'candidates'} onClick={() => setIntake('candidates')}>Chọn sinh viên đã được duyệt</button>
           <button className="secondary" aria-pressed={intake === 'file'} onClick={() => setIntake('file')}>Tải tệp CSV/XLSX</button>
           <button className="secondary" aria-pressed={intake === 'manual'} onClick={() => setIntake('manual')}>Nhập danh sách mã tiếp nhận</button>
         </div>
+        <div hidden={intake!=='direct'}><PlacementCandidateSelector key={assignment.id+':'+cohort.cohortId} assignment={assignment} cohort={cohort} changed={()=>setReload(value=>value+1)} denied={reset} lockChanged={setIntakeLocked}/></div>
         <div hidden={intake !== 'candidates'}><CohortCandidateIntake assignment={assignment} cohort={cohort} changed={() => setReload(value => value + 1)} denied={reset}/></div>
         <div hidden={intake !== 'file'}><CohortManagement key={cohort.cohortId + ':' + cohort.version} assignment={assignment} cohort={cohort}
           changed={() => setReload(value => value + 1)} denied={reset} fileImportOnly /></div>
@@ -409,6 +422,7 @@ function GroupWorkspace({ assignment, cohort, gateway, reset, initialCaseId, sec
   const [state, setState] = useState<ReadState<InternshipGroup[]>>({ status: 'loading' });
   const [groupId, setGroupId] = useState('');
   const [reload, setReload] = useState(0);
+  const [detailView,setDetailView]=useState('overview');
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
@@ -463,36 +477,17 @@ function GroupWorkspace({ assignment, cohort, gateway, reset, initialCaseId, sec
             {navigate && <button type="button" className="secondary" onClick={() => navigate('cohorts')}>Về Đợt thực tập để nhận hồ sơ</button>}
           </EmptyState>
         : <EmptyState icon="users" title="Chưa có nhóm được phân công" description="Nhóm sẽ xuất hiện sau khi người phụ trách hoàn tất phân công." />)
-      : selected ? <div className="internship-group-detail">
-        <header className="t3-group-banner"><button className="text-button" onClick={() => setGroupId('')}><Icon name="arrow-left" size={16} />Về danh sách nhóm</button>
-        <div className="t3-group-title"><h3 title={selected.code}>{groupLabels.get(selected.groupId)}</h3><small>{cohortTitle(cohort)}</small></div>
-        <dl className="internship-facts"><div><dt><Icon name="briefcase" size={16} />Hồ sơ thực tập</dt><dd>{selected.caseIds.length}</dd></div>
-          <div><dt><Icon name="users" size={16} />Người hướng dẫn</dt><dd>{new Set(selected.mentorUserIds).size}</dd></div></dl>
-        {section === 'mentors' && selected.mentorUserIds.length > 0 && <div className="t3-group-banner-mentors">
-          <span className="t3-group-mentors-label">Mentor phụ trách</span>
-          <ul className="t3-case-chips" aria-label="Mentor trong nhóm">
-            {[...new Set(selected.mentorUserIds)].map(id => <li key={id} title={id}><Icon name="user" size={14} /><span>{formatUserLabel(id, assignment.userId, 'Mentor')}</span></li>)}
-          </ul>
-        </div>}</header>
-        {section !== 'mentors' && !(gateway === liveWorkspaceGateway && assignment.kind === 'HR') &&
-          (gateway === liveWorkspaceGateway && assignment.kind === 'MENTOR'
-            ? <details className="t3-member-disclosure"><summary>Hồ sơ trong nhóm ({selected.caseIds.length})</summary><GroupMembers group={selected} /></details>
-            : <section className="panel stack"><h4>Hồ sơ trong nhóm</h4><GroupMembers group={selected} /></section>)}
-        {gateway === liveWorkspaceGateway && assignment.kind === 'HR' && section !== 'mentors' &&
-          <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected}
-            groups={state.value} groupLabels={groupLabels} changed={() => setReload(value => value + 1)} />}
-        {gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups') && <TaskBoard initialView={assignment.kind === 'MENTOR' ? 'overview' : 'board'} assignment={assignment} group={selected} />}
-        {gateway === liveWorkspaceGateway && assignment.kind === 'HR' && (section === 'mentors' || section === 'all') &&
-          <MentorInvitationForm key={selected.groupId} assignment={assignment} group={selected} groups={state.value} onOpenSentInvitations={onOpenSentInvitations} />}
-      </div>
-      : <><div className="t3-active-cohort-bar" role="status">
-          <span>Đợt đang chọn: <strong>{cohort.code} — {cohort.name}</strong></span>
-          <span className="t3-active-cohort-stats">
-            <span className="internship-group-count">{state.value.length} nhóm trong phạm vi đã chọn</span>
-            <span>·</span>
-            <strong>{new Set(state.value.flatMap(g => g.caseIds)).size} hồ sơ thực tập đã xếp nhóm</strong>
-          </span>
-        </div>
+      : selected ? <GroupWorkspaceDetail key={assignment.id + ':' + selected.groupId} assignment={assignment} cohort={cohort} group={selected} initialView={detailView} onViewChange={setDetailView}
+        live={gateway === liveWorkspaceGateway && (section === 'all' || section === 'groups')}
+        back={() => setGroupId('')} denied={reset}
+        members={gateway === liveWorkspaceGateway && assignment.kind === 'HR' && section !== 'mentors'
+          ? <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected} groups={state.value} groupLabels={groupLabels} changed={() => setReload(value => value + 1)} />
+          : <GroupMembers group={selected}/>}
+        tasks={<TaskBoard initialView={assignment.kind === 'MENTOR' ? 'overview' : 'board'} assignment={assignment} group={selected} showReports={false}/>}
+        mentors={gateway === liveWorkspaceGateway && assignment.kind === 'HR' && (section === 'mentors' || section === 'all')
+          ? <MentorInvitationForm key={selected.groupId} assignment={assignment} group={selected} groups={state.value}/> : null}/>
+
+      : <><p className="internship-group-count">{state.value.length} nhóm trong phạm vi đã chọn</p>
         {visibleGroups.length === 0 && <p>Không tìm thấy nhóm phù hợp.</p>}
         {section === 'mentors' ? <div className="t3-table-scroll"><table><thead><tr>
           <th>Nhóm</th><th>Hồ sơ</th><th>Mentor phụ trách</th><th>Trạng thái</th><th>Thao tác</th>

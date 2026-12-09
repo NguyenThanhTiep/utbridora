@@ -38,7 +38,7 @@ public class SecurityConfig {
     @Bean SecurityFilterChain filterChain(HttpSecurity http, UserRepository users,
             SecurityContextRepository contexts, CsrfTokenRepository csrfRepository, AuditService audit,vn.utbridora.auth.authorization.EmergencyAuthority restrictions) throws Exception {
         http
-           .csrf(csrf->csrf.csrfTokenRepository(csrfRepository))
+           .csrf(csrf->csrf.csrfTokenRepository(csrfRepository).ignoringRequestMatchers("/api/v1/integrations/livekit/webhooks"))
            .securityContext(ctx->ctx.securityContextRepository(contexts))
            .requestCache(cache->cache.disable())
            .formLogin(form->form.disable())
@@ -50,6 +50,8 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/covers/*").permitAll()
                .requestMatchers("/api/v1/community-reviews/mine").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/integrations/livekit/webhooks").permitAll()
+                .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()
@@ -127,6 +129,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.POST,"/api/v1/school/verifications/*/tax-check").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/verifications/*/attestation","/api/v1/enterprise/verifications/*/attestation/demo-signed",
                    "/api/v1/enterprise/verifications/*/signature-check","/api/v1/school/verifications/*/signature-check").authenticated()
+               .requestMatchers("/api/v1/freelance/**").authenticated()
                .anyRequest().denyAll())
            .exceptionHandling(ex->ex
                .authenticationEntryPoint((req,res,error)->{

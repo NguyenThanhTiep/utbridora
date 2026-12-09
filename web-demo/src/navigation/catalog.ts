@@ -1,5 +1,8 @@
 // Canonical screen metadata; entry hints are not server authorization.
 const definitions = [
+  {id:'conversation',title:'Trao đổi',description:'Hội thoại trong phạm vi nhóm hoặc công việc được cấp quyền.',icon:'mail',permission:null},
+  {id:'screening',title:'Tuyển chọn',description:'Phỏng vấn, bài làm và kết quả theo quyền hiện hành.',icon:'users',permission:null},
+  {id:'freelance',title:'Freelance',description:'Dự án, ứng tuyển và thực hiện Agreement.',icon:'briefcase',permission:null},
  {id:'community-reviews-admin',title:'Đánh giá cộng đồng',description:'Duyệt nội dung xuất hiện trên trang Mạng lưới đối tác.',icon:'shield',permission:'organization:admin:review'},
  {id:'public-articles-admin',title:'Tin tức & hoạt động',description:'Soạn thảo và xuất bản bài viết trên trang Góc kết nối.',icon:'activity',permission:'organization:admin:review'},
   {id:'network-connections',title:'Đề nghị kết nối',description:'Trao đổi hai chiều theo quyền đại diện hiện hành.',icon:'building',permission:null},

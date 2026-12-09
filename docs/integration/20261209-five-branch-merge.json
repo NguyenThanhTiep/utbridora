@@ -1,0 +1,34 @@
+{
+  "baselineMain": "079ca77749bffb7da8443a17b58bb9b5f6a06286",
+  "branches": {
+    "feature/t5-digital-signature-attestation": "7b4749c1d0e9b4fcecfd0b22791b9e417884f4d4",
+    "feature/Duy": "e15ad6cb56aab8b6f831a079df2a53f45de586cd",
+    "feature/role-menu-demo-20261208": "c790ade9563121747ae50fbd8650a442b3905e3a",
+    "fix/t3-demo-workflow": "54068ee513537671817cec5fb9394fc420b4d5be",
+    "feature/report-ready-workspace-20261204": "d2ef69da57ac0ffdc48ac7ec510e683831a9918c"
+  },
+  "integration": [
+    "Use the role navigation shell with Duy moderation, articles, account views and the workspace modules available through their existing guards.",
+    "Keep registration signature sections inside the richer Duy registration and organization review workflows.",
+    "Retain all four cohort intake methods: existing Placement selector, approved student candidate selector, file intake and manual intake.",
+    "Retain both candidate read endpoints and both active Placement and Screening acceptance guards.",
+    "Keep scoped LUMEN workspace content, tab drafts, realtime, receipts, provider confirmation, revocation and Agreement behavior.",
+    "Restore valid saved assignment choices only after current workspace reads and the shell revalidate the assignment. No stored identifier grants authority."
+  ],
+  "canonicalMigrations": {
+    "latest": 62,
+    "unchangedAppliedHistory": "Main versions through V49 and workspace V50 through V57 retain their original filenames and SQL content.",
+    "renamedWithoutSqlChanges": [
+      {"branch": "feature/Duy", "from": "V50__school_academic_progress.sql", "to": "V58__school_academic_progress.sql"},
+      {"branch": "feature/Duy", "from": "V51__partner_community_reviews.sql", "to": "V59__partner_community_reviews.sql"},
+      {"branch": "feature/Duy", "from": "V52__public_articles.sql", "to": "V60__public_articles.sql"},
+      {"branch": "feature/Duy", "from": "V53__community_review_public_names.sql", "to": "V61__community_review_public_names.sql"},
+      {"branch": "fix/t3-demo-workflow", "from": "V50__append_mandate_permissions.sql", "to": "V62__append_mandate_permissions.sql"}
+    ],
+    "supportedUpgradeChecks": ["main V49 to V62", "workspace V57 to V62"],
+    "collidingFeatureHistories": "Databases that already applied Duy or T3's different V50 fail normal Flyway validation. Do not repair or relabel their history automatically.",
+    "freshSyntheticFixture": "The reviewed importer remains restricted to V44/V49. Seed a disposable reviewed V49 fixture first, then migrate normally to V62; importing into V62 is refused. V50 backfills conversations from existing groups."
+  },
+  "validationEvidence": "See outputs/merge-five-branches-20261209 in the operator workspace for exact build, test and publication receipts. Failed diagnostic attempts are retained separately.",
+  "environment": "Integration checks use isolated MySQL/Testcontainers and browser fixtures. Existing local previews, credentials, business data and VPS remain unchanged; publication is not deployment or human acceptance."
+}

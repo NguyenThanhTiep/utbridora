@@ -1,0 +1,908 @@
+[
+  {
+    "id": "SM01",
+    "entity": "Placement",
+    "states": [
+      "PENDING_APPROVAL",
+      "APPROVED",
+      "ACTIVE",
+      "COMPLETED",
+      "CANCELLED"
+    ],
+    "transitions": [
+      {
+        "from": "PENDING_APPROVAL",
+        "command": "approve",
+        "to": "APPROVED",
+        "guard": "School + expectedVersion + căn cứ"
+      },
+      {
+        "from": "APPROVED",
+        "command": "activate",
+        "to": "ACTIVE",
+        "guard": "now>=effectiveAt và phạm vi còn hiệu lực"
+      },
+      {
+        "from": "ACTIVE",
+        "command": "complete-from-T3",
+        "to": "COMPLETED",
+        "guard": "Proof tổng kết hợp lệ"
+      },
+      {
+        "from": "PENDING_APPROVAL",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "School decision"
+      },
+      {
+        "from": "APPROVED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "School decision"
+      },
+      {
+        "from": "ACTIVE",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "School decision và downstream termination"
+      }
+    ],
+    "terminal": [
+      "COMPLETED",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM02",
+    "entity": "TaskAssignment",
+    "states": [
+      "NEW",
+      "IN_PROGRESS",
+      "SUBMITTED",
+      "REVISION_REQUIRED",
+      "COMPLETED"
+    ],
+    "transitions": [
+      {
+        "from": "NEW",
+        "command": "start",
+        "to": "IN_PROGRESS",
+        "guard": "Student, Case IN_PROGRESS"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "submit",
+        "to": "SUBMITTED",
+        "guard": "URL xor 1..20 CLEAN files, version"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "request-revision",
+        "to": "REVISION_REQUIRED",
+        "guard": "Mentor, comment"
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "resume",
+        "to": "IN_PROGRESS",
+        "guard": "Student; không xóa v1"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "accept",
+        "to": "COMPLETED",
+        "guard": "Mentor; latest submission"
+      }
+    ],
+    "terminal": [
+      "COMPLETED"
+    ]
+  },
+  {
+    "id": "SM03",
+    "entity": "Conversation",
+    "states": [
+      "OPEN",
+      "READ_ONLY"
+    ],
+    "transitions": [
+      {
+        "from": "OPEN",
+        "command": "owner-terminal",
+        "to": "READ_ONLY",
+        "guard": "Owner event xác thực; quyền đọc vẫn kiểm riêng"
+      }
+    ],
+    "terminal": [
+      "READ_ONLY"
+    ]
+  },
+  {
+    "id": "SM04",
+    "entity": "Meeting",
+    "states": [
+      "SCHEDULED",
+      "OPEN",
+      "ENDING",
+      "ENDED",
+      "CANCELLED"
+    ],
+    "transitions": [
+      {
+        "from": "SCHEDULED",
+        "command": "open",
+        "to": "OPEN",
+        "guard": "Host + đúng window + source live"
+      },
+      {
+        "from": "SCHEDULED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Organizer + version"
+      },
+      {
+        "from": "OPEN",
+        "command": "end-request",
+        "to": "ENDING",
+        "guard": "Same DB transaction: desired ABSENT, joinDisabled, version++, fence++, invalidate WAITING/APPROVED admissions, persist media operation/outbox. No network in TX."
+      },
+      {
+        "from": "ENDING",
+        "command": "provider-reconciled",
+        "to": "ENDED",
+        "guard": "Provider acknowledged revocation of every issued identity AND room absent; matching generation/fence; never infer from HTTP202/webhook alone."
+      },
+      {
+        "from": "SCHEDULED",
+        "command": "source-end",
+        "to": "CANCELLED",
+        "guard": "Source revoke/timeout cancels schedule, admissions/reminders; desired ABSENT; enqueue cleanup if any issued credential/provider room."
+      }
+    ],
+    "terminal": [
+      "ENDED",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM05",
+    "entity": "Admission",
+    "states": [
+      "WAITING",
+      "APPROVED",
+      "DENIED",
+      "EXPIRED",
+      "CONSUMED"
+    ],
+    "transitions": [
+      {
+        "from": "WAITING",
+        "command": "host-approve",
+        "to": "APPROVED",
+        "guard": "Host; đúng scheduleVersion"
+      },
+      {
+        "from": "WAITING",
+        "command": "host-deny",
+        "to": "DENIED",
+        "guard": "Host"
+      },
+      {
+        "from": "WAITING",
+        "command": "timeout",
+        "to": "EXPIRED",
+        "guard": "Server clock"
+      },
+      {
+        "from": "APPROVED",
+        "command": "join",
+        "to": "CONSUMED",
+        "guard": "60s admission + 90s token; dedup replay"
+      },
+      {
+        "from": "APPROVED",
+        "command": "timeout",
+        "to": "EXPIRED",
+        "guard": "Server clock"
+      },
+      {
+        "from": "WAITING",
+        "command": "schedule-or-source-invalid",
+        "to": "EXPIRED",
+        "guard": "Cancel/end/participant removal/schedule generation mismatch invalidates admission before further join."
+      },
+      {
+        "from": "APPROVED",
+        "command": "schedule-or-source-invalid",
+        "to": "EXPIRED",
+        "guard": "Cancel/end/participant removal/schedule generation mismatch invalidates admission before further join."
+      }
+    ],
+    "terminal": [
+      "DENIED",
+      "EXPIRED",
+      "CONSUMED"
+    ]
+  },
+  {
+    "id": "SM06",
+    "entity": "ScreeningPlan",
+    "states": [
+      "DRAFT",
+      "PUBLISHED",
+      "CLOSED",
+      "CANCELLED"
+    ],
+    "transitions": [
+      {
+        "from": "DRAFT",
+        "command": "publish",
+        "to": "PUBLISHED",
+        "guard": "MANAGE + method/template/rubric/window hợp lệ"
+      },
+      {
+        "from": "DRAFT",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "MANAGE + reason"
+      },
+      {
+        "from": "PUBLISHED",
+        "command": "close",
+        "to": "CLOSED",
+        "guard": "MANAGE hoặc closesAt; cancel unfinished cases có reason"
+      }
+    ],
+    "terminal": [
+      "CLOSED",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM07",
+    "entity": "ScreeningCase",
+    "states": [
+      "INVITED",
+      "CONFIRMED",
+      "IN_PROGRESS",
+      "SUBMITTED",
+      "RESULT_DRAFT",
+      "RESULT_PUBLISHED",
+      "DECLINED",
+      "EXPIRED",
+      "WITHDRAWN",
+      "CANCELLED",
+      "REVISION_REQUIRED",
+      "SUPPLEMENT_IN_PROGRESS",
+      "RESULT_CORRECTION_PENDING"
+    ],
+    "transitions": [
+      {
+        "from": "INVITED",
+        "command": "accept",
+        "to": "CONFIRMED",
+        "guard": "Chính student + source live"
+      },
+      {
+        "from": "INVITED",
+        "command": "decline",
+        "to": "DECLINED",
+        "guard": "Chính student"
+      },
+      {
+        "from": "CONFIRMED",
+        "command": "start-interview-or-attempt",
+        "to": "IN_PROGRESS",
+        "guard": "Đúng method + source live"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "finish-interview-or-submit",
+        "to": "SUBMITTED",
+        "guard": "Interviewer xác nhận buổi hoặc student final answer"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "grade",
+        "to": "RESULT_DRAFT",
+        "guard": "ASSESS, nguồn còn hiệu lực"
+      },
+      {
+        "from": "RESULT_DRAFT",
+        "command": "publish",
+        "to": "RESULT_PUBLISHED",
+        "guard": "ASSESS + expectedVersion + source live"
+      },
+      {
+        "from": "INVITED",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Nguồn hết hạn; không tự gia hạn"
+      },
+      {
+        "from": "CONFIRMED",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Nguồn hết hạn; không tự gia hạn"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Nguồn hết hạn; không tự gia hạn"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Nguồn hết hạn; không tự gia hạn"
+      },
+      {
+        "from": "RESULT_DRAFT",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Nguồn hết hạn; không tự gia hạn"
+      },
+      {
+        "from": "INVITED",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Chính student + lý do; giữ lịch sử"
+      },
+      {
+        "from": "CONFIRMED",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Chính student + lý do; giữ lịch sử"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Chính student + lý do; giữ lịch sử"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Chính student + lý do; giữ lịch sử"
+      },
+      {
+        "from": "RESULT_DRAFT",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Chính student + lý do; giữ lịch sử"
+      },
+      {
+        "from": "INVITED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Plan/source revoked hoặc organizer có lý do"
+      },
+      {
+        "from": "CONFIRMED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Plan/source revoked hoặc organizer có lý do"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Plan/source revoked hoặc organizer có lý do"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Plan/source revoked hoặc organizer có lý do"
+      },
+      {
+        "from": "RESULT_DRAFT",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Plan/source revoked hoặc organizer có lý do"
+      },
+      {
+        "from": "RESULT_PUBLISHED",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Chỉ trước T5 ENTERPRISE_ACCEPTED/PLACED; giữ result snapshot, cấm ACCEPT bằng case không live."
+      },
+      {
+        "from": "RESULT_PUBLISHED",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Chỉ trước T5 ENTERPRISE_ACCEPTED/PLACED; giữ result snapshot, cấm ACCEPT bằng case không live."
+      },
+      {
+        "from": "RESULT_PUBLISHED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Chỉ trước T5 ENTERPRISE_ACCEPTED/PLACED; giữ result snapshot, cấm ACCEPT bằng case không live."
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "request-supplement",
+        "to": "REVISION_REQUIRED",
+        "guard": "ASSESS; CAS case+attempt+latest submission; explicit bounded dueAt; no published result; preserve old final; one pending supplement."
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "resume-supplement",
+        "to": "SUPPLEMENT_IN_PROGRESS",
+        "guard": "Own student, source live, now<supplementDueAt; same attempt, immutable prior submissions."
+      },
+      {
+        "from": "SUPPLEMENT_IN_PROGRESS",
+        "command": "submit-supplement",
+        "to": "SUBMITTED",
+        "guard": "Append immutable submissionVersion++; CLEAN all-or-nothing; now<supplementDueAt; no grading from draft."
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Deadline server/source; never auto-submit draft or automatically FAIL."
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Owner withdrawal/revoke/close, record reason; preserve all submissions."
+      },
+      {
+        "from": "SUPPLEMENT_IN_PROGRESS",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Deadline server/source; never auto-submit draft or automatically FAIL."
+      },
+      {
+        "from": "SUPPLEMENT_IN_PROGRESS",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Owner withdrawal/revoke/close, record reason; preserve all submissions."
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "record-no-show",
+        "to": "CONFIRMED",
+        "guard": "Assigned interviewer records NO_SHOW; no published result/automatic FAIL; scheduling uses remaining source window."
+      },
+      {
+        "from": "CONFIRMED",
+        "command": "record-no-show",
+        "to": "CONFIRMED",
+        "guard": "Same-case/current-schedule meeting ended; append no-show/version++, no implicit FAIL or T5 rejection."
+      },
+      {
+        "from": "RESULT_PUBLISHED",
+        "command": "request-result-correction",
+        "to": "RESULT_CORRECTION_PENDING",
+        "guard": "ASSESS + both versions + reason; before T5 accepted/placed, source current; prior published snapshot preserved, PASS guard blocked."
+      },
+      {
+        "from": "RESULT_CORRECTION_PENDING",
+        "command": "publish-correction",
+        "to": "RESULT_PUBLISHED",
+        "guard": "Both case+current draft CAS; publish new immutable revision/supersedes chain; current source; unblocks only if latest effective outcome PASS."
+      },
+      {
+        "from": "RESULT_CORRECTION_PENDING",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Preserve all result revisions, no effective PASS for T5."
+      }
+    ],
+    "terminal": [
+      "DECLINED",
+      "EXPIRED",
+      "WITHDRAWN",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM08",
+    "entity": "AssessmentAttempt",
+    "states": [
+      "IN_PROGRESS",
+      "SUBMITTED",
+      "EXPIRED",
+      "CANCELLED",
+      "REVISION_REQUIRED",
+      "SUPPLEMENT_IN_PROGRESS"
+    ],
+    "transitions": [
+      {
+        "from": "IN_PROGRESS",
+        "command": "submit",
+        "to": "SUBMITTED",
+        "guard": "Server now<submitBy, expectedVersion, đúng answerMode/CLEAN"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "timeout",
+        "to": "EXPIRED",
+        "guard": "now>=submitBy; không auto-submit draft"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "command": "source-cancel",
+        "to": "CANCELLED",
+        "guard": "Source withdrawn/revoked"
+      },
+      {
+        "from": "SUBMITTED",
+        "command": "request-supplement",
+        "to": "REVISION_REQUIRED",
+        "guard": "ASSESS; CAS case+attempt+latest submission; explicit bounded dueAt; no published result; preserve old final; one pending supplement."
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "resume-supplement",
+        "to": "SUPPLEMENT_IN_PROGRESS",
+        "guard": "Own student, source live, now<supplementDueAt; same attempt, immutable prior submissions."
+      },
+      {
+        "from": "SUPPLEMENT_IN_PROGRESS",
+        "command": "submit-supplement",
+        "to": "SUBMITTED",
+        "guard": "Append immutable submissionVersion++; CLEAN all-or-nothing; now<supplementDueAt; no grading from draft."
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Deadline server/source; never auto-submit draft or automatically FAIL."
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Owner withdrawal/revoke/close, record reason; preserve all submissions."
+      },
+      {
+        "from": "SUPPLEMENT_IN_PROGRESS",
+        "command": "source-expire",
+        "to": "EXPIRED",
+        "guard": "Deadline server/source; never auto-submit draft or automatically FAIL."
+      },
+      {
+        "from": "SUPPLEMENT_IN_PROGRESS",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Owner withdrawal/revoke/close, record reason; preserve all submissions."
+      }
+    ],
+    "terminal": [
+      "EXPIRED",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM09",
+    "entity": "FreelanceProjectRevision",
+    "states": [
+      "DRAFT",
+      "UNDER_REVIEW",
+      "NEEDS_CHANGES",
+      "APPROVED",
+      "REJECTED",
+      "PUBLISHED",
+      "RECRUITMENT_CLOSED",
+      "CANCELLED"
+    ],
+    "transitions": [
+      {
+        "from": "DRAFT",
+        "command": "submit",
+        "to": "UNDER_REVIEW",
+        "guard": "Manager + complete terms snapshot"
+      },
+      {
+        "from": "UNDER_REVIEW",
+        "command": "request-changes",
+        "to": "NEEDS_CHANGES",
+        "guard": "School reviewer + reason"
+      },
+      {
+        "from": "UNDER_REVIEW",
+        "command": "approve",
+        "to": "APPROVED",
+        "guard": "School reviewer"
+      },
+      {
+        "from": "UNDER_REVIEW",
+        "command": "reject",
+        "to": "REJECTED",
+        "guard": "School reviewer"
+      },
+      {
+        "from": "APPROVED",
+        "command": "publish",
+        "to": "PUBLISHED",
+        "guard": "Manager + time window"
+      },
+      {
+        "from": "PUBLISHED",
+        "command": "close-recruitment",
+        "to": "RECRUITMENT_CLOSED",
+        "guard": "Manager hoặc applyUntil"
+      },
+      {
+        "from": "DRAFT",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Manager + reason"
+      },
+      {
+        "from": "APPROVED",
+        "command": "cancel",
+        "to": "CANCELLED",
+        "guard": "Manager + reason"
+      }
+    ],
+    "terminal": [
+      "REJECTED",
+      "RECRUITMENT_CLOSED",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM10",
+    "entity": "FreelanceApplication",
+    "states": [
+      "APPLIED",
+      "SELECTED_PENDING_CONFIRM",
+      "ACCEPTED",
+      "DECLINED",
+      "REJECTED",
+      "WITHDRAWN",
+      "OFFER_EXPIRED"
+    ],
+    "transitions": [
+      {
+        "from": "APPLIED",
+        "command": "select",
+        "to": "SELECTED_PENDING_CONFIRM",
+        "guard": "Manager + hold last seat atomic"
+      },
+      {
+        "from": "APPLIED",
+        "command": "reject",
+        "to": "REJECTED",
+        "guard": "Manager + reason"
+      },
+      {
+        "from": "APPLIED",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Student owner"
+      },
+      {
+        "from": "SELECTED_PENDING_CONFIRM",
+        "command": "accept-offer",
+        "to": "ACCEPTED",
+        "guard": "Student + exact offerVersion + now<confirmBy + enrollment live"
+      },
+      {
+        "from": "SELECTED_PENDING_CONFIRM",
+        "command": "decline-offer",
+        "to": "DECLINED",
+        "guard": "Student; release pending seat"
+      },
+      {
+        "from": "SELECTED_PENDING_CONFIRM",
+        "command": "expire-offer",
+        "to": "OFFER_EXPIRED",
+        "guard": "Server; release pending seat"
+      },
+      {
+        "from": "SELECTED_PENDING_CONFIRM",
+        "command": "withdraw",
+        "to": "WITHDRAWN",
+        "guard": "Student; release pending seat"
+      },
+      {
+        "from": "SELECTED_PENDING_CONFIRM",
+        "command": "revoke-offer",
+        "to": "REJECTED",
+        "guard": "Manager reason, offer/application CAS, release one pending seat; history preserved. Reapply only if project still open."
+      }
+    ],
+    "terminal": [
+      "ACCEPTED",
+      "DECLINED",
+      "REJECTED",
+      "WITHDRAWN",
+      "OFFER_EXPIRED"
+    ]
+  },
+  {
+    "id": "SM11",
+    "entity": "FreelanceAgreement",
+    "states": [
+      "ACTIVE",
+      "DELIVERED",
+      "REVISION_REQUIRED",
+      "ACCEPTED",
+      "CLOSED",
+      "CANCELLATION_PENDING",
+      "CANCELLED"
+    ],
+    "transitions": [
+      {
+        "from": "ACTIVE",
+        "command": "deliver",
+        "to": "DELIVERED",
+        "guard": "Student + dueAt + artifact CLEAN"
+      },
+      {
+        "from": "DELIVERED",
+        "command": "request-revision",
+        "to": "REVISION_REQUIRED",
+        "guard": "Manager + latest delivery + comment"
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "resume",
+        "to": "ACTIVE",
+        "guard": "Student"
+      },
+      {
+        "from": "DELIVERED",
+        "command": "accept",
+        "to": "ACCEPTED",
+        "guard": "Manager + criteria + latest delivery"
+      },
+      {
+        "from": "ACCEPTED",
+        "command": "close",
+        "to": "CLOSED",
+        "guard": "Manager + decisionRef"
+      },
+      {
+        "from": "ACTIVE",
+        "command": "request-cancel",
+        "to": "CANCELLATION_PENDING",
+        "guard": "Party + reason; store priorState"
+      },
+      {
+        "from": "DELIVERED",
+        "command": "request-cancel",
+        "to": "CANCELLATION_PENDING",
+        "guard": "Party + reason; store priorState"
+      },
+      {
+        "from": "REVISION_REQUIRED",
+        "command": "request-cancel",
+        "to": "CANCELLATION_PENDING",
+        "guard": "Party + reason; store priorState"
+      },
+      {
+        "from": "ACCEPTED",
+        "command": "request-cancel",
+        "to": "CANCELLATION_PENDING",
+        "guard": "Party + reason; store priorState"
+      },
+      {
+        "from": "CANCELLATION_PENDING",
+        "command": "approve-cancel",
+        "to": "CANCELLED",
+        "guard": "Counterparty/resolver; no self approval"
+      },
+      {
+        "from": "CANCELLATION_PENDING",
+        "command": "reject-cancel",
+        "to": "ACTIVE",
+        "guard": "Khôi phục chỉ khi saved priorState=ACTIVE"
+      },
+      {
+        "from": "CANCELLATION_PENDING",
+        "command": "reject-cancel",
+        "to": "DELIVERED",
+        "guard": "Khôi phục chỉ khi saved priorState=DELIVERED"
+      },
+      {
+        "from": "CANCELLATION_PENDING",
+        "command": "reject-cancel",
+        "to": "REVISION_REQUIRED",
+        "guard": "Khôi phục chỉ khi saved priorState=REVISION_REQUIRED"
+      },
+      {
+        "from": "CANCELLATION_PENDING",
+        "command": "reject-cancel",
+        "to": "ACCEPTED",
+        "guard": "Khôi phục chỉ khi saved priorState=ACCEPTED"
+      }
+    ],
+    "terminal": [
+      "CLOSED",
+      "CANCELLED"
+    ]
+  },
+  {
+    "id": "SM12",
+    "entity": "NotificationDelivery",
+    "states": [
+      "PENDING",
+      "LEASED",
+      "SENT",
+      "RETRY",
+      "DEAD",
+      "SUPPRESSED"
+    ],
+    "transitions": [
+      {
+        "from": "PENDING",
+        "command": "claim",
+        "to": "LEASED",
+        "guard": "Lease/fencing + dedup"
+      },
+      {
+        "from": "LEASED",
+        "command": "provider-accept",
+        "to": "SENT",
+        "guard": "SMTP accepted recorded, not inbox proof"
+      },
+      {
+        "from": "LEASED",
+        "command": "transient-failure",
+        "to": "RETRY",
+        "guard": "Bounded attempt with nextAttemptAt"
+      },
+      {
+        "from": "RETRY",
+        "command": "claim",
+        "to": "LEASED",
+        "guard": "Due time + valid source"
+      },
+      {
+        "from": "LEASED",
+        "command": "max-attempts",
+        "to": "DEAD",
+        "guard": "5 attempts; alert metadata"
+      },
+      {
+        "from": "DEAD",
+        "command": "manual-retry",
+        "to": "RETRY",
+        "guard": "Operator + reason + same delivery key"
+      },
+      {
+        "from": "PENDING",
+        "command": "source-invalid",
+        "to": "SUPPRESSED",
+        "guard": "Recheck recipients/expiry"
+      },
+      {
+        "from": "RETRY",
+        "command": "source-invalid",
+        "to": "SUPPRESSED",
+        "guard": "Recheck recipients/expiry"
+      },
+      {
+        "from": "LEASED",
+        "command": "source-invalid",
+        "to": "SUPPRESSED",
+        "guard": "Current lease+fence; recheck recipient/source/preferences immediately before SMTP. No provider call if invalid; if SMTP already accepted keep SENT with access revocation audit, cannot unsend."
+      },
+      {
+        "from": "LEASED",
+        "command": "lease-expired",
+        "to": "RETRY",
+        "guard": "CAS fence++, clear lease; nextAttemptAt; old worker cannot update. If attempts>=5, DEAD instead. Ambiguous SMTP delivery remains possible and visible."
+      },
+      {
+        "from": "LEASED",
+        "command": "lease-expired-at-limit",
+        "to": "DEAD",
+        "guard": "attemptCount>=5; no new send budget from reclaim or manual retry."
+      }
+    ],
+    "terminal": [
+      "SENT",
+      "SUPPRESSED"
+    ]
+  }
+]

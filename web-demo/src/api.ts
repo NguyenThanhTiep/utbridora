@@ -18,6 +18,8 @@ export class ApiError extends Error {
     public errorCode: string | null = null, public fieldErrors: FieldError[] = [], public retryAfterSeconds: number | null = null) { super(message); }
 }
 const messages: Record<string, string> = {
+  SCREENING_PASS_REQUIRED: 'Hồ sơ cần kết quả tuyển chọn Đạt đã công bố và còn hiệu lực. Mở mục Tuyển chọn để hoàn tất trước khi quyết định tiếp nhận.',
+  SCREENING_SOURCE_INVALID: 'Quyền chia sẻ hoặc thời hạn của hồ sơ tuyển chọn đã thay đổi. Tải lại hồ sơ để xem trạng thái hiện tại.',
   NO_GROUPABLE_CASES: 'Không còn hồ sơ chưa được phân nhóm trong đợt này. Hãy xem các nhóm đã có hoặc tiếp nhận thêm hồ sơ.',
   GROUPING_PLAN_EXPIRED: 'Bản xem trước chia nhóm đã hết hạn. Bấm “Xem trước nhóm” để tạo bản mới trước khi xác nhận.',
   INVALID_CREDENTIALS: 'Email, mật khẩu không đúng hoặc tài khoản chưa sẵn sàng.',
@@ -85,6 +87,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
   return (await apiResponse(path, init)).blob();
+}
+export async function apiGetWithHeaders<T>(path: string): Promise<{ data: T; headers: Headers }> {
+  const response = await apiResponse(path);
+  return { data: await response.json() as T, headers: response.headers };
 }
 export const send = <T = { message: string }>(path: string, method: string, body?: unknown) =>
   api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });

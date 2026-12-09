@@ -27,6 +27,13 @@ export const group: InternshipGroup = wire.group;
 export const groupWithRepeatedMentors: InternshipGroup = wire.groupWithRepeatedMentors;
 export const emptyGroup: InternshipGroup = wire.emptyGroup;
 
+/** Legacy UI fixtures keep optional modules OFF, even with a real backend proxy. */
+export async function mockWorkspaceFeatureStatus(page: Page) {
+  for (const feature of ['screening', 'freelance', 'collaboration']) {
+    await page.route(`**/api/v1/${feature}/status`, route => route.fulfill({ json: { enabled: false, available: false } }));
+  }
+}
+
 export async function mockContextLabels(page: Page, scope = hr.scope) {
   const pageOf = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: 1 });
   await page.route('**/api/v1/partner-media/workspace/*/logo', route =>

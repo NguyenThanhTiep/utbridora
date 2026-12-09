@@ -15,6 +15,19 @@ public class JdbcPlacementRead implements PlacementReadPort {
     private final JsonMapper json=JsonMapper.builder().build();
     public JdbcPlacementRead(JdbcTemplate jdbc) {this.jdbc=jdbc;}
     @Override @Transactional(propagation=Propagation.MANDATORY)
+    public IntakePage findIntakeCandidates(String school,String enterprise,String term,int page,int size) {
+        if(page<0 || page>10000 || size<1 || size>100) throw new IllegalArgumentException("Invalid pagination");
+        String where=" WHERE p.school_org_id=? AND p.enterprise_org_id=? AND p.term_id=? AND p.state IN ('APPROVED','ACTIVE') AND p.approved_at IS NOT NULL";
+        long total=jdbc.queryForObject("SELECT COUNT(*) FROM placements p"+where,Long.class,school,enterprise,term);
+        // Resolve the share only through the matching proposal AND cooperation, never a student's arbitrary share.
+        var content=jdbc.query("SELECT p.*,pi.share_id FROM placements p LEFT JOIN proposal_batches pb ON pb.cooperation_id=p.cooperation_id LEFT JOIN proposal_items pi ON pi.batch_id=pb.id AND pi.id=p.proposal_item_id AND pi.student_user_id=p.student_user_id"+where+" ORDER BY p.id LIMIT ? OFFSET ?",(r,n)->new IntakeCandidate(new PlacementView(r.getString("id"),
+            r.getString("student_user_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),
+            r.getString("demand_id"),r.getString("cooperation_id"),r.getString("proposal_item_id"),r.getString("state"),r.getLong("version"),
+            instant(r,"effective_at"),r.getDate("start_date").toLocalDate(),r.getDate("end_date").toLocalDate(),
+            instant(r,"approved_at"),instant(r,"cancelled_at"),instant(r,"completed_at"),r.getString("decision_ref")),r.getString("share_id")),school,enterprise,term,size,page*size);
+        return new IntakePage(content,total);
+    }
+    @Override @Transactional(propagation=Propagation.MANDATORY)
     public Optional<PlacementView> readCurrentForGuard(String placement) {
         return jdbc.query("SELECT * FROM placements WHERE id=? FOR SHARE",(r,n)->new PlacementView(r.getString("id"),
             r.getString("student_user_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),

@@ -594,7 +594,7 @@ for (const schoolSide of [true, false]) for (const width of [320, 390]) test(`ph
   await expect(page.locator('body')).toHaveCSS('overflow', 'hidden');
   const close = page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true });
   expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-  await page.getByRole('link', { name: 'UTBridora trang chủ', exact: true }).focus();
+  await page.getByRole('link', { name: 'UT.Bridora trang chủ', exact: true }).focus();
   await page.keyboard.press('Shift+Tab');
   await expect(page.locator('#main-navigation').locator('button:not(:disabled):not([tabindex="-1"]):visible, a[href]:visible').last()).toBeFocused();
   await page.keyboard.press('Escape');
@@ -621,7 +621,7 @@ for (const schoolSide of [false, true]) {
   const title = schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp';
   test(`${schoolSide ? 'school' : 'enterprise'} opens its overview on session restore and keeps the portal navigation on the account page`, async ({ page }) => {
     await session(page, schoolSide);
-    await expect(page).toHaveTitle('Tổng quan | UTBridora');
+    await expect(page).toHaveTitle('Tổng quan | UT.Bridora');
     const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
     await openWorkspacePage(page, 'Tài khoản của tôi');
     await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();

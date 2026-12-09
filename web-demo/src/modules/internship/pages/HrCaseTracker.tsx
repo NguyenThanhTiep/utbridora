@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { Icon, Notice } from '../../../components';
@@ -16,7 +17,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
   const activeItem = flatItems.find(item => item.id === caseId);
   const selected = activeItem ? activeItem.id : '';
 
-  return <section className="panel stack t3-case-tracker" aria-label="Theo dõi Case cho HR">
+  return <section className="panel stack t3-case-tracker enterprise-workspace" aria-label="Theo dõi Case cho HR">
     <div className="t3-card-heading">
       <div><h3>Trạng thái hồ sơ thực tập</h3><p className="muted">Theo dõi trực tiếp trạng thái các hồ sơ đã được xếp nhóm trong đợt thực tập đang chọn.</p></div>
       <span className="t3-case-total-pill">{flatItems.length} hồ sơ</span>

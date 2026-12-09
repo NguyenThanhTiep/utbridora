@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockContextLabels } from './fixtures/internship';
+import { mockContextLabels, mockWorkspaceFeatureStatus } from './fixtures/internship';
 // Browser contract fixtures; backend privacy/authorization is covered separately in EnterpriseProposalIT.
 const fixture = '/tests/fixtures/proposals.html';
 const item = { proposalItemId: 'proposal-1', cooperationId: 'coop-1', state: 'SHARED', version: 4, shareId: 'share-1', reservationUntil: '2026-11-11T00:00:00Z' };

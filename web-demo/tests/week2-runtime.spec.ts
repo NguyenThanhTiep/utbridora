@@ -69,7 +69,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await openWorkspacePage(mentor.page, "Không gian thực tập");
   await mentor.page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption({ index: 1 });
   await mentor.page.getByLabel('Đợt thực tập', { exact: true }).selectOption({ index: 1 });
-  await mentor.page.getByRole('button', { name: /Xem nhóm/ }).first().click();
+  await mentor.page.getByRole('button', { name: /Xem nhóm/ }).first().click();await mentor.page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   await mentor.page.getByRole('button', { name: 'Giao nhiệm vụ mới', exact: true }).click();
   await mentor.page.getByLabel('Tiêu đề', { exact: true }).fill('W2 browser task');
   await mentor.page.getByLabel('Mô tả', { exact: true }).fill('Assigned through the real Mentor API');
@@ -90,7 +90,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await card.getByRole('button', { name: 'Bắt đầu làm', exact: true }).click();
   await expect(card.getByRole('button', { name: 'Bắt đầu làm', exact: true })).toHaveCount(0);
   await expect(intern.page.getByRole('heading', { name: 'Lịch công việc', exact: true })).toBeVisible();
-  await intern.page.getByLabel('Tháng', { exact: true }).fill(due.toISOString().slice(0, 7));
+  await intern.page.getByRole('button',{name:'Lịch công việc',exact:true}).click();await intern.page.getByLabel('Tháng', { exact: true }).fill(due.toISOString().slice(0, 7));
   await expect(intern.page.getByRole('grid', { name: 'Lịch hạn công việc' }).getByRole('button', { name: 'W2 browser task: Đang làm', exact: true })).toBeVisible();
   await intern.page.screenshot({ path: '../target/week2-browser-student-tasks.png', fullPage: true });
   await intern.context.close();

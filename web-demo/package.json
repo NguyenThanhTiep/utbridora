@@ -13,6 +13,7 @@
     "test:navigation": "node scripts/test-navigation.cjs"
   },
   "dependencies": {
+    "livekit-client": "2.26.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

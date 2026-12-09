@@ -1,0 +1,4011 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "fieldErrors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "retryAfterSeconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "errorCode",
+          "message",
+          "requestId"
+        ]
+      },
+      "CommandResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state"
+        ]
+      },
+      "PlacementCandidate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "placementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "placementState": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "ACTIVE"
+            ]
+          },
+          "caseState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "WAITING_START",
+                  "IN_PROGRESS",
+                  "COMPLETED",
+                  "TERMINATED",
+                  "CANCELLED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "selectable": {
+            "type": "boolean"
+          },
+          "reasonCode": {
+            "type": "string",
+            "enum": [
+              "NONE",
+              "WAITING_HANDOFF",
+              "ALREADY_PRESENT",
+              "PLACEMENT_UNAVAILABLE"
+            ]
+          },
+          "allowedIdentityFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "displayName",
+                "studentCode"
+              ]
+            },
+            "minItems": 0,
+            "maxItems": 2
+          },
+          "displayName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "studentCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "placementId",
+          "placementState",
+          "caseState",
+          "selectable",
+          "reasonCode",
+          "allowedIdentityFields",
+          "displayName",
+          "studentCode"
+        ]
+      },
+      "PlacementCandidatePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cohortVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlacementCandidate"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "totalElements": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "totalPages": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "cohortVersion",
+          "content",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "BatchCasesInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "placementIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 1000,
+            "uniqueItems": true
+          },
+          "previewId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fileHash": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "placementIds",
+          "previewId",
+          "fileHash"
+        ]
+      },
+      "OwnerRef": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ownerType": {
+            "type": "string",
+            "enum": [
+              "GROUP",
+              "SCREENING_CASE",
+              "FREELANCE_AGREEMENT"
+            ]
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "ownerType",
+          "ownerId"
+        ]
+      },
+      "Conversation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/OwnerRef"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "READ_ONLY"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latestSequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastReadSequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "readCursorVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "state",
+          "version",
+          "latestSequence",
+          "lastReadSequence",
+          "unreadCount",
+          "capabilities",
+          "readCursorVersion"
+        ],
+        "description": "UnreadCount counts visible persisted messages with sequence>own lastReadSequence and senderId!=subject. Own send does not silently mark unseen older messages read. Read cursor membership is not a grant."
+      },
+      "MessageInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "clientMessageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 0,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "resourceRef": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replyToMessageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mentionUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "clientMessageId",
+          "text",
+          "fileIds",
+          "replyToMessageId",
+          "mentionUserIds"
+        ],
+        "description": "At least nonblank text or one file. resourceRef is a link only; the target owner checks access. All files CLEAN, CHAT_ATTACHMENT and bound to conversation. Reply target must be same conversation and readable now. Mentions must be unique current owner members; snapshot labels redacted on current read policy. No mention private preview/email-per-message; stable clientMessageId hashes include reply/mentions.",
+        "anyOf": [
+          {
+            "properties": {
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            }
+          },
+          {
+            "properties": {
+              "fileIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "minItems": 1,
+                "maxItems": 5,
+                "uniqueItems": true
+              }
+            }
+          }
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "clientMessageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "senderLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 0,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "resourceRef": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replyToMessageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mentionUserIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "sequence",
+          "clientMessageId",
+          "senderId",
+          "senderLabel",
+          "text",
+          "fileIds",
+          "createdAt",
+          "resourceRef",
+          "replyToMessageId",
+          "mentionUserIds"
+        ]
+      },
+      "MessagePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "ReadCursor": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "throughSequence": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "throughSequence"
+        ]
+      },
+      "RealtimeEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "MESSAGE_CREATED",
+              "READ_CHANGED",
+              "NOTIFICATION_CREATED",
+              "RESOURCE_CHANGED",
+              "ACCESS_CHANGED",
+              "RESYNC_REQUIRED"
+            ]
+          },
+          "resourceType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "resourceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "resourceType",
+          "resourceId",
+          "version",
+          "occurredAt"
+        ],
+        "description": "Recipient-scoped metadata only. No message text, score, CV, answer or internal note. id is also SSE id; Last-Event-ID is an opaque cursor."
+      },
+      "MeetingParticipantInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "HOST",
+              "ATTENDEE"
+            ]
+          }
+        },
+        "required": [
+          "userId",
+          "role"
+        ]
+      },
+      "MeetingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "owner": {
+            "$ref": "#/components/schemas/OwnerRef"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingParticipantInput"
+            },
+            "minItems": 2,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "owner",
+          "title",
+          "startsAt",
+          "endsAt",
+          "participants"
+        ],
+        "description": "Exactly one HOST, all current owner members; duration 10–120 minutes; source time window is an additional upper bound."
+      },
+      "MeetingScheduleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeetingParticipantInput"
+            },
+            "minItems": 2,
+            "maxItems": 20
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "title",
+          "startsAt",
+          "endsAt",
+          "participants",
+          "reason"
+        ]
+      },
+      "ReasonCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reasonCode",
+          "decisionRef"
+        ]
+      },
+      "Meeting": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/OwnerRef"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "OPEN",
+              "ENDING",
+              "ENDED",
+              "CANCELLED"
+            ]
+          },
+          "scheduleVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hostUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "mediaEnforcement": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED",
+              "PENDING",
+              "DEGRADED"
+            ]
+          },
+          "mediaDesiredState": {
+            "type": "string",
+            "enum": [
+              "PRESENT",
+              "ABSENT"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "owner",
+          "title",
+          "startsAt",
+          "endsAt",
+          "state",
+          "scheduleVersion",
+          "version",
+          "hostUserId",
+          "capabilities",
+          "mediaEnforcement",
+          "mediaDesiredState"
+        ]
+      },
+      "MeetingPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Meeting"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "RsvpInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "response": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "DECLINE",
+              "PROPOSE_TIME"
+            ]
+          },
+          "suggestedStartsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "response",
+          "suggestedStartsAt",
+          "note"
+        ]
+      },
+      "Admission": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "meetingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "WAITING",
+              "APPROVED",
+              "DENIED",
+              "EXPIRED",
+              "CONSUMED"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduleVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "meetingId",
+          "userId",
+          "state",
+          "expiresAt",
+          "version",
+          "requestedAt",
+          "approvedAt",
+          "scheduleVersion"
+        ]
+      },
+      "AdmissionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "scheduleVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "scheduleVersion"
+        ]
+      },
+      "AdmissionDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "DENY"
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "decision"
+        ]
+      },
+      "JoinInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "admissionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduleVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "admissionId",
+          "scheduleVersion"
+        ]
+      },
+      "JoinCredential": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "serverUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "accessToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8192
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "participantIdentity": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "serverUrl",
+          "accessToken",
+          "expiresAt",
+          "participantIdentity"
+        ],
+        "description": "No-store response; JWT 90s; no admin/create/list/record; explicit publish/subscribe and permitted audio/video/screen-share sources. Server API Secret never returned."
+      },
+      "MediaOperation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "CONFIRMED",
+              "FAILED"
+            ]
+          },
+          "meetingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "meetingId",
+          "requestId"
+        ]
+      },
+      "ScreeningPlanInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cooperationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "INTERVIEW",
+              "WRITTEN"
+            ]
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rubric": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "activityClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionDueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "cooperationId",
+          "method",
+          "opensAt",
+          "closesAt",
+          "templateId",
+          "rubric",
+          "activityClosesAt",
+          "decisionDueAt"
+        ],
+        "description": "WRITTEN requires a published immutable template. INTERVIEW uses rubric without written template. opensAt < activityClosesAt; activityClosesAt+30min <= decisionDueAt <= closesAt. closesAt bounds the whole plan. Each case source may end earlier; invitation is denied unless its full activity/review/decision fits."
+      },
+      "PlanUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "INTERVIEW",
+              "WRITTEN"
+            ]
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rubric": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "activityClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionDueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "method",
+          "opensAt",
+          "closesAt",
+          "templateId",
+          "rubric",
+          "activityClosesAt",
+          "decisionDueAt"
+        ],
+        "description": " opensAt < activityClosesAt; activityClosesAt+30min <= decisionDueAt <= closesAt. closesAt bounds the whole plan. Each case source may end earlier; invitation is denied unless its full activity/review/decision fits."
+      },
+      "ScreeningPlan": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cooperationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "INTERVIEW",
+              "WRITTEN"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "CLOSED",
+              "CANCELLED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "opensAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "closesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "templateId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rubric": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "activityClosesAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionDueAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "cooperationId",
+          "method",
+          "state",
+          "version",
+          "opensAt",
+          "closesAt",
+          "templateId",
+          "rubric",
+          "activityClosesAt",
+          "decisionDueAt"
+        ],
+        "description": " opensAt < activityClosesAt; activityClosesAt+30min <= decisionDueAt <= closesAt. closesAt bounds the whole plan. Each case source may end earlier; invitation is denied unless its full activity/review/decision fits."
+      },
+      "ScreeningAssignmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "MANAGE",
+                "INTERVIEW",
+                "ASSESS"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "userId",
+          "capabilities",
+          "effectiveFrom",
+          "effectiveUntil",
+          "decisionRef"
+        ]
+      },
+      "ScreeningInviteInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "proposalItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedProposalVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "planVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "proposalItemId",
+          "expectedProposalVersion",
+          "planVersion"
+        ],
+        "description": "Server validates current SHARED proposal, live consent/share/reservation and sufficient source window; one active round per proposal."
+      },
+      "ScreeningCase": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proposalItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "roundNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "studentUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "INTERVIEW",
+              "WRITTEN"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "INVITED",
+              "CONFIRMED",
+              "IN_PROGRESS",
+              "SUBMITTED",
+              "RESULT_DRAFT",
+              "RESULT_PUBLISHED",
+              "DECLINED",
+              "EXPIRED",
+              "WITHDRAWN",
+              "CANCELLED",
+              "REVISION_REQUIRED",
+              "SUPPLEMENT_IN_PROGRESS",
+              "RESULT_CORRECTION_PENDING"
+            ]
+          },
+          "latestAllowedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "id",
+          "planId",
+          "proposalItemId",
+          "roundNo",
+          "studentUserId",
+          "method",
+          "state",
+          "latestAllowedAt",
+          "version",
+          "capabilities"
+        ]
+      },
+      "ScreeningCasePage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreeningCase"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "ScreeningResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "DECLINE"
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "decision"
+        ]
+      },
+      "AssessmentTemplateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 480
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "URL",
+              "FILES"
+            ]
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "enterpriseOrgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schoolOrgId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "title",
+          "instructions",
+          "durationMinutes",
+          "answerMode",
+          "criteria",
+          "enterpriseOrgId",
+          "schoolOrgId"
+        ],
+        "description": "One practical/written task; no multiple choice, automatic score or AI detection."
+      },
+      "AssessmentTemplate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 480
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "URL",
+              "FILES"
+            ]
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "enterpriseOrgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schoolOrgId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state",
+          "title",
+          "instructions",
+          "durationMinutes",
+          "answerMode",
+          "criteria",
+          "enterpriseOrgId",
+          "schoolOrgId"
+        ]
+      },
+      "AnswerText": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TEXT"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ]
+      },
+      "AnswerUrl": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "URL"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 2048
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "url",
+          "note"
+        ]
+      },
+      "AnswerFiles": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "FILES"
+            ]
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "fileIds",
+          "note"
+        ]
+      },
+      "Answer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/AnswerText"
+          },
+          {
+            "$ref": "#/components/schemas/AnswerUrl"
+          },
+          {
+            "$ref": "#/components/schemas/AnswerFiles"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind"
+        }
+      },
+      "AssessmentAttempt": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "screeningCaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "SUBMITTED",
+              "EXPIRED",
+              "CANCELLED",
+              "REVISION_REQUIRED",
+              "SUPPLEMENT_IN_PROGRESS"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submitBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Answer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latestSubmissionVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "supplementDueAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "screeningCaseId",
+          "templateId",
+          "templateVersion",
+          "state",
+          "version",
+          "startedAt",
+          "submitBy",
+          "answer",
+          "submittedAt",
+          "latestSubmissionVersion",
+          "supplementDueAt"
+        ],
+        "description": "answer visible only to own student while draft; assessor reads final submitted snapshot only."
+      },
+      "AnswerInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "answer": {
+            "$ref": "#/components/schemas/Answer"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "answer"
+        ]
+      },
+      "ScreeningGrade": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedCaseVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expectedResultVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "feedback": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "internalNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedCaseVersion",
+          "expectedResultVersion",
+          "outcome",
+          "feedback",
+          "internalNote"
+        ],
+        "description": "First draft expectedResultVersion=0; existing draft exact result version. Case and result both CAS; no mutation after publish."
+      },
+      "ScreeningResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "screeningCaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "feedback": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "caseVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "supersedesResultId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctionPending": {
+            "type": "boolean"
+          },
+          "effectiveForDecision": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "screeningCaseId",
+          "outcome",
+          "feedback",
+          "revision",
+          "publishedAt",
+          "version",
+          "caseVersion",
+          "supersedesResultId",
+          "correctionPending",
+          "effectiveForDecision"
+        ],
+        "description": "Student projection excludes internalNote; staff draft projection is a separate internal DTO, never reused for student/email."
+      },
+      "ProjectTerms": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "schoolId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "deliverables": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "acceptanceCriteria": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "applyFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "applyUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "workStart": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "referenceFee": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?$",
+            "description": "Decimal(18,2) VND, >=0; reference only, not charged or paid."
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "VND"
+            ]
+          }
+        },
+        "required": [
+          "schoolId",
+          "title",
+          "scope",
+          "deliverables",
+          "acceptanceCriteria",
+          "skills",
+          "capacity",
+          "applyFrom",
+          "applyUntil",
+          "workStart",
+          "dueAt",
+          "referenceFee",
+          "currency"
+        ],
+        "description": "applyFrom < applyUntil <= workStart < dueAt. School review applies to this exact snapshot. No application personal data included."
+      },
+      "ProjectInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "enterpriseOrgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ProjectTerms"
+          }
+        },
+        "required": [
+          "enterpriseOrgId",
+          "terms"
+        ]
+      },
+      "ProjectRevisionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ProjectTerms"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "terms"
+        ]
+      },
+      "ProjectReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "NEEDS_CHANGES",
+              "REJECT"
+            ]
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "decision",
+          "decisionRef",
+          "comment"
+        ]
+      },
+      "FreelanceProject": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enterpriseOrgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ProjectTerms"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "UNDER_REVIEW",
+              "NEEDS_CHANGES",
+              "APPROVED",
+              "REJECTED",
+              "PUBLISHED",
+              "RECRUITMENT_CLOSED",
+              "CANCELLED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "acceptedCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pendingCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "id",
+          "enterpriseOrgId",
+          "terms",
+          "revision",
+          "state",
+          "version",
+          "acceptedCount",
+          "pendingCount",
+          "capabilities"
+        ]
+      },
+      "ProjectPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreelanceProject"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "FreelanceApplicationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "projectRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "sharedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DISPLAY_NAME",
+                "STUDENT_CODE",
+                "SKILLS",
+                "PROJECTS",
+                "CV"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 0,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "consentConfirmed": {
+            "const": true
+          }
+        },
+        "required": [
+          "projectRevision",
+          "message",
+          "sharedFields",
+          "fileIds",
+          "consentConfirmed"
+        ],
+        "description": "Own selected snapshot, explicit FREELANCE_SELECTION. CV must be specifically selected and uploaded/bound, never inherited from T5. CV/evidence uses T1 allowed file rules; private projection only."
+      },
+      "FreelanceApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "studentUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "APPLIED",
+              "SELECTED_PENDING_CONFIRM",
+              "ACCEPTED",
+              "DECLINED",
+              "REJECTED",
+              "WITHDRAWN",
+              "OFFER_EXPIRED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "sharedFields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "id",
+          "projectId",
+          "projectRevision",
+          "studentUserId",
+          "state",
+          "version",
+          "message",
+          "sharedFields"
+        ]
+      },
+      "ApplicationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreelanceApplication"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "OfferInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmBy": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "confirmBy"
+        ],
+        "description": "Snapshot inherits approved project terms; no unilateral extra terms. Hold <=48h and no later than workStart."
+      },
+      "OfferDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "DECLINE"
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "decision"
+        ]
+      },
+      "FreelanceOffer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "DECLINED",
+              "EXPIRED",
+              "REVOKED"
+            ]
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ProjectTerms"
+          },
+          "confirmBy": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "applicationId",
+          "version",
+          "state",
+          "terms",
+          "confirmBy"
+        ]
+      },
+      "FreelanceAgreement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "studentUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ProjectTerms"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "DELIVERED",
+              "REVISION_REQUIRED",
+              "ACCEPTED",
+              "CLOSED",
+              "CANCELLATION_PENDING",
+              "CANCELLED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "latestDeliveryVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "id",
+          "applicationId",
+          "projectId",
+          "studentUserId",
+          "terms",
+          "state",
+          "version",
+          "latestDeliveryVersion",
+          "capabilities"
+        ]
+      },
+      "DeliveryInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "artifact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnswerUrl"
+              },
+              {
+                "$ref": "#/components/schemas/AnswerFiles"
+              }
+            ]
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "artifact"
+        ]
+      },
+      "Delivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "artifact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AnswerUrl"
+              },
+              {
+                "$ref": "#/components/schemas/AnswerFiles"
+              }
+            ]
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "agreementId",
+          "versionNo",
+          "artifact",
+          "submittedAt"
+        ]
+      },
+      "DeliveryPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Delivery"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "DeliveryReviewInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "REQUEST_REVISION"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "deliveryId",
+          "decision",
+          "comment"
+        ]
+      },
+      "CancellationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reasonCode",
+          "detail"
+        ]
+      },
+      "CancellationDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT_CANCEL",
+              "REJECT_CANCEL"
+            ]
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "decision",
+          "decisionRef",
+          "comment"
+        ]
+      },
+      "CancellationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priorState": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "id",
+          "agreementId",
+          "requestedBy",
+          "priorState",
+          "state",
+          "version",
+          "reasonCode"
+        ]
+      },
+      "Notification": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "resourceType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "resourceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "safeTitle": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "resourceType",
+          "resourceId",
+          "safeTitle",
+          "createdAt",
+          "readAt",
+          "version"
+        ],
+        "description": "No cached private body; link resolution must recheck current owner access."
+      },
+      "NotificationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "NotificationPreference": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "importantEmail": {
+            "type": "boolean"
+          },
+          "chatDigest": {
+            "type": "boolean"
+          },
+          "digestMinutes": {
+            "type": "integer",
+            "const": 15
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "importantEmail",
+          "chatDigest",
+          "digestMinutes"
+        ]
+      },
+      "DeliveryStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "IN_APP",
+              "EMAIL"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "LEASED",
+              "SENT",
+              "RETRY",
+              "DEAD",
+              "SUPPRESSED"
+            ]
+          },
+          "attempts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lastErrorCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smtpAcceptedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inboxObservedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "eventId",
+          "recipientId",
+          "channel",
+          "state",
+          "attempts",
+          "lastErrorCode",
+          "smtpAcceptedAt",
+          "inboxObservedAt",
+          "version"
+        ]
+      },
+      "BatchItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "placementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "reasonCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "placementId",
+          "caseId",
+          "outcome",
+          "reasonCode"
+        ]
+      },
+      "BatchResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "cohortId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchItem"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "cohortId",
+          "version",
+          "items"
+        ]
+      },
+      "VersionCommand": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "OpenMeetingInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "expectedVersion"
+        ]
+      },
+      "AdmissionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Admission"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "AttendanceInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "HELD",
+              "NO_SHOW"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "meetingId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scheduleVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "outcome",
+          "note",
+          "meetingId",
+          "scheduleVersion"
+        ]
+      },
+      "ProjectAssignmentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effectiveUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "userId",
+          "effectiveFrom",
+          "effectiveUntil",
+          "decisionRef"
+        ]
+      },
+      "PublicProject": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enterpriseOrgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/ProjectTerms"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "UNDER_REVIEW",
+              "NEEDS_CHANGES",
+              "APPROVED",
+              "REJECTED",
+              "PUBLISHED",
+              "RECRUITMENT_CLOSED",
+              "CANCELLED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "enterpriseOrgId",
+          "terms",
+          "revision",
+          "state"
+        ]
+      },
+      "PublicProjectPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicProject"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "MyApplicationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreelanceApplication"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "ResourceLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "enum": [
+              "TASK_ASSIGNMENT",
+              "WEEKLY_REPORT",
+              "MEETING",
+              "SCREENING_CASE",
+              "FREELANCE_AGREEMENT",
+              "FREELANCE_DELIVERY"
+            ]
+          },
+          "resourceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "resourceType",
+          "resourceId"
+        ]
+      },
+      "AgreementPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FreelanceAgreement"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ]
+      },
+      "StaffScreeningResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "screeningCaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL"
+            ]
+          },
+          "feedback": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "publishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "internalNote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "caseVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "supersedesResultId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctionPending": {
+            "type": "boolean"
+          },
+          "effectiveForDecision": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "screeningCaseId",
+          "outcome",
+          "feedback",
+          "revision",
+          "publishedAt",
+          "version",
+          "internalNote",
+          "caseVersion",
+          "supersedesResultId",
+          "correctionPending",
+          "effectiveForDecision"
+        ]
+      },
+      "TemplateUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "instructions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20000
+          },
+          "durationMinutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 480
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "URL",
+              "FILES"
+            ]
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "title",
+          "instructions",
+          "durationMinutes",
+          "answerMode",
+          "criteria"
+        ]
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "importantEmail": {
+            "type": "boolean"
+          },
+          "chatDigest": {
+            "type": "boolean"
+          },
+          "digestMinutes": {
+            "type": "integer",
+            "const": 15
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "importantEmail",
+          "chatDigest",
+          "digestMinutes",
+          "version"
+        ],
+        "description": ""
+      },
+      "ScreeningRequirement": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "proposalItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originPlanId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originPlanVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "currentCaseId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "required": {
+            "const": true
+          }
+        },
+        "required": [
+          "proposalItemId",
+          "originPlanId",
+          "originPlanVersion",
+          "currentCaseId",
+          "version",
+          "required"
+        ],
+        "description": ""
+      },
+      "PublishScreeningResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedCaseVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "expectedResultVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "expectedCaseVersion",
+          "expectedResultVersion",
+          "reasonCode",
+          "decisionRef"
+        ],
+        "description": ""
+      },
+      "AgreementResumeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reasonCode"
+        ],
+        "description": "Persisted prior REVISION_REQUIRED; original dueAt still enforced, no automatic extension; cannot resume while cancellation pending."
+      },
+      "ConversationMember": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayLabel": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canMention": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "userId",
+          "displayLabel",
+          "canMention"
+        ],
+        "description": ""
+      },
+      "ConversationMemberPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConversationMember"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ],
+        "description": ""
+      },
+      "AssessmentSubmission": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionNo": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "answer": {
+            "$ref": "#/components/schemas/Answer"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "attemptId",
+          "versionNo",
+          "answer",
+          "submittedAt"
+        ],
+        "description": ""
+      },
+      "SupplementRequestInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expectedCaseVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "submissionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedCaseVersion",
+          "submissionId",
+          "dueAt",
+          "comment"
+        ],
+        "description": "expectedVersion is attempt version; exact latest submission, submitted/unpublished case, current source. dueAt explicitly >now and <=activityClosesAt/reviewBuffer/source deadline, no automatic extension."
+      },
+      "SupplementResumeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expectedCaseVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedCaseVersion"
+        ],
+        "description": "Own student accepts pending supplement; server pins existing supplementDueAt, no new timer from retry."
+      },
+      "AssessmentSubmissionPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentSubmission"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "content",
+          "nextCursor"
+        ],
+        "description": ""
+      },
+      "AssessmentAttemptMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "screeningCaseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "IN_PROGRESS",
+              "SUBMITTED",
+              "EXPIRED",
+              "CANCELLED",
+              "REVISION_REQUIRED",
+              "SUPPLEMENT_IN_PROGRESS"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submitBy": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submittedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latestSubmissionVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "supplementDueAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "screeningCaseId",
+          "templateId",
+          "templateVersion",
+          "state",
+          "version",
+          "startedAt",
+          "submitBy",
+          "submittedAt",
+          "latestSubmissionVersion",
+          "supplementDueAt"
+        ],
+        "description": ""
+      },
+      "ResultCorrectionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedCaseVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "expectedResultVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "expectedCaseVersion",
+          "expectedResultVersion",
+          "reasonCode",
+          "decisionRef",
+          "reason"
+        ],
+        "description": ""
+      },
+      "OfferRevokeInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "expectedApplicationVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "reasonCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "decisionRef": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "expectedApplicationVersion",
+          "reasonCode",
+          "decisionRef"
+        ],
+        "description": ""
+      }
+    }
+  }
+}

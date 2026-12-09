@@ -1,3 +1,4 @@
+import '../../workspace-ui/enterprise-workspace.css';
 import { useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../api';
 import { newIdempotencyKey } from '../../student/api';
@@ -78,7 +79,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
     }
     finally { setBusy(false); }
   }
-  return <section className="panel stack t3-group-management">
+  return <section className="panel stack enterprise-workspace t3-group-management">
     <div className="t3-group-mgmt-head"><h4>Hồ sơ trong nhóm</h4>
       <span className="t3-status-pill" data-tone="teal">{roster.length} hồ sơ</span></div>
     <div className={'t3-group-mgmt-grid' + (group.caseIds.length === 0 ? ' is-single' : '')}>
