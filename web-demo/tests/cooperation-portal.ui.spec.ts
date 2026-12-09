@@ -1012,10 +1012,15 @@ for (const schoolSide of [true, false]) test(`${schoolSide ? 'school hides' : 'e
   await expect(filter).toBeVisible();
   await expect(filter.locator('option[value="DRAFT"]')).toHaveCount(schoolSide ? 0 : 1);
   if (schoolSide) {
+    const filter = page.getByRole('combobox', { name: 'Lọc trạng thái đề nghị', exact: true });
+    await expect(filter).toBeVisible();
+    await expect(filter.locator('option[value="DRAFT"]')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true })).toHaveCount(0);
     await expect(page.getByText('Đề nghị 1 · Bản nháp', { exact: true })).toHaveCount(0);
   } else {
-    await filter.selectOption('DRAFT');
+    const draftFilter = page.getByRole('button', { name: /Bản nháp/ });
+    await expect(draftFilter).toBeVisible();
+    await draftFilter.click();
     await expect(page.getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true })).toBeVisible();
   }
 });
@@ -1772,7 +1777,7 @@ for (const width of [1440, 390, 320]) test(`enterprise page frames keep one head
     if (name === 'demands' || name === 'cooperations') {
       const table = portal.locator(name === 'demands' ? '.portal-demands-table' : '.enterprise-cooperations-table');
       await expect(table.getByRole('rowheader').first()).toContainText(demand.data.title);
-      if (name === 'cooperations') await expect(table.locator('td[data-label="Trường tiếp nhận"]')).toHaveText('Trường Đại học Giao thông vận tải TP.HCM');
+      if (name === 'cooperations') await expect(table.locator('td[data-label="Trường tiếp nhận"]')).toContainText('Trường Đại học Giao thông vận tải TP.HCM');
       if (width < 700) {
         await expect(table.locator('tbody > tr').first()).toHaveCSS('display', 'grid');
         expect(await table.evaluate(node => node.scrollWidth <= node.clientWidth)).toBeTruthy();
@@ -1846,7 +1851,7 @@ test('demand redesign filters only the current page, opens saved details and pre
   const table = page.locator('.portal-demands-table');
   await expect(table.getByRole('rowheader')).toHaveCount(3);
   await page.screenshot({ path: '../target/demand-list-redesign-1440.png', fullPage: true, animations: 'disabled' });
-  await page.getByLabel('Trạng thái nhu cầu', { exact: true }).selectOption('SENT');
+  await page.getByRole('group', { name: 'Trạng thái nhu cầu', exact: true }).getByRole('button', { name: /Đã gửi hợp tác/ }).click();
   await expect(table.getByRole('rowheader')).toHaveCount(1);
   await expect(table.getByRole('button', { name: /Sửa bản nháp/ })).toHaveCount(0);
   await table.getByRole('button', { name: 'Xem chi tiết ' + demand.data.title, exact: true }).click();

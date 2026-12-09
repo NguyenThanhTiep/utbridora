@@ -1,3 +1,5 @@
+import { DateInput } from '../../../ui/DateInput';
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState, type Ref } from 'react';
 import { useReveal } from '../../../useReveal';
 import { accessLost, workflowError, workflowPages, workflowRead } from '../workflow-api';
@@ -70,7 +72,7 @@ function ReportList({ caseId, contextId, student, mentor, denied }: {
     {loading && <p role="status">Đang tải báo cáo…</p>}{message && <p role="alert">{message}</p>}
     {!loading && !message && items.length === 0 && <p>Chưa có báo cáo cho hồ sơ này.</p>}
     {items.map(item => <button className={student ? 'secondary student-report-card' : 'secondary t3-week-choice'} key={item.reportId} onClick={() => { setSelected(item.reportId); if (student) reveal.request(); }}>
-      {student ? `Tuần ${item.weekStart} · Bản ${item.revisionNo} · ${item.state}` : <>
+      {student ? `Tuần ${formatDateDMY(item.weekStart)} · Bản ${item.revisionNo} · ${item.state}` : <>
         <span>Tuần từ {reportWeek(item.weekStart)} <small>· Bản {item.revisionNo}</small></span>
         <span className={'t3-state t3-state-' + (item.state === 'REVIEWED' ? 'COMPLETED' : item.state)}>{reportStates[item.state] || 'Chưa rõ'}</span>
       </>}</button>)}
@@ -83,7 +85,7 @@ function ReportList({ caseId, contextId, student, mentor, denied }: {
         setSelected(value.reportId); reveal.request(); setRefresh(n => n + 1); setCompletedWork(''); setDifficulties(''); setNextPlan('');
       });
     }}><fieldset disabled={command.busy || command.pending}><legend>Tạo báo cáo tuần</legend>
-      <label>Thứ Hai bắt đầu tuần<input type="date" required value={week} onChange={event => setWeek(event.target.value)} /></label>
+      <label>Thứ Hai bắt đầu tuần<DateInput aria-label="Thứ Hai bắt đầu tuần" type="date" required value={week} onChange={event => setWeek(event.target.value)} /></label>
       {week && !mondayDate(week) && <p role="alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
       <ReportFields completedWork={completedWork} difficulties={difficulties} nextPlan={nextPlan}
         completed={setCompletedWork} difficulty={setDifficulties} plan={setNextPlan} />
@@ -144,16 +146,16 @@ function ReportEditor({ reportId, caseId, contextId, student, mentor, denied, ch
     </select></label>
     {loading && <p role="status">Đang tải phiên bản báo cáo…</p>}{message && <p role="alert">{message}</p>}
     <CommandFeedback command={command} />
-    {view && <><p>{student ? `Tuần ${view.weekStart} · Bản ${view.revisionNo} · ${view.state} · Version ${view.version}` : <>
+    {view && <><p>{student ? `Tuần ${formatDateDMY(view.weekStart)} · Bản ${view.revisionNo} · ${view.state} · Version ${view.version}` : <>
       <strong>Tuần từ {reportWeek(view.weekStart)}</strong> · Bản {view.revisionNo} · {reportStates[view.state] || 'Chưa rõ'}
     </>}</p>
-      <p>Hạn nộp: {new Date(view.dueAt).toLocaleString('vi-VN')}{view.lateFlag ? ' · Nộp trễ' : student ? ' · Chưa trễ' : ''}</p>
-      {view.submittedAt && <p>Đã nộp: {new Date(view.submittedAt).toLocaleString('vi-VN')}</p>}
-      {view.reviewedAt && <p>Đã nhận xét: {new Date(view.reviewedAt).toLocaleString('vi-VN')}</p>}
+      <p>Hạn nộp: {formatDateTimeDMY(view.dueAt)}{view.lateFlag ? ' · Nộp trễ' : student ? ' · Chưa trễ' : ''}</p>
+      {view.submittedAt && <p>Đã nộp: {formatDateTimeDMY(view.submittedAt)}</p>}
+      {view.reviewedAt && <p>Đã nhận xét: {formatDateTimeDMY(view.reviewedAt)}</p>}
       {student && evidencePanel}
       {reviewError && <p role="alert">Không tải được nhận xét đã lưu. {reviewError}</p>}
       {review && <section aria-label="Nhận xét báo cáo đã lưu"><h5>{student ? 'Nhận xét của Mentor' : 'Nhận xét của người hướng dẫn'} · Bản {review.revisionNo}</h5>
-        <p>{student ? 'Người nhận xét: ' + review.reviewerUserId + ' · ' : ''}{new Date(review.reviewedAt).toLocaleString('vi-VN')}</p>
+        <p>{student ? 'Người nhận xét: ' + review.reviewerUserId + ' · ' : ''}{formatDateTimeDMY(review.reviewedAt)}</p>
         <p className="t3-preserve-text">{review.comment}</p></section>}
       {student && isCurrent && view.state === 'DRAFT' ? <>
         <form onSubmit={event => { event.preventDefault(); if (!current || !reportTextValid(completedWork, difficulties, nextPlan)) return;

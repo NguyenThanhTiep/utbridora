@@ -229,14 +229,14 @@ test('T3-09 create draft, save, submit, revise and read old server revision', as
   await editor.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1'); await expect(editor.getByText('Báo cáo v1 đã lưu', { exact: true })).toBeVisible();
   await expect(editor.getByRole('button', { name: 'Lưu bản nháp' })).toHaveCount(0); expect(server.reports[0].completedWork).toBe('Báo cáo v1 đã lưu');
   await page.reload(); await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click(); await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
-  await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 2 · DRAFT', exact: true }).click(); await expect(editor.getByRole('textbox', { name: 'Việc đã làm', exact: true })).toHaveValue('Báo cáo v2');
+  await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 2 · DRAFT', exact: true }).click(); await expect(editor.getByRole('textbox', { name: 'Việc đã làm', exact: true })).toHaveValue('Báo cáo v2');
 });
 
 test('T3-09 report 409 preserves edits and file refs, refresh updates expectedVersion', async ({ page }) => {
   const server = await setup(page); server.reports.push(report({ evidenceFileIds: ['00000000-0000-4000-8000-000000000041'] })); let conflict = true;
   server.intercept(async route => { if (route.request().method() === 'PATCH' && conflict) { conflict = false; server.reports[0].version = 8;
     await route.fulfill({ status: 409, json: envelope('VERSION_CONFLICT') }); return true; } return false; });
-  await openReports(page); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · DRAFT', exact: true }).click();
+  await openReports(page); await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 1 · DRAFT', exact: true }).click();
   const editor = page.getByRole('region', { name: 'Chi tiết báo cáo' }); await editor.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Bản nhập cần giữ');
   await editor.getByRole('button', { name: 'Lưu bản nháp' }).click(); await expect(editor.getByRole('alert')).toContainText('VERSION_CONFLICT');
   await editor.getByRole('button', { name: 'Tải phiên bản báo cáo hiện tại' }).click(); await expect(editor.getByText(/Version 8/)).toBeVisible();
@@ -287,7 +287,7 @@ test('T3-09 report response for another case closes scope without exposing conte
   server.intercept(async route => { if (route.request().method() === 'GET' && new URL(route.request().url()).pathname.endsWith('/reports/' + rootId)) {
     await route.fulfill({ json: report({ caseId: ids.other, completedWork: 'PRIVATE-OTHER-CASE' }) }); return true;
   } return false; });
-  await openReports(page); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · DRAFT', exact: true }).click();
+  await openReports(page); await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 1 · DRAFT', exact: true }).click();
   await expect(page.getByText('Dữ liệu của phạm vi này đã được đóng.', { exact: false })).toBeVisible();
   await expect(page.getByText('PRIVATE-OTHER-CASE')).toHaveCount(0);
 });
@@ -306,14 +306,14 @@ test('T3-09 report review is read from API after reload and stays bound to its h
   const server = await setup(page);
   server.reports.push(report({ state: 'REVIEWED', version: 3, reviewedAt: '2026-11-12T03:00:00Z' }), report({ revisionNo: 2, version: 4, completedWork: 'New draft' }));
   server.feedback.set(1, { reportId: rootId, revisionNo: 1, reviewerUserId: ids.other, comment: 'Historical feedback from API', reviewedAt: '2026-11-12T03:00:00Z' });
-  await openReports(page); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 2 · DRAFT', exact: true }).click();
+  await openReports(page); await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 2 · DRAFT', exact: true }).click();
   const editor = page.getByRole('region', { name: 'Chi tiết báo cáo' });
   await expect(editor.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toHaveCount(0);
   await editor.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1');
   await expect(editor.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Historical feedback from API');
   await page.reload(); await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
-  await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 2 · DRAFT', exact: true }).click();
+  await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 2 · DRAFT', exact: true }).click();
   await editor.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1');
   await expect(editor.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Historical feedback from API');
 });
@@ -326,7 +326,7 @@ test('T3-09 multipart upload retries same file/binding/key; draft saves PENDING 
       if (uploads.length === 1) { await route.abort('failed'); return true; }
     } return false;
   });
-  await openReports(page); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · DRAFT', exact: true }).click();
+  await openReports(page); await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 1 · DRAFT', exact: true }).click();
   const editor = page.getByRole('region', { name: 'Chi tiết báo cáo' });
   await editor.getByLabel('Chọn tệp minh chứng').setInputFiles({ name: 'evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nSame bytes on retry') });
   await editor.getByRole('button', { name: 'Tải lên minh chứng', exact: true }).click();
@@ -342,14 +342,14 @@ test('T3-09 multipart upload retries same file/binding/key; draft saves PENDING 
 
 test('T3-09 clean evidence downloads through authenticated transport and can be removed from draft', async ({ page }) => {
   const server = await setup(page); server.reports.push(report({ evidenceFileIds: ['00000000-0000-4000-8000-000000000041'] }));
-  await openReports(page); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · DRAFT', exact: true }).click();
+  await openReports(page); await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 1 · DRAFT', exact: true }).click();
   const editor = page.getByRole('region', { name: 'Chi tiết báo cáo' }); await expect(editor.getByText('existing.pdf · Đã kiểm tra')).toBeVisible();
   const downloading = page.waitForEvent('download'); await editor.getByRole('button', { name: /Tải minh chứng/ }).click();
   expect((await downloading).suggestedFilename()).toBe('existing.pdf');
   await editor.getByRole('button', { name: /Gỡ minh chứng/ }).click(); await editor.getByRole('button', { name: 'Lưu bản nháp' }).click();
   await expect.poll(() => server.reports[0].evidenceFileIds).toEqual([]);
   await expect(editor.getByText('Minh chứng đính kèm (0/20)')).toBeVisible();
-  await openReports(page); await page.getByRole('button', { name: 'Tuần 2026-11-09 · Bản 1 · DRAFT', exact: true }).click();
+  await openReports(page); await page.getByRole('button', { name: 'Tuần 09/11/2026 · Bản 1 · DRAFT', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Minh chứng báo cáo' })).toContainText('(0/20)');
 });
 

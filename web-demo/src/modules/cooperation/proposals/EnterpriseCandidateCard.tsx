@@ -22,6 +22,17 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
   const detailsId = useId();
   // Header identity must disappear with the same permission/expiry gate as the profile body.
   const name = profile?.allowedFields.includes('displayName') ? profile.data.displayName?.trim() : '';
+  const major = profile?.allowedFields.includes('majorCode') ? profile.data.majorCode?.trim() : '';
+  const studentCode = profile?.allowedFields.includes('studentCode') ? profile.data.studentCode?.trim() : '';
+  const reservationLabel = Number.isFinite(Date.parse(item.reservationUntil))
+    ? new Date(item.reservationUntil).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : '';
+  const stateLabel = item.state === 'DECLINED' ? 'Doanh nghiệp đã từ chối' : proposalStates[item.state] || item.state;
+  const actionHint = item.state === 'SHARED'
+    ? (expired ? 'Đã hết thời gian giữ chỗ' : `Cần phản hồi tiếp nhận${reservationLabel ? ` · Giữ chỗ đến ${reservationLabel}` : ''}`)
+    : item.state === 'ENTERPRISE_ACCEPTED' ? 'Đã đồng ý · Chờ nhà trường chốt thực tập'
+    : item.state === 'PLACED' ? 'Đã chốt thực tập · Theo dõi tại Tiếp nhận thực tập'
+    : item.state === 'DECLINED' ? 'Doanh nghiệp đã từ chối ứng viên này' : '';
   const identityNote = name ? 'Hồ sơ sinh viên được chia sẻ'
     : profile ? profile.allowedFields.includes('displayName') ? 'Hồ sơ chưa có họ tên sinh viên.' : 'Họ tên chưa được cấp quyền chia sẻ.'
     : 'Thông tin theo phạm vi sinh viên đồng ý chia sẻ';
@@ -50,16 +61,33 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
     {...recordCard(onToggle, locked || command.blocked || expanded)}>
     <header className="cooperation-demand-title candidate-card-header">
       <div className="candidate-identity"><span className="candidate-avatar" aria-hidden="true">{initials || <Icon name="user" size={24} />}</span>
-        <div><h4>{name || `Ứng viên ${number}`}</h4>{(expanded || !name) && <p>{identityNote}</p>}</div>
+        <div>
+          <div className="candidate-identity-row">
+            <h4>{name || `Ứng viên ${number}`}</h4>
+            {major && <span className="candidate-major-chip">{major}</span>}
+            {studentCode && <span className="candidate-code-chip">{studentCode}</span>}
+          </div>
+          {(expanded || !name) && <p>{identityNote}</p>}
+          {actionHint && <p className={'candidate-action-hint' + (item.state === 'SHARED' && !expired ? ' is-actionable' : '')}>{actionHint}</p>}
+        </div>
       </div>
       <span className={`cooperation-state candidate-state-badge state-${item.state.toLowerCase()}`}>
-        <span aria-hidden="true" className="candidate-state-dot" />{item.state === 'DECLINED' ? 'Doanh nghiệp đã từ chối' : proposalStates[item.state] || item.state}
+        <span aria-hidden="true" className="candidate-state-dot" />{stateLabel}
       </span>
       <button type="button" className="secondary candidate-details-toggle" aria-expanded={expanded} aria-controls={detailsId}
         disabled={locked || command.blocked} onClick={onToggle}>{expanded ? 'Thu gọn hồ sơ' : 'Xem hồ sơ'}<Icon name="chevron-down" size={16} /></button>
     </header>
     {expanded && <WorkflowDetailDialog label={name ? 'Hồ sơ ứng viên ' + name : `Hồ sơ ứng viên ${number}`} blocked={locked || command.blocked} onClose={onToggle}>
-    <header className="candidate-dialog-header"><h3>{name || `Ứng viên ${number}`}</h3>
+    <header className="candidate-dialog-header">
+      <div className="candidate-dialog-title">
+        <h3>{name || `Ứng viên ${number}`}</h3>
+        <div className="candidate-dialog-meta">
+          {major && <span className="candidate-major-chip">{major}</span>}
+          <span className={`candidate-dialog-state-badge candidate-state-badge state-${item.state.toLowerCase()}`}>
+            <span aria-hidden="true" className="candidate-state-dot" />{stateLabel}
+          </span>
+        </div>
+      </div>
       <button type="button" className="secondary" aria-expanded="true" aria-controls={detailsId} disabled={locked || command.blocked} onClick={onToggle}><Icon name="close" size={16} />Thu gọn hồ sơ</button></header>
     <div id={detailsId} className="candidate-expanded-content">
     <Notice message={fileError || error || command.message} tone="error" />
@@ -70,9 +98,12 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
     {command.retryable && <div className="candidate-retry"><p>Chưa xác định được kết quả. Thử lại để kiểm tra quyết định đã gửi.</p>
       <button type="button" disabled={command.busy} onClick={() => void command.retry()}>Thử lại quyết định đã gửi</button>
     </div>}
-    {item.state === 'SHARED' && !unavailable && <footer className="candidate-decision-footer">
-      <div className={`reservation-box ${expired ? 'expired' : 'active'}`}><Icon name="clock" size={17} />
-        <p>{expired ? 'Đã hết thời gian giữ chỗ.' : `Giữ chỗ đến ${new Date(item.reservationUntil).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</p>
+    {item.state === 'SHARED' && !unavailable && <footer className="candidate-decision-footer" aria-label="Phản hồi tiếp nhận ứng viên">
+      <div className="candidate-decision-summary">
+        <strong>Phản hồi tiếp nhận của doanh nghiệp</strong>
+        <div className={`reservation-box ${expired ? 'expired' : 'active'}`}><Icon name="clock" size={17} />
+          <p>{expired ? 'Đã hết thời gian giữ chỗ.' : `Giữ chỗ đến ${reservationLabel}`}</p>
+        </div>
       </div>
       <fieldset disabled={locked || command.blocked || expired || !profile}>
         {declining ? <form className="candidate-decline-form" onSubmit={event => {event.preventDefault();if (reason) void decide('DECLINE');}}>
@@ -86,6 +117,8 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
       </fieldset>
     </footer>}
     {item.state === 'ENTERPRISE_ACCEPTED' && <p className="candidate-next-step"><Icon name="check-circle" size={18} />Đã đồng ý tiếp nhận. Nhà trường sẽ thực hiện bước chốt thực tập.</p>}
+    {item.state === 'PLACED' && <p className="candidate-next-step is-placed"><Icon name="check-circle" size={18} />Ứng viên đã được nhà trường chốt thực tập. Bạn có thể theo dõi tiến độ tại mục Tiếp nhận thực tập.</p>}
+    {item.state === 'DECLINED' && <p className="candidate-next-step is-declined"><Icon name="info" size={18} />Doanh nghiệp đã ghi nhận từ chối ứng viên này.</p>}
     </div></WorkflowDetailDialog>}
   </article>;
 }

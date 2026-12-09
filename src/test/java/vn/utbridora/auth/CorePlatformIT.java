@@ -536,7 +536,7 @@ class CorePlatformIT {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }
-        assertEquals(0,process.exitValue(),"See target/frontend-e2e.log and web-demo/test-results/e2e.xml");
+        assertEquals(0,process.exitValue(),"See target/frontend-e2e.log and target/core-browser-results.xml");
     }
     HttpResponse<String> replay(String cookie,String path) throws Exception {
         return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path)).header("Cookie","SESSION="+cookie).GET().build(),HttpResponse.BodyHandlers.ofString());

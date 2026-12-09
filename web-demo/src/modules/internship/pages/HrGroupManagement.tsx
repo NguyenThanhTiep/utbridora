@@ -103,7 +103,8 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
     <div className="stack t3-group-forms-pane">
     <details><summary>Thêm hồ sơ vào nhóm</summary>
     <form className="stack" onSubmit={event => void submit('add', event)}>
-      <label>Mã hồ sơ chưa có nhóm<input value={caseId} onChange={event => { setCaseId(event.target.value); pending.current = null; }} placeholder="Dán mã hồ sơ trong đợt" required /></label>
+      <h4>Thêm vào nhóm</h4>
+      <label>Mã hồ sơ chưa có nhóm<input value={caseId} onChange={event => { setCaseId(event.target.value); pending.current = null; }} placeholder="Nhập mã hồ sơ trong đợt" required /></label>
       <button disabled={busy || !isUuid(caseId.trim())}>Thêm vào nhóm</button>
     </form></details>
     {group.caseIds.length > 0 && groups.length > 1 && <details><summary>Chuyển hồ sơ sang nhóm khác</summary>

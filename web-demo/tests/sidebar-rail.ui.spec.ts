@@ -28,6 +28,8 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
       });
     }
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role, organizationId, permissions }] });
+    if (path === '/students/me/profile') return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
+    if (role === 'STUDENT' && path === '/terms') return route.fulfill({ json: pageOf([]) });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'rail-ui-csrf' } });
     if (path === '/cooperation/organizations') {
       return route.fulfill({

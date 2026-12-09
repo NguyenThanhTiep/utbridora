@@ -5,7 +5,6 @@ import { workflowError } from '../proposals/api';
 import { canLeaveDemand } from '../navigation';
 import { newIdempotencyKey } from '../../student/api';
 import type { VerificationInput, VerificationRecord } from '../WorkflowViews';
-import { VerificationJourney } from './VerificationJourney';
 import { TaxLookupField } from './TaxLookupField';
 import { states } from './types';
 import { VerificationEvidence, type QueuedEvidenceFile, type VerificationEvidenceSeed } from './VerificationEvidence';
@@ -77,7 +76,7 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
     event.preventDefault(); if (!busy && !loading && !error && !duplicate && !evidenceBusy) void save(data, queuedFiles);
   }}>
     <h3 ref={heading} tabIndex={-1}>{existing ? 'Bổ sung thông tin xác minh' : 'Tạo hồ sơ xác minh'}</h3>
-    <VerificationJourney state={existing?.state} />
+    <p className="verification-editor-intro">Sau khi lưu hồ sơ và đính kèm minh chứng, chọn Gửi xác minh trong danh sách.</p>
     <Notice tone="error" message={error} />
     <Notice tone="error" message={submitError} />
     <fieldset disabled={busy}>

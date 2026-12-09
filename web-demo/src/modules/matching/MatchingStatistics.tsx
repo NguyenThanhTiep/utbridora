@@ -1,3 +1,5 @@
+import { DateInput } from '../../ui/DateInput';
+import { formatDateTimeDMY } from '../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api';
 import { Notice } from '../../components';
@@ -5,7 +7,7 @@ import { workflowRead, workflowError } from '../internship/workflow-api';
 import './matching-statistics.css';
 type Statistics={totalExecutions:number;distinctActors:number;firstExecutionAt:string|null;lastExecutionAt:string|null};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const time=(v:string|null)=>v?new Date(v).toLocaleString('vi-VN'):'Chưa có';
+const time=(v:string|null)=>v?formatDateTimeDMY(v):'Chưa có';
 export function MatchingStatistics() {
   const [demand,setDemand]=useState(''),[from,setFrom]=useState(''),[until,setUntil]=useState('');
   const [query,setQuery]=useState<string|null>(null),[revision,setRevision]=useState(0),[value,setValue]=useState<Statistics>(),[error,setError]=useState(''),[loading,setLoading]=useState(false);
@@ -27,7 +29,7 @@ export function MatchingStatistics() {
       if(start&&!Number.isFinite(start.getTime()) || end&&!Number.isFinite(end.getTime()) || start&&end&&start>=end){setError('Thời điểm bắt đầu phải trước thời điểm kết thúc.');return;}
       const q=new URLSearchParams();if(demand.trim())q.set('demandId',demand.trim().toLowerCase());if(start)q.set('from',start.toISOString());if(end)q.set('until',end.toISOString());setQuery(q.toString());setRevision(n=>n+1);
     }}><div className="matching-statistics-filters"><label>Mã nhu cầu (không bắt buộc)<input aria-label="Mã nhu cầu (không bắt buộc)" value={demand} maxLength={36} onChange={e=>edit(()=>setDemand(e.target.value))} /></label>
-      <label>Từ thời điểm<input aria-label="Từ thời điểm" type="datetime-local" step="1" value={from} onChange={e=>edit(()=>setFrom(e.target.value))} /></label><label>Đến trước thời điểm<input aria-label="Đến trước thời điểm" type="datetime-local" step="1" value={until} onChange={e=>edit(()=>setUntil(e.target.value))} /></label></div>
+      <label>Từ thời điểm<DateInput aria-label="Từ thời điểm" type="datetime-local" step="1" value={from} onChange={e=>edit(()=>setFrom(e.target.value))} /></label><label>Đến trước thời điểm<DateInput aria-label="Đến trước thời điểm" type="datetime-local" step="1" value={until} onChange={e=>edit(()=>setUntil(e.target.value))} /></label></div>
       <p>Thời gian nhập theo múi giờ trên máy này. Khoảng thống kê bao gồm thời điểm bắt đầu và không bao gồm thời điểm kết thúc. Để trống để xem toàn bộ thời gian hoặc mọi nhu cầu.</p>
       <div className="button-row"><button disabled={loading}>Tải thống kê Matching</button><button type="button" className="secondary" onClick={()=>edit(()=>{setDemand('');setFrom('');setUntil('');})}>Xóa bộ lọc thống kê</button></div>
     </form><Notice message={error} tone="error" />{loading&&<p role="status">Đang tải thống kê…</p>}

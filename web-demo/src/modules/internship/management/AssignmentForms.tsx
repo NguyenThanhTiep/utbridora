@@ -1,3 +1,4 @@
+import { DateInput } from '../../../ui/DateInput';
 import { useEffect, useState } from 'react';
 import type { ContextAssignment, WorkspacePage } from '../types';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
@@ -5,8 +6,8 @@ import { caseStateLabel } from '../displayLabels';
 import { ManagementPager, localDateTime, managementBase, shortId, useManagementRead, type CaseOption, type GroupOption, type Member, type ManagementScope } from './read';
 
 export type ManagementCommand = ReturnType<typeof useWorkflowCommand>;
-type FormProps = { scope: ManagementScope; enterprise: string; query: string; command: ManagementCommand; changed: (message: string) => void };
-export function GrantAssignment({ scope, enterprise, query, command, changed }: FormProps) {
+type FormProps = { scope: ManagementScope; schoolName?: string; enterpriseName?: string; enterprise: string; query: string; command: ManagementCommand; changed: (message: string) => void };
+export function GrantAssignment({ scope, schoolName, enterpriseName, enterprise, query, command, changed }: FormProps) {
   const [search, setSearch] = useState(''), [searchValue, setSearchValue] = useState(''), [page, setPage] = useState(0);
   const [target, setTarget] = useState<Member | null>(null), [decision, setDecision] = useState('');
   const [from, setFrom] = useState(() => localDateTime(new Date(Math.max(Math.floor(Date.now() / 60_000) * 60_000, Math.ceil(Date.parse(scope.validFrom) / 60_000) * 60_000)).toISOString()));
@@ -51,8 +52,11 @@ export function GrantAssignment({ scope, enterprise, query, command, changed }: 
             {cases.error && <p role="alert">{cases.error}</p>}{!!cases.data && cases.data.totalPages > 1 && <ManagementPager data={cases.data} disabled={busy || cases.loading} change={p => { setCaseId(''); setCasePage(p); }} />}</>}
         </>}
       </div>}
-      <div className="assignment-form-grid"><label>Hiệu lực từ<input type="datetime-local" required value={from} min={localDateTime(scope.validFrom)} max={localDateTime(scope.validUntil)} onChange={e => setFrom(e.target.value)} /></label>
-        <label>Hiệu lực đến<input type="datetime-local" required value={until} min={from} max={localDateTime(scope.validUntil)} onChange={e => setUntil(e.target.value)} /></label></div>
+      <div className="assignment-form-grid-3">
+        <label>Hiệu lực từ<DateInput aria-label="Hiệu lực từ" type="datetime-local" required value={from} min={localDateTime(scope.validFrom)} max={localDateTime(scope.validUntil)} onChange={e => setFrom(e.target.value)} /></label>
+        <label>Hiệu lực đến<DateInput aria-label="Hiệu lực đến" type="datetime-local" required value={until} min={from} max={localDateTime(scope.validUntil)} onChange={e => setUntil(e.target.value)} /></label>
+        <label>Căn cứ quyết định<input required maxLength={120} placeholder="VD: QD-HR-2027-01" value={decision} onChange={e => setDecision(e.target.value)} /></label>
+      </div>
       {!periodValid && <p role="alert">Thời hạn phải nằm trong phân công cấp quyền hiện hành và ngày kết thúc phải sau ngày bắt đầu.</p>}
       <div className="assignment-toolbar">
         <label>Căn cứ quyết định<input required maxLength={120} value={decision} onChange={e => setDecision(e.target.value)} /></label>

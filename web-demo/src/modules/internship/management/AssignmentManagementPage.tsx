@@ -52,7 +52,7 @@ export function AssignmentManagementPage() {
   return <div className="assignment-management assignment-workspace">
     <Notice message={scopes.error} tone="error" />
     {scope ? <EnterpriseScope key={scope.id + ':' + revision} scope={scope}
-      scopePicker={scopePicker} scopePager={scopePager} locked={locked} lock={setLocked} reset={reset} />
+      schoolName={names[scope.schoolOrgId] || 'Nhà trường'} enterpriseName={scope.enterpriseOrgId ? names[scope.enterpriseOrgId] || 'Doanh nghiệp' : 'Doanh nghiệp'} scopePicker={scopePicker} scopePager={scopePager} locked={locked} lock={setLocked} reset={reset} />
       : <section className="panel assignment-scope-panel">
         {scopes.loading ? <LoadingState /> : scopes.data?.totalElements === 0
           ? <EmptyState title="Chưa có phạm vi cấp quyền phù hợp" description="Bạn cần ủy quyền hoặc phân công còn hiệu lực để quản lý phân công thực tập." />
@@ -63,8 +63,8 @@ export function AssignmentManagementPage() {
       </section>}
   </div>;
 }
-function EnterpriseScope({ scope, scopePicker, scopePager, locked, lock, reset }: {
-  scope: ManagementScope; scopePicker: ReactNode; scopePager: ReactNode;
+function EnterpriseScope({ scope, schoolName, enterpriseName, scopePicker, scopePager, locked, lock, reset }: {
+  scope: ManagementScope; schoolName:string; enterpriseName:string; scopePicker: ReactNode; scopePager: ReactNode;
   locked: boolean; lock: (value: boolean) => void; reset: () => void;
 }) {
   const [page, setPage] = useState(0), [enterprise, setEnterprise] = useState<string | null>(null);
@@ -98,11 +98,11 @@ function EnterpriseScope({ scope, scopePicker, scopePager, locked, lock, reset }
       <Notice message={options.error} tone="error" />
       {options.data?.totalElements === 0 && <p>Chưa có doanh nghiệp được xác minh trong kỳ này.</p>}
     </section>
-    {selected && <ScopeManagement key={scope.id + ':' + selected} scope={scope} enterprise={selected}
+    {selected && <ScopeManagement key={scope.id + ':' + selected} scope={scope} schoolName={schoolName} enterpriseName={company?.name || enterpriseName} enterprise={selected}
       canGrant={scope.mode !== 'SCHOOL' || !!company?.canConfirm} lock={lock} reset={reset} />}
   </>;
 }
-function ScopeManagement({ scope, enterprise, canGrant, lock, reset }: { scope: ManagementScope; enterprise: string; canGrant: boolean; lock: (value: boolean) => void; reset: () => void }) {
+function ScopeManagement({ scope, schoolName, enterpriseName, enterprise, canGrant, lock, reset }: { scope: ManagementScope; schoolName: string; enterpriseName: string; enterprise: string; canGrant: boolean; lock: (value: boolean) => void; reset: () => void }) {
   const [page, setPage] = useState(0), [inactive, setInactive] = useState(false), [revision, setRevision] = useState(0), [message, setMessage] = useState('');
   const [selected, setSelected] = useState(''), [reason, setReason] = useState(''), [confirm, setConfirm] = useState(false);
   const context = scope.contextId || undefined;

@@ -48,7 +48,7 @@ const schoolPageMeta: Partial<Record<PortalPage, { kicker: string; subtitle: str
 };
 
 const enterprisePageMeta: Partial<Record<PortalPage, { kicker: string; subtitle: string }>> = {
-  verifications: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Quản lý hồ sơ xác minh độc lập tại từng trường tiếp nhận.' },
+  verifications: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Gửi hồ sơ và theo dõi kết quả xét duyệt của từng trường.' },
   demands: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Tạo, chỉnh sửa bản nháp nhu cầu tuyển dụng và gửi đề nghị hợp tác.' },
   statistics: { kicker: 'THỐNG KÊ ĐƯỢC BẢO VỆ', subtitle: 'Theo dõi số lượng ứng viên phù hợp, bảo đảm quyền riêng tư của sinh viên.' },
   cooperations: { kicker: 'CỔNG DOANH NGHIỆP', subtitle: 'Theo dõi đề nghị hợp tác và phản hồi từ nhà trường.' },

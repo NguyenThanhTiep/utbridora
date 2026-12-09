@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { formatDateTimeDMY } from '../../ui/dateFormat';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type Grant } from '../../api';
 import { EmptyState, Icon, LoadingState, Notice, permissionNames } from '../../components';
 import { PagerNav } from '../../ui/PagerNav';
@@ -23,11 +24,7 @@ const fieldNames: Record<string, string> = { displayName: 'Họ tên', studentCo
 const termStatusNames: Record<string, string> = { ACTIVE: 'Đang hoạt động', DRAFT: 'Bản nháp', CLOSED: 'Đã đóng' };
 const scopeLabel = (s: Scope) => `${s.schoolName} · ${academicTermScopeLabel(s.termCode)} · ${termStatusNames[s.termStatus] || s.termStatus}`;
 const localDate = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const dateTime = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric', hourCycle: 'h23' });
-const stamp = (value: string) => {
-  const timestamp = Date.parse(value);
-  return Number.isFinite(timestamp) ? dateTime.format(timestamp) : '—';
-};
+const stamp = (value: string) => formatDateTimeDMY(value);
 const initials = (name: string) => {
   const words = name.trim().split(/\s+/).filter(Boolean);
   return (words.length > 1 ? words[0].charAt(0) + words[words.length - 1].charAt(0) : words[0]?.slice(0, 2) || 'UB').toUpperCase();

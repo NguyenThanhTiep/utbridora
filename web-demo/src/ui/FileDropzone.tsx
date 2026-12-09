@@ -1,5 +1,6 @@
 // Lucian UX/UI Prompt #032 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#032
 import { useId, useRef, useState, type ChangeEvent, type InputHTMLAttributes } from 'react';
+import { Icon } from '../components';
 import './file-dropzone.css';
 
 type UploadState = 'selected' | 'uploading' | 'processing' | 'success' | 'error';
@@ -15,6 +16,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'children' | '
   progress?: number;
   onChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onRetry?: () => void;
+  onRemove?: () => void;
   retryLabel?: string;
   retryDisabled?: boolean;
 };
@@ -37,10 +39,11 @@ function accepts(file: File, accept: string) {
 
 /** A single-file picker; upload, retry keys and scan approval remain owned by the caller. */
 export function FileDropzone({ label, hint, maxBytes, validateFile, file, state = 'selected', statusText, progress,
-  onChange, onRetry, retryLabel = 'Thử lại', retryDisabled = false, id, disabled, accept = '',
+  onChange, onRetry, onRemove, retryLabel = 'Thử lại', retryDisabled = false, id, disabled, accept = '',
   className = '', ...inputProps }: Props) {
   const generated = useId(), inputId = id || generated;
   const input = useRef<HTMLInputElement>(null), depth = useRef(0);
+  const picker = useRef<HTMLButtonElement>(null);
   const [over, setOver] = useState(false), [error, setError] = useState('');
   const [picked, setPicked] = useState<File | null>(null);
   const selected = file === undefined ? picked : file;
@@ -68,7 +71,7 @@ export function FileDropzone({ label, hint, maxBytes, validateFile, file, state 
   };
   return <div className={'u032' + (over ? ' is-over' : '') + (disabled ? ' is-disabled' : '')}>
     <label className="u032-label" htmlFor={inputId}>{label}</label>
-    <button className="u032-zone" type="button" disabled={disabled} aria-label="Mở hộp chọn tệp"
+    <button ref={picker} className="u032-zone" type="button" disabled={disabled} aria-label="Mở hộp chọn tệp"
       aria-controls={inputId} aria-describedby={inputId + '-hint'}
       onClick={openPicker}
       onKeyDown={event => {
@@ -101,7 +104,15 @@ export function FileDropzone({ label, hint, maxBytes, validateFile, file, state 
     {selected && <ul className="u032-list" aria-live="polite"><li className={'u032-row ' + (state === 'success' ? 'done' : state === 'error' ? 'fail' : '')} aria-busy={working}>
       <span className="u032-ic" aria-hidden="true">{selected.name.split('.').pop()?.slice(0, 4).toUpperCase() || 'FILE'}</span>
       <span className="u032-meta"><b title={selected.name}>{selected.name}</b><small>{size(selected.size)} · {statusText || states[state]}</small></span>
-      {state === 'error' && onRetry ? <button className="u032-retry" type="button" disabled={retryDisabled} onClick={onRetry}>{retryLabel}</button>
+      {state === 'selected' && onRemove ? <button type="button" className="u032-remove" disabled={disabled}
+        aria-label={'Bỏ tệp ' + selected.name} title="Bỏ tệp đã chọn" onClick={() => {
+          if (input.current) input.current.value = '';
+          setPicked(null);
+          setError('');
+          onRemove();
+          picker.current?.focus();
+        }}><Icon name="trash" size={18} /></button>
+        : state === 'error' && onRetry ? <button className="u032-retry" type="button" disabled={retryDisabled} onClick={onRetry}>{retryLabel}</button>
         : <span className="u032-st" aria-hidden="true">{working ? <span className="u032-spin" />
           : state === 'success' ? <svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4" /></svg> : state === 'error' ? '!' : '↑'}</span>}
       {state !== 'selected' && <span className={'u032-bar' + (working && percent === undefined ? ' indeterminate' : '')}

@@ -15,9 +15,46 @@ export function MentorInvitations() {
     try { await api('/t3/mentor-invitations/' + i.invitationId + '/accept', { method: 'POST', body: JSON.stringify({ expectedVersion: i.version }), headers: { 'Idempotency-Key': keys.current.get(i.invitationId)! } }); setItems(current => current.filter(v => v.invitationId !== i.invitationId)); setMessage('Đã chấp thuận hướng dẫn. Đăng nhập lại để cập nhật phân công.'); }
     catch { setMessage('Chưa chấp thuận được. Lời mời hoặc quyền của người mời có thể đã thay đổi.'); } finally { setBusy(false); }
   };
-  return <section className="panel workflow-surface t3-mentor-invitations"><h2 className="t3-section-title"><Icon name="mail" />Lời mời hướng dẫn thực tập</h2><p className="muted">Kiểm tra nhóm được phân công và thời hạn trước khi chấp thuận.</p><Notice message={message} />{items.length === 0 && <EmptyState icon="mail" title="Chưa có lời mời hướng dẫn cần xử lý." />}{items.map(i => <article className="t3-invitation" key={i.invitationId}>
-    <Icon name="mail" /><div><strong>{i.groupIds.length} nhóm</strong> <span className="t3-invitation-state">{invitationStateLabel(i.state)}</span>
-    {i.expiresAt && <p>Hạn chấp nhận · <time dateTime={i.expiresAt}>{new Date(i.expiresAt).toLocaleString('vi-VN')}</time></p>}</div>{i.state === 'MEMBERSHIP_PENDING' && <button disabled={busy} onClick={() => void accept(i)}>Chấp thuận hướng dẫn</button>}</article>)}</section>;
+  const pendingCount = items.filter(i => i.state === 'MEMBERSHIP_PENDING').length;
+  const acceptedCount = items.filter(i => i.state === 'ACCEPTED').length;
+  return <section className="panel workflow-surface t3-mentor-invitations">
+    <div className="t3-mentor-inv-header">
+      <div>
+        <h2 className="t3-section-title"><Icon name="mail" />Lời mời hướng dẫn thực tập</h2>
+        <p className="muted">Thao tác của Mentor: kiểm tra nhóm được giao và thời hạn, sau đó bấm «Chấp thuận hướng dẫn» để mở quyền phụ trách nhóm trong Không gian thực tập.</p>
+      </div>
+      {items.length > 0 && <span className="t3-status-pill" data-tone={pendingCount > 0 ? 'amber' : 'teal'}>
+        {pendingCount > 0 ? `${pendingCount} chờ chấp thuận` : `${acceptedCount} đã chấp thuận`}
+      </span>}
+    </div>
+    <Notice message={message} />
+    {items.length === 0 && <EmptyState icon="mail" title="Chưa có lời mời hướng dẫn cần xử lý." description="Khi HR gửi lời mời phụ trách nhóm thực tập cho bạn, lời mời sẽ hiển thị tại đây." />}
+    <div className="t3-invitation-list">{items.map(i => {
+      const isPending = i.state === 'MEMBERSHIP_PENDING';
+      const isAccepted = i.state === 'ACCEPTED';
+      return <article className={'t3-invitation-card ' + (isAccepted ? 'is-accepted' : isPending ? 'is-pending' : 'is-other')} key={i.invitationId}>
+        <div className="t3-invitation-main">
+          <div className="t3-invitation-top">
+            <span className="t3-invitation-icon"><Icon name="users" size={18} /></span>
+            <strong>{i.groupIds.length} nhóm thực tập được giao</strong>
+            <span className="t3-status-pill" data-tone={isAccepted ? 'teal' : isPending ? 'amber' : 'neutral'}>{invitationStateLabel(i.state)}</span>
+          </div>
+          <ul className="t3-invitation-groups" aria-label="Danh sách nhóm trong lời mời">
+            {i.groupIds.map(gid => <li key={gid} title={gid}>Nhóm {formatEntityShort(gid)}</li>)}
+          </ul>
+          <p className="t3-invitation-meta">
+            {i.expiresAt && <span>Hạn chấp nhận: <time dateTime={i.expiresAt}>{new Date(i.expiresAt).toLocaleString('vi-VN')}</time></span>}
+            {isPending && <span> · Chấp thuận để nhận quyền theo dõi & giao việc cho nhóm.</span>}
+            {isAccepted && <span> · Bạn đã chấp thuận hướng dẫn nhóm này.</span>}
+          </p>
+        </div>
+        <div className="t3-invitation-actions">
+          {isPending && <button className="t5-btn-teal" disabled={busy} onClick={() => void accept(i)}>Chấp thuận hướng dẫn</button>}
+          {isAccepted && <a className="button secondary" href="/workspace/internship/groups">Mở Không gian thực tập →</a>}
+        </div>
+      </article>;
+    })}</div>
+  </section>;
 }
 export function MentorInvitationForm({ assignment, group, groups = [group], onOpenSentInvitations }: {
   assignment: WorkspaceAssignment; group: InternshipGroup; groups?: InternshipGroup[]; onOpenSentInvitations?: () => void;

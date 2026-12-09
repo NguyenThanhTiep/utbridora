@@ -79,3 +79,10 @@
   #root .u032 .u032-row.done .u032-st path { stroke-dashoffset: 0; }
   #root .u032 .u032-bar.indeterminate { width: 100%; opacity: .4; }
 }
+#root .u032 .u032-remove {
+  display: inline-grid; place-items: center; flex: none; margin-left: auto;
+  width: 40px; height: 40px; padding: 0; border-radius: 8px;
+  border: 1px solid var(--ux-line); background: var(--ux-surface); color: var(--ux-danger);
+  cursor: pointer;
+}
+#root .u032 .u032-remove:hover, #root .u032 .u032-remove:focus-visible { border-color: currentColor; }

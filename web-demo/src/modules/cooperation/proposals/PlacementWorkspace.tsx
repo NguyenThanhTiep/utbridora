@@ -3,7 +3,7 @@ import { ApiError } from '../../../api';
 import { Icon, Notice } from '../../../components';
 import { PagerNav } from '../../../ui/PagerNav';
 import { DateInput } from '../../../ui/DateInput';
-import { formatDateDMY } from '../../../ui/dateFormat';
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import type { ContractPage } from '../../student/types';
 import type { Demand } from '../types';
 import type { SchoolProposal } from './types';
@@ -44,10 +44,10 @@ const statusGuides: Record<string, { school: string; enterprise: string }> = {
   },
 };
 const lifecycleSteps = [
-  { key: 'PENDING_APPROVAL', label: '1. Tạo chờ duyệt' },
-  { key: 'APPROVED', label: '2. Trường phê duyệt' },
-  { key: 'ACTIVE', label: '3. Đang thực tập' },
-  { key: 'COMPLETED', label: '4. Hoàn tất / Đóng' },
+  { key: 'PENDING_APPROVAL', label: 'Tạo chờ duyệt' },
+  { key: 'APPROVED', label: 'Trường phê duyệt' },
+  { key: 'ACTIVE', label: 'Đang thực tập' },
+  { key: 'COMPLETED', label: 'Hoàn tất / Đóng' },
 ];
 function stepRank(state: string): number {
   if (state === 'PENDING_APPROVAL') return 0;
@@ -241,7 +241,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
       </dl>
       {school && quotaStatus && <p className={'placement-quota-status quota-' + quotaStatus.code.toLowerCase()} role="status"
         aria-label="Tình trạng chỉ tiêu tiếp nhận" data-state={quotaStatus.code}>{quotaStatus.label}</p>}
-      {school && <div className="placement-quota-bar" aria-label="Tiến độ lấp đầy chỉ tiêu tiếp nhận">
+      <div className="placement-quota-bar" aria-label="Tiến độ lấp đầy chỉ tiêu tiếp nhận">
         <div className="placement-quota-legend">
           <span>Tiến độ lấp đầy chỉ tiêu: <strong>{summary.placed}/{summary.target}</strong> đã chốt ({placedPct}%)</span>
           <span>Chờ tạo hồ sơ: <strong>{summary.pending}</strong> · Còn thiếu: <strong>{summary.remaining}</strong></span>
@@ -250,7 +250,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
           <div className="placement-quota-fill placed" style={{ width: `${placedPct}%` }} />
           <div className="placement-quota-fill pending" style={{ width: `${pendingPct}%` }} />
         </div>
-      </div>}
+      </div>
     </>}
     {result && <>
       <div className="placement-filter-bar">

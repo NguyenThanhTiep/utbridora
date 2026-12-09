@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { Notice } from '../../../components';
@@ -7,7 +8,7 @@ import { scopedRead, workflowError } from '../proposals/api';
 import './submission-history.css';
 type Submission = { submissionNo:number; submittedAt:string; demandVersion:number; criteriaVersion:number; quantitySnapshot:number; decision:string|null; decidedAt:string|null; reasonCode:string|null; decisionRef:string|null };
 const labels:Record<string,string>={APPROVE:'Đã duyệt',REJECT:'Từ chối',REQUEST_INFO:'Yêu cầu bổ sung'};
-const date=(s:string|null)=>s?new Date(s).toLocaleString('vi-VN'):'—';
+const date=(s:string|null)=>s?formatDateTimeDMY(s):'—';
 export function CooperationSubmissionHistory(props:{org:string;cooperationId:string;disabled?:boolean;compact?:boolean}) {
   return <HistoryScope key={props.org+':'+props.cooperationId} {...props} />;
 }

@@ -3,7 +3,7 @@ import { ApiError, type ApiFieldError } from '../../../api';
 import { Field, Icon, Notice } from '../../../components';
 import { prepareSave, saveDemand, type SaveAttempt } from '../api';
 import type { Demand } from '../types';
-import { demandInput, initialForm, skillRow, type FormData } from './form';
+import { demandInput, initialForm, skillRow, validateDemandForm, type FormData } from './form';
 import { failureMessage } from './errors';
 import { SkillFields } from './SkillFields';
 import { SkillCatalogPicker } from './SkillCatalogPicker';
@@ -64,11 +64,22 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     return () => { mounted.current = false; };
   }, []);
-  const set = <K extends keyof FormData>(key: K, value: FormData[K]) => setForm(previous => ({ ...previous, [key]: value }));
+  const set = <K extends keyof FormData>(key: K, value: FormData[K]) => {
+    setForm(previous => ({ ...previous, [key]: value }));
+    if (details.length) setDetails(current => current.filter(item => item.field !== key && !item.field.endsWith('.' + String(key))));
+  };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting.current || (!retry && !canSaveForSchool)) return;
     setError(''); setFieldErrors([]); setDetails([]);
+    if (!retry) {
+      const clientErrors = validateDemandForm(form);
+      if (clientErrors.length) {
+        setDetails(clientErrors);
+        setError('Vui lòng kiểm tra các trường được đánh dấu bên trên trước khi lưu bản nháp.');
+        return;
+      }
+    }
     try {
       if (!retry) {
         const next = prepareSave(demandInput(form, existing), existing);
@@ -105,7 +116,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       <span className="demand-position-icon" aria-hidden="true"><Icon name="briefcase" size={23} /></span>
       <div>
         <h2 id={prefix + '-title'} tabIndex={-1} ref={titleRef}>{existing ? 'Sửa bản nháp nhu cầu' : 'Tạo bản nháp nhu cầu'}</h2>
-        <p className="demand-editor-subtitle">Hoàn thiện thông tin vị trí và tiêu chí trước khi gửi đến nhà trường.</p>
+        <p className="demand-editor-subtitle">Điền lần lượt phạm vi trường/kỳ, thông tin vị trí, chỉ tiêu – thời gian và tiêu chí tuyển chọn. Các trường có dấu <span className="demand-required-asterisk" aria-hidden="true">*</span> là bắt buộc.</p>
       </div>
       <button type="button" className="secondary demand-editor-close" aria-label="Đóng biểu mẫu nhu cầu" disabled={locked} onClick={onClose}><Icon name="close" size={18} /></button>
     </div>

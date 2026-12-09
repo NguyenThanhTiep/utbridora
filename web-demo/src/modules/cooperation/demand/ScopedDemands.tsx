@@ -138,15 +138,34 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   };
   const schools = useSchoolNames(organizationId, true);
   const query = search.trim().toLocaleLowerCase('vi');
-  const visible = (page?.content || []).filter(record => (!status || demandStatus(record) === status)
+  const rows = page?.content || [];
+  const statusFilters = [
+    { key: 'DRAFT', label: 'Bản nháp', count: rows.filter(record => !record.softDeletedAt && demandStatus(record) === 'DRAFT').length, tone: 'is-draft' },
+    { key: 'READY', label: 'Đã sẵn sàng', count: rows.filter(record => !record.softDeletedAt && demandStatus(record) === 'READY').length, tone: 'is-ready' },
+    { key: 'SENT', label: 'Đã gửi hợp tác', count: rows.filter(record => !record.softDeletedAt && demandStatus(record) === 'SENT').length, tone: 'is-sent' },
+  ] as const;
+  const visible = rows.filter(record => (!status || (!record.softDeletedAt && demandStatus(record) === status))
     && (!query || [record.data.title, schools[record.data.schoolOrgId], record.data.location].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query)));
   const preview = visible.find(record => record.demandId === previewId);
   return <>
+    {editor && <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
+      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
+        setEditor(null); setUnconfirmed(false);
+        setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}. Bước tiếp theo: kiểm tra lại nội dung rồi bấm «Gửi yêu cầu hợp tác» trên dòng nhu cầu để gửi sang nhà trường.`);
+        setPageIndex(0); setRefresh(value => value + 1);
+        window.dispatchEvent(new Event('cooperation-data-updated'));
+      }} />}
     <section className="panel demand-list-panel">
-      <div className="section-heading cooperation-heading"><div className="workflow-section-heading">
-        <h3 className="workflow-subtoolbar-title">Danh sách nhu cầu</h3>
-        {page && page.totalElements > 0 && <span className="workflow-count-pill">{page.totalElements} nhu cầu</span>}
+      <div className="section-heading cooperation-heading"><div>
+        <div className="workflow-section-heading">
+          <h3 className="workflow-subtoolbar-title">Danh sách nhu cầu</h3>
+          {page && page.totalElements > 0 && <span className="workflow-count-pill">{page.totalElements} nhu cầu</span>}
         </div>
+        <p className="demand-scope-note">
+          <strong>{schoolOrgId ? schools[schoolOrgId] || 'Trường đang chọn' : 'Tất cả trường'}</strong>
+          <span>Lưu bản nháp trước, sau đó gửi yêu cầu hợp tác sang nhà trường.</span>
+        </p>
+      </div>
         <div className="button-row demand-list-actions">
           <button className="secondary" disabled={loading || blocked} onClick={() => {
             setRefresh(value => value + 1); window.dispatchEvent(new Event('cooperation-data-updated'));
@@ -156,6 +175,18 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
       </div>
       <Notice message={success} tone="success" />
       <Notice message={listError} tone="error" />
+      {!loading && rows.length > 0 && <div className="demand-status-filters" role="group" aria-label="Trạng thái nhu cầu">
+        <button type="button" className="secondary demand-status-filter is-all" disabled={blocked} aria-pressed={status === ''}
+          onClick={() => { setStatus(''); setPreviewId(''); }}>
+          <span>Tất cả</span><strong>{rows.length}</strong>
+        </button>
+        {statusFilters.map(item => <button key={item.key} type="button"
+          className={`secondary demand-status-filter ${item.tone}`}
+          disabled={blocked} aria-pressed={status === item.key}
+          onClick={() => { setStatus(current => current === item.key ? '' : item.key); setPreviewId(''); }}>
+          <span>{item.label}</span><strong>{item.count}</strong>
+        </button>)}
+      </div>}
       <div className="demand-filter-toolbar">
         {!loading && page && page.content.length > 0 && <div className="demand-list-filters">
           <div className="demand-search">
@@ -227,11 +258,5 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
         if (previewOpener.current?.isConnected) previewOpener.current.focus();
         else document.getElementById(prefix + '-view-' + preview.demandId)?.focus();
       }} /></WorkflowDetailDialog>}
-    {editor && <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
-      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
-        setEditor(null); setUnconfirmed(false); setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}.`);
-        setPageIndex(0); setRefresh(value => value + 1);
-        window.dispatchEvent(new Event('cooperation-data-updated'));
-      }} />}
   </>;
 }

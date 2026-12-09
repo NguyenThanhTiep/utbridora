@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { EmptyState, Icon, Notice } from '../../../components';
 import { EnterpriseCandidateCard } from './EnterpriseCandidateCard';
-import { ProposalStateFilter } from './ProposalStateFilter';
 import './styles.css';
 import './enterprise-candidates.css';
 import { canLeaveDemand } from '../navigation';
@@ -30,17 +29,38 @@ export function EnterpriseProposals({ org, cooperationId, focusProposalId, schoo
     if (pending.size > 0 || !canLeaveDemand()) return;
     setExpandedId(activeId === id ? '' : id);
   };
+  const items = result?.content || [];
+  const quickFilters = [
+    { key: 'SHARED', label: 'Chờ phản hồi', tone: 'state-shared', count: items.filter(c => c.state === 'SHARED').length },
+    { key: 'ENTERPRISE_ACCEPTED', label: 'Đã đồng ý', tone: 'state-enterprise_accepted', count: items.filter(c => c.state === 'ENTERPRISE_ACCEPTED').length },
+    { key: 'PLACED', label: 'Đã chốt thực tập', tone: 'state-placed', count: items.filter(c => c.state === 'PLACED').length },
+    { key: 'DECLINED', label: 'Đã từ chối', tone: 'state-declined', count: items.filter(c => c.state === 'DECLINED').length },
+  ] as const;
   return <section className="proposal-workspace enterprise-proposals" aria-label="Ứng viên được đề xuất">
     <div className="placement-header-bar candidate-list-toolbar">
       <div className="workflow-section-heading">
         <h3>Ứng viên được đề xuất</h3>
         {result && result.totalElements > 0 && <span className="workflow-count-pill">{result.totalElements} ứng viên</span>}
       </div>
-      <div className="candidate-list-controls">{!focusId &&
-        <ProposalStateFilter school={false} value={state} disabled={loading || pending.size > 0} changed={value => {if (canLeaveDemand()) {setState(value);setExpandedId(null);}}} />}
+      <div className="candidate-list-controls">
         <button className="secondary" title="Tải lại ứng viên" disabled={loading || pending.size > 0} onClick={() => {if (canLeaveDemand()) refresh();}}><Icon name="refresh" size={16} /><span className="candidate-refresh-text">Tải lại ứng viên</span></button>
       </div>
     </div>
+    {!focusId && result && (result.totalElements > 0 || state) && <div className="candidate-quick-filters" role="group" aria-label="Lọc trạng thái ứng viên">
+      <button type="button" className="secondary candidate-quick-filter state-all"
+        disabled={loading || pending.size > 0} aria-pressed={!state}
+        onClick={() => { if (canLeaveDemand()) { setState(''); setExpandedId(null); } }}>
+        <span>Tất cả</span>
+        {!state && <strong>{result.totalElements}</strong>}
+      </button>
+      {quickFilters.map(filter => <button key={filter.key} type="button"
+        className={`secondary candidate-quick-filter ${filter.tone}`}
+        disabled={loading || pending.size > 0} aria-pressed={state === filter.key}
+        onClick={() => { if (canLeaveDemand()) { setState(current => current === filter.key ? '' : filter.key); setExpandedId(null); } }}>
+        <span>{filter.label}</span>
+        {(!state || state === filter.key) && <strong>{filter.count}</strong>}
+      </button>)}
+    </div>}
     <Notice message={error} tone="error" />{notice && <p role="status">{notice}</p>}
     {focusId && <button className="secondary" disabled={pending.size > 0} onClick={() => { if (canLeaveDemand()) { setFocusId('');setExpandedId(null); } }}>Xem tất cả ứng viên</button>}
     {loading && <p className="candidate-list-loading" role="status"><span className="spinner" />Đang tải ứng viên…</p>}

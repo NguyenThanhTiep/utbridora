@@ -25,6 +25,15 @@ import org.testcontainers.containers.*;
 import vn.utbridora.auth.authorization.AuthorizationPolicy;
 import vn.utbridora.auth.files.*;
 import vn.utbridora.auth.files.FileContracts.*;
+import vn.utbridora.auth.modules.cooperation.api.CooperationDtos.*;
+import vn.utbridora.auth.modules.cooperation.application.CooperationService;
+import vn.utbridora.auth.modules.cooperation.application.DemandService;
+import vn.utbridora.auth.modules.cooperation.application.ProposalService;
+import vn.utbridora.auth.modules.cooperation.application.VerificationService;
+import vn.utbridora.auth.modules.cooperation.domain.DemandModels.*;
+import vn.utbridora.auth.modules.cooperation.domain.VerificationState;
+import vn.utbridora.auth.modules.matching.application.MatchingService;
+import vn.utbridora.auth.modules.student.application.StudentPreferenceService;
 import vn.utbridora.auth.onboarding.*;
 import vn.utbridora.auth.operations.OperationFailure;
 import vn.utbridora.auth.support.ClamdFixture;
@@ -35,6 +44,252 @@ import static org.mockito.Mockito.when;
 
 /** Tests execute once with this suite's configuration; fixtures contain no inherited tests. */
 class OrganizationOnboardingIT extends OrganizationOnboardingFixture {
+    @Autowired VerificationService verifications;
+    @Autowired DemandService demands;
+    @Autowired CooperationService cooperations;
+    @Autowired ProposalService proposals;
+    @Autowired StudentPreferenceService preferences;
+    @Autowired MatchingService matching;
+
+    @Test
+    void schoolCanRunInternshipWorkflowAfterScopedPermissionSupplements() throws Exception {
+        String ownerEmail = account();
+        var maker = administrator();
+        var checker = administrator();
+        String school = activated(auth(ownerEmail), maker, true).get("targetOrganizationId").toString();
+        String enterpriseEmail = account();
+        String enterprise = activated(auth(enterpriseEmail), maker, false).get("targetOrganizationId").toString();
+        var enterpriseOwner = auth(enterpriseEmail);
+        var data = new VerificationInput(school, null, "0312282561", "Synthetic enterprise",
+            "123 Synthetic Street", "Demo contact", "contact@example.test", "0901234567", List.of());
+        var draft = verifications.create(enterpriseOwner, enterprise, key(), data);
+        var evidence = files.upload(enterpriseOwner, key(), new ResourceRef(ResourceType.ENTERPRISE_VERIFICATION,
+            draft.verificationId()), FilePurpose.VERIFICATION,
+            new MockMultipartFile("file", "evidence.pdf", "application/pdf", PDF), enterprise);
+        scanFiles(evidence.fileId());
+        var withEvidence = new VerificationInput(school, null, data.registrationCode(), data.registeredName(),
+            data.address(), data.contactName(), data.contactEmail(), data.contactPhone(), List.of(evidence.fileId()));
+        var saved = verifications.update(enterpriseOwner, enterprise, draft.verificationId(), key(),
+            new UpdateVerificationData(draft.version(), withEvidence));
+        var submitted = verifications.submit(enterpriseOwner, enterprise, draft.verificationId(), key(),
+            new SubmitVerification(saved.version()));
+        assertEquals(VerificationState.SUBMITTED, submitted.state());
+
+        String permission = "enterprise_verification:school:review";
+        String mandateId = jdbc.queryForObject("SELECT id FROM organization_mandates WHERE organization_id=?",
+            String.class, school);
+        supplementSchoolPermission(maker, checker, school, mandateId, 1, permission);
+
+        var owner = auth(ownerEmail);
+        assertCode(404, "RESOURCE_NOT_FOUND", () -> verifications.list(owner, school, true, null, null, 0, 25));
+        var today = LocalDate.ofInstant(now.get(), ZoneId.of("Asia/Ho_Chi_Minh"));
+        var term = termManagement.create(owner, key(), input(encode(Map.of(
+            "schoolOrgId", school, "termCode", "SYNTHETIC-VERIFY", "startDate", today.toString(),
+            "endDate", today.plusMonths(1).toString(), "expectedMandateVersion", 2)), "TermInput"));
+        String termId = term.get("id").toString();
+        var catalog = new LinkedHashMap<String,Object>();
+        catalog.put("expectedCatalogVersion", null);
+        catalog.put("expectedTermVersion", 1);
+        catalog.put("expectedMandateVersion", 2);
+        catalog.put("entries", List.of(Map.of("kind", "MAJOR", "code", "IT", "name", "Information technology",
+            "majorCodes", List.of(), "status", "ACTIVE")));
+        var academic = catalogManagement.replace(owner, termId, key(), input(encode(catalog), "CatalogInput"));
+        termManagement.update(owner, termId, key(), version(1), "ACTIVATE");
+
+        String staffEmail = account();
+        var staff = auth(staffEmail);
+        var invitation = members.invite(owner, school, key(), input(encode(Map.of(
+            "email", staffEmail, "role", "SCHOOL_STAFF", "expectedMandateVersion", 2)), "InviteMemberInput"));
+        var acceptance = input("{\"token\":null,\"displayName\":null,\"newPassword\":null,\"expectedVersion\":1}", "AcceptMemberInput");
+        members.respond(staff, invitation.get("id").toString(), acceptance, true);
+        assertCode(404, "RESOURCE_NOT_FOUND", () -> verifications.detail(auth(staffEmail), school, submitted.verificationId(), true));
+        mandateRoots.issue(owner, termId, key(), input(encode(Map.of(
+            "subjectUserId", vn.utbridora.auth.operations.WorkflowValues.actor(staff), "expectedMandateVersion", 2,
+            "permissionCodes", List.of(permission), "profileReadFields", List.of(), "validFrom", now.get().toString(),
+            "validUntil", now.get().plusSeconds(86400).toString(), "decisionRef", "SYNTHETIC-VERIFICATION-REVIEWER")),
+            "DelegationInput"));
+
+        var reviewer = auth(staffEmail);
+        assertEquals(List.of(submitted.verificationId()), verifications.list(reviewer, school, true, null,
+            VerificationState.SUBMITTED, 0, 25).content().stream().map(VerificationView::verificationId).toList());
+        var decision = new VerificationDecision(submitted.version(), DecisionType.APPROVE, null,
+            "SYNTHETIC-VERIFICATION-APPROVAL", List.of());
+        assertEquals(VerificationState.APPROVED,
+            verifications.decide(reviewer, school, submitted.verificationId(), key(), decision).state());
+
+        String taxonomyVersion = "skills-v" + jdbc.queryForObject(
+            "SELECT taxonomy_version FROM taxonomy_catalog_state", Long.class);
+        var demand = demands.create(enterpriseOwner, enterprise, key(), new DemandInput(school, termId,
+            "Synthetic software testing internship", 1, "Write and run test cases", null, null,
+            now.get().plusSeconds(86400), new RequiredCriteria(List.of("IT"), List.of(),
+                new DateRange(today.plusDays(3), today.plusDays(20))), List.of(),
+            academic.get("catalogVersion").toString(), taxonomyVersion));
+        var cooperation = cooperations.submitWithCooperation(enterpriseOwner, enterprise, key(),
+            new CooperationService.Submit(demand.demandId(), demand.version())).cooperation();
+        assertEquals("SUBMITTED", cooperation.state());
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> cooperations.list(reviewer, school, true, termId, "SUBMITTED", 0, 25));
+
+        String cooperationPermission = "cooperation:school:review";
+        supplementSchoolPermission(maker, checker, school, mandateId, 2, cooperationPermission);
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> cooperations.reviewDetail(reviewer, school, cooperation.cooperationId(), true));
+        mandateRoots.issue(auth(ownerEmail), termId, key(), input(encode(Map.of(
+            "subjectUserId", vn.utbridora.auth.operations.WorkflowValues.actor(staff), "expectedMandateVersion", 3,
+            "permissionCodes", List.of(cooperationPermission), "profileReadFields", List.of(),
+            "validFrom", now.get().toString(), "validUntil", now.get().plusSeconds(86400).toString(),
+            "decisionRef", "SYNTHETIC-COOPERATION-REVIEWER")), "DelegationInput"));
+        var cooperationReviewer = auth(staffEmail);
+        assertEquals(List.of(cooperation.cooperationId()), cooperations.list(cooperationReviewer, school, true,
+            termId, "SUBMITTED", 0, 25).content().stream().map(CooperationService.CooperationDto::cooperationId).toList());
+        var approval = new CooperationService.Decision(cooperation.version(), "APPROVE", null,
+            "SYNTHETIC-COOPERATION-APPROVAL", List.of());
+        var approved = cooperations.decide(cooperationReviewer, school, cooperation.cooperationId(), key(), approval);
+        assertEquals("APPROVED", approved.state());
+        String cooperationId = approved.cooperationId();
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> cooperations.publication(cooperationReviewer, school, cooperationId));
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> proposals.list(cooperationReviewer, cooperationId, null, 0, 25));
+
+        String proposalPermission = "t5:proposal:manage";
+        String publishPermission = "opportunity:school:publish";
+        String preferencePermission = "student:preference:school:review";
+        assertTrue(preferences.schoolScopes(cooperationReviewer, 0, 25).content().isEmpty());
+        supplementSchoolPermission(maker, checker, school, mandateId, 3, proposalPermission, publishPermission,
+            preferencePermission);
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> cooperations.publication(cooperationReviewer, school, cooperationId));
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> proposals.list(cooperationReviewer, cooperationId, null, 0, 25));
+        assertCode(404, "RESOURCE_NOT_FOUND",
+            () -> preferences.schoolList(cooperationReviewer, school, termId, "SUBMITTED", 0, 25));
+        mandateRoots.issue(auth(ownerEmail), termId, key(), input(encode(Map.of(
+            "subjectUserId", vn.utbridora.auth.operations.WorkflowValues.actor(staff), "expectedMandateVersion", 4,
+            "permissionCodes", List.of(proposalPermission, publishPermission, preferencePermission),
+            "profileReadFields", List.of(),
+            "validFrom", now.get().toString(), "validUntil", now.get().plusSeconds(86400).toString(),
+            "decisionRef", "SYNTHETIC-COOPERATION-PUBLISHER")), "DelegationInput"));
+        var publisher = auth(staffEmail);
+        assertTrue(proposals.list(publisher, cooperationId, null, 0, 25).content().isEmpty());
+        assertNull(cooperations.publication(publisher, school, cooperationId).publishedAt());
+        var start = now.get().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        var end = start.plusSeconds(43200);
+        var publication = cooperations.publish(publisher, school, cooperationId, key(),
+            new CooperationService.Publication(start, end, approved.version()));
+        assertEquals(start, publication.publishedAt());
+        assertEquals(end, publication.closedAt());
+
+        assertEquals(List.of(termId), preferences.schoolScopes(publisher, 0, 25).content().stream()
+            .map(StudentPreferenceService.ReviewScope::termId).toList());
+        String studentId = vn.utbridora.auth.operations.WorkflowValues.actor(auth(account()));
+        String preferenceId = key();
+        jdbc.update("""
+            INSERT INTO student_preferences(preference_id,student_user_id,school_org_id,term_id,opportunity_id,
+                intent_version,version,status,intent_created_at,created_at,updated_at)
+            VALUES(?,?,?,?,?,1,1,'SUBMITTED',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))
+            """, preferenceId, studentId, school, termId, cooperationId);
+        assertEquals(List.of(preferenceId), preferences.schoolList(publisher, school, termId, "SUBMITTED", 0, 25)
+            .content().stream().map(StudentPreferenceService.PreferenceView::preferenceId).toList());
+        var reviewed = preferences.review(publisher, key(), preferenceId,
+            new StudentPreferenceService.ReviewPreference(1L, "SYNTHETIC_REVIEWED"));
+        assertEquals("REVIEWED", reviewed.status());
+
+        var nominationPermissions = List.of("matching:run:execute", "matching:school:detail_read",
+            "matching:school:nominate", "student:eligibility:school:approve", "student_profile:share:school:manage",
+            "placement:school:write");
+        var unassignedEvaluation = new MatchingService.Evaluate(demand.demandId(), demand.version(),
+            demand.criteriaVersion());
+        assertCode(404, "RESOURCE_NOT_FOUND", () -> matching.evaluate(publisher, key(), unassignedEvaluation));
+        supplementSchoolPermission(maker, checker, school, mandateId, 4, nominationPermissions.toArray(String[]::new));
+        assertCode(404, "RESOURCE_NOT_FOUND", () -> matching.evaluate(publisher, key(), unassignedEvaluation));
+
+        mandateRoots.issue(auth(ownerEmail), termId, key(), input(encode(Map.of(
+            "subjectUserId", vn.utbridora.auth.operations.WorkflowValues.actor(staff), "expectedMandateVersion", 5,
+            "permissionCodes", nominationPermissions, "profileReadFields", List.of(),
+            "validFrom", now.get().toString(), "validUntil", now.get().plusSeconds(86400).toString(),
+            "decisionRef", "SYNTHETIC-NOMINATION-ASSIGNMENT")), "DelegationInput"));
+        var nomineeReviewer = auth(staffEmail);
+        for (String permissionCode : nominationPermissions) {
+            assertEquals(List.of(termId), delegationAccess.currentScopes(nomineeReviewer, permissionCode).stream()
+                .map(vn.utbridora.auth.authorization.SchoolDelegationAccess.ConfirmationScope::termId).toList());
+        }
+        var criteria = demands.readForSchool(nomineeReviewer, demand.demandId(), null);
+        var evaluation = matching.evaluate(nomineeReviewer, key(), new MatchingService.Evaluate(demand.demandId(),
+            criteria.demandVersion(), criteria.criteriaVersion()));
+        assertEquals("COMPLETED", evaluation.summary().run().state());
+        var candidates = proposals.nominationCandidates(nomineeReviewer, cooperationId,
+            evaluation.summary().run().matchRunId(), "MATCH", 0, 25);
+        assertEquals(cooperationId, candidates.cooperationId());
+    }
+
+    private void supplementSchoolPermission(Authentication maker, Authentication checker, String school,
+                                            String mandateId, long version, String... permissions) {
+        var proposal = input(encode(Map.of(
+            "plan", Map.of("action", "ADD_MANDATE_PERMISSIONS", "targetId", mandateId, "payload", Map.of(
+                "expectedVersion", version, "permissionCodes", List.of(permissions), "profileReadFields", List.of(),
+                "decisionRef", "SYNTHETIC-SUPPLEMENT-" + version)),
+            "evidenceRefs", eventEvidence(school), "reason", "Synthetic correction for school review")), "NetSensitiveProposal");
+        var pending = as(maker, () -> governance.propose(maker, key(), proposal));
+        assertEquals("APPLIED", confirm(checker, pending).get("state"));
+    }
+
+    @Test
+    void mandatePermissionSupplementRequiresTwoAdminsAndPreservesTheApprovedApplication() throws Exception {
+        var representative = auth(account());
+        var maker = administrator();
+        var checker = administrator();
+        var approved = activated(representative, maker, false);
+        String organizationId = approved.get("targetOrganizationId").toString();
+        String applicationId = approved.get("id").toString();
+        String mandateId = jdbc.queryForObject(
+            "SELECT id FROM organization_mandates WHERE organization_id=? AND state='ACTIVE'",
+            String.class, organizationId);
+        var original = jdbc.queryForMap(
+            "SELECT valid_from,valid_until,decision_ref,permission_ceiling_json FROM organization_mandates WHERE id=?",
+            mandateId);
+        var payload = new LinkedHashMap<String,Object>();
+        payload.put("expectedVersion", 1);
+        payload.put("permissionCodes", List.of("partner:connection:manage"));
+        payload.put("profileReadFields", List.of());
+        payload.put("decisionRef", "SYNTHETIC-ADD-PARTNER-PERMISSION");
+        var proposal = Map.of(
+            "plan", Map.of("action", "ADD_MANDATE_PERMISSIONS", "targetId", mandateId, "payload", payload),
+            "evidenceRefs", eventEvidence(organizationId), "reason", "Synthetic scope correction");
+        assertCode(422, "MANDATE_PLAN_INVALID", () -> {
+            payload.put("permissionCodes", List.of("t3:coordinator:confirm"));
+            as(maker, () -> governance.propose(maker, key(), input(encode(proposal), "NetSensitiveProposal")));
+        });
+        payload.put("permissionCodes", List.of("partner:connection:manage"));
+        var command = input(encode(proposal), "NetSensitiveProposal");
+        String requestKey = key();
+        var pending = as(maker, () -> governance.propose(maker, requestKey, command));
+        var competing = as(maker, () -> governance.propose(maker, key(), command));
+        assertEquals("PROPOSED", pending.get("state"));
+        assertCode(403, "REVIEWER_CONFLICT", () -> confirm(maker, pending));
+        assertEquals(original.get("permission_ceiling_json"), jdbc.queryForObject(
+            "SELECT permission_ceiling_json FROM organization_mandates WHERE id=?", String.class, mandateId));
+
+        assertEquals("APPLIED", confirm(checker, pending).get("state"));
+        assertEquals("STALE", confirm(checker, competing).get("state"));
+        var replay = as(maker, () -> governance.propose(maker, requestKey, command));
+        assertEquals(pending.get("id"), replay.get("id"));
+        assertEquals(1, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM organization_mandates
+            WHERE id=? AND version=2 AND valid_from=? AND valid_until=? AND decision_ref=?
+              AND JSON_CONTAINS(permission_ceiling_json, JSON_QUOTE('partner:connection:manage'))
+              AND JSON_CONTAINS(permission_ceiling_json, ?)
+            """, Integer.class, mandateId, original.get("valid_from"), original.get("valid_until"),
+            original.get("decision_ref"), original.get("permission_ceiling_json")));
+        assertEquals(1, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM organization_applications
+            WHERE id=? AND state='APPROVED' AND version=? AND submission_no=?
+            """, Integer.class, applicationId, approved.get("version"), approved.get("submissionNo")));
+        assertEquals(1, jdbc.queryForObject("""
+            SELECT COUNT(*) FROM audit_logs
+            WHERE action='ORG_MANDATE_PERMISSIONS_ADDED' AND resource_id=?
+            """, Integer.class, mandateId));
+    }
     @Test void registrationProofSmtpRolelessLoginAndCsrf() throws Exception {
         String email=address(),token=issued(email);assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE email=?",Integer.class,email));
         assertTrue(HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://"+MAIL.getHost()+":"+MAIL.getMappedPort(8025)+"/api/v1/messages")).build(),HttpResponse.BodyHandlers.ofString()).body().contains(email));

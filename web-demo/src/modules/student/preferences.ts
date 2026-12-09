@@ -1,3 +1,4 @@
+import { formatDateDMY, formatDateTimeDMY } from '../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError, type Grant } from '../../api';
 import { listTerms } from './api';
@@ -19,8 +20,8 @@ export const STALE_PREFERENCE_CODES = new Set(['OPPORTUNITY_CLOSED', 'PREFERENCE
 export const preferenceError = (error: unknown) => !(error instanceof ApiError) ? (error instanceof Error ? error.message : 'Thao tác chưa hoàn tất.')
   : (error.errorCode && errorMessages[error.errorCode]) || error.message + (error.requestId ? ' Mã yêu cầu: ' + error.requestId + '.' : '');
 export const isStale = (error: unknown) => error instanceof ApiError && !!error.errorCode && STALE_PREFERENCE_CODES.has(error.errorCode);
-export const dateTime = (value: string) => new Date(value).toLocaleString('vi-VN');
-export const date = (value: string) => new Date(value + 'T00:00:00').toLocaleDateString('vi-VN');
+export const dateTime = (value: string) => formatDateTimeDMY(value);
+export const date = (value: string) => formatDateDMY(value);
 
 // Mỗi sinh viên/cơ hội/kỳ có một intent hiện hành: intentVersion lớn nhất; các bản trước là lịch sử.
 export type PreferenceGroup = { current: PreferenceView; history: PreferenceView[] };

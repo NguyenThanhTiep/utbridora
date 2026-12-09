@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../../api';
 import { Icon } from '../../../components';
@@ -60,7 +61,7 @@ export function TaxAssessmentPanel({ org, record, busy, requestInfo }: { org: st
       <strong>{check.attemptCount > 0 && check.state === 'PENDING' ? 'Nguồn tra cứu tạm thời chưa sẵn sàng — hệ thống sẽ thử lại.' : 'Hệ thống đang tự động kiểm tra thông tin doanh nghiệp.'}</strong>
       <p>Kết quả sẽ tự cập nhật tại đây. Hồ sơ vẫn chờ cán bộ nhà trường xét duyệt.</p>
     </div> : <>
-      {check && <p className="tax-check-meta">Kết quả lưu cho lần gửi {check.submissionNo}{check.completedAt && ` · Hoàn tất ${new Date(check.completedAt).toLocaleString('vi-VN')}`}</p>}
+      {check && <p className="tax-check-meta">Kết quả lưu cho lần gửi {check.submissionNo}{check.completedAt && ` · Hoàn tất ${formatDateTimeDMY(check.completedAt)}`}</p>}
       <div role="status" className={'tax-verdict tax-tone-' + tone}><div className="tax-result-heading">
         <span className="tax-result-icon" aria-hidden="true"><Icon name={tone === 'success' ? 'check' : tone === 'danger' || tone === 'warning' ? 'alert' : 'info'} size={19} /></span><strong>{summary}</strong>
         </div>

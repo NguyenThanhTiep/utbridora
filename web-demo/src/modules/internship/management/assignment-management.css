@@ -1,13 +1,42 @@
 .assignment-management{max-width:1180px;margin-inline:auto}
 .assignment-management fieldset{border:0;padding:0;min-width:0;display:grid;gap:16px}
-.assignment-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.assignment-management .assignment-check{display:flex;align-items:flex-start;gap:10px}
-.assignment-management .assignment-check input{width:auto;flex:none;margin-top:5px}
+.assignment-panel-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.assignment-panel-header h2{margin:0}
+.assignment-panel-header p{margin:4px 0 0;font-size:13.5px}
+.assignment-heading-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.assignment-count-pill{padding:3px 10px;border-radius:999px;background:#eaf7f2;border:1px solid #c7e9dc;color:#087b68;font-size:12.5px;font-weight:600}
+.assignment-header-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.assignment-scope-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.assignment-scope-badges span{padding:4px 10px;border-radius:8px;background:#f3f7fa;border:1px solid #dce6ef;color:#2c4658;font-size:12.5px;font-weight:550}
+.assignment-authority-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.assignment-authority-grid>div{padding:11px 14px;border:1px solid #e2ebf2;border-radius:10px;background:#f8fbfd;min-width:0}
+.assignment-meta-label{display:block;font-size:11.5px;font-weight:600;color:#64788a;margin-bottom:4px}
+.assignment-authority-grid strong{display:block;font-size:13.5px;color:#142f40;line-height:1.4;overflow-wrap:anywhere}
+.assignment-prep-steps{list-style:none;margin:0 0 12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px 20px;border:1px solid #d5ece3;border-radius:10px;background:#f2faf7;font-size:13px;color:#1e3f4f}
+.assignment-prep-steps li{display:inline-flex;align-items:center;gap:8px}
+.assignment-prep-steps li>span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:999px;background:#0b927c;color:#fff;font-size:11.5px;font-weight:700;flex-shrink:0}
+.assignment-prep-steps a{color:#087b68;font-weight:650;text-decoration:underline}
+.assignment-authority-note{margin:0;font-size:13px}
+.assignment-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.assignment-form-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.assignment-empty-guide{padding:14px 16px;border:1px solid #f2dfb7;border-left:3px solid #d98218;border-radius:10px;background:#fffaf0;display:grid;gap:8px;justify-items:start}
+.assignment-empty-guide strong{color:#9a5808;font-size:14px}
+.assignment-empty-guide p{margin:0;color:#4a5e6d;font-size:13.5px;line-height:1.5}
+.assignment-submit-row{display:flex;justify-content:flex-start}
+.assignment-group-picker{border:1px solid #e2ebf2!important;border-radius:10px;padding:12px 14px!important;background:#f8fbfd}
+.assignment-group-picker legend{font-size:13px;font-weight:650;color:#142f40;padding:0 6px}
+.assignment-group-checks{display:flex;flex-wrap:wrap;gap:10px 20px}
+.assignment-management .assignment-check{display:flex;align-items:center;gap:8px;margin:0}
+.assignment-management .assignment-check input{width:auto;flex:none;margin:0}
 .assignment-pager{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:.9rem}
 .assignment-table{overflow-x:auto}
 .assignment-table table{min-width:620px;width:100%;border-collapse:collapse}
-.assignment-table th,.assignment-table td{text-align:left;padding:12px;border-bottom:1px solid var(--border,#dce3e9);vertical-align:top}
+.assignment-table th,.assignment-table td{text-align:left;padding:12px;border-bottom:1px solid var(--border,#dce3e9);vertical-align:middle}
 .assignment-table small{display:block;color:var(--text-muted,#586879);margin-top:4px}
+.assignment-status-pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.assignment-status-pill.is-active{background:#e7f6f0;border:1px solid #b7e4d3;color:#087b68}
+.assignment-status-pill.is-revoked{background:#fff0f2;border:1px solid #f5c2c9;color:#b92c3e}
+.assignment-status-pill.is-expired{background:#fff4e0;border:1px solid #f2c97d;color:#a35b00}
 .assignment-detail{border:1px solid var(--border,#dce3e9);border-radius:12px;padding:20px;overflow-wrap:anywhere}
 .assignment-detail dl{display:grid;grid-template-columns:minmax(100px,.4fr) minmax(0,1fr);gap:8px 16px}
 .assignment-detail dd{margin:0}.assignment-detail dt{font-weight:600}
@@ -91,3 +120,5 @@
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) #main-content:has(.sent-mentor-workspace) > .page-header h1 {font-size:24px;line-height:1.35;margin:4px 0}
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) #main-content:has(.sent-mentor-workspace) > .page-header .page-description {margin:4px 0 0;font-size:14px;line-height:1.5}
 @media(max-width:680px){.assignment-form-grid{grid-template-columns:1fr}.assignment-pager{gap:8px}.assignment-detail dl{grid-template-columns:1fr}}
+@media(max-width:960px){.assignment-authority-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.assignment-form-grid-3{grid-template-columns:1fr}}
+@media(max-width:680px){.assignment-form-grid,.assignment-authority-grid{grid-template-columns:1fr}.assignment-pager{gap:8px}.assignment-detail dl{grid-template-columns:1fr}}

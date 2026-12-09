@@ -1,3 +1,4 @@
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useViewRouting } from '../../../routing/BrowserRouting';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../api';
@@ -28,7 +29,7 @@ const errorMessages: Record<string, string> = {
 const STALE_CODES = new Set(['INVITATION_EXPIRED', 'INVITATION_STATE_CONFLICT', 'ACTIVE_PLACEMENT_EXISTS', 'PLACEMENT_ALREADY_EXISTS', 'VERSION_CONFLICT', 'CONSENT_CHANGED', 'CONSENT_INVALID', 'CONSENT_FIELDS_NOT_ALLOWED']);
 const messageOf = (error: unknown) => !(error instanceof ApiError) ? (error instanceof Error ? error.message : 'Thao tác chưa hoàn tất.')
   : (error.errorCode && errorMessages[error.errorCode]) || error.message + (error.requestId ? ' Mã yêu cầu: ' + error.requestId + '.' : '');
-const time = (value: string) => new Date(value).toLocaleString('vi-VN');
+const time = (value: string) => formatDateTimeDMY(value);
 const consentStatus = (c: ConsentGrant) => c.revokedAt ? 'Đã thu hồi' : c.replacedByConsentId ? 'Đã được thay thế' : Date.parse(c.expiresAt) <= Date.now() ? 'Đã hết hạn' : 'Đang có hiệu lực';
 // Thời gian còn lại để phản hồi, tính theo giờ máy từ expiresAt của lời mời.
 const timeLeft = (expiresAt: string) => { const hours = Math.floor((Date.parse(expiresAt) - Date.now()) / 3_600_000);

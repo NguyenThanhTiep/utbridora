@@ -65,12 +65,13 @@ export function HrCreateCohort({ assignment, created, close, scopeSummary }: {
   </form>;
 }
 
-export function HrCohortManagement({ assignment, cohort, changed, denied = changed, section = 'all' }: {
+export function HrCohortManagement({ assignment, cohort, changed, versionChanged, denied=changed, section = 'all' }: {
   assignment: WorkspaceAssignment; cohort: Cohort; changed: () => void;
-  denied?: () => void; section?: 'all' | 'cohorts' | 'groups';
+  versionChanged: (version: number) => void; denied?:()=>void; section?: 'all' | 'cohorts' | 'groups';
 }) {
-  const [size, setSize] = useState(10);
+  const [ids, setIds] = useState(''), [size, setSize] = useState(10);
   const [version, setVersion] = useState(cohort.version), [plan, setPlan] = useState<GroupingPlan | null>(null);
+  const [result, setResult] = useState<BatchResult | null>(null);
   const [busy, setBusy] = useState(false), [feedback, setFeedback] = useState('');
   const pending = usePendingRequest();
   const path = `/t3/cohorts/${encodeURIComponent(cohort.cohortId)}`;
@@ -90,8 +91,19 @@ export function HrCohortManagement({ assignment, cohort, changed, denied = chang
       });
       pending.clear();
       return value;
-    } catch (error) { setFeedback(errorMessage(error)); return undefined; }
+    } catch (error) { if(error instanceof ApiError && [401,403,404].includes(error.status) && error.errorCode!=='CSRF_INVALID')denied();setFeedback(errorMessage(error)); return undefined; }
     finally { setBusy(false); }
+  }
+  async function intake(event: FormEvent) {
+    event.preventDefault();
+    const values = ids.split(/[\s,;]+/).map(id => id.trim()).filter(Boolean);
+    if (!values.length || values.length > 1000 || values.some(id => !uuid.test(id)) || new Set(values).size !== values.length) {
+      setFeedback('Nhập 1–1000 mã hồ sơ tiếp nhận dạng UUID, không trùng nhau.'); return;
+    }
+    const value = await send<BatchResult>(path + '/members:batch', {
+      expectedVersion: version, placementIds: values, previewId: null, fileHash: null
+    });
+    if (value) { setVersion(value.version); versionChanged(value.version); setResult(value); setPlan(null); setIds(''); }
   }
   async function preview() {
     if (!Number.isInteger(size) || size < 1 || size > 1000) {
@@ -110,7 +122,17 @@ export function HrCohortManagement({ assignment, cohort, changed, denied = chang
     if (value) { setPlan(null); changed(); }
   }
   return <div className="stack t3-cohort-actions">
-    {(section === 'all' || section === 'cohorts') && <CohortManagement assignment={assignment} cohort={cohort} changed={changed} denied={denied} />}
+    {(section === 'all' || section === 'cohorts') && <form className="panel stack" onSubmit={event => void intake(event)}>
+      <h3>Nhận hồ sơ tiếp nhận vào {cohort.name}</h3>
+      <p className="muted">Dán mã hồ sơ tiếp nhận đã được duyệt, mỗi dòng một mã. Hệ thống chỉ đối chiếu hồ sơ hợp lệ trong kỳ, không tạo mới.</p>
+      <label>Mã hồ sơ tiếp nhận<textarea value={ids} onChange={event => setIds(event.target.value)} rows={4} placeholder="Mỗi dòng một mã hồ sơ tiếp nhận" /></label>
+      <button disabled={busy || !ids.trim()}>Đối chiếu và nhận hồ sơ</button>
+      {result && <ul aria-label="Kết quả nhận hồ sơ">{result.items.map(item => <li key={item.placementId}>
+        {item.placementId}: {item.outcome === 'ADDED' ? 'Đã nhận' :
+          item.outcome === 'ALREADY_PRESENT' ? 'Đã có trong đợt' : 'Không hợp lệ'}
+        {item.reasonCode && !['NONE', 'ALREADY_PRESENT'].includes(item.reasonCode) ? ` (${item.reasonCode})` : ''}
+      </li>)}</ul>}
+    </form>}
     {(section === 'all' || section === 'groups') && <section className="panel t3-grouping-toolbar">
       <h3>Chia nhóm tự động</h3>
       <label>Số hồ sơ mỗi nhóm<input type="number" min="1" max="1000" step="1" value={size}
@@ -127,3 +149,10 @@ export function HrCohortManagement({ assignment, cohort, changed, denied = chang
     {feedback && <p role="status">{feedback}</p>}
   </div>;
 }
+
+type BatchResult = {
+  version: number;
+  items: { placementId: string; caseId: string | null; outcome: string; reasonCode: string | null }[];
+};
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

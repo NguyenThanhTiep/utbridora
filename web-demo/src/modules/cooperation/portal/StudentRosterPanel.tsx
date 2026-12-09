@@ -5,7 +5,7 @@ import { PagerNav } from '../../../ui/PagerNav';
 import { FileDropzone } from '../../../ui/FileDropzone';
 import { askConfirm } from '../../../confirm';
 import { academicTermDisplay, academicTermLabel } from '../../../ui/academicTerms';
-import { formatDateDMY } from '../../../ui/dateFormat';
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { readAll } from './data';
 import { workflowError } from '../proposals/api';
 
@@ -359,6 +359,7 @@ function ImportSession({
   const attempts = useRef(new Map<string, string>());
   const [file, setFile] = useState<File | null>(null);
   const [previewKey, setPreviewKey] = useState(randomUuid);
+  const [fileError, setFileError] = useState('');
   const [job, setJob] = useState<Job | null>(null);
   const [rows, setRows] = useState<Rows | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -497,16 +498,16 @@ function ImportSession({
     return value;
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, reportError = setError) {
     setBusy(true);
-    setError('');
+    reportError('');
     setNotice('');
     try {
       await action();
     } catch (reason) {
       if (!lifetime.current?.signal.aborted) {
         const local = reason instanceof Error && !(reason instanceof ApiError) ? reason.message : workflowError(reason);
-        setError(
+        reportError(
           local
           + (reason instanceof ApiError ? ' ' + reason.fieldErrors.map(field => field.message).join(' ') : '')
           + (reason instanceof ApiError && reason.retryAfterSeconds !== null ? ' Có thể thử lại sau ' + reason.retryAfterSeconds + ' giây.' : ''),
@@ -609,11 +610,17 @@ function ImportSession({
                   id={id + '-file'}
                   accept=".csv,.xlsx"
                   disabled={busy}
+                  onRemove={() => {
+                    setFile(null);
+                    setFileError('');
+                  }}
                   onChange={event => {
+                    setFileError('');
                     setFile(event.target.files?.[0] || null);
                     setPreviewKey(randomUuid());
                   }}
                 />
+                {fileError && <Notice message={fileError} tone="error" />}
               </div>
               <div className="button-row roster-upload-actions">
                 <button
@@ -631,13 +638,14 @@ function ImportSession({
                         headers: { 'Idempotency-Key': previewKey, 'X-Organization-Id': org },
                       });
                       if (lifetime.current?.signal.aborted) return;
+                      setFile(null);
                       setJob(value.job);
                       setRows(value.rows);
                       setSelected(new Set());
                       setPage(0);
                       setFilter('');
                       setTrackingId(value.job.importJobId);
-                    });
+                    }, setFileError);
                   }}
                 >
                   Kiểm tra và xem trước
@@ -721,7 +729,7 @@ function ImportSession({
                   <p className="roster-job-meta">
                     Mã đợt: <code>{job.importJobId}</code>
                     {job.jobState === 'PREVIEW_READY' && (
-                      <> · Hết hạn xác nhận: <strong>{new Date(job.previewExpiresAt).toLocaleString('vi-VN')}</strong></>
+                      <> · Hết hạn xác nhận: <strong>{formatDateTimeDMY(job.previewExpiresAt)}</strong></>
                     )}
                   </p>
                 </div>
@@ -921,7 +929,7 @@ function ImportSession({
           {existingRoster.length > 0 && (
             <div className="t5-detail-card roster-existing-card">
               <div className="t5-card-heading">
-                <h3>Danh sách sinh viên đã ghi nhận — {termLabel}</h3>
+                <h3 id={id + '-roster-heading'}>Danh sách sinh viên đã ghi nhận — {termLabel}</h3>
                 <span className="t5-badge t5-badge-success">{existingRoster.length} sinh viên</span>
               </div>
               <div className="portal-list-toolbar">
@@ -938,7 +946,7 @@ function ImportSession({
                   </label>
                 </div>
               </div>
-              <div className="proposal-table roster-table">
+              <div className="proposal-table roster-table roster-scroll" role="region" aria-labelledby={id + '-roster-heading'} tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -950,7 +958,7 @@ function ImportSession({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredExistingRoster.slice(0, 50).map(item => (
+                    {filteredExistingRoster.map(item => (
                       <tr key={item.id + ':' + item.termCode}>
                         <td><code>{item.studentCode || 'Không được cấp quyền xem'}</code></td>
                         <td>{item.fullName || 'Không được cấp quyền xem'}<br /><small>{item.email || 'Không được cấp quyền xem'}</small></td>
@@ -962,9 +970,6 @@ function ImportSession({
                   </tbody>
                 </table>
               </div>
-              {filteredExistingRoster.length > 50 && (
-                <p className="muted">Đang hiển thị 50/{filteredExistingRoster.length} sinh viên phù hợp. Dùng ô tìm kiếm để thu hẹp kết quả.</p>
-              )}
             </div>
           )}
         </>
