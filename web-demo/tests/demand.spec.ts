@@ -396,10 +396,19 @@ test('organization cannot switch during save and successful switch clears previo
 });
 
 test('verified enterprise sees workspace; missing effective grant hides it', async ({ page }) => {
+  let demandRequests=0;
+  page.on('request',request=>{if(new URL(request.url()).pathname==='/api/v1/enterprise/demands')demandRequests++;});
   await session(page, false); await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Tài khoản của tôi');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Nhu cầu thực tập', exact: true })).toHaveCount(0);
+  const navigation=page.getByRole('navigation',{name:'Điều hướng chính',exact:true});
+  const group=navigation.getByRole('button',{name:'Nhu cầu thực tập',exact:true});
+  if(await group.count()&&await group.getAttribute('aria-expanded')==='false')await group.click();
+  // The parent group also contains Screening/Freelance. Only the demand entry requires this grant.
+  await expect(navigation.locator('button.workspace-nav-item').filter({hasText:/^Nhu cầu thực tập$/})).toHaveCount(0);
+  await page.goto('/enterprise/demands');
+  await expect(page.getByRole('heading',{name:'Không có quyền truy cập',exact:true})).toBeVisible();
+  expect(demandRequests).toBe(0);
 });
 
 test('contract rejection displays explanation and allows preparing form', async ({ page }) => {

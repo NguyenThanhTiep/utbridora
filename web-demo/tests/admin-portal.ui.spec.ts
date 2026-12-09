@@ -139,7 +139,7 @@ test('admin keeps account as the landing screen; overview reads real-shaped page
   await session(page);
   await expect(page.locator('.workspace-admin')).toBeVisible();
   const navNames = await page.getByRole('navigation').getByRole('button').allTextContents();
-  expect(navNames).toEqual(['Tổng quan quản trị', 'Tài khoản hệ thống', 'Tổ chức & phân quyền', 'Nhật ký & thống kê', 'Danh mục kỹ năng', 'Đối tác & hợp tác']);
+  expect(navNames).toEqual(['Tổng quan quản trị', 'Tài khoản hệ thống', 'Tổ chức & phân quyền', 'Cơ hội & ứng tuyển', 'Nhật ký & thống kê', 'Danh mục kỹ năng', 'Đối tác & hợp tác']);
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
   await navigate(page, 'Tổng quan quản trị');
   for (const value of ['17', '8', '3', '29']) await expect(page.locator('.admin-metric-value strong').filter({ hasText: new RegExp('^' + value + '$') })).toBeVisible();
