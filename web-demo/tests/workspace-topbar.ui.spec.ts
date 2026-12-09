@@ -47,48 +47,34 @@ for (const width of [1440, 390]) test(`school utility headers align with connect
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await session(page, 'school', ['student:preference:school:review', 't3:coordinator:confirm', 't3:result_policy:manage', 't3:workspace:read'], true);
-  const header = page.locator('.workspace-topbar');
-  const context = page.getByRole('region', { name: 'Phạm vi tổ chức' });
-  let reference: { x: number; width: number; height: number } | undefined;
-
+  const header = page.locator('.topbar');
   for (const [path, title] of [['/partners/connections', 'Đề nghị kết nối'], ...schoolUtilityPages]) {
     await page.goto(path);
-    await expect(header.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await expect(context.getByText('Tổ chức kiểm tra', { exact: true })).toBeVisible();
-    await expect(context.locator('img.portal-organization-logo')).toBeVisible();
-    const frame = async () => {
-      const top = (await header.boundingBox())!;
-      const scope = (await context.boundingBox())!;
-      expect(Math.abs(top.x - scope.x), title).toBeLessThan(2);
-      expect(Math.abs(top.width - scope.width), title).toBeLessThan(2);
-      expect(Math.abs(top.y + top.height - scope.y), title).toBeLessThan(2);
-      return { x: Math.round(top.x), width: Math.round(top.width), height: Math.round(top.height) };
-    };
-    await expect.poll(frame).toEqual(reference ?? await frame());
-    reference ??= await frame();
-    await page.locator('#main-content').evaluate(main => {
-      const filler = document.createElement('div');
-      filler.style.height = '1800px';
-      filler.setAttribute('aria-hidden', 'true');
-      main.append(filler);
-      window.scrollTo(0, 520);
-    });
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
-    await expect.poll(frame).toEqual(reference);
-    await expect.poll(async () => (await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toHaveCount(1);
+    await expect(header.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
+    await expect(header.locator('.workspace-account-trigger')).toBeVisible();
+    // The role shell leaves school/term selection to each guarded module.
+    await expect(page.locator('.portal-aux-context')).toHaveCount(0);
+    const frame = (await header.boundingBox())!;
+    const content = (await page.locator('#main-content').boundingBox())!;
+    expect(content.y).toBeGreaterThanOrEqual(frame.y + frame.height - 1);
+    expect(frame.x).toBeGreaterThanOrEqual(0);
+    expect(frame.x + frame.width).toBeLessThanOrEqual(width);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
 
-test('enterprise utilities share one organization header with multiple organizations', async ({ page }) => {
+test('enterprise utilities keep role context and module-owned organization scope', async ({ page }) => {
   await session(page, 'enterprise', ['t3:hr:manage', 't3:workspace:read', 't3:mentor:invite', 'taxonomy:skills:read'], true);
-  const context = page.locator('.portal-aux-context');
   for (const path of ['/partners/directory', '/partners/connections', '/partners/review-cases', '/school/setup',
     '/workspace/assignments', '/workspace/evaluations', '/workspace/operations', '/enterprise/mentor-invitations',
     '/danh-muc/ky-nang', '/tai-khoan']) {
     await page.goto(path);
-    await expect(context, path).toHaveCount(1);
-    await expect(context.getByText('Tổ chức kiểm tra', { exact: true }), path).toBeVisible();
-    await expect(context.locator('img.portal-organization-logo'), path).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toHaveCount(1);
+    await expect(page.locator('.topbar .workspace-account-trigger'), path).toContainText('Doanh nghiệp');
+    await expect(page.locator('.portal-aux-context'), path).toHaveCount(0);
+    await expect(page.locator('#main-content'), path).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
 
@@ -215,7 +201,7 @@ for (const portal of ['student', 'school', 'enterprise', 'hr', 'admin'] as const
 
     // Open Tài khoản của tôi from topbar dropdown and check unified styling & mobile fit.
     await trigger.click();
-    const popup = page.locator(portal === 'student' ? '#account-menu' : '.role-menu-popover');
+    const popup = page.locator('.role-menu-popover');
     await expect(popup.getByRole('button', { name: 'Đổi mật khẩu', exact: true })).toBeVisible();
     await popup.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();

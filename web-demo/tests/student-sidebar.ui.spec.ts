@@ -140,7 +140,7 @@ test('student overview todos and KPI cards navigate directly to their target pag
   await studentSession(page, true, [pendingInvite]);
 
   await page.getByRole('button', { name: /Kiểm tra lời mời đang chờ phản hồi/ }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Lời mời và nguyện vọng');
+  await expect(page.locator('.topbar-title')).toHaveText('Lời mời & nguyện vọng');
   await expect(page).toHaveURL(/\/loi-moi$/);
 
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
@@ -150,10 +150,10 @@ test('student overview todos and KPI cards navigate directly to their target pag
 
   await nav.getByRole('button', { name: 'Tổng quan', exact: true }).click();
   await page.getByRole('button', { name: 'Mở lời mời và nguyện vọng', exact: true }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Lời mời và nguyện vọng');
+  await expect(page.locator('.topbar-title')).toHaveText('Lời mời & nguyện vọng');
   await expect(page).toHaveURL(/\/loi-moi$/);
 
   await nav.getByRole('button', { name: 'Tổng quan', exact: true }).click();
   await page.getByRole('button', { name: 'Mở nhiệm vụ và sản phẩm', exact: true }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Nhiệm vụ và sản phẩm');
+  await expect(page.locator('.topbar-title')).toHaveText('Nhiệm vụ & sản phẩm');
 });

@@ -20,6 +20,11 @@ function fixtures() {
   return { verification, cooperation, demand, candidate, userId: 'notification-user', empty: false, profiles: [] as string[] };
 }
 async function session(page: Page, schoolSide = false, f = fixtures()) {
+  // Observe the existing portal-only counter; the role shell keeps notification
+  // channels separate and does not display an aggregate badge on its trigger.
+  await page.addInitScript(() => window.addEventListener('bridora:portal-unread', event => {
+    (window as Window & {mergePortalUnread?: number}).mergePortalUnread = (event as CustomEvent<number>).detail;
+  }));
   await page.route('**/api/v1/**', async route => {
     const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '');
     const org = schoolSide ? school : enterprise, role = schoolSide ? 'SCHOOL_STAFF' : 'ENTERPRISE';
@@ -55,11 +60,12 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
   await page.goto('/dang-nhap');
-  await expect(page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
   return f;
 }
-const bellCount = (page: Page) => page.locator('.notification-count:not(.is-loading)');
-const openCenter = (page: Page) => page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true }).click();
+const expectUnread = (page: Page, value: number) => expect.poll(() => page.evaluate(() =>
+  (window as Window & {mergePortalUnread?: number}).mergePortalUnread)).toBe(value);
+const openCenter = (page: Page) => openWorkspacePage(page, 'Thông báo');
 
 test('the school notification center opens network notices and marks them read through the network API', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -95,9 +101,8 @@ test('the school notification center opens network notices and marks them read t
   await panel.getByRole('tab', { name: 'Nghiệp vụ', exact: true }).click();
   await expect(panel.getByRole('tab', { name: 'Tất cả', exact: true })).toBeVisible();
   await page.goto('/partners/notifications');
-  await expect(page).toHaveURL(/\/school\/notifications\?tab=network$/);
-  await expect(panel.getByRole('tab', { name: 'Mạng lưới', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(item).toHaveClass(/is-read/);
+  await expect(page).toHaveURL(/\/partners\/notifications$/);
+  await expect(page.getByRole('region', { name: 'Thông báo mạng lưới', exact: true }).locator('.partner-notification')).toHaveClass(/is-read/);
 });
 
 for (const schoolSide of [true, false]) test(`auxiliary pages share the ${schoolSide ? 'school' : 'enterprise'} header without inventing scope`, async ({ page }) => {
@@ -106,10 +111,9 @@ for (const schoolSide of [true, false]) test(`auxiliary pages share the ${school
   await header.getByRole('button', { name: /Mở menu tài khoản/ }).click();
   await header.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
   await expect(header.getByRole('heading', { name: 'Tài khoản của tôi' })).toBeVisible();
-  await expect(header.getByRole('button', { name: 'Tải lại trang' })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
   const scope = page.getByRole('region', { name: 'Phạm vi tổ chức' });
-  if (schoolSide) await expect(scope).toContainText('Trường từ API');
-  else await expect(scope).toBeVisible();
+  await expect(scope).toHaveCount(0);
   await openCenter(page);
   await expect(page.locator('.notification-center')).toBeVisible();
   await expect(page.locator('.portal-context-bar')).toHaveCount(1);
@@ -128,7 +132,7 @@ test('notification record rows open dossiers and marking a message read does not
 
 test('enterprise receives the five API-driven cases, real timestamps, and translated missing fields', async ({ page }) => {
   await session(page);
-  await expect(bellCount(page)).toHaveText('5');
+  await expectUnread(page, 5);
   await openCenter(page);
   await expect(page.locator('.notification-filter-summary > span')).toHaveText(['5 đang hiển thị', '5 chưa đọc']);
   await expect(page.locator('.notification-center tbody tr')).toHaveCount(5);
@@ -160,31 +164,31 @@ test('quick unread filters retain browser read state after refresh without writi
 
 test('read IDs persist by organization and viewer; a new source version becomes unread', async ({ page }) => {
   const f = await session(page);
-  await expect(bellCount(page)).toHaveText('5'); await openCenter(page);
+  await expectUnread(page, 5); await openCenter(page);
   await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
-  await expect(bellCount(page)).toHaveCount(0);
+  await expectUnread(page, 0);
   const saved = await page.evaluate(org => JSON.parse(localStorage.getItem(`utbridora_read_notifs_${org}`) || '[]'), enterprise);
   expect(saved).toHaveLength(5); expect(JSON.stringify(saved)).not.toContain(f.verification.data.contactEmail);
-  await page.reload(); await openCenter(page); await expect(bellCount(page)).toHaveCount(0);
+  await page.reload(); await openCenter(page); await expectUnread(page, 0);
   f.verification.version++;
   await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
-  await expect(bellCount(page)).toHaveText('1');
+  await expectUnread(page, 1);
   await page.getByLabel('Doanh nghiệp đang làm việc', { exact: true }).selectOption(other);
   await expect(page.getByRole('heading', { name: 'Chưa có thông báo nào.', exact: true })).toBeVisible();
   await page.getByLabel('Doanh nghiệp đang làm việc', { exact: true }).selectOption(enterprise);
-  await expect(bellCount(page)).toHaveText('1');
-  f.userId = 'second-user'; await page.reload(); await expect(bellCount(page)).toHaveText('5');
+  await expectUnread(page, 1);
+  f.userId = 'second-user'; await page.reload(); await expectUnread(page, 5);
 });
 
 test('a verification notification reads its exact authorized record and marks only that message', async ({ page }) => {
   await session(page); await openCenter(page);
   await page.getByRole('button', { name: 'Mở hồ sơ Nhà trường yêu cầu bổ sung hồ sơ BM-03', exact: true }).click();
   await expect(page.locator('.workflow-card-list').getByRole('heading', { name: 'Doanh nghiệp từ API · Cần bổ sung', exact: true })).toBeVisible();
-  await expect(bellCount(page)).toHaveText('4');
+  await expectUnread(page, 4);
 });
 
 test('a candidate notification opens the exact revalidated shared profile without fetching private profiles for the bell', async ({ page }) => {
-  const f = await session(page); await expect(bellCount(page)).toHaveText('5'); expect(f.profiles).toEqual([]);
+  const f = await session(page); await expectUnread(page, 5); expect(f.profiles).toEqual([]);
   await openCenter(page);
   await page.getByRole('button', { name: 'Mở hồ sơ Nhà trường đã chia sẻ hồ sơ ứng viên đủ điều kiện', exact: true }).click();
   await expect(page.locator('.proposal-profile').getByText('IT-API', { exact: true })).toBeVisible();
@@ -202,7 +206,7 @@ test('cooperation notifications open the exact reviewed record', async ({ page }
 
 test('school receives new verification, cooperation and enterprise acceptance; placement stays a separate guarded action', async ({ page }) => {
   const f = fixtures(); f.verification.state = 'SUBMITTED'; f.candidate.state = 'ENTERPRISE_ACCEPTED';
-  await session(page, true, f); await expect(bellCount(page)).toHaveText('3'); await openCenter(page);
+  await session(page, true, f); await expectUnread(page, 3); await openCenter(page);
   await expect(page.locator('.notification-kind').filter({ hasText: 'Doanh nghiệp từ API vừa gửi hồ sơ xác minh mới cần duyệt' })).toBeVisible();
   await page.screenshot({ path: '../target/t5-notifications-school.png', fullPage: true });
   await page.getByRole('button', { name: 'Mở hồ sơ Doanh nghiệp đã chấp thuận tiếp nhận sinh viên', exact: true }).click();
@@ -216,14 +220,14 @@ test('empty database has no fabricated badge or notifications and handles unavai
     Storage.prototype.setItem = () => { throw new Error('Storage disabled'); }; });
   const f = fixtures(); f.empty = true; await session(page, false, f); await openCenter(page);
   await expect(page.getByRole('heading', { name: 'Chưa có thông báo nào.', exact: true })).toBeVisible();
-  await expect(bellCount(page)).toHaveCount(0);
+  await expectUnread(page, 0);
   await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true })).toBeDisabled();
   expect(await page.locator('.notification-table').evaluate(node => node.scrollWidth <= node.clientWidth)).toBeTruthy();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   f.empty = false; await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
-  await expect(bellCount(page)).toHaveText('5');
+  await expectUnread(page, 5);
   await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
-  await expect(bellCount(page)).toHaveCount(0);
+  await expectUnread(page, 0);
   await page.getByRole('tab', { name: 'Chưa đọc', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Không có thông báo phù hợp', exact: true })).toBeVisible();
   expect(await page.locator('.notification-table').evaluate(node => node.scrollWidth <= node.clientWidth)).toBeTruthy();
@@ -234,7 +238,7 @@ test('topbar scope labels come from owner APIs and scope filters do not invent r
   await expect(page.getByLabel('Trường theo dõi').locator('option:checked')).toHaveText('Trường từ API');
   await page.getByLabel('Kỳ theo dõi', { exact: true }).selectOption(term);
   await expect(page.getByLabel('Kỳ theo dõi').locator('option:checked')).toHaveText('TERM-API');
-  await expect(bellCount(page)).toHaveText('5'); await openCenter(page);
+  await expectUnread(page, 5); await openCenter(page);
   await page.getByLabel('Loại thông báo', { exact: true }).selectOption('verification');
   await expect(page.locator('.notification-center tbody tr')).toHaveCount(2);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -244,7 +248,7 @@ test('topbar scope labels come from owner APIs and scope filters do not invent r
 
 test('polling receives owner state changes and removes a revoked shared-candidate notification', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-12T00:00:00Z') });
-  const f = await session(page); await expect(bellCount(page)).toHaveText('5'); await openCenter(page);
+  const f = await session(page); await expectUnread(page, 5); await openCenter(page);
   f.candidate.state = 'REVOKED'; f.verification.state = 'APPROVED'; f.verification.version++;
   await page.clock.fastForward(31000);
   await expect(page.getByText('Nhà trường đã chia sẻ hồ sơ ứng viên đủ điều kiện', { exact: true })).toHaveCount(0);
@@ -254,20 +258,20 @@ test('polling receives owner state changes and removes a revoked shared-candidat
 
 test('read state synchronizes across browser tabs and a replacement share is a new unread notification', async ({ page, context }) => {
   const f = await session(page), second = await context.newPage(); await session(second, false, f);
-  await expect(bellCount(page)).toHaveText('5'); await expect(bellCount(second)).toHaveText('5');
+  await expectUnread(page, 5); await expectUnread(second, 5);
   await openCenter(page); await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
-  await expect(bellCount(second)).toHaveCount(0);
+  await expectUnread(second, 0);
   f.candidate.shareId = 'replacement-share';
   await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
-  await expect(bellCount(page)).toHaveText('1'); await second.close();
+  await expectUnread(page, 1); await second.close();
 });
 
 test('an unavailable proposal source never shows a complete unread count or enables mark-all', async ({ page }) => {
   await session(page);
   await page.route('**/api/v1/enterprise/cooperations/' + coopId + '/proposals?*', route => route.fulfill({ status: 403, json: { errorCode: 'ACCESS_DENIED' } }));
   await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
-  await expect(page.locator('.notification-count.is-loading')).toHaveText('—');
   await openCenter(page);
+  await expect(page.locator('.notification-filter-summary')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true })).toBeDisabled();
   await expect(page.getByRole('heading', { name: 'Chưa có thông báo nào.', exact: true })).toHaveCount(0);
 });

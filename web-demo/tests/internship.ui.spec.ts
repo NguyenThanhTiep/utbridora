@@ -243,6 +243,7 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.getByLabel('Mã đợt').fill('TEST-T3');
   await page.getByLabel('Tên đợt').fill('Đợt thử DEV05');
   await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
+  await page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();
   await expect(page.locator('.t3-placement-intake input[type="file"]')).toHaveCount(0);
   await page.getByRole('checkbox', { name: 'Chọn sinh viên Sinh viên được duyệt', exact: true }).check();
@@ -307,6 +308,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
   await page.getByRole('button', { name: 'Xem nhóm ' + group.code }).click();
+  await page.getByRole('tab', { name: 'Thành viên', exact: true }).click();
   await page.getByText('Thêm hồ sơ vào nhóm', { exact: true }).click();
   await page.getByLabel('Mã hồ sơ chưa có nhóm').fill(ids.other);
   await page.getByRole('button', { name: 'Thêm vào nhóm' }).click();
@@ -481,6 +483,7 @@ for (const width of [1440, 390, 320]) test('HR selects approved students across 
   await openWorkspacePage(page, 'Đợt thực tập');
   await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.hr);
   await page.locator('.hr-cohort-directory').getByRole('button', { name: 'Xem chi tiết →', exact: true }).click();
+  await page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true }).click();
   const intake = page.getByRole('region', { name: 'Tiếp nhận sinh viên vào đợt', exact: true });
   await expect(intake.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();
   await expect(intake.locator('input[type=file],textarea')).toHaveCount(0);

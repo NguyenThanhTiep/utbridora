@@ -470,8 +470,8 @@ function SchoolSetup({mandate}:{mandate:Mandate}){
       <fieldset disabled={busy}>
         <SchoolTermFields value={termDraft} change={value => { setTermDraft(value); setTermDirty(true); }} />
         <div className="org-grid">
-          <label>Từ ngày<DateInput required type="date" value={start} onChange={event => { setStart(event.target.value); setTermDirty(true); }} /></label>
-          <label>Đến ngày<DateInput required type="date" value={end} onChange={event => { setEnd(event.target.value); setTermDirty(true); }} /></label>
+          <label>Từ ngày<DateInput aria-label="Từ ngày" required type="date" value={start} onChange={event => { setStart(event.target.value); setTermDirty(true); }} /></label>
+          <label>Đến ngày<DateInput aria-label="Đến ngày" required type="date" value={end} onChange={event => { setEnd(event.target.value); setTermDirty(true); }} /></label>
         </div>
         <button className="org-operation-button">{term ? 'Lưu kỳ nháp' : 'Tạo kỳ nháp'}</button>
       </fieldset>

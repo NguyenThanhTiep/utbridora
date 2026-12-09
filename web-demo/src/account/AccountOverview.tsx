@@ -295,7 +295,7 @@ export function AccountOverview({
               : 'Các tổ chức đã cấp vai trò',
             icon: 'building',
           },
-          { value: permissionCount, title: 'Quyền theo vai trò', detail: 'Từ các vai trò đang có hiệu lực', icon: 'shield' },
+          { value: permissionCount, title: 'Danh mục quyền theo vai trò', detail: 'Phạm vi thực hiện phụ thuộc phân công', icon: 'shield' },
         ].map(stat => (
           <section className="stat-card" key={stat.title}>
             <span className="stat-icon"><Icon name={stat.icon} size={20} /></span>
@@ -403,9 +403,9 @@ export function AccountOverview({
           <div className="permissions-bar-head">
             <span className="section-icon" aria-hidden="true"><Icon name="shield" size={19} /></span>
             <div>
-              <p className="section-kicker">QUYỀN HẠN HIỆU LỰC</p>
+              <p className="section-kicker">DANH MỤC QUYỀN THEO VAI TRÒ</p>
               <div className="permissions-title-row">
-                <h2>Quyền trong phạm vi đã chọn</h2>
+                <h2>Danh mục quyền của vai trò đang xem</h2>
                 <span className="permissions-count">{selectedPermissions.length} quyền</span>
               </div>
             </div>
@@ -450,7 +450,7 @@ export function AccountOverview({
             )}
           </>
         ) : (
-          <p className="permissions-empty">Chưa có quyền hiệu lực trong phạm vi này.</p>
+          <p className="permissions-empty">Chưa có danh mục quyền trong phạm vi này.</p>
         )}
 
         <p className="access-note">

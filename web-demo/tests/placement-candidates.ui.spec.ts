@@ -37,7 +37,7 @@ test('HR selects permitted identities across pages, reviews and submits existing
     return r.fulfill({ json: { cohortId: ids.cohort, version: cohort.version + 1, items: [first, second].map(placementId => ({ placementId, outcome: 'ADDED', reasonCode: 'NONE' })) } });
   });
   await setup(page);
-  await expect(page.getByRole('button', { name: 'Chọn sinh viên', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Chọn Placement có sẵn', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('PRIVATE-NAME')).toHaveCount(0);await expect(page.getByText('PRIVATE-CODE')).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: /Thông tin sinh viên/ })).toBeDisabled();
   await page.getByLabel('Tìm trong trang', { exact: true }).fill('SV001');
@@ -61,7 +61,9 @@ test('an uncertain intake locks editing and retry preserves exact payload and id
   await setup(page);await page.getByRole('checkbox', { name: /Sinh viên An/ }).check();
   await page.getByRole('button', { name: 'Kiểm tra 1 sinh viên đã chọn', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận tiếp nhận 1 sinh viên', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Dán danh sách UUID', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Nhập danh sách mã tiếp nhận', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Tải tệp CSV/XLSX', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Quay lại chọn', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Thử lại thao tác vừa gửi', exact: true }).click();
   await expect(page.getByText('Đã xử lý danh sách tiếp nhận.', { exact: true })).toBeVisible();

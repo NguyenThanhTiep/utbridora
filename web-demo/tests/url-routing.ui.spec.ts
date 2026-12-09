@@ -30,7 +30,7 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
 for(const width of [1440,390])test(`enterprise routes follow menus, Reload, Back and Forward at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await session(page);
   await page.goto('/dang-nhap');await expect(page).toHaveURL(/\/enterprise\/overview$/);
-  if(width>=901){const length=await page.evaluate(()=>history.length);await page.getByRole('link',{name:'UTBridora trang chủ',exact:true}).click();expect(await page.evaluate(()=>history.length)).toBe(length);}
+  if(width>=901){const length=await page.evaluate(()=>history.length);await page.getByRole('link',{name:'UT.Bridora trang chủ',exact:true}).click();expect(await page.evaluate(()=>history.length)).toBe(length);}
   await openWorkspacePage(page,'Nhu cầu thực tập');await expect(page).toHaveURL(/\/enterprise\/demands$/);
   const before=await page.evaluate(()=>history.length);await openWorkspacePage(page,'Nhu cầu thực tập');expect(await page.evaluate(()=>history.length)).toBe(before);
   await openWorkspacePage(page,'Tổng quan');

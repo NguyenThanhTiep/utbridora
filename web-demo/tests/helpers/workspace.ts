@@ -11,6 +11,9 @@ export async function openWorkspacePage(page: Page, title: string) {
   if (title === 'Tài khoản và phân quyền') title = 'Tài khoản & phân quyền';
   if (title === 'Danh sách và kích hoạt') title = 'Danh sách & kích hoạt';
   if (title === 'Thông tin chung') title = 'Thông tin & kỹ năng';
+  if (title === 'Báo cáo và đánh giá') title = 'Báo cáo & đánh giá';
+  if (title === 'Nhiệm vụ và sản phẩm') title = 'Nhiệm vụ & sản phẩm';
+  if (title === 'Lời mời và nguyện vọng') title = 'Lời mời & nguyện vọng';
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
   if (title === 'Thông báo') {

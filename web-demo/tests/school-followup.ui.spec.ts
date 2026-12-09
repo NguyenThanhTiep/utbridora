@@ -47,13 +47,13 @@ test('preference review reloads version after conflict, retries exact uncertain 
   await expect(page.getByText('Kỳ thực tập 2026–2027',{exact:true})).toBeVisible();
   const results = page.locator('.preference-review-results');
   const stage = page.locator('.app-page-stage');
-  const topbar = page.locator('.workspace-topbar');
-  const contextBar = page.getByRole('region', { name: 'Phạm vi tổ chức' });
+  const topbar = page.locator('.topbar');
+  const contextBar = page.locator('.preference-review-scope');
   await expect.poll(async () => {
-    const top = await topbar.boundingBox(), context = await contextBar.boundingBox();
-    return Math.max(Math.abs(top!.x - context!.x), Math.abs(top!.width - context!.width),
-      Math.abs(top!.y + top!.height - context!.y));
+    const frame = await stage.boundingBox(), context = await contextBar.boundingBox();
+    return Math.max(Math.abs(frame!.x - context!.x), Math.abs(frame!.width - context!.width));
   }).toBeLessThan(2);
+  expect((await contextBar.boundingBox())!.y).toBeGreaterThanOrEqual((await topbar.boundingBox())!.y+(await topbar.boundingBox())!.height);
   await expect.poll(async () => Math.abs((await results.boundingBox())!.width - (await stage.boundingBox())!.width)).toBeLessThan(2);
   const scrollFrame = results.getByRole('region', { name: 'Bảng nguyện vọng' });
   const namedRow = scrollFrame.getByRole('row').filter({ hasText: 'Nguyễn Minh Anh' });

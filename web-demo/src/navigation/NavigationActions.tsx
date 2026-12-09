@@ -6,7 +6,7 @@ import type {ViewRoute} from '../routing/routes';
 import {audienceLabels} from './authority';
 import type {useNavigation} from './useNavigation';
 
-export function NavigationActions({navigation,me,go,logout,busy}:{navigation:ReturnType<typeof useNavigation>;me:Me;go:(route:ViewRoute)=>void;logout:()=>void;busy:boolean}){
+export function NavigationActions({navigation,me,go,logout,busy,changePassword}:{navigation:ReturnType<typeof useNavigation>;me:Me;go:(route:ViewRoute)=>void;logout:()=>void;busy:boolean;changePassword?:()=>void}){
   const [open,setOpen]=useState(false),root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
   useEffect(()=>{
     const pointer=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};
@@ -28,7 +28,7 @@ export function NavigationActions({navigation,me,go,logout,busy}:{navigation:Ret
       </div>}
     </div>
     <RoleAccountMenu badge={badge} label={kind?label+' · '+(kind==='MENTOR'?'Mentor':'HR'):label} kicker="KHÔNG GIAN CÁ NHÂN" title={me.displayName} email={me.email} variant="topbar"
-      onAccount={()=>go({kind:'workspace',screen:'account'})} onLogout={logout} logoutDisabled={busy}
+      onAccount={()=>go({kind:'workspace',screen:'account'})} onChangePassword={changePassword} onLogout={logout} logoutDisabled={busy}
       workspaces={business.length>1?business.map(a=>({id:a,label:audienceLabels[a],current:a===navigation.audience,onClick:()=>navigation.selectAudience(a)})):[]}
       items={personal.map(n=>({id:n.id,label:n.title,disabled:['loading','error'].includes(n.status),onClick:()=>{if(n.route)go(n.route);}}))}/>
   </div>;

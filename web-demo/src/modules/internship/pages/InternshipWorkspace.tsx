@@ -362,9 +362,9 @@ function AssignmentWorkspace({ assignment, gateway, reset, initialCaseId, sectio
         </div>
         <div className="button-row" aria-label="Cách tiếp nhận">
           <button className="secondary" disabled={intakeLocked} aria-pressed={intake==='direct'} onClick={()=>setIntake('direct')}>Chọn Placement có sẵn</button>
-          <button className="secondary" aria-pressed={intake === 'candidates'} onClick={() => setIntake('candidates')}>Chọn sinh viên đã được duyệt</button>
-          <button className="secondary" aria-pressed={intake === 'file'} onClick={() => setIntake('file')}>Tải tệp CSV/XLSX</button>
-          <button className="secondary" aria-pressed={intake === 'manual'} onClick={() => setIntake('manual')}>Nhập danh sách mã tiếp nhận</button>
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake === 'candidates'} onClick={() => setIntake('candidates')}>Chọn sinh viên đã được duyệt</button>
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake === 'file'} onClick={() => setIntake('file')}>Tải tệp CSV/XLSX</button>
+          <button className="secondary" disabled={intakeLocked} aria-pressed={intake === 'manual'} onClick={() => setIntake('manual')}>Nhập danh sách mã tiếp nhận</button>
         </div>
         <div hidden={intake!=='direct'}><PlacementCandidateSelector key={assignment.id+':'+cohort.cohortId} assignment={assignment} cohort={cohort} changed={()=>setReload(value=>value+1)} denied={reset} lockChanged={setIntakeLocked}/></div>
         <div hidden={intake !== 'candidates'}><CohortCandidateIntake assignment={assignment} cohort={cohort} changed={() => setReload(value => value + 1)} denied={reset}/></div>

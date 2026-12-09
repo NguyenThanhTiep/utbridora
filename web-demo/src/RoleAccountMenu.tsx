@@ -127,7 +127,13 @@ export function RoleAccountMenu({
                 <span>Đổi mật khẩu</span>
               </button>
             )}
-            {(onOverview || onAccount || onChangePassword) && <div className="role-menu-divider" aria-hidden="true" />}
+            {items.map(item=><button type="button" key={item.id} className="role-menu-item" disabled={item.disabled} onClick={()=>{setOpen(false);item.onClick();}}><Icon name="layers" size={16}/><span>{item.label}</span></button>)}
+            {workspaces.length>1&&<section className="role-menu-workspaces" aria-label="Chuyển vai trò làm việc">
+              <div className="role-menu-divider" aria-hidden="true" />
+              <p className="role-menu-section-title">Vai trò làm việc</p>
+              {workspaces.map(item=><button type="button" key={item.id} className="role-menu-item" aria-current={item.current?'true':undefined} onClick={()=>{setOpen(false);item.onClick();}}><Icon name="building" size={16}/><span>{item.label}</span>{item.current&&<Icon name="check" size={16}/>}</button>)}
+            </section>}
+            {(onOverview || onAccount || onChangePassword || items.length>0) && <div className="role-menu-divider" aria-hidden="true" />}
             <button
               type="button"
               className="role-menu-item is-danger"

@@ -43,7 +43,7 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
       });
     }
     if (path === '/enterprise/demand-references/schools') return route.fulfill({ json: pageOf([{ schoolOrgId: school, name: 'Đại học Giao thông' }]) });
-    if (path === '/enterprise/demand-references/terms' || path === '/terms') return route.fulfill({ json: pageOf([{ termId: term, termCode: 'HK1-2026' }]) });
+    if (path === '/enterprise/demand-references/terms' || path === '/terms') return route.fulfill({ json: pageOf([{ termId: term, termCode: 'HK1-2026', schoolOrgId: school, status: 'ACTIVE', startDate: '2026-09-01', endDate: '2027-01-31' }]) });
 
     if (withUnread) {
       const ver = {
@@ -124,6 +124,7 @@ async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_ST
       }
     }
 
+    if (path === '/students/me/profile') return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
     if (route.request().method() === 'GET') return route.fulfill({ json: pageOf([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
@@ -168,15 +169,18 @@ test('admin grouped sidebar preserves current entry and toggles desktop icon-rai
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
 });
 
-test('enterprise portal keeps its unread notification badge in expanded and rail modes', async ({ page }) => {
+test('enterprise portal keeps notification channels and its own unread count in expanded and rail modes', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'ENTERPRISE', true);
 
-  const notifBtn = page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true });
+  const notifBtn = page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true });
   await expect(notifBtn).toBeVisible();
-  await expect(notifBtn).toHaveAccessibleName('Mở trung tâm thông báo');
+  await expect(notifBtn).toHaveAccessibleName('Mở các kênh thông báo');
 
-  const badge = notifBtn.locator('.notification-count:not(.is-loading)');
+  await openWorkspacePage(page, 'Thông báo');
+  const expand = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
+  if (await expand.isVisible()) await expand.click();
+  const badge = page.locator('.notification-filter-summary > span').last().locator('strong');
   await expect(badge).toHaveText('3');
 
   await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
@@ -222,7 +226,8 @@ test('sidebar reveals the active item after reload and when opening the mobile m
     const menu = button.closest('nav')!;
     const viewport = menu.getBoundingClientRect();
     const item = button.getBoundingClientRect();
-    return menu.scrollTop > 0 && item.top >= viewport.top - 1 && item.bottom <= viewport.bottom + 1;
+    // Delegated menus may fit without scrolling; the active item must remain in view in either case.
+    return item.top >= viewport.top - 1 && item.bottom <= viewport.bottom + 1;
   });
   await expect.poll(isInside).toBe(true);
   await nav.evaluate(menu => { menu.scrollTop = 0; });
@@ -239,12 +244,14 @@ test('sidebar reveals the active item after reload and when opening the mobile m
 });
 
 test('student sidebar supports ArrowDown, ArrowUp, Home and End keyboard navigation', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => { errors.push(error.message); console.log('Student navigation page error:', error.message); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'STUDENT');
 
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   const firstBtn = nav.getByRole('button', { name: 'Tổng quan', exact: true });
-  const secondBtn = nav.getByRole('button', { name: 'Hồ sơ của tôi', exact: true });
+  const secondBtn = nav.locator('button.nav').nth(1);
   const lastBtn = nav.locator('button.nav').last();
 
   await firstBtn.focus();
@@ -258,6 +265,7 @@ test('student sidebar supports ArrowDown, ArrowUp, Home and End keyboard navigat
   await expect(lastBtn).toBeFocused();
   await page.keyboard.press('Home');
   await expect(firstBtn).toBeFocused();
+  expect(errors).toEqual([]);
 });
 
 test('mobile hides the rail toggle and reduced motion preserves the current grouped navigation', async ({ page }) => {
@@ -338,12 +346,12 @@ test('enterprise, HR/Mentor and student sidebars stay expanded when clicking int
     const workspace = page.locator('.workspace');
     const sidebar = page.locator('#main-navigation');
     if (item.clickNav) {
-      await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: item.clickNav, exact: true }).click();
+      await openWorkspacePage(page, item.clickNav);
     }
     await expect(workspace).not.toHaveClass(/\bis-rail\b/);
     await page.locator('#main-content').click({ position: { x: 24, y: 24 } });
     await expect(workspace).not.toHaveClass(/\bis-rail\b/);
-    await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(276);
+    await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(item.permissions ? 280 : 276);
   }
 });
 
@@ -389,6 +397,8 @@ test('pending/discovery representative accounts share the unified dark-teal side
   await expect(sidebar.locator('.sidebar-caption')).toHaveCSS('color', 'rgb(198, 216, 220)');
 
   await page.locator('.content > .page-header h1').filter({ hasText: 'Khám phá đối tác' }).click();
+  await expect(workspace).not.toHaveClass(/\bis-rail\b/);
+  await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(workspace).toHaveClass(/\bis-rail\b/);
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
 

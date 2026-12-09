@@ -13,8 +13,8 @@ async function setup(page: Page, initial: Term[] = [], multipleOrganizations = f
   await page.route('**/api/v1/**', async route => {
     const request = route.request(), path = new URL(request.url()).pathname.slice('/api/v1'.length);
     const json = (value: unknown, status = 200) => route.fulfill({ json: value, status });
-    if (path === '/auth/me') return json({ userId: user, email: 'school@example.test', displayName: 'Đại diện trường', memberships: [] });
-    if (path === '/auth/me/permissions') return json([]);
+    if (path === '/auth/me') return json({ userId: user, email: 'school@example.test', displayName: 'Đại diện trường', memberships: [school, ...(multipleOrganizations ? [otherSchool] : [])].map(organizationId => ({ role: 'SCHOOL_STAFF', organizationId })) });
+    if (path === '/auth/me/permissions') return json([school, ...(multipleOrganizations ? [otherSchool] : [])].map(organizationId => ({ role: 'SCHOOL_STAFF', organizationId, permissions: [] })));
     if (path === '/auth/csrf') return json({ headerName: 'X-CSRF-TOKEN', token: 'term-ui-csrf' });
     if (path === '/onboarding/organizations') return json([
       { id: school, name: 'Trường kiểm thử', type: 'UNIVERSITY', status: 'VERIFIED' },

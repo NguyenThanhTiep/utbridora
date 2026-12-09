@@ -19,16 +19,72 @@
     "latest": 62,
     "unchangedAppliedHistory": "Main versions through V49 and workspace V50 through V57 retain their original filenames and SQL content.",
     "renamedWithoutSqlChanges": [
-      {"branch": "feature/Duy", "from": "V50__school_academic_progress.sql", "to": "V58__school_academic_progress.sql"},
-      {"branch": "feature/Duy", "from": "V51__partner_community_reviews.sql", "to": "V59__partner_community_reviews.sql"},
-      {"branch": "feature/Duy", "from": "V52__public_articles.sql", "to": "V60__public_articles.sql"},
-      {"branch": "feature/Duy", "from": "V53__community_review_public_names.sql", "to": "V61__community_review_public_names.sql"},
-      {"branch": "fix/t3-demo-workflow", "from": "V50__append_mandate_permissions.sql", "to": "V62__append_mandate_permissions.sql"}
+      {
+        "branch": "feature/Duy",
+        "from": "V50__school_academic_progress.sql",
+        "to": "V58__school_academic_progress.sql"
+      },
+      {
+        "branch": "feature/Duy",
+        "from": "V51__partner_community_reviews.sql",
+        "to": "V59__partner_community_reviews.sql"
+      },
+      {
+        "branch": "feature/Duy",
+        "from": "V52__public_articles.sql",
+        "to": "V60__public_articles.sql"
+      },
+      {
+        "branch": "feature/Duy",
+        "from": "V53__community_review_public_names.sql",
+        "to": "V61__community_review_public_names.sql"
+      },
+      {
+        "branch": "fix/t3-demo-workflow",
+        "from": "V50__append_mandate_permissions.sql",
+        "to": "V62__append_mandate_permissions.sql"
+      }
     ],
-    "supportedUpgradeChecks": ["main V49 to V62", "workspace V57 to V62"],
+    "supportedUpgradeChecks": [
+      "main V49 to V62",
+      "workspace V57 to V62"
+    ],
     "collidingFeatureHistories": "Databases that already applied Duy or T3's different V50 fail normal Flyway validation. Do not repair or relabel their history automatically.",
     "freshSyntheticFixture": "The reviewed importer remains restricted to V44/V49. Seed a disposable reviewed V49 fixture first, then migrate normally to V62; importing into V62 is refused. V50 backfills conversations from existing groups."
   },
   "validationEvidence": "See outputs/merge-five-branches-20261209 in the operator workspace for exact build, test and publication receipts. Failed diagnostic attempts are retained separately.",
-  "environment": "Integration checks use isolated MySQL/Testcontainers and browser fixtures. Existing local previews, credentials, business data and VPS remain unchanged; publication is not deployment or human acceptance."
+  "environment": "Integration checks use isolated MySQL/Testcontainers and browser fixtures. Existing local previews, credentials, business data and VPS remain unchanged; publication is not deployment or human acceptance.",
+  "mergeFixes": [
+    "Restore role chooser, personal workflow links and change-password dialog in the combined account menu.",
+    "Preserve school effective delegation projection separately from the role catalogue.",
+    "Restore student dashboard destination callbacks and role overview after login; keep requested deep links and community-review return.",
+    "Keep desktop sidebar collapse under explicit control.",
+    "Lock all intake method switches during an uncertain existing Placement command; retry key and body assertions retained.",
+    "Pass role-shell heading context into partner directory while keeping personal discovery guidance and module-owned scope.",
+    "Give new calendar date controls explicit accessible labels."
+  ],
+  "validation": {
+    "javaUnit": {
+      "tests": 1675,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    },
+    "selectedIntegration": {
+      "tests": 232,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    "actualBrowserScenarios": 4,
+    "frontendUnit": 103,
+    "mockUiFinalResults": 785,
+    "mockUiMethod": "Composite latest executed result per case, including focused rechecks; initial failures retained.",
+    "contracts": 878,
+    "frontendBuild": "PASS",
+    "fullBackendInventory": "NOT RUN",
+    "ciMonitoring": "NOT RUN",
+    "humanAcceptance": "PENDING",
+    "deployment": "NOT EXECUTED"
+  }
 }

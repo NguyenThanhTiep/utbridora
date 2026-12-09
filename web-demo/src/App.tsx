@@ -5,7 +5,7 @@ import {OrganizationOnboarding,OrganizationRegistration} from './modules/onboard
 import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspace';
 import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
 import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
-import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api, send, login, logout, whoAmI, ApiError, type Me, type Grant } from './api';
 import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
 import { MatchingStatistics } from './modules/matching/MatchingStatistics';
@@ -96,6 +96,8 @@ function AppShell() {
   const [organizationForm, setOrganizationForm] = useState<'invite' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [passwordChangeOpen, setPasswordChangeOpen] = useState(false);
+  useEffect(()=>setPasswordChangeOpen(false),[me?.userId]);
   const [railTip, setRailTip] = useState<{ label: string; top: number } | null>(null);
   const [portalUnreadCount, setPortalUnreadCount] = useState(0);
   const [justSignedIn, setJustSignedIn] = useState(false);
@@ -214,14 +216,6 @@ function AppShell() {
     if (!next || !sidebar.current?.contains(next)) setRailTip(null);
   };
 
-  const handleWorkspaceMainClick = (event: ReactMouseEvent<HTMLDivElement>) => {
-    if (sidebarCollapsed) return;
-    if (!window.matchMedia('(min-width: 901px)').matches) return;
-    const target = event.target as HTMLElement | null;
-    if (target?.closest('.menu-toggle')) return;
-    requestAnimationFrame(() => setSidebarCollapsed(true));
-  };
-
   useEffect(() => {
     if (!portalSide) setPortalUnreadCount(0);
   }, [portalSide, me?.userId]);
@@ -275,6 +269,10 @@ function AppShell() {
   useEffect(()=>{
     if(!me && route.kind==='workspace')requestedDestination.current=route;
     if(initializing)return;
+    if(me && route.kind==='auth' && route.communityReview){
+      window.location.replace('/mang-luoi-doi-tac?viet-danh-gia=1#danh-gia');
+      return;
+    }
     if(route.kind==='home' || me && route.kind==='auth' && !mailAction)
       router.go(me?sessionLanding(me,grants):{kind:'auth',auth:'login'},{replace:true,guard:false});
   },[initializing,me,grants,route,mailAction,router.go]);
@@ -363,13 +361,18 @@ function AppShell() {
     return () => window.removeEventListener('bridora:logout', onLogout);
   });
   const signedIn = async (user: Me) => {
+    if(route.kind==='auth' && route.communityReview){
+      window.location.replace('/mang-luoi-doi-tac?viet-danh-gia=1#danh-gia');
+      return;
+    }
     const effective = await api<Grant[]>('/auth/me/permissions');
     const primary = await api<{content:{effective:boolean;kind:string}[]}>('/organization-mandates?size=100').catch(()=>({content:[]}));
     generation.current += 1;
     setJustSignedOut(false); setJustSignedIn(true);
     setGrants(effective); setMe(user);
     setInternshipKind(null);
-    router.go(route.kind==='workspace'?route:requestedDestination.current || (availableAudiences(user,effective).filter(a=>a!=='personal').length>1?view('account'):primary.content.some(m=>m.effective)?view('organization-operations'):sessionLanding(user,effective)),{replace:true,guard:false});
+    const businessAudiences=availableAudiences(user,effective).filter(a=>a!=='personal');
+    router.go(route.kind==='workspace'?route:requestedDestination.current || (businessAudiences.length>1?view('account'):businessAudiences.length===0&&primary.content.some(m=>m.effective)?view('organization-operations'):sessionLanding(user,effective)),{replace:true,guard:false});
     requestedDestination.current=null;setContext('0');setSessionMessage('');
   };
   const navigateAuth = (next:string) => { if(['login','forgot','reset','activate'].includes(next) && router.go({kind:'auth',auth:next as 'login'|'forgot'|'reset'|'activate'})){setJustSignedOut(false);action.setMessage('');setSessionMessage('');} };
@@ -452,7 +455,7 @@ function AppShell() {
       )}
     </aside>
 
-    <div className="workspace-main" onClickCapture={handleWorkspaceMainClick}>
+    <div className="workspace-main">
       <header className={'topbar' + (!nativeInternship && (studentShell || portalSide) ? ' workspace-topbar' : '') + (t5Shell && !nativeInternship ? ` is-portal-topbar is-${portalSide || 'internship'}-topbar` : '')
         + (screen === 'internship' ? ' t3-topbar' + (internshipScrolled ? ' is-condensed' : '') : '')}>
         {screen === 'internship' ? <><button className="btn-icon menu-toggle t3-topbar-menu" ref={menuButton}
@@ -465,7 +468,7 @@ function AppShell() {
             : adminShell ? <div className="admin-location"><small>CỔNG QUẢN TRỊ HỆ THỐNG</small><strong>{screenTitle}</strong></div>
             : internshipShell ? <div className="portal-topbar-identity"><span className="portal-organization-icon"><Icon name="briefcase" size={22} /></span><div><small>KHÔNG GIAN THỰC TẬP · {hrMentorBadge}</small><strong>{screenTitle}</strong></div></div>
             : <><span className="topbar-home"><Icon name="layers" size={17} />Không gian làm việc</span><Icon name="chevron-right" size={14} /><span className="topbar-current">{screenTitle}</span></>}</div>}
-        {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} go={goNavigationRoute}
+        {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)}
           logout={()=>void action.run(signOut)} busy={action.busy}/></div>}
 
       </header>
@@ -515,12 +518,13 @@ function AppShell() {
               : screen === 'evaluations' ? <EvaluationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />
               : screen === 'internship-operations' ? <OperationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />
               : screen === 'internship' ? <InternshipWorkspace key={me.userId} me={me} grants={grants} topbarTarget={internshipTopbar} pageTitle={screenTitle} headingRef={heading}
-                  accountMenu={<NavigationActions navigation={navigation} me={me} go={goNavigationRoute} logout={()=>void action.run(signOut)} busy={action.busy}/>}
+                  accountMenu={<NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} logout={()=>void action.run(signOut)} busy={action.busy}/>}
                   selectedAssignmentId={navigation.selectedAssignmentId} onAssignmentChange={navigation.selectAssignment} onRefreshAssignments={navigation.refresh}
                   section={internshipSection} onKindChange={kind => {
                     setInternshipKind(kind);
                   }} onSectionChange={navigateInternship} />
-              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} openProfile={() => navigate('student-profile')} />
+              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} openProfile={() => navigate('student-profile')}
+                openInvitations={() => navigate('student-invitations')} openTasks={() => navigate('student-tasks')} openOpportunities={() => navigate('student-opportunities')} />
               : screen === 'student-profile' ? <MyProfilePage me={me} schools={schools} />
               : screen === 'student-capability' ? <CapabilityPage key={me.userId} me={me} schools={schools} />
               : screen === 'student-opportunities' ? <OpportunitiesPage schools={schools} openPreferences={() => setStudentTab('preferences')} />
@@ -541,6 +545,11 @@ function AppShell() {
           </div>
         )}
       </main>
+      {passwordChangeOpen&&<PasswordChangeDialog user={me} onClose={()=>{
+        setPasswordChangeOpen(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.topbar .workspace-account-trigger')?.focus());
+      }} signedOut={()=>{
+        setPasswordChangeOpen(false);generation.current+=1;setJustSignedIn(false);setJustSignedOut(false);setMe(null);setGrants([]);setSessionMessage('Đổi mật khẩu thành công. Vui lòng đăng nhập lại.');
+      }}/>}
       <footer className="app-footer">
         <div className="app-footer-inner">
           <span className="app-footer-brand">© {new Date().getFullYear()} UT.Bridora</span>
@@ -630,9 +639,17 @@ function AuthLayout({ screen, justSignedOut = false, children }: { screen: strin
 
 function AccountOverview({me,grants,context,setContext,signedOut,schoolCapabilities}:{me:Me;grants:Grant[];context:string;setContext:(value:string)=>void;signedOut:()=>void;schoolCapabilities:Source<SchoolCapability[]>}){
  const [passwordOpen,setPasswordOpen]=useState(false);
+ const member=me.memberships[Number(context)],now=Date.now();
+ const delegated=schoolCapabilities.state==='ready'?schoolCapabilities.data.filter(cap=>cap.schoolOrgId===member?.organizationId
+   &&Date.parse(cap.validFrom)<=now&&now<Date.parse(cap.validUntil)):[];
+ const delegatedCodes=[...new Set(delegated.map(cap=>cap.permissionCode))].sort();
  return <><RichAccountOverview me={me} grants={grants} context={context} setContext={setContext} onChangePassword={()=>setPasswordOpen(true)}/>
- {schoolCapabilities.state==='error'&&<Notice tone="error" message={schoolCapabilities.message}/>}
- {schoolCapabilities.state==='ready'&&schoolCapabilities.data.length>0&&<details className="org-card"><summary>Phạm vi cán bộ do trường xác nhận</summary><ul>{schoolCapabilities.data.map((cap,index)=><li key={index}>{permissionNames[cap.permissionCode]||cap.permissionCode} · {cap.termCode||'Kỳ được phân công'} · {new Date(cap.validUntil).toLocaleString('vi-VN')}</li>)}</ul></details>}
+ {member?.role==='SCHOOL_STAFF'&&<section className="panel delegated-permissions"><h3>Quyền nghiệp vụ được ủy nhiệm</h3>
+   {schoolCapabilities.state==='loading'?<p role="status">Đang kiểm tra ủy nhiệm hiện hành…</p>:schoolCapabilities.state==='error'?<p role="alert">Chưa kiểm tra được ủy nhiệm. Tải lại phạm vi để thử lại.</p>
+     :delegatedCodes.length?<><p>{delegatedCodes.length} quyền có hiệu lực tại ít nhất một kỳ của trường đang xem.</p><ul className="permissions">{delegatedCodes.map(code=><li key={code}>{permissionNames[code]||code}</li>)}</ul>
+       <details><summary>Phạm vi cán bộ do trường xác nhận</summary><ul>{delegated.map((cap,index)=><li key={index}>{permissionNames[cap.permissionCode]||cap.permissionCode} · {cap.termCode||'Kỳ được phân công'} · {new Date(cap.validUntil).toLocaleString('vi-VN')}</li>)}</ul></details></>
+     :<p>Chưa có ủy nhiệm nghiệp vụ còn hiệu lực tại trường đang xem.</p>}
+ </section>}
  {passwordOpen&&<PasswordChangeDialog user={me} onClose={()=>setPasswordOpen(false)} signedOut={signedOut}/>}</>;
 }
 

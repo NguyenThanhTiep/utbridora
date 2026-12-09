@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import type {Draft,Own,Profile,Reference} from '../src/modules/partners/api';
+import { openWorkspacePage } from './helpers/workspace';
 
 // These fixtures exercise presentation and request boundaries, not backend authorization.
 const org='00000000-0000-4000-8000-000000000111';
@@ -60,8 +61,15 @@ async function pictures(page:Page){await expect.poll(()=>page.locator('.partner-
 
 for (const role of ['ENTERPRISE', 'SCHOOL_STAFF'] as const) test(`partner discovery uses the existing ${role} sidebar and heading`, async ({ page }) => {
   await fixture(page);
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    userId: target, email: 'viewer@example.test', displayName: 'Người xem kiểm thử',
+    memberships: [{ role, organizationId: org }],
+  } }));
+  const permissions = ['cooperation:enterprise:create', 'partner:directory:read', 'partner:profile:manage', 'partner:connection:manage'];
+  const represented = { ...mandate, kind: role === 'ENTERPRISE' ? 'ENTERPRISE_PRIMARY' : 'SCHOOL_PRIMARY' };
+  await page.route('**/api/v1/organization-mandates?*', route => route.fulfill({ json: netPage([represented]) }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{
-    role, organizationId: org, permissions: ['cooperation:enterprise:create', 'partner:directory:read'],
+    role, organizationId: org, permissions,
   }] }));
   await page.goto('/partners/discovery');
   await expect(page.locator('.partner-directory-card').first()).toBeVisible();
@@ -69,32 +77,34 @@ for (const role of ['ENTERPRISE', 'SCHOOL_STAFF'] as const) test(`partner discov
   await expect(page.locator('.partner-top-nav, .partner-directory-intro, .partner-discovery-access')).toHaveCount(0);
   const sidebar = page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true });
   for (const name of ['Khám phá đối tác', 'Danh bạ đối tác', 'Hồ sơ tổ chức của tôi', 'Đề nghị kết nối', 'Yêu cầu xem xét']) {
+    await openWorkspacePage(page, name);
     await expect(sidebar.getByRole('button', { name, exact: true, includeHidden: true })).toHaveCount(1);
   }
   await page.goto('/partners/directory?workspace='+org);
   await expect(page.locator('.partner-directory-card').first()).toBeVisible();
-  await expect(page.locator('.portal-aux-context')).toBeVisible();
-  await expect(page.locator('.partner-page > .partner-scope')).toHaveCount(0);
+  await expect(page.locator('.partner-page > .partner-scope')).toBeVisible();
 
   await page.route('**/api/v1/organization-mandates?*', route => route.fulfill({ json: netPage([
-    mandate, { ...mandate, id: target, organizationId: target },
+    represented, { ...represented, id: target, organizationId: target },
   ]) }));
   await page.reload();
   await expect(page.getByRole('combobox', { name: 'Tổ chức đang làm việc', exact: true })).toHaveValue(org);
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [target, org].map(organizationId => ({
-    role, organizationId, permissions: ['cooperation:enterprise:create', 'partner:directory:read'],
+    role, organizationId, permissions,
   })) }));
   await page.reload();
-  await page.getByRole('button', {name:'Mở trang khám phá',exact:true}).click();
-  const context = page.getByRole('region', { name: 'Phạm vi tổ chức' });
-  const organization = context.getByRole('combobox');
+  const organization = page.getByRole('combobox', { name: 'Tổ chức đang làm việc', exact: true });
   await expect(organization).toHaveValue(org);
   const discovery = page.locator('.partner-directory-card').first();
   await expect(discovery).toBeVisible();
   await organization.selectOption(target);
   await expect(organization).toHaveValue(target);
   await expect(discovery).toBeVisible();
+  await expect(page).toHaveURL(new RegExp('/partners/directory\\?workspace=' + target));
+  await openWorkspacePage(page, 'Khám phá đối tác');
+  await expect(discovery).toBeVisible();
   await expect(page).toHaveURL(/\/partners\/discovery$/);
+  await expect(page.getByRole('combobox', { name: 'Tổ chức đang làm việc', exact: true })).toHaveCount(0);
 });
 
 test('discovery keeps real media, truthful totals and private contacts/actions out of both card views',async({page})=>{
@@ -673,6 +683,9 @@ test('organization operation offers only organizations with effective representa
     {id:record,name:'Công ty có quyền ở trang kế tiếp'},
     {id:expired,name:'Công ty đã hết quyền'},
   ];
+  await page.route('**/api/v1/auth/me', route => route.fulfill({json:{userId:target,email:'viewer@example.test',displayName:'Người xem kiểm thử',
+    memberships:organizations.map(item=>({role:'ENTERPRISE',organizationId:item.id}))}}));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({json:organizations.map(item=>({role:'ENTERPRISE',organizationId:item.id,permissions:[]}))}));
   await page.route('**/api/v1/onboarding/organizations', route => route.fulfill({json:organizations.map(item => ({
     ...item,type:'ENTERPRISE',status:'VERIFIED',
   }))}));

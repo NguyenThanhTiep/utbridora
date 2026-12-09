@@ -997,9 +997,11 @@ test('school portal opens real verification and nomination screens and fits a mo
   await navigation.getByRole('button', { name: 'Doanh nghiệp đối tác', exact: true }).click();
   await openWorkspacePage(page, "Xác minh doanh nghiệp");
   await expect(page.getByText('Chưa có hồ sơ xác minh trong phạm vi này.')).toBeVisible();
-  await openWorkspacePage(page, "Đợt thực tập");
+  await openWorkspacePage(page, "Tiếp nhận thực tập");
   await openWorkspacePage(page, "Đề xuất sinh viên");
-  await expect(page.getByRole('button', { name: 'Tìm sinh viên phù hợp', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Tiến trình đề xuất', exact: true })).toBeVisible();
+  await openWorkspacePage(page, "Đối chiếu hồ sơ");
+  await expect(page).toHaveURL(/\/school\/matching(?:\?|$)/);
   await openWorkspacePage(page, "Tổng quan");
   await page.screenshot({ path: '../target/t5-school-portal.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1017,9 +1019,6 @@ for (const schoolSide of [true, false]) test(`${schoolSide ? 'school hides' : 'e
   const side = schoolSide ? 'school' : 'enterprise';
   await page.route(`**/api/v1/${side}/cooperations?**`, route => route.fulfill({ json: rows([{ ...cooperation, state: 'DRAFT', submissionNo: 0 }]) }));
   await openWorkspacePage(page, schoolSide ? 'Duyệt hợp tác' : 'Hợp tác');
-  const filter = page.getByRole('combobox', { name: 'Lọc trạng thái đề nghị', exact: true });
-  await expect(filter).toBeVisible();
-  await expect(filter.locator('option[value="DRAFT"]')).toHaveCount(schoolSide ? 0 : 1);
   if (schoolSide) {
     const filter = page.getByRole('combobox', { name: 'Lọc trạng thái đề nghị', exact: true });
     await expect(filter).toBeVisible();
@@ -1273,8 +1272,8 @@ test('school portal keeps the placement conflict visible while refreshing its ap
   await page.route('**/api/v1/placements/placement-week4/approve', route => {
     conflicted = true;return route.fulfill({ status: 409, json: { errorCode: 'VERSION_CONFLICT' } });
   });
-  await openWorkspacePage(page, "Đợt thực tập");
   await openWorkspacePage(page, "Tiếp nhận thực tập");
+  await page.getByRole('row').filter({ hasText: demand.data.title }).getByRole('button', { name: 'Xem tiếp nhận', exact: true }).click();
   await page.getByRole('button', { name: 'Xem hồ sơ tiếp nhận 1', exact: true }).click();
   await page.getByRole('button', { name: 'Phê duyệt tiếp nhận', exact: true }).click();
   await page.getByLabel('Căn cứ thao tác tiếp nhận').fill('QD-WEEK4');const beforeCandidates = candidateReads, beforeDetail = detailReads;
@@ -1295,7 +1294,7 @@ test('placement overview can select rejected and no-cooperation demands without 
       { demandId: 'rejected-only', title: 'Nhu cầu đã từ chối', schoolOrgId: school, schoolName: 'Trường A', enterpriseOrgId: enterprise, enterpriseName: 'Công ty A', termId: term, termCode: 'HK1', cooperationId: 'rejected-coop', cooperationState: 'REJECTED', status: 'REJECTED', counters }],
     page: 0, size: 10, totalElements: 2, totalPages: 1, totals: counters, schools: [], terms: [],
   } }));
-  await openWorkspacePage(page, "Đợt thực tập");
+  await openWorkspacePage(page, "Tiếp nhận thực tập");
   await openWorkspacePage(page, "Tiếp nhận thực tập");
   await page.getByRole('row').filter({ hasText: 'Nhu cầu chưa có phiếu' }).getByRole('button', { name: 'Xem tiếp nhận' }).click();
   await expect(page.getByRole('heading', { name: 'Nhu cầu chưa có phiếu', exact: true })).toBeVisible();
@@ -1665,20 +1664,19 @@ async function expectCompactPortalActions(page: Page) {
   const actions = page.locator('.portal-context-actions');
   const refresh = page.locator('.workspace-main > .workspace-topbar').getByRole('button', { name: 'Tải lại dữ liệu', exact: true });
   const topbar = page.locator('.workspace-main > .workspace-topbar');
-  const bell = topbar.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true });
+  const bell = topbar.getByRole('button', { name: 'Mở các kênh thông báo', exact: true });
   await expect(refresh).toHaveCount(1);
   await expect(bell).toBeVisible();
-  await expect(bell).not.toContainText('Thông báo');
+  await expect(bell).toContainText('Thông báo');
+  await expect(bell).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('.portal-page-toolbar, .portal-breadcrumb')).toHaveCount(0);
   await expect(actions.locator('.portal-notification-shortcut')).toHaveCount(0);
   const account = (await topbar.locator('.role-menu-trigger').boundingBox())!, second = (await bell.boundingBox())!;
   expect(Math.abs(account.y + account.height / 2 - second.y - second.height / 2)).toBeLessThanOrEqual(1);
   expect(second.x + second.width).toBeLessThanOrEqual(account.x);
-  await expect(bell).toHaveCSS('border-top-width', '0px');
-  await expect(bell).toHaveCSS('box-shadow', 'none');
-  expect(await bell.evaluate(node=>getComputedStyle(node,'::before').content)).toBe('none');
-  expect(second.width).toBeLessThanOrEqual(48);
   expect(second.width).toBeGreaterThanOrEqual(44);
+  expect(second.height).toBeGreaterThanOrEqual(44);
+  expect(second.x).toBeGreaterThanOrEqual((await topbar.boundingBox())!.x);
   const spacing = await page.locator('.workspace-main > .content').evaluate(node => {
     const style = getComputedStyle(node);
     return [Number.parseFloat(style.paddingLeft), Number.parseFloat(style.paddingRight), Number.parseFloat(style.paddingTop)];
@@ -2611,7 +2609,7 @@ test('school notifications resolve cooperation titles through scoped submitted d
       demand: { ...demand, data: { ...demand.data, schoolOrgId: wrongScope ? other : school, title: wrongScope ? 'Private foreign-school title' : label } }, feedback: null } });
   });
   await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true }).click();
+  await openWorkspacePage(page, 'Thông báo');
   const table = page.locator('.notification-table');
   await expect(table.locator('.notification-related')).toHaveText(label);
   await expect(table).not.toContainText(cooperationId.slice(0, 8));
@@ -2642,7 +2640,7 @@ test('school notification opens the submitted cooperation identified by its read
   await page.route('**/api/v1/school/cooperations?*', route => route.fulfill({ json: rows([submitted]) }));
   await page.route('**/api/v1/school/cooperations/' + cooperationId, route => route.fulfill({ json: { cooperation: submitted, demand, feedback: null } }));
   await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở trung tâm thông báo', exact: true }).click();
+  await openWorkspacePage(page, 'Thông báo');
   const table = page.locator('.notification-table');
   await expect(table.locator('.notification-related')).toHaveText(demand.data.title);
   await table.getByRole('button', { name: /^Mở hồ sơ/ }).click();

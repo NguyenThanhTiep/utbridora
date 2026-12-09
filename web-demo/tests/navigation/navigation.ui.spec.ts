@@ -75,7 +75,8 @@ async function currentRole(page:Page,name:string){
 }
 test('school retains all authorized groups and personal workflow entry points',async({page})=>{
  const f=await fixture(page,{grants:[schoolGrant],mandates:[mandate('SCHOOL_PRIMARY',school)]});await page.goto('/school/overview');await ready(page);
- await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(7);await expect(nav(page)).not.toContainText('TIỆN ÍCH');await expect(nav(page)).not.toContainText('Tài khoản của tôi');
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);await expect(nav(page)).not.toContainText('TIỆN ÍCH');await expect(nav(page)).not.toContainText('Tài khoản của tôi');
+ await nav(page).getByRole('button',{name:'Cơ hội & ứng tuyển',exact:true}).click();for(const name of ['Tuyển chọn','Freelance'])await expect(nav(page).getByRole('button',{name,exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Tài khoản & Tiện ích',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Vận hành tổ chức',exact:true})).toBeVisible();
  await page.screenshot({path:resolve(captures,'SCHOOL_DESKTOP.png')});
  await nav(page).getByRole('button',{name:'Doanh nghiệp đối tác',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toBeVisible();
@@ -166,7 +167,7 @@ test('Mentor sees assigned groups and does not see HR cohort/mentor management s
 });
 test('Admin gets administrative groups without school/enterprise workflows',async({page})=>{
  const f=await fixture(page,{grants:[adminGrant]});await page.goto('/tai-khoan');await ready(page);
- await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(7);await expect(nav(page)).not.toContainText('Phân công thực tập');await expect(nav(page)).not.toContainText('Sinh viên');
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);await expect(nav(page)).not.toContainText('Phân công thực tập');await expect(nav(page)).not.toContainText('Sinh viên');
  await expect(nav(page).getByRole('button',{name:'Danh mục kỹ năng',exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Nhật ký & thống kê',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Thống kê Matching',exact:true})).toBeVisible();await nav(page).getByRole('button',{name:'Nhật ký hệ thống',exact:true}).click();await expect(page).toHaveURL(/\/admin\/audit$/);
  await nav(page).getByRole('button',{name:'Tổng quan quản trị',exact:true}).click();await expect(page.locator('.admin-shortcuts')).not.toContainText('Danh mục kỹ năng');
@@ -177,14 +178,17 @@ test('Admin gets administrative groups without school/enterprise workflows',asyn
  await expect(links.getByRole('button')).toHaveCount(4);await links.getByRole('button',{name:'Lời mời thành viên',exact:true}).click();await expect(page).toHaveURL(/\/onboarding\/member-invitations$/);
 });
 test('account with no memberships retains invitations/onboarding and related case access',async({page})=>{
- await fixture(page,{grants:[]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(1);
+ await fixture(page,{grants:[]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(2);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();for(const label of ['Hồ sơ đăng ký tổ chức','Lời mời thành viên','Yêu cầu xem xét'])await expect(page.getByRole('button',{name:label,exact:true})).toBeVisible();await expect(nav(page)).not.toContainText('Danh bạ đối tác');
 });
 test('mixed role selection updates route and the inner evaluation mode',async({page})=>{
- await fixture(page,{grants:[schoolGrant,enterpriseGrant,studentGrant,adminGrant],assignments:[assignment()]});await page.goto('/');await ready(page);await expect(page).toHaveURL(/\/tai-khoan$/);await expect(page.locator('.navigation-scope-status')).toBeVisible();
+ await fixture(page,{grants:[schoolGrant,enterpriseGrant,studentGrant,adminGrant],assignments:[assignment()]});await page.goto('/dang-nhap');await ready(page);await expect(page).toHaveURL(/\/tai-khoan$/);await expect(page.locator('.navigation-scope-status')).toBeVisible();
  await chooseRole(page,'Nhà trường');await expect(page).toHaveURL(/\/school\/overview/);await expect(nav(page)).not.toContainText('Nhu cầu thực tập');
  await nav(page).getByRole('button',{name:'Đợt thực tập',exact:true}).click();await nav(page).getByRole('button',{name:'Đánh giá thực tập',exact:true}).click();await expect(page).toHaveURL(/\/workspace\/evaluations/);await expect(page.getByLabel('Vai trò đánh giá',{exact:true})).toHaveCount(0);
- await expect(page.locator('.t3-evaluations')).toContainText('Trường');
+ await expect(page.getByRole('region',{name:'Phạm vi đánh giá',exact:true})).toContainText('Chưa có kỳ đánh giá để chọn.');
+ await page.locator('.school-evaluation-manual > summary').click();
+ await expect(page.getByRole('button',{name:'Mở kỳ đánh giá',exact:true})).toBeVisible();
+ await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveCount(0);
  await chooseRole(page,'Quản trị hệ thống');await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
  await expect(page.getByRole('region',{name:'Chuyển vai trò làm việc',exact:true}).getByRole('button')).toHaveCount(4);
  await expect(page.locator('.role-menu-popover').getByRole('button',{name:'Hồ sơ đăng ký tổ chức',exact:true})).toBeVisible();await page.keyboard.press('Escape');
@@ -195,7 +199,7 @@ test('mixed role selection updates route and the inner evaluation mode',async({p
 test('enterprise representative without HR keeps business workflows and contextual reports',async({page})=>{
  const f=await fixture(page,{grants:[enterpriseGrant],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});
  await page.goto('/enterprise/demands?orgId='+enterprise+'&schoolId='+school+'&termId='+term);await ready(page);
- await expect(nav(page).getByRole('button',{name:'Nhu cầu thực tập',exact:true})).toBeVisible();
+ await expect(nav(page).getByRole('button',{name:'Nhu cầu thực tập',exact:true}).and(page.locator('.workspace-nav-item'))).toBeVisible();
  await expect(nav(page).getByRole('button',{name:'Báo cáo',exact:true})).toBeVisible();await expect(nav(page)).not.toContainText('Cơ hội & ứng tuyển');
  await nav(page).getByRole('button',{name:'Thực tập',exact:true}).click();await expect(nav(page)).not.toContainText('Tổng quan HR');
  for(const label of ['Ứng viên đề xuất','Tiếp nhận thực tập'])await expect(nav(page).getByRole('button',{name:label,exact:true})).toBeVisible();
@@ -233,7 +237,7 @@ test('enterprise directory exposes discovery contextually and the mobile account
 test('menu navigation keeps portal scope, drops detail IDs and Back restores deep link',async({page})=>{
  await fixture(page,{grants:[schoolGrant]});const initial='/school/proposals?orgId='+school+'&termId='+term+'&recordId=old&cooperationId=coop';await page.goto(initial);await ready(page);
  await nav(page).getByRole('button',{name:'Sinh viên',exact:true}).click();await nav(page).getByRole('button',{name:'Danh sách & kích hoạt',exact:true}).click();await expect(page).toHaveURL(new RegExp('/school/students\\?orgId='+school+'&termId='+term+'$'));
- await page.goBack();await expect(page).toHaveURL(new RegExp('recordId=old'));await page.reload();await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(7);
+ await page.goBack();await expect(page).toHaveURL(new RegExp('recordId=old'));await page.reload();await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);
 });
 test('scope API failure is an error with retry, not an empty-permissions result',async({page})=>{
  const f=await fixture(page,{grants:[schoolGrant],mandates:[mandate('SCHOOL_PRIMARY',school)],mandateError:true});await page.goto('/partners/directory');await ready(page);
