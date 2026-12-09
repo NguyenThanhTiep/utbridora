@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import '../workspace-ui/lumen-seven-day.css';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api, apiGetWithHeaders, ApiError } from '../../api';
 import { formatGroupCode } from '../internship/displayLabels';
 import './chat.css';
@@ -18,13 +19,14 @@ type InboxItem = { id: string; safeTitle: string; createdAt: string; readAt: str
 const memberLabel = (member: { userId: string; displayLabel?: string | null }, self: string, position = -1) => member.userId === self ? 'Bạn' : member.displayLabel || (position >= 0 ? `Thành viên ${position + 1}` : 'Thành viên');
 const updateEvent = 'collaboration-updated';
 type ConversationView = 'chat' | 'meetings' | 'notifications';
+type ConversationContext = { title: string; subtitle?: string; onOpenTasks?: () => void; onOpenReports?: () => void; reportsHref?: string; onOpenMeetings?: () => void };
 function ReplyPreview({message, userId, members}: {message?: Message; userId: string; members: Member[]}) {
   return <span className="chat-quote">{message ? <><strong>{memberLabel({userId: message.senderId, displayLabel: message.senderLabel}, userId, members.findIndex(m=>m.userId===message.senderId))}</strong>
     <span>{message.text || (message.fileIds?.length ? 'Tin nhắn có tệp đính kèm' : 'Tin nhắn được liên kết')}</span></>
     : <span>Nội dung trả lời không có trong phạm vi đang xem.</span>}</span>;
 }
 
-export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onBusyChange, disabled=false, view, embedded=false }: { userId: string; groupId?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean }) {
+export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onBusyChange, disabled=false, view, embedded=false, conversationContext }: { userId: string; groupId?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean; conversationContext?: ConversationContext }) {
   const [enabled, setEnabled] = useState<boolean|null>(null), [open, setOpen] = useState(embedded);
   const [localView, setLocalView] = useState<ConversationView>('chat');
   const activeView = view || localView;
@@ -92,20 +94,22 @@ export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onB
   if(!enabled)return embedded?(enabled===null?<Loading label="Đang xác nhận khu vực trao đổi…"/>:<Empty title="Trao đổi và lịch họp chưa khả dụng" icon="lock">Kiểm tra trạng thái chức năng và phạm vi được cấp quyền của tài khoản.</Empty>):null;
   if(!groupId&&groups.length===0&&!groupCursor)return embedded?<Empty title="Chưa có nhóm để mở trao đổi" icon="users">Nhóm sẽ xuất hiện sau khi phạm vi tham gia được xác nhận.</Empty>:null;
   const owner = groupId || selected;
-  return <section className="panel collaboration-chat" aria-label="Trao đổi nhóm">
+  return <section className="panel collaboration-chat ux7-lumen-scope" aria-label="Trao đổi nhóm">
     {!embedded&&<div className="chat-toolbar"><SectionTitle title={ownerType === 'GROUP' ? 'Trao đổi nhóm' : ownerType==='FREELANCE_AGREEMENT'?'Trao đổi dự án':'Trao đổi tuyển chọn'} icon="users" description="Trao đổi, chia sẻ tài liệu và theo dõi công việc trong đúng phạm vi được cấp quyền."/>{!embedded && <button className="secondary" disabled={calendarBusy||chatBusy||preferencesBusy} aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? 'Đóng trao đổi' : 'Mở trao đổi'}</button>}</div>}
     {open && <>
       {!groupId && <label>Nhóm trao đổi<select aria-label="Nhóm trao đổi" disabled={calendarBusy||chatBusy} value={selected} onChange={e => setSelected(e.target.value)}>{groups.map(g => <option key={g.id} value={g.id}>Nhóm {formatGroupCode(g.label)}</option>)}</select></label>}
       {groupCursor && <button className="secondary" disabled={groupBusy || calendarBusy||chatPending} onClick={() => void moreGroups()}>Xem thêm nhóm</button>}{groupError && <p role="alert">{groupError}</p>}
       {!view && <WorkspaceViews label="Khu vực trao đổi" value={activeView} onChange={id => setLocalView(id as ConversationView)} items={[{id:'chat',label:'Hội thoại',content:null},...(ownerType!=='SCREENING_CASE'?[{id:'meetings',label:'Lịch họp',content:null}]:[]),{id:'notifications',label:'Thông báo & email',content:null}]}/>}
       {calendarBusy && activeView !== 'meetings' && <Notice title="Lịch họp đang hoạt động">Phiên họp hoặc nội dung đang soạn được giữ nguyên. Mở Lịch họp để tiếp tục.</Notice>}
-      {owner && <fieldset disabled={disabled} className="chat-boundary"><ChatRoom key={`${ownerType}:${userId}:${owner}:${contextId || ''}`} ownerType={ownerType} userId={userId} groupId={owner} contextId={contextId} view={activeView} calendarDisabled={groupBusy} onCalendarBusyChange={setCalendarBusy} onChatBusyChange={setChatBusy} onPendingChange={setChatPending} /></fieldset>}
+      {owner && <fieldset disabled={disabled} className="chat-boundary"><ChatRoom key={`${ownerType}:${userId}:${owner}:${contextId || ''}`} ownerType={ownerType} userId={userId} groupId={owner} contextId={contextId} view={activeView} calendarDisabled={groupBusy} onCalendarBusyChange={setCalendarBusy} onChatBusyChange={setChatBusy} onPendingChange={setChatPending} conversationContext={conversationContext || {title: groups.find(g=>g.id===owner)?.label ? 'Nhóm ' + formatGroupCode(groups.find(g=>g.id===owner)!.label) : ownerType==='GROUP'?'Không gian nhóm':ownerType==='FREELANCE_AGREEMENT'?'Không gian dự án':'Trao đổi tuyển chọn'}} onOpenMeetings={conversationContext?.onOpenMeetings || (!view ? ()=>setLocalView('meetings') : undefined)} /></fieldset>}
       <div hidden={activeView !== 'notifications'}><NotificationPreferences key={"preferences:"+userId} onBusyChange={setPreferencesBusy}/><Inbox key={userId}/></div>
     </>}
   </section>;
 }
 
-function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange }: { userId: string; groupId: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; view: ConversationView; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void }) {
+function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange, conversationContext, onOpenMeetings }: { userId: string; groupId: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; view: ConversationView; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void; conversationContext: ConversationContext; onOpenMeetings?:()=>void }) {
+  const contextPanelId=useId(), [contextOpen,setContextOpen]=useState(false);
+  const filePickerHost=useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<Room | null>(null), [messages, setMessages] = useState<Message[]>([]), [members, setMembers] = useState<Member[]>([]);
   const [cursor, setCursor] = useState<string | null>(null), [error, setError] = useState(''), [draft, setDraft] = useState('');
   const [calendarSeen, setCalendarSeen] = useState(view === 'meetings');
@@ -207,8 +211,19 @@ function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisable
   }
   return <div className="chat-room">
     {calendarSeen && <div hidden={view !== 'meetings'}>{room && ownerType !== 'SCREENING_CASE' && <GroupMeetings embedded key={groupId + ':' + userId} ownerType={ownerType} groupId={groupId} userId={userId} members={members} disabled={calendarDisabled} onBusyChange={onCalendarBusyChange}/>}</div>}
-    <div hidden={view !== 'chat'} className="chat-conversation">
-    <div className="chat-toolbar"><Badge tone={room?.unreadCount?"info":"neutral"}>{room ? `${room.unreadCount} tin chưa đọc` : error ? 'Trao đổi chưa khả dụng' : 'Đang tải trao đổi…'}</Badge><div><button className="secondary" onClick={() => void load()}>Tải lại trao đổi</button>{room && <button className="secondary" onClick={() => void read()}>Đánh dấu đã đọc</button>}</div></div>
+    <div hidden={view !== 'chat'} className="chat-conversation" data-context-open={contextOpen}>
+    <nav className="chat-local-nav" aria-label="Lối tắt trong cuộc trò chuyện">
+      <strong>Không gian {ownerType==='GROUP'?'nhóm':ownerType==='FREELANCE_AGREEMENT'?'dự án':'tuyển chọn'}</strong>
+      <span className="chat-rail-caption">TRAO ĐỔI & TÀI LIỆU</span>
+      <span className="chat-channel-current"><Icon name="mail" size={17}/>Hội thoại chung{room && room.unreadCount>0 && <span className="chat-unread-count">{room.unreadCount}</span>}</span>
+      {conversationContext.onOpenReports && <button type="button" onClick={conversationContext.onOpenReports}><Icon name="file" size={17}/>Báo cáo tuần</button>}
+      {conversationContext.reportsHref && <a href={conversationContext.reportsHref}><Icon name="file" size={17}/>Báo cáo & kết quả</a>}
+      {conversationContext.onOpenTasks && <button type="button" onClick={conversationContext.onOpenTasks}><Icon name="briefcase" size={17}/>Nhiệm vụ & sản phẩm</button>}
+      <p className="chat-scope-note"><Icon name="lock" size={15}/>Nội dung theo quyền truy cập hiện hành.</p>
+    </nav>
+    <div className="chat-main">
+    <header className="chat-conversation-header"><div><p>{conversationContext.title}</p><h3>Hội thoại chung</h3><small>Trao đổi và chia sẻ tài liệu theo đúng quyền</small></div><button type="button" className="secondary chat-context-toggle" aria-label="Thông tin cuộc trò chuyện" aria-expanded={contextOpen} aria-controls={contextPanelId} onClick={()=>setContextOpen(v=>!v)}><Icon name="users" size={19}/></button></header>
+    <div className="chat-toolbar chat-conversation-tools"><Badge tone={room?.unreadCount?"info":"neutral"}>{room ? `${room.unreadCount} tin chưa đọc` : error ? 'Trao đổi chưa khả dụng' : 'Đang tải trao đổi…'}</Badge><div><button className="secondary" onClick={() => void load()}>Tải lại trao đổi</button>{room && <button className="secondary" onClick={() => void read()}>Đánh dấu đã đọc</button>}</div></div>
     {error && <Notice tone="danger">{error}</Notice>}
     {cursor && <button className="secondary" onClick={() => void older()}>Xem tin nhắn cũ hơn</button>}
     {room&&messages.length===0&&<Empty title="Bắt đầu cuộc trao đổi" icon="mail">Gửi thông tin cần trao đổi hoặc chia sẻ tài liệu với các thành viên được phép tham gia.</Empty>}
@@ -219,23 +234,25 @@ function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisable
         && new Date(message.createdAt).toDateString() === new Date(previous.createdAt).toDateString();
       return <li key={message.id} className={(message.senderId === userId ? 'chat-own' : '') + (continuation ? ' chat-continuation' : '')}>
       {!continuation &&
-      <header><span className="chat-sender"><span className="chat-avatar" aria-hidden="true">{memberLabel({ userId: message.senderId, displayLabel: message.senderLabel }, userId, members.findIndex(m=>m.userId===message.senderId)).slice(0,1).toLocaleUpperCase("vi")}</span><strong>{memberLabel({ userId: message.senderId, displayLabel: message.senderLabel }, userId, members.findIndex(m=>m.userId===message.senderId))}</strong></span><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString('vi-VN')}</time></header>}
-      {message.replyToMessageId && <small className="chat-reply-preview" aria-label="Tin nhắn được trả lời"><ReplyPreview message={messages.find(m => m.id === message.replyToMessageId)} userId={userId} members={members}/></small>}<p>{message.text}</p>
+      <header><span className="chat-sender"><span className="chat-avatar" aria-hidden="true">{memberLabel({ userId: message.senderId, displayLabel: message.senderLabel }, userId, members.findIndex(m=>m.userId===message.senderId)).slice(0,1).toLocaleUpperCase("vi")}</span><strong>{memberLabel({ userId: message.senderId, displayLabel: message.senderLabel }, userId, members.findIndex(m=>m.userId===message.senderId))}</strong></span><time dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString('vi-VN')}>{new Date(message.createdAt).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</time></header>}
+      <div className="chat-message-bubble">{message.replyToMessageId && <small className="chat-reply-preview" aria-label="Tin nhắn được trả lời"><ReplyPreview message={messages.find(m => m.id === message.replyToMessageId)} userId={userId} members={members}/></small>}<p>{message.text}</p>
       {(message.fileIds || []).map(id => <ChatAttachment key={id} fileId={id} refresh={() => void load()} />)}
       {message.resourceRef && <ChatResourceLink resource={message.resourceRef} groupId={groupId} contextId={contextId} />}
       {message.mentionUserIds.length > 0 && <small>{message.mentionUserIds.map(id => '@' + memberLabel({ userId: id, displayLabel: members.find(m => m.userId === id)?.displayLabel }, userId, members.findIndex(m=>m.userId===id))).join(', ')}</small>}
-      <footer className="chat-message-actions"><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'})}</time>{room?.capabilities.includes('REPLY') && <button className="secondary" disabled={!!pending} onClick={() => setReply(message.id)}>Trả lời</button>}</footer>
+      </div><footer className="chat-message-actions">{continuation && <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'})}</time>}{room?.capabilities.includes('REPLY') && <button className="secondary" disabled={!!pending} onClick={() => setReply(message.id)}>Trả lời</button>}</footer>
     </li>;})}</ol>
     {room?.capabilities.includes('SEND_TEXT') ? <form onSubmit={e => { e.preventDefault(); void send(); }} className="chat-composer">
       {reply && <div className="chat-reply-active"><ReplyPreview message={messages.find(m => m.id === reply)} userId={userId} members={members}/><button type="button" className="secondary" disabled={!!pending} onClick={() => setReply(null)}>Bỏ trả lời</button></div>}
-      <label>Nội dung tin nhắn<textarea aria-label="Nội dung tin nhắn" placeholder="Viết tin nhắn cho nhóm…" value={draft} readOnly={!!pending} onChange={e => setDraft(e.target.value)} rows={3} /></label>
-      {room.capabilities.includes('SEND_FILE') && <ChatFilePicker key={fileBatch} roomId={room.id} locked={!!pending} changed={filesChanged} denied={denied} />}
+      <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><textarea aria-label="Nội dung tin nhắn" placeholder="Nhắn tin cho cuộc trò chuyện…" value={draft} readOnly={!!pending} onChange={e => setDraft(e.target.value)} rows={1} /></label><button className="chat-send" type="submit" title={sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'} disabled={sending || (!pending && (!files.ready || !draft.trim() && files.ids.length === 0 || [...draft].length > 4000))}><Icon name="arrow-right" size={21}/><span className={sending||pending?'':'chat-compose-label'}>{sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'}</span></button></div>
+      <div className="chat-compose-options">
+      {room.capabilities.includes('SEND_FILE') && <div className="chat-files-control" ref={filePickerHost}><button type="button" className="chat-attach-trigger" title="Tối đa 5 tệp PDF/PNG/JPG, 10 MiB mỗi tệp. Chờ quét an toàn trước khi gửi." disabled={!!pending || files.ids.length>=5} onClick={()=>filePickerHost.current?.querySelector<HTMLInputElement>('input[type=file]')?.click()}><Icon name="plus" size={16}/>Đính kèm tệp</button><ChatFilePicker key={fileBatch} roomId={room.id} locked={!!pending} changed={filesChanged} denied={denied} /></div>}
       {ownerType === 'GROUP' && <ChatTaskPicker groupId={groupId} contextId={contextId} locked={!!pending} value={resource} changed={setResource} />}
       {ownerType === 'FREELANCE_AGREEMENT' && <ChatDeliveryPicker agreementId={groupId} locked={!!pending} value={resource} changed={setResource}/>}
       <details><summary>Nhắc thành viên ({mentions.length})</summary><div className="chat-mentions">{members.filter(m => m.canMention).map(member => <label key={member.userId}><input type="checkbox" value={member.userId} checked={mentions.includes(member.userId)} disabled={!!pending || mentions.length >= 20 && !mentions.includes(member.userId)} onChange={e => setMentions(old => e.target.checked ? [...old, member.userId] : old.filter(id => id !== member.userId))} />{memberLabel(member, userId, members.indexOf(member))}</label>)}</div></details>
       {memberCursor && <button type="button" className="secondary" onClick={() => void moreMembers()}>Xem thêm thành viên</button>}
-      <div className="chat-toolbar"><small>{[...draft].length}/4.000 ký tự</small><button type="submit" disabled={sending || (!pending && (!files.ready || !draft.trim() && files.ids.length === 0 || [...draft].length > 4000))}><Icon name="arrow-right" size={17}/>{sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'}</button></div>
+      <small className="chat-character-count">{[...draft].length}/4.000 ký tự</small></div>
     </form> : room && <Notice title="Phòng đang ở chế độ chỉ đọc.">Bạn có thể xem nội dung được cấp quyền. Gửi tin nhắn sẽ khả dụng khi quyền và trạng thái phòng cho phép.</Notice>}
+    </div><aside id={contextPanelId} className="chat-context-panel" aria-label="Thông tin cuộc trò chuyện"><div className="chat-context-mark" aria-hidden="true"><Icon name="users" size={32}/></div><h4>{conversationContext.title}</h4>{conversationContext.subtitle && <p>{conversationContext.subtitle}</p>}<h5>THÀNH VIÊN ĐÃ TẢI</h5><ul>{members.slice(0,6).map((member,index)=><li key={member.userId}><span className="chat-roster-avatar" aria-hidden="true">{memberLabel(member,userId,index).slice(0,1).toLocaleUpperCase('vi')}</span><span>{memberLabel(member,userId,index)}</span></li>)}</ul>{members.length>6&&<small>Còn {members.length-6} thành viên trong danh sách đã tải.</small>}<small>Chỉ hiển thị các thành viên bạn có quyền xem.</small>{ownerType!=='SCREENING_CASE' && onOpenMeetings && <button type="button" className="secondary" onClick={onOpenMeetings}>Mở lịch họp<Icon name="arrow-right" size={17}/></button>}</aside>
     </div>{view !== 'chat' && error && <Notice tone="danger">{error}</Notice>}
   </div>;
 }

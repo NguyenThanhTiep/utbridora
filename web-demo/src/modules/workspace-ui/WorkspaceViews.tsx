@@ -1,5 +1,6 @@
-import {useId, useRef, useState, type ReactNode} from 'react';
+import {useEffect, useId, useRef, useState, type ReactNode} from 'react';
 import './enterprise-workspace.css';
+import './lumen-seven-day.css';
 
 export type WorkspaceView = {id: string; label: string; content: ReactNode};
 
@@ -13,6 +14,10 @@ export function WorkspaceViews({items, label, initial, value, onChange, shared}:
   const [visited, setVisited] = useState<string[]>([initial || items[0]?.id]);
   const requested = value ?? selected;
   const active = items.some(item => item.id === requested) ? requested : items[0]?.id;
+  useEffect(() => {
+    if (!active) return;
+    setVisited(previous => previous.includes(active) ? previous : [...previous, active]);
+  }, [active]);
   function choose(id: string) {
     setVisited(old => old.includes(id) ? old : [...old, id]);
     setSelected(id); onChange?.(id);

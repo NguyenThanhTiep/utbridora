@@ -12,7 +12,7 @@ import '../styles.css';
 // Bố cục theo frame 477:12406: thẻ kỳ thực tập (ghi chú điều kiện ở chân thẻ), rồi bảng việc (T3, chỉ đổi trình bày qua CSS trong .student-page).
 export function InternshipTasksPage({ me }: { me: Me }) {
   const [view, setView] = useState('tasks');
-  return <div className="student-page student-tasks-page enterprise-workspace">
+  return <div className="student-page student-tasks-page enterprise-workspace ux7-lumen-scope">
     <WorkspaceHeader eyebrow="Không gian sinh viên / Thực tập" title="Công việc của tôi" description="Theo dõi nhiệm vụ, chuẩn bị sản phẩm và giữ liên lạc với nhóm.">
       <a href="/thuc-tap/bao-cao-danh-gia">Báo cáo tuần & kết quả →</a>
     </WorkspaceHeader>
@@ -21,7 +21,7 @@ export function InternshipTasksPage({ me }: { me: Me }) {
     <WorkspaceViews label="Không gian thực tập của sinh viên" value={view} onChange={next => {
       setView(next);
     }} items={[{id:'tasks',label:'Nhiệm vụ & tiến độ',content:<TaskBoard student showReports={false} initialView="board"/>},
-      {id:'chat',label:'Trao đổi nhóm',content:null},{id:'meetings',label:'Lịch họp',content:null},{id:'notifications',label:'Thông báo',content:null}]} shared={{ids:['chat','meetings','notifications'],content:<GroupChat embedded userId={me.userId} view={view==='notifications'?'notifications':view === 'meetings'?'meetings':'chat'}/>}}/>
+      {id:'chat',label:'Trao đổi nhóm',content:null},{id:'meetings',label:'Lịch họp',content:null},{id:'notifications',label:'Thông báo',content:null}]} shared={{ids:['chat','meetings','notifications'],content:<GroupChat embedded userId={me.userId} view={view==='notifications'?'notifications':view === 'meetings'?'meetings':'chat'} conversationContext={{title:'Không gian nhóm',onOpenTasks:()=>setView('tasks'),reportsHref:'/thuc-tap/bao-cao-danh-gia',onOpenMeetings:()=>setView('meetings')}}/>}}/>
 
   </div>;
 }

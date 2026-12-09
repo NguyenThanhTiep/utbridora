@@ -1,3 +1,4 @@
+import '../workspace-ui/lumen-seven-day.css';
 import { useEffect, useRef, useState } from 'react';
 import { api, apiGetWithHeaders, ApiError } from '../../api';
 import {Badge,ConfirmAction,DateFacts,Empty,Icon,Loading,Notice,SectionTitle} from '../workspace-ui';
@@ -85,7 +86,7 @@ export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, d
   const valid = title.trim().length > 0 && [...title].length <= 160 && Number.isFinite(duration) && duration >= 10 && duration <= 120 && Date.parse(start) > Date.now() && invited.length >= 2 && invited.length <= 20 && invited.includes(host) && invited.every(id => members.some(m => m.userId === id)) && (!editing || reason.trim().length > 0);
   const label = (id: string) => id === userId ? 'Bạn' : members.find(m => m.userId === id)?.displayLabel || 'Thành viên';
   if (!enabled) return null;
-  return <section className="panel stack workspace-meetings" aria-label="Lịch họp nhóm">
+  return <section className="panel stack workspace-meetings ux7-lumen-scope" aria-label="Lịch họp nhóm">
     <SectionTitle title={ownerType === 'SCREENING_CASE' ? 'Lịch phỏng vấn' : 'Lịch họp nhóm'} icon="calendar" description="Xem lịch, phản hồi lời mời và tham gia cuộc họp trong phạm vi được cấp quyền."/><button className="secondary" disabled={frozen} aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? 'Đóng lịch họp' : 'Mở lịch họp'}</button>
     {open && <>{editorDirty&&<Notice tone="warning">Bạn còn nội dung lịch họp chưa lưu. <button className="secondary" disabled={busy||!!pending||mediaBusy} onClick={()=>{setEditorDirty(false);setEditing(false);setTitle('');setStart('');setEnd('');setReason('');setDecision('');setNote('');setSuggested('');setSelected(null);setPeople([]);setInvited([userId]);setHost(userId);}}>Bỏ nội dung lịch chưa lưu</button></Notice>}<fieldset className="meeting-range" disabled={frozen || lost}><legend>Khoảng lịch cần xem</legend><label>Từ ngày<input type="date" value={from} onChange={e => rangeChange(e.target.value, 'from')} /></label><label>Đến ngày<input type="date" value={until} onChange={e => rangeChange(e.target.value, 'until')} /></label><button disabled={loading} onClick={() => { setSelected(null); setPeople([]); void load(); }}>Tải lại lịch họp</button></fieldset>
       {error && <Notice tone="danger">{error}</Notice>}{notice && <Notice tone="success">{notice}</Notice>}{loading && <Loading label="Đang tải lịch họp…"/>}

@@ -1,3 +1,4 @@
+import '../workspace-ui/lumen-seven-day.css';
 import { useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, ConnectionState } from 'livekit-client';
 import { api, ApiError } from '../../api';
@@ -75,7 +76,7 @@ export function MeetingRoom({ initial, userId, members, disabled, onBusyChange, 
   const local = room.current?.localParticipant;
   const participants = room.current ? [room.current.localParticipant, ...room.current.remoteParticipants.values()] : [];
   void revision;
-  return <section className="panel stack meeting-room" aria-label="Phòng họp trực tuyến"><SectionTitle title="Phòng họp trực tuyến" icon="camera" description="Bạn chủ động bật camera, micro và chọn cửa sổ khi chia sẻ màn hình."/>
+  return <section className="panel stack meeting-room ux7-lumen-scope" aria-label="Phòng họp trực tuyến"><SectionTitle title="Phòng họp trực tuyến" icon="camera" description="Bạn chủ động bật camera, micro và chọn cửa sổ khi chia sẻ màn hình."/>
     <div className="meeting-connection" role="status"><Badge tone={connection==='Đã kết nối'?'success':'neutral'}>{connection}</Badge><Badge tone={meeting.state==='OPEN'?'success':'neutral'}>{meetingStateLabel(meeting.state)}</Badge>{meeting.mediaEnforcement==='DEGRADED'&&<span>Máy chủ chưa xác nhận, đang khôi phục</span>}</div>
     {error && <Notice tone="danger">{error}</Notice>}{notice && <Notice tone="success">{notice}</Notice>}
     {!lost && <><button className="secondary" disabled={frozen} onClick={() => void refresh(epoch.current,true)}>Tải lại trạng thái họp</button>
