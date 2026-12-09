@@ -68,6 +68,11 @@ app:
       automatic:
         enabled: ${TAX_AUTOMATIC_CHECK_ENABLED:true}
         delay-ms: 3000
+    signature-verification:
+      # mock: tin cậy đơn vị cấp DEMO (cho phép ký thử); live: chỉ tin chứng thư gốc trong trust-anchors-dir; off: tắt.
+      mode: ${SIGNATURE_VERIFICATION_MODE:${TAX_VERIFICATION_MODE:mock}}
+      attestation-secret: ${SIGNATURE_ATTESTATION_SECRET:}
+      trust-anchors-dir: ${SIGNATURE_TRUST_ANCHORS_DIR:}
   matching:
     advisory:
       enabled: ${AI_ADVISORY_ENABLED:false}

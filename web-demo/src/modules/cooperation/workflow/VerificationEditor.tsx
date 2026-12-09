@@ -9,6 +9,7 @@ import { VerificationJourney } from './VerificationJourney';
 import { TaxLookupField } from './TaxLookupField';
 import { states } from './types';
 import { VerificationEvidence, type QueuedEvidenceFile, type VerificationEvidenceSeed } from './VerificationEvidence';
+import { SignatureAttestationSection } from './SignatureAttestationSection';
 
 export function VerificationEditor({ org, existing, busy, onCancel, save, submitError = '', openExisting, schoolScope = '', evidenceSeed, initialFileIds = [] }: {
   org: string; existing: VerificationRecord | null; busy: boolean; onCancel: () => void;
@@ -101,6 +102,8 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
           type={field.key === 'contactEmail' ? 'email' : field.key === 'contactPhone' ? 'tel' : 'text'}
           value={data[field.key]} onChange={event => setData(old => ({ ...old, [field.key]: event.target.value }))} />
       </label>)}</TaxLookupField>
+      {existing ? <SignatureAttestationSection org={org} record={existing} />
+        : <p className="form-description">Lưu hồ sơ trước, sau đó mở Bổ sung hồ sơ để tải phiếu xác nhận và xác thực bằng chữ ký số.</p>}
       <VerificationEvidence key={org + ':' + (existing?.verificationId || 'new')} org={org} recordId={existing?.verificationId}
         data={data} disabled={busy} update={setData} onBusyChange={setEvidenceBusy}
         queuedFiles={existing ? [] : queuedFiles}
