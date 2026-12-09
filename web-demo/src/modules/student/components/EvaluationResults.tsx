@@ -1,10 +1,10 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ApiError } from '../../../api';
 import { EmptyState, Icon, LoadingState } from '../../../components';
-import { accessLost, workflowError, workflowRead } from '../../internship/workflow-api';
+import { accessLost, workflowRead } from '../../internship/workflow-api';
 import { uuidPattern } from '../../internship/workflow';
 import { getMyResult } from '../api';
-import { useMyCaseIds } from '../internship';
+import { useMyInternshipCases } from '../my-cases';
 import { dateTime } from '../preferences';
 import { StudentIcon, StudentNote } from './StudentUI';
 import type { EvaluationDto, StudentResultDto } from '../types';
@@ -29,7 +29,8 @@ const resultError = (error: unknown) => accessLost(error) ? 'Phiên hoặc quy�
 
 // T2-F27 / US-T2-13: sinh viên xem kết quả đã công bố của hồ sơ thực tập của mình (GET /t3/me/results, CP-WS4).
 export function EvaluationResults({ userId }: { userId: string }) {
-  const { caseIds, error: caseError } = useMyCaseIds(userId);
+  const { items, error: caseError, retry: retryCases } = useMyInternshipCases(userId);
+  const caseIds = useMemo(()=>items?.map(item=>item.caseId)??null,[items]);
   const [caseId, setCaseId] = useState(''), [result, setResult] = useState<StudentResultDto | null>(null);
   const [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
   const [lookup, setLookup] = useState(''), [lookupId, setLookupId] = useState(''), [verified, setVerified] = useState('');
@@ -57,7 +58,10 @@ export function EvaluationResults({ userId }: { userId: string }) {
     window.addEventListener('session-expired', close);
     return () => { window.removeEventListener('focus', clear); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('session-expired', close); };
   }, []);
-  useEffect(() => { if (caseIds) setCaseId(previous => (!!verified && previous === verified) || caseIds.includes(previous) ? previous : caseIds.length === 1 ? caseIds[0] : ''); }, [caseIds, verified]);
+  useEffect(() => {
+    if(caseIds) setCaseId(previous => (!!verified && previous === verified) || caseIds.includes(previous) ? previous : caseIds.length === 1 ? caseIds[0] : '');
+    else if(!verified) {setCaseId('');setResult(null);}
+  }, [caseIds, verified]);
   useEffect(() => {
     setResult(null); setError('');
     if (!caseId || closed || document.hidden) return;
@@ -79,9 +83,9 @@ export function EvaluationResults({ userId }: { userId: string }) {
       <button type="submit" disabled={checking || !uuidPattern.test(lookup)}>Xác nhận hồ sơ kết quả</button>
     </form></details>
     {checking && <LoadingState label="Đang xác nhận hồ sơ…" />}{lookupError && <p role="alert">{lookupError}</p>}
-    {!!caseError && <p className="student-error-note" role="alert">{workflowError(caseError)}</p>}
+    {!!caseError && <div><p className="student-error-note" role="alert">{caseError}</p><button type="button" className="secondary" onClick={retryCases}>Tải lại danh sách hồ sơ</button></div>}
     {caseIds === null && !verified ? <LoadingState label="Đang tìm hồ sơ thực tập…" />
-      : choices.length === 0 ? <EmptyState icon="briefcase" title="Chưa có hồ sơ thực tập" description="Bạn có thể dùng mã hồ sơ được cấp để xem kết quả của hồ sơ chưa có nhiệm vụ." />
+      : choices.length === 0 ? <EmptyState icon="briefcase" title="Chưa có hồ sơ thực tập" description="Chưa có hồ sơ thực tập mà bạn được phép xem." />
       : <>
         {choices.length > 1 && <label>Hồ sơ thực tập<select value={caseId} onChange={event => setCaseId(event.target.value)}>
           <option value="" disabled>Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}</select></label>}

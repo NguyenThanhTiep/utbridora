@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { openWorkspacePage } from './helpers/workspace';
 
 // Browser-only fixtures verify layout and the existing HTTP contracts, not backend authorization.
 const permissions = ['account:admin:status', 'account:admin:revoke', 'membership:admin:write', 'organization:admin:create', 'audit:global:read', 'taxonomy:skills:read'];
@@ -32,6 +33,11 @@ async function session(page: Page, options: { canWrite?: boolean; permissions?: 
     if (path === '/auth/me') return json(me);
     if (path === '/auth/me/permissions') return json([{ role: 'ADMIN', organizationId: null, permissions: options.permissions || permissions }]);
     if (path === '/auth/csrf') return json({ headerName: 'X-CSRF-TOKEN', token: 'browser-csrf' });
+    if (path === '/partner-discovery/eligibility') return json({ eligible: false });
+    if (path === '/organization-mandates') return json(pageOf([]));
+    if (path === '/admin/school-delegations/scopes') return json(pageOf([
+      { schoolOrgId: schoolId, termId: '00000000-0000-4000-8000-000000000014', termCode: 'UI-TEST' },
+    ]));
     if (path === '/admin/users') return json(pageOf([staff], url.searchParams.get('status') === 'SUSPENDED' ? 3 : 17));
     if (path === '/admin/organizations') return json(pageOf(organizations, 8));
     if (path.endsWith('/status-history')) return json(pageOf([]));
@@ -49,9 +55,7 @@ async function session(page: Page, options: { canWrite?: boolean; permissions?: 
 }
 
 async function navigate(page: Page, title: string) {
-  const open = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await open.isVisible()) await open.click();
-  await page.getByRole('navigation').getByRole('button', { name: title, exact: true }).click();
+  await openWorkspacePage(page, title);
 }
 
 test('operation toast confirms completed creation, stays across navigation and can be dismissed', async ({ page }) => {
@@ -135,7 +139,7 @@ test('admin keeps account as the landing screen; overview reads real-shaped page
   await session(page);
   await expect(page.locator('.workspace-admin')).toBeVisible();
   const navNames = await page.getByRole('navigation').getByRole('button').allTextContents();
-  expect(navNames.slice(0, 6)).toEqual(['Tổng quan quản trị', 'Tài khoản và phân quyền', 'Tổ chức và lời mời', 'Danh mục kỹ năng', 'Nhật ký hệ thống', 'Phân công quyền cán bộ']);
+  expect(navNames).toEqual(['Tổng quan quản trị', 'Tài khoản hệ thống', 'Tổ chức & phân quyền', 'Nhật ký & thống kê', 'Danh mục kỹ năng', 'Đối tác & hợp tác']);
   await expect(page.getByRole('navigation').getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
   await navigate(page, 'Tổng quan quản trị');
   for (const value of ['17', '8', '3', '29']) await expect(page.locator('.admin-metric-value strong').filter({ hasText: new RegExp('^' + value + '$') })).toBeVisible();
@@ -144,7 +148,7 @@ test('admin keeps account as the landing screen; overview reads real-shaped page
   await expect(page.getByLabel('Tìm tên hoặc email')).toBeVisible();
   await page.getByRole('button', { name: 'Mời tài khoản mới', exact: true }).click();
   await expect(page.getByLabel('Email người nhận')).toBeVisible();
-  await page.getByRole('button', { name: 'Mở tài khoản của tôi', exact: true }).click();
+  await openWorkspacePage(page, 'Tài khoản của tôi');
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
 });
 
@@ -310,7 +314,8 @@ test('desktop admin surfaces match the shared shell and all six design screens r
       expect(Math.abs(panels[0].bottom - panels[1].bottom)).toBeLessThan(1);
       await expect(page.locator('.admin-metric-description')).toHaveCount(4);
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      const hoverLink = page.getByRole('navigation').getByRole('button', { name: 'Tài khoản và phân quyền', exact: true });
+      await page.getByTestId('workspace-navigation').getByRole('button', { name: 'Tài khoản hệ thống', exact: true }).click();
+      const hoverLink = page.getByRole('navigation').getByRole('button', { name: 'Tài khoản & phân quyền', exact: true });
       await hoverLink.hover();
       await expect(hoverLink).toHaveCSS('transform', 'none');
       await expect(hoverLink).toHaveCSS('transition-duration', '0s');

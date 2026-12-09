@@ -1,3 +1,4 @@
+import { openWorkspacePage } from './helpers/workspace';
 import { test, expect, type Page } from '@playwright/test';
 
 // Các test có nhãn “UI mock” chỉ kiểm tra trạng thái giao diện, không thay thế
@@ -20,10 +21,7 @@ async function signIn(page: Page) {
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
 }
 async function navigate(page: Page, title: string) {
-  const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await menu.isVisible() && await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
-  await page.getByRole('button', { name: title, exact: true }).click();
-  await expect(page.getByRole('heading', { name: title, exact: true }).first()).toBeVisible();
+  await openWorkspacePage(page, title);
 }
 async function expectNoPageOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
@@ -64,8 +62,8 @@ test('UX: menu di động mở, đóng bằng Escape và đóng sau khi chọn c
   await page.keyboard.press('Escape');
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await open.click();
-  await page.getByRole('button', { name: 'Tài khoản và phân quyền', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tài khoản và phân quyền', exact: true })).toBeVisible();
+  await openWorkspacePage(page, "Tài khoản & phân quyền");
+  await expect(page.getByRole('heading', { name: 'Tài khoản & phân quyền', exact: true })).toBeVisible();
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await open.click();
   await page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true }).click();

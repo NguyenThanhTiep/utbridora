@@ -24,10 +24,11 @@ function AssignmentStatus({ row }: { row: ManagedAssignment }) {
   return <span className="assignment-status" data-status={status}>{labels[status]}</span>;
 }
 
-export function AssignmentManagementPage() {
+export function AssignmentManagementPage({audience}:{audience?:string}={}) {
   const [page, setPage] = useState(0), [id, setId] = useState(''), [revision, setRevision] = useState(0), [locked, setLocked] = useState(false);
   const scopes = useManagementRead<WorkspacePage<ManagementScope>>(managementBase + '/scopes?page=' + page, undefined, revision);
-  const scope = scopes.data?.content.find(s => s.id === id) || (!id ? scopes.data?.content[0] : undefined);
+  const visibleScopes=scopes.data?.content.filter(s=>!audience||(audience==='school'?s.mode==='SCHOOL':audience==='enterprise'?['COORDINATOR','HR'].includes(s.mode):false));
+  const scope = visibleScopes?.find(s => s.id === id) || (!id ? visibleScopes?.[0] : undefined);
   const names = useOrganizationNames();
   const terms = useSchoolTermNames(scope?.schoolOrgId || '', !!scope);
   const termLabel = (item: ManagementScope) => (item.schoolOrgId === scope?.schoolOrgId && terms[item.termId]) || academicTermScopeLabel(item.termCode);

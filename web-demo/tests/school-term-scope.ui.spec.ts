@@ -29,7 +29,10 @@ async function session(page: Page, options: { beforeRead?: (path: string, term: 
     await options.beforeRead?.(path, termId);
     let json: unknown;
     if (path === '/auth/me') json = { userId: 'school-user', email: 'scope@example.test', displayName: 'School Scope', memberships: [{ role: 'SCHOOL_STAFF', organizationId: school }] };
-    else if (path.endsWith('/permissions')) json = [{ role: 'SCHOOL_STAFF', organizationId: school, permissions: ['cooperation:school:review', 'matching:school:read'] }];
+    else if (path.endsWith('/permissions')) json = [{ role: 'SCHOOL_STAFF', organizationId: school, permissions: ['cooperation:school:review', 'matching:run:execute'] }];
+    else if (path === '/auth/me/navigation-school-scopes') json = terms.flatMap(row => ['cooperation:school:review', 'matching:run:execute'].map(permissionCode => ({
+      schoolOrgId: school, termId: row.termId, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+    })));
     else if (path === '/cooperation/organizations') json = [{ id: school, name: 'Trường kiểm thử', type: 'UNIVERSITY' }];
     else if (path === '/terms') json = rows(terms);
     else if (path === '/school/placements') json = rows(placements.filter(row => !termId || row.termId === termId));
@@ -113,7 +116,7 @@ test('school navigation keeps the term in cooperation, placement and matching re
   await expect(page.locator('.school-overview-stat .school-stat-metric strong')).toHaveText(['2', '1', '1', '1']);
   await page.getByRole('button', { name: 'Doanh nghiệp đối tác: 1', exact: true }).click();
   await expect.poll(() => reads.some(read => read.path === '/school/cooperations' && read.size === '25' && read.termId === current)).toBe(true);
-  await page.getByRole('button', { name: 'Tổng quan', exact: true }).click();
+  await openWorkspacePage(page, "Tổng quan");
   await page.getByRole('button', { name: 'Theo dõi tiếp nhận thực tập', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Kỳ tiếp nhận', exact: true })).toHaveValue(current);
   await expect.poll(() => reads.some(read => read.path === '/school/placements/progress' && read.termId === current)).toBe(true);

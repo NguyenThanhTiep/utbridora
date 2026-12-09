@@ -8,7 +8,7 @@ import { formatEntityShort, roleKindLabel } from '../displayLabels';
 import type { ContextAssignment } from '../types';
 import { workflowError, workflowPages, workflowRead } from '../workflow-api';
 import { gradeAccessLost } from '../evaluation';
-import { uuidPattern, type InternshipTask } from '../workflow';
+import { uuidPattern } from '../workflow';
 import { MentorEvaluation, SchoolEvaluations, StudentEvaluation, VisibilityEditor } from './EvaluationPanels';
 import '../styles.css';
 
@@ -38,7 +38,7 @@ function CaseChooser({children,contextId,student=false,fixedCase,mentorGroup,den
   const [choices,setChoices]=useState<string[]>([]),[selected,setSelected]=useState(fixedCase || ''),[input,setInput]=useState('');
   const [message,setMessage]=useState('');
   useEffect(()=>{if(fixedCase || !student && !mentorGroup)return;const c=new AbortController();
-    const read=student?workflowPages<InternshipTask>('/t3/tasks',undefined,c.signal).then(tasks=>tasks.flatMap(t=>t.assignments.map(a=>a.caseId)))
+    const read=student?workflowPages<{caseId:string}>('/t3/me/cases',undefined,c.signal).then(rows=>rows.map(row=>row.caseId))
       :workflowPages<{groupId:string;caseIds:string[]}>('/t3/mentors/me/groups',contextId,c.signal).then(groups=>groups.filter(g=>g.groupId===mentorGroup).flatMap(g=>g.caseIds));
     void read.then(ids=>{if(!c.signal.aborted)setChoices([...new Set(ids)]);})
       .catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setMessage('Không tải được danh sách hồ sơ. Có thể nhập mã hồ sơ đã được cấp.');}});
@@ -46,7 +46,7 @@ function CaseChooser({children,contextId,student=false,fixedCase,mentorGroup,den
   },[student,mentorGroup,contextId,fixedCase]);
   return <section className="stack"><div className="panel stack"><h2>Chọn hồ sơ thực tập</h2>
     {message && <p role="alert">{message}</p>}
-    {choices.length>0 && <label>{student?'Hồ sơ từ nhiệm vụ':'Hồ sơ trong nhóm'}<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Chọn hồ sơ…</option>
+    {choices.length>0 && <label>{student?'Hồ sơ thực tập của tôi':'Hồ sơ trong nhóm'}<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Chọn hồ sơ…</option>
       {choices.map(id=><option key={id} value={id}>Hồ sơ {formatEntityShort(id)}</option>)}</select></label>}
     {fixedCase?<p>Hồ sơ được phân công: {fixedCase}</p>:<form onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setSelected(input.toLowerCase());}}>
       <label>Mã hồ sơ thực tập<input value={input} required onChange={e=>{setInput(e.target.value);setSelected('');}}/></label>

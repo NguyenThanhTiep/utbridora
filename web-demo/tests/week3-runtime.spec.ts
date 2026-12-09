@@ -43,7 +43,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     await expect(hr.page.getByText('Chưa có dữ liệu lô đề xuất', {exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Xem ứng viên được chia sẻ', exact: true}).click();
 
-    await student.page.getByRole('button', {name: 'Lời mời và nguyện vọng', exact: true}).click();
+    await openWorkspacePage(student.page, "Lời mời & nguyện vọng");
     const invitations = await (await student.page.request.get('/api/v1/invitations/me?page=0&size=100')).json();
     const index = invitations.content.findIndex((i: {invitationId: string}) => i.invitationId === invitation.invitationId);expect(index).toBeGreaterThanOrEqual(0);
     const panel = student.page.locator('.workflow-surface > section.panel').nth(index);

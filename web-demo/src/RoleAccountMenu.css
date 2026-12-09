@@ -185,6 +185,20 @@ button.portal-role.role-menu-trigger.is-open .role-menu-caret {
   background: #edf2f6;
 }
 
+.role-menu-section-title {
+  margin: 8px 12px 4px;
+  color: #617975;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.role-menu-workspaces .role-menu-item[aria-current="true"] {
+  background: #eef8f5;
+  color: #087b68;
+}
+
+.role-menu-workspaces .role-menu-item > span { flex: 1; }
+
 button.role-menu-item,
 .portal-workspace.has-portal-motion button.role-menu-item {
   display: flex;

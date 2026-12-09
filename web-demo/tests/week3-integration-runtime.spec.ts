@@ -56,7 +56,7 @@ test('school publication, student preference and matching use real T5 and T2 pro
     await expect(school.getByText('Đã lưu thời gian công bố cơ hội.', { exact: true })).toBeVisible();
     const opportunity = await (await student.request.get(`/api/v1/opportunities/${coop}`)).json();
     expect(opportunity.opportunityId).toBe(coop);
-    await student.getByRole('button', { name: 'Cơ hội thực tập', exact: true }).click();
+    await openWorkspacePage(student, "Cơ hội thực tập");
     await expect(student.getByRole('heading', { name: 'Cơ hội đang mở', exact: true })).toBeVisible();
     await expect(student.getByText('Đang tải học kỳ…', { exact: true })).toHaveCount(0);
     const termPicker = student.getByLabel('Học kỳ', { exact: true });
@@ -72,11 +72,11 @@ test('school publication, student preference and matching use real T5 and T2 pro
     const submitted = student.waitForResponse(r => r.url().endsWith('/students/me/preferences') && r.request().method() === 'POST');
     await student.getByRole('button', { name: 'Gửi nguyện vọng', exact: true }).click();
     expect((await submitted).status()).toBe(201);
-    await student.getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
+    await openWorkspacePage(student, "Lời mời & nguyện vọng");
     await student.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expect(student.getByText('Lời nhắn: Real provider week 3 browser', { exact: true })).toBeVisible();
     await student.reload();
-    await student.getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
+    await openWorkspacePage(student, "Lời mời & nguyện vọng");
     await student.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     const preference = student.locator('li.student-list-item').filter({ hasText: 'Real provider week 3 browser' });
     await preference.getByRole('button', { name: 'Rút nguyện vọng', exact: true }).click();

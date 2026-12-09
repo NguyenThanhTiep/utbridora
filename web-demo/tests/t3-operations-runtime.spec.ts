@@ -19,8 +19,8 @@ async function openCase(page: Page) {
 }
 test('HR selects 40 students into four groups; school coordinates, evaluates quality and closes the case', async ({ page, browser }) => {
   test.setTimeout(180000);await login(page, env('HR_EMAIL'));
-  await page.getByRole('button', { name: 'Không gian thực tập', exact: true }).click();
-  await page.getByRole('button', { name: 'Đợt thực tập', exact: true }).click();
+  await openWorkspacePage(page, "Không gian thực tập");
+  await openWorkspacePage(page, "Đợt thực tập");
   await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(env('ASSIGNMENT'));
   await page.getByRole('button', { name: '+ Tạo đợt thực tập', exact: true }).click();
   await page.getByLabel('Mã đợt', { exact: true }).fill('SYNTHETIC-T3-UI');

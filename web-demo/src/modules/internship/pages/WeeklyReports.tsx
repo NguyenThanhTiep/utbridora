@@ -21,11 +21,12 @@ export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
     if (caseIds) { setChoices(caseIds); return; }
     const c = new AbortController(); setMessage('');
     // All pages, independent of board filters. Canonical API still enforces student ownership.
-    void workflowPages<InternshipTask>('/t3/tasks', undefined, c.signal).then(tasks => {
-      if (!c.signal.aborted) setChoices([...new Set(tasks.flatMap(task => task.assignments.map(a => a.caseId)))]);
-    }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } });
+    const read=student?workflowPages<{caseId:string}>('/t3/me/cases',undefined,c.signal).then(rows=>rows.map(row=>row.caseId))
+      :workflowPages<InternshipTask>('/t3/tasks',undefined,c.signal).then(tasks=>tasks.flatMap(task=>task.assignments.map(a=>a.caseId)));
+    void read.then(ids=>{if(!c.signal.aborted)setChoices([...new Set(ids)]);})
+      .catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } });
     return () => c.abort();
-  }, [caseIds, attempt]);
+  }, [caseIds, attempt, student]);
   useEffect(() => {
     if (!lookupId || !student) return;
     const c = new AbortController(); setMessage('');

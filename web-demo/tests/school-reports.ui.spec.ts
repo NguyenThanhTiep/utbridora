@@ -18,6 +18,9 @@ async function setup(page: Page) {
     const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '');
     if (path === '/auth/me') return route.fulfill({ json: { userId: 'report-staff', displayName: 'Cán bộ báo cáo', email: 'reports@example.test', memberships: [{ role: 'SCHOOL_STAFF', organizationId: school }] } });
     if (path === '/auth/me/permissions') return route.fulfill({ json: [school, other].map(organizationId => ({ role: 'SCHOOL_STAFF', organizationId, permissions: ['cooperation:school:review', 'matching:school:detail_read'] })) });
+    if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: [school, other].flatMap(schoolOrgId => [term, nextTerm].flatMap(termId =>
+      ['cooperation:school:review', 'matching:school:detail_read'].map(permissionCode => ({ schoolOrgId, termId, permissionCode,
+        validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z' })))) });
     if (path === '/cooperation/organizations') return route.fulfill({ json: [{ id: school, name: 'Trường báo cáo A', type: 'UNIVERSITY' }, { id: other, name: 'Trường báo cáo B', type: 'UNIVERSITY' }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-csrf' } });
     if (path === '/terms') return route.fulfill({ json: paged([

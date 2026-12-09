@@ -8,7 +8,7 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
   let authenticated=signedIn;const calls:{path:string;method:string;organization:string|undefined}[]=[];
   const user={userId:'routing-user',email:'routing@example.test',displayName:'Routing tester',memberships:[{role,organizationId:role==='ADMIN'?null:org}]};
   const permissions=role==='ADMIN'?['audit:global:read','account:admin:status','membership:admin:write','taxonomy:skills:read']:
-    role==='SCHOOL_STAFF'?['cooperation:school:review','t3:workspace:read','school:delegation:manage']:
+    role==='SCHOOL_STAFF'?['cooperation:school:review','t3:workspace:read','school:delegation:manage','t5:proposal:manage']:
     role==='STUDENT'?['student_profile:self:read','student_profile:self:write']:['cooperation:enterprise:create'];
   await page.route('**/api/v1/**',route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname.replace('/api/v1','');
@@ -17,6 +17,7 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
     if(path==='/auth/login'){authenticated=true;return route.fulfill({json:user});}
     if(path==='/auth/logout'){authenticated=false;return route.fulfill({status:204});}
     if(path==='/auth/me/permissions')return route.fulfill({json:[{role,organizationId:role==='ADMIN'?null:org,permissions}]});
+    if(path==='/auth/me/navigation-school-scopes')return route.fulfill({json:role==='SCHOOL_STAFF'?permissions.map(permissionCode=>({schoolOrgId:org,termId:term,permissionCode,validFrom:'2026-01-01T00:00:00Z',validUntil:'2030-01-01T00:00:00Z'})):[]});
     if(path==='/auth/csrf')return route.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'synthetic-routing-csrf'}});
     if(path==='/cooperation/organizations')return route.fulfill({json:[{id:org,name:'Synthetic organization',type:role==='SCHOOL_STAFF'?'UNIVERSITY':'ENTERPRISE'}]});
     if(path==='/terms')return route.fulfill({json:rows([{termId:term,schoolOrgId:org,termCode:'Synthetic term',status:'ACTIVE',startDate:'2020-01-01',endDate:'2099-01-01',version:1}])});

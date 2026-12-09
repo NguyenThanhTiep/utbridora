@@ -1,0 +1,74 @@
+import {useEffect,useState} from 'react';
+import {api,ApiError,type Grant,type Me} from '../api';
+import type {ContextAssignment} from '../modules/internship/types';
+import type {ManagementScope} from '../modules/internship/management/read';
+import {usableAssignments} from '../modules/internship/access';
+import type {ViewRoute} from '../routing/routes';
+import {entryScreens} from './entryPoints';
+import {buildNavigation,routeContext} from './model';
+import {availableAudiences,chooseAudience,navigationFacts,audienceHome,type Mandate,type Source,type SchoolScope,type SchoolCapability} from './authority';
+import type {Audience} from './placements';
+
+export async function readNavigationPages<T>(url:string,signal:AbortSignal):Promise<T[]> {
+  const read=(page:number)=>api<{content:T[];totalPages:number}>(url+(url.includes('?')?'&':'?')+new URLSearchParams({page:String(page),size:'100'}),{signal});
+  const first=await read(0);
+  if(!Array.isArray(first.content)||!Number.isSafeInteger(first.totalPages)||first.totalPages<0||first.totalPages>1000)throw Error('Invalid navigation scope response');
+  const rows=[...first.content];
+  for(let page=1;page<first.totalPages;page++){
+    if(signal.aborted)throw new DOMException('Aborted','AbortError');
+    const next=await read(page);if(!Array.isArray(next.content))throw Error('Invalid navigation scope page');rows.push(...next.content);
+  }
+  return rows;
+}
+function useSource<T>(url:string|null,viewer:string,revision:number,paged:boolean,empty:T):Source<T> {
+  const key=JSON.stringify([viewer,url,revision]),[state,setState]=useState<{key:string;value:Source<T>}>({key:'',value:{state:'loading'}});
+  useEffect(()=>{
+    const c=new AbortController();setState({key,value:{state:'loading'}});
+    if(url&&viewer)void(paged?readNavigationPages<unknown>(url,c.signal):api<T>(url,{signal:c.signal})).then(data=>{
+      if(Array.isArray(empty)&&!Array.isArray(data))throw Error('Invalid navigation scope response');
+      if(!c.signal.aborted)setState({key,value:{state:'ready',data:data as T}});
+    }).catch(error=>{if(!c.signal.aborted)setState({key,value:{state:'error',denied:error instanceof ApiError&&[401,403,404].includes(error.status),message:error instanceof ApiError?error.message:'Không tải được phạm vi điều hướng. Hãy thử lại.'}});});
+    return()=>c.abort();
+  },[key]);
+  if(!url||!viewer)return {state:'ready',data:empty};
+  return state.key===key?state.value:{state:'loading'};
+}
+/** No persisted role/scope, cookies or tokens; every viewer/space/refresh invalidates requests. */
+export function useNavigation(me:Me|null,grants:Grant[],route:ViewRoute,go:(route:ViewRoute)=>boolean){
+  const viewer=me?.userId??'',available=availableAudiences(me,grants);
+  const [choice,setChoice]=useState<{viewer:string;audience:Audience}|null>(null);
+  const audience=chooseAudience(route,available,choice?.viewer===viewer?choice.audience:undefined);
+  useEffect(()=>{if(viewer)setChoice({viewer,audience});else setChoice(null);},[viewer,audience]);
+  const [revision,setRevision]=useState(0),[now,setNow]=useState(Date.now),[assignmentChoice,setAssignmentChoice]=useState<{viewer:string;id:string}|null>(null);
+  const has=(p:string)=>grants.some(g=>g.permissions.includes(p));
+  const mandates=useSource<Mandate[]>('/organization-mandates',viewer,revision,true,[]);
+  const eligibility=useSource<{eligible:boolean}>('/partner-discovery/eligibility',viewer,revision,false,{eligible:false});
+  const assignments=useSource<ContextAssignment[]>(available.includes('enterprise')?'/t3/context-assignments/me':null,viewer,revision,false,[]);
+  const management=useSource<ManagementScope[]>(has('t3:coordinator:confirm')||has('t3:hr:manage')||has('t3:mentors:manage')?'/t3/assignment-management/scopes':null,viewer,revision,true,[]);
+  const preferences=useSource<SchoolScope[]>(has('student:preference:school:review')?'/school/preferences/scopes':null,viewer,revision,true,[]);
+  const delegationUrl=audience==='admin'&&has('membership:admin:write')?'/admin/school-delegations/scopes':audience==='school'&&has('school:delegation:manage')?'/school/school-delegations/scopes':null;
+  const delegations=useSource<SchoolScope[]>(delegationUrl,viewer,revision,true,[]);
+  const schoolCapabilities=useSource<SchoolCapability[]>(available.includes('school')?'/auth/me/navigation-school-scopes':null,viewer,revision,false,[]);
+  const sources={mandates,eligibility,assignments,management,preferences,delegations,schoolCapabilities};
+  useEffect(()=>{
+    const dates=[...(assignments.state==='ready'?assignments.data:[]),...(mandates.state==='ready'?mandates.data:[]),...(management.state==='ready'?management.data:[]),...(schoolCapabilities.state==='ready'?schoolCapabilities.data:[])];
+    const next=dates.flatMap(d=>[Date.parse(d.validFrom),Date.parse(d.validUntil)]).filter(t=>Number.isFinite(t)&&t>now).sort((a,b)=>a-b)[0];
+    if(!next)return;const timer=window.setTimeout(()=>setNow(Date.now()),Math.min(Math.max(0,next-Date.now()+1),2_147_483_647));return()=>clearTimeout(timer);
+  },[assignments,mandates,management,schoolCapabilities,now]);
+  useEffect(()=>{const focus=()=>{setNow(Date.now());setRevision(n=>n+1);};window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus);},[]);
+  const usable=me&&assignments.state==='ready'?usableAssignments(assignments.data,me,grants,now):[];
+  const selectedId=assignmentChoice?.viewer===viewer?assignmentChoice.id:undefined;
+  const selected=usable.find(a=>a.id===selectedId)||(selectedId===undefined&&usable.length===1?usable[0]:undefined);
+  const context={...routeContext(route,audience),...(audience==='enterprise'&&selected?{assignmentId:selected.id,internshipKind:selected.kind}:{})};
+  const facts=me?navigationFacts(me,grants,context,sources,now):{};
+  const entryIds=entryScreens(me,grants,route).map(s=>s.id);
+  const model=buildNavigation({viewerId:viewer,context,entryIds,facts,currentRoute:route});
+  const selectAudience=(next:Audience)=>{
+    if(!available.includes(next))return;
+    if(go(audienceHome(next,entryIds.includes('demands')))){setChoice({viewer,audience:next});setAssignmentChoice(null);}
+  };
+  return {model,audience,available,context,sources,assignments:usable,selectedAssignmentId:selected?.id??'',
+    selectAssignment:(id:string)=>{if(!id||usable.some(a=>a.id===id))setAssignmentChoice({viewer,id});},
+    refresh:()=>{setNow(Date.now());setRevision(n=>n+1);},selectAudience,
+    errors:Object.entries(sources).flatMap(([source,value])=>value.state==='error'?[{source,message:value.message,denied:value.denied}]:[])};
+}

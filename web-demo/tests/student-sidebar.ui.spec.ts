@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 // Isolated UI sessions; student page implementations remain those supplied by T2.
 async function studentSession(page: Page, allowed = true, invitations: unknown[] = []) {
@@ -26,21 +27,20 @@ for (const width of [1440, 390, 320]) test(`student keeps T2 pages and uses the 
   await expect(page.locator('.workspace-student .topbar-title')).toHaveText('Tổng quan');
   const sidebar = page.locator('.sidebar'), navigation = page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true });
   expect(await sidebar.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('linear-gradient');
-  const titles = ['Tổng quan', 'Thông tin chung', 'Năng lực', 'Cơ hội thực tập', 'Lời mời và nguyện vọng', 'Nhiệm vụ và sản phẩm', 'Báo cáo và đánh giá'];
+  const titles = ['Tổng quan', 'Thông tin & kỹ năng', 'Năng lực', 'Cơ hội thực tập', 'Lời mời & nguyện vọng', 'Nhiệm vụ & sản phẩm', 'Báo cáo & đánh giá'];
   for (const title of titles) {
-    const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-    if (await toggle.isVisible()) await toggle.click();
-    await navigation.getByRole('button', { name: title, exact: true }).click();
+    await openWorkspacePage(page, title);
     await expect(page.locator('.topbar-title')).toHaveText(title);
     await expect(page.locator('.content .page-header')).toHaveCount(0);
     await expect(navigation.locator('[aria-current="page"]')).toHaveText(title);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
-  await page.getByRole('button', { name: 'Mở menu tài khoản', exact: true }).click();
-  await expect(page.locator('.account-menu-user')).toContainText('student@example.test');
+  const account = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
+  await account.click();
+  await expect(page.locator('.role-menu-header')).toContainText('student@example.test');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.account-menu')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Mở menu tài khoản', exact: true })).toBeFocused();
+  await expect(page.locator('.role-menu-popover')).toHaveCount(0);
+  await expect(account).toBeFocused();
   if (width < 900) {
     await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
     await expect.poll(() => sidebar.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
@@ -71,7 +71,7 @@ test('student receives shared action and pointer feedback without changing its p
   const frame = (await panel.boundingBox())!;
   await page.mouse.move(frame.x + 8, frame.y + 8);
   await expect(panel).toHaveAttribute('data-portal-glow', '');
-  const account = page.getByRole('button', { name: 'Mở menu tài khoản', exact: true });
+  const account = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
   await account.hover();
   expect(await account.evaluate(node => getComputedStyle(node, '::after').animationName)).toContain('action-light-sweep');
   expect(await hero.evaluate(node => getComputedStyle(node).backgroundImage)).toBe(palette);
@@ -100,9 +100,7 @@ for (const width of [1440, 390, 320]) test(`student sharing choices keep compact
   await page.route('**/api/v1/school/terms/*/profile-sharing-policy', route => route.fulfill({ json: {
     schoolOrgId: record.schoolOrgId, termId: record.termId, version: 3, allowedFields: fields, updatedAt: null, updatedByUserId: null,
   } }));
-  const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-  if (await toggle.isVisible()) await toggle.click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Lời mời và nguyện vọng', exact: true }).click();
+  await openWorkspacePage(page, 'Lời mời & nguyện vọng');
   const form = page.locator('.student-consent-form'), choices = form.getByRole('checkbox');
   await expect(choices).toHaveCount(fields.length);
   const submit = form.getByRole('button', { name: 'Đồng ý chia sẻ các mục đã chọn', exact: true });

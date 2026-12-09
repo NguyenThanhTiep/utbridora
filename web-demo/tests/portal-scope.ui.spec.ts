@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 const org = '11111111-1111-4111-8111-111111111111';
 const schoolA = '22222222-2222-4222-8222-222222222222', schoolB = '33333333-3333-4333-8333-333333333333';
@@ -46,9 +47,7 @@ async function setup(page: Page) {
 for (const [name, mode] of [['Tổng quan', 'overview'], ['Nhu cầu thực tập', 'demands'], ['Thống kê bảo mật', 'statistics'], ['Hợp tác', 'cooperations'], ['Ứng viên đề xuất', 'proposals'], ['Tiếp nhận thực tập', 'placements'], ['Thông báo', 'notifications']] as const) {
   test(`enterprise ${mode} follows the shared school and term scope and clears old selections`, async ({ page }) => {
     const requests = await setup(page);
-    if (mode === 'statistics') await page.goto('/enterprise/statistics');
-    else if (mode === 'cooperations') await page.getByRole('button', { name: 'Gửi yêu cầu hợp tác', exact: true }).click();
-    else if (mode !== 'overview') await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name, exact: true }).click();
+    if (mode !== 'overview') await openWorkspacePage(page, name);
     for (const [school, term, expected] of [[schoolA, termA, records[0]], [schoolA, termA2, records[1]], [schoolB, termB, records[2]]] as const) {
       await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(school);
       await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(term);
@@ -71,7 +70,7 @@ test('draft creation uses the shared school and term instead of another schools 
   await setup(page);
   await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(schoolB);
   await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(termB);
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Nhu cầu thực tập', exact: true }).click();
+  await openWorkspacePage(page, 'Nhu cầu thực tập');
   await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Trường nhận nhu cầu', exact: true })).toHaveValue(schoolB);
   await expect(page.getByRole('combobox', { name: 'Kỳ thực tập', exact: true })).toHaveValue(termB);
@@ -101,7 +100,7 @@ test('a late cooperation detail from the previous scope cannot reopen after swit
   });
   await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(schoolA);
   await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(termA);
-  await page.getByRole('button', { name: 'Gửi yêu cầu hợp tác', exact: true }).click();
+  await openWorkspacePage(page, 'Hợp tác');
   await page.locator('.enterprise-cooperations-table').getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
   await expect.poll(() => !!release).toBe(true);
   await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(schoolB);

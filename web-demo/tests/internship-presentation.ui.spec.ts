@@ -19,6 +19,9 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
     if (path.endsWith('/permissions')) return route.fulfill({ json: [school ? { role: 'SCHOOL_STAFF', organizationId: ids.school, permissions: schoolPermissions }
       : { ...grants[0], permissions: [...grants[0].permissions, schoolRole === 'HR' ? 't3:mentor:invite' : 't3:task:create', ...(withContent ? ['internship:enterprise:evaluate', 't3:grade_visibility:manage', 't3:coordination:manage', 't3:hiring_interest:manage'] : [])] }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-csrf' } });
+    if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: school ? schoolPermissions.map(permissionCode => ({
+      schoolOrgId: ids.school, termId: ids.term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+    })) : [] });
     if (path === '/t3/context-assignments/me') return route.fulfill({ json: [assignment] });
     if (path === '/t3/cohorts') return route.fulfill({ json: rows([cohort]) });
     if (path === '/terms') return route.fulfill({ json: rows([{ termId: ids.term, schoolOrgId: ids.school,
@@ -100,7 +103,7 @@ test('HR grouping explains an empty candidate list while retaining the T3 DTO an
   const requests = await workspace(page, 'HR');
   const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Nhóm thực tập', exact: true }).click();
+  await openWorkspacePage(page, "Nhóm thực tập");
   await page.getByRole('button', { name: 'Xem trước nhóm', exact: true }).click();
   await expect(page.getByText(/Không còn hồ sơ chưa được phân nhóm trong đợt này/)).toBeVisible();
   const writes = requests.filter(request => request.method !== 'GET');
@@ -176,11 +179,7 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`T3 cards and controls do 
   await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
   await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
   await check('reports');
-  const navigate = async (label: string) => {
-    const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-    if (await toggle.isVisible()) await toggle.click();
-    await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: label, exact: true }).click();
-  };
+  const navigate = (label: string) => openWorkspacePage(page, label);
   await navigate('Quản lý thực tập');
   await page.getByRole('combobox', { name: 'Phân công quản lý thực tập', exact: true }).selectOption(ids.mentor);
   await expect(page.getByLabel('Phân bố tiến độ nhiệm vụ', { exact: true })).toBeVisible();

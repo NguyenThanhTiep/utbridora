@@ -53,7 +53,7 @@ function Failure({ error, retry }: { error: unknown; retry: () => void }) {
 
 type CaseTarget = { caseId: string; schoolOrgId: string; enterpriseOrgId: string; termId: string; contextAssignmentId?: string };
 export type HrSection = 'overview' | 'cohorts' | 'groups' | 'mentors' | 'cases';
-export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway, initialCase, section, onKindChange, onSectionChange, topbarTarget, accountMenu, pageTitle, headingRef, onOpenSentInvitations }: {
+export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway, initialCase, section, onKindChange, onSectionChange, topbarTarget, accountMenu, pageTitle, headingRef, onOpenSentInvitations, selectedAssignmentId, onAssignmentChange, onRefreshAssignments }: {
   me: Me; grants: Grant[]; gateway?: WorkspaceGateway; initialCase?: CaseTarget; section?: HrSection;
   onKindChange?: (kind: 'HR' | 'MENTOR' | null) => void;
   onSectionChange?: (section: HrSection) => void;
@@ -62,6 +62,9 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   pageTitle?: string;
   headingRef?: RefObject<HTMLHeadingElement | null>;
   onOpenSentInvitations?: () => void;
+  selectedAssignmentId?: string;
+  onAssignmentChange?: (id:string)=>void;
+  onRefreshAssignments?: ()=>void;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
@@ -100,7 +103,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
     return () => window.clearTimeout(timer);
   }, [state, now]);
   const assignments = state.status === 'ready' ? usableAssignments(state.value, me, grants, now) : [];
-  const selected = assignments.find(item => item.id === selectedId);
+  const selected = assignments.find(item => item.id === (selectedAssignmentId ?? selectedId));
   const organizationLogo = useWorkspaceLogo(gateway === liveWorkspaceGateway ? selected?.scope.enterpriseOrgId ?? undefined : undefined, attempt);
   const organizationIds = [...new Set(assignments.flatMap(item =>
     [item.scope.enterpriseOrgId, item.scope.schoolOrgId].filter((id): id is string => !!id)))].sort();
@@ -165,7 +168,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
       item.scope.groupId ? 'Nhóm ' + formatEntityShort(item.scope.groupId) : ''].filter(Boolean).join(' · ');
   };
   useEffect(() => { onKindChange?.(selected?.kind || null); }, [selected?.kind]);
-  const refresh = () => { setSelectedId(''); setState({ status: 'loading' }); setAttempt(value => value + 1); };
+  const refresh = () => {onRefreshAssignments?.();setSelectedId(''); onRefreshAssignments?.(); setState({ status: 'loading' }); setAttempt(value => value + 1); };
 
   const contextBar = <section className="portal-context-bar t3-context-bar t3-chrome-bar" aria-label="Phạm vi thực tập">
       <div className="t3-chrome-head">

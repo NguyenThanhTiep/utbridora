@@ -16,6 +16,8 @@ export function RoleAccountMenu({
   onChangePassword,
   onLogout,
   logoutDisabled = false,
+  items = [],
+  workspaces = [],
 }: {
   badge: string;
   label: string;
@@ -30,6 +32,8 @@ export function RoleAccountMenu({
   onChangePassword?: () => void;
   onLogout: () => void;
   logoutDisabled?: boolean;
+  items?: {id:string;label:string;disabled?:boolean;onClick:()=>void}[];
+  workspaces?: {id:string;label:string;current:boolean;onClick:()=>void}[];
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

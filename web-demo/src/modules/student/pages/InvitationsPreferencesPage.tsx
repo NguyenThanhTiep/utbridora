@@ -10,7 +10,7 @@ import { PreferencesPage } from './PreferencesPage';
 export type StudentResponseTab = 'invitations' | 'preferences';
 // Thanh tab phân đoạn như màn Năng lực; dòng phụ chỉ mô tả mục (không phải số liệu).
 const tabs: { id: StudentResponseTab; label: string; icon: ReactNode; meta: string }[] = [
-  { id: 'invitations', label: 'Lời mời', icon: <Icon name="mail" size={19} />, meta: 'Lời mời thực tập dành cho bạn' },
+  { id: 'invitations', label: 'Lời mời & chia sẻ hồ sơ', icon: <Icon name="mail" size={19} />, meta: 'Phản hồi lời mời và quản lý quyền chia sẻ' },
   { id: 'preferences', label: 'Nguyện vọng', icon: <StudentIcon name="send" size={19} />, meta: 'Vị trí bạn đã gửi cho nhà trường' }];
 
 export function InvitationsPreferencesPage({ tab, setTab }: { tab: StudentResponseTab; setTab: (tab: StudentResponseTab) => void }) {
