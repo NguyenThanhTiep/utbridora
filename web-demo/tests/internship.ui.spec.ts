@@ -228,8 +228,8 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.getByLabel('Mã đợt').fill('TEST-T3');
   await page.getByLabel('Tên đợt').fill('Đợt thử DEV05');
   await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Nhận Placement từ T5 vào ' + cohort.name })).toBeVisible();
-  await page.getByLabel('Placement ID').fill(ids.other);
+  await expect(page.getByRole('heading', { name: 'Nhận hồ sơ tiếp nhận vào ' + cohort.name })).toBeVisible();
+  await page.getByLabel('Mã hồ sơ tiếp nhận').fill(ids.other);
   await page.getByRole('button', { name: 'Đối chiếu và nhận hồ sơ' }).click();
   await expect(page.getByText(ids.other + ': Đã nhận')).toBeVisible();
   await openWorkspacePage(page, 'Nhóm thực tập');
@@ -288,7 +288,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
   await page.getByRole('button', { name: 'Xem nhóm ' + group.code }).click();
-  await page.getByLabel('Case ID chưa có nhóm').fill(ids.other);
+  await page.getByLabel('Mã hồ sơ chưa có nhóm').fill(ids.other);
   await page.getByRole('button', { name: 'Thêm vào nhóm' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ caseId: ids.other, expectedCaseVersion: 7, expectedGroupVersion: group.version });

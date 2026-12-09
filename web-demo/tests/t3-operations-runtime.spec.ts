@@ -26,10 +26,10 @@ test('HR imports 40 placements into four groups; school coordinates, evaluates q
   await page.getByLabel('Mã đợt', { exact: true }).fill('SYNTHETIC-T3-UI');
   await page.getByLabel('Tên đợt', { exact: true }).fill('Synthetic T3 runtime UI');
   await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Tiếp nhận Placement từ danh sách', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nhận hồ sơ tiếp nhận từ danh sách', exact: true })).toBeVisible();
   console.log('T3 runtime: cohort created');
   const csv = 'placementId\n' + env('PLACEMENTS').split(',').join('\n') + '\ninvalid-id\n';
-  await page.getByLabel('Tệp danh sách Placement', { exact: true }).setInputFiles({ name: 'synthetic-placements.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+  await page.getByLabel('Tệp danh sách tiếp nhận', { exact: true }).setInputFiles({ name: 'synthetic-placements.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
   await page.getByRole('button', { name: 'Xem trước danh sách tiếp nhận', exact: true }).click();
   await expect(page.getByText('40 dòng hợp lệ / 41 dòng.', { exact: false })).toBeVisible({ timeout: 45000 });
   await page.getByLabel('Chọn tất cả dòng hợp lệ', { exact: true }).check();
@@ -37,7 +37,7 @@ test('HR imports 40 placements into four groups; school coordinates, evaluates q
   await expect(page.getByLabel('Chọn dòng 42', { exact: true })).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('button', { name: 'Xác nhận tiếp nhận 40 Placement', exact: true }).click();
+  await page.getByRole('button', { name: 'Xác nhận nhận 40 hồ sơ tiếp nhận', exact: true }).click();
   await expect(page.getByText('Đã thêm 40; đã có 0; không hợp lệ 0.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tải phiên bản đợt mới', exact: true }).click();
   await openWorkspacePage(page, 'Nhóm thực tập');

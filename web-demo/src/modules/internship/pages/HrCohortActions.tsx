@@ -96,7 +96,7 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
     event.preventDefault();
     const values = ids.split(/[\s,;]+/).map(id => id.trim()).filter(Boolean);
     if (!values.length || values.length > 1000 || values.some(id => !uuid.test(id)) || new Set(values).size !== values.length) {
-      setFeedback('Nhập 1–1000 Placement ID dạng UUID, không trùng nhau.'); return;
+      setFeedback('Nhập 1–1000 mã hồ sơ tiếp nhận dạng UUID, không trùng nhau.'); return;
     }
     const value = await send<BatchResult>(path + '/members:batch', {
       expectedVersion: version, placementIds: values, previewId: null, fileHash: null
@@ -121,9 +121,9 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
   }
   return <div className="stack t3-cohort-actions">
     {(section === 'all' || section === 'cohorts') && <form className="panel stack" onSubmit={event => void intake(event)}>
-      <h3>Nhận Placement từ T5 vào {cohort.name}</h3>
-      <p className="muted">Dán Placement ID đã được cấp, mỗi dòng một ID. T3 chỉ đối chiếu nguồn T5; không tạo Placement mới.</p>
-      <label>Placement ID<textarea value={ids} onChange={event => setIds(event.target.value)} rows={4} placeholder="UUID mỗi dòng" /></label>
+      <h3>Nhận hồ sơ tiếp nhận vào {cohort.name}</h3>
+      <p className="muted">Dán mã hồ sơ tiếp nhận đã được duyệt, mỗi dòng một mã. Hệ thống chỉ đối chiếu hồ sơ hợp lệ trong kỳ, không tạo mới.</p>
+      <label>Mã hồ sơ tiếp nhận<textarea value={ids} onChange={event => setIds(event.target.value)} rows={4} placeholder="Mỗi dòng một mã hồ sơ tiếp nhận" /></label>
       <button disabled={busy || !ids.trim()}>Đối chiếu và nhận hồ sơ</button>
       {result && <ul aria-label="Kết quả nhận hồ sơ">{result.items.map(item => <li key={item.placementId}>
         {item.placementId}: {item.outcome === 'ADDED' ? 'Đã nhận' :

@@ -45,7 +45,7 @@ export function HrGroupManagement({ assignment, group, groups, changed }: {
     event.preventDefault();
     const id = (action === 'add' ? caseId : moveId).trim();
     if (!isUuid(id) || action === 'move' && (!targetId || !/^[A-Z0-9_]{3,64}$/.test(reason.trim()))) {
-      setFeedback('Kiểm tra Case ID, nhóm đích và mã lý do (3–64 ký tự A-Z, 0-9, _).'); return;
+      setFeedback('Kiểm tra mã hồ sơ, nhóm đích và mã lý do (3–64 ký tự A-Z, 0-9, _).'); return;
     }
     setBusy(true); setFeedback('');
     try {
@@ -88,7 +88,7 @@ export function HrGroupManagement({ assignment, group, groups, changed }: {
           aria-label={'Xem hồ sơ ' + id} onClick={()=>void inspect(id)}>Xem hồ sơ</button></td></tr>)}
       </tbody></table></div>
       {members.length === 0 && <p>Không tìm thấy hồ sơ phù hợp.</p>}
-      <details><summary>Tra cứu theo mã Case</summary><label>Kiểm tra trạng thái Case<select disabled={busy} value={inspectId} onChange={event => {
+      <details><summary>Tra cứu theo mã hồ sơ</summary><label>Kiểm tra trạng thái hồ sơ<select disabled={busy} value={inspectId} onChange={event => {
         setInspectId(event.target.value); setDetail(null); setDetailError('');
       }}>
         <option value="">Chọn hồ sơ…</option>
@@ -105,7 +105,7 @@ export function HrGroupManagement({ assignment, group, groups, changed }: {
     <div className="stack t3-group-forms-pane">
     <form className="stack" onSubmit={event => void submit('add', event)}>
       <h4>Thêm vào nhóm</h4>
-      <label>Case ID chưa có nhóm<input value={caseId} onChange={event => { setCaseId(event.target.value); pending.current = null; }} placeholder="UUID hồ sơ trong đợt" required /></label>
+      <label>Mã hồ sơ chưa có nhóm<input value={caseId} onChange={event => { setCaseId(event.target.value); pending.current = null; }} placeholder="Nhập mã hồ sơ trong đợt" required /></label>
       <button disabled={busy || !isUuid(caseId.trim())}>Thêm vào nhóm</button>
     </form>
     {group.caseIds.length > 0 && groups.length > 1 && <form className="stack" onSubmit={event => void submit('move', event)}>
