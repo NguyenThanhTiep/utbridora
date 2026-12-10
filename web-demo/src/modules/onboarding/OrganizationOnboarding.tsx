@@ -1236,7 +1236,7 @@ function ApplicationEditor({ me, id, historyOnly }: { me: Me; id: string; histor
                       required
                       minLength={2}
                       maxLength={64}
-                      pattern="[A-Z0-9][A-Z0-9._:/-]{1,63}"
+                      pattern={'[A-Z0-9][A-Z0-9._:\\/\\-]{1,63}'}
                       value={data.identityKey.code}
                       onChange={(e) => change({ identityKey: { ...data.identityKey, code: e.target.value.toUpperCase() } })}
                     />
@@ -1275,7 +1275,7 @@ function ApplicationEditor({ me, id, historyOnly }: { me: Me; id: string; histor
                   </label>
                   <label>
                     Điện thoại
-                    <input required pattern="[+0-9 ()-]{7,25}" value={data.contactPhone} onChange={(e) => change({ contactPhone: e.target.value })} />
+                    <input required pattern={'[+0-9 \\(\\)\\-]{7,25}'} value={data.contactPhone} onChange={(e) => change({ contactPhone: e.target.value })} />
                   </label>
                   <label className="org-onb-span-2">
                     Email liên hệ
