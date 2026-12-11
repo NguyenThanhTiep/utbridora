@@ -617,3 +617,16 @@ test('enterprise demand editor presents major names instead of raw major codes w
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
   await expect(page.locator('.operation-toast strong')).toHaveText('Tạo thành công');
 });
+
+test('desktop demand description remains compact beside a long skill column',async({page})=>{
+ await page.setViewportSize({width:1440,height:1000});await session(page);
+ await page.route('**/api/v1/enterprise/demands?**',r=>r.fulfill({json:empty}));await open(page);await fill(page,false);
+ const description=page.getByLabel('Mô tả công việc',{exact:true});
+ const before=(await description.boundingBox())!.height;
+ await page.locator('.bm01-col-right').evaluate(node=>{const extra=document.createElement('div');extra.style.height='1000px';node.appendChild(extra);});
+ expect((await description.boundingBox())!.height).toBe(before);expect(before).toBeGreaterThanOrEqual(190);expect(before).toBeLessThan(250);
+ await expect(page.locator('.demand-skill-picker')).toHaveCSS('border-top-width','0px');
+ const icon=page.locator('.demand-editor .vn-date-icon').first();expect((await icon.boundingBox())!.width).toBe(38);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await page.screenshot({path:'test-results/audit-demand-desktop.png',fullPage:false,animations:'disabled'});
+});

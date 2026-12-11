@@ -74,7 +74,8 @@ public class MeetingScheduleService {
     @Transactional public Meeting rsvp(Authentication auth,UUID id,String key,Rsvp input){
         var r=row(id.toString());var a=access(auth,r);owners.live(a);invited(auth,r);
         return ledger.execute(command(auth,a,id,"MEETING_RSVP",key,input),Meeting.class,()->{
-            scheduled(r,input.expectedVersion());if(!Instant.now().isBefore(time(r,"ends_at")))throw failure(409,"STATE_CONFLICT");
+            if(number(r,"version")!=input.expectedVersion()||input.expectedVersion()>=9_007_199_254_740_991L)throw failure(409,"VERSION_CONFLICT");
+            if(!Set.of("SCHEDULED","OPEN").contains(r.get("state"))||!Instant.now().isBefore(time(r,"ends_at")))throw failure(409,"STATE_CONFLICT");
             if(input.suggestedStartsAt()!=null){if(!Instant.now().isBefore(input.suggestedStartsAt()))throw failure(422,"INVALID_PERIOD");owners.window(a,input.suggestedStartsAt(),input.suggestedStartsAt().plus(Duration.between(time(r,"starts_at"),time(r,"ends_at"))));}
             long v=number(r,"version")+1;
             jdbc.update("INSERT INTO workspace_meeting_responses(meeting_id,meeting_version,schedule_version,user_id,response,suggested_starts_at,note,responded_at) VALUES(?,?,?,?,?,?,?,UTC_TIMESTAMP(6))",id.toString(),v,number(r,"schedule_version"),actor(auth),input.response(),input.suggestedStartsAt()==null?null:utc(input.suggestedStartsAt()),input.note());
@@ -102,7 +103,7 @@ public class MeetingScheduleService {
     private void scheduled(Map<String,Object> r,long expected){if(number(r,"version")!=expected||expected>=9_007_199_254_740_991L||number(r,"schedule_version")>=9_007_199_254_740_991L)throw failure(409,"VERSION_CONFLICT");if(!"SCHEDULED".equals(r.get("state")))throw failure(409,"STATE_CONFLICT");}
     private Meeting view(Authentication auth,GroupConversationOwner.Access a,Map<String,Object> r){
         var caps=new ArrayList<String>();boolean active=a.canSend()&&"SCHEDULED".equals(r.get("state")),invited=isInvited(auth,r);
-        if(invited)caps.add("READ");if(active&&owners.organize(auth,a)){caps.add("RESCHEDULE");caps.add("CANCEL");}if(active&&invited&&Instant.now().isBefore(time(r,"ends_at")))caps.add("RSVP");
+        if(invited)caps.add("READ");if(active&&owners.organize(auth,a)){caps.add("RESCHEDULE");caps.add("CANCEL");}if(a.canSend()&&Set.of("SCHEDULED","OPEN").contains(r.get("state"))&&invited&&Instant.now().isBefore(time(r,"ends_at")))caps.add("RSVP");
         if(invited&&a.canSend()&&"OPEN".equals(r.get("state"))&&"PRESENT".equals(r.get("media_desired"))&&"CONFIRMED".equals(r.get("media_enforcement"))){try{boolean host=actor(auth).equals(r.get("host_user_id"));String response=jdbc.queryForObject("SELECT response FROM workspace_meeting_participants WHERE meeting_id=? AND schedule_version=? AND user_id=?",String.class,r.get("id"),number(r,"schedule_version"),actor(auth));var until=owners.mediaUntil(auth,a);var end=time(r,"ends_at").plusSeconds(900);if(end.isBefore(until))until=end;if((host||response!=null&&!response.equals("DECLINE"))&&!Instant.now().isBefore(time(r,"starts_at").minusSeconds(host?900:600))&&Instant.now().isBefore(until))caps.add("MEDIA_ACTIVE");}catch(vn.utbridora.auth.operations.OperationFailure denied){if(!Set.of(403,404,409,422).contains(denied.status))throw denied;}}
         return new Meeting(r.get("id").toString(),new Owner(r.get("owner_type").toString(),UUID.fromString(r.get("owner_id").toString())),r.get("title").toString(),time(r,"starts_at"),time(r,"ends_at"),r.get("state").toString(),number(r,"schedule_version"),number(r,"version"),r.get("host_user_id").toString(),caps,string(r,"media_enforcement"),string(r,"media_desired"));
     }

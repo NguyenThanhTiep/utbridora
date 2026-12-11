@@ -346,3 +346,14 @@
   #root .demand-editor .cooperation-skill-row { grid-template-columns: minmax(0, 1fr); }
   .demand-editor .cooperation-skill-row > .field:nth-child(n+3) label { min-height: 0; }
 }
+
+/* Desktop editor: keep the description independent of the skill column height. */
+@media (min-width:1024px) {
+  #root .demand-editor .bm01-two-col-grid {align-items:start;}
+  #root .demand-editor .bm01-col-left > .demand-section-box,
+  #root .demand-editor .bm01-col-left > .demand-section-box > fieldset,
+  #root .demand-editor .bm01-col-left .demand-textarea-field:has(.demand-description-input),
+  #root .demand-editor .demand-description-input {flex:0 0 auto;}
+  #root .demand-editor .demand-description-input {height:196px;resize:vertical;}
+  #root .demand-editor .demand-skill-picker {border:0;padding:0;background:transparent;}
+}

@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
     "app.bootstrap.admin.email=","app.bootstrap.admin.password=","app.demo.local.enabled=false","app.t5.placement-delivery.enabled=false",
-    "logging.level.org.springframework.jdbc.core=INFO"})
+    "logging.level.org.springframework.jdbc.core=INFO","app.notification-center.enabled=true","app.notification-center.worker-enabled=false","app.notification-center.mail-enabled=true"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class T311GradeRuntimeIT {
     // Only this disposable container permits fault-injection triggers under binary logging.
@@ -48,6 +48,7 @@ class T311GradeRuntimeIT {
     @Autowired JdbcTemplate jdbc;@Autowired PasswordEncoder encoder;
     @Autowired UserRepository users;@Autowired OrganizationRepository organizations;@Autowired MembershipRepository memberships;
     @Autowired vn.utbridora.auth.authorization.AuthorizationPolicy core;
+    @Autowired vn.utbridora.auth.notifications.NotificationProjection notificationProjection;
     @Autowired vn.utbridora.auth.authorization.SchoolDelegationAccess delegationAccess;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     final JsonMapper json=JsonMapper.builder().build();final String password="Synthetic-T311-"+UUID.randomUUID();String hash;
@@ -142,6 +143,25 @@ class T311GradeRuntimeIT {
     private String submitted() throws Exception {var m=login(mentor,mentorGrant);String id=create(m);node(m.call("POST",path(id)+"/submit",Map.of("expectedVersion",1),id(),true),200);return id;}
     private void enable(Browser s,Browser h) throws Exception {node(s.call("PUT",schoolPath(),toggle(0,true),id(),true),200);node(h.call("PUT",hrPath(false),toggle(0,true),id(),true),200);}
     private void hidden(HttpResponse<String> response){var value=node(response,200);assertEquals("HIDDEN",value.get("visibility").asString());assertTrue(value.get("evaluation").isNull());assertEquals("NOT_AVAILABLE",value.get("reasonCode").asString());assertFalse(response.body().contains("total100"));assertFalse(response.body().contains("Quality feedback"));}
+    @Test void notificationsRespectRealGradePublicationAndBothVisibilityPolicies()throws Exception{
+        String evaluation=submitted();var s=login(staff,null);var h=login(hr,hrGrant);
+        node(s.call("POST",path(evaluation)+"/publish",publication(2),id(),true),200);notificationProjection.project();
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Integer.class,student.id,caseId));
+        enable(s,h);notificationProjection.project();
+        assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Integer.class,student.id,caseId)>0);
+        var b=login(student,null);String notice=jdbc.queryForList("SELECT id FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades' ORDER BY sequence DESC",String.class,student.id,caseId).getFirst();
+        assertTrue(node(b.call("POST","/api/v1/notification-center/"+notice+"/open",Map.of(),id(),true),200).get("href").asString().contains("#result="+caseId));
+        node(s.call("PUT",schoolPath(),toggle(1,false),id(),true),200);node(b.call("POST","/api/v1/notification-center/"+notice+"/open",Map.of(),id(),true),404);
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=?",Integer.class,outsider.id,caseId));
+    }
+    @Test void studentIsNotNotifiedAboutAnUnpublishedGradeCorrection()throws Exception{
+        var s=login(staff,null);var h=login(hr,hrGrant);var m=login(mentor,mentorGrant);String evaluation=submitted();enable(s,h);
+        node(s.call("POST",path(evaluation)+"/publish",publication(2),id(),true),200);notificationProjection.project();
+        long before=jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId);
+        node(s.call("POST",path(evaluation)+"/revisions",revision(3),id(),true),201);node(m.call("PUT",path(evaluation),Map.of("expectedVersion",4,"scores",scores("1","1",List.of())),id(),true),200);node(m.call("POST",path(evaluation)+"/submit",Map.of("expectedVersion",5),id(),true),200);notificationProjection.project();
+        assertEquals(before,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId));
+        node(s.call("POST",path(evaluation)+"/publish",publication(6),id(),true),200);notificationProjection.project();assertEquals(before+1,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId));
+    }
 
     @ParameterizedTest @CsvSource({"false,false,false","false,false,true","false,true,false","false,true,true","true,false,false","true,false,true","true,true,false","true,true,true"})
     void allEightVisibilityCombinations(boolean published,boolean schoolEnabled,boolean hrEnabled) throws Exception {

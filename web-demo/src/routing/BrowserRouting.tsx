@@ -12,7 +12,7 @@ function position(state:unknown):number|null {
 }
 const stateAt=(n:number)=>({...((history.state && typeof history.state==='object')?history.state:{}),[key]:n});
 function current():Entry {
-  const route=readRoute(location.pathname,location.search);
+  const route=readRoute(location.pathname,location.search,location.hash);
   return {route,href:route.kind==='not-found'?location.pathname+location.search:routeHref(route),position:position(history.state) ?? 0};
 }
 /** URL is the navigation source of truth; route state never contains an authentication token. */
@@ -45,7 +45,7 @@ export function BrowserRouting({children}:{children:ReactNode}) {
     if(href===previous.href)return true;
     if(guard && !canLeaveDemand())return false;
     const url=new URL(href,location.origin);
-    const next={route:readRoute(url.pathname,url.search),href,position:previous.position+(replace?0:1)};
+    const next={route:readRoute(url.pathname,url.search,url.hash),href,position:previous.position+(replace?0:1)};
     history[replace?'replaceState':'pushState'](stateAt(next.position),'',href);
     active.current=next;setEntry(next);return true;
   },[]);
@@ -55,8 +55,9 @@ export function BrowserRouting({children}:{children:ReactNode}) {
       const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[href]'):null;
       if(!link || link.hasAttribute('download') || link.target && link.target!=='_self')return;
       const url=new URL(link.href,location.href);
-      if(url.origin!==location.origin || url.hash)return; // Mail-token fragments and skip links retain their native behavior.
-      const target=readRoute(url.pathname,url.search);
+      if(url.origin!==location.origin)return;
+      const target=readRoute(url.pathname,url.search,url.hash);
+      if(url.hash&&!(target.kind==='workspace'&&target.notificationFocusId))return; // Mail-token fragments and skip links keep native behavior.
       if(target.kind==='not-found')return; // Asset/API/download URLs are not application routes.
       event.preventDefault();go(target);
     };

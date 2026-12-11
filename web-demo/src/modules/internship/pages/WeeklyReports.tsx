@@ -1,3 +1,4 @@
+import {caseStateLabel} from '../displayLabels';
 import {DateInput} from '../../../ui/DateInput';
 import {formatDateDMY,formatDateTimeDMY} from '../../../ui/dateFormat';
 import { useEffect, useState, type Ref } from 'react';
@@ -8,26 +9,54 @@ import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { ReportEvidence } from './ReportEvidence';
 import { FileDropzone } from '../../../ui/FileDropzone';
 import { WeeklyReportShare } from '../../collaboration/WeeklyReportShare';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
+import '../styles.css';
+import '../../workspace-ui/enterprise-workspace.css';
 
 const reportStatus = (state: string) => ({DRAFT: 'Bản nháp', SUBMITTED: 'Đã nộp', REVIEWED: 'Đã nhận xét'} as Record<string,string>)[state] || state;
+type CaseLabel={caseId:string;displayName:string|null;studentCode:string|null;enterpriseName:string;termCode:string;state:string};
+const caseLabel=(row:CaseLabel)=>[row.displayName,row.studentCode?'MSSV '+row.studentCode:null,row.enterpriseName,row.termCode,caseStateLabel(row.state)].filter(Boolean).join(' · ');
 
 export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
   contextId?: string; caseIds?: string[]; student: boolean; mentor: boolean; denied: () => void;
 }) {
+  const focusedCase=useNoticeFocus('case');
+  const [caseLabels,setCaseLabels]=useState<Record<string,string>>({});
   const [choices, setChoices] = useState(caseIds || []), [caseId, setCaseId] = useState(''), [lookup, setLookup] = useState('');
   const [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0), [lookupId, setLookupId] = useState('');
   const [sharing, setSharing] = useState(false);
   const [lookupBusy, setLookupBusy] = useState(false), [choicesBusy, setChoicesBusy] = useState(false);
+  useEffect(()=>{if(!focusedCase)return;if(student)setLookupId(focusedCase);else if(caseIds?.includes(focusedCase))setCaseId(focusedCase);},[focusedCase,student,caseIds]);
   useEffect(() => {
-    if (caseIds) { setChoices(caseIds); setChoicesBusy(false); return; }
+    if (caseIds&&!student) { setChoices(caseIds); setChoicesBusy(false); return; }
     const c = new AbortController(); setMessage(''); setChoicesBusy(true);
     // All pages, independent of board filters. Canonical API still enforces student ownership.
-    const read=student?workflowPages<{caseId:string}>('/t3/me/cases',undefined,c.signal).then(rows=>rows.map(row=>row.caseId))
+    const read=student?workflowPages<{caseId:string;enterpriseName?:string;schoolName?:string;termCode?:string;state?:string}>('/t3/me/cases',undefined,c.signal).then(rows=>{
+        if(!c.signal.aborted)setCaseLabels(Object.fromEntries(rows.map(row=>[row.caseId,[row.enterpriseName,row.termCode,row.state?caseStateLabel(row.state):null].filter(Boolean).join(' · ')])));
+        return rows.filter(row=>!caseIds||caseIds.includes(row.caseId)).map(row=>row.caseId);
+      })
       :workflowPages<InternshipTask>('/t3/tasks',undefined,c.signal).then(tasks=>tasks.flatMap(task=>task.assignments.map(a=>a.caseId)));
     void read.then(ids=>{if(!c.signal.aborted)setChoices([...new Set(ids)]);})
       .catch(error=>{if(!c.signal.aborted){if(accessLost(error))denied();else setMessage(workflowError(error));}})
       .finally(()=>{if(!c.signal.aborted)setChoicesBusy(false);});
-  }, [caseIds, attempt]);
+    return()=>c.abort();
+  }, [caseIds, attempt,student,contextId]);
+  useEffect(()=>{
+    if(student)return;
+    const c=new AbortController();setCaseLabels({});
+    const ids=choices.filter(id=>uuidPattern.test(id));
+    void(async()=>{try{
+      const labels:Record<string,string>={};
+      for(let start=0;start<ids.length;start+=50){
+        const batch=ids.slice(start,start+50),rows=await workflowRead<CaseLabel[]>('/t3/case-labels?caseIds='+batch.join(','),contextId,c.signal);
+        if(c.signal.aborted)return;
+        if(rows.some(row=>!batch.includes(row.caseId))){denied();return;}
+        for(const row of rows)labels[row.caseId]=caseLabel(row);
+      }
+      if(!c.signal.aborted)setCaseLabels(labels);
+    }catch(error){if(!c.signal.aborted&&accessLost(error))denied();}})();
+    return()=>c.abort();
+  },[student,contextId,choices.join('|')]);
   useEffect(() => {
     if (!lookupId || !student) { setLookupBusy(false); return; }
     const c = new AbortController(); setMessage(''); setLookupBusy(true);
@@ -39,10 +68,10 @@ export function WeeklyReports({ contextId, caseIds, student, mentor, denied }: {
       .finally(() => { if (!c.signal.aborted) setLookupBusy(false); });
     return () => c.abort();
   }, [lookupId, attempt, student]);
-  return <section className="panel stack t3-workflow enterprise-workspace"><h3>Báo cáo tuần</h3>
+  return <section className="panel stack t3-workflow enterprise-workspace" data-draft-scope={JSON.stringify([contextId,caseId])}><h3>Báo cáo tuần</h3>
     {message && <p role="alert">{message}</p>}
-    <label>Hồ sơ cho báo cáo<select disabled={sharing} value={caseId} onChange={event => setCaseId(event.target.value)}>
-      <option value="">Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}
+    <label>Hồ sơ cho báo cáo<select disabled={sharing||choicesBusy} value={caseId} onChange={event => setCaseId(event.target.value)}>
+      <option value="">Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>{caseLabels[id]||'Hồ sơ thực tập'} · #{id.slice(-8).toUpperCase()}</option>)}
     </select></label>
     {student && <details><summary>Tìm hồ sơ chưa có nhiệm vụ</summary><form onSubmit={event => { event.preventDefault();
       if (!sharing && uuidPattern.test(lookup)) { setLookupId(lookup); setAttempt(n => n + 1); }

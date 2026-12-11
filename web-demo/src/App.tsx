@@ -1,52 +1,65 @@
+import {lazy,Suspense} from 'react';
 import {AccountOverview as RichAccountOverview,PasswordChangeDialog} from './account/AccountOverview';
 import {SessionRecovery} from './auth/SessionRecovery';
 import {useSessionActivity} from './auth/sessionActivity';
 import {FormDraftRecovery,clearFormDrafts} from './ui/FormDraftRecovery';
-import {CommunityReviewModeration} from './modules/partners/CommunityReviewModeration';
-import {PublicArticlesAdmin} from './modules/partners/PublicArticlesAdmin';
-import {OrganizationOnboarding,OrganizationRegistration} from './modules/onboarding/OrganizationOnboarding';
-import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspace';
-import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
-import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
+const CommunityReviewModeration=lazy(()=>import('./modules/partners/CommunityReviewModeration').then(module=>({default:module.CommunityReviewModeration})));
+const PublicArticlesAdmin=lazy(()=>import('./modules/partners/PublicArticlesAdmin').then(module=>({default:module.PublicArticlesAdmin})));
+const OrganizationOnboarding=lazy(()=>import('./modules/onboarding/OrganizationOnboarding').then(module=>({default:module.OrganizationOnboarding})));
+const OrganizationRegistration=lazy(()=>import('./modules/onboarding/OrganizationOnboarding').then(module=>({default:module.OrganizationRegistration})));
+const PartnerNetworkWorkspace=lazy(()=>import('./modules/partners/PartnerNetworkWorkspace').then(module=>({default:module.PartnerNetworkWorkspace})));
+const PartnerWorkspace=lazy(()=>import('./modules/partners/PartnerWorkspace').then(module=>({default:module.PartnerWorkspace})));
+const OrganizationReviewWorkspace=lazy(()=>import('./modules/onboarding/OrganizationOperations').then(module=>({default:module.OrganizationReviewWorkspace})));
+const OrganizationOperationWorkspace=lazy(()=>import('./modules/onboarding/OrganizationOperations').then(module=>({default:module.OrganizationOperationWorkspace})));
+const OrganizationConsents=lazy(()=>import('./modules/onboarding/OrganizationOperations').then(module=>({default:module.OrganizationConsents})));
+const OrganizationGovernanceWorkspace=lazy(()=>import('./modules/onboarding/OrganizationOperations').then(module=>({default:module.OrganizationGovernanceWorkspace})));
+const OrganizationMemberAcceptance=lazy(()=>import('./modules/onboarding/OrganizationOperations').then(module=>({default:module.OrganizationMemberAcceptance})));
+const OrganizationLifecycleWorkspace=lazy(()=>import('./modules/onboarding/OrganizationOperations').then(module=>({default:module.OrganizationLifecycleWorkspace})));
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api, send, login, logout, whoAmI, resumeSession, ApiError, type Me, type Grant } from './api';
 import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
-import { MatchingStatistics } from './modules/matching/MatchingStatistics';
-import { AdminOverview, UserManagement, OrganizationManagement, AuditViewer } from './management';
+const MatchingStatistics=lazy(()=>import('./modules/matching/MatchingStatistics').then(module=>({default:module.MatchingStatistics})));
+const AdminOverview=lazy(()=>import('./management').then(module=>({default:module.AdminOverview})));
+const UserManagement=lazy(()=>import('./management').then(module=>({default:module.UserManagement})));
+const OrganizationManagement=lazy(()=>import('./management').then(module=>({default:module.OrganizationManagement})));
+const AuditViewer=lazy(()=>import('./management').then(module=>({default:module.AuditViewer})));
 import { useAdminSpotlight } from './adminEffects';
 import { RotatingHeadline } from './auth/RotatingHeadline';
 import { ConstellationMesh } from './auth/ConstellationMesh';
-import { ScreeningWorkspace } from './modules/screening/ScreeningWorkspace';
+const ScreeningWorkspace=lazy(()=>import('./modules/screening/ScreeningWorkspace').then(module=>({default:module.ScreeningWorkspace})));
 import { ScreeningNavigation } from './modules/screening/ScreeningNavigation';
-import { GroupChat } from './modules/collaboration/GroupChat';
-import { FreelanceWorkspace } from './modules/freelance/FreelanceWorkspace';
+const GroupChat=lazy(()=>import('./modules/collaboration/GroupChat').then(module=>({default:module.GroupChat})));
+const FreelanceWorkspace=lazy(()=>import('./modules/freelance/FreelanceWorkspace').then(module=>({default:module.FreelanceWorkspace})));
 import { FreelanceNavigation } from './modules/freelance/FreelanceNavigation';
-import { InternshipWorkspace } from './modules/internship/pages/InternshipWorkspace';
+const InternshipWorkspace=lazy(()=>import('./modules/internship/pages/InternshipWorkspace').then(module=>({default:module.InternshipWorkspace})));
 import type { HrSection } from './modules/internship/pages/InternshipWorkspace';
-import { CaseEntry } from './modules/internship/pages/CaseEntry';
-import { EvaluationsPage } from './modules/internship/pages/EvaluationsPage';
-import { SchoolCaseLookup } from './modules/internship/pages/SchoolCaseLookup';
-import { OperationsPage } from './modules/internship/pages/OperationsPage';
-import { SchoolPreferenceReview } from './modules/internship/management/SchoolPreferenceReview';
-import { SentMentorInvitations } from './modules/internship/management/SentMentorInvitations';
-import { AssignmentManagementPage } from './modules/internship/management/AssignmentManagementPage';
+const CaseEntry=lazy(()=>import('./modules/internship/pages/CaseEntry').then(module=>({default:module.CaseEntry})));
+const EvaluationsPage=lazy(()=>import('./modules/internship/pages/EvaluationsPage').then(module=>({default:module.EvaluationsPage})));
+const SchoolCaseLookup=lazy(()=>import('./modules/internship/pages/SchoolCaseLookup').then(module=>({default:module.SchoolCaseLookup})));
+const OperationsPage=lazy(()=>import('./modules/internship/pages/OperationsPage').then(module=>({default:module.OperationsPage})));
+const SchoolPreferenceReview=lazy(()=>import('./modules/internship/management/SchoolPreferenceReview').then(module=>({default:module.SchoolPreferenceReview})));
+const SentMentorInvitations=lazy(()=>import('./modules/internship/management/SentMentorInvitations').then(module=>({default:module.SentMentorInvitations})));
+const AssignmentManagementPage=lazy(()=>import('./modules/internship/management/AssignmentManagementPage').then(module=>({default:module.AssignmentManagementPage})));
 import { canDiscoverWorkspace } from './modules/internship/access';
 
 import { studentGrants } from './modules/student/access';
-import { StudentOverviewPage } from './modules/student/pages/StudentOverviewPage';
-import { MyProfilePage } from './modules/student/pages/MyProfilePage';
+const StudentOverviewPage=lazy(()=>import('./modules/student/pages/StudentOverviewPage').then(module=>({default:module.StudentOverviewPage})));
+const MyProfilePage=lazy(()=>import('./modules/student/pages/MyProfilePage').then(module=>({default:module.MyProfilePage})));
 import { InvitationsPreferencesPage, type StudentResponseTab } from './modules/student/pages/InvitationsPreferencesPage';
-import { OpportunitiesPage } from './modules/student/pages/OpportunitiesPage';
-import { InternshipTasksPage } from './modules/student/pages/InternshipTasksPage';
-import { CapabilityPage } from './modules/student/pages/CapabilityPage';
-import { ReportsResultsPage } from './modules/student/pages/ReportsResultsPage';
-import { MyInternshipPage } from './modules/student/pages/MyInternshipPage';
-import { MentorInvitations } from './modules/internship/pages/MentorInvitations';
+const OpportunitiesPage=lazy(()=>import('./modules/student/pages/OpportunitiesPage').then(module=>({default:module.OpportunitiesPage})));
+const InternshipTasksPage=lazy(()=>import('./modules/student/pages/InternshipTasksPage').then(module=>({default:module.InternshipTasksPage})));
+const CapabilityPage=lazy(()=>import('./modules/student/pages/CapabilityPage').then(module=>({default:module.CapabilityPage})));
+const ReportsResultsPage=lazy(()=>import('./modules/student/pages/ReportsResultsPage').then(module=>({default:module.ReportsResultsPage})));
+const MyInternshipPage=lazy(()=>import('./modules/student/pages/MyInternshipPage').then(module=>({default:module.MyInternshipPage})));
+const MentorInvitations=lazy(()=>import('./modules/internship/pages/MentorInvitations').then(module=>({default:module.MentorInvitations})));
 import './modules/workflows.css';
 // DEV08 đã nối màn hình danh mục kỹ năng vào khung ứng dụng hiện có để người kiểm thử mở được giao diện US-T4-06.
 import { SkillTaxonomy } from './modules/taxonomy';
-import { DemandWorkspace, SchoolWorkspace, portalPageTitle, canLeaveDemand, type PortalPage } from './modules/cooperation';
-import { SchoolDelegations } from './modules/delegations/SchoolDelegations';
+import {portalPageTitle,type PortalPage} from './modules/cooperation/portal/navigation';
+import {canLeaveDemand} from './modules/cooperation/navigation';
+const DemandWorkspace=lazy(()=>import('./modules/cooperation/DemandWorkspace').then(module=>({default:module.DemandWorkspace})));
+const SchoolWorkspace=lazy(()=>import('./modules/cooperation/SchoolWorkspace').then(module=>({default:module.SchoolWorkspace})));
+const SchoolDelegations=lazy(()=>import('./modules/delegations/SchoolDelegations').then(module=>({default:module.SchoolDelegations})));
 import { useSurfaceSpotlight } from './ui/useSurfaceSpotlight';
 import { useSidebarNav } from './ui/useSidebarNav';
 import { internshipSpotlightTargets, studentSpotlightTargets, workspaceFrames } from './ui/workspaceSurfaces';
@@ -76,7 +89,7 @@ function initials(name: string) {
 }
 
 function PartnerLanding(){useEffect(()=>{location.replace('/partner-network/index.html');},[]);return <main><p role="status">Đang mở Mạng lưới đối tác…</p><a href="/partner-network/index.html">Mở Mạng lưới đối tác</a></main>;}
-export default function App() { if(['','/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/,'')))return <PartnerLanding/>;return <BrowserRouting><AppShell /></BrowserRouting>; }
+export default function App() { if(['','/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/,'')))return <PartnerLanding/>;return <BrowserRouting><Suspense fallback={<main><p role="status">Đang tải màn hình…</p></main>}><AppShell /></Suspense></BrowserRouting>; }
 function AppShell() {
   const router=useBrowserRouting()!,route=router.route;
   const destination=route.kind==='workspace'?route:view('account');
@@ -106,6 +119,8 @@ function AppShell() {
   useEffect(()=>setPasswordChangeOpen(false),[me?.userId]);
   const [railTip, setRailTip] = useState<{ label: string; top: number } | null>(null);
   const [portalUnreadCount, setPortalUnreadCount] = useState(0);
+  const commonUnreadActive=useRef(false);
+  useEffect(()=>{commonUnreadActive.current=false;setPortalUnreadCount(0);},[me?.userId]);
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [justSignedOut, setJustSignedOut] = useState(false);
   const [internshipTopbar, setInternshipTopbar] = useState<HTMLDivElement | null>(null);
@@ -223,16 +238,19 @@ function AppShell() {
   };
 
   useEffect(() => {
-    if (!portalSide) setPortalUnreadCount(0);
+    if (!portalSide&&!commonUnreadActive.current) setPortalUnreadCount(0);
   }, [portalSide, me?.userId]);
 
   useEffect(() => {
     const onUnread = (event: Event) => {
+      if(event.type==='bridora:notification-center-count')commonUnreadActive.current=true;
+      else if(commonUnreadActive.current)return;
       const next = Number((event as CustomEvent<number>).detail);
       setPortalUnreadCount(Number.isFinite(next) && next > 0 ? next : 0);
     };
     window.addEventListener('bridora:portal-unread', onUnread);
-    return () => window.removeEventListener('bridora:portal-unread', onUnread);
+    window.addEventListener('bridora:notification-center-count',onUnread);
+    return () => {window.removeEventListener('bridora:portal-unread', onUnread);window.removeEventListener('bridora:notification-center-count',onUnread);};
   }, []);
 
   useEffect(() => {

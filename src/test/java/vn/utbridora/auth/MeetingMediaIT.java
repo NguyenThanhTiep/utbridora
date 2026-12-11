@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.*;
     "app.bootstrap.admin.email=","app.bootstrap.admin.password=","app.t5.placement-delivery.enabled=false",
     "app.t3.week3.http.enabled=true","app.t3.case-closure-delivery.enabled=false","app.meetings.enabled=true",
     "app.collaboration.enabled=true","app.meetings.media-enabled=true","app.meetings.worker-enabled=false",
-    "app.meetings.credential-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","logging.level.org.springframework.jdbc=WARN"})
+    "app.meetings.credential-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=","logging.level.org.springframework.jdbc=WARN","app.notification-center.enabled=true","app.notification-center.worker-enabled=false"})
 @Import(MeetingMediaIT.Config.class) @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class MeetingMediaIT {
     @DynamicPropertySource static void db(DynamicPropertyRegistry p){T3OperationsIT.db(p);}
@@ -32,6 +32,7 @@ class MeetingMediaIT {
         void reset(){rooms.clear();revoked.clear();failCreate=failRemove=failDelete=false;issues=0;onCreate=null;}
     }
     @Autowired ApplicationContext context;@LocalServerPort int port;@Autowired FakeMedia provider;@Autowired MeetingMediaWorker worker;@Autowired MeetingNotifications notifications;
+    @Autowired vn.utbridora.auth.notifications.NotificationProjection notificationProjection;
     MeetingScheduleIT c;T3OperationsIT f;T3OperationsIT.Browser hr,student;String meeting;
     @BeforeAll void setup(){c=new MeetingScheduleIT();c.context=context;c.port=port;c.setup();f=c.f;}
     @BeforeEach void fixture()throws Exception{c.fixture();hr=c.hr;student=c.student;provider.reset();c.start=Instant.now().plusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS);c.end=c.start.plusSeconds(1800);meeting=c.make();}
@@ -54,6 +55,7 @@ class MeetingMediaIT {
         assertTrue(Duration.between(Instant.now(),Instant.parse(f.field(body,"expiresAt"))).toSeconds()<=90);assertEquals(404,c.mentor.call("GET",path("/admissions/"+aid),null,null,false).statusCode());
     }
     @Test void hostPolicyStillCreatesAndConsumesOwnAdmission()throws Exception{open();String aid=request(hr);String body=f.ok(hr.call("POST",path("/join"),join(aid),c.id(),true),200);assertTrue(body.contains("participantIdentity"));assertEquals("CONSUMED",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_admissions WHERE id=?",String.class,aid));}
+    @Test void invitedParticipantCanRespondAfterHostOpenedWithoutBypassingAdmission()throws Exception{open();assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());long current=version();f.ok(student.call("POST",path("/rsvp"),c.rsvp(current,"ACCEPT"),c.id(),true),200);String admission=request(student);assertEquals("WAITING",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_admissions WHERE id=?",String.class,admission));notificationProjection.project();assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND title='Có người xin vào phòng chờ'",Integer.class,f.hr.id,meeting));assertEquals(409,student.call("POST",path("/join"),join(admission),c.id(),true).statusCode());approve(admission);f.ok(student.call("POST",path("/join"),join(admission),c.id(),true),200);}
     @Test void noResponseDeclineWindowAndOutsiderNeverGetTokens()throws Exception{open();assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());assertEquals(404,f.login(f.otherStudent,null).call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());assertEquals(404,student.call("GET",path("/admissions"),null,null,false).statusCode());assertEquals(0,provider.issues);}
     @Test void expiredAdmissionAndGenerationCannotJoin()throws Exception{accept();open();String aid=request(student);approve(aid);f.jdbc.update("UPDATE workspace_meeting_admissions SET expires_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE id=?",aid);assertEquals(409,student.call("POST",path("/join"),join(aid),c.id(),true).statusCode());assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",2),c.id(),true).statusCode());assertEquals(0,provider.issues);}
     @Test void rejoinAfterReloadNeedsOldIdentityRevokedAndFreshApproval()throws Exception{accept();open();String a=request(student);approve(a);f.ok(student.call("POST",path("/join"),join(a),c.id(),true),200);f.ok(student.call("POST",path("/leave"),Map.of(),c.id(),true),202);String next=request(student);approve(next);assertEquals(409,student.call("POST",path("/join"),join(next),c.id(),true).statusCode());drain();f.ok(student.call("POST",path("/join"),join(next),c.id(),true),200);assertEquals(2,provider.issues);assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_identities WHERE meeting_id=? AND revoked_at IS NULL",Integer.class,meeting));}

@@ -107,3 +107,18 @@ test('Placement UI separates create, approve, activate, handoff and cancel; ente
   await expect(page.getByRole('row').filter({ hasText: 'Hồ sơ tiếp nhận #1' })).toContainText('Đã hủy');
   await expect(page.getByRole('button', {name: 'Tạo hồ sơ chờ phê duyệt', exact: true})).toHaveCount(0);await expect(page.getByRole('button', {name: 'Hủy tiếp nhận', exact: true})).toHaveCount(0);
 });
+
+test('focus refresh preserves share edits; stale version blocks submission and revoked access removes details',async({page})=>{
+ await setup(page);let version=1,denied=false,reads=0;
+ await page.route('**/api/v1/school/cooperations/coop-1/proposals?*',r=>{reads++;return denied?r.fulfill({status:403,json:{errorCode:'ACCESS_DENIED'}}):r.fulfill({json:pageOf([{...reserved,state:'ACCEPTED',invitationId:'invite-a',version,activeConsentId:'consent-a',activeConsentVersion:1,activeConsentExpiresAt:reserved.reservationUntil,shareableFields:['phone','email']}])});});
+ await page.goto(url);await page.getByRole('button',{name:'Cấp chia sẻ',exact:true}).click();
+ const phone=page.getByRole('checkbox',{name:'Điện thoại',exact:true});await phone.uncheck();
+ const form=page.locator('form[data-draft-id="grant-share"]');await form.evaluate(node=>node.setAttribute('data-persisted','yes'));
+ const before=reads;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect.poll(()=>reads).toBeGreaterThan(before);
+ await expect(page.getByText('Đang tải tiến trình…',{exact:true})).toHaveCount(0);await expect(form).toHaveAttribute('data-persisted','yes');await expect(phone).not.toBeChecked();
+ version=2;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect(page.getByText('Hồ sơ vừa thay đổi.',{exact:false})).toBeVisible();await expect(phone).not.toBeChecked();
+ await expect(page.getByRole('button',{name:'Xác nhận cấp chia sẻ',exact:true})).toBeDisabled();
+ await page.getByRole('button',{name:'Hủy chỉnh sửa để tải dữ liệu mới'}).click();await page.getByRole('button',{name:'Cấp chia sẻ',exact:true}).click();await expect(phone).toBeChecked();
+ denied=true;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(form).toHaveCount(0);await expect(page.getByRole('table',{name:'Tiến trình của từng ứng viên'})).toHaveCount(0);
+});

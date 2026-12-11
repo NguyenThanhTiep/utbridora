@@ -147,3 +147,11 @@ for (const width of [1440, 390, 320]) {
     await page.screenshot({ path: `../target/student-t2-reports-${width}.png`, fullPage: true, animations: 'disabled' });
   });
 }
+
+test('student report choices identify the authorized enterprise and term',async({page})=>{
+ await session(page);
+ await page.route('**/api/v1/t3/me/cases?**',r=>r.fulfill({json:pageOf([{caseId,enterpriseName:'Doanh nghiệp Alpha',termCode:'HK1-2027',state:'ACTIVE'},{caseId:'00000000-0000-4000-8000-000000000302',enterpriseName:'Doanh nghiệp Beta',termCode:'HK2-2027',state:'ACTIVE'}])}));
+ await navigate(page,'Báo cáo và đánh giá');
+ const select=page.getByRole('combobox',{name:'Hồ sơ cho báo cáo',exact:true});
+ await expect(select.locator('option').filter({hasText:'Doanh nghiệp Alpha · HK1-2027'})).toHaveCount(1);await expect(select.locator('option').filter({hasText:'Doanh nghiệp Beta · HK2-2027'})).toHaveCount(1);
+});

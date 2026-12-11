@@ -162,16 +162,16 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
       .finally(() => { if (!controller.signal.aborted) setOpeningId(''); });
   };
 
-  const kpiStrip = <div className="workflow-kpi-grid school-summary-strip" aria-label="Thống kê đề nghị hợp tác">
+  const kpiStrip = <div className="workflow-kpi-grid school-summary-strip" aria-label="Thống kê đề nghị hợp tác trong trang hiện tại">
       {summaryCards.map(card => <button key={card.state} type="button"
         className={`kpi-card ${card.tone}${stateFilter === card.state ? ' is-active' : ''}`}
-        disabled={!school && (loading || Boolean(error) || action.busy)}
+        disabled={loading || Boolean(error) || action.busy}
         aria-pressed={stateFilter === card.state} title={stateFilter === card.state ? 'Bỏ lọc trạng thái' : `Lọc: ${card.label}`}
         onClick={() => setStateFilter(current => current === card.state ? '' : card.state)}>
         <span className="kpi-card-label">{card.label}</span>
         <span className="kpi-card-bottom">
-          <strong className="kpi-card-value">{!school && (loading || error) ? '—' : card.count}</strong>
-          <span className="kpi-card-hint" aria-hidden="true">{stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : school ? 'Nhấn để lọc →' : 'Trong trang hiện tại'}</span>
+          <strong className="kpi-card-value">{loading || error ? '—' : card.count}</strong>
+          <span className="kpi-card-hint">{stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : 'Trong trang hiện tại'}</span>
         </span>
       </button>)}
     </div>;
@@ -301,6 +301,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
   const [editing, setEditing] = useState<Verification | null | undefined>(undefined), [error, setError] = useState('');
   const [creatingWithFiles, setCreatingWithFiles] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [createFields,setCreateFields]=useState<string[]>([]);
   const [evidenceHandoff, setEvidenceHandoff] = useState<{
     recordId: string;
     initialFileIds: string[];
@@ -546,6 +547,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
         existing={editing}
         busy={action.busy || creatingWithFiles}
         submitError={createError || action.message}
+        rejectedFields={createError?createFields:action.fieldErrors.map(field=>field.field)}
         evidenceSeed={editing && evidenceHandoff?.recordId === editing.verificationId ? evidenceHandoff.seed : undefined}
         initialFileIds={editing && evidenceHandoff?.recordId === editing.verificationId ? evidenceHandoff.initialFileIds : undefined}
         openExisting={record => {
@@ -589,7 +591,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
               const definitive = createErr instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(createErr.status)
                 && createErr.errorCode !== 'REQUEST_IN_PROGRESS';
               if (definitive) createAttemptRef.current = null;
-              setCreateError(workflowError(createErr));
+              setCreateError(workflowError(createErr));setCreateFields(createErr instanceof ApiError?createErr.fieldErrors.map(field=>field.field):[]);
               setCreatingWithFiles(false);
             }
             return;
@@ -643,7 +645,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
               return;
             } catch (patchErr) {
               if (controller.signal.aborted) return;
-              setCreateError(workflowError(patchErr));
+              setCreateError(workflowError(patchErr));setCreateFields(patchErr instanceof ApiError?patchErr.fieldErrors.map(field=>field.field):[]);
             }
           }
 

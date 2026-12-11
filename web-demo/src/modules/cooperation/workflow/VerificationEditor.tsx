@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Notice } from '../../../components';
 import { readAll } from '../portal/data';
 import { workflowError } from '../proposals/api';
@@ -10,10 +10,10 @@ import { states } from './types';
 import { VerificationEvidence, type QueuedEvidenceFile, type VerificationEvidenceSeed } from './VerificationEvidence';
 import { SignatureAttestationSection } from './SignatureAttestationSection';
 
-export function VerificationEditor({ org, existing, busy, onCancel, save, submitError = '', openExisting, schoolScope = '', evidenceSeed, initialFileIds = [] }: {
+export function VerificationEditor({ org, existing, busy, onCancel, save, submitError = '', rejectedFields = [], openExisting, schoolScope = '', evidenceSeed, initialFileIds = [] }: {
   org: string; existing: VerificationRecord | null; busy: boolean; onCancel: () => void;
   save: (data: VerificationInput, queuedFiles?: QueuedEvidenceFile[]) => Promise<unknown>;
-  submitError?: string; openExisting?: (record: VerificationRecord) => void;
+  submitError?: string; rejectedFields?: string[]; openExisting?: (record: VerificationRecord) => void;
   schoolScope?: string;
   evidenceSeed?: VerificationEvidenceSeed;
   initialFileIds?: string[];
@@ -27,6 +27,11 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
       ? { ...base, evidenceFileIds: [...new Set([...base.evidenceFileIds, ...initialFileIds])] }
       : base;
   });
+  const errorId=useId(), formRef=useRef<HTMLFormElement>(null);
+  const [invalid,setInvalid]=useState<string[]>([]);
+  useEffect(()=>{setInvalid(rejectedFields.map(field=>field.replace(/^data\./,'')));},[JSON.stringify(rejectedFields)]);
+  useEffect(()=>{if(!busy&&invalid.length)formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();},[busy,invalid]);
+  const [retry,setRetry]=useState(0);
   const [queuedFiles, setQueuedFiles] = useState<QueuedEvidenceFile[]>([]);
   const original = useRef(JSON.stringify(existing?.data || {
     schoolOrgId: schoolScope, previousVerificationId: null, registrationCode: '', registeredName: '', address: '',
@@ -53,7 +58,7 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
       .catch(reason => { if (!controller.signal.aborted) setError(workflowError(reason)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [org, existing?.verificationId]);
+  }, [org, existing?.verificationId,retry]);
   const occupied = records.filter(record => ['DRAFT', 'SUBMITTED', 'NEEDS_CHANGES', 'APPROVED'].includes(record.state));
   const duplicate = existing ? undefined : occupied.find(record => record.data.schoolOrgId === data.schoolOrgId);
   useEffect(() => {
@@ -72,12 +77,13 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
     { key: 'contactEmail', label: 'Email liên hệ', max: 254 },
     { key: 'contactPhone', label: 'Điện thoại liên hệ', max: 20 },
   ] as const;
-  return <form className="workflow-review-form enterprise-verification-editor" onSubmit={event => {
+  return <form ref={formRef} data-draft-id="enterprise-verification" data-draft-scope={JSON.stringify([org,schoolScope,existing?.verificationId||'new'])} className="workflow-review-form enterprise-verification-editor" onSubmit={event => {
     event.preventDefault(); if (!busy && !loading && !error && !duplicate && !evidenceBusy) void save(data, queuedFiles);
   }}>
     <h3 ref={heading} tabIndex={-1}>{existing ? 'Bổ sung thông tin xác minh' : 'Tạo hồ sơ xác minh'}</h3>
     <p className="verification-editor-intro">Sau khi lưu hồ sơ và đính kèm minh chứng, chọn Gửi xác minh trong danh sách.</p>
     <Notice tone="error" message={error} />
+    {error&&<button type="button" className="secondary" disabled={loading} onClick={()=>setRetry(n=>n+1)}>Thử tải lại trường nhận hồ sơ</button>}
     <Notice tone="error" message={submitError} />
     <fieldset disabled={busy}>
       <label>Trường nhận hồ sơ<select aria-label="Trường nhận hồ sơ" required value={data.schoolOrgId} disabled={!!existing || !!schoolScope || loading || !schools.length}
@@ -97,9 +103,10 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
         {openExisting && <button type="button" className="secondary" onClick={() => { if (canLeaveDemand()) openExisting(duplicate); }}>Mở hồ sơ hiện có</button>}
       </div>}
       <TaxLookupField org={org} data={data} busy={busy} update={setData}>{fields.map(field => <label key={field.key}>{field.label}
-        <input required maxLength={field.max} minLength={field.key === 'contactPhone' ? 8 : undefined}
+        <input name={field.key} aria-label={field.label} aria-invalid={invalid.includes(field.key)||undefined} aria-describedby={invalid.includes(field.key)?errorId+field.key:undefined} required maxLength={field.max} minLength={field.key === 'contactPhone' ? 8 : undefined}
           type={field.key === 'contactEmail' ? 'email' : field.key === 'contactPhone' ? 'tel' : 'text'}
-          value={data[field.key]} onChange={event => setData(old => ({ ...old, [field.key]: event.target.value }))} />
+          value={data[field.key]} onChange={event => {setInvalid(old=>old.filter(key=>key!==field.key));setData(old => ({ ...old, [field.key]: event.target.value }));}} />
+        {invalid.includes(field.key)&&<span className="field-error" id={errorId+field.key}>{field.label} chưa hợp lệ. Kiểm tra lại thông tin.</span>}
       </label>)}</TaxLookupField>
       {existing ? <SignatureAttestationSection org={org} record={existing} />
         : <p className="form-description">Lưu hồ sơ trước, sau đó mở Bổ sung hồ sơ để tải phiếu xác nhận và xác thực bằng chữ ký số.</p>}

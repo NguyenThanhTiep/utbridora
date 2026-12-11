@@ -37,7 +37,8 @@ import java.nio.file.Path;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
     "app.demo.local.enabled=true","DEMO_PASSWORD=Synthetic-week3-test-password-123",
     "app.bootstrap.admin.email=admin@example.test","app.bootstrap.admin.password=Synthetic-week3-admin-password-456",
-    "app.t5.placement-delivery.enabled=false","logging.level.org.springframework.jdbc=WARN"})
+    "app.t5.placement-delivery.enabled=false","logging.level.org.springframework.jdbc=WARN",
+    "app.notification-center.enabled=true","app.notification-center.worker-enabled=false","app.notification-center.mail-enabled=true"})
 @ActiveProfiles("local") @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EnterpriseProposalIT {
     static final MySQLContainer<?> MYSQL=new MySQLContainer<>("mysql:8.4").withDatabaseName("utbridora");
@@ -51,6 +52,7 @@ class EnterpriseProposalIT {
     @Autowired ProposalService proposals; @Autowired StudentConsentService consents; @Autowired ProfileShareService shares;
     @Autowired OpportunityPort opportunityPort; @Autowired PlatformTransactionManager transactions;
     @Autowired PlacementService placements;
+    @Autowired vn.utbridora.auth.notifications.NotificationProjection notificationProjection;
     @Autowired vn.utbridora.auth.modules.internship.infrastructure.PlacementCandidateService intakeCandidates;
     @Autowired vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime workspaceRuntime;
     @Autowired vn.utbridora.auth.modules.cooperation.persistence.TermRepository terms;
@@ -977,6 +979,17 @@ class EnterpriseProposalIT {
     private Shared enterpriseAccepted() {
         var shared=share();var item=proposals.item(f.proposalId());
         proposals.enterpriseDecide(as(4),id(12),f.proposalId(),key(),new ProposalService.EnterpriseDecision(item.version(),"ACCEPT",null));return shared;
+    }
+    @Test void notificationsFollowRealInvitationSharingAndPlacementLifecycleWithoutDuplicateMail(){
+        enterpriseAccepted();for(int i=0;i<30&&notificationProjection.project()>0;i++){}
+        assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_type='PROPOSAL' AND resource_id=?",Integer.class,id(6),f.proposalId())>=2);
+        var p=pending(Instant.now().plusSeconds(3600));notificationProjection.project();
+        assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_type='PLACEMENT' AND resource_id=?",Integer.class,id(6),p.placementId())>0);
+        var approved=placements.approve(as(2),p.placementId(),key(),new PlacementService.PlacementCommand(p.version(),"SYNTHETIC-NOTIFICATION-APPROVAL","SCHOOL_APPROVED"));notificationProjection.project();
+        placements.cancel(as(2),p.placementId(),key(),new PlacementService.PlacementCommand(approved.version(),"SYNTHETIC-NOTIFICATION-CANCEL","TEST_CANCEL"));notificationProjection.project();
+        assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_type='PLACEMENT' AND resource_id=?",Integer.class,id(6),p.placementId()));
+        long before=jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_mail",Long.class);notificationProjection.project();assertEquals(before,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_mail",Long.class));
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=?",Integer.class,id(7),p.placementId()));
     }
     private void deliver(String placement) {
         for(var row:jdbc.queryForList("SELECT payload_json,delivery_operation_id FROM placement_outbox WHERE placement_id=? ORDER BY aggregate_version DESC",placement)) {

@@ -10,6 +10,7 @@ export type ViewRoute = {
   kind: 'workspace'; screen: string; portalPage?: PortalPage; section?: HrSection;
   studentTab?: StudentResponseTab; capabilityTab?: CapabilityTab; detailId?: string; caseId?: string;
   followup?: 'policy' | 'quality' | 'close';
+  notificationFocus?: 'assignment' | 'meeting' | 'case' | 'result'; notificationFocusId?: string;
   notificationTab?: 'network';
   ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
@@ -36,6 +37,10 @@ const scopeKeys=['orgId','schoolId','termId','recordId','cooperationId','proposa
 const opaqueId=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;
 export const view = (screen:string, options:Omit<ViewRoute,'kind'|'screen'> = {}):ViewRoute => ({kind:'workspace',screen,...options});
 export function routeHref(route:AppRoute):string {
+  const base=routeBaseHref(route);
+  return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId:base;
+}
+function routeBaseHref(route:AppRoute):string {
   if(route.kind==='organization-member')return '/onboarding/member-invitations/'+route.id;
   if(route.kind==='workspace'&&route.screen==='organization-review')return '/admin/organization-applications'+(route.recordId?'/'+route.recordId:'');
   if(route.kind==='workspace'&&route.screen==='organization-governance')return '/admin/sensitive-decisions'+(route.recordId?'/'+route.recordId:'');
@@ -76,7 +81,12 @@ export function routeHref(route:AppRoute):string {
   return path ? path+(route.screen==='student-opportunities' && route.detailId?'/'+encodeURIComponent(route.detailId):'') : '/404';
 }
 /** Only known internal destinations are accepted. No redirect URL or token is read from query parameters. */
-export function readRoute(pathname:string, search=''):AppRoute {
+export function readRoute(pathname:string, search='', hash=''):AppRoute {
+  const route=readBaseRoute(pathname,search),focus=new URLSearchParams(hash.replace(/^#/,''));
+  if(route.kind==='workspace'&&focus.size===1){const [key,id]=[...focus.entries()][0];if(['assignment','meeting','case','result'].includes(key)&&uuid.test(id))return {...route,notificationFocus:key as ViewRoute['notificationFocus'],notificationFocusId:id};}
+  return route;
+}
+function readBaseRoute(pathname:string, search=''):AppRoute {
   const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname,q=new URLSearchParams(search);
   const partner=/^\/partners\/(discovery|directory|manage)(?:\/([0-9a-f-]{36}))?$/.exec(path);
   if(partner){const workspace=q.get('workspace'),invitation=q.get('invitation');if(partner[2]&&!uuid.test(partner[2])||q.getAll('workspace').length>1||q.getAll('invitation').length>1||workspace&&!uuid.test(workspace)||invitation&&!uuid.test(invitation)||partner[1]==='discovery'&&workspace||partner[1]==='manage'&&partner[2]||partner[1]!=='manage'&&invitation||[...q.keys()].some(k=>!['workspace','invitation'].includes(k)))return {kind:'not-found'};return view(partner[1]==='discovery'?'partner-discovery':partner[1]==='directory'?'partner-full':'partner-manage',{...(workspace?{orgId:workspace}:{}),...(partner[2]?{detailId:partner[2]}:{}),...(invitation?{recordId:invitation}:{})});}
