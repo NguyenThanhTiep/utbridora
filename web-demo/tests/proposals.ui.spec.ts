@@ -3,6 +3,7 @@ import { mockContextLabels, mockWorkspaceFeatureStatus } from './fixtures/intern
 // Browser contract fixtures; backend privacy/authorization is covered separately in EnterpriseProposalIT.
 const fixture = '/tests/fixtures/proposals.html';
 test.beforeEach(async ({page}) => {
+  await page.route('**/api/v1/notification-center/status', r => r.fulfill({json:{enabled:false,automaticEmail:false,digestMinutes:15}}));
   await page.route('**/api/v1/taxonomy/skills?*', route => route.fulfill({json: {
     taxonomyVersion: 'fixture-taxonomy', skills: pageOf([]),
   }}));
@@ -11,6 +12,7 @@ test.beforeEach(async ({page}) => {
 const item = { proposalItemId: 'proposal-1', cooperationId: 'coop-1', state: 'SHARED', version: 4, shareId: 'share-1', reservationUntil: '2026-11-11T00:00:00Z' };
 function pageOf(content: unknown[]) { return { content, page: 0, size: 10, totalElements: content.length, totalPages: content.length ? 1 : 0 }; }
 async function mockNavigationReads(page: Page) {
+  await mockWorkspaceFeatureStatus(page);
   await page.route('**/api/v1/organization-mandates?*', route => route.fulfill({ json: pageOf([]) }));
   await page.route('**/api/v1/partner-discovery/eligibility', route => route.fulfill({ json: { eligible: false } }));
   await page.route('**/api/v1/auth/me/navigation-school-scopes', route => route.fulfill({ json: [] }));
@@ -505,7 +507,10 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
   await expect(page.getByText('Trạng thái: Đang thực tập', {exact: true})).toBeVisible();
   await expect(page.getByLabel('Phân công đang làm việc')).toHaveValue('current-scope');
   await expect(page.getByText('Kỳ thực tập', {exact: true})).toBeVisible();
-  expect(selected).toContain('');expect(selected.filter(Boolean)).toEqual(['other-scope', 'current-scope']);
+  expect(selected).toContain('');
+  // Reference refresh may revalidate a read; only the current scope may expose the case.
+  expect([...new Set(selected.filter(Boolean))]).toEqual(['other-scope', 'current-scope']);
+  expect(selected.at(-1)).toBe('current-scope');
   denied = true;await page.getByRole('button', {name: 'Tải lại hồ sơ thực tập'}).click();
   await expect(page.getByText('Không đọc được hồ sơ thực tập. Kiểm tra phân công và quyền truy cập hiện hành.', {exact: true})).toBeVisible();
   await expect(page.getByText('Trạng thái: Đang thực tập', {exact: true})).toHaveCount(0);
@@ -562,6 +567,7 @@ async function schoolSetup(page: Page, proposal: object) {
 test('consent remains separate from reservation and expires correctly for a 30-day grant', async ({ page }) => {
   await schoolSetup(page, {...schoolItem, activeConsentExpiresAt: '2026-12-10T10:00:00Z'});
   await page.goto(fixture + '?school');const cell = schoolCandidateRow(page, 1).locator('td').nth(1);
+  await expect(cell).toContainText('Đồng ý chia sẻ còn hiệu lực.');
   // Each fake-clock jump must stay below the browser's signed 32-bit timer limit.
   await page.clock.fastForward(24 * 86400000);await page.clock.fastForward(2 * 86400000);
   await expect(cell).toContainText('Đồng ý chia sẻ còn hiệu lực.');

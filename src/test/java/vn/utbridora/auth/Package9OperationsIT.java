@@ -149,7 +149,7 @@ class Package9OperationsIT {
         try(var mysql=new MySQLContainer<>("mysql:8.4").withDatabaseName(database).withUsername("root").withPassword(uid())) {
             mysql.start();
             var latest=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load();
-            latest.migrate();assertEquals("62",latest.info().current().getVersion().getVersion());
+            latest.migrate();assertEquals("63",latest.info().current().getVersion().getVersion());
             String server;
             try(var c=connection(mysql,database);var s=c.createStatement()) {
                 try(var rows=s.executeQuery("SELECT @@server_uuid")){assertTrue(rows.next());server=rows.getString(1);}

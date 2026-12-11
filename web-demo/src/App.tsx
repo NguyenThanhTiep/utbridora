@@ -89,7 +89,7 @@ function initials(name: string) {
 }
 
 function PartnerLanding(){useEffect(()=>{location.replace('/partner-network/index.html');},[]);return <main><p role="status">Đang mở Mạng lưới đối tác…</p><a href="/partner-network/index.html">Mở Mạng lưới đối tác</a></main>;}
-export default function App() { if(['','/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/,'')))return <PartnerLanding/>;return <BrowserRouting><Suspense fallback={<main><p role="status">Đang tải màn hình…</p></main>}><AppShell /></Suspense></BrowserRouting>; }
+export default function App() { if(['','/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/,'')))return <PartnerLanding/>;return <BrowserRouting><Suspense fallback={<div><p role="status">Đang tải màn hình…</p></div>}><AppShell /></Suspense></BrowserRouting>; }
 function AppShell() {
   const router=useBrowserRouting()!,route=router.route;
   const destination=route.kind==='workspace'?route:view('account');

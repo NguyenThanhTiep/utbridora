@@ -31,7 +31,7 @@ export const emptyGroup: InternshipGroup = wire.emptyGroup;
 /** Legacy UI fixtures keep optional modules OFF, even with a real backend proxy. */
 export async function mockWorkspaceFeatureStatus(page: Page) {
   await mockSessionActivity(page);
-  for (const feature of ['screening', 'freelance', 'collaboration']) {
+  for (const feature of ['screening', 'freelance', 'collaboration', 'notification-center']) {
     await page.route(`**/api/v1/${feature}/status`, route => route.fulfill({ json: { enabled: false, available: false } }));
   }
 }

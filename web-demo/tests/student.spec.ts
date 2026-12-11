@@ -595,7 +595,7 @@ test('UX UI mock: S07 thay Công việc của tôi, hiện vị trí đã chốt
   await expect(page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true })).toHaveCount(0);
   await navigate(page, 'Báo cáo và đánh giá');
   await expect(page.getByRole('tab', { name: 'Báo cáo tuần', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).locator('option', { hasText: 'Hồ sơ …000301' })).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).locator('option[value="'+CASE_ID+'"]', { hasText: 'Doanh nghiệp thử nghiệm · HK1-DEMO · Đang thực tập' })).toHaveCount(1);
 });
 
 test('UX UI mock: chưa có nhiệm vụ thì không đoán caseId và không gọi API kết quả', async ({ page }) => {
