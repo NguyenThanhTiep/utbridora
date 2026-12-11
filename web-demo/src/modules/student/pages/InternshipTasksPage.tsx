@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import type { Me } from '../../../api';
 import {WorkspaceHeader, WorkspaceViews} from '../../workspace-ui/WorkspaceViews';
 import { TaskBoard } from '../../internship/pages/TaskBoard';
@@ -29,9 +29,17 @@ export function InternshipTasksPage({ me }: { me: Me }) {
 // Lịch của TaskBoard (T3) không đánh dấu ngày hôm nay và không thể sửa DOM của nó, nên khoanh ngày hôm nay bằng một quy tắc CSS
 // sinh theo ngày giờ máy: chỉ áp khi ô chọn tháng đang là tháng hiện tại; ô ngày là các <div role="gridcell"> duy nhất trong lưới
 // nên div:nth-of-type(n) là ngày n. Màu lấy từ biến trong styles.css.
+// CSP của app (style-src 'self') chặn thẻ <style> viết sẵn nội dung, nên quy tắc được nạp qua CSSOM (adoptedStyleSheets).
 function TodayInCalendar() {
   const now = new Date(), month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   const cell = `.student-tasks-page section.panel:has(> label > input[type="month"][value="${month}"]) [role="grid"] > div[role="gridcell"]:nth-of-type(${now.getDate()})`;
-  return <style>{`${cell} { background: var(--student-today-bg); }
-${cell} > strong { color: #fff; background: var(--brand); box-shadow: 0 4px 10px rgba(9, 123, 105, .3); }`}</style>;
+  const rules = `${cell} { background: var(--student-today-bg); }
+${cell} > strong { color: #fff; background: var(--brand); box-shadow: 0 4px 10px rgba(9, 123, 105, .3); }`;
+  useEffect(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(rules);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    return () => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(item => item !== sheet); };
+  }, [rules]);
+  return null;
 }
