@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import crypto from 'node:crypto';
 import {
+  annotateTc,
   type ApiSession,
   createApiSession,
   loadQaAccounts,
@@ -297,6 +298,7 @@ test.describe('E2E Edge Sub-Scenarios (Rejection, Expiry, Late Submit, Double Su
   });
 
   test('Sub-scenario 1 & 2: Enterprise declines proposal (409 placement blocked); Student declines & expires invitation (409 INVITATION_EXPIRED)', async () => {
+    annotateTc('TC-M05-20', 'TC-M05-26', 'TC-M12-03');
     test.setTimeout(120000);
     const accounts = loadQaAccounts();
     const prefix = qa04Prefix();
@@ -572,6 +574,7 @@ test.describe('E2E Edge Sub-Scenarios (Rejection, Expiry, Late Submit, Double Su
   });
 
   test('Sub-scenario 3 & 4: Late submission blocked (422) vs allowed (201 lateFlag=true), and Idempotency-Key replay vs double-submit conflict (409)', async () => {
+    annotateTc('TC-M09-12', 'TC-M09-25');
     test.setTimeout(150000);
     const accounts = loadQaAccounts();
     const prefix = qa04Prefix();
@@ -1052,6 +1055,7 @@ test.describe('E2E Edge Sub-Scenarios (Rejection, Expiry, Late Submit, Double Su
   test('Sub-scenario 5: Session expiry during browser form input fails closed (401) without uncaught JS errors or 5xx', async ({
     browser,
   }) => {
+    annotateTc('TC-M12-22');
     const accounts = loadQaAccounts();
     const prefix = qa04Prefix();
     const stuUi = await uiLogin(browser, accounts.studentEmail, accounts.demoPassword);

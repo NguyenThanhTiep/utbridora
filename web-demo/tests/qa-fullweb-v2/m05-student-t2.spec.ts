@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createAnonymousApi,
   loadQaAccounts,
   maybeSaveEvidenceScreenshot,
@@ -16,6 +17,7 @@ test.describe('M05 — Student Workspace, Profile, Capability Tabs, Preferences,
   test('TC-M05-04..17: Student workspace screens (/tong-quan, /ho-so, /ho-so/ky-nang, 4 capability tabs, /co-hoi, /loi-moi, /nguyen-vong) & scope validation', async ({
     browser,
   }) => {
+    annotateTc('TC-M05-04', 'TC-M05-05', 'TC-M05-10', 'TC-M05-15', 'TC-M05-18', 'TC-M05-21');
     const accounts = loadQaAccounts();
 
     const anon = await createAnonymousApi();
@@ -96,6 +98,7 @@ test.describe('M05 — Student Workspace, Profile, Capability Tabs, Preferences,
   test('TC-M05-01..03 & TC-M05-18: School staff accesses student roster & preference review screens with term scope validation', async ({
     browser,
   }) => {
+    annotateTc('TC-M05-03');
     const accounts = loadQaAccounts();
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
 

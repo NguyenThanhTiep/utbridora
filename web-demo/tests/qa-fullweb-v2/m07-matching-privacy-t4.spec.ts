@@ -3,6 +3,7 @@ import cp from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  annotateTc,
   assertZeroPiiKeys,
   createApiSession,
   loadQaAccounts,
@@ -18,6 +19,7 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
   });
 
   test('TC-M07-01..07: Execute canonical S1–S11 fixture check and StrictClassifierTest (0 false MATCH, preferred fitScore)', async () => {
+    annotateTc('TC-M07-01', 'TC-M07-02', 'TC-M07-03', 'TC-M07-04', 'TC-M07-05', 'TC-M07-06', 'TC-M07-07');
     const repoRoot = path.resolve(process.cwd(), '..');
     const pomPath = path.join(repoRoot, 'pom.xml');
     test.skip(!fs.existsSync(pomPath), 'Requires full repository checkout to execute StrictClassifierTest');
@@ -42,6 +44,7 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
   test('TC-M07-08..16: School matching workspace (/school/matching, /school/reports) & CSV report export', async ({
     browser,
   }) => {
+    annotateTc('TC-M07-12', 'TC-M07-13');
     const accounts = loadQaAccounts();
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
 
@@ -72,6 +75,7 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
   test('TC-M07-22..23: Privacy release gate (503 when disabled) & Enterprise blocked from School matching candidates', async ({
     browser,
   }) => {
+    annotateTc('TC-M07-16');
     const accounts = loadQaAccounts();
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
 
@@ -107,6 +111,7 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
   test('TC-M07-17..21: Enterprise k=5 threshold & Zero-PII verification (requires enabled privacy release)', async ({
     browser,
   }) => {
+    annotateTc('TC-M07-17', 'TC-M07-18', 'TC-M07-19', 'TC-M07-20', 'TC-M07-21');
     const accounts = loadQaAccounts();
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
     try {
@@ -151,6 +156,7 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
   });
 
   test('TC-M07-24: AdminController.matchingStatistics preserves UTC under JVM Asia/Ho_Chi_Minh (+07:00) [BUG-T4-09-01]', async () => {
+    annotateTc('TC-M07-24', 'TC-M12-23');
     test.fail(
       true,
       'BUG-T4-09-01: On origin/main 56c485f, AdminController.matchingStatistics shifts UTC timestamps by +07:00 under Asia/Ho_Chi_Minh JVM'

@@ -96,3 +96,30 @@ npm run test:qa-fullweb
   6. Cổng duyệt Hợp tác của Nhà trường (`M06`): [`evidence/06-school-cooperations-portal.png`](./evidence/06-school-cooperations-portal.png)
   7. Báo cáo Đối chiếu Matching của Nhà trường (`M07`): [`evidence/07-school-matching-reports.png`](./evidence/07-school-matching-reports.png)
   8. Không gian Thực tập T3 của Doanh nghiệp (`M09`): [`evidence/08-internship-t3-workspace.png`](./evidence/08-internship-t3-workspace.png)
+
+<!-- AUTO_MATRIX_START -->
+### Bảng tổng hợp tự động từ `target/qa-fullweb-v2/json-results.json` (266 TCs)
+
+| Phân hệ | Tên phân hệ | Tổng TC | PASS | FAIL | NOT RUN | Tỷ lệ PASS / (PASS+FAIL) |
+|---|---|---:|---:|---:|---:|---:|
+| M01 | M01 — Public Landing, Auth, Session & Routing | 22 | 15 | 0 | 7 | 100.0% |
+| M02 | M02 — Organization Onboarding, Signature & 2-Admin | 22 | 3 | 0 | 19 | 100.0% |
+| M03 | M03 — Partner Directory, Connections & Comms | 20 | 3 | 0 | 17 | 100.0% |
+| M04 | M04 — Admin Core, Delegations, Taxonomy & Files | 22 | 13 | 0 | 9 | 100.0% |
+| M05 | M05 — Student Profile, Preferences, Consent & Roster (T2) | 26 | 20 | 0 | 6 | 100.0% |
+| M06 | M06 — Enterprise Verification, Demands & Cooperations (T5-A) | 22 | 12 | 0 | 10 | 100.0% |
+| M07 | M07 — Matching S1–S11, Reports, k=5 Privacy & Admin Stats (T4) | 26 | 12 | 1 | 13 | 92.3% |
+| M08 | M08 — Proposals, Screening, Invitations & Placements (T5-B) | 22 | 10 | 0 | 12 | 100.0% |
+| M09 | M09 — Internship Execution: Cohorts, Tasks, Reports & Grades (T3) | 28 | 25 | 0 | 3 | 100.0% |
+| M10 | M10 — Group Chat & Online Meetings | 16 | 3 | 0 | 13 | 100.0% |
+| M11 | M11 — Freelance Projects & Delivery | 16 | 1 | 0 | 15 | 100.0% |
+| M12 | M12 — Notifications, E2E Flows, NFR, Security, Responsive & A11y | 24 | 9 | 2 | 13 | 81.8% |
+| **TỔNG** | **Toàn hệ thống (M01–M12)** | **266** | **126** | **3** | **137** | **97.7%** |
+
+**Tổng kết máy đọc được:** `126 PASS`, `3 FAIL`, `137 NOT RUN` (tổng `266` TCs).
+
+**Danh sách TC FAIL từ kết quả chạy thật:**
+- `TC-M07-24` (M07): FAIL (m07-matching-privacy-t4.spec.ts: TC-M07-24: AdminController.matchingStatistics preserves UTC under JVM Asia/Ho_Chi_Minh (+07:00) [BUG-T4-09-01]): BUG-T4-09-01: On origin/main 56c485f, AdminController.matchingStatistics shifts UTC timestamps by +07:00 under Asia/Ho_Chi_Minh JVM
+- `TC-M12-17` (M12): FAIL (m12-e2e-nfr-security.spec.ts: TC-M12-20: Automated axe-core WCAG 2.2 AA audit on /mang-luoi-doi-tac, /dang-nhap & /tong-quan): Axe WCAG 2.2 AA found 5 violation(s) — see target/qa-fullweb-v2/axe-a11y-report.json
+- `TC-M12-23` (M12): FAIL (m07-matching-privacy-t4.spec.ts: TC-M07-24: AdminController.matchingStatistics preserves UTC under JVM Asia/Ho_Chi_Minh (+07:00) [BUG-T4-09-01]): BUG-T4-09-01: On origin/main 56c485f, AdminController.matchingStatistics shifts UTC timestamps by +07:00 under Asia/Ho_Chi_Minh JVM
+<!-- AUTO_MATRIX_END -->

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import crypto from 'node:crypto';
-import { createApiSession, loadQaAccounts, requireLiveQaSuite } from './helpers/qa-env';
+import { annotateTc, createApiSession, loadQaAccounts, requireLiveQaSuite } from './helpers/qa-env';
 import {
   CTU_SCHOOL_ORG_ID,
   CTU_TERM_ID,
@@ -48,7 +48,8 @@ test.describe('Real-Data Owner-Verified IDOR & Tenant Isolation Suite (QA04 Fixt
     }
   });
 
-  test('TC-M04-16: Private file metadata & byte-range download — Owner Student A gets 200/206 vs Student B & Enterprise B get 404', async () => {
+  test('TC-M04-12..13, 16..17: Private file metadata & byte-range download — Owner Student A gets 200/206 vs Student B & Enterprise B get 404', async () => {
+    annotateTc('TC-M04-12', 'TC-M04-13', 'TC-M04-16', 'TC-M04-17');
     const accounts = loadQaAccounts();
     const prefix = qa04Prefix();
     const stuA = await createApiSession(QA04_DEMO_EMAILS.studentA, accounts.demoPassword);
@@ -95,6 +96,7 @@ test.describe('Real-Data Owner-Verified IDOR & Tenant Isolation Suite (QA04 Fixt
   });
 
   test('TC-M05-23: Student academic eligibility — Owner School gets 200 vs Student B & Enterprise B get 404/403', async () => {
+    annotateTc('TC-M05-23', 'TC-M05-25');
     const accounts = loadQaAccounts();
     const ctu = await createApiSession(QA04_DEMO_EMAILS.ctuStaff, accounts.demoPassword);
     const stuA = await createApiSession(QA04_DEMO_EMAILS.studentA, accounts.demoPassword);
@@ -128,6 +130,7 @@ test.describe('Real-Data Owner-Verified IDOR & Tenant Isolation Suite (QA04 Fixt
   });
 
   test('TC-M06-20: Enterprise Demand & Cooperation cross-tenant IDOR — Owner gets 200/201 vs Enterprise B gets 404', async () => {
+    annotateTc('TC-M06-07', 'TC-M06-17', 'TC-M06-21');
     const accounts = loadQaAccounts();
     const prefix = qa04Prefix();
     const entA = await createApiSession(QA04_DEMO_EMAILS.vnmCoordinator, accounts.demoPassword);
@@ -217,6 +220,7 @@ test.describe('Real-Data Owner-Verified IDOR & Tenant Isolation Suite (QA04 Fixt
   });
 
   test('TC-M08-21, TC-M09-23 & TC-M09-24: Real Placement & T3 Case IDOR — Owner gets 200 vs Student B gets 404', async () => {
+    annotateTc('TC-M08-21', 'TC-M09-23', 'TC-M09-24');
     const accounts = loadQaAccounts();
     const ctu = await createApiSession(QA04_DEMO_EMAILS.ctuStaff, accounts.demoPassword);
     const stuA = await createApiSession(QA04_DEMO_EMAILS.studentA, accounts.demoPassword);

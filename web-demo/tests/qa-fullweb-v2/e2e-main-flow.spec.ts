@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import crypto from 'node:crypto';
 import {
+  annotateTc,
   type ApiSession,
   createApiSession,
   loadQaAccounts,
@@ -51,6 +52,17 @@ test.describe('E2E Main 14-Step Business Workflow (HUONG_DAN_DEMO_TONG_THE)', ()
   test('Full 14-step workflow: Student CV/Project -> Verification -> Demand/Coop -> Publish/Preference -> Matching -> Invite/Consent/Share -> Placement -> T3 Cohort/Group/Mentor -> Task v1/v2 -> Weekly Report -> Rubric/Triple Gate -> Case Closure Guard & Audit', async ({
     browser,
   }) => {
+    annotateTc(
+      'TC-M05-06', 'TC-M05-07', 'TC-M05-09', 'TC-M05-11', 'TC-M05-13', 'TC-M05-14',
+      'TC-M05-16', 'TC-M05-17', 'TC-M05-19',
+      'TC-M06-02', 'TC-M06-05', 'TC-M06-13', 'TC-M06-18', 'TC-M06-22',
+      'TC-M07-09', 'TC-M07-11',
+      'TC-M08-01', 'TC-M08-06', 'TC-M08-07', 'TC-M08-14', 'TC-M08-15', 'TC-M08-19',
+      'TC-M09-02', 'TC-M09-03', 'TC-M09-04', 'TC-M09-05', 'TC-M09-06', 'TC-M09-08',
+      'TC-M09-10', 'TC-M09-11', 'TC-M09-14', 'TC-M09-15', 'TC-M09-16', 'TC-M09-17',
+      'TC-M09-18', 'TC-M09-22',
+      'TC-M12-02'
+    );
     test.setTimeout(240000);
     const accounts = loadQaAccounts();
     const prefix = qa04Prefix();

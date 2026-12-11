@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createAnonymousApi,
   loadQaAccounts,
   maybeSaveEvidenceScreenshot,
@@ -16,6 +17,7 @@ test.describe('M03 — Partner Directory, Connections, Review Cases & Public Com
   test('TC-M03-01..03: Guest denied discovery API (401); Student sees limited discovery without contact leakage & is blocked from full directory', async ({
     browser,
   }) => {
+    annotateTc('TC-M03-01');
     const accounts = loadQaAccounts();
     const anon = await createAnonymousApi();
     try {
@@ -69,6 +71,7 @@ test.describe('M03 — Partner Directory, Connections, Review Cases & Public Com
   test('TC-M03-05..14: Verified enterprise accesses full partner directory, profile management, connections, review cases & notifications', async ({
     browser,
   }) => {
+    annotateTc('TC-M03-02', 'TC-M03-11');
     const accounts = loadQaAccounts();
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
 

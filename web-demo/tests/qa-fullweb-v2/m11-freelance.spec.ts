@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createAnonymousApi,
   loadQaAccounts,
   requireLiveQaSuite,
@@ -15,6 +16,7 @@ test.describe('M11 — Freelance Projects, Applications, Offers, Agreements & De
   test('TC-M11-01: Freelance UI route (/freelance) & feature-flag contract (/api/v1/freelance/*)', async ({
     browser,
   }) => {
+    annotateTc('TC-M11-01');
     const accounts = loadQaAccounts();
 
     const anon = await createAnonymousApi();
@@ -51,6 +53,23 @@ test.describe('M11 — Freelance Projects, Applications, Offers, Agreements & De
   test('TC-M11-02..16: Freelance project workflow (requires app.freelance.enabled=true)', async ({
     browser,
   }) => {
+    annotateTc(
+      'TC-M11-02',
+      'TC-M11-03',
+      'TC-M11-04',
+      'TC-M11-05',
+      'TC-M11-06',
+      'TC-M11-07',
+      'TC-M11-08',
+      'TC-M11-09',
+      'TC-M11-10',
+      'TC-M11-11',
+      'TC-M11-12',
+      'TC-M11-13',
+      'TC-M11-14',
+      'TC-M11-15',
+      'TC-M11-16'
+    );
     const accounts = loadQaAccounts();
     const studentUi = await uiLogin(browser, accounts.studentEmail, accounts.demoPassword);
     try {

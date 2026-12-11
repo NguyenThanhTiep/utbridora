@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createApiSession,
   loadQaAccounts,
   maybeSaveEvidenceScreenshot,
@@ -16,6 +17,7 @@ test.describe('M06 — Enterprise Tax Verification, Demands & School Cooperation
   test('TC-M06-01..10: Enterprise portal screens (/enterprise/overview, /verifications, /demands, /cooperations) & Demand API read', async ({
     browser,
   }) => {
+    annotateTc('TC-M06-01', 'TC-M06-06');
     const accounts = loadQaAccounts();
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
 
@@ -40,6 +42,7 @@ test.describe('M06 — Enterprise Tax Verification, Demands & School Cooperation
   test('TC-M06-11..18: School portal screens (/school/overview, /verifications, /cooperations) & approved cooperations read', async ({
     browser,
   }) => {
+    annotateTc('TC-M06-12', 'TC-M06-19');
     const accounts = loadQaAccounts();
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
 

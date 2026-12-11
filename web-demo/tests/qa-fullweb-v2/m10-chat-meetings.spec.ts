@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createAnonymousApi,
   createApiSession,
   loadQaAccounts,
@@ -16,6 +17,7 @@ test.describe('M10 — Group Collaboration Chat & Online Meetings (V50–V54)', 
   test('TC-M10-01 & TC-M10-08: Anonymous denied /api/v1/collaboration/groups (401); Collaboration status & /trao-doi UI contract', async ({
     browser,
   }) => {
+    annotateTc('TC-M10-01');
     const accounts = loadQaAccounts();
 
     const anon = await createAnonymousApi();
@@ -60,6 +62,7 @@ test.describe('M10 — Group Collaboration Chat & Online Meetings (V50–V54)', 
   });
 
   test('TC-M10-10..16: Online Meetings status contract & webhook signature guard', async () => {
+    annotateTc('TC-M10-10', 'TC-M10-14');
     const accounts = loadQaAccounts();
     const anon = await createAnonymousApi();
     const studentUiApi = await createAnonymousApi();

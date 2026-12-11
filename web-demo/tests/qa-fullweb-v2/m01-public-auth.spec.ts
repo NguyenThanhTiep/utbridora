@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   attachRuntimeMonitor,
   createAnonymousApi,
   createApiSession,
@@ -18,6 +19,7 @@ test.describe('M01 — Public Landing, Authentication, Session & Routing Securit
   test('TC-M01-01..04: Public landing page, public articles, community reviews & CSRF bootstrap', async ({
     browser,
   }) => {
+    annotateTc('TC-M01-01', 'TC-M01-02', 'TC-M01-03', 'TC-M01-04');
     const context = await browser.newContext();
     const page = await context.newPage();
     const monitor = attachRuntimeMonitor(page);
@@ -51,6 +53,7 @@ test.describe('M01 — Public Landing, Authentication, Session & Routing Securit
   test('TC-M01-10..11 & Form Validation: Empty credentials blocked client-side; wrong password -> 401; missing CSRF -> 403', async ({
     browser,
   }) => {
+    annotateTc('TC-M01-10', 'TC-M01-11');
     const accounts = loadQaAccounts();
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -116,6 +119,16 @@ test.describe('M01 — Public Landing, Authentication, Session & Routing Securit
   test('TC-M01-05..09, 13..14, 20: Multi-role login (Admin, School, Enterprise, Student, Pending Rep), session permissions, keep-alive & safe logout', async ({
     browser,
   }) => {
+    annotateTc(
+      'TC-M01-05',
+      'TC-M01-06',
+      'TC-M01-07',
+      'TC-M01-08',
+      'TC-M01-09',
+      'TC-M01-13',
+      'TC-M01-14',
+      'TC-M01-20'
+    );
     const accounts = loadQaAccounts();
 
     // Browser UI login for Student + /tai-khoan check
@@ -164,6 +177,7 @@ test.describe('M01 — Public Landing, Authentication, Session & Routing Securit
   test('TC-M01-17 & TC-M01-22: Forgot-password screen, unknown route /404 & Open-Redirect prevention', async ({
     browser,
   }) => {
+    annotateTc('TC-M01-22');
     const accounts = loadQaAccounts();
     const context = await browser.newContext();
     const page = await context.newPage();

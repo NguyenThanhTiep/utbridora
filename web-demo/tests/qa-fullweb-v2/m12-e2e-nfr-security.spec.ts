@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  annotateTc,
   attachRuntimeMonitor,
   createAnonymousApi,
   loadQaAccounts,
@@ -19,6 +20,7 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
   test('TC-M12-01..02: School & Enterprise notification centers render cleanly without runtime errors', async ({
     browser,
   }) => {
+    annotateTc('TC-M12-01');
     const accounts = loadQaAccounts();
 
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
@@ -39,6 +41,7 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
   test('TC-M12-13..17: Responsive layout across 5 viewports (360px, 390px, 768px, 1366px, 1920px) — zero horizontal overflow', async ({
     browser,
   }) => {
+    annotateTc('TC-M12-12', 'TC-M12-13', 'TC-M12-14');
     const accounts = loadQaAccounts();
     const viewports = [
       { label: 'small-mobile-360', width: 360, height: 800 },
@@ -86,6 +89,7 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
   test('TC-M12-18..19: Accessibility baseline — form labels, keyboard Tab order & image alt attributes', async ({
     browser,
   }) => {
+    annotateTc('TC-M12-16');
     const context = await browser.newContext();
     const page = await context.newPage();
 
@@ -116,6 +120,7 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
   test('TC-M12-20: Automated axe-core WCAG 2.2 AA audit on /mang-luoi-doi-tac, /dang-nhap & /tong-quan', async ({
     browser,
   }) => {
+    annotateTc('TC-M12-17');
     const accounts = loadQaAccounts();
     const reportEntries: Array<{
       route: string;
@@ -185,6 +190,7 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
   });
 
   test('TC-M12-21 & Security Sweep: API response-time smoke (< 3000ms) & anonymous 401 enforcement', async () => {
+    annotateTc('TC-M12-20');
     const anon = await createAnonymousApi();
     try {
       const timedEndpoints: Array<[string, number]> = [

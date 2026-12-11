@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createApiSession,
   loadQaAccounts,
   maybeSaveEvidenceScreenshot,
@@ -16,6 +17,7 @@ test.describe('M09 — Internship Execution: Cohorts, Groups, Mentors, Tasks, Re
   test('TC-M09-09..18: Student internship screens (/thuc-tap/cua-toi, /nhiem-vu, /bao-cao-danh-gia) & /api/v1/t3/me/cases', async ({
     browser,
   }) => {
+    annotateTc('TC-M09-09');
     const accounts = loadQaAccounts();
     const studentUi = await uiLogin(browser, accounts.studentEmail, accounts.demoPassword);
 
@@ -34,6 +36,7 @@ test.describe('M09 — Internship Execution: Cohorts, Groups, Mentors, Tasks, Re
   test('TC-M09-01..07 & 19..21: Enterprise & School internship workspace screens render without runtime errors', async ({
     browser,
   }) => {
+    annotateTc('TC-M09-01', 'TC-M09-19', 'TC-M09-20', 'TC-M09-21');
     const accounts = loadQaAccounts();
 
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
@@ -71,6 +74,7 @@ test.describe('M09 — Internship Execution: Cohorts, Groups, Mentors, Tasks, Re
   });
 
   test('TC-M09-23..28: Cross-role & IDOR boundary checks on T3 assignment-management, cohorts & case closure', async () => {
+    annotateTc('TC-M09-26', 'TC-M09-28');
     const accounts = loadQaAccounts();
     const student = await createApiSession(accounts.studentEmail, accounts.demoPassword);
     const enterprise = await createApiSession(accounts.enterpriseEmail, accounts.demoPassword);

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   attachRuntimeMonitor,
   createApiSession,
   loadQaAccounts,
@@ -35,6 +36,7 @@ test.describe('M02 — Organization Onboarding, Digital Signature & 2-Admin Gove
   test('TC-M02-05..07: Pending representative accesses /onboarding & organization-applications within own scope', async ({
     browser,
   }) => {
+    annotateTc('TC-M02-03');
     const accounts = loadQaAccounts();
     test.skip(!accounts.pendingRepEmail, 'No pending representative configured in QA login file');
 
@@ -55,6 +57,7 @@ test.describe('M02 — Organization Onboarding, Digital Signature & 2-Admin Gove
   test('TC-M02-09..14: Admin accesses organization applications & sensitive 2-Admin governance screens', async ({
     browser,
   }) => {
+    annotateTc('TC-M02-09');
     const accounts = loadQaAccounts();
     const adminUi = await uiLogin(browser, accounts.adminEmail, accounts.adminPassword);
 
@@ -72,6 +75,7 @@ test.describe('M02 — Organization Onboarding, Digital Signature & 2-Admin Gove
   test('TC-M02-18..22: School setup screen & RBAC denial for non-admin attempting admin governance', async ({
     browser,
   }) => {
+    annotateTc('TC-M02-21');
     const accounts = loadQaAccounts();
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
     try {

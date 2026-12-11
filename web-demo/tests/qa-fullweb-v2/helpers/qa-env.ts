@@ -325,3 +325,20 @@ export function assertZeroPiiKeys(payload: unknown, pathLabel = 'root'): void {
     }
   }
 }
+
+const ATOMIC_TC_RE = /^TC-M(0[1-9]|1[0-2])-\d{2}$/;
+
+/**
+ * Attaches atomic TC-Mxx-yy annotations to the running Playwright test so
+ * `scripts/qa/build_qa04_matrix.py` can derive the 266-TC matrix directly from JSON results.
+ * Never allows range strings such as "TC-M01-01..04".
+ */
+export function annotateTc(...tcIds: string[]): void {
+  const info = test.info();
+  for (const id of tcIds) {
+    if (!ATOMIC_TC_RE.test(id)) {
+      throw new Error(`Invalid atomic TC ID "${id}". Must match TC-Mxx-yy without ranges.`);
+    }
+    info.annotations.push({ type: 'tc', description: id });
+  }
+}

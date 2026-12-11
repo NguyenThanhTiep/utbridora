@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createApiSession,
   loadQaAccounts,
   requireLiveQaSuite,
@@ -15,6 +16,7 @@ test.describe('M08 — Proposals, Candidate Screening (V55), Invitations & Place
   test('TC-M08-01..07 & 14..18: School & Enterprise proposal and placement screens + API list contracts', async ({
     browser,
   }) => {
+    annotateTc('TC-M08-18', 'TC-M08-22');
     const accounts = loadQaAccounts();
 
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
@@ -59,6 +61,7 @@ test.describe('M08 — Proposals, Candidate Screening (V55), Invitations & Place
   test('TC-M08-08..13: Candidate Screening (V55) feature-flag contract & /tuyen-chon UI resilience', async ({
     browser,
   }) => {
+    annotateTc('TC-M08-08');
     const accounts = loadQaAccounts();
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
 
@@ -76,6 +79,7 @@ test.describe('M08 — Proposals, Candidate Screening (V55), Invitations & Place
   });
 
   test('TC-M08-19..21: RBAC enforcement — Student & unauthorized roles cannot approve or create Placements', async () => {
+    annotateTc('TC-M08-21');
     const accounts = loadQaAccounts();
     const student = await createApiSession(accounts.studentEmail, accounts.demoPassword);
     const fakePlacementId = '00000000-0000-4000-8000-000000000081';

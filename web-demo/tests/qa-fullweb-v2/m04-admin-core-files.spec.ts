@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  annotateTc,
   createAnonymousApi,
   createApiSession,
   loadQaAccounts,
@@ -17,6 +18,7 @@ test.describe('M04 — Admin Core, Delegations, Skill Taxonomy & Private Files (
   test('TC-M04-01..07: Admin overview, user management, organizations, audit logs & pagination', async ({
     browser,
   }) => {
+    annotateTc('TC-M04-01', 'TC-M04-02', 'TC-M04-06');
     const accounts = loadQaAccounts();
     const adminUi = await uiLogin(browser, accounts.adminEmail, accounts.adminPassword);
 
@@ -52,6 +54,7 @@ test.describe('M04 — Admin Core, Delegations, Skill Taxonomy & Private Files (
   test('TC-M04-08..12: Skill Taxonomy read across roles & RBAC write protection + School delegation screen', async ({
     browser,
   }) => {
+    annotateTc('TC-M04-08', 'TC-M04-11');
     const accounts = loadQaAccounts();
 
     const schoolUi = await uiLogin(browser, accounts.schoolEmail, accounts.demoPassword);
@@ -94,6 +97,7 @@ test.describe('M04 — Admin Core, Delegations, Skill Taxonomy & Private Files (
   });
 
   test('TC-M04-13..21: Private file download/upload boundary & cross-role Admin API RBAC denials', async () => {
+    annotateTc('TC-M04-18', 'TC-M04-19', 'TC-M04-20', 'TC-M04-21');
     const accounts = loadQaAccounts();
     const randomFileId = '00000000-0000-4000-8000-000000000001';
 
