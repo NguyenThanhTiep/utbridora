@@ -40,7 +40,7 @@ class T312EvaluationBrowserIT {
     @Autowired JdbcTemplate jdbc;@Autowired PasswordEncoder encoder;
     @Autowired UserRepository users;@Autowired OrganizationRepository organizations;@Autowired MembershipRepository memberships;
     final JsonMapper json=JsonMapper.builder().build();final String password="Synthetic-T312-"+UUID.randomUUID();String hash;
-    String school,enterprise,term,caseId,placement,cohort,group,task,assignment,mentorGrant,hrGrant,template;
+    String school,enterprise,term,caseId,placement,cohort,group,mentorGrant,hrGrant,template;
     UserAccount admin,staff,coordinator,hr,mentor,student,outsider;
     @BeforeAll void passwordHash(){hash=encoder.encode(password);}
     @BeforeEach void fixture() throws Exception {
@@ -56,7 +56,7 @@ class T312EvaluationBrowserIT {
         jdbc.update("INSERT INTO enterprise_verifications(id,enterprise_org_id,school_org_id,state,submission_no,registration_code,registered_name,address,contact_name,contact_email,contact_phone,evidence_file_ids_json,missing_fields_json,decision_ref,submitter_id,submitted_at,reviewer_id,reviewed_at,version,created_at,updated_at) VALUES (?,?,?,'APPROVED',1,'SYNTHETIC','Synthetic enterprise','Synthetic address','Synthetic contact','synthetic@example.test','0901234567',JSON_ARRAY(),JSON_ARRAY(),'SYNTHETIC_T312_PREREQUISITE',?,UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",id(),enterprise,school,coordinator.id,staff.id);
         String parent=grant("COORDINATOR",coordinator.id,staff.id,null,delegation,null);
         hrGrant=grant("HR",hr.id,coordinator.id,parent,null,null);
-        placement=id();caseId=id();cohort=id();group=id();task=id();assignment=id();
+        placement=id();caseId=id();cohort=id();group=id();
         jdbc.update("INSERT INTO placements(id,student_user_id,school_org_id,enterprise_org_id,term_id,demand_id,cooperation_id,proposal_item_id,state,version,effective_at,start_date,end_date,approved_at,decision_ref) VALUES (?,?,?,?,?,?,?,?,'ACTIVE',2,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 DAY),'2020-01-01','2099-01-01',DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 2 DAY),'SYNTHETIC_T312_PREREQUISITE')",placement,student.id,school,enterprise,term,id(),id(),id());
         jdbc.update("INSERT INTO internship_cases(id,placement_id,student_user_id,school_org_id,enterprise_org_id,term_id,state,version,last_applied_version) VALUES (?,?,?,?,?,?,'IN_PROGRESS',2,2)",caseId,placement,student.id,school,enterprise,term);
         jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES (?,?,?,?,?,'Synthetic T312',1)",cohort,enterprise,school,term,"T312-"+id());
@@ -83,26 +83,48 @@ class T312EvaluationBrowserIT {
     }
     private static String id(){return UUID.randomUUID().toString();}
     @Test void fourRolesUseRealEvaluationPublicationAndResultApis() throws Exception {
+        runBrowser(false);
+        assertEvaluation("DRAFT");
+    }
+
+    @Test void qa03Week5KeepsSubmissionsThroughGradePublication() throws Exception {
+        runBrowser(true);
+        assertEvaluation("PUBLISHED");
+        var assignmentId=jdbc.queryForObject("SELECT id FROM internship_task_assignments WHERE case_id=?",String.class,caseId);
+        assertEquals("COMPLETED",jdbc.queryForObject("SELECT state FROM internship_task_assignments WHERE id=?",String.class,assignmentId));
+        assertEquals(List.of(1,2),jdbc.queryForList(
+            "SELECT version_no FROM internship_submissions WHERE assignment_id=? ORDER BY version_no",Integer.class,assignmentId));
+    }
+
+    private void runBrowser(boolean qa03Week5) throws Exception {
         var config=new LinkedHashMap<String,String>();
         config.put("password",password);config.put("studentEmail",student.email);config.put("mentorEmail",mentor.email);
         config.put("hrEmail",hr.email);config.put("schoolEmail",staff.email);config.put("outsiderEmail",outsider.email);
         config.put("mentorContext",mentorGrant);config.put("hrContext",hrGrant);config.put("schoolId",school);
         config.put("enterpriseId",enterprise);config.put("termId",term);config.put("caseId",caseId);config.put("templateId",template);
+        if(qa03Week5)config.put("qa03GroupId",group);
+        String report=qa03Week5?"qa03-week5-browser":"t3-12-runtime-browser";
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
-        var builder=windows?new ProcessBuilder("cmd.exe","/c","npm.cmd run test:e2e -- internship-week4-runtime.spec.ts"):
-            new ProcessBuilder("npm","run","test:e2e","--","internship-week4-runtime.spec.ts");
+        var command=new ArrayList<>(windows?List.of("cmd.exe","/c","npm.cmd"):List.of("npm"));
+        command.addAll(List.of("run","test:e2e","--","internship-week4-runtime.spec.ts"));
+        if(qa03Week5)command.addAll(List.of("--grep","QA03_TUAN_5"));
+        var builder=new ProcessBuilder(command);
         builder.directory(new java.io.File("web-demo"));var env=builder.environment();
-        env.put("API_PROXY_TARGET","http://localhost:"+port);env.put("E2E_REPORT_FILE","../target/t3-12-runtime-browser.xml");
+        env.put("API_PROXY_TARGET","http://localhost:"+port);
+        env.put("E2E_REPORT_FILE","../target/"+report+".xml");
         env.put("E2E_T312_CONFIG",json.writeValueAsString(config));
-        builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/t3-12-runtime-browser.log"));
+        builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/"+report+".log"));
         var process=builder.start();try {
-            if(!process.waitFor(300,TimeUnit.SECONDS))fail("Browser timed out: target/t3-12-runtime-browser.log");
-            assertEquals(0,process.exitValue(),"See target/t3-12-runtime-browser.log");
+            if(!process.waitFor(300,TimeUnit.SECONDS))fail("Browser timed out: target/"+report+".log");
+            assertEquals(0,process.exitValue(),"See target/"+report+".log");
         } finally {if(process.isAlive())process.destroyForcibly();}
+    }
+
+    private void assertEvaluation(String currentState) {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM internship_evaluations WHERE case_id=?",Integer.class,caseId));
         String evaluation=jdbc.queryForObject("SELECT id FROM internship_evaluations WHERE case_id=?",String.class,caseId);
         assertEquals("76.00",jdbc.queryForObject("SELECT total100 FROM internship_evaluation_versions WHERE evaluation_id=? AND version=1",java.math.BigDecimal.class,evaluation).toPlainString());
         assertEquals("20.00",jdbc.queryForObject("SELECT v.total100 FROM internship_evaluation_versions v JOIN internship_evaluations e ON e.id=v.evaluation_id AND e.published_version=v.version WHERE e.id=?",java.math.BigDecimal.class,evaluation).toPlainString());
-        assertEquals("DRAFT",jdbc.queryForObject("SELECT v.state FROM internship_evaluation_versions v JOIN internship_evaluations e ON e.id=v.evaluation_id AND e.current_version=v.version WHERE e.id=?",String.class,evaluation));
+        assertEquals(currentState,jdbc.queryForObject("SELECT v.state FROM internship_evaluation_versions v JOIN internship_evaluations e ON e.id=v.evaluation_id AND e.current_version=v.version WHERE e.id=?",String.class,evaluation));
     }
 }
