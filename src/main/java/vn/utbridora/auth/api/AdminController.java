@@ -140,12 +140,17 @@ public class AdminController {
         var sql = new StringBuilder("SELECT COUNT(*) AS total_executions, COUNT(DISTINCT actor_id) AS distinct_actors, MIN(created_at) AS first_execution_at, MAX(created_at) AS last_execution_at FROM audit_logs WHERE action='MATCH_RUN_COMPLETED'");
         var args = new java.util.ArrayList<Object>();
         if (demandId != null) { sql.append(" AND demand_id=?"); args.add(demandId); }
-        if (from != null) { sql.append(" AND created_at>=?"); args.add(java.sql.Timestamp.from(from)); }
-        if (until != null) { sql.append(" AND created_at<?"); args.add(java.sql.Timestamp.from(until)); }
+        if (from != null) { sql.append(" AND created_at>=?"); args.add(java.time.LocalDateTime.ofInstant(from, java.time.ZoneOffset.UTC)); }
+        if (until != null) { sql.append(" AND created_at<?"); args.add(java.time.LocalDateTime.ofInstant(until, java.time.ZoneOffset.UTC)); }
         return jdbc.queryForObject(sql.toString(), (row,n) -> new MatchingStatistics(
             row.getLong("total_executions"),row.getLong("distinct_actors"),
-            row.getTimestamp("first_execution_at")==null?null:row.getTimestamp("first_execution_at").toInstant(),
-            row.getTimestamp("last_execution_at")==null?null:row.getTimestamp("last_execution_at").toInstant()),args.toArray());
+            utc(row.getObject("first_execution_at", java.time.LocalDateTime.class)),
+            utc(row.getObject("last_execution_at", java.time.LocalDateTime.class))),args.toArray());
+    }
+
+    /** audit_logs.created_at is a UTC DATETIME; never interpret it in the JVM default zone. */
+    private static java.time.Instant utc(java.time.LocalDateTime value) {
+        return value == null ? null : value.toInstant(java.time.ZoneOffset.UTC);
     }
 
     @PatchMapping("/users/{id}/revoke-sessions")
