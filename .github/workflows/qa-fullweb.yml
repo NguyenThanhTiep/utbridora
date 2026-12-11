@@ -1,0 +1,105 @@
+name: QA04 Full-Web Playwright Suite
+
+on:
+  pull_request:
+    paths:
+      - 'web-demo/tests/qa-fullweb-v2/**'
+      - 'web-demo/playwright.qa-fullweb.config.ts'
+      - 'scripts/qa/**'
+      - '.github/workflows/qa-fullweb.yml'
+  workflow_dispatch:
+    inputs:
+      qa_base_url:
+        description: 'Optional target URL (leave empty to boot local Docker partner-demo stack; use https://utbridora.com with qa_readonly=true)'
+        required: false
+        default: ''
+      qa_readonly:
+        description: 'Set true to skip all mutating tests (required for shared/VPS targets)'
+        required: false
+        default: 'true'
+  schedule:
+    - cron: '0 20 * * 0'
+
+concurrency:
+  group: qa-fullweb-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa-fullweb:
+    name: Full-Web Playwright E2E/API (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web-demo/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pre-compile Java tests for StrictClassifier & UTC probe
+        run: ./mvnw -B test-compile
+
+      - name: Start Docker partner-demo stack (when qa_base_url is empty)
+        if: ${{ !inputs.qa_base_url }}
+        run: pwsh -File scripts/run-partner-demo.ps1 -Action start
+
+      - name: Install web-demo dependencies and Chromium
+        working-directory: web-demo
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run QA04 Full-Web Playwright suite
+        working-directory: web-demo
+        env:
+          QA_BASE_URL: ${{ inputs.qa_base_url || 'http://127.0.0.1:8080' }}
+          QA_READONLY: ${{ inputs.qa_base_url && (inputs.qa_readonly || 'true') || 'false' }}
+          QA_ADMIN_EMAIL: ${{ secrets.QA_ADMIN_EMAIL }}
+          QA_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
+          QA_SCHOOL_EMAIL: ${{ secrets.QA_SCHOOL_EMAIL }}
+          QA_ENTERPRISE_EMAIL: ${{ secrets.QA_ENTERPRISE_EMAIL }}
+          QA_STUDENT_EMAIL: ${{ secrets.QA_STUDENT_EMAIL }}
+          QA_PENDING_REP_EMAIL: ${{ secrets.QA_PENDING_REP_EMAIL }}
+          QA_DEMO_PASSWORD: ${{ secrets.QA_DEMO_PASSWORD }}
+        run: npm run test:qa-fullweb
+
+      - name: Generate 266-TC matrix from JSON results
+        if: always()
+        run: |
+          if [ -f target/qa-fullweb-v2/json-results.json ]; then
+            python scripts/qa/build_qa04_matrix.py
+          fi
+
+      - name: Dump Docker logs on failure
+        if: ${{ failure() && !inputs.qa_base_url }}
+        run: |
+          docker compose --project-name utbridora-partner-docker-20261130 -f compose.partner-docker.yaml logs --tail=120 || true
+
+      - name: Upload Playwright reports, JSON & screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa04-fullweb-results
+          path: |
+            target/qa-fullweb-v2/**
+            web-demo/test-results/qa-fullweb-v2/**
+            docs/testing/qa04-week5/QA04_MASTER_TESTCASES_266.csv
+          if-no-files-found: ignore
+
+      - name: Teardown Docker partner-demo stack
+        if: ${{ always() && !inputs.qa_base_url }}
+        run: |
+          docker compose --project-name utbridora-partner-docker-20261130 -f compose.partner-docker.yaml down -v || true

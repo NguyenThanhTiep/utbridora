@@ -17,22 +17,44 @@ Bộ kiểm thử tự động **Playwright E2E + API (TypeScript)** thay thế 
 | `M09` | `m09-internship-t3.spec.ts` | Không gian thực tập HR/Mentor/Trường (`/workspace/internship/*`, `/enterprise/mentor-invitations`, `/workspace/evaluations`, `/workspace/operations`) & Sinh viên (`/thuc-tap/*`) + chặn IDOR |
 | `M10` | `m10-chat-meetings.spec.ts` | Trạng thái & phân quyền Trao đổi nhóm (`/api/v1/collaboration/*`, `/trao-doi`) và Họp trực tuyến (`/api/v1/meetings/*`) theo Feature Flag `V50`–`V54` |
 | `M11` | `m11-freelance.spec.ts` | Không gian Dự án Freelance (`/freelance`, `/api/v1/freelance/*`) theo Feature Flag `app.freelance.enabled` (`V56`–`V57`) |
-| `M12` | `m12-e2e-nfr-security.spec.ts` | Thông báo, Ma trận bảo mật RBAC/CSRF liên phân hệ, Responsive 5 kích thước màn hình (`360px`–`1920px`), Khả năng tiếp cận (WCAG 2.2 AA baseline) & Hiệu năng phản hồi |
+| `M12` | `m12-e2e-nfr-security.spec.ts` | Thông báo, Ma trận bảo mật RBAC/CSRF liên phân hệ, Responsive 5 kích thước màn hình (`360px`–`1920px`), `axe-core` WCAG 2.2 AA & Hiệu năng phản hồi |
+| `IDOR` | `idor-real-data.spec.ts` | Cô lập dữ liệu thật với đối chứng Owner (`200`/`206`) vs Attacker (`403`/`404`) theo tiền tố `QA04-` |
+| `E2E` | `e2e-main-flow.spec.ts` | Luồng nghiệp vụ chính 14 bước liên hoàn (CV/Project -> Xác minh -> Demand/Coop -> Matching -> Consent/Share -> Placement -> Cohort/Group/Mentor -> Task v1/v2 -> Report -> Rubric/Triple Gate -> Case Closure `COMPLETED`) |
+| `Edge` | `e2e-subscenarios.spec.ts` | 5 kịch bản phụ: DN từ chối Proposal, SV từ chối/hết hạn lời mời, nộp trễ hạn (`lateAllowed=false/true`), Idempotency/nộp 2 lần & hết phiên khi đang nhập |
 
-## 2. Cách chạy
+## 2. Cách chạy & Sinh ma trận 266 TCs
 
 Từ thư mục `web-demo/` (khi Docker stack local đang chạy tại `http://127.0.0.1:8080`):
 
 ```powershell
-# Chạy toàn bộ 12 phân hệ M01–M12
+# Chạy toàn bộ bộ test (Writable trên Docker local)
 npm run test:qa-fullweb
 
-# Chạy riêng 1 phân hệ (ví dụ M01 hoặc M07)
-npx playwright test --config playwright.qa-fullweb.config.ts m01
-npx playwright test --config playwright.qa-fullweb.config.ts m07
+# Chạy kèm chụp ảnh minh họa mới nhất
+$env:QA_CAPTURE_EVIDENCE = "true"; npm run test:qa-fullweb
 
-# Chạy trỏ tới môi trường khác
-$env:QA_BASE_URL = "http://localhost:8080"; npm run test:qa-fullweb
+# Chạy riêng 1 file hoặc 1 phân hệ
+npx playwright test --config playwright.qa-fullweb.config.ts m07
+npx playwright test --config playwright.qa-fullweb.config.ts e2e-main-flow
+
+# Sinh lại ma trận CSV & kiểm tra đồng bộ từ thư mục gốc repo:
+python scripts/qa/build_qa04_matrix.py
+python scripts/qa/build_qa04_matrix.py --check
 ```
 
-> **Bảo mật:** Bộ test tuyệt đối không hardcode mật khẩu trong source code. Mặc định helper tự đọc tệp `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` (đã nằm trong `.gitignore`) hoặc nhận qua biến môi trường `QA_ADMIN_EMAIL`, `QA_ADMIN_PASSWORD`, `QA_SCHOOL_EMAIL`, `QA_ENTERPRISE_EMAIL`, `QA_STUDENT_EMAIL`, `QA_PENDING_REP_EMAIL`, `QA_DEMO_PASSWORD`.
+## 3. Chạy trên VPS / Môi trường chia sẻ (CHỈ ĐỌC — KHÔNG GHI)
+
+Khi trỏ tới VPS thật (`https://utbridora.com`) hoặc môi trường dùng chung, **bắt buộc** bật `QA_READONLY=true` để tự động bỏ qua (`test.skip`) toàn bộ bài test có thao tác ghi (`idor-real-data`, `e2e-main-flow`, `e2e-subscenarios`):
+
+```powershell
+$env:QA_BASE_URL = "https://utbridora.com"
+$env:QA_READONLY = "true"
+# Truyền tài khoản qua QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD, QA_SCHOOL_EMAIL, ...
+npm run test:qa-fullweb
+```
+
+## 4. Tích hợp CI
+
+Workflow `.github/workflows/qa-fullweb.yml` chạy độc lập với `.github/workflows/verify.yml` (kích hoạt khi PR sửa `web-demo/tests/qa-fullweb-v2/**`, `scripts/qa/**`, lịch hàng tuần hoặc `workflow_dispatch`), tự dựng Docker stack `compose.partner-docker.yaml`, chạy `npm run test:qa-fullweb` và tải artifact báo cáo/ảnh lên GitHub Actions.
+
+> **Bảo mật:** Bộ test tuyệt đối không hardcode mật khẩu trong source code. Mặc định helper tự đọc tệp `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` (đã nằm trong `.gitignore`) hoặc nhận qua biến môi trường / GitHub Secrets `QA_ADMIN_EMAIL`, `QA_ADMIN_PASSWORD`, `QA_SCHOOL_EMAIL`, `QA_ENTERPRISE_EMAIL`, `QA_STUDENT_EMAIL`, `QA_PENDING_REP_EMAIL`, `QA_DEMO_PASSWORD`.
