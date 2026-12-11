@@ -20,7 +20,7 @@ test.describe('M03 — Partner Directory, Connections, Review Cases & Public Com
     const anon = await createAnonymousApi();
     try {
       const guestRes = await anon.get('/api/v1/partner-discovery');
-      expect([401, 403]).toContain(guestRes.status());
+      expect(guestRes.status()).toBe(401);
     } finally {
       await anon.dispose();
     }
@@ -39,8 +39,10 @@ test.describe('M03 — Partner Directory, Connections, Review Cases & Public Com
         expect('contacts' in item, 'Discovery payload must omit private contacts').toBe(false);
       }
 
-      const fullDirDenied = await studentUi.page.request.get('/api/v1/partner-directory');
-      expect([400, 403, 404]).toContain(fullDirDenied.status());
+      const fullDirDenied = await studentUi.page.request.get('/api/v1/partner-directory', {
+        headers: { 'X-Organization-Id': '5e59fc67-0b23-5196-9623-3ec180c67c4e' },
+      });
+      expect(fullDirDenied.status()).toBe(404);
     } finally {
       await studentUi.close();
     }
@@ -56,9 +58,9 @@ test.describe('M03 — Partner Directory, Connections, Review Cases & Public Com
     try {
       await visitAndAssertHealthy(pendingUi, '/partners/directory');
       const fullRes = await pendingUi.page.request.get('/api/v1/partner-directory', {
-        headers: pendingUi.primaryOrgId ? { 'X-Organization-Id': pendingUi.primaryOrgId } : {},
+        headers: { 'X-Organization-Id': pendingUi.primaryOrgId },
       });
-      expect([400, 403, 404]).toContain(fullRes.status());
+      expect(fullRes.status()).toBe(404);
     } finally {
       await pendingUi.close();
     }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import cp from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -16,22 +17,26 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
     requireLiveQaSuite();
   });
 
-  test('TC-M07-01..06: Canonical S1–S11 fixture integrity & classification expectations (0 false MATCH)', async () => {
-    const fixturePath = path.resolve(
-      process.cwd(),
-      '..',
-      'docs',
-      'testing',
-      'fixtures',
-      't4-s1-s11.json'
+  test('TC-M07-01..07: Execute canonical S1–S11 fixture check and StrictClassifierTest (0 false MATCH, preferred fitScore)', async () => {
+    const repoRoot = path.resolve(process.cwd(), '..');
+    const pomPath = path.join(repoRoot, 'pom.xml');
+    test.skip(!fs.existsSync(pomPath), 'Requires full repository checkout to execute StrictClassifierTest');
+
+    const fixtureOut = cp.execFileSync(
+      'python',
+      ['scripts/fixtures/t4/verify_s1_s11_fixture.py'],
+      { cwd: repoRoot, encoding: 'utf8', timeout: 30000 }
     );
-    expect(fs.existsSync(fixturePath), 'docs/testing/fixtures/t4-s1-s11.json exists').toBe(true);
-    const raw = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as {
-      cases?: Array<{ id?: string; caseId?: string; expectedOverallStatus?: string; expectedStatus?: string }>;
-      scenarios?: Array<{ id?: string; caseId?: string; expectedOverallStatus?: string; expectedStatus?: string }>;
-    };
-    const list = raw.cases || raw.scenarios || (Array.isArray(raw) ? raw : []);
-    expect(list.length).toBe(11);
+    expect(fixtureOut).toContain('11 independent SRS expectations verified');
+
+    const mvnCmd = process.platform === 'win32' ? 'mvnw.cmd' : './mvnw';
+    const mvnOut = cp.execFileSync(
+      mvnCmd,
+      ['-B', '-o', '-Dtest=StrictClassifierTest', 'test'],
+      { cwd: repoRoot, encoding: 'utf8', timeout: 120000, shell: process.platform === 'win32' }
+    );
+    expect(mvnOut).toContain('Tests run: 3, Failures: 0, Errors: 0');
+    expect(mvnOut).toContain('BUILD SUCCESS');
   });
 
   test('TC-M07-08..16: School matching workspace (/school/matching, /school/reports) & CSV report export', async ({
@@ -64,25 +69,24 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
     }
   });
 
-  test('TC-M07-17..23: Enterprise statistics k=5 privacy gate & Zero-PII enforcement', async ({
+  test('TC-M07-22..23: Privacy release gate (503 when disabled) & Enterprise blocked from School matching candidates', async ({
     browser,
   }) => {
     const accounts = loadQaAccounts();
     const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
 
     try {
-      // Allow intentional 503 when matching_privacy_release_settings.enabled = false
       await visitAndAssertHealthy(entUi, '/enterprise/statistics', ['/api/v1/matching']);
 
       const fakeRunId = '00000000-0000-4000-8000-000000000007';
       const summaryRes = await entUi.page.request.get(
         `/api/v1/matching/runs/${fakeRunId}/summary`
       );
-      // Must return 503 (privacy gate locked) or 403/404 (not authorized / not found) — never 200 with PII
-      expect([200, 403, 404, 503]).toContain(summaryRes.status());
-      if (summaryRes.status() === 200) {
-        const body = (await summaryRes.json()) as unknown;
-        assertZeroPiiKeys(body, 'matchingSummary');
+      if (summaryRes.status() === 503) {
+        const errBody = (await summaryRes.json()) as { errorCode?: string; error?: string };
+        expect(errBody.errorCode || errBody.error).toBe('PRIVACY_RELEASE_UNAVAILABLE');
+      } else {
+        expect(summaryRes.status()).toBe(404);
       }
 
       // Enterprise must never access school-only candidate details endpoint
@@ -94,13 +98,35 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
           },
         }
       );
-      expect([403, 404]).toContain(schoolCandidatesDenied.status());
+      expect(schoolCandidatesDenied.status()).toBe(404);
     } finally {
       await entUi.close();
     }
   });
 
-  test('TC-M07-24..26: Admin matching-statistics UTC window regression (BUG-T4-09-01) & time-range validation', async () => {
+  test('TC-M07-17..21: Enterprise k=5 threshold & Zero-PII verification (requires enabled privacy release)', async ({
+    browser,
+  }) => {
+    const accounts = loadQaAccounts();
+    const entUi = await uiLogin(browser, accounts.enterpriseEmail, accounts.demoPassword);
+    try {
+      const fakeRunId = '00000000-0000-4000-8000-000000000007';
+      const summaryRes = await entUi.page.request.get(
+        `/api/v1/matching/runs/${fakeRunId}/summary`
+      );
+      test.skip(
+        summaryRes.status() === 503,
+        'NOT RUN: matching_privacy_release_settings.enabled=false on live demo stack (503 PRIVACY_RELEASE_UNAVAILABLE)'
+      );
+      expect(summaryRes.status()).toBe(404);
+      const body = (await summaryRes.json()) as unknown;
+      assertZeroPiiKeys(body, 'matchingSummary');
+    } finally {
+      await entUi.close();
+    }
+  });
+
+  test('TC-M07-25..26: Admin matching-statistics read & invalid time-range validation (400)', async () => {
     const accounts = loadQaAccounts();
     const admin = await createApiSession(accounts.adminEmail, accounts.adminPassword);
 
@@ -115,29 +141,35 @@ test.describe('M07 — Matching S1–S11, School Reports, Enterprise k=5 Privacy
       };
       expect(stats.totalExecutions).toBeGreaterThanOrEqual(0);
 
-      // Invalid range (from >= until) must return 400
       const badRangeRes = await admin.request.get(
         '/api/v1/admin/matching-statistics?from=2026-12-10T12:00:00Z&until=2026-12-10T11:00:00Z'
       );
-      expect([400, 422]).toContain(badRangeRes.status());
-
-      // BUG-T4-09-01 regression: narrow +/- 5-minute UTC window around lastExecutionAt must find >= 1 execution
-      if (stats.totalExecutions > 0 && stats.lastExecutionAt) {
-        const lastMs = Date.parse(stats.lastExecutionAt);
-        const fromIso = new Date(lastMs - 5 * 60_000).toISOString();
-        const untilIso = new Date(lastMs + 5 * 60_000).toISOString();
-        const windowRes = await admin.request.get(
-          `/api/v1/admin/matching-statistics?from=${encodeURIComponent(fromIso)}&until=${encodeURIComponent(untilIso)}`
-        );
-        expect(windowRes.status()).toBe(200);
-        const windowed = (await windowRes.json()) as { totalExecutions: number };
-        expect(
-          windowed.totalExecutions,
-          'UTC [from, until) filter around lastExecutionAt must match stored UTC audit_logs (BUG-T4-09-01)'
-        ).toBeGreaterThanOrEqual(1);
-      }
+      expect(badRangeRes.status()).toBe(400);
     } finally {
       await admin.dispose();
     }
+  });
+
+  test('TC-M07-24: AdminController.matchingStatistics preserves UTC under JVM Asia/Ho_Chi_Minh (+07:00) [BUG-T4-09-01]', async () => {
+    test.fail(
+      true,
+      'BUG-T4-09-01: On origin/main 56c485f, AdminController.matchingStatistics shifts UTC timestamps by +07:00 under Asia/Ho_Chi_Minh JVM'
+    );
+    const repoRoot = path.resolve(process.cwd(), '..');
+    const classesDir = path.join(repoRoot, 'target', 'classes');
+    test.skip(!fs.existsSync(classesDir), 'Requires compiled target/classes to run BugT409UtcProbe');
+
+    const raw = cp.execFileSync('python', ['scripts/qa/run_utc_probe.py'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      timeout: 30000,
+    });
+    const probeLine = raw
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .find((l) => l.startsWith('{') && l.endsWith('}'));
+    expect(probeLine).toBeTruthy();
+    const probe = JSON.parse(probeLine!) as { firstExecutionAt: string; lastExecutionAt: string };
+    expect(probe.firstExecutionAt).toBe('2026-01-01T00:00:00Z');
   });
 });

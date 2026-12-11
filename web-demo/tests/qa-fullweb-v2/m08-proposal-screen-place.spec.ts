@@ -96,12 +96,12 @@ test.describe('M08 — Proposals, Candidate Screening (V55), Invitations & Place
           },
         }
       );
-      expect([403, 404]).toContain(approveRes.status());
+      expect(approveRes.status()).toBe(404);
 
       const listDenied = await student.request.get('/api/v1/school/placements?page=0&size=5', {
-        headers: { 'X-Organization-Id': '00000000-0000-4000-8000-000000000082' },
+        headers: { 'X-Organization-Id': '5e59fc67-0b23-5196-9623-3ec180c67c4e' },
       });
-      expect([403, 404]).toContain(listDenied.status());
+      expect(listDenied.status()).toBe(404);
     } finally {
       await student.dispose();
     }

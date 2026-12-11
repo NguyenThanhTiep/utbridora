@@ -151,10 +151,10 @@ test.describe('M01 — Public Landing, Authentication, Session & Routing Securit
         const logoutRes = await session.request.post('/api/v1/auth/logout', {
           headers: { [csrf.headerName]: csrf.token },
         });
-        expect([200, 204]).toContain(logoutRes.status());
+        expect(logoutRes.status()).toBe(200);
 
         const afterLogoutMe = await session.request.get('/api/v1/auth/me');
-        expect([401, 403]).toContain(afterLogoutMe.status());
+        expect(afterLogoutMe.status()).toBe(401);
       } finally {
         await session.dispose();
       }

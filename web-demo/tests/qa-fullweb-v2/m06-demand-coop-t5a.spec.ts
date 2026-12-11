@@ -77,7 +77,7 @@ test.describe('M06 — Enterprise Tax Verification, Demands & School Cooperation
       const stuDemandRes = await student.request.get('/api/v1/enterprise/demands?page=0&size=5', {
         headers: { 'X-Organization-Id': enterprise.primaryOrgId || '00000000-0000-4000-8000-000000000002' },
       });
-      expect([403, 404]).toContain(stuDemandRes.status());
+      expect(stuDemandRes.status()).toBe(403);
 
       // Enterprise cannot spoof School's X-Organization-Id to read school cooperations
       if (school.primaryOrgId) {
@@ -85,7 +85,7 @@ test.describe('M06 — Enterprise Tax Verification, Demands & School Cooperation
           '/api/v1/school/cooperations?page=0&size=5',
           { headers: { 'X-Organization-Id': school.primaryOrgId } }
         );
-        expect([403, 404]).toContain(spoofSchoolRes.status());
+        expect(spoofSchoolRes.status()).toBe(404);
       }
 
       // School cannot spoof Enterprise's X-Organization-Id to read enterprise private demands
@@ -94,7 +94,7 @@ test.describe('M06 — Enterprise Tax Verification, Demands & School Cooperation
           '/api/v1/enterprise/demands?page=0&size=5',
           { headers: { 'X-Organization-Id': enterprise.primaryOrgId } }
         );
-        expect([403, 404]).toContain(spoofEntRes.status());
+        expect(spoofEntRes.status()).toBe(403);
       }
     } finally {
       await student.dispose();

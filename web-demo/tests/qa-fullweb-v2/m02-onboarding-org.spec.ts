@@ -87,7 +87,7 @@ test.describe('M02 — Organization Onboarding, Digital Signature & 2-Admin Gove
         data: { name: 'Unauthorized QA Org', type: 'ENTERPRISE' },
         headers: { [csrf.headerName]: csrf.token },
       });
-      expect([403, 404]).toContain(forbiddenCreateOrg.status());
+      expect(forbiddenCreateOrg.status()).toBe(403);
     } finally {
       await studentApi.dispose();
     }

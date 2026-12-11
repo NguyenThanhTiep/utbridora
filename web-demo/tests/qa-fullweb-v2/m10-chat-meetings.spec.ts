@@ -21,7 +21,7 @@ test.describe('M10 — Group Collaboration Chat & Online Meetings (V50–V54)', 
     const anon = await createAnonymousApi();
     try {
       const anonGroups = await anon.get('/api/v1/collaboration/groups');
-      expect([401, 403]).toContain(anonGroups.status());
+      expect(anonGroups.status()).toBe(401);
     } finally {
       await anon.dispose();
     }
@@ -66,12 +66,12 @@ test.describe('M10 — Group Collaboration Chat & Online Meetings (V50–V54)', 
     void studentUiApi;
 
     try {
-      // Forged/unsigned LiveKit webhook without valid Authorization JWT must never succeed with 200
+      // Forged/unsigned LiveKit webhook without valid Authorization JWT must return 403
       const forgedWebhook = await anon.post('/api/v1/meetings/webhooks/livekit', {
         data: { event: 'room_started', room: { name: 'forged-room' } },
         headers: { Authorization: 'Bearer invalid.forged.token' },
       });
-      expect([400, 401, 403, 404]).toContain(forgedWebhook.status());
+      expect(forgedWebhook.status()).toBe(403);
     } finally {
       await anon.dispose();
     }

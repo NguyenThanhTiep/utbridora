@@ -43,7 +43,7 @@ test.describe('M04 — Admin Core, Delegations, Skill Taxonomy & Private Files (
       const badAuditRes = await adminUi.page.request.get(
         '/api/v1/admin/audit-logs?result=INVALID_ENUM_VALUE'
       );
-      expect([400, 422]).toContain(badAuditRes.status());
+      expect(badAuditRes.status()).toBe(400);
     } finally {
       await adminUi.close();
     }
@@ -99,10 +99,8 @@ test.describe('M04 — Admin Core, Delegations, Skill Taxonomy & Private Files (
 
     const anon = await createAnonymousApi();
     try {
-      expect([401, 403]).toContain((await anon.get('/api/v1/admin/users')).status());
-      expect([401, 403, 404]).toContain(
-        (await anon.get(`/api/v1/files/${randomFileId}`)).status()
-      );
+      expect((await anon.get('/api/v1/admin/users')).status()).toBe(401);
+      expect((await anon.get(`/api/v1/files/${randomFileId}/metadata`)).status()).toBe(401);
     } finally {
       await anon.dispose();
     }
@@ -116,9 +114,9 @@ test.describe('M04 — Admin Core, Delegations, Skill Taxonomy & Private Files (
       expect((await enterprise.request.get('/api/v1/admin/audit-logs')).status()).toBe(403);
       expect((await school.request.get('/api/v1/admin/matching-statistics')).status()).toBe(403);
 
-      // Unauthorized or non-existent private file access must never return 200 or 500
-      const fileProbe = await student.request.get(`/api/v1/files/${randomFileId}`);
-      expect([403, 404]).toContain(fileProbe.status());
+      // Non-existent private file metadata must return 404
+      const fileProbe = await student.request.get(`/api/v1/files/${randomFileId}/metadata`);
+      expect(fileProbe.status()).toBe(404);
     } finally {
       await student.dispose();
       await enterprise.dispose();

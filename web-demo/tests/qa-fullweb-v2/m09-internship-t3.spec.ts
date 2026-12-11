@@ -79,13 +79,13 @@ test.describe('M09 — Internship Execution: Cohorts, Groups, Mentors, Tasks, Re
     try {
       // Student cannot read enterprise assignment management
       const stuAssignMgmt = await student.request.get('/api/v1/t3/assignment-management');
-      expect([403, 404]).toContain(stuAssignMgmt.status());
+      expect(stuAssignMgmt.status()).toBe(404);
 
-      // Enterprise rep without explicit assignment-management grant gets 200 (if granted) or 403/404 (never 500)
+      // Enterprise rep without explicit assignment-management grant gets 404
       const entAssignMgmt = await enterprise.request.get('/api/v1/t3/assignment-management');
-      expect([200, 403, 404]).toContain(entAssignMgmt.status());
+      expect(entAssignMgmt.status()).toBe(404);
 
-      // Student cannot close an internship case (valid CloseCase DTO reaches RBAC/case lookup -> 403/404)
+      // Student cannot close an internship case (valid CloseCase DTO reaches RBAC/case lookup -> 404)
       const csrf = await student.refreshCsrf();
       const closeDenied = await student.request.post(`/api/v1/t3/cases/${fakeId}/close`, {
         data: {
@@ -99,11 +99,11 @@ test.describe('M09 — Internship Execution: Cohorts, Groups, Mentors, Tasks, Re
           'Idempotency-Key': 'qa-v2-stu-close-deny-01',
         },
       });
-      expect([403, 404]).toContain(closeDenied.status());
+      expect(closeDenied.status()).toBe(404);
 
-      // Foreign cohort IDOR probe must return 403/404
+      // Non-existent cohort probe returns 404
       const foreignCohortRes = await enterprise.request.get(`/api/v1/t3/cohorts/${fakeId}`);
-      expect([403, 404]).toContain(foreignCohortRes.status());
+      expect(foreignCohortRes.status()).toBe(404);
     } finally {
       await student.dispose();
       await enterprise.dispose();

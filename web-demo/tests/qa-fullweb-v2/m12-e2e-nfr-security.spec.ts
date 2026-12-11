@@ -1,4 +1,7 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   attachRuntimeMonitor,
   createAnonymousApi,
@@ -45,7 +48,6 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
       { label: 'desktop-1920', width: 1920, height: 1080 },
     ];
 
-    // Public pages across all 5 viewports
     const pubCtx = await browser.newContext();
     const pubPage = await pubCtx.newPage();
     const pubMonitor = attachRuntimeMonitor(pubPage);
@@ -70,7 +72,6 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
       await pubCtx.close();
     }
 
-    // Authenticated Student workspace across mobile (390px), tablet (768px) & desktop (1920px)
     const studentUi = await uiLogin(browser, accounts.studentEmail, accounts.demoPassword);
     try {
       for (const vp of [viewports[1], viewports[2], viewports[4]]) {
@@ -82,21 +83,17 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
     }
   });
 
-  test('TC-M12-18..20: Accessibility baseline (WCAG 2.2 AA) — accessible form labels, keyboard Tab order & image alt attributes', async ({
+  test('TC-M12-18..19: Accessibility baseline — form labels, keyboard Tab order & image alt attributes', async ({
     browser,
   }) => {
     const context = await browser.newContext();
     const page = await context.newPage();
 
     try {
-      // Landing page images have alt attribute defined
       await page.goto('/mang-luoi-doi-tac');
-      const missingAltCount = await page
-        .locator('img:not([alt])')
-        .count();
-      expect(missingAltCount, 'All <img> on public landing must define alt="" or descriptive alt').toBe(0);
+      const missingAltCount = await page.locator('img:not([alt])').count();
+      expect(missingAltCount, 'All <img> on public landing must define alt').toBe(0);
 
-      // Login form inputs have programmatic labels & keyboard focus reaches controls
       await page.goto('/dang-nhap');
       const emailInput = page.getByLabel('Email', { exact: true });
       const passwordInput = page.getByLabel('Mật khẩu', { exact: true });
@@ -109,7 +106,6 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
       await emailInput.focus();
       await expect(emailInput).toBeFocused();
       await page.keyboard.press('Tab');
-      // Next focusable element is reachable via keyboard
       const activeTag = await page.evaluate(() => document.activeElement?.tagName || '');
       expect(['INPUT', 'BUTTON', 'A']).toContain(activeTag);
     } finally {
@@ -117,7 +113,78 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
     }
   });
 
-  test('TC-M12-21..24: API response-time smoke (< 3000ms) & anonymous security boundary sweep', async () => {
+  test('TC-M12-20: Automated axe-core WCAG 2.2 AA audit on /mang-luoi-doi-tac, /dang-nhap & /tong-quan', async ({
+    browser,
+  }) => {
+    const accounts = loadQaAccounts();
+    const reportEntries: Array<{
+      route: string;
+      violationCount: number;
+      violations: Array<{ id: string; impact: string | null; nodes: number; help: string }>;
+    }> = [];
+
+    const pubCtx = await browser.newContext();
+    const pubPage = await pubCtx.newPage();
+    try {
+      for (const route of ['/mang-luoi-doi-tac', '/dang-nhap']) {
+        await pubPage.goto(route, { waitUntil: 'domcontentloaded' });
+        await pubPage.waitForTimeout(300);
+        const res = await new AxeBuilder({ page: pubPage })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+          .analyze();
+        reportEntries.push({
+          route,
+          violationCount: res.violations.length,
+          violations: res.violations.map((v) => ({
+            id: v.id,
+            impact: v.impact ?? null,
+            nodes: v.nodes.length,
+            help: v.help,
+          })),
+        });
+      }
+    } finally {
+      await pubCtx.close();
+    }
+
+    const studentUi = await uiLogin(browser, accounts.studentEmail, accounts.demoPassword);
+    try {
+      await visitAndAssertHealthy(studentUi, '/tong-quan');
+      const res = await new AxeBuilder({ page: studentUi.page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      reportEntries.push({
+        route: '/tong-quan',
+        violationCount: res.violations.length,
+        violations: res.violations.map((v) => ({
+          id: v.id,
+          impact: v.impact ?? null,
+          nodes: v.nodes.length,
+          help: v.help,
+        })),
+      });
+    } finally {
+      await studentUi.close();
+    }
+
+    const outDir = path.resolve(process.cwd(), '..', 'target', 'qa-fullweb-v2');
+    fs.mkdirSync(outDir, { recursive: true });
+    const totalViolations = reportEntries.reduce((acc, e) => acc + e.violationCount, 0);
+    fs.writeFileSync(
+      path.join(outDir, 'axe-a11y-report.json'),
+      JSON.stringify({ totalViolations, pages: reportEntries }, null, 2)
+    );
+
+    if (totalViolations > 0) {
+      test.fail(
+        true,
+        `Axe WCAG 2.2 AA found ${totalViolations} violation(s) — see target/qa-fullweb-v2/axe-a11y-report.json`
+      );
+    }
+    expect(totalViolations, 'Zero WCAG 2.2 AA axe-core violations').toBe(0);
+  });
+
+  test('TC-M12-21 & Security Sweep: API response-time smoke (< 3000ms) & anonymous 401 enforcement', async () => {
     const anon = await createAnonymousApi();
     try {
       const timedEndpoints: Array<[string, number]> = [
@@ -135,7 +202,6 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
         expect(elapsedMs, `Latency for ${endpoint} (${elapsedMs}ms)`).toBeLessThan(3000);
       }
 
-      // Anonymous sweep across protected endpoints must all reject with 401/403
       const protectedPaths = [
         '/api/v1/auth/me',
         '/api/v1/admin/users',
@@ -146,7 +212,7 @@ test.describe('M12 — Notifications, Cross-Module Security, Responsive (5 Viewp
       ];
       for (const p of protectedPaths) {
         const r = await anon.get(p);
-        expect([401, 403], `Anonymous request to ${p} must be rejected`).toContain(r.status());
+        expect(r.status(), `Anonymous request to ${p} must return 401`).toBe(401);
       }
     } finally {
       await anon.dispose();

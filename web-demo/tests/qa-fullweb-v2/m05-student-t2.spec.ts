@@ -20,9 +20,7 @@ test.describe('M05 — Student Workspace, Profile, Capability Tabs, Preferences,
 
     const anon = await createAnonymousApi();
     try {
-      expect([401, 403]).toContain(
-        (await anon.get('/api/v1/students/me/profile')).status()
-      );
+      expect((await anon.get('/api/v1/students/me/profile')).status()).toBe(401);
     } finally {
       await anon.dispose();
     }
@@ -48,12 +46,34 @@ test.describe('M05 — Student Workspace, Profile, Capability Tabs, Preferences,
         }
       }
 
-      // Scope validation contract: missing schoolOrgId returns 400 INVALID_REQUEST (never 500)
+      // Scope validation contract: missing termId returns 400 SCHEMA_VALIDATION
       const missingScopeProfile = await studentUi.page.request.get('/api/v1/students/me/profile');
-      expect([200, 400]).toContain(missingScopeProfile.status());
+      expect(missingScopeProfile.status()).toBe(400);
 
       const missingScopeCatalogs = await studentUi.page.request.get('/api/v1/students/me/catalogs');
-      expect([200, 400]).toContain(missingScopeCatalogs.status());
+      expect(missingScopeCatalogs.status()).toBe(400);
+
+      if (studentUi.primaryOrgId) {
+        const stuTermsRes = await studentUi.page.request.get(
+          `/api/v1/terms?schoolOrgId=${encodeURIComponent(studentUi.primaryOrgId)}`
+        );
+        expect(stuTermsRes.status()).toBe(200);
+        const stuTermsBody = (await stuTermsRes.json()) as {
+          content?: Array<{ termId?: string; id?: string }>;
+        };
+        const stuTermId = stuTermsBody.content?.[0]?.termId || stuTermsBody.content?.[0]?.id;
+        if (stuTermId) {
+          const okProfile = await studentUi.page.request.get(
+            `/api/v1/students/me/profile?termId=${encodeURIComponent(stuTermId)}`
+          );
+          expect(okProfile.status()).toBe(200);
+
+          const okCatalog = await studentUi.page.request.get(
+            `/api/v1/students/me/catalogs?termId=${encodeURIComponent(stuTermId)}&kind=MAJOR`
+          );
+          expect(okCatalog.status()).toBe(200);
+        }
+      }
 
       // Consents endpoint returns 200 list/page for authenticated student
       const consentsRes = await studentUi.page.request.get('/api/v1/students/me/consents');
@@ -65,9 +85,9 @@ test.describe('M05 — Student Workspace, Profile, Capability Tabs, Preferences,
 
       // Cross-role denial: Student cannot read school student roster API even when supplying a valid UUID
       const rosterDenied = await studentUi.page.request.get(
-        '/api/v1/school/student-rosters?schoolOrgId=00000000-0000-4000-8000-000000000051'
+        '/api/v1/school/student-rosters?schoolOrgId=5e59fc67-0b23-5196-9623-3ec180c67c4e'
       );
-      expect([403, 404]).toContain(rosterDenied.status());
+      expect(rosterDenied.status()).toBe(403);
     } finally {
       await studentUi.close();
     }
