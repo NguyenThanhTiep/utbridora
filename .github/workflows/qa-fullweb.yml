@@ -48,8 +48,21 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Pre-compile & warm Surefire cache for StrictClassifier & UTC probe
-        run: ./mvnw -B -Dtest=StrictClassifierTest test
+      - name: Pre-compile & warm Surefire cache for StrictClassifier, UTC probe & V49 CI seeder
+        run: |
+          ./mvnw -B -Dtest=StrictClassifierTest test
+          python - <<'PY'
+          import os, subprocess
+          from pathlib import Path
+          m2 = Path.home() / '.m2' / 'repository'
+          prefixes = ('flyway-core', 'spring-jdbc', 'spring-tx', 'spring-security-crypto', 'spring-core', 'spring-beans')
+          jars = [str(p) for p in m2.rglob('*.jar') if not p.name.endswith(('-sources.jar', '-javadoc.jar')) and any(p.name.startswith(px) for px in prefixes)]
+          out = Path('target/qa-seed')
+          out.mkdir(parents=True, exist_ok=True)
+          cp = os.pathsep.join(['target/classes', *jars])
+          subprocess.run(['javac', '--release', '21', '-encoding', 'UTF-8', '-cp', cp, '-d', str(out), 'scripts/qa/CiPartnerDemoSeedV49.java'], check=True)
+          PY
+          chmod -R a+rX target/qa-seed
 
       - name: Start Docker partner-demo stack (when qa_base_url is empty)
         if: ${{ !inputs.qa_base_url }}
@@ -59,6 +72,7 @@ jobs:
           STATE_DIR=".local-data/${PROJECT}"
           ENV_FILE="${STATE_DIR}/compose.env"
           LOGIN_FILE="${STATE_DIR}/LOGIN.private.txt"
+          SEED_OVERRIDE="${STATE_DIR}/compose.ci-seed.yaml"
           mkdir -p "${STATE_DIR}"
 
           DB_PW="Demo7!$(openssl rand -hex 24)"
@@ -99,9 +113,26 @@ jobs:
           EOF
           sed -i 's/^[[:space:]]*//' "${LOGIN_FILE}"
 
-          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml config --quiet
-          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml build backend frontend
-          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml up -d --wait --wait-timeout 1200
+          cat > "${SEED_OVERRIDE}" <<'EOF'
+          services:
+            dataset-init:
+              volumes:
+                - ./target/qa-seed:/qa-seed:ro
+              entrypoint:
+                - java
+                - -Xmx1536m
+                - -Dloader.path=/qa-seed
+                - -Dloader.main=CiPartnerDemoSeedV49
+                - -cp
+                - /app/app.jar
+                - org.springframework.boot.loader.launch.PropertiesLauncher
+              command: []
+          EOF
+          sed -i 's/^          //' "${SEED_OVERRIDE}"
+
+          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml -f "${SEED_OVERRIDE}" config --quiet
+          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml -f "${SEED_OVERRIDE}" build backend frontend
+          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml -f "${SEED_OVERRIDE}" up -d --wait --wait-timeout 1200
 
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8080/api/v1/auth/csrf >/dev/null; then
