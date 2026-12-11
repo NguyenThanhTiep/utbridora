@@ -507,6 +507,6 @@ function GroupWorkspace({ assignment, cohort, gateway, reset, initialCaseId, sec
 
 function GroupMembers({ group }: { group: InternshipGroup }) {
   return group.caseIds.length
-    ? <ul className="t3-case-chips">{group.caseIds.map(id => <li key={id}><Icon name="user" size={14}/><code>{id}</code></li>)}</ul>
+    ? <ul className="t3-case-chips">{group.caseIds.map(id => <li key={id}><Icon name="user" size={14}/><span>Hồ sơ {formatEntityShort(id)}</span><details><summary>Mã hồ sơ đầy đủ</summary><code>{id}</code></details></li>)}</ul>
     : <p className="muted">Nhóm chưa có hồ sơ.</p>;
 }

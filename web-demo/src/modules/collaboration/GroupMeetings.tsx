@@ -1,3 +1,4 @@
+import { shiftedLocalDate } from '../../ui/localDate';
 import '../workspace-ui/lumen-seven-day.css';
 import { useEffect, useRef, useState } from 'react';
 import { api, apiGetWithHeaders, ApiError } from '../../api';
@@ -5,6 +6,7 @@ import {Badge,ConfirmAction,DateFacts,Empty,Icon,Loading,Notice,SectionTitle} fr
 import {meetingStateLabel} from './meeting-labels';
 import './meetings.css';
 import { MeetingRoom } from './MeetingRoom';
+import {useNoticeFocus} from '../notifications/useNoticeFocus';
 
 type Member = { userId: string; displayLabel: string | null };
 type Meeting = { id: string; title: string; startsAt: string; endsAt: string; state: string; scheduleVersion: number; version: number; hostUserId: string; capabilities: string[] };
@@ -16,10 +18,11 @@ const responseLabel: Record<string, string> = { ACCEPT: 'Tham dự', DECLINE: 'K
 
 /** GROUP calendar; media/admission controls are added only when their backend is ready. */
 export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, disabled = false, onBusyChange, embedded = false }: { userId: string; groupId: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; members: Member[]; disabled?: boolean; onBusyChange?: (busy: boolean) => void; embedded?: boolean }) {
+  const meetingFocus=useNoticeFocus('meeting');
   const [enabled, setEnabled] = useState(false), [open, setOpen] = useState(embedded), [lost, setLost] = useState(false), [media, setMedia] = useState(false), [mediaBusy, setMediaBusy] = useState(false);
   const [items, setItems] = useState<Meeting[]>([]), [cursor, setCursor] = useState<string | null>(null), [organize, setOrganize] = useState(false);
-  const [from, setFrom] = useState(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
-  const [until, setUntil] = useState(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
+  const [from, setFrom] = useState(()=>shiftedLocalDate(-1));
+  const [until, setUntil] = useState(()=>shiftedLocalDate(30));
   const [loading, setLoading] = useState(false), [busy, setBusy] = useState(false), [pending, setPending] = useState<Intent | null>(null);
   const [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<Meeting | null>(null), [people, setPeople] = useState<Invitation[]>([]);
@@ -58,7 +61,8 @@ export function GroupMeetings({ userId, groupId, ownerType = 'GROUP', members, d
   const latestRefresh=useRef(()=>{});latestRefresh.current=()=>{if(open&&enabled&&!busy&&!pending&&!mediaBusy&&!editorDirty){void load();if(selected)void choose(selected);}};
   useEffect(()=>{const refresh=()=>latestRefresh.current();window.addEventListener('collaboration-updated',refresh);return()=>window.removeEventListener('collaboration-updated',refresh);},[]);
   function rangeChange(value: string, field: 'from' | 'until') { reads.current++; setLoading(false); setItems([]); setCursor(null); setSelected(null); setPeople([]); setEditing(false); setError(''); if (field === 'from') setFrom(value); else setUntil(value); }
-  async function choose(item: Meeting) {
+  useEffect(()=>{if(enabled&&meetingFocus){setOpen(true);void choose({id:meetingFocus});}},[enabled,meetingFocus]);
+  async function choose(item: Pick<Meeting,'id'>) {
     if (disabled || locked.current || pending) return; const generation = epoch.current; locked.current = true; setBusy(true); setSelected(null); setPeople([]); setEditing(false); setError(''); setNotice('');
     try {
       const [meeting, invitations] = await Promise.all([api<Meeting>('/meetings/' + item.id), api<Invitation[]>('/meetings/' + item.id + '/participants')]);

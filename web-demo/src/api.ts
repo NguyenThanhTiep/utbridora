@@ -1,3 +1,5 @@
+import { draftSubmission } from './ui/FormDraftRecovery';
+import { withRequestDeadline } from './requestDeadline';
 import { clearOperationFeedback, mutationFailed, mutationFeedback, mutationSucceeded } from './ui/operationFeedback';
 
 export type Membership = { role: string; organizationId: string | null };
@@ -56,16 +58,18 @@ async function errorOf(response: Response): Promise<ApiError> {
   const wait = Number(response.headers.get('Retry-After'));
   return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.traceId === 'string' ? body.traceId : typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), response.headers.has('Retry-After') && Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
 }
-export async function getCsrf(): Promise<Csrf> {
-  const response = await fetch('/api/v1/auth/csrf', { credentials: 'include', cache: 'no-store' });
+export async function getCsrf(signal?: AbortSignal | null): Promise<Csrf> {
+  return withRequestDeadline({signal}, async init => {
+  const response = await fetch('/api/v1/auth/csrf', { ...init, credentials: 'include', cache: 'no-store' });
   if (!response.ok) throw await errorOf(response);
   csrf = await response.json() as Csrf;
   return csrf;
+  });
 }
 async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
   if(sessionPaused&&!path.startsWith('/auth/'))throw new SessionPausedError();
   const mutation = !['GET', 'HEAD', 'OPTIONS'].includes((init.method || 'GET').toUpperCase());
-  if (mutation && !csrf) await getCsrf();
+  if (mutation && !csrf) await getCsrf(init.signal);
   const headers = new Headers(init.headers);
   // Multipart needs the browser-generated boundary; JSON callers retain their existing behavior.
   if (init.body instanceof FormData) headers.delete('Content-Type');
@@ -73,7 +77,7 @@ async function apiResponse(path: string, init: RequestInit = {}): Promise<Respon
   if (mutation && csrf) headers.set(csrf.headerName, csrf.token);
   let response: Response;
   try { response = await fetch('/api/v1' + path, { ...init, credentials: 'include', cache: 'no-store', headers }); }
-  catch { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và thử lại.'); }
+  catch (error) { if(init.signal?.aborted)throw error;throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và thử lại.'); }
   if (!response.ok) {
     if ([401, 403].includes(response.status)) csrf = null;
     if (response.status === 401 && !['/auth/login', '/auth/me'].includes(path)) {pauseSession();throw new SessionPausedError();}
@@ -83,13 +87,15 @@ async function apiResponse(path: string, init: RequestInit = {}): Promise<Respon
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const operation = mutationFeedback(path, init);
-  const submittedForm=operation?document.activeElement?.closest('form'):null;
+  const snapshot=operation?draftSubmission():null;
   try {
-    const response = await apiResponse(path, init);
-    const value = response.status === 204 ? undefined as T : await response.json() as T;
+    const {response,value} = await withRequestDeadline(init, async bounded => {
+      const response=await apiResponse(path,bounded);
+      return {response,value:response.status===204?undefined as T:await response.json() as T};
+    });
     if (operation && !init.signal?.aborted) {
       mutationSucceeded(operation, response.status);
-      if(submittedForm)window.dispatchEvent(new CustomEvent('bridora:form-saved',{detail:submittedForm}));
+      if(snapshot)window.dispatchEvent(new CustomEvent('bridora:form-saved',{detail:snapshot}));
     }
     return value;
   } catch (error) {
@@ -98,11 +104,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 }
 export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
-  return (await apiResponse(path, init)).blob();
+  return withRequestDeadline(init, async bounded=>(await apiResponse(path,bounded)).blob());
 }
 export async function apiGetWithHeaders<T>(path: string): Promise<{ data: T; headers: Headers }> {
-  const response = await apiResponse(path);
-  return { data: await response.json() as T, headers: response.headers };
+  return withRequestDeadline({},async bounded=>{
+    const response = await apiResponse(path,bounded);
+    return { data: await response.json() as T, headers: response.headers };
+  });
 }
 export const send = <T = { message: string }>(path: string, method: string, body?: unknown) =>
   api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });

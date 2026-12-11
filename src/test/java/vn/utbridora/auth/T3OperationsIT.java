@@ -51,6 +51,20 @@ class T3OperationsIT {
     String school,enterprise,term,sd,coordinatorGrant,hrGrant,placement;UserAccount admin,staff,coordinator,hr,mentor,student,otherStudent;
     PlacementLifecycleEvent approved;
     LocalDateTime grantFrom,grantUntil;
+    @Test void caseLabelsUseCurrentMentorChainAndDoNotBypassIdentitySharing() throws Exception {
+        String c=readyCase();var h=login(hr,hrGrant);String g=group(h,cohort(h),List.of(placement));
+        String grant=grant("MENTOR",mentor.id,hr.id,hrGrant,null,g);var m=login(mentor,grant);
+        jdbc.update("UPDATE users SET display_name='PRIVATE_NAME_NOT_SHARED' WHERE id=?",student.id);
+        String path="/t3/case-labels?caseIds="+c;
+        var response=m.call("GET",path,null,null,false);var values=json.readTree(ok(response,200));
+        assertEquals(c,values.get(0).get("caseId").asString());assertFalse(values.get(0).get("enterpriseName").asString().isBlank());
+        assertFalse(values.get(0).get("termCode").asString().isBlank());assertFalse(response.body().contains("PRIVATE_NAME_NOT_SHARED"));
+        assertEquals(404,m.call("GET",path+","+id(),null,null,false).statusCode());
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",grant);
+        var denied=m.call("GET",path,null,null,false);assertTrue(Set.of(403,404).contains(denied.statusCode()),denied.body());
+        assertFalse(denied.body().contains("enterpriseName"));
+        assertEquals(401,new Browser().call("GET",path,null,null,false).statusCode());
+    }
     @BeforeAll void hash() {hash=encoder.encode(password);}
     @BeforeEach void fixture() {
         grantFrom=LocalDateTime.now(ZoneOffset.UTC).minusHours(1);grantUntil=LocalDateTime.now(ZoneOffset.UTC).plusDays(30);

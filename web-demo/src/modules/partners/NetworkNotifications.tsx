@@ -5,6 +5,7 @@ import { PagerNav } from '../../ui/PagerNav';
 import { lost, partnerError, usePartnerCommand, type Mandate } from './api';
 import { ConnectionDetailsDialog } from './ConnectionWorkspace';
 import { localDate, type NetPage } from './network-api';
+import {NotificationHub,useNotificationCenter} from '../notifications/NotificationHub';
 
 type NetworkNotice = {
   id: string; targetType: 'CONNECTION' | 'REVIEW_CASE'; targetId: string;
@@ -16,7 +17,11 @@ const deliveryLabels: Record<string, string> = {
   SENT: 'Đã gửi', FAILED: 'Gửi thất bại', CANCELLED: 'Đã ngừng gửi',
 };
 
-export function NetworkNotifications({ showAdminLink = false, embedded = false, preferredWorkspace, revision = 0 }: {
+export function NetworkNotifications(props:Parameters<typeof LegacyNetworkNotifications>[0]){
+  const center=useNotificationCenter('network');
+  return center?.enabled?<NotificationHub userId="network" embedded initialCategory="network"/>:<LegacyNetworkNotifications {...props}/>;
+}
+function LegacyNetworkNotifications({ showAdminLink = false, embedded = false, preferredWorkspace, revision = 0 }: {
   showAdminLink?: boolean; embedded?: boolean; preferredWorkspace?: string; revision?: number;
 }) {
   const [result, setResult] = useState<NetPage<NetworkNotice> | null>(null);

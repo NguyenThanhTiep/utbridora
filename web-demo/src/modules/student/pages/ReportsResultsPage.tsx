@@ -5,6 +5,7 @@ import { WeeklyReports } from '../../internship/pages/WeeklyReports';
 import { EvaluationResults } from '../components/EvaluationResults';
 import { StudentTabs } from '../components/StudentTabs';
 import { StudentIcon } from '../components/StudentUI';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 
 // S08 (SRS 14.1) "Báo cáo & đánh giá" gồm 2 tab: báo cáo tuần dùng nguyên màn T3 (F26, API T3 thật);
 // kết quả đánh giá chỉ đọc StudentResultDto CP-WS4 (F27), không tự tính hay dựng điểm.
@@ -15,7 +16,9 @@ const tabs: { id: StudentReportTab; label: string; icon: ReactNode; meta: string
   { id: 'results', label: 'Kết quả đánh giá', icon: <StudentIcon name="chart" size={19} />, meta: 'Kết quả đã được công bố' }];
 
 export function ReportsResultsPage({ me }: { me: Me }) {
-  const [tab, setTab] = useState<StudentReportTab>('reports');
+  const focusedResult=useNoticeFocus('result'),focusedCase=useNoticeFocus('case');
+  const [tab, setTab] = useState<StudentReportTab>(focusedResult?'results':'reports');
+  useEffect(()=>{if(focusedResult)setTab('results');else if(focusedCase)setTab('reports');},[focusedResult,focusedCase]);
   return <StudentTabs label="Báo cáo và đánh giá" idPrefix="student-report" tabs={tabs} tab={tab} setTab={setTab} variant="segmented"
     render={id => id === 'reports' ? <ScopedReports /> : <EvaluationResults userId={me.userId} />} />;
 }

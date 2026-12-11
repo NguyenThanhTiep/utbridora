@@ -13,6 +13,7 @@ import { ConsentStatus } from './ConsentStatus';
 import { ProposalStateFilter } from './ProposalStateFilter';
 import { useStudentIdentities } from './useStudentIdentities';
 import { resolveMajorLabel, useMajorNames } from '../referenceNames';
+import { canLeaveDemand } from '../navigation';
 import './styles.css';
 
 function invitationLabel(item: SchoolProposal) {
@@ -40,8 +41,9 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
     window.addEventListener('focus', revalidate);document.addEventListener('visibilitychange', revalidate);
     return () => {window.removeEventListener('focus', revalidate);document.removeEventListener('visibilitychange', revalidate);};
   }, [pending]);
+  useEffect(()=>{setResult(null);setCapacity(null);},[org,cooperationId,page,state]);
   useEffect(() => {
-    const c = new AbortController(); setLoading(true); setResult(null); setCapacity(null); setError('');
+    const c = new AbortController(); setLoading(true); setError('');
     const query = new URLSearchParams({page: String(page), size: '25', ...(state ? {state} : {})});
     void Promise.all([
       scopedRead<ContractPage<SchoolProposal>>(org, `/school/cooperations/${cooperationId}/proposals?${query}`, c.signal),
@@ -50,7 +52,7 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
       if (page > 0 && page >= list.totalPages) setPage(Math.max(0, list.totalPages - 1));
       else {setResult(list); setCapacity(summary);}
     } })
-      .catch(reason => { if (!c.signal.aborted) setError(workflowError(reason)); })
+      .catch(reason => { if (!c.signal.aborted) {setResult(null);setCapacity(null);setError(workflowError(reason));} })
       .finally(() => { if (!c.signal.aborted) setLoading(false); });
     return () => c.abort();
   }, [org, cooperationId, page, revision, state]);
@@ -66,7 +68,7 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
       <div className="kpi-warning"><dt>Đang giữ chỗ</dt><dd>{capacity.activeReservations}</dd></div><div className="kpi-approved"><dt>Đã chốt thực tập</dt><dd>{capacity.placedCount}</dd></div>
       <div className="kpi-open"><dt>Còn lại</dt><dd>{capacity.openForNomination}</dd></div></dl>}
     <div className="school-proposal-progress"><div className="proposal-filter-toolbar">
-      <ProposalStateFilter school value={state} disabled={loading || pending.size > 0} changed={value => {setState(value);setPage(0);}} />
+      <ProposalStateFilter school value={state} disabled={loading || pending.size > 0} changed={value => {if(canLeaveDemand()){setState(value);setPage(0);}}} />
       {result && <span className="workflow-count-pill">{result.totalElements} ứng viên</span>}
     </div>
     {result && <div className="proposal-table" role="region" aria-label="Bảng tiến trình ứng viên" tabIndex={0}><table><caption>Tiến trình của từng ứng viên</caption>
@@ -93,7 +95,7 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
           <td><span className="school-proposal-response">{invitationLabel(item)}</span><InvitationAction key={item.proposalItemId + ':invite:' + revision} org={org} item={item}
             locked={pending.size > 0 && !pending.has(item.proposalItemId)} pendingChanged={active => markPending(item.proposalItemId, active)}
             changed={message => { setNotice(message); setRevision(n => n + 1); }} /></td>
-          <td><ConsentStatus item={item} /></td><td><ShareEditor key={item.proposalItemId + ':' + item.version + ':' + revision} org={org} item={item}
+          <td><ConsentStatus item={item} /></td><td><ShareEditor key={org + ':' + item.proposalItemId} org={org} item={item}
             locked={pending.size > 0 && !pending.has(item.proposalItemId)}
             changed={message => { setNotice(message); setRevision(n => n + 1); }}
             pendingChanged={active => markPending(item.proposalItemId, active)} /></td>
@@ -101,7 +103,7 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
           <td><span className="school-proposal-state" data-state={item.state}>{proposalStates[item.state] || item.state}</span></td>
         </tr>;
       })}{!result.content.length && <tr><td colSpan={6}>{state ? 'Không có đề xuất trong trạng thái đã chọn.' : 'Chưa có ứng viên được đề xuất.'}</td></tr>}</tbody></table></div>}
-    {result && result.totalPages > 1 && <PagerNav page={page} totalPages={result.totalPages} busy={loading || pending.size > 0} prevLabel="Trang tiến trình trước" nextLabel="Trang tiến trình sau" ariaLabel="Phân trang tiến trình" onChange={setPage} />}
+    {result && result.totalPages > 1 && <PagerNav page={page} totalPages={result.totalPages} busy={loading || pending.size > 0} prevLabel="Trang tiến trình trước" nextLabel="Trang tiến trình sau" ariaLabel="Phân trang tiến trình" onChange={value=>{if(canLeaveDemand())setPage(value);}} />}
     </div>
     {demand && includePlacement && <PlacementWorkspace org={org} school cooperationId={cooperationId} demand={demand} candidates={result?.content || []}
       locked={pending.size > 0 && !pending.has('placement')} pendingChanged={active => markPending('placement', active)} changed={() => setRevision(n => n + 1)} />}

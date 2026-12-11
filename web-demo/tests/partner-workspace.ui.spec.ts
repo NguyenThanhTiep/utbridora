@@ -713,3 +713,13 @@ test('organization operation offers only organizations with effective representa
   await expect(operations.getByRole('heading', {name:'Chưa có quyền đại diện hiện hành',exact:true})).toBeVisible();
   await expect(operations.getByRole('heading', {name:'Thành viên tổ chức',exact:true})).toHaveCount(0);
 });
+
+test('desktop profile refresh retains DOM and keyboard focus; access denial removes published details',async({page})=>{
+ await page.clock.install();await fixture(page);let reads=0,denied=false;
+ await page.route('**/api/v1/partner-directory/'+target,route=>{reads++;return denied?route.fulfill({status:403,json:{errorCode:'ACCESS_DENIED'}}):route.fulfill({json:profile(false)});});
+ await page.goto('/partners/directory/'+target+'?workspace='+org);
+ const article=page.locator('.is-published-profile');await expect(article).toBeVisible();await article.evaluate(node=>node.setAttribute('data-persisted','yes'));
+ const link=article.getByRole('link',{name:'Gửi đề nghị kết nối',exact:true});await link.focus();
+ const before=reads;await page.clock.fastForward(15100);await expect.poll(()=>reads).toBeGreaterThan(before);await expect(article).toHaveAttribute('data-persisted','yes');await expect(link).toBeFocused();
+ denied=true;await page.clock.fastForward(15100);await expect(article).toHaveCount(0);await expect(page.getByText('private-contact@example.test',{exact:false})).toHaveCount(0);
+});

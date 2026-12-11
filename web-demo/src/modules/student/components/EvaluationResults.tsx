@@ -9,6 +9,7 @@ import { dateTime } from '../preferences';
 import { StudentIcon, StudentNote } from './StudentUI';
 import type { EvaluationDto, StudentResultDto } from '../types';
 import '../styles.css';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 
 // Chỉ định dạng số server trả để hiển thị; không tính lại điểm ở trình duyệt (CP-WS4: total100 do T3 tính).
 const decimal = (value: number) => value.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -29,6 +30,7 @@ const resultError = (error: unknown) => accessLost(error) ? 'Phiên hoặc quy�
 
 // T2-F27 / US-T2-13: sinh viên xem kết quả đã công bố của hồ sơ thực tập của mình (GET /t3/me/results, CP-WS4).
 export function EvaluationResults({ userId }: { userId: string }) {
+  const focusedCase=useNoticeFocus('result');
   const { items, error: caseError, retry: retryCases } = useMyInternshipCases(userId);
   const caseIds = useMemo(()=>items?.map(item=>item.caseId)??null,[items]);
   const [caseId, setCaseId] = useState(''), [result, setResult] = useState<StudentResultDto | null>(null);
@@ -36,6 +38,7 @@ export function EvaluationResults({ userId }: { userId: string }) {
   const [lookup, setLookup] = useState(''), [lookupId, setLookupId] = useState(''), [verified, setVerified] = useState('');
   const [lookupError, setLookupError] = useState(''), [checking, setChecking] = useState(false), [closed, setClosed] = useState(false);
   const [lookupAttempt, setLookupAttempt] = useState(0);
+  useEffect(()=>{if(focusedCase)setLookupId(focusedCase);},[focusedCase]);
   const choices = [...new Set([...(caseIds || []), ...(verified ? [verified] : [])])];
   useEffect(() => {
     if (!lookupId || closed) return;

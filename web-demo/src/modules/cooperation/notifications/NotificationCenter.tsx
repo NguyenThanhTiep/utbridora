@@ -6,12 +6,17 @@ import type { PortalNotification } from './notificationService';
 import type { NotificationStore } from './useNotifications';
 import { NotificationList } from './NotificationList';
 import './notification-center.css';
+import {NotificationHub,useNotificationCenter} from '../../notifications/NotificationHub';
 
 const tabs = [{ value: 'all', label: 'Tất cả' }, { value: 'unread', label: 'Chưa đọc' }, { value: 'read', label: 'Đã đọc' }] as const;
 const sources = [{ value: 'workflow', label: 'Nghiệp vụ' }, { value: 'network', label: 'Mạng lưới' }] as const;
 type NotificationSource = typeof sources[number]['value'];
 
-export function NotificationCenter({ store, open, refresh, org, revision, source: routedSource, changeSource }: {
+export function NotificationCenter(props: Parameters<typeof LegacyNotificationCenter>[0]&{viewerId?:string}){
+  const center=useNotificationCenter(props.viewerId||'session');
+  return center?.enabled?<NotificationHub userId={props.viewerId||'session'} embedded/>:<LegacyNotificationCenter {...props}/>;
+}
+function LegacyNotificationCenter({ store, open, refresh, org, revision, source: routedSource, changeSource }: {
   store: NotificationStore; open: (notification: PortalNotification) => void;
   refresh?: () => void; org: string; revision: number;
   source?: NotificationSource; changeSource?: (source: NotificationSource) => void;

@@ -2538,12 +2538,13 @@ for (const width of [1440, 390, 320]) test(`compact school matching keeps full s
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await first.screenshot({ path: testInfo.outputPath(`matching-compact-${width}.png`), animations: 'disabled' });
   await page.getByRole('tab', { name: 'Thiếu dữ liệu (1)', exact: true }).click();
+  await expect(table.locator('summary')).toHaveCount(1);
   await expect(table.locator('summary')).toContainText('1 chưa rõ');
   await expect(table.locator('.matching-criteria-issues')).toContainText(labels[0]);
   await expect(table.getByRole('checkbox')).toHaveCount(0);
   await table.locator('summary').click(); await expect(table.locator('.matching-criteria-group')).toHaveText(['Bắt buộc', 'Ưu tiên']);
   await expect(table.locator('.matching-criterion-state.unknown')).toBeVisible();
-  await page.getByRole('tab', { name: 'Không đáp ứng (1)', exact: true }).click(); await expect(table.locator('summary')).toContainText('1 chưa đạt');
+  await page.getByRole('tab', { name: 'Không đáp ứng (1)', exact: true }).click(); await expect(table.locator('summary')).toHaveCount(1);await expect(table.locator('summary')).toContainText('1 chưa đạt');
   await page.getByRole('tab', { name: 'Đáp ứng (2)', exact: true }).click();
   await table.locator('tbody tr').filter({ hasText: 'Trần Hải Linh' }).getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Đề cử (1)', exact: true }).click();

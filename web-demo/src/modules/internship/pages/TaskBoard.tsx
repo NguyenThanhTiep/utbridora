@@ -1,3 +1,4 @@
+import {localCalendarDate} from '../../../ui/localDate';
 import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon, Notice } from '../../../components';
@@ -11,6 +12,9 @@ import { accessLost, workflowError, workflowRead } from '../workflow-api';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { SubmissionWorkspace } from './SubmissionWorkspace';
 import { WeeklyReports } from './WeeklyReports';
+import {api} from '../../../api';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
+import {ReminderPolicy} from '../../notifications/ReminderPolicy';
 import '../styles.css';
 import './task-workbench.css';
 type CalendarEvent = { taskId: string; assignmentId: string | null; title: string; dueAt: string; state: string | null };
@@ -38,6 +42,7 @@ function ScopedTaskBoard(props: BoardProps) {
     <button onClick={() => setDenied(false)}>Xác nhận lại quyền truy cập</button></section> : <TaskBoardContent {...props} denied={invalidate} />;
 }
 function TaskBoardContent({ assignment, group, student = false, showReports = true, initialView = 'all', denied }: BoardProps & { denied: () => void }) {
+  const focusedAssignment=useNoticeFocus('assignment');
   const [view,setView]=useState<View>(initialView),[query,setQuery]=useState(''),[loading,setLoading]=useState(true),[calendarError,setCalendarError]=useState('');
   const visible=(name:View)=>view==='all' || view===name;
   const [tasks, setTasks] = useState<Task[]>([]), [refresh, setRefresh] = useState(0), [page, setPage] = useState(0), [total, setTotal] = useState(0);
@@ -70,6 +75,12 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     if(student&&initialView!=='all')setView('board');
     setSelected(taskId); setArtifactAssignment(assignmentId); setCalendarTask(''); reveal.request();
   };
+  useEffect(()=>{if(!focusedAssignment)return;const c=new AbortController();
+    void api<{taskId:string;assignmentId:string}>('/notification-center/task-assignments/'+focusedAssignment,{signal:c.signal}).then(target=>{
+      if(!c.signal.aborted&&target.assignmentId===focusedAssignment)openTask(target.taskId,target.assignmentId);
+    }).catch(error=>{if(!c.signal.aborted){if(accessLost(error))denied();else setMessage(workflowError(error));}});
+    return()=>c.abort();
+  },[focusedAssignment,assignment?.id,group?.groupId]);
   const openCalendarTask = (event: CalendarEvent) => {
     if(student&&initialView!=='all')setView('board');
     setSelected(''); setArtifactAssignment(event.assignmentId || ''); setCalendarTask(event.taskId); reveal.request();
@@ -107,14 +118,15 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   const command = async (path: string, method: string, data: unknown) => { mutation.run(path, data, () => {if(path==='/t3/tasks' && method==='POST')setCreated(n=>n+1);setRefresh(n => n + 1);}, method); };
   const detail = tasks.find(t => t.taskId === selected), people = [...new Set(tasks.flatMap(t => t.assignments.map(a => a.caseId)))];
   const date = new Date(month + '-01T00:00:00'), days = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  const today=localCalendarDate();
+  const isToday=(day:number)=>month+'-'+String(day).padStart(2,'0')===today;
   const monthControl = <label>Tháng<input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label>;
-  const calendarGrid = <div role="grid" aria-label="Lịch hạn công việc" className={student ? undefined : 't3-calendar-grid'}
-    style={student ? { display: 'grid', minWidth: 560, gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 6 } : undefined}>
+  const calendarGrid = <div role="grid" aria-label="Lịch hạn công việc" className={student ? 'student-task-calendar-grid' : 't3-calendar-grid'}>
     {['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(day => <strong role="columnheader" key={day}>{day}</strong>)}
     {Array.from({ length: Number.isFinite(date.getTime()) ? (date.getDay() + 6) % 7 : 0 }, (_, n) => <span className={student ? undefined : 't3-calendar-blank'} aria-hidden="true" key={'blank-' + n} />)}
     {Array.from({ length: Number.isFinite(days) ? days : 0 }, (_, n) => {
       const day = n + 1, dayEvents = events.filter(e => new Date(e.dueAt).getDate() === day);
-      return <div role="gridcell" className={student ? 'panel' : 'panel t3-calendar-cell' + (dayEvents.length ? ' has-events' : '')} key={day}><strong>{day}</strong>
+      return <div role="gridcell" aria-current={isToday(day)?'date':undefined} className={student ? 'panel' : 'panel t3-calendar-cell' + (dayEvents.length ? ' has-events' : '')} key={day}><strong>{day}</strong>
         {dayEvents.map(e => <button key={e.taskId + e.assignmentId} className="text-button" onClick={() => openCalendarTask(e)}>{e.title}{e.state ? ': ' + names[e.state] : ''}</button>)}
       </div>;
     })}
@@ -176,6 +188,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     <div className="t3-task-facts"><span className="t3-priority" data-priority={detail.priority}>Ưu tiên {priorities[detail.priority].toLowerCase()}</span><span><Icon name="clock" size={14} /> Hạn {deadline(detail.dueAt)}</span></div>
   </div>;
   return <div className={'stack workflow-surface t3-workbench' + (detail ? ' is-detail-open' : '')}><h3>Bảng công việc</h3>
+    {assignment&&group&&!assignment.scope.caseId&&<ReminderPolicy groupId={group.groupId} contextId={assignment.id}/>}
     <nav className="t3-view-nav" aria-label="Màn công việc thực tập">{([['overview','Tổng quan nhiệm vụ'],['board','Bảng Kanban'],['list','Danh sách nhiệm vụ'],['calendar','Lịch công việc'],...(showReports?[['reports','Báo cáo tuần']]:[]),...(assignment?.kind==='MENTOR'&&group?[['create','Giao nhiệm vụ mới']]:[]),['all','Tất cả khu vực']] as [View,string][]).map(([id,label])=><button key={id} type="button" className="secondary" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
     <Notice message={message} tone="error" />
     {detail && <section className="panel stack t3-task-detail" aria-label="Chi tiết nhiệm vụ" ref={reveal.ref}><header className="t3-card-heading"><h3>{taskTitle(detail.title)}</h3>
@@ -242,7 +255,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
         <div className="t3-month-scroll"><div role="grid" aria-label="Lịch hạn công việc" className="t3-month-grid">
           {['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'].map(day => <strong role="columnheader" key={day}>{day}</strong>)}
           {Array.from({ length: Number.isFinite(date.getTime()) ? (date.getDay() + 6) % 7 : 0 }, (_, n) => <span aria-hidden="true" key={'blank-' + n} />)}
-          {Array.from({ length: Number.isFinite(days) ? days : 0 }, (_, n) => { const day = n + 1; return <div role="gridcell" key={day}><strong>{day}</strong>{events.filter(e => new Date(e.dueAt).getDate() === day).map(e => <button key={e.taskId + e.assignmentId} className="text-button" onClick={() => openCalendarTask(e)}><span>{taskTitle(e.title)}</span>{e.state && <small>{names[e.state]}</small>}</button>)}</div>; })}
+          {Array.from({ length: Number.isFinite(days) ? days : 0 }, (_, n) => { const day = n + 1; return <div role="gridcell" aria-current={isToday(day)?'date':undefined} key={day}><strong>{day}</strong>{events.filter(e => new Date(e.dueAt).getDate() === day).map(e => <button key={e.taskId + e.assignmentId} className="text-button" onClick={() => openCalendarTask(e)}><span>{taskTitle(e.title)}</span>{e.state && <small>{names[e.state]}</small>}</button>)}</div>; })}
         </div></div>
       </div>
     </section>

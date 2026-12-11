@@ -1,5 +1,14 @@
 import {test,expect} from '@playwright/test';
 import {readRoute,routeHref,view} from '../../src/routing/routes';
+test('notification focus survives Reload and navigation without carrying credentials',()=>{
+  const id='77777777-7777-4777-8777-777777777777';
+  for(const [path,focus] of [['/thuc-tap/nhiem-vu','assignment'],['/trao-doi?ownerType=GROUP&ownerId='+id,'meeting'],['/thuc-tap/bao-cao-danh-gia','case'],['/workspace/evaluations','result']]){
+    const url=new URL(path+'#'+focus+'='+id,'https://app.example.test');const route=readRoute(url.pathname,url.search,url.hash);expect(route).toMatchObject({notificationFocus:focus,notificationFocusId:id});expect(routeHref(route)).toContain('#'+focus+'='+id);
+  }
+  expect(routeHref(readRoute('/tai-khoan','','#token=private'))).toBe('/tai-khoan');
+  expect(routeHref(readRoute('/tai-khoan','','#case=not-a-uuid'))).toBe('/tai-khoan');
+  expect(routeHref(readRoute('/tai-khoan','','#case='+id+'&returnTo=https://evil.example'))).toBe('/tai-khoan');
+});
 test('SRS student destinations select the corresponding page and independent tabs',()=>{
   expect(readRoute('/ho-so/nang-luc','?tab=chung-chi')).toMatchObject({screen:'student-capability',capabilityTab:'certificates'});
   expect(readRoute('/loi-moi')).toMatchObject({screen:'student-invitations',studentTab:'invitations'});

@@ -10,6 +10,7 @@ import { textWithin, validVersion, uuidPattern } from '../workflow';
 import { formatEntityShort } from '../displayLabels';
 import { EvaluationView } from './EvaluationView';
 import './school-grades.css';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 
 const stateNames = { DRAFT: 'Bản nháp', SUBMITTED: 'Chờ công bố', PUBLISHED: 'Đã công bố' };
 const evaluationSubject = (value: Evaluation) => value.studentName?.trim() || 'Hồ sơ ' + formatEntityShort(value.caseId);
@@ -84,10 +85,13 @@ export function SchoolEvaluations(props: {
   return <SchoolGradeScope key={props.schoolId + ':' + props.termId} {...props} />;
 }
 function SchoolGradeScope({ schoolId, termId, denied, canPublish, canPolicy }: Parameters<typeof SchoolEvaluations>[0]) {
+  const focusedCase=useNoticeFocus('result');
   const [rows, setRows] = useState<Evaluation[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0), [selected, setSelected] = useState(''), [state, setState] = useState('');
   const [caseInput, setCaseInput] = useState(''), [caseFilter, setCaseFilter] = useState('');
   const [notice, setNotice] = useState(''), [locked, setLocked] = useState(false);
+  useEffect(()=>{if(focusedCase){setCaseInput(focusedCase);setCaseFilter(focusedCase);}},[focusedCase]);
+  useEffect(()=>{if(focusedCase){const item=rows.find(r=>r.caseId===focusedCase);if(item)setSelected(item.evaluationId);}},[focusedCase,rows]);
   const listPath = '/t3/school/evaluations?termId=' + termId;
   useEffect(() => {
     if (!canPublish) return;

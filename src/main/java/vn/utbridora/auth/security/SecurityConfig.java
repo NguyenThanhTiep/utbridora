@@ -51,7 +51,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/covers/*").permitAll()
                .requestMatchers("/api/v1/community-reviews/mine").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/integrations/livekit/webhooks").permitAll()
-                .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()
+                .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/notification-center/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()

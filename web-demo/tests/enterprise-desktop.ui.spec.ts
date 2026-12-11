@@ -19,6 +19,7 @@ async function setup(page:Page){
   const answer=(json:unknown,status=200,headers?:Record<string,string>)=>route.fulfill({json,status,headers});
   const pageOf=(content:unknown[],nextCursor:string|null=null)=>({content,nextCursor,totalElements:content.length,totalPages:1,number:0,page:0,size:25});
   if(path==='/auth/csrf')return answer({headerName:'X-CSRF-TOKEN',token:'synthetic'});
+  if(path==='/notification-center/status')return answer({enabled:false,automaticEmail:false,digestMinutes:15});
   if(path.endsWith('/status'))return answer({enabled:true,available:true,features:[]});
   if(revoked&&path.startsWith('/collaboration/'))return answer({errorCode:'RESOURCE_NOT_FOUND'},404);
   if(path==='/collaboration/groups')return answer(pageOf([{id:ids.group,label:'Nhóm thực tập'}]));
@@ -50,7 +51,7 @@ const url=(mode:string,extra='')=>'/tests/fixtures/enterprise-desktop.html?mode=
 
 test('agreement deep link resolves once and list refresh never changes the chosen workspace',async({page})=>{
  const api=await setup(page);await page.goto(url('freelance','&type=AGREEMENT&record='+agreement));
- await expect(page.getByRole('region',{name:'Thực hiện agreement'})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Thực hiện thỏa thuận công việc'})).toBeVisible();
  await page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/}).click();const before=api.requests.filter(p=>p==='/freelance/agreements/'+agreement).length;
  await page.getByRole('button',{name:'Tải lại',exact:true}).click();await expect(page.getByRole('button',{name:'Tải lại',exact:true})).toBeEnabled();
  await expect(page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/})).toHaveAttribute('aria-current','page');
@@ -75,7 +76,7 @@ test('a late deep-link response cannot override a manual navigation choice',asyn
  const response=page.waitForResponse(r=>r.url().endsWith('/freelance/agreements/'+agreement));release();await response;
  await page.evaluate(()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
  await expect(page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Dự án phụ trách/})).toHaveAttribute('aria-current','page');
- await expect(page.getByRole('region',{name:'Thực hiện agreement'})).toHaveCount(0);
+ await expect(page.getByRole('region',{name:'Thực hiện thỏa thuận công việc'})).toHaveCount(0);
 });
 test('manager offer deep link opens the project management context using authorized project lists',async({page})=>{
  await setup(page);
@@ -117,7 +118,8 @@ test('anonymous mention choices have distinct neutral roster labels and retain t
  await setup(page);await page.route('**/api/v1/collaboration/conversations/*/members',r=>r.fulfill({json:{content:[{userId:ids.user,displayLabel:null,canMention:true},{userId:ids.other,displayLabel:null,canMention:true},{userId:ids.mentor,displayLabel:null,canMention:true}],nextCursor:null}}));
  await page.goto(url('mentor'));await page.getByRole('tab',{name:'Trao đổi',exact:true}).click();await page.getByText('Nhắc thành viên (0)',{exact:true}).click();
  await expect(page.getByRole('checkbox',{name:/^Thành viên [0-9]+$/})).toHaveCount(2);
- await page.getByRole('checkbox',{name:'Thành viên 2',exact:true}).check();
+ // Anonymous numbers stay stable in the room and need not equal a current roster position.
+ await page.locator('.chat-mentions input[value="'+ids.other+'"]').check();
  await expect(page.locator('.chat-mentions input[value="'+ids.other+'"]')).toBeChecked();
  expect(await page.locator('.chat-mentions').innerText()).not.toContain(ids.other);
 });
@@ -154,7 +156,7 @@ for(const [width,height] of [[1280,800],[1440,900],[1920,1080]])for(const mode o
  if(mode==='freelance'){await page.getByRole('button',{name:/Dự án phụ trách/}).click();await page.getByRole('button',{name:/Công cụ đối soát/}).click();}
  await expect(page.locator('h2').first()).toBeVisible();await page.evaluate(()=>document.fonts.ready);
  if(mode==='chat')await expect(page.locator('.chat-messages li')).toHaveCount(4);
- if(mode==='agreement')await expect(page.getByRole('region',{name:'Thực hiện agreement'})).toBeVisible();
+ if(mode==='agreement')await expect(page.getByRole('region',{name:'Thực hiện thỏa thuận công việc'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  const session=await page.context().newCDPSession(page),tree=await session.send('Accessibility.getFullAXTree');await session.detach();
  expect(tree.nodes.filter(n=>!n.ignored&&['button','textbox','combobox','checkbox','searchbox'].includes(String(n.role?.value))&&!String(n.name?.value||'').trim()).map(n=>n.role?.value)).toEqual([]);

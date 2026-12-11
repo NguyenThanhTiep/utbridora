@@ -6,9 +6,12 @@ import { readCase, type CaseRef } from '../cases';
 import { ScopeOperations } from './OperationsPage';
 import type { OperationsScope } from '../operations-types';
 import { CaseStatus } from './CaseStatus';
+import {WeeklyReports} from './WeeklyReports';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 
 /** Deep link remains a T3 read: the Placement link itself confers no case/task authority. */
 export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; grants: Grant[] }) {
+  const focusedReport=useNoticeFocus('case');
   const [operations, setOperations] = useState(() => ['policy', 'quality', 'close'].includes(new URLSearchParams(location.search).get('followup') || ''));
   const [value, setValue] = useState<CaseRef | null>(null), [error, setError] = useState(''), [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -34,6 +37,7 @@ export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; gran
     </section>{value?.caseId === caseId && scope && (operations
       ? <ScopeOperations key={caseId+':'+revision} scope={scope} caseId={caseId} includePolicy={followup==='policy'} showQualityUnavailable={followup==='quality'} denied={()=>{setValue(null);setError('Quyền truy cập hồ sơ đã thay đổi. Hãy xác nhận lại quyền.');}} />
       : <button className="secondary" onClick={()=>setOperations(true)}>Mở vận hành hồ sơ theo quyền nhà trường</button>)}
+    {value?.caseId===caseId&&scope&&focusedReport===caseId&&<WeeklyReports caseIds={[caseId]} student={false} mentor={false} denied={()=>{setValue(null);setError('Quyền truy cập hồ sơ đã thay đổi.');}}/>}
     {value?.caseId === caseId && !scope && me.memberships.some(m => m.role === 'ENTERPRISE')
       && <InternshipWorkspace me={me} grants={grants} initialCase={value} section="groups" />}</div>;
 }

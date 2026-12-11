@@ -1,6 +1,10 @@
 import {captureWorkspaceUi} from './helpers/capture-workspace-ui';
 import { test, expect, type Page } from '@playwright/test';
 
+test.beforeEach(async ({page}) => {
+  await page.route('**/api/v1/notification-center/status', r => r.fulfill({json:{enabled:false,automaticEmail:false,digestMinutes:15}}));
+});
+
 const self = '11111111-1111-4111-8111-111111111111', peer = '22222222-2222-4222-8222-222222222222';
 const roomId = '44444444-4444-4444-8444-444444444444';
 const parentId = '55555555-5555-4555-8555-555555555555';

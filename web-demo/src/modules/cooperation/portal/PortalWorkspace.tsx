@@ -13,6 +13,7 @@ import { NotificationCenter } from '../notifications/NotificationCenter';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { NotificationScopeFields } from '../notifications/NotificationScopeFields';
 import { useNotifications } from '../notifications/useNotifications';
+import {useNotificationCenter} from '../../notifications/NotificationHub';
 import type { PortalNotification, NotificationTarget } from '../notifications/notificationService';
 import { pagesFor, type PortalPage, type PortalSide } from './navigation';
 import { usePortalOrganizations } from './usePortalOrganizations';
@@ -115,12 +116,14 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
   const [localFocus, setFocus] = useState<{ key: string; target: NotificationTarget } | null>(null);
   const focus=routing?routing.route.recordId?{key:routing.route.recordId,target:{page,recordId:routing.route.recordId,cooperationId:routing.route.cooperationId,proposalId:routing.route.proposalId}}:null:localFocus;
   const notifications = useNotifications({ org, side, viewerId, ...scope }, data);
+  const notificationCenter=useNotificationCenter(viewerId);
   useEffect(() => {
+    if(notificationCenter?.enabled)return;
     window.dispatchEvent(new CustomEvent('bridora:portal-unread', { detail: notifications.unread }));
     return () => {
       window.dispatchEvent(new CustomEvent('bridora:portal-unread', { detail: 0 }));
     };
-  }, [notifications.unread]);
+  }, [notifications.unread,notificationCenter?.enabled]);
   const meta = pagesFor(side).find(item => item.id === page) || pagesFor(side)[0];
   const pageMeta = page !== 'overview' ? (school ? schoolPageMeta : enterprisePageMeta)[page] : undefined;
   const changeScope = (schoolOrgId: string, selectedTermId: string) => {
@@ -153,7 +156,7 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
     {page === 'statistics' && !school && <ProtectedStatistics org={org} demands={data.demands} navigate={navigate} />}
     {page === 'matching' && school && <MatchingWorkspace key={termId} organizationId={org} grants={grants} termId={termId} onOpenProposals={coopId => { setCooperationId(coopId); navigate('proposals'); }} />}
     {page === 'reports' && school && <SchoolMatchingReport org={org} termId={termId} openMatching={() => navigate('matching')} />}
-    {page === 'notifications' && <NotificationCenter store={notifications} open={openNotification} refresh={refresh} org={org} revision={revision}
+    {page === 'notifications' && <NotificationCenter viewerId={viewerId} store={notifications} open={openNotification} refresh={refresh} org={org} revision={revision}
       source={routing ? routing.route.notificationTab || 'workflow' : undefined}
       changeSource={routing ? source => { routing.go({ ...routing.route, notificationTab: source === 'network' ? 'network' : undefined }, { replace: true }); } : undefined} />}
     {page === 'verifications' && <>

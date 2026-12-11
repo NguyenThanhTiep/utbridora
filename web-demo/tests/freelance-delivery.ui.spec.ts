@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 const agreement='33333333-3333-4333-8333-333333333333',delivery='44444444-4444-4444-8444-444444444444';
-async function fixture(page:Page,mode:'normal'|'uncertain'|'conflict'|'revoked'|'closed'|'pending'|'rejected'='normal'){
+async function fixture(page:Page,mode:'normal'|'uncertain'|'conflict'|'revoked'|'closed'|'pending'|'rejected'='normal',initial?:{state:string;latestDeliveryVersion:number}){
  let version=1,state=mode==='closed'?'CLOSED':'ACTIVE',saved=false;const sends:{key:string|undefined;body:string|null}[]=[];const terms={title:'Công cụ đối soát dữ liệu',scope:'Phạm vi rõ ràng',deliverables:'Công cụ và tài liệu',acceptanceCriteria:'Đủ các tình huống',skills:['Java'],capacity:1,workStart:new Date(Date.now()+86400000).toISOString(),dueAt:new Date(Date.now()+3*86400000).toISOString(),referenceFee:'1500000.00',currency:'VND'};
  await page.route('**/api/v1/**',async route=>{const q=route.request(),path=new URL(q.url()).pathname.replace('/api/v1','');if(path==='/auth/csrf')return route.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'synthetic'}});
   if(path==='/files'&&q.method()==='POST')return route.fulfill({status:202,json:{fileId:delivery,originalName:'delivery.pdf',scanStatus:mode==='rejected'?'REJECTED':'PENDING'}});
@@ -8,7 +8,7 @@ async function fixture(page:Page,mode:'normal'|'uncertain'|'conflict'|'revoked'|
   if(q.method()==='POST'){sends.push({key:q.headers()['idempotency-key'],body:q.postData()});if(mode==='revoked')return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});if(mode==='uncertain'&&sends.length===1)return route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});if(mode==='conflict'&&sends.length===1){version=2;return route.fulfill({status:409,json:{errorCode:'VERSION_CONFLICT'}});}saved=true;state='DELIVERED';version++;return route.fulfill({status:201,json:{id:delivery}});}
   if(path.endsWith('/deliveries'))return route.fulfill({json:{content:saved?[{id:delivery,agreementId:agreement,versionNo:1,artifact:JSON.parse(sends.at(-1)!.body!).artifact,submittedAt:new Date().toISOString()}]:[],nextCursor:null}});
   if(path.endsWith('/delivery-reviews')||path.endsWith('/cancellations'))return route.fulfill({json:{content:[]}});
-  if(path===`/freelance/agreements/${agreement}`)return route.fulfill({json:{id:agreement,state,version,terms,latestDeliveryVersion:saved?1:0,capabilities:state==='ACTIVE'?['READ','STUDENT','DELIVER','CHAT','REQUEST_CANCEL']:['READ','STUDENT']}});
+  if(path===`/freelance/agreements/${agreement}`)return route.fulfill({json:{id:agreement,state:initial?.state||state,version,terms,latestDeliveryVersion:initial?.latestDeliveryVersion??(saved?1:0),capabilities:state==='ACTIVE'?['READ','STUDENT','DELIVER','CHAT','REQUEST_CANCEL']:['READ','STUDENT']}});
   return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});
  });await page.goto('/tests/fixtures/freelance-delivery.html');return sends;
 }
@@ -27,3 +27,10 @@ test('background agreement refresh does not block leaving a clean workspace',asy
 for(const mode of ['pending','rejected'] as const)test(mode+' delivery files block publication',async({page})=>{const sends=await fixture(page,mode);await page.getByLabel('Hình thức bàn giao').selectOption('FILES');await page.getByLabel('Tệp PDF / ZIP',{exact:true}).setInputFiles({name:'delivery.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await expect(page.getByRole('button',{name:'Gửi sản phẩm bàn giao',exact:true})).toBeDisabled();await expect(page.getByText(mode==='pending'?/Đang chờ quét/:/Tệp bị từ chối/)).toBeVisible();expect(sends).toHaveLength(0);});
 test('closed agreement has history and terms with no delivery action',async({page})=>{await fixture(page,'closed');await expect(page.getByText('Agreement đã hoàn tất',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Gửi sản phẩm bàn giao',exact:true})).toHaveCount(0);await page.getByRole('tab',{name:'Điều khoản',exact:true}).click();await expect(page.getByText('Điều khoản đã xác nhận',{exact:true})).toBeVisible();});
 test('confirmation is keyboard accessible and cancel returns focus without a write',async({page})=>{const sends=await fixture(page);await prepare(page);const trigger=page.getByRole('button',{name:'Gửi sản phẩm bàn giao',exact:true});await trigger.click();await expect(page.getByRole('dialog').getByRole('button',{name:'Quay lại',exact:true})).toBeFocused();await page.keyboard.press('Escape');await expect(trigger).toBeFocused();expect(sends).toHaveLength(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);});
+
+for(const state of ['ACTIVE','REVISION_REQUIRED','ACCEPTED','CLOSED'] as const)test(`agreement timeline reflects ${state} without inferring revision history from delivery count`,async({page})=>{
+ await fixture(page,'normal',{state,latestDeliveryVersion:2});
+ const timeline=page.getByRole('list',{name:'Vòng đời thỏa thuận công việc'});await expect(timeline).toBeVisible();
+ if(state==='REVISION_REQUIRED')await expect(timeline.locator('[aria-current="step"]')).toHaveText('Cần chỉnh sửa');
+ else {await expect(timeline).not.toContainText('Cần chỉnh sửa');await expect(timeline).not.toContainText('Sửa & nộp lại');await expect(timeline.locator('[aria-current="step"]')).toHaveText({ACTIVE:'Đang thực hiện',ACCEPTED:'Đã nghiệm thu',CLOSED:'Đã hoàn tất'}[state]!);}
+});

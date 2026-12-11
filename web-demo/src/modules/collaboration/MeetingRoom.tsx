@@ -1,10 +1,11 @@
+import { numberedLabels } from '../../ui/localDate';
 import '../workspace-ui/lumen-seven-day.css';
-import { useEffect, useRef, useState } from 'react';
-import { Room, RoomEvent, ConnectionState } from 'livekit-client';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { Room } from 'livekit-client';
 import { api, ApiError } from '../../api';
 import './meetings.css';
 import {Badge,ConfirmAction,Icon,Notice,SectionTitle} from '../workspace-ui';
-import {MeetingStage} from './MeetingStage';
+const MeetingStage=lazy(()=>import('./MeetingStage').then(module=>({default:module.MeetingStage})));
 import {admissionLabel,meetingStateLabel} from './meeting-labels';
 
 type Meeting = { id: string; state: string; scheduleVersion: number; version: number; hostUserId: string; capabilities?: string[]; mediaEnforcement?: string; mediaDesiredState?: string };
@@ -22,6 +23,9 @@ export function MeetingRoom({ initial, userId, members, disabled, onBusyChange, 
   const callback = useRef(onBusyChange); callback.current = onBusyChange;
   const parentDenied = useRef(onDenied), parentChanged = useRef(onMeetingChange);parentDenied.current=onDenied;parentChanged.current=onMeetingChange;
   admissionRef.current = admission; opRef.current = operation;
+  const labels=useRef({scope:'',label:numberedLabels('Người tham dự')});
+  const labelScope=initial.id+':'+userId;
+  if(labels.current.scope!==labelScope)labels.current={scope:labelScope,label:numberedLabels('Người tham dự')};
   const host = meeting.hostUserId === userId, terminal = ['ENDING', 'ENDED', 'CANCELLED'].includes(meeting.state);
   useEffect(() => { callback.current(busy || !!pending || !!room.current); }, [busy, pending, connection]);
   async function disconnect() { const old = room.current; room.current = null; if (old) await old.disconnect(true); redraw(value => value + 1); }
@@ -43,10 +47,13 @@ export function MeetingRoom({ initial, userId, members, disabled, onBusyChange, 
     finally{refreshing.current=false;if(refreshAgain.current&&live.current&&generation===epoch.current&&!locked.current){refreshAgain.current=false;void refresh(generation);}}
   }
   useEffect(() => { live.current = true; const generation = ++epoch.current; const timer = window.setInterval(() => { if (!locked.current) void refresh(generation); }, 3000); return () => { live.current = false; epoch.current++; window.clearInterval(timer); void disconnect(); callback.current(false); }; }, [initial.id, userId]);
-  useEffect(() => { const offline = () => { if (room.current) setConnection('Mất kết nối mạng, đang chờ khôi phục…'); }; const online = () => { if (room.current) setConnection(room.current.state === ConnectionState.Connected ? 'Đã kết nối' : 'Đang kết nối lại…'); void refresh(epoch.current,true); }; window.addEventListener('offline', offline); window.addEventListener('online', online); return () => { window.removeEventListener('offline', offline); window.removeEventListener('online', online); }; }, [initial.id, userId]);
+  useEffect(() => { const offline = () => { if (room.current) setConnection('Mất kết nối mạng, đang chờ khôi phục…'); }; const online = () => { if (room.current) setConnection(room.current.state === 'connected' ? 'Đã kết nối' : 'Đang kết nối lại…'); void refresh(epoch.current,true); }; window.addEventListener('offline', offline); window.addEventListener('online', online); return () => { window.removeEventListener('offline', offline); window.removeEventListener('online', online); }; }, [initial.id, userId]);
   async function connect(value: Credential, generation: number) {
     if (Date.parse(value.expiresAt) <= Date.now()) throw new Error('Expired credential');
-    await disconnect(); const current = new Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: true }); room.current = current;
+    await disconnect();
+    const {Room,RoomEvent,ConnectionState}=await import('livekit-client');
+    if(!live.current||generation!==epoch.current)return;
+    const current = new Room({ adaptiveStream: true, dynacast: true, disconnectOnPageLeave: true }); room.current = current;
     const update = () => { if (live.current && generation === epoch.current) redraw(v => v + 1); };
     current.on(RoomEvent.TrackSubscribed, update).on(RoomEvent.TrackUnsubscribed, update).on(RoomEvent.LocalTrackPublished, update).on(RoomEvent.LocalTrackUnpublished, update).on(RoomEvent.ParticipantConnected, update).on(RoomEvent.ParticipantDisconnected, update).on(RoomEvent.TrackMuted, update).on(RoomEvent.TrackUnmuted, update);
     current.on(RoomEvent.ConnectionStateChanged, state => { if (live.current && generation === epoch.current) { setConnection(!navigator.onLine ? 'Mất kết nối mạng, đang chờ khôi phục…' : state === ConnectionState.Connected ? 'Đã kết nối' : state === ConnectionState.Reconnecting || state === ConnectionState.SignalReconnecting ? 'Mất kết nối, đang kết nối lại…' : 'Chưa kết nối'); update(); } });
@@ -86,9 +93,9 @@ export function MeetingRoom({ initial, userId, members, disabled, onBusyChange, 
       {admission?.state === 'APPROVED' && meeting.state === 'OPEN' && !room.current && <button disabled={frozen || Date.parse(admission.expiresAt) <= Date.now()} onClick={() => command('join', '/join', { admissionId: admission.id, scheduleVersion: meeting.scheduleVersion })}>Vào cuộc họp</button>}
       {meeting.state === 'OPEN' && !room.current && <details className="meeting-recovery"><summary>Gặp lỗi khi vào lại phòng?</summary><p>Đóng phiên trước nếu kết nối cũ chưa được thu hồi, sau đó xin vào lại theo quyền hiện hành.</p><button className="secondary" disabled={frozen || !!operation && operation.state !== 'CONFIRMED'} onClick={() => command('leave', '/leave', {})}>Đóng phiên trước để xin vào lại</button></details>}
       {host && meeting.state === 'OPEN' && <section className="meeting-waiting" aria-label="Danh sách phòng chờ"><h6>Phòng chờ</h6>{queue.length === 0 && <p>Không có yêu cầu đang chờ.</p>}{queue.map(q => <div key={q.id}><span>{members.find(m=>m.userId===q.userId)?.displayLabel||'Thành viên'}</span><button disabled={frozen} onClick={() => command('decision', '/admissions/' + q.id + '/decision', { expectedVersion: q.version, decision: 'APPROVE' })}>Cho phép vào</button><button disabled={frozen} onClick={() => command('decision', '/admissions/' + q.id + '/decision', { expectedVersion: q.version, decision: 'DENY' })}>Từ chối vào</button></div>)}</section>}
-      {room.current && <><MeetingStage participants={participants.map((p, index) => ({identity:p.identity,own:p===local,
-          label:p===local?'Bạn':`Người tham dự ${index}`,microphone:p.isMicrophoneEnabled,camera:p.isCameraEnabled,
-          tracks:[...p.trackPublications.values()].filter(pub=>pub.track&&!pub.isMuted).map(pub=>({id:pub.trackSid,source:pub.source,track:pub.track!}))}))}/>
+      {room.current && <><Suspense fallback={<p role="status">Đang tải giao diện cuộc họp…</p>}><MeetingStage participants={participants.map(p => ({identity:p.identity,own:p===local,
+          label:p===local?'Bạn':labels.current.label(p.identity),microphone:p.isMicrophoneEnabled,camera:p.isCameraEnabled,
+          tracks:[...p.trackPublications.values()].filter(pub=>pub.track&&!pub.isMuted).map(pub=>({id:pub.trackSid,source:pub.source,track:pub.track!}))}))}/></Suspense>
         <div className="meeting-controls"><button aria-pressed={!!local?.isMicrophoneEnabled} disabled={frozen} onClick={() => void device('microphone')}><Icon name="microphone" size={19}/>{local?.isMicrophoneEnabled ? 'Tắt micro' : 'Bật micro'}</button><button aria-pressed={!!local?.isCameraEnabled} disabled={frozen} onClick={() => void device('camera')}><Icon name="camera" size={19}/>{local?.isCameraEnabled ? 'Tắt camera' : 'Bật camera'}</button><button aria-pressed={!!local?.isScreenShareEnabled} disabled={frozen} onClick={() => void device('share')}><Icon name="screen" size={19}/>{local?.isScreenShareEnabled ? 'Dừng chia sẻ' : 'Chia sẻ màn hình'}</button><button disabled={frozen} onClick={() => void room.current?.startAudio()}>Cho phép phát âm thanh</button><button className="meeting-leave" disabled={frozen} onClick={() => command('leave', '/leave', {})}>Rời cuộc họp</button></div></>}
       {host && meeting.state === 'OPEN' && <fieldset disabled={frozen}><legend>Quản lý phiên họp</legend><label>Lý do thao tác<input value={reason} maxLength={120} onChange={e => setReason(e.target.value)} /></label><label>Người dự cần loại<select aria-label="Người dự cần loại" value={removeUser} onChange={e => setRemoveUser(e.target.value)}><option value="">Chọn người dự</option>{members.filter(m => m.userId !== userId).map(m => <option key={m.userId} value={m.userId}>{m.displayLabel || 'Thành viên'}</option>)}</select></label><ConfirmAction danger disabled={frozen||!reason.trim()||!removeUser||removeUser===userId} title="Loại người dự khỏi cuộc họp?" description="Người được chọn sẽ bị ngắt phiên và không thể dùng lại quyền tham dự đã bị thu hồi. Hệ thống sẽ chờ máy chủ cuộc gọi xác nhận." confirmText="Xác nhận loại người dự" onConfirm={()=>command('remove','/participants/'+removeUser+'/remove',{expectedVersion:meeting.version,reasonCode:'HOST_DECISION',decisionRef:reason})}>Loại người dự</ConfirmAction><ConfirmAction danger disabled={frozen||!reason.trim()} title="Kết thúc cuộc họp cho tất cả?" description="Tất cả người tham dự sẽ rời phòng. Cuộc họp này không thể mở lại sau khi máy chủ xác nhận kết thúc." confirmText="Kết thúc cho tất cả" onConfirm={()=>command('end','/end',{expectedVersion:meeting.version,reasonCode:'HOST_DECISION',decisionRef:reason})}>Kết thúc cuộc họp</ConfirmAction></fieldset>}
       {operation && <p role="status">Xử lý thu hồi: {operation.state === 'CONFIRMED' ? 'Đã xác nhận' : operation.state === 'FAILED' ? 'Chưa xác nhận, máy chủ sẽ thử lại' : 'Đang chờ xác nhận'}</p>}

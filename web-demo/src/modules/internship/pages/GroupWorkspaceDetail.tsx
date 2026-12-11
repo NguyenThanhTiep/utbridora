@@ -6,14 +6,17 @@ import {WorkspaceHeader, WorkspaceViews} from '../../workspace-ui/WorkspaceViews
 import {WeeklyReports} from './WeeklyReports';
 import {LumenGroupOverview} from './LumenGroupOverview';
 import {GroupChat} from '../../collaboration/GroupChat';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 
 export function GroupWorkspaceDetail({assignment, cohort, group, members, tasks, mentors, live, back, denied, initialView, onViewChange}: {
   assignment: WorkspaceAssignment; cohort: Cohort; group: InternshipGroup;
   members: ReactNode; tasks: ReactNode; mentors: ReactNode; live: boolean; back: () => void; denied: () => void;
   initialView?: string; onViewChange?: (view:string)=>void;
 }) {
+  const focusedTask=useNoticeFocus('assignment'),focusedReport=useNoticeFocus('case');
   const [view, setView] = useState(live ? initialView || 'overview' : 'members'), [busy, setBusy] = useState(false);
   useEffect(() => {if (!live) setView('members');}, [live]);
+  useEffect(()=>{if(live&&focusedTask)setView('tasks');else if(live&&focusedReport&&group.caseIds.includes(focusedReport))setView('reports');},[live,focusedTask,focusedReport,group.caseIds]);
   useEffect(() => {
     if (!busy) return;
     const leave = (event: Event) => event.preventDefault();

@@ -11,6 +11,9 @@ import { gradeAccessLost } from '../evaluation';
 import { uuidPattern } from '../workflow';
 import { MentorEvaluation, SchoolEvaluations, StudentEvaluation, VisibilityEditor } from './EvaluationPanels';
 import '../styles.css';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
+import {readCase} from '../cases';
+import {ReminderPolicy} from '../../notifications/ReminderPolicy';
 
 type Mode='ENTERPRISE'|'SCHOOL_STAFF'|'STUDENT';
 const modeNames:Record<Mode,string>={ENTERPRISE:'Mentor / HR',SCHOOL_STAFF:'Nhà trường',STUDENT:'Sinh viên'};
@@ -35,8 +38,10 @@ export function EvaluationsPage({me,grants}:{me:Me;grants:Grant[]}) {
 function CaseChooser({children,contextId,student=false,fixedCase,mentorGroup,denied}:{
   children:(id:string)=>ReactNode;contextId?:string;student?:boolean;fixedCase?:string|null;mentorGroup?:string|null;denied:()=>void;
 }) {
+  const focusedCase=useNoticeFocus('result');
   const [choices,setChoices]=useState<string[]>([]),[selected,setSelected]=useState(fixedCase || ''),[input,setInput]=useState('');
   const [message,setMessage]=useState('');
+  useEffect(()=>{if(focusedCase&&!fixedCase)setSelected(focusedCase);},[focusedCase,fixedCase,contextId]);
   useEffect(()=>{if(fixedCase || !student && !mentorGroup)return;const c=new AbortController();
     const read=student?workflowPages<{caseId:string}>('/t3/me/cases',undefined,c.signal).then(rows=>rows.map(row=>row.caseId))
       :workflowPages<{groupId:string;caseIds:string[]}>('/t3/mentors/me/groups',contextId,c.signal).then(groups=>groups.filter(g=>g.groupId===mentorGroup).flatMap(g=>g.caseIds));
@@ -57,6 +62,7 @@ function CaseChooser({children,contextId,student=false,fixedCase,mentorGroup,den
 }
 
 function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:()=>void}) {
+  const focusedCase=useNoticeFocus('result');
   const orgNames=useOrganizationNames();
   const [assignments,setAssignments]=useState<ContextAssignment[]>([]),[selected,setSelected]=useState(''),[error,setError]=useState('');
   const [loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[now,setNow]=useState(Date.now());
@@ -73,6 +79,10 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
     && Date.parse(a.validFrom)<=now && now<Date.parse(a.validUntil) && a.scope.enterpriseOrgId && a.scope.schoolOrgId && a.scope.termId
     && grants.some(g=>g.role==='ENTERPRISE' && g.organizationId===a.scope.enterpriseOrgId && g.permissions.includes(a.kind==='MENTOR'?'internship:enterprise:evaluate':'t3:grade_visibility:manage')));
   const assignment=usable.find(a=>a.id===selected);
+  useEffect(()=>{if(!focusedCase||!assignments.length)return;const c=new AbortController();
+    const exact=usable.find(a=>a.scope.caseId===focusedCase);if(exact){setSelected(exact.id);return;}
+    void readCase(focusedCase,me,grants,c.signal).then(value=>{if(!c.signal.aborted&&value.contextAssignmentId&&usable.some(a=>a.id===value.contextAssignmentId))setSelected(value.contextAssignmentId);}).catch(()=>{});return()=>c.abort();
+  },[focusedCase,assignments,me.userId]);
   const scopePairsKey=usable.map(a=>`${a.scope.enterpriseOrgId||''}:${a.scope.schoolOrgId||''}`).sort().join('|');
   useEffect(()=>{
     if(!usable.length)return;
@@ -124,20 +134,24 @@ function HrVisibility({assignment,denied}:{assignment:ContextAssignment;denied:(
   </section>;
 }
 function SchoolScope({grants,denied}:{grants:Grant[];denied:()=>void}) {
+  const focusedCase=useNoticeFocus('result');
   const orgNames=useOrganizationNames();
   const schools=grants.filter(g=>g.role==='SCHOOL_STAFF' && !!g.organizationId && (g.permissions.includes('t3:grades:publish') || g.permissions.includes('t3:result_policy:manage')));
   const [school,setSchool]=useState(schools[0]?.organizationId || '');
+  const [noticeTerm,setNoticeTerm]=useState('');
+  useEffect(()=>{if(!focusedCase)return;const c=new AbortController();void workflowRead<{schoolOrgId:string;termId:string}>('/t3/cases/'+focusedCase,undefined,c.signal).then(value=>{if(!c.signal.aborted&&schools.some(g=>g.organizationId===value.schoolOrgId)){setSchool(value.schoolOrgId);setNoticeTerm(value.termId);}}).catch(()=>{});return()=>c.abort();},[focusedCase]);
   const current=schools.find(g=>g.organizationId===school);
   const schoolField = schools.length > 1 && <label>Trường quản lý đánh giá<select value={school} onChange={e=>setSchool(e.target.value)}>
     {schools.map(g=><option key={g.organizationId} value={g.organizationId!}>{orgNames[g.organizationId!] || 'Trường ' + formatEntityShort(g.organizationId!)}</option>)}</select></label>;
-  return current ? <SchoolTerm key={school} schoolField={schoolField} schoolId={school} grant={current} denied={denied}/>
+  return current ? <SchoolTerm key={school} initialTerm={noticeTerm} schoolField={schoolField} schoolId={school} grant={current} denied={denied}/>
     : <p>Chưa có quyền công bố hoặc quản lý chính sách kết quả.</p>;
 }
 type SchoolTermReference = AcademicTermReference & {termId:string;schoolOrgId:string};
 
-function SchoolTerm({schoolField,schoolId,grant,denied}:{schoolField:ReactNode;schoolId:string;grant:Grant;denied:()=>void}) {
+function SchoolTerm({schoolField,schoolId,grant,denied,initialTerm}:{schoolField:ReactNode;schoolId:string;grant:Grant;denied:()=>void;initialTerm?:string}) {
   const [terms,setTerms]=useState<SchoolTermReference[]>([]),[term,setTerm]=useState(''),[input,setInput]=useState(''),[error,setError]=useState('');
   const [loading,setLoading]=useState(true);
+  useEffect(()=>{if(initialTerm)setTerm(initialTerm);},[initialTerm]);
   useEffect(()=>{const c=new AbortController();setLoading(true);setError('');
     void workflowPages<SchoolTermReference>('/terms?schoolOrgId='+schoolId,undefined,c.signal).then(v=>{
       if(c.signal.aborted)return;if(v.some(t=>t.schoolOrgId!==schoolId)){denied();return;}setTerms(v);
@@ -145,7 +159,7 @@ function SchoolTerm({schoolField,schoolId,grant,denied}:{schoolField:ReactNode;s
     }).catch(e=>{if(!c.signal.aborted){if(e instanceof ApiError && e.status===401)denied();else setError('Không tải được danh sách kỳ.');}})
       .finally(()=>{if(!c.signal.aborted)setLoading(false);});return ()=>c.abort();
   },[schoolId]);
-  return <div className="stack school-evaluation-workspace"><section className="panel school-evaluation-scope" aria-label="Phạm vi đánh giá">
+  return <div className="stack school-evaluation-workspace">{term&&grant.permissions.includes('t3:coordinator:confirm')&&<ReminderPolicy termId={term}/>}<section className="panel school-evaluation-scope" aria-label="Phạm vi đánh giá">
     <div className="school-evaluation-fields">{schoolField}{terms.length > 0 && <label>Kỳ đánh giá
       <select value={term} onChange={e=>setTerm(e.target.value)}>
         <option value="">Chọn kỳ…</option>

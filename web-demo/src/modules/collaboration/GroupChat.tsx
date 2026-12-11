@@ -1,3 +1,4 @@
+import { numberedLabels } from '../../ui/localDate';
 import '../workspace-ui/lumen-seven-day.css';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { api, apiGetWithHeaders, ApiError, SessionPausedError } from '../../api';
@@ -9,6 +10,8 @@ import { ChatTaskPicker, ChatDeliveryPicker, ChatResourceLink, type ChatResource
 import {NotificationPreferences} from './NotificationPreferences';
 import { WorkspaceViews } from '../workspace-ui/WorkspaceViews';
 import { GroupMeetings } from './GroupMeetings';
+import {NotificationHub,useNotificationCenter} from '../notifications/NotificationHub';
+import {useNoticeFocus} from '../notifications/useNoticeFocus';
 
 type Room = { id: string; state: string; version: number; latestSequence: number; lastReadSequence: number; readCursorVersion: number; unreadCount: number; capabilities: string[] };
 type Message = { id: string; sequence: number; clientMessageId: string; senderId: string; senderLabel: string | null; text: string | null; fileIds: string[]; resourceRef?: ChatResource | null; createdAt: string; replyToMessageId: string | null; mentionUserIds: string[] };
@@ -16,19 +19,21 @@ type Member = { userId: string; displayLabel: string | null; canMention: boolean
 type Page<T> = { content: T[]; nextCursor: string | null };
 type MessageInput = { clientMessageId: string; text: string | null; fileIds: string[]; resourceRef: ChatResource | null; replyToMessageId: string | null; mentionUserIds: string[] };
 type InboxItem = { id: string; safeTitle: string; createdAt: string; readAt: string | null; version: number };
-const memberLabel = (member: { userId: string; displayLabel?: string | null }, self: string, position = -1) => member.userId === self ? 'Bạn' : member.displayLabel || (position >= 0 ? `Thành viên ${position + 1}` : 'Thành viên');
+type MemberLabel=(member:{userId:string;displayLabel?:string|null},self:string,position?:number)=>string;
 const updateEvent = 'collaboration-updated';
 type ConversationView = 'chat' | 'meetings' | 'notifications';
 type ConversationContext = { title: string; subtitle?: string; onOpenTasks?: () => void; onOpenReports?: () => void; reportsHref?: string; onOpenMeetings?: () => void };
-function ReplyPreview({message, userId, members}: {message?: Message; userId: string; members: Member[]}) {
+function ReplyPreview({message, userId, members,memberLabel}: {message?: Message; userId: string; members: Member[];memberLabel:MemberLabel}) {
   return <span className="chat-quote">{message ? <><strong>{memberLabel({userId: message.senderId, displayLabel: message.senderLabel}, userId, members.findIndex(m=>m.userId===message.senderId))}</strong>
     <span>{message.text || (message.fileIds?.length ? 'Tin nhắn có tệp đính kèm' : 'Tin nhắn được liên kết')}</span></>
     : <span>Nội dung trả lời không có trong phạm vi đang xem.</span>}</span>;
 }
 
 export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onBusyChange, disabled=false, view, embedded=false, conversationContext }: { userId: string; groupId?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean; conversationContext?: ConversationContext }) {
-  const [enabled, setEnabled] = useState<boolean|null>(null), [open, setOpen] = useState(embedded);
+  const center=useNotificationCenter(userId),meetingFocus=useNoticeFocus('meeting');
+  const [enabled, setEnabled] = useState<boolean|null>(null), [open, setOpen] = useState(embedded||!!meetingFocus);
   const [localView, setLocalView] = useState<ConversationView>('chat');
+  useEffect(()=>{if(meetingFocus){setLocalView('meetings');setOpen(true);}},[meetingFocus]);
   const activeView = view || localView;
   const [preferencesBusy,setPreferencesBusy]=useState(false);
   const [calendarBusy, setCalendarBusy] = useState(false), [chatBusy,setChatBusy]=useState(false),[chatPending,setChatPending]=useState(false);
@@ -46,7 +51,7 @@ export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onB
   const [groupCursor, setGroupCursor] = useState<string | null>(null), [groupBusy, setGroupBusy] = useState(false), [groupError, setGroupError] = useState('');
   const groupEpoch = useRef(0);
   useEffect(() => {
-    const controller = new AbortController(); setEnabled(null); setOpen(embedded); setGroups([]); setSelected(''); setGroupCursor(null); setGroupError(''); setGroupBusy(false); setCalendarBusy(false);
+    const controller = new AbortController(); setEnabled(null); setOpen(embedded||!!meetingFocus); setGroups([]); setSelected(''); setGroupCursor(null); setGroupError(''); setGroupBusy(false); setCalendarBusy(false);
     void api<{ enabled: boolean }>('/collaboration/status', { signal: controller.signal }).then(r => {
       if (!controller.signal.aborted) setEnabled(r.enabled);
     }).catch(() => {if(!controller.signal.aborted)setEnabled(false);});
@@ -102,13 +107,17 @@ export function GroupChat({ userId, groupId, ownerType = 'GROUP', contextId, onB
       {!view && <WorkspaceViews label="Khu vực trao đổi" value={activeView} onChange={id => setLocalView(id as ConversationView)} items={[{id:'chat',label:'Hội thoại',content:null},...(ownerType!=='SCREENING_CASE'?[{id:'meetings',label:'Lịch họp',content:null}]:[]),{id:'notifications',label:'Thông báo & email',content:null}]}/>}
       {calendarBusy && activeView !== 'meetings' && <Notice title="Lịch họp đang hoạt động">Phiên họp hoặc nội dung đang soạn được giữ nguyên. Mở Lịch họp để tiếp tục.</Notice>}
       {owner && <fieldset disabled={disabled} className="chat-boundary"><ChatRoom key={`${ownerType}:${userId}:${owner}:${contextId || ''}`} ownerType={ownerType} userId={userId} groupId={owner} contextId={contextId} view={activeView} calendarDisabled={groupBusy} onCalendarBusyChange={setCalendarBusy} onChatBusyChange={setChatBusy} onPendingChange={setChatPending} conversationContext={conversationContext || {title: groups.find(g=>g.id===owner)?.label ? 'Nhóm ' + formatGroupCode(groups.find(g=>g.id===owner)!.label) : ownerType==='GROUP'?'Không gian nhóm':ownerType==='FREELANCE_AGREEMENT'?'Không gian dự án':'Trao đổi tuyển chọn'}} onOpenMeetings={conversationContext?.onOpenMeetings || (!view ? ()=>setLocalView('meetings') : undefined)} /></fieldset>}
-      <div hidden={activeView !== 'notifications'}><NotificationPreferences key={"preferences:"+userId} onBusyChange={setPreferencesBusy}/><Inbox key={userId}/></div>
+      <div hidden={activeView !== 'notifications'}>{center?.enabled?<NotificationHub key={userId} userId={userId} embedded disabled={disabled}/>:<><NotificationPreferences key={"preferences:"+userId} onBusyChange={setPreferencesBusy}/><Inbox key={userId}/></>}</div>
     </>}
   </section>;
 }
 
 function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange, conversationContext, onOpenMeetings }: { userId: string; groupId: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; view: ConversationView; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void; conversationContext: ConversationContext; onOpenMeetings?:()=>void }) {
   const contextPanelId=useId(), [contextOpen,setContextOpen]=useState(false);
+  const fallback=useRef({scope:'',label:numberedLabels('Thành viên')});
+  const labelScope=ownerType+':'+groupId+':'+userId;
+  if(fallback.current.scope!==labelScope)fallback.current={scope:labelScope,label:numberedLabels('Thành viên')};
+  const memberLabel:MemberLabel=(member,self)=>member.userId===self?'Bạn':member.displayLabel||fallback.current.label(member.userId);
   const filePickerHost=useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState<Room | null>(null), [messages, setMessages] = useState<Message[]>([]), [members, setMembers] = useState<Member[]>([]);
   const [cursor, setCursor] = useState<string | null>(null), [error, setError] = useState(''), [draft, setDraft] = useState('');
@@ -241,14 +250,14 @@ function ChatRoom({ userId, groupId, ownerType, contextId, view, calendarDisable
       return <li key={message.id} className={(message.senderId === userId ? 'chat-own' : '') + (continuation ? ' chat-continuation' : '')}>
       {!continuation &&
       <header><span className="chat-sender"><span className="chat-avatar" aria-hidden="true">{memberLabel({ userId: message.senderId, displayLabel: message.senderLabel }, userId, members.findIndex(m=>m.userId===message.senderId)).slice(0,1).toLocaleUpperCase("vi")}</span><strong>{memberLabel({ userId: message.senderId, displayLabel: message.senderLabel }, userId, members.findIndex(m=>m.userId===message.senderId))}</strong></span><time dateTime={message.createdAt} title={new Date(message.createdAt).toLocaleString('vi-VN')}>{new Date(message.createdAt).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}</time></header>}
-      <div className="chat-message-bubble">{message.replyToMessageId && <small className="chat-reply-preview" aria-label="Tin nhắn được trả lời"><ReplyPreview message={messages.find(m => m.id === message.replyToMessageId)} userId={userId} members={members}/></small>}<p>{message.text}</p>
+      <div className="chat-message-bubble">{message.replyToMessageId && <small className="chat-reply-preview" aria-label="Tin nhắn được trả lời"><ReplyPreview message={messages.find(m => m.id === message.replyToMessageId)} userId={userId} members={members} memberLabel={memberLabel}/></small>}<p>{message.text}</p>
       {(message.fileIds || []).map(id => <ChatAttachment key={id} fileId={id} refresh={() => void load()} />)}
       {message.resourceRef && <ChatResourceLink resource={message.resourceRef} groupId={groupId} contextId={contextId} />}
       {message.mentionUserIds.length > 0 && <small>{message.mentionUserIds.map(id => '@' + memberLabel({ userId: id, displayLabel: members.find(m => m.userId === id)?.displayLabel }, userId, members.findIndex(m=>m.userId===id))).join(', ')}</small>}
       </div><footer className="chat-message-actions">{continuation && <time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleTimeString('vi-VN', {hour:'2-digit',minute:'2-digit'})}</time>}{room?.capabilities.includes('REPLY') && <button className="secondary" disabled={!!pending} onClick={() => setReply(message.id)}>Trả lời</button>}</footer>
     </li>;})}</ol>
     {room?.capabilities.includes('SEND_TEXT') ? <form onSubmit={e => { e.preventDefault(); void send(); }} className="chat-composer">
-      {reply && <div className="chat-reply-active"><ReplyPreview message={messages.find(m => m.id === reply)} userId={userId} members={members}/><button type="button" className="secondary" disabled={!!pending} onClick={() => setReply(null)}>Bỏ trả lời</button></div>}
+      {reply && <div className="chat-reply-active"><ReplyPreview message={messages.find(m => m.id === reply)} userId={userId} members={members} memberLabel={memberLabel}/><button type="button" className="secondary" disabled={!!pending} onClick={() => setReply(null)}>Bỏ trả lời</button></div>}
       <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><textarea aria-label="Nội dung tin nhắn" placeholder="Nhắn tin cho cuộc trò chuyện…" value={draft} readOnly={!!pending} onChange={e => setDraft(e.target.value)} rows={1} /></label><button className="chat-send" type="submit" title={sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'} disabled={sending || (!pending && (!files.ready || !draft.trim() && files.ids.length === 0 || [...draft].length > 4000))}><Icon name="arrow-right" size={21}/><span className={sending||pending?'':'chat-compose-label'}>{sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'}</span></button></div>
       <div className="chat-compose-options">
       {room.capabilities.includes('SEND_FILE') && <div className="chat-files-control" ref={filePickerHost}><button type="button" className="chat-attach-trigger" title="Tối đa 5 tệp PDF/PNG/JPG, 10 MiB mỗi tệp. Chờ quét an toàn trước khi gửi." disabled={!!pending || files.ids.length>=5} onClick={()=>filePickerHost.current?.querySelector<HTMLInputElement>('input[type=file]')?.click()}><Icon name="plus" size={16}/>Đính kèm tệp</button><ChatFilePicker key={fileBatch} roomId={room.id} locked={!!pending} changed={filesChanged} denied={denied} /></div>}

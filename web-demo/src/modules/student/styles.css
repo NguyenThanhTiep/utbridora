@@ -1383,3 +1383,8 @@
 @media (max-width: 360px) {
   .student-home-stats, .student-kept ul { grid-template-columns: 1fr; }
 }
+
+/* Calendar semantics work under the production style-src policy. */
+.student-task-calendar-grid {display:grid;min-width:560px;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;}
+#root .student-tasks-page [role="gridcell"][aria-current="date"] {background:var(--student-today-bg);}
+#root .student-tasks-page [role="gridcell"][aria-current="date"] > strong {color:#fff;background:var(--brand);box-shadow:0 4px 10px rgba(9,123,105,.3);}

@@ -28,11 +28,11 @@ export function AgreementWorkspace({userId,id,changed,lost,onBusyChange}:{userId
  useEffect(()=>{const update=()=>{if(!dirty&&!cmd.pending&&!cmd.busy)void load();};window.addEventListener('collaboration-updated',update);return()=>window.removeEventListener('collaboration-updated',update);},[load,dirty,cmd.pending,cmd.busy]);
  async function more(){if(!deliveries.nextCursor||locked)return;setLoading(true);try{const p=await api<Page<Delivery>>(`${root}/agreements/${id}/deliveries?cursor=${encodeURIComponent(deliveries.nextCursor)}`);setDeliveries(old=>({content:[...old.content,...p.content],nextCursor:p.nextCursor}));}catch(e){if(e instanceof ApiError&&e.status===410){setError('Danh sách phiên bản đã hết hạn. Đang tải lại.');void load();}else if(!cmd.denied(e))setError('Chưa tải được phiên bản cũ hơn.');}finally{setLoading(false);}}
  const cap=(v:string)=>g?.capabilities?.includes(v),base=`${root}/agreements/${id}`;
- return <section className="fl-detail fl-agreement ux7-lumen-scope" aria-label="Thực hiện agreement">{error&&<Notice tone="danger">{error}</Notice>}{cmd.error&&<Notice tone="danger">{cmd.error}</Notice>}{cmd.notice&&<Notice tone="success">{cmd.notice}</Notice>}{cmd.pending&&<Notice tone="warning" title="Chưa xác nhận kết quả">Giữ nguyên lần gửi để tránh tạo thêm phiên bản. <button disabled={cmd.busy} onClick={()=>void cmd.retry()}>Thử lại cùng thao tác</button></Notice>}{loading&&!g&&<Loading/>}{g&&<>
+ return <section className="fl-detail fl-agreement ux7-lumen-scope" aria-label="Thực hiện thỏa thuận công việc">{error&&<Notice tone="danger">{error}</Notice>}{cmd.error&&<Notice tone="danger">{cmd.error}</Notice>}{cmd.notice&&<Notice tone="success">{cmd.notice}</Notice>}{cmd.pending&&<Notice tone="warning" title="Chưa xác nhận kết quả">Giữ nguyên lần gửi để tránh tạo thêm phiên bản. <button disabled={cmd.busy} onClick={()=>void cmd.retry()}>Thử lại cùng thao tác</button></Notice>}{loading&&!g&&<Loading/>}{g&&<>
  <div className="fl-section-head"><div><Badge tone={stateTone(g.state)}>{g.state==='ACCEPTED'?'Đã nghiệm thu':labels[g.state]||g.state}</Badge><h3>{g.terms.title}</h3><small>Agreement · {g.id.slice(-8)} · Phiên bản {g.version}</small></div><button className="secondary" disabled={locked} onClick={()=>void load()}>Cập nhật agreement</button></div>
  <div className="fl-agreement-facts"><span><small>Hạn bàn giao</small><strong>{dateTime(g.terms.dueAt)}</strong></span><span><small>Phiên bản bàn giao</small><strong>{g.latestDeliveryVersion}</strong></span><span><small>Phí tham chiếu</small><strong>{Number(g.terms.referenceFee).toLocaleString('vi-VN')} ₫</strong></span></div>
  {g.state==='CANCELLATION_PENDING'&&<Notice tone="warning" title="Đang chờ giải quyết yêu cầu hủy">Tạm dừng bàn giao, đánh giá và trao đổi. Xem yêu cầu hủy để đưa ra quyết định.</Notice>}{['CLOSED','CANCELLED'].includes(g.state)&&<Notice title={g.state==='CLOSED'?'Agreement đã hoàn tất':'Agreement đã hủy'}>Lịch sử và tệp đã bàn giao được giữ lại theo quyền hiện hành.</Notice>}
- <AgreementTimeline state={g.state} resumed={g.latestDeliveryVersion>0}/>
+ <AgreementTimeline state={g.state}/>
  {dirty&&!cmd.pending&&<Notice tone="warning">Bạn còn nội dung đang soạn. <ConfirmAction className="secondary" disabled={cmd.busy} title="Bỏ bản soạn hiện tại?" description="Các phiên bản đã lưu vẫn được giữ nguyên." onConfirm={()=>{setDirty(false);setFormKey(k=>k+1);}}>Bỏ bản soạn agreement</ConfirmAction></Notice>}
  <WorkspaceViews label="Nội dung agreement" value={panel} onChange={setPanel} items={[
   {id:'delivery',label:'Bàn giao & nghiệm thu',content:<>
@@ -48,11 +48,12 @@ export function AgreementWorkspace({userId,id,changed,lost,onBusyChange}:{userId
 
  </>}</section>;
 }
-function AgreementTimeline({state,resumed}:{state:string;resumed:boolean}){
+function AgreementTimeline({state}:{state:string}){
  const cancellation=['CANCELLATION_PENDING','CANCELLED'].includes(state);
- const steps=cancellation?['Trước yêu cầu hủy','Chờ giải quyết hủy','Đã hủy']:['Đang thực hiện','Đã bàn giao','Cần chỉnh sửa','Sửa & nộp lại','Đã nghiệm thu','Đã hoàn tất'];
- const current=cancellation?(state==='CANCELLED'?2:1):state==='ACTIVE'?(resumed?3:0):({DELIVERED:1,REVISION_REQUIRED:2,ACCEPTED:4,CLOSED:5} as Record<string,number>)[state];
- return <ol className="ws-timeline" aria-label="Vòng đời agreement">{steps.map((step,i)=><li key={step} aria-current={i===current?'step':undefined}>{step}</li>)}</ol>;
+ // Show the current workflow, not an inferred history of revision rounds.
+ const steps=cancellation?['Trước yêu cầu hủy','Chờ giải quyết hủy','Đã hủy']:['Đang thực hiện','Đã bàn giao',...(state==='REVISION_REQUIRED'?['Cần chỉnh sửa']:[]),'Đã nghiệm thu','Đã hoàn tất'];
+ const current=cancellation?(state==='CANCELLED'?2:1):({ACTIVE:0,DELIVERED:1,REVISION_REQUIRED:2,ACCEPTED:2,CLOSED:3} as Record<string,number>)[state];
+ return <ol className="ws-timeline" aria-label="Vòng đời thỏa thuận công việc">{steps.map((step,i)=><li key={step} aria-current={i===current?'step':undefined}>{step}</li>)}</ol>;
 }
 export function DeliveryArtifact({delivery:d}:{delivery:Delivery}){return <div className="fl-artifact">{d.artifact.kind==='URL'?<a href={d.artifact.url} target="_blank" rel="noreferrer">Mở sản phẩm bàn giao ↗<small>{d.artifact.url}</small></a>:<div className="fl-delivery-files">{d.artifact.fileIds?.map(file=><ChatAttachment key={file} fileId={file} refresh={()=>window.dispatchEvent(new Event("collaboration-updated"))}/>)}</div>}{d.artifact.note&&<p>{d.artifact.note}</p>}</div>;}
 function DeliveryForm({agreement:g,locked,command,dirty,denied}:{agreement:Agreement;locked:boolean;command:Command;dirty:(v:boolean)=>void;denied:(e:unknown)=>boolean}){
