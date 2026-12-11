@@ -29,7 +29,6 @@ jobs:
     name: Full-Web Playwright E2E/API (Docker)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -49,12 +48,69 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Pre-compile Java tests for StrictClassifier & UTC probe
-        run: ./mvnw -B test-compile
+      - name: Pre-compile & warm Surefire cache for StrictClassifier & UTC probe
+        run: ./mvnw -B -Dtest=StrictClassifierTest test
 
       - name: Start Docker partner-demo stack (when qa_base_url is empty)
         if: ${{ !inputs.qa_base_url }}
-        run: pwsh -File scripts/run-partner-demo.ps1 -Action start
+        run: |
+          set -euo pipefail
+          PROJECT="utbridora-partner-docker-20261130"
+          STATE_DIR=".local-data/${PROJECT}"
+          ENV_FILE="${STATE_DIR}/compose.env"
+          LOGIN_FILE="${STATE_DIR}/LOGIN.private.txt"
+          mkdir -p "${STATE_DIR}"
+
+          DB_PW="Demo7!$(openssl rand -hex 24)"
+          ROOT_PW="Demo7!$(openssl rand -hex 24)"
+          DEMO_PW="Demo7!$(openssl rand -hex 24)"
+          ADMIN_PW="Demo7!$(openssl rand -hex 24)"
+          MAIL_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+
+          echo "::add-mask::${DB_PW}"
+          echo "::add-mask::${ROOT_PW}"
+          echo "::add-mask::${DEMO_PW}"
+          echo "::add-mask::${ADMIN_PW}"
+          echo "::add-mask::${MAIL_KEY}"
+
+          cat > "${ENV_FILE}" <<EOF
+          PARTNER_DOCKER_PROJECT=${PROJECT}
+          PARTNER_DOCKER_HTTP_PORT=8080
+          PARTNER_DOCKER_MAIL_PORT=18189
+          PARTNER_DOCKER_SOURCE_REVISION=${GITHUB_SHA}
+          PARTNER_DOCKER_DB_PASSWORD=${DB_PW}
+          PARTNER_DOCKER_ROOT_PASSWORD=${ROOT_PW}
+          PARTNER_DOCKER_ACCOUNT_PASSWORD=${DEMO_PW}
+          PARTNER_DOCKER_ADMIN_PASSWORD=${ADMIN_PW}
+          PARTNER_DOCKER_MAIL_KEY=${MAIL_KEY}
+          EOF
+          sed -i 's/^[[:space:]]*//' "${ENV_FILE}"
+
+          cat > "${LOGIN_FILE}" <<EOF
+          LOCAL DOCKER DEMO ONLY - do not commit or share generated credentials.
+          Open http://localhost:8080/dang-nhap
+          Discovery student: utb20261128.sv000001@demo.utbridora.test
+          Pending representative: utb20261128.tdt.canbo@demo.utbridora.test
+          Verified school representative: utb20261128.ctu.canbo@demo.utbridora.test
+          Verified enterprise representative: utb20261128.bk.dieuphoi@demo.utbridora.test
+          Password for dataset accounts: ${DEMO_PW}
+          Admin: admin@partner-docker.example.test
+          Admin password: ${ADMIN_PW}
+          EOF
+          sed -i 's/^[[:space:]]*//' "${LOGIN_FILE}"
+
+          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml config --quiet
+          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml build backend frontend
+          docker compose --project-name "${PROJECT}" --env-file "${ENV_FILE}" -f compose.partner-docker.yaml up -d --wait --wait-timeout 1200
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/api/v1/auth/csrf >/dev/null; then
+              echo "Partner-demo stack ready on http://127.0.0.1:8080"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/api/v1/auth/csrf >/dev/null
 
       - name: Install web-demo dependencies and Chromium
         working-directory: web-demo
@@ -86,7 +142,10 @@ jobs:
       - name: Dump Docker logs on failure
         if: ${{ failure() && !inputs.qa_base_url }}
         run: |
-          docker compose --project-name utbridora-partner-docker-20261130 -f compose.partner-docker.yaml logs --tail=120 || true
+          ENV_FILE=".local-data/utbridora-partner-docker-20261130/compose.env"
+          if [ -f "${ENV_FILE}" ]; then
+            docker compose --project-name utbridora-partner-docker-20261130 --env-file "${ENV_FILE}" -f compose.partner-docker.yaml logs --tail=120 || true
+          fi
 
       - name: Upload Playwright reports, JSON & screenshots
         if: always()
@@ -102,4 +161,7 @@ jobs:
       - name: Teardown Docker partner-demo stack
         if: ${{ always() && !inputs.qa_base_url }}
         run: |
-          docker compose --project-name utbridora-partner-docker-20261130 -f compose.partner-docker.yaml down -v || true
+          ENV_FILE=".local-data/utbridora-partner-docker-20261130/compose.env"
+          if [ -f "${ENV_FILE}" ]; then
+            docker compose --project-name utbridora-partner-docker-20261130 --env-file "${ENV_FILE}" -f compose.partner-docker.yaml down -v || true
+          fi
