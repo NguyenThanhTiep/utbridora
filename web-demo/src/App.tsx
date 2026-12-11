@@ -40,6 +40,7 @@ const OperationsPage=lazy(()=>import('./modules/internship/pages/OperationsPage'
 const SchoolPreferenceReview=lazy(()=>import('./modules/internship/management/SchoolPreferenceReview').then(module=>({default:module.SchoolPreferenceReview})));
 const SentMentorInvitations=lazy(()=>import('./modules/internship/management/SentMentorInvitations').then(module=>({default:module.SentMentorInvitations})));
 const AssignmentManagementPage=lazy(()=>import('./modules/internship/management/AssignmentManagementPage').then(module=>({default:module.AssignmentManagementPage})));
+const PermissionManagement=lazy(()=>import('./modules/permissions/PermissionManagement').then(module=>({default:module.PermissionManagement})));
 import { canDiscoverWorkspace } from './modules/internship/access';
 
 import { studentGrants } from './modules/student/access';
@@ -549,6 +550,7 @@ function AppShell() {
               : screen === 'school-preferences' ? <SchoolPreferenceReview key={me.userId} />
               : screen === 'sent-mentor-invitations' ? <SentMentorInvitations key={me.userId} me={me} grants={grants} />
               : screen === 'assignment-management' ? <AssignmentManagementPage key={me.userId+navigation.audience} audience={navigation.audience} />
+              : screen === 'permission-management' ? <PermissionManagement key={me.userId} area={destination.permissionArea}/>
               : screen === 'internship-case' ? <CaseEntry key={me.userId + caseId + (destination.followup || '')} caseId={caseId} me={me} grants={grants} />
               : screen === 'school-internship-cases' ? <SchoolCaseLookup key={me.userId} grants={grants} userId={me.userId} />
               : screen === 'evaluations' ? <EvaluationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />

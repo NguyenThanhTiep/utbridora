@@ -15,6 +15,7 @@ export type ViewRoute = {
   ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
   orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
+  permissionArea?:'general'|'organization'|'school'|'internship'|'screening'|'freelance'|'admin';
 };
 export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen;communityReview?:true} | {kind:'not-found'};
 const screenPaths:Record<string,string> = {
@@ -23,6 +24,7 @@ const screenPaths:Record<string,string> = {
   'community-reviews-admin':'/admin/community-reviews',
   'public-articles-admin':'/admin/articles',
   'assignment-management':'/workspace/assignments', 'school-preferences':'/school/preferences',
+  'permission-management':'/workspace/permissions',
   'sent-mentor-invitations':'/enterprise/mentor-invitations', evaluations:'/workspace/evaluations',
   'internship-operations':'/workspace/operations', 'school-internship-cases':'/school/internship-cases',
   'mentor-invitations':'/workspace/mentor-invitations', taxonomy:'/danh-muc/ky-nang',
@@ -77,6 +79,7 @@ function routeBaseHref(route:AppRoute):string {
   if(route.screen==='freelance'){const q=new URLSearchParams();if(route.recordId){q.set('recordId',route.recordId);q.set('resourceType',route.resourceType||'PROJECT');}return '/freelance'+(q.size?'?'+q:'');}
   if(route.screen==='conversation')return '/trao-doi?'+new URLSearchParams({ownerType:route.ownerType||'GROUP',ownerId:route.ownerId||''});
   if(route.screen==='screening')return '/tuyen-chon'+(route.recordId?'?recordId='+encodeURIComponent(route.recordId):'');
+  if(route.screen==='permission-management')return '/workspace/permissions'+(route.permissionArea?'?area='+route.permissionArea:'');
   const path=Object.hasOwn(screenPaths,route.screen)?screenPaths[route.screen]:undefined;
   return path ? path+(route.screen==='student-opportunities' && route.detailId?'/'+encodeURIComponent(route.detailId):'') : '/404';
 }
@@ -88,6 +91,11 @@ export function readRoute(pathname:string, search='', hash=''):AppRoute {
 }
 function readBaseRoute(pathname:string, search=''):AppRoute {
   const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname,q=new URLSearchParams(search);
+  if(path==='/workspace/permissions'){
+    const area=q.get('area');
+    return [...q.keys()].some(key=>key!=='area')||q.getAll('area').length>1||area!==null&&!['general','organization','school','internship','screening','freelance','admin'].includes(area)
+      ?{kind:'not-found'}:view('permission-management',area?{permissionArea:area as ViewRoute['permissionArea']}:{});
+  }
   const partner=/^\/partners\/(discovery|directory|manage)(?:\/([0-9a-f-]{36}))?$/.exec(path);
   if(partner){const workspace=q.get('workspace'),invitation=q.get('invitation');if(partner[2]&&!uuid.test(partner[2])||q.getAll('workspace').length>1||q.getAll('invitation').length>1||workspace&&!uuid.test(workspace)||invitation&&!uuid.test(invitation)||partner[1]==='discovery'&&workspace||partner[1]==='manage'&&partner[2]||partner[1]!=='manage'&&invitation||[...q.keys()].some(k=>!['workspace','invitation'].includes(k)))return {kind:'not-found'};return view(partner[1]==='discovery'?'partner-discovery':partner[1]==='directory'?'partner-full':'partner-manage',{...(workspace?{orgId:workspace}:{}),...(partner[2]?{detailId:partner[2]}:{}),...(invitation?{recordId:invitation}:{})});}
   const network=/^\/partners\/connections(?:\/(new|[0-9a-f-]{36}))?$/.exec(path);if(network){const workspace=q.get('workspace'),target=q.get('target');if(network[1]&&network[1]!=='new'&&!uuid.test(network[1])||workspace&&!uuid.test(workspace)||target&&!uuid.test(target)||[...q.keys()].some(k=>!['workspace','target'].includes(k)||q.getAll(k).length!==1))return {kind:'not-found'};return view('network-connections',{detailId:network[1],...workspace?{orgId:workspace}:{},...target?{recordId:target}:{}});}

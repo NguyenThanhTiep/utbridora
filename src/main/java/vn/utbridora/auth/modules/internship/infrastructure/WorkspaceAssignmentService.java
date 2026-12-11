@@ -21,6 +21,9 @@ public class WorkspaceAssignmentService implements MentorScopePort {
     public record Handover(String caseId,String newMentorUserId,Long expectedCaseVersion,String reasonCode) {}
     public record MutationAck(String resourceId,long version,Instant changedAt) {}
     public record Revoke(Long expectedVersion,String reasonCode) {}
+    public record Amend(Long expectedVersion,Instant validFrom,Instant validUntil,String reasonCode,String decisionRef) {
+        public Amend {reasonCode=reason(reasonCode);decisionRef=text(decisionRef,120);}
+    }
     public record RevocationAck(String id,boolean active,long version) {}
     private final JdbcTemplate jdbc;private final WorkspaceAuthority authority;private final AuthorizationPolicy core;private final SchoolDelegationAccess delegations;
     private final OrganizationSchoolVerificationPort verification;private final AccountSecurityPort security;private final AuditService audit;private final OperationLedger ledger;
@@ -119,6 +122,50 @@ public class WorkspaceAssignmentService implements MentorScopePort {
             audit.workflow(actor(auth),"CAPABILITY_REVOKED",id,targetScope.schoolOrgId(),Map.of("scopeKind","ENTERPRISE","scopeId",targetScope.enterpriseOrgId(),"termId",targetScope.termId(),"assignmentKind",row.get("kind"),"reasonCode",request.reasonCode()));return new RevocationAck(id,false,request.expectedVersion()+1);
         },RevocationAck::id);
     }
+    /** Time-only replacement: no actor, organization, group, kind or accepted invitation can be substituted. */
+    @Transactional public Assignment amend(Authentication auth,String id,String key,Amend request) {
+        uuid(id);version(request.expectedVersion());period(request.validFrom(),request.validUntil());reason(request.reasonCode());text(request.decisionRef(),120);
+        var rows=jdbc.queryForList("SELECT * FROM internship_context_assignments WHERE id=? FOR UPDATE",id);
+        if(rows.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");var row=rows.getFirst();String user=actor(auth),kind=row.get("kind").toString();
+        var scope=new Scope((String)row.get("school_org_id"),(String)row.get("enterprise_org_id"),(String)row.get("term_id"),(String)row.get("group_id"),(String)row.get("case_id"));
+        if(!user.equals(row.get("granted_by"))||user.equals(row.get("user_id")))throw failure(404,"RESOURCE_NOT_FOUND");
+        Instant beforeFrom=rowTime(row,"valid_from"),beforeUntil=rowTime(row,"valid_until");
+        if(kind.equals("COORDINATOR")) {
+            delegations.require(auth,scope.schoolOrgId(),scope.termId(),"t3:coordinator:confirm");
+            String source=(String)row.get("school_delegation_id");
+            if(source==null||!delegations.currentAssignment(source,user,scope.schoolOrgId(),scope.termId(),"t3:coordinator:confirm"))throw failure(403,"ACCESS_DENIED");
+            var parent=jdbc.queryForMap("SELECT valid_from,valid_until FROM school_delegations WHERE id=? FOR SHARE",source);
+            within(request.validFrom(),request.validUntil(),rowTime(parent,"valid_from"),rowTime(parent,"valid_until"));
+            var context=OrganizationSchoolVerificationPort.ReadContext.fromAuthenticatedWorkflow(auth,scope.termId(),OrganizationSchoolVerificationPort.Purpose.CONFIRM_COORDINATOR);
+            if(!(verification.get(context,scope.enterpriseOrgId(),scope.schoolOrgId()) instanceof OrganizationSchoolVerificationPort.Success ok)||!ok.value().schoolApproved())throw failure(422,"SCHOOL_VERIFICATION_REQUIRED");
+        } else {
+            var parent=authority.selected(auth);String expectedKind=kind.equals("HR")?"COORDINATOR":"HR";
+            if(!Set.of("HR","MENTOR").contains(kind)||!expectedKind.equals(parent.kind())||!Objects.equals(parent.id(),row.get("parent_assignment_id"))||!same(parent.scope(),scope))throw failure(403,"ACCESS_DENIED");
+            String permission=kind.equals("HR")?"t3:hr:manage":"t3:mentors:manage";
+            if(!core.holdOrganization(auth,scope.enterpriseOrgId(),Role.ENTERPRISE,permission))throw failure(403,"ACCESS_DENIED");
+            within(request.validFrom(),request.validUntil(),parent.validFrom(),parent.validUntil());
+            if(kind.equals("MENTOR")) {
+                if(!Boolean.TRUE.equals(row.get("invitation_accepted"))||row.get("mentor_invitation_id")==null
+                    ||jdbc.queryForObject("SELECT COUNT(*) FROM mentor_invitation_refs WHERE id=? AND state='ACCEPTED'",Integer.class,row.get("mentor_invitation_id"))!=1
+                    ||request.validFrom().isBefore(beforeFrom)||request.validUntil().isAfter(beforeUntil))throw failure(409,"MENTOR_ACCEPTANCE_REQUIRED");
+            }
+        }
+        var target=core.currentSubject((String)row.get("user_id")).orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
+        if(!core.holdOrganization(target,scope.enterpriseOrgId(),Role.ENTERPRISE,"t3:workspace:read"))throw failure(403,"ACCESS_DENIED");
+        var term=jdbc.queryForList("SELECT end_date FROM terms WHERE id=? AND school_org_id=? AND status='ACTIVE' FOR SHARE",java.sql.Date.class,scope.termId(),scope.schoolOrgId());
+        if(term.isEmpty()||!Instant.now().isBefore(request.validUntil())||request.validUntil().isAfter(term.getFirst().toLocalDate().plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()))throw failure(422,"DELEGATION_CEILING_EXCEEDED");
+        return ledger.execute(new OperationLedger.Command(user,scope.enterpriseOrgId(),"T3_ASSIGNMENT_AMEND",key,Map.of("id",id,"request",request),200),Assignment.class,()->{
+            if(!Boolean.TRUE.equals(row.get("active")))throw failure(409,"STATE_CONFLICT");
+            if(jdbc.update("UPDATE internship_context_assignments SET valid_from=?,valid_until=?,version=version+1 WHERE id=? AND version=? AND active=true",utc(request.validFrom()),utc(request.validUntil()),id,request.expectedVersion())!=1)throw failure(409,"VERSION_CONFLICT");
+            var users=jdbc.queryForList("WITH RECURSIVE d AS (SELECT id,user_id FROM internship_context_assignments WHERE id=? UNION ALL SELECT x.id,x.user_id FROM internship_context_assignments x JOIN d ON x.parent_assignment_id=d.id) SELECT DISTINCT user_id FROM d",String.class,id);security.invalidate(users);
+            long beforeVersion=((Number)row.get("version")).longValue();
+            audit.assignmentAmended(user,id,scope.schoolOrgId(),kind,request.reasonCode(),request.decisionRef(),beforeVersion,beforeVersion+1,
+                Map.of("validFrom",beforeFrom.toString(),"validUntil",beforeUntil.toString()),Map.of("validFrom",request.validFrom().toString(),"validUntil",request.validUntil().toString()));
+            return new Assignment(id,kind,(String)row.get("user_id"),scope,true,request.validFrom(),request.validUntil(),beforeVersion+1,user,(String)row.get("decision_ref"));
+        },Assignment::id);
+    }
+    private static Instant rowTime(Map<String,Object> row,String field){return vn.utbridora.auth.onboarding.OnboardingIdentity.time(row.get(field));}
+    private static void within(Instant from,Instant until,Instant parentFrom,Instant parentUntil){if(from.isBefore(parentFrom)||until.isAfter(parentUntil))throw failure(422,"DELEGATION_CEILING_EXCEEDED");}
     private Assignment insert(Authentication auth,String subject,String kind,Scope scope,String parent,String delegation,Instant from,Instant until,String decision,String invitation) {
         if(actor(auth).equals(subject)) throw failure(403,"ACCESS_DENIED");
         var target=core.currentSubject(subject).orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));if(!core.holdOrganization(target,scope.enterpriseOrgId(),Role.ENTERPRISE,"t3:workspace:read")) throw failure(403,"ACCESS_DENIED");

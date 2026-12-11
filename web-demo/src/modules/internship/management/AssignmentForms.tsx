@@ -7,6 +7,14 @@ import { ManagementPager, localDateTime, managementBase, shortId, useManagementR
 
 export type ManagementCommand = ReturnType<typeof useWorkflowCommand>;
 type FormProps = { scope: ManagementScope; schoolName?: string; enterpriseName?: string; enterprise: string; query: string; command: ManagementCommand; changed: (message: string) => void };
+const memberLabel = (member: Member) => [member.displayName, member.email, member.organizationName].filter(Boolean).join(' · ');
+function SelectedIdentity({ member, organizationName, label }: { member: Member; organizationName?: string; label: string }) {
+  return <section className="assignment-selected-person" aria-label={label}><strong>{label}</strong><dl>
+    <div><dt>Họ tên</dt><dd>{member.displayName}</dd></div>
+    {member.email && <div><dt>Email</dt><dd>{member.email}</dd></div>}
+    {(member.organizationName || organizationName) && <div><dt>Doanh nghiệp</dt><dd>{member.organizationName || organizationName}</dd></div>}
+  </dl></section>;
+}
 export function GrantAssignment({ scope, schoolName, enterpriseName, enterprise, query, command, changed }: FormProps) {
   const [search, setSearch] = useState(''), [searchValue, setSearchValue] = useState(''), [page, setPage] = useState(0);
   const [target, setTarget] = useState<Member | null>(null), [decision, setDecision] = useState('');
@@ -37,13 +45,14 @@ export function GrantAssignment({ scope, schoolName, enterpriseName, enterprise,
       });
     }}>
       <fieldset disabled={busy}><div className="assignment-form-grid">
-        <label>Tìm người nhận theo tên<input value={search} placeholder="Nhập họ tên" maxLength={120} onChange={e => { setSearch(e.target.value); setTarget(null); }} /></label>
+        <label>Tìm người nhận theo tên hoặc email<input value={search} placeholder="Nhập họ tên hoặc email trong doanh nghiệp" maxLength={120} onChange={e => { setSearch(e.target.value); setTarget(null); }} /></label>
         <label>Người nhận {kind}<select aria-label={'Người nhận ' + kind} value={target?.userId || ''} disabled={members.loading || !!members.error} onChange={e => setTarget(members.data?.content.find(m => m.userId === e.target.value) || null)}>
-          <option value="">Chọn thành viên doanh nghiệp…</option>{members.data?.content.map(m => <option key={m.userId} value={m.userId}>{m.displayName} · {shortId(m.userId)}</option>)}
+          <option value="">Chọn thành viên doanh nghiệp…</option>{members.data?.content.map(m => <option key={m.userId} value={m.userId}>{memberLabel(m)}</option>)}
         </select></label>
       </div>{!!members.data && members.data.totalPages > 1 && <ManagementPager data={members.data} disabled={busy || members.loading} change={p => { setTarget(null); setPage(p); }} />}
       {members.loading && <p role="status">Đang tải thành viên…</p>}{members.error && <p role="alert">{members.error}</p>}
       {members.data?.totalElements === 0 && <p>Chưa có thành viên phù hợp với bộ lọc.</p>}
+      {target && members.data?.content.some(m => m.userId === target.userId) && <SelectedIdentity member={target} organizationName={enterpriseName} label="Người nhận phân công đã chọn" />}
       {!coordinator && <div className="assignment-limit"><label className="assignment-check"><input type="checkbox" checked={limited} onChange={e => { setLimited(e.target.checked); setGroupId(''); setCaseId(''); setGroupPage(0); setCasePage(0); }} />Giới hạn quyền HR theo nhóm hoặc hồ sơ</label>
         {limited && <p className="muted">Phạm vi giới hạn chỉ áp dụng cho nghiệp vụ điểm.</p>}
         {limited && <><label>Nhóm được phân công<select aria-label="Nhóm được phân công" value={groupId} onChange={e => { setGroupId(e.target.value); setCaseId(''); setCasePage(0); }}><option value="">Chọn nhóm…</option>{groups.data?.content.map(g => <option key={g.groupId} value={g.groupId}>{g.cohortCode} · {g.code}</option>)}</select></label>
@@ -74,6 +83,7 @@ export function MentorHandover({ scope, query, command, changed }: Omit<FormProp
   const mentors = useManagementRead<WorkspacePage<Member>>(selected ? managementBase + '/cases/' + selected.caseId + '/mentors?' + query + '&page=' + mentorPage : null, context, revision);
   const busy = command.busy || command.pending;
   const validMentor = !!mentor && !mentors.loading && !mentors.error && !!mentors.data?.content.some(m => m.userId === mentor);
+  const selectedMentor = mentors.data?.content.find(m => m.userId === mentor);
   return <section className="panel assignment-form-panel"><h2>Bàn giao Mentor</h2>
     <form onSubmit={e => { e.preventDefault(); if (!selected || !mentor || !/^[A-Z0-9_]{3,64}$/.test(reason)) return;
       command.run('/t3/cases/' + selected.caseId + '/mentor-handover', { caseId: selected.caseId, newMentorUserId: mentor, expectedCaseVersion: selected.version, reasonCode: reason }, () => {
@@ -82,7 +92,8 @@ export function MentorHandover({ scope, query, command, changed }: Omit<FormProp
     }} className="assignment-editor"><fieldset disabled={busy}>
       <label>Hồ sơ cần bàn giao<select aria-label="Hồ sơ cần bàn giao" value={selected?.caseId || ''} onChange={e => { setSelected(cases.data?.content.find(c => c.caseId === e.target.value) || null); setMentor(''); setMentorPage(0); }}><option value="">Chọn hồ sơ đang thực tập…</option>{cases.data?.content.map(c => <option key={c.caseId} value={c.caseId}>Hồ sơ {shortId(c.caseId)} · {c.groupCode} · {caseStateLabel(c.state)}</option>)}</select></label>
       {cases.error && <p role="alert">{cases.error}</p>}{!!cases.data && cases.data.totalPages > 1 && <ManagementPager data={cases.data} disabled={busy || cases.loading} change={p => { setSelected(null); setMentor(''); setCasePage(p); }} />}
-      {selected && <><label>Mentor tiếp nhận<select aria-label="Mentor tiếp nhận" value={mentor} onChange={e => setMentor(e.target.value)}><option value="">Chọn Mentor đủ điều kiện…</option>{mentors.data?.content.map(m => <option key={m.userId} value={m.userId}>{m.displayName} · {shortId(m.userId)}</option>)}</select></label>
+      {selected && <><label>Mentor tiếp nhận<select aria-label="Mentor tiếp nhận" value={mentor} onChange={e => setMentor(e.target.value)}><option value="">Chọn Mentor đủ điều kiện…</option>{mentors.data?.content.map(m => <option key={m.userId} value={m.userId}>{memberLabel(m)}</option>)}</select></label>
+        {selectedMentor && <SelectedIdentity member={selectedMentor} label="Mentor tiếp nhận đã chọn" />}
         {mentors.error && <p role="alert">{mentors.error}</p>}{mentors.data?.totalElements === 0 && <p>Chưa có Mentor đủ điều kiện. Cần hoàn tất luồng mời và tự chấp thuận trước.</p>}
         {!!mentors.data && mentors.data.totalPages > 1 && <ManagementPager data={mentors.data} disabled={busy || mentors.loading} change={p => { setMentor(''); setMentorPage(p); }} />}</>}
       <label>Mã lý do bàn giao<input value={reason} minLength={3} maxLength={64} pattern="[A-Z0-9_]{3,64}" onChange={e => setReason(e.target.value.toUpperCase())} required /></label>

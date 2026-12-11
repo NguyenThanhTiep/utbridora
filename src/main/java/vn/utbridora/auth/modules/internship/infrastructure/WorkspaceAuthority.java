@@ -115,6 +115,7 @@ public class WorkspaceAuthority implements CoreWorkspaceAccess.BusinessAuthority
         if(a.kind.equals("COORDINATOR")) {
             if(a.scope.groupId!=null || a.scope.caseId!=null) return false;
             if(grant.delegation==null || !delegations.currentAssignment(grant.delegation,a.grantedBy,a.scope.schoolOrgId,a.scope.termId,"t3:coordinator:confirm")) return false;
+            if(jdbc.queryForObject("SELECT COUNT(*) FROM school_delegations WHERE id=? AND valid_from<=? AND valid_until>=?",Integer.class,grant.delegation,vn.utbridora.auth.operations.WorkflowValues.utc(a.validFrom),vn.utbridora.auth.operations.WorkflowValues.utc(a.validUntil))!=1)return false;
             Authentication grantor=core.currentSubject(a.grantedBy).orElse(null);
             if(!core.holdOrganization(grantor,a.scope.schoolOrgId,Role.SCHOOL_STAFF,"t3:coordinator:confirm")) return false;
             var context=OrganizationSchoolVerificationPort.ReadContext.fromAuthenticatedWorkflow(grantor,a.scope.termId,OrganizationSchoolVerificationPort.Purpose.CONFIRM_COORDINATOR);

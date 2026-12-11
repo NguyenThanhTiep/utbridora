@@ -14,7 +14,7 @@ import static vn.utbridora.auth.meetings.MeetingData.*;
 
 @Component @ConditionalOnProperty(name="app.screening.enabled",havingValue="true")
 public class ScreeningStore {
-    final JdbcTemplate jdbc;final ScreeningAuthority authority;final ScreeningSourcePort source;final OperationLedger ledger;private final AuditService audit;
+    final JdbcTemplate jdbc;final ScreeningAuthority authority;final ScreeningSourcePort source;final OperationLedger ledger;final AuditService audit;
     public ScreeningStore(JdbcTemplate jdbc,ScreeningAuthority authority,ScreeningSourcePort source,OperationLedger ledger,AuditService audit){this.jdbc=jdbc;this.authority=authority;this.source=source;this.ledger=ledger;this.audit=audit;}
     public Map<String,Object> cooperation(String id){
         // Serialize this cooperation, but only share the term status read. A joined

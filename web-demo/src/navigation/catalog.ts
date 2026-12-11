@@ -1,5 +1,6 @@
 // Canonical screen metadata; entry hints are not server authorization.
 const definitions = [
+  {id:'permission-management',title:'Quản lý quyền & phân công',description:'Xem quyền được giao, cấp bổ sung, điều chỉnh và thu hồi trong phạm vi quản lý.',icon:'shield',permission:null},
   {id:'conversation',title:'Trao đổi',description:'Hội thoại trong phạm vi nhóm hoặc công việc được cấp quyền.',icon:'mail',permission:null},
   {id:'screening',title:'Tuyển chọn',description:'Phỏng vấn, bài làm và kết quả theo quyền hiện hành.',icon:'users',permission:null},
   {id:'freelance',title:'Freelance',description:'Dự án, ứng tuyển và thực hiện Agreement.',icon:'briefcase',permission:null},
@@ -53,7 +54,7 @@ const definitions = [
   { id: 'taxonomy', title: 'Danh mục kỹ năng', description: 'Quản lý cây kỹ năng chuẩn, tên gọi khác và tra cứu mã.', icon: 'layers', permission: 'taxonomy:skills:read' }
 ] as const;
 
-export const utilityScreens = ['network-connections','network-cases','network-notifications','partner-discovery','partner-full','partner-manage','organization-operations','organization-nominations','organization-invitations','onboarding', 'school-preferences', 'sent-mentor-invitations', 'account', 'mentor-invitations', 'internship', 'internship-operations', 'evaluations', 'school-internship-cases', 'demands', 'school', 'taxonomy', 'assignment-management'];
+export const utilityScreens = ['permission-management','network-connections','network-cases','network-notifications','partner-discovery','partner-full','partner-manage','organization-operations','organization-nominations','organization-invitations','onboarding', 'school-preferences', 'sent-mentor-invitations', 'account', 'mentor-invitations', 'internship', 'internship-operations', 'evaluations', 'school-internship-cases', 'demands', 'school', 'taxonomy', 'assignment-management'];
 export type ScreenId = typeof definitions[number]['id'];
 export type ScreenDefinition={id:ScreenId;title:string;description:string;icon:string;permission:string|null;group?:'student'};
 export const screens:readonly ScreenDefinition[]=definitions;

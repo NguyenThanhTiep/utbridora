@@ -1,3 +1,5 @@
+import { permissionHelpHref } from './permissionHelp';
+
 export type OperationFeedback = {
   id: number;
   revision: number;
@@ -5,6 +7,7 @@ export type OperationFeedback = {
   tone: 'success' | 'error' | 'info';
   title: string;
   description: string;
+  action?: { label: string; href: string };
 };
 type MutationFeedback = { key: string; title: string; description: string };
 
@@ -98,9 +101,12 @@ export function mutationFailed(operation: MutationFeedback, error: unknown) {
   const inProgress = typeof error === 'object' && error !== null && 'errorCode' in error && error.errorCode === 'REQUEST_IN_PROGRESS';
   const uncertain = status === null || status >= 500 || inProgress;
   const verificationExists = typeof error === 'object' && error !== null && 'errorCode' in error && error.errorCode === 'VERIFICATION_ALREADY_OPEN';
+  const denied = status === 403 && typeof error === 'object' && error !== null && 'errorCode' in error && typeof error.errorCode === 'string' && error.errorCode !== 'CSRF_INVALID';
   showFeedback({ key: operation.key, tone: uncertain ? 'info' : 'error',
     title: uncertain ? 'Chưa xác nhận được kết quả' : 'Chưa thể hoàn tất thao tác',
     description: uncertain ? 'Giữ nội dung đang nhập và kiểm tra hướng dẫn tại biểu mẫu trước khi thử lại.'
       : verificationExists ? 'Doanh nghiệp đã có hồ sơ xác minh tại trường này. Mở hồ sơ hiện có để xem trạng thái.'
-      : operation.description + ' · Kiểm tra thông tin và hướng dẫn tại biểu mẫu để tiếp tục.' });
+      : denied ? 'Quyền hoặc phạm vi hiện hành chưa cho phép thao tác này. Xem nơi cấp quyền, người có thẩm quyền và điều kiện cần kiểm tra.'
+      : operation.description + ' · Kiểm tra thông tin và hướng dẫn tại biểu mẫu để tiếp tục.',
+    ...(denied ? { action: { label: 'Tìm nơi cấp / bổ sung quyền', href: permissionHelpHref(operation.key.substring(operation.key.indexOf(':') + 1).split(':')[0]) } } : {}) });
 }

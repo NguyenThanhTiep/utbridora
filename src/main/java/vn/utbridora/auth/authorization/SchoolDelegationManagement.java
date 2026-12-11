@@ -18,7 +18,7 @@ public class SchoolDelegationManagement {
     public record Candidate(String userId,String displayName,String email) {}
     public record Detail(SchoolDelegationService.Delegation delegation,String parentId,
                          String displayName,String email,String grantorName,List<String> effectivePermissionCodes,
-                         boolean canRevoke) {}
+                          boolean canRevoke,boolean canAmend,List<String> effectiveProfileReadFields) {}
     private final JdbcTemplate jdbc;
     private final AuthorizationPolicy core;
     private final SchoolDelegationAccess access;
@@ -61,7 +61,9 @@ public class SchoolDelegationManagement {
         var authorities=admin?List.<SchoolDelegationService.Delegation>of():jdbc.queryForList(
             "SELECT id FROM school_delegations WHERE user_id=? AND school_org_id=? AND term_id=? ORDER BY id",String.class,actor(auth),s.schoolOrgId(),s.termId()).stream()
             .filter(id->access.currentAssignment(id,actor(auth),s.schoolOrgId(),s.termId(),"school:delegation:manage"))
-            .map(service::read).toList();
+            .map(service::read).map(d->new SchoolDelegationService.Delegation(d.id(),d.userId(),d.schoolOrgId(),d.termId(),
+                d.permissionCodes().stream().filter(code->access.currentAssignment(d.id(),d.userId(),d.schoolOrgId(),d.termId(),code)).toList(),
+                access.effectiveProfileFields(d.id()).stream().sorted().toList(),d.validFrom(),d.validUntil(),d.active(),d.version(),d.grantedBy(),d.decisionRef())).toList();
         return new Options(s,authorities,ceiling,SchoolDelegationService.FIELDS.stream().sorted().toList());
     }
     public Page<Candidate> candidates(Authentication auth,boolean admin,String term,String search,int page,int size) {
@@ -92,6 +94,7 @@ public class SchoolDelegationManagement {
         var effective=d.permissionCodes().stream().filter(p->access.currentAssignment(id,d.userId(),d.schoolOrgId(),d.termId(),p)).toList();
         boolean canRevoke=d.active() && !d.userId().equals(actor(auth)) && d.grantedBy().equals(actor(auth))
             && (admin?d.decisionRef().startsWith("DEMO-"):canManage(auth,d.schoolOrgId(),d.termId()));
-        return new Detail(d,names[0],names[1],names[2],names[3],effective,canRevoke);
+        return new Detail(d,names[0],names[1],names[2],names[3],effective,canRevoke,canRevoke,
+            effective.contains("student_profile:school:read")?access.effectiveProfileFields(id).stream().sorted().toList():List.of());
     }
 }

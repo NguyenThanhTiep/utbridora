@@ -752,6 +752,24 @@
           "maxItems": 3,
           "uniqueItems": true,
           "default": []
+        },
+        "enterprisePermissionCeiling": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "SCREENING_MANAGE",
+              "SCREENING_DELEGATE",
+              "SCREENING_TEMPLATE_MANAGE",
+              "SCREENING_INTERVIEW",
+              "SCREENING_ASSESS",
+              "FREELANCE_PROJECT_MANAGE",
+              "FREELANCE_PROJECT_DELEGATE"
+            ]
+          },
+          "maxItems": 7,
+          "uniqueItems": true,
+          "default": []
         }
       },
       "required": [
@@ -4792,7 +4810,7 @@
         },
         "permissionCodes": {
           "type": "array",
-          "maxItems": 7,
+          "maxItems": 50,
           "uniqueItems": true,
           "items": {
             "type": "string",
@@ -4802,7 +4820,7 @@
         },
         "profileReadFields": {
           "type": "array",
-          "maxItems": 9,
+          "maxItems": 10,
           "uniqueItems": true,
           "items": {
             "type": "string",
@@ -4922,6 +4940,27 @@
             },
             "payload": {
               "$ref": "#/$defs/NetPlanAddMandatePermissions"
+            }
+          },
+          "required": [
+            "action",
+            "targetId",
+            "payload"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "AMEND_MANDATE_PERMISSIONS"
+            },
+            "targetId": {
+              "$ref": "#/$defs/UUID"
+            },
+            "payload": {
+              "$ref": "#/$defs/NetPlanAmendMandatePermissions"
             }
           },
           "required": [
@@ -5074,7 +5113,8 @@
             "SUSPEND_ORGANIZATION",
             "REVOKE_PRIMARY_MANDATE",
             "ADD_MANDATE_PERMISSIONS",
-            "LIFT_EMERGENCY_RESTRICTION"
+            "LIFT_EMERGENCY_RESTRICTION",
+            "AMEND_MANDATE_PERMISSIONS"
           ]
         },
         "targetId": {
@@ -5167,7 +5207,8 @@
             "SUSPEND_ORGANIZATION",
             "REVOKE_PRIMARY_MANDATE",
             "ADD_MANDATE_PERMISSIONS",
-            "LIFT_EMERGENCY_RESTRICTION"
+            "LIFT_EMERGENCY_RESTRICTION",
+            "AMEND_MANDATE_PERMISSIONS"
           ]
         },
         "targetId": {
@@ -5261,6 +5302,24 @@
             },
             "subjectUserId": {
               "$ref": "#/$defs/UUID"
+            },
+            "permissionCeiling": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "profileFieldCeiling": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "validFrom": {
+              "type": "string"
+            },
+            "validUntil": {
+              "type": "string"
             }
           },
           "required": [
@@ -6553,6 +6612,46 @@
         "size",
         "totalElements",
         "totalPages"
+      ]
+    },
+    "NetPlanAmendMandatePermissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "expectedVersion": {
+          "$ref": "#/$defs/Version"
+        },
+        "permissionCodes": {
+          "type": "array",
+          "maxItems": 50,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "profileReadFields": {
+          "type": "array",
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        },
+        "decisionRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "expectedVersion",
+        "permissionCodes",
+        "profileReadFields",
+        "decisionRef"
       ]
     }
   }

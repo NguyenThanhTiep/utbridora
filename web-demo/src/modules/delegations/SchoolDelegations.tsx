@@ -9,6 +9,8 @@ import { assignmentDecisionLabel } from '../../ui/decisionReference';
 import { newIdempotencyKey } from '../student/api';
 import { recordRow } from '../cooperation/ui/recordRow';
 import { WorkflowDetailDialog } from '../cooperation/ui/WorkflowDetailDialog';
+import {PermissionPicker,type PermissionGroup} from '../../components/PermissionPicker';
+import {SCHOOL_MANDATE_PERMISSION_GROUPS,labelForPermission} from '../../permissions/catalog';
 import './styles.css';
 
 type Page<T> = { content: T[]; page: number; totalElements: number; totalPages: number };
@@ -22,6 +24,13 @@ type Candidate = { userId: string; displayName: string; email: string };
 const fieldNames: Record<string, string> = { displayName: 'Họ tên', studentCode: 'Mã sinh viên', majorCode: 'Ngành',
   skills: 'Kỹ năng', projects: 'Dự án', certificates: 'Chứng chỉ', cv: 'CV', evidence: 'Minh chứng', email: 'Email', phone: 'Điện thoại' };
 const termStatusNames: Record<string, string> = { ACTIVE: 'Đang hoạt động', DRAFT: 'Bản nháp', CLOSED: 'Đã đóng' };
+function grantGroups(codes:string[]):PermissionGroup[] {
+  const known=SCHOOL_MANDATE_PERMISSION_GROUPS.flatMap(group=>group.options.map(option=>option.code));
+  const groups=SCHOOL_MANDATE_PERMISSION_GROUPS.map(group=>({...group,options:group.options.filter(option=>codes.includes(option.code)).map(option=>({...option,label:permissionNames[option.code]||option.label}))})).filter(group=>group.options.length);
+  const remaining=codes.filter(code=>!known.includes(code));
+  if(remaining.length)groups.push({id:'existing-scope',label:'Nghiệp vụ khác trong quyền nguồn',description:'Chỉ hiện các quyền máy chủ xác nhận thuộc nguồn hiện hành.',options:remaining.map(code=>({code,label:permissionNames[code]||labelForPermission(code)}))});
+  return groups;
+}
 const scopeLabel = (s: Scope) => `${s.schoolName} · ${academicTermScopeLabel(s.termCode)} · ${termStatusNames[s.termStatus] || s.termStatus}`;
 const localDate = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const stamp = (value: string) => formatDateTimeDMY(value);
@@ -142,7 +151,8 @@ function ScopeEditor({ mode, scope }: { mode: string; scope: Scope }) {
         {candidates.loading ? <LoadingState label="Đang tìm cán bộ…" /> : <label>Cán bộ nhận quyền<select required value={chosenUser} onChange={e => setUserId(e.target.value)}><option value="">Chọn cán bộ thuộc trường</option>{candidates.data?.content.map(c => <option key={c.userId} value={c.userId}>{c.displayName} · {c.email}</option>)}</select></label>}
         </div>
         <Pager data={candidates.data} busy={busy || candidates.loading} inline hideSingle change={p => { setCandidatePage(p); setUserId(''); }} />
-        <fieldset className="delegation-choices"><legend>Quyền được cấp</legend>{allowed.map(p => <label key={p}><input type="checkbox" checked={permissions.includes(p)} onChange={e => { setPermissions(e.target.checked ? [...permissions, p] : permissions.filter(v => v !== p)); if (p === 'student_profile:school:read') setFields([]); }} />{permissionNames[p] || p}</label>)}</fieldset>
+        <p>Phạm vi: {scopeLabel(scope)}. {chosenUser&&<>Người nhận: {candidates.data?.content.find(candidate=>candidate.userId===chosenUser)?.displayName} · {candidates.data?.content.find(candidate=>candidate.userId===chosenUser)?.email}.</>}</p>
+        <PermissionPicker label="Quyền được cấp" value={permissions} onChange={next=>{setPermissions(next);if(!next.includes('student_profile:school:read'))setFields([]);}} groups={grantGroups(allowed)}/>
         {permissions.includes('student_profile:school:read') && <fieldset className="delegation-choices"><legend>Thông tin hồ sơ được xem</legend>{allowedFields.map(f => <label key={f}><input type="checkbox" checked={fields.includes(f)} onChange={e => setFields(e.target.checked ? [...fields, f] : fields.filter(v => v !== f))} />{fieldNames[f] || f}</label>)}</fieldset>}
         <div className="delegation-dates"><label>Có hiệu lực từ<DateInput required type="datetime-local" value={from} onChange={e => setFrom(e.target.value)} /></label><label>Hết hiệu lực lúc<DateInput required type="datetime-local" value={until} onChange={e => setUntil(e.target.value)} /></label></div>
         <label>Căn cứ phân công<input required maxLength={120} value={reference} placeholder={mode === 'admin' ? 'DEMO-...' : 'Số quyết định hoặc căn cứ phân công'} onChange={e => setReference(e.target.value)} /></label>
@@ -197,7 +207,7 @@ function DelegationDetail({ path, revision, changed, close }: { path: string; re
         <summary><span>Quyền được cấp</span><span className="delegation-permission-count">{d.delegation.permissionCodes.length} quyền</span><Icon name="chevron-down" size={16} /></summary>
         {d.delegation.permissionCodes.length > 0 ? <ul className="delegation-tags">{d.delegation.permissionCodes.map(p => {
           const limited = !d.effectivePermissionCodes.includes(p);
-          return <li className={limited ? 'is-limited' : undefined} key={p}>{permissionNames[p] || p}{limited && <small>Không có hiệu lực</small>}</li>;
+          return <li className={limited ? 'is-limited' : undefined} key={p}>{permissionNames[p] || labelForPermission(p)}{limited && <small>Không có hiệu lực</small>}</li>;
         })}</ul> : <p>Chưa có quyền được cấp.</p>}
       </details>
       {d.delegation.profileReadFields.length > 0 && <section className="delegation-fields"><h3>Thông tin được xem</h3><ul className="delegation-tags">{d.delegation.profileReadFields.map(f => <li key={f}>{fieldNames[f] || f}</li>)}</ul></section>}

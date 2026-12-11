@@ -2,6 +2,7 @@ package vn.utbridora.auth.freelance;
 import java.time.*;import java.util.*;import tools.jackson.databind.JsonNode;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 public final class FreelanceInputs {
+ public record AssignmentUpdate(Long expectedVersion,Instant effectiveFrom,Instant effectiveUntil,String reasonCode,String decisionRef){public AssignmentUpdate{ver(expectedVersion);if(effectiveFrom==null||effectiveUntil==null||!effectiveFrom.isBefore(effectiveUntil))throw failure(400,"SCHEMA_VALIDATION");reasonCode=code(reasonCode);decisionRef=text(decisionRef,120);}}
  private FreelanceInputs(){}
  public record Terms(UUID schoolId,String title,String scope,String deliverables,String acceptanceCriteria,List<String> skills,Integer capacity,Instant applyFrom,Instant applyUntil,Instant workStart,Instant dueAt,String referenceFee,String currency){public Terms{
   if(schoolId==null||capacity==null||capacity<1||capacity>20||applyFrom==null||applyUntil==null||workStart==null||dueAt==null||!applyFrom.isBefore(applyUntil)||applyUntil.isAfter(workStart)||!workStart.isBefore(dueAt)||referenceFee==null||!referenceFee.matches("^(0|[1-9][0-9]{0,15})(\\.[0-9]{1,2})?$")||!"VND".equals(currency))throw failure(422,"PROJECT_TERMS_INVALID");
