@@ -2240,6 +2240,9 @@ for (const schoolSide of [true, false]) for (const fullDirectory of [false,true]
     await page.route('**/api/v1/auth/me/permissions',route=>route.fulfill({json:[{role:schoolSide?'SCHOOL_STAFF':'ENTERPRISE',organizationId:org,permissions:['cooperation:enterprise:create','cooperation:school:review','partner:directory:read']}]}));
     await page.reload();
   }
+  // The header reads a profile only through a current directory mandate or discovery eligibility.
+  await page.route('**/api/v1/organization-mandates?*',route=>route.fulfill({json:{content:fullDirectory?[{id:'directory-mandate',organizationId:org,kind:schoolSide?'SCHOOL_PRIMARY':'ENTERPRISE_PRIMARY',state:'ACTIVE',effective:true,permissionCeiling:['partner:directory:read']}]:[],page:0,size:100,totalElements:fullDirectory?1:0,totalPages:1}}));
+  await page.route('**/api/v1/partner-discovery/eligibility',route=>route.fulfill({json:{eligible:true}}));
   let state:'cover'|'empty'|'denied'|'wrong-org'='cover';
   const mediaPath=`/api/v1/partner-media/${fullDirectory?'verified':'discovery'}/${org}/1/COVER`;
   const profilePath='/api/v1/'+(fullDirectory?'partner-directory/':'partner-discovery/')+org;
@@ -2278,6 +2281,21 @@ for (const schoolSide of [true, false]) for (const fullDirectory of [false,true]
     await expect(page.locator('.portal-context-bar')).toBeVisible();
     await expect(page.locator('.workspace-topbar .role-menu-trigger')).toBeEnabled();
   }
+});
+
+test('portal header skips profile reads a role grant alone cannot open', async ({ page }) => {
+  await session(page);
+  // A role grant without a current mandate is not directory access, and discovery still needs email proof.
+  await page.route('**/api/v1/auth/me/permissions',route=>route.fulfill({json:[{role:'ENTERPRISE',organizationId:enterprise,permissions:['cooperation:enterprise:create','partner:directory:read']}]}));
+  const profileReads:string[]=[];
+  page.on('request',request=>{const path=new URL(request.url()).pathname;if(/^\/api\/v1\/partner-(directory|discovery)\/(?!eligibility$)/.test(path))profileReads.push(path);});
+  await page.reload();
+  const eligibility=page.waitForResponse(result=>new URL(result.url()).pathname==='/api/v1/partner-discovery/eligibility');
+  await page.getByRole('button',{name:'Tải lại dữ liệu',exact:true}).click();
+  await eligibility;
+  await expect(page.locator('.portal-context-bar')).toBeVisible();
+  expect(profileReads).toEqual([]);
+  await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
 });
 
 for (const schoolSide of [true, false]) for (const width of [1440, 1024, 768, 390, 320])

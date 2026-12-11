@@ -19,6 +19,7 @@ async function session(page: Page, portal: typeof roles[number], extraPermission
     if (path === '/cooperation/organizations') return route.fulfill({ json: organizationIds.map((id, index) => ({
       id, name: index === 0 ? 'Tổ chức kiểm tra' : 'Tổ chức thứ hai', type: portal === 'enterprise' ? 'ENTERPRISE' : 'UNIVERSITY',
     })) });
+    if (multipleOrganizations && path === '/partner-discovery/eligibility') return route.fulfill({ json: { eligible: true } });
     if (multipleOrganizations && path.startsWith('/partner-discovery/')) {
       const id = path.split('/').at(-1);
       return route.fulfill({ json: { organizationId: id, media: [{ slot: 'LOGO', url: `/api/v1/partner-media/discovery/${id}/1/LOGO` }] } });

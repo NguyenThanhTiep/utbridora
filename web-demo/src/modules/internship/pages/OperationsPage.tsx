@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
-import { useSchoolTermNames } from '../../cooperation/workflow/useSchoolTermNames';
+import { useEnterpriseTermNames } from '../../cooperation/workflow/useSchoolTermNames';
 import { useOrganizationNames } from '../../useOrganizationNames';
 import { formatEntityShort, roleKindLabel } from '../displayLabels';
 import type { ContextAssignment } from '../types';
@@ -90,11 +90,13 @@ function EnterpriseOperations({heading,me,grants,denied}:{heading:React.ReactNod
     && grants.some(g=>g.role==='ENTERPRISE' && g.organizationId===a.scope.enterpriseOrgId && g.permissions.includes('t3:workspace:read')));
   const assignment=usable.find(a=>a.id===selected),grant=grants.find(g=>g.role==='ENTERPRISE' && g.organizationId===assignment?.scope.enterpriseOrgId);
   const termSchool = assignment?.scope.schoolOrgId || usable[0]?.scope.schoolOrgId || '';
-  const termNames = useSchoolTermNames(termSchool, !!termSchool);
+  const termEnterprise = assignment?.scope.enterpriseOrgId || usable[0]?.scope.enterpriseOrgId || '';
+  // /terms is school-only; HR and Mentor read the school's terms through their enterprise demand references.
+  const termNames = useEnterpriseTermNames(termEnterprise, [termSchool], !!termSchool && !!termEnterprise);
   const scope=useMemo<OperationsScope|null>(()=>assignment && grant?{schoolId:assignment.scope.schoolOrgId!,enterpriseId:assignment.scope.enterpriseOrgId!,termId:assignment.scope.termId!,contextId:assignment.id,mode:assignment.kind==='HR'?'hr':'mentor',permissions:grant.permissions,userId:me.userId}:null,[assignment,grant,me.userId]);
   return <div className="stack"><OperationsHeader actions={heading}><label>Phân công quản lý thực tập
     <select aria-label="Phân công quản lý thực tập" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
-      <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {a.scope.schoolOrgId ? orgNames[a.scope.schoolOrgId] || 'Trường ' + formatEntityShort(a.scope.schoolOrgId) : 'Theo phạm vi'} · {(a.scope.schoolOrgId === termSchool && termNames[a.scope.termId]) || 'Kỳ thực tập ' + formatEntityShort(a.scope.termId)}</option>)}
+      <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {a.scope.schoolOrgId ? orgNames[a.scope.schoolOrgId] || 'Trường ' + formatEntityShort(a.scope.schoolOrgId) : 'Theo phạm vi'} · {(a.scope.schoolOrgId === termSchool && termNames[a.scope.termId] && academicTermScopeLabel(termNames[a.scope.termId])) || 'Kỳ thực tập ' + formatEntityShort(a.scope.termId)}</option>)}
     </select></label>{error && <p role="alert">{error}</p>}{!error && usable.length===0 && <p>Chưa có phân công HR hoặc Mentor còn hiệu lực.</p>}</OperationsHeader>
     {scope && <ScopeOperations key={assignment!.id+':'+assignment!.version} scope={scope} denied={denied}/>}</div>;
 }

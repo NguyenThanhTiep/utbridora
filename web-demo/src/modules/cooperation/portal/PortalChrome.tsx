@@ -1,8 +1,18 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { api, apiBlob } from '../../../api';
-import { workspaceHeaders, type Profile } from '../../partners/api';
+import { workspaceHeaders, type Mandate, type Profile } from '../../partners/api';
 import { loadWorkspaceLogo } from './workspaceLogo';
+
+/** Pick the published profile this viewer can actually read, so members without access skip a request that must fail. */
+async function readableProfile(org: string, fullDirectory: boolean, signal: AbortSignal): Promise<'directory' | 'discovery' | null> {
+  if (fullDirectory) {
+    // Role grants only cap access: the full directory also needs a current mandate (PartnerAuthority.require).
+    const mandates = await api<{ content: Mandate[] }>('/organization-mandates?size=100', { signal });
+    if (mandates.content.some(m => m.organizationId === org && m.state === 'ACTIVE' && m.effective && m.permissionCeiling.includes('partner:directory:read'))) return 'directory';
+  }
+  return (await api<{ eligible: boolean }>('/partner-discovery/eligibility', { signal })).eligible ? 'discovery' : null;
+}
 
 /** Optional authorized artwork; failure must never block the working portal. */
 export function PortalChrome({
@@ -48,35 +58,38 @@ export function PortalChrome({
     let logoObjectUrl = '';
     setCover(null);
     onLogoChange?.(null);
-    const headers = workspaceHeaders(fullDirectory ? org : undefined);
-    const mode = fullDirectory ? 'verified' : 'discovery';
-    const prefix = `/api/v1/partner-media/${mode}/${encodeURIComponent(org)}/`;
-    const fetchSlot = async (media: Profile['media'] | undefined, slot: 'COVER' | 'LOGO') => {
+    const fetchSlot = async (direct: boolean, media: Profile['media'] | undefined, slot: 'COVER' | 'LOGO') => {
+      const prefix = `/api/v1/partner-media/${direct ? 'verified' : 'discovery'}/${encodeURIComponent(org)}/`;
       const item = media?.find(entry => entry.slot === slot);
       const pattern = slot === 'COVER' ? /^[1-9][0-9]*\/COVER$/ : /^[1-9][0-9]*\/LOGO$/;
       if (!item || !item.url.startsWith(prefix) || !pattern.test(item.url.slice(prefix.length))) return '';
-      const blob = await apiBlob(item.url.slice('/api/v1'.length), { signal: controller.signal, headers });
+      const blob = await apiBlob(item.url.slice('/api/v1'.length), { signal: controller.signal, headers: workspaceHeaders(direct ? org : undefined) });
       if (controller.signal.aborted || !['image/png', 'image/jpeg', 'image/webp'].includes(blob.type)) return '';
       return URL.createObjectURL(blob);
     };
     void (async () => {
       let orgName = '';
       try {
-        const profile = await api<Profile>(`${fullDirectory ? '/partner-directory' : '/partner-discovery'}/${encodeURIComponent(org)}`, { signal: controller.signal, headers });
-        if (controller.signal.aborted || profile.organizationId !== org) return;
-        orgName = (profile.legalName || '').trim();
-        const [nextCover, nextLogo] = await Promise.all([
-          fetchSlot(profile.media, 'COVER').catch(() => ''),
-          fetchSlot(profile.media, 'LOGO').catch(() => ''),
-        ]);
-        if (controller.signal.aborted) {
-          if (nextCover) URL.revokeObjectURL(nextCover);
-          if (nextLogo) URL.revokeObjectURL(nextLogo);
-          return;
+        const source = await readableProfile(org, fullDirectory, controller.signal);
+        if (source) {
+          const direct = source === 'directory';
+          const profile = await api<Profile>(`${direct ? '/partner-directory' : '/partner-discovery'}/${encodeURIComponent(org)}`,
+            { signal: controller.signal, headers: workspaceHeaders(direct ? org : undefined) });
+          if (controller.signal.aborted || profile.organizationId !== org) return;
+          orgName = (profile.legalName || '').trim();
+          const [nextCover, nextLogo] = await Promise.all([
+            fetchSlot(direct, profile.media, 'COVER').catch(() => ''),
+            fetchSlot(direct, profile.media, 'LOGO').catch(() => ''),
+          ]);
+          if (controller.signal.aborted) {
+            if (nextCover) URL.revokeObjectURL(nextCover);
+            if (nextLogo) URL.revokeObjectURL(nextLogo);
+            return;
+          }
+          coverObjectUrl = nextCover;
+          logoObjectUrl = nextLogo;
+          if (nextCover) setCover({ org, url: nextCover });
         }
-        coverObjectUrl = nextCover;
-        logoObjectUrl = nextLogo;
-        if (nextCover) setCover({ org, url: nextCover });
       } catch { /* The directory may be unavailable to organization members. */ }
       if (!logoObjectUrl && !controller.signal.aborted && onLogoChange) {
         const workspaceLogo = await loadWorkspaceLogo(org, controller.signal).catch(() => '');
