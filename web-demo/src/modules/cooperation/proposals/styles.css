@@ -3,8 +3,8 @@
 .proposal-workspace h4 { font-size: var(--text-lg); font-weight: 680; color: var(--ink); margin: 0 0 6px; }
 .proposal-workspace h5 { font-size: var(--text-md); font-weight: 650; color: var(--ink); margin: 0 0 6px; }
 .proposal-workspace > p, .proposal-nomination > p, .proposal-placement > p, .proposal-publication p { color: var(--muted); font-size: var(--text-sm); line-height: 1.65; margin: 4px 0 12px; }
-.proposal-workspace [role="status"]:empty, .proposal-nomination [role="status"]:empty, .proposal-placement [role="status"]:empty, .proposal-publication [role="status"]:empty { display: none; margin: 0; }
-.proposal-workspace [role="status"]:not(:empty), .proposal-nomination [role="status"]:not(:empty), .proposal-placement [role="status"]:not(:empty), .proposal-publication [role="status"]:not(:empty) {
+.proposal-workspace [role="status"]:not(.notice):empty, .proposal-nomination [role="status"]:not(.notice):empty, .proposal-placement [role="status"]:not(.notice):empty, .proposal-publication [role="status"]:not(.notice):empty { display: none; margin: 0; }
+.proposal-workspace [role="status"]:not(.notice):not(:empty), .proposal-nomination [role="status"]:not(.notice):not(:empty), .proposal-placement [role="status"]:not(.notice):not(:empty), .proposal-publication [role="status"]:not(.notice):not(:empty) {
   display: block; margin: 12px 0; padding: 11px 14px; border-radius: 10px;
   background: #eff9f4; border: 1px solid #d3ebdf; color: #246b50; font-size: var(--text-sm); font-weight: 500;
 }
