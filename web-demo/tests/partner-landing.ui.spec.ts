@@ -8,6 +8,35 @@ async function mockAnonymous(page: Page) {
   });
 }
 
+for (const width of [390, 1440]) {
+  test(`keeps the featured news below the navigation when scrolling at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mockAnonymous(page);
+    await page.goto('/mang-luoi-doi-tac');
+
+    const ticker = page.locator('.ut-wave-ticker');
+    for (const target of ['#quy-trinh', '#faq']) {
+      await page.locator(target).evaluate(section => section.scrollIntoView());
+      await expect.poll(() => ticker.evaluate(element => {
+        const navigation = document.querySelector('.public-nav')!.getBoundingClientRect();
+        return Math.abs(element.getBoundingClientRect().top - navigation.bottom);
+      })).toBeLessThan(2);
+      const tickerBox = (await ticker.boundingBox())!;
+      expect((await page.locator(target).boundingBox())!.y).toBeGreaterThanOrEqual(tickerBox.y + tickerBox.height);
+    }
+
+    await page.mouse.move(width / 2, 650);
+    await page.mouse.wheel(0, 20_000);
+    await expect.poll(() => ticker.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      const atBottom = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+      const topmost = document.elementFromPoint(innerWidth / 2, rect.top + rect.height / 2);
+      return atBottom && element.contains(topmost);
+    })).toBe(true);
+  });
+}
+
 test('serves the V2 HTML directly and links to the real UTBridora screens', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const reviewRequests: string[] = [];

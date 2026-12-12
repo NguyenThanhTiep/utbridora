@@ -1774,7 +1774,30 @@ body .partner-public .ut-wave-ticker:hover .marketing-track,body .partner-public
 
 /* ut-news-compact-final */
 
-body .partner-public .marketing-strip.ut-wave-ticker{height:38px!important;min-height:38px!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;gap:8px!important;border:0!important;border-bottom:1px solid #69bd98!important;border-radius:0!important;box-shadow:none!important}
+.partner-public {
+  --news-ticker-height: 38px;
+}
+
+body .partner-public .marketing-strip.ut-wave-ticker {
+  position: sticky;
+  top: var(--nav-height, 72px);
+  z-index: 9;
+  height: var(--news-ticker-height) !important;
+  min-height: var(--news-ticker-height) !important;
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 8px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #69bd98 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body .partner-public :is(#tong-quan, #loi-ich, #quy-trinh, #co-hoi, #bai-viet, #faq, #danh-gia, #lien-he) {
+  scroll-margin-top: calc(var(--nav-height, 72px) + var(--news-ticker-height) + 16px);
+}
 body .partner-public .ut-wave-ticker .ut-news-label{height:100%;position:relative;isolation:isolate;overflow:hidden;gap:7px!important;padding:0 17px 0 10px!important;border-radius:0!important;clip-path:polygon(0 0,94% 0,100% 50%,94% 100%,0 100%);background:linear-gradient(115deg,#e2fff1,#b3e9d1)!important;color:#053d2c!important;font-size:12px!important;line-height:1!important}
 body .partner-public .ut-wave-ticker .ut-news-label strong{position:relative;z-index:1;color:#053d2c!important;-webkit-text-fill-color:#053d2c!important;opacity:1!important;font-size:12px!important;font-weight:800!important;letter-spacing:.25px!important;text-shadow:none!important;animation:none!important;filter:none!important;background:none!important}
 body .partner-public .ut-wave-ticker .ut-news-label::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 35%,#ffffff95 50%,transparent 65%);pointer-events:none;animation:utLabelSweep 5s ease-in-out infinite}
@@ -1792,7 +1815,7 @@ body .partner-public .ut-wave-ticker .ut-news-spark{font-size:16px!important;col
 @keyframes utLabelSweep{0%,60%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
 @keyframes utLabelPulse{50%{transform:scale(1.08)}}
 @keyframes utLabelArrow{50%{transform:translateX(2px)}}
-@media(max-width:700px){body .partner-public .marketing-strip.ut-wave-ticker{height:36px!important;min-height:36px!important}body .partner-public .ut-wave-ticker .ut-news-label{padding:0 12px 0 7px!important;gap:5px!important}body .partner-public .ut-wave-ticker .ut-news-label strong{font-size:11px!important}body .partner-public .ut-wave-ticker .ut-news-item strong,body .partner-public .ut-wave-ticker .ut-news-item small{font-size:12px!important}}
+@media(max-width:700px){.partner-public{--news-ticker-height:36px}body .partner-public .ut-wave-ticker .ut-news-label{padding:0 12px 0 7px!important;gap:5px!important}body .partner-public .ut-wave-ticker .ut-news-label strong{font-size:11px!important}body .partner-public .ut-wave-ticker .ut-news-item strong,body .partner-public .ut-wave-ticker .ut-news-item small{font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){body .partner-public .ut-wave-ticker .ut-news-label::before,body .partner-public .ut-wave-ticker .ut-news-label svg,body .partner-public .ut-wave-ticker .ut-news-label b{animation:none!important}}
 
 /* ut-header-luxury-3d */
