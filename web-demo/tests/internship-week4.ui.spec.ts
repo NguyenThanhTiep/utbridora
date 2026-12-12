@@ -189,7 +189,7 @@ test('T3-12 Mentor context expiry unmounts private draft without another request
     if(path.endsWith('/context-assignments/me')){await r.fulfill({json:[{...mentor,validUntil:'2026-11-14T03:00:10Z'}]});return true;}
     if(path.endsWith('/mentors/me/groups')){await r.fulfill({json:pageOf([{groupId:ids.group,caseIds:[caseId]}])});return true;}return false;
   });await open(page,'root');await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(ids.mentor);
-  await page.getByRole('combobox',{name:'Hồ sơ trong nhóm',exact:true}).selectOption(caseId);await expect(page.getByRole('region',{name:'Nội dung đánh giá'}).getByText('Private note',{exact:true})).toBeVisible();
+  await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(caseId.slice(-6), 'i') }).click();await expect(page.getByRole('region',{name:'Nội dung đánh giá'}).getByText('Private note',{exact:true})).toBeVisible();
   await page.clock.fastForward(11000);await expect(page.getByText('Private note',{exact:true})).toHaveCount(0);await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Chưa có phân công Mentor/HR phù hợp còn hiệu lực.')).toBeVisible();
 });

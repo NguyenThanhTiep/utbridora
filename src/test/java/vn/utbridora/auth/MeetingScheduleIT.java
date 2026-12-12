@@ -74,7 +74,7 @@ class MeetingScheduleIT {
     @Test void validationRejectsOutsidersDurationUnknownAndCoercedFields()throws Exception{
         var data=create();data.put("participants",List.of(Map.of("userId",f.hr.id,"role","HOST"),Map.of("userId",f.otherStudent.id,"role","ATTENDEE")));assertEquals(422,hr.call("POST","/meetings",data,id(),true).statusCode());
         data=create();data.put("participants",List.of(Map.of("userId",f.hr.id,"role","HOST"),Map.of("userId",f.hr.id,"role","ATTENDEE")));assertEquals(400,hr.call("POST","/meetings",data,id(),true).statusCode());
-        data=create();data.put("endsAt",start.plusSeconds(121*60).toString());assertEquals(422,hr.call("POST","/meetings",data,id(),true).statusCode());
+        data=create();data.put("endsAt",start.plusSeconds(481*60).toString());assertEquals(422,hr.call("POST","/meetings",data,id(),true).statusCode());
         data=create();data.put("startsAt","2029-01-01T01:00:00Z");data.put("endsAt","2029-01-01T02:00:00Z");assertEquals(422,hr.call("POST","/meetings",data,id(),true).statusCode());
         data=create();data.put("title",42);assertEquals(400,hr.call("POST","/meetings",data,id(),true).statusCode());
         data=create();data.put("unexpected","not allowed");assertEquals(400,hr.call("POST","/meetings",data,id(),true).statusCode());

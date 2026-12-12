@@ -10,7 +10,7 @@ async function actor(browser:Browser,role:string) {
   await page.getByLabel('Email',{exact:true}).fill(cfg![role+'Email']);await page.getByLabel('Mật khẩu',{exact:true}).fill(cfg!.password);
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await openWorkspacePage(page, 'Đánh giá thực tập');
   if(role==='mentor'||role==='hr')await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(cfg![role+'Context']);
-  if(role==='mentor')await page.getByRole('combobox',{name:'Hồ sơ trong nhóm',exact:true}).selectOption(cfg!.caseId);
+  if(role==='mentor')await page.getByRole('group',{name:'Danh sách sinh viên trong nhóm',exact:true}).getByRole('button',{name:new RegExp(cfg!.caseId.slice(-6),'i')}).click();
   if(role==='student'||role==='outsider')await selectCase(page,true);
   if(role==='school'){
     const terms=page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true});

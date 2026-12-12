@@ -24,15 +24,13 @@ public class AccountService {
             if(u.failedAttempts>=5) {u.lockedUntil=Instant.now().plusSeconds(15*60);u.failedAttempts=0;}
         });
     }
-    @Transactional public long successfulLogin(AppPrincipal principal) {
+    @Transactional public void successfulLogin(AppPrincipal principal) {
         UserAccount user=users.findByIdForUpdate(principal.userId()).orElseThrow(()->new CredentialsExpiredException("Account unavailable"));
         requireCurrent(user,principal.securityVersion());
         if(user.lockedUntil!=null && user.lockedUntil.isAfter(Instant.now()))
             throw new CredentialsExpiredException("Account unavailable");
         user.failedAttempts=0;user.lockedUntil=null;
-        user.securityVersion++;
         audit.write(user.id,"LOGIN","user",user.id,"SUCCESS");
-        return user.securityVersion;
     }
     @Transactional public void changePassword(String userId,long securityVersion,String currentPassword,String newPassword) {
         PasswordPolicy.requireValid(newPassword);

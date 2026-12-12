@@ -103,7 +103,7 @@ async function setup(page: Page, state: 'IN_PROGRESS' | 'SUBMITTED' = 'IN_PROGRE
 }
 async function openTask(page: Page, role = 'student') {
   await page.goto(fixture + '?role=' + role);
-  const tasks = role === 'student' ? page : page.getByRole('region', { name: 'Bảng Kanban', exact: true });
+  const tasks = role === 'student' ? page : page.getByRole('region', { name: 'Bảng tiến độ', exact: true });
   await tasks.getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click();
 }
 async function openReports(page: Page, role = 'student') {
@@ -374,7 +374,7 @@ test('T3-09 persisted submission feedback survives reload; 204 on v2 never inher
   await expect(feedback).toContainText('Bản nộp này chưa có nhận xét.'); await expect(page.getByText('Nhận xét v1 đã lưu')).toHaveCount(0);
   server.submissionReviews.set('sub-2', { ...reviewedV1(), reviewId: 'review-2', submissionId: 'sub-2', reviewedVersionNo: 2, verdict: 'ACCEPT', comment: 'Chấp nhận v2 đã lưu' });
   await page.reload();
-  await page.getByRole('region', { name: 'Bảng Kanban', exact: true }).getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click();
+  await page.getByRole('region', { name: 'Bảng tiến độ', exact: true }).getByRole('button', { name: 'Nhiệm vụ tuần 3', exact: true }).click();
   await expect(feedback).toContainText('Chấp nhận v2 đã lưu');
   await page.getByRole('button', { name: 'Xem nhận xét bản v1', exact: true }).click(); await expect(feedback).toContainText('Nhận xét v1 đã lưu');
   expect(reads.length).toBeGreaterThanOrEqual(5);

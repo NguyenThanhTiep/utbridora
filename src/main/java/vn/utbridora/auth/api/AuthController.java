@@ -53,16 +53,13 @@ public class AuthController {
             Authentication authentication=authManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(body.email().trim().toLowerCase(Locale.ROOT),body.password()));
             AppPrincipal principal=(AppPrincipal)authentication.getPrincipal();
-            long nextVersion=accounts.successfulLogin(principal);
-            AppPrincipal rotatedPrincipal=new AppPrincipal(principal.userId(),principal.getUsername(),null,nextVersion,
-                new ArrayList<>(principal.getAuthorities()));
-            Authentication rotatedAuth=UsernamePasswordAuthenticationToken.authenticated(rotatedPrincipal,null,rotatedPrincipal.getAuthorities());
-            sessionStrategy.onAuthentication(rotatedAuth,request,response);
-            SecurityContext context=SecurityContextHolder.createEmptyContext();context.setAuthentication(rotatedAuth);
+            accounts.successfulLogin(principal);
+            sessionStrategy.onAuthentication(authentication,request,response);
+            SecurityContext context=SecurityContextHolder.createEmptyContext();context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
             contexts.saveContext(context,request,response); // mandatory for manually-authenticated requests
             vn.utbridora.auth.security.SessionActivity.mark(request.getSession(),java.time.Instant.now());
-            return ResponseEntity.ok(meView(rotatedPrincipal.userId()));
+            return ResponseEntity.ok(meView(principal.userId()));
         } catch(AuthenticationException error) {
             accounts.failedLogin(body.email());
             audit.write(null,"LOGIN","user",null,"FAILURE");

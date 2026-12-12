@@ -13,7 +13,7 @@ async function setup(page:Page) {
 }
 for(const width of [1440,768,375])test(`DEV07 workbench responsive ${width}`,async({page})=>{
   await page.setViewportSize({width,height:960});await setup(page);
-  await page.getByRole('button',{name:'Bảng Kanban',exact:true}).click();
+  await page.getByRole('button',{name:'Bảng tiến độ',exact:true}).click();
   await expect(page.locator('.t3-kanban').getByRole('button',{name:'Xây dựng REST API',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:`../target/t3-uiux-kanban-${width}.png`,fullPage:true,animations:'disabled'});
@@ -21,7 +21,7 @@ for(const width of [1440,768,375])test(`DEV07 workbench responsive ${width}`,asy
   await expect(page.getByRole('region',{name:'Danh sách nhiệm vụ'})).toBeVisible();
   await page.screenshot({path:`../target/t3-uiux-list-${width}.png`,fullPage:true,animations:'disabled'});
   await page.getByRole('button',{name:'Tất cả khu vực',exact:true}).click();
-  for (const name of ['Tổng quan nhiệm vụ', 'Bảng Kanban', 'Danh sách nhiệm vụ', 'Báo cáo tuần']) {
+  for (const name of ['Tổng quan nhiệm vụ', 'Bảng tiến độ', 'Danh sách nhiệm vụ', 'Báo cáo tuần']) {
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole('grid',{name:'Lịch hạn công việc'})).toBeVisible();
@@ -35,11 +35,11 @@ test('DEV07 navigation keeps draft and 409 refresh keeps create form',async({pag
   await page.getByLabel('Tiêu đề',{exact:true}).fill('Bản nháp giữ lại');await page.getByLabel('Mô tả',{exact:true}).fill('Nội dung cần lưu');
   await page.getByLabel('Hạn hoàn thành',{exact:true}).fill('2026-12-10T10:00');await page.getByRole('checkbox').first().check();
   await page.getByRole('button',{name:'Giao nhiệm vụ',exact:true}).click();await expect(page.getByText(/VERSION_CONFLICT/)).toBeVisible();
-  await page.getByRole('button',{name:'Bảng Kanban',exact:true}).click();await page.getByRole('button',{name:'Tải lại bảng việc'}).click();
+  await page.getByRole('button',{name:'Bảng tiến độ',exact:true}).click();await page.getByRole('button',{name:'Tải lại bảng việc'}).click();
   await page.getByRole('button',{name:'Giao nhiệm vụ mới',exact:true}).click();await expect(page.getByLabel('Tiêu đề',{exact:true})).toHaveValue('Bản nháp giữ lại');
 });
 test('DEV07 Case filter reaches API and search exposes honest empty state',async({page})=>{
-  const requests=await setup(page);await page.getByRole('button',{name:'Bảng Kanban',exact:true}).click();
+  const requests=await setup(page);await page.getByRole('button',{name:'Bảng tiến độ',exact:true}).click();
   await page.getByRole('combobox',{name:'Hồ sơ được giao',exact:true}).selectOption(ids.case);
   await expect.poll(()=>requests.some(r=>new URL(r.url).searchParams.get('caseId')===ids.case)).toBe(true);
   await page.getByLabel('Tìm nhiệm vụ trên trang').fill('không tồn tại');await expect(page.getByText('Chưa có nhiệm vụ phù hợp với bộ lọc.')).toBeVisible();

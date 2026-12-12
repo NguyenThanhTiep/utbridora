@@ -173,12 +173,12 @@ for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and 
     issues.push(...(await layoutIssues(page)).map(issue => stage + ': ' + issue));
     await page.screenshot({ path: testInfo.outputPath(stage + '.png'), fullPage: true, animations: 'disabled' });
   };
-  for (const [stage, label] of [['board', 'Bảng Kanban'], ['list', 'Danh sách nhiệm vụ'], ['create', 'Giao nhiệm vụ mới'], ['calendar', 'Lịch công việc']] as const) {
+  for (const [stage, label] of [['board', 'Bảng tiến độ'], ['list', 'Danh sách nhiệm vụ'], ['create', 'Giao nhiệm vụ mới'], ['calendar', 'Lịch công việc']] as const) {
     await page.getByRole('button', { name: label, exact: true }).click();
     await check(stage);
   }
   await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
+  await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();
   await check('reports');
   const navigate = (label: string) => openWorkspacePage(page, label);
   await navigate('Quản lý thực tập');
@@ -193,7 +193,7 @@ for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and 
   await caseForm.screenshot({ path: testInfo.outputPath('case-form-spacing.png'), animations: 'disabled' });
   await navigate('Đánh giá thực tập');
   await page.getByRole('combobox', { name: 'Phân công đánh giá', exact: true }).selectOption(ids.mentor);
-  await page.getByRole('combobox', { name: 'Hồ sơ trong nhóm', exact: true }).selectOption(ids.case);
+  await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(ids.case.slice(-6), 'i') }).click();
   await page.getByRole('combobox', { name: 'Rubric áp dụng', exact: true }).selectOption(ids.other + ':1');
   await check('evaluation');
   expect(requests.filter(request => request.method !== 'GET')).toEqual([]);
@@ -290,7 +290,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
     };
     if (role === 'MENTOR') {
       await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
-      await page.getByRole('button', { name: 'Bảng Kanban', exact: true }).click();
+      await page.getByRole('button', { name: 'Bảng tiến độ', exact: true }).click();
       await page.locator('.t3-kanban').getByRole('button', { name: title, exact: true }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét bài nộp', exact: true })).toBeVisible();
       await expect(page.getByRole('region', { name: 'Bài nộp và trao đổi' })).not.toContainText('SUBMITTED');
@@ -324,8 +324,8 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
       await expect(taskButton).toBeFocused();
       await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
       await expect(detail).toBeHidden();
-      await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
-      await page.getByRole('button', { name: /Tuần từ 16\/11\/2026/ }).click();
+      await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();
+      await page.getByRole('button', { name: /Tuần 16\/11\/2026/ }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true })).toBeVisible();
       await check('report-review-and-evidence');
     }
@@ -349,7 +349,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
     } else {
       await page.getByRole('combobox', { name: 'Phân công đánh giá', exact: true }).selectOption(role === 'HR' ? ids.hr : ids.mentor);
       if (role === 'MENTOR') {
-        await page.getByRole('combobox', { name: 'Hồ sơ trong nhóm', exact: true }).selectOption(ids.case);
+        await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(ids.case.slice(-6), 'i') }).click();
         await expect(page.getByLabel('Tệp minh chứng đánh giá')).toBeVisible();
       } else await expect(page.getByRole('checkbox', { name: 'Cho phép sinh viên xem điểm', exact: true })).toBeVisible();
     }

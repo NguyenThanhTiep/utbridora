@@ -180,7 +180,8 @@ class CollaborationIT extends T3OperationsIT {
             assertEquals(names.size(), roster.size());
             for (var member : roster) {
                 assertEquals(names.get(member.get("userId").asString()), member.get("displayLabel").asString());
-                assertEquals(3, member.size());
+                assertEquals(Set.of("userId", "displayLabel", "canMention", "staffRoles"),
+                    new HashSet<>(member.propertyNames()));
             }
         }
         var outsider = login(otherStudent, null);
@@ -408,6 +409,8 @@ class CollaborationIT extends T3OperationsIT {
     }
     @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="frontend.e2e",matches="true")
     void browserGroupChatUsesRealOwnerApisAndDurableSse()throws Exception{
+        jdbc.update("UPDATE users SET display_name=? WHERE id=?", "Synthetic chat HR", hr.id);
+        jdbc.update("UPDATE users SET display_name=? WHERE id=?", "Synthetic chat mentor", mentor.id);
         String task=m.post("/t3/tasks",task(group,List.of(caseValue)));String assignment=jdbc.queryForObject("SELECT id FROM internship_task_assignments WHERE task_id=?",String.class,field(task,"taskId"));
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         var builder=windows?new ProcessBuilder("cmd.exe","/c","npx.cmd playwright test tests/collaboration-runtime.spec.ts"):new ProcessBuilder("npx","playwright","test","tests/collaboration-runtime.spec.ts");

@@ -48,5 +48,5 @@ export function useContextBarCollapsed() {
     };
   }, []);
 
-  return [collapsed] as const;
+  return [collapsed, () => setCollapsed(previous => !previous)] as const;
 }

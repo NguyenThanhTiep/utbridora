@@ -25,8 +25,8 @@ async function fixture(page: Page, options: { enabled?: boolean; uncertain?: boo
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
   await page.goto('/tests/fixtures/weekly-report-share.html');
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(caseId);
-  await page.getByRole('button', { name: /^Tuần từ 30\/11\/2026/ }).click(); await expect(page.getByText(source, { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(caseId);
+  await page.getByRole('button', { name: /^Tuần (?:từ )?30\/11\/2026/ }).click(); await expect(page.getByText(source, { exact: true })).toBeVisible();
   return { sends, groupReads: () => groupsReads, revoke: () => { ownerAllowed = false; } };
 }
 
@@ -46,8 +46,8 @@ test('uncertain report sharing freezes the destination and retries the exact ope
   await page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await page.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Thử chia sẻ lại', exact: true })).toBeVisible(); await expect(page.getByLabel('Nhóm nhận báo cáo', { exact: true })).toBeDisabled(); await expect(page.getByLabel('Lời nhắn kèm báo cáo')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Tải phiên bản báo cáo hiện tại', exact: true })).toBeDisabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeDisabled();
-  const parentControls = [page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }), page.getByLabel('Mã hồ sơ thực tập', { exact: true }),
-    page.getByRole('button', { name: 'Xác nhận hồ sơ', exact: true }), page.getByRole('button', { name: /^Tuần từ 30\/11\/2026/ }),
+  const parentControls = [page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }), page.getByLabel('Mã hồ sơ thực tập', { exact: true }),
+    page.getByRole('button', { name: 'Xác nhận hồ sơ', exact: true }), page.getByRole('button', { name: /^Tuần (?:từ )?30\/11\/2026/ }),
     page.getByRole('button', { name: 'Tải danh sách báo cáo', exact: true }), page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true }),
     page.getByRole('textbox', { name: 'Việc đã làm', exact: true }), page.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true })];
   for (const control of parentControls) await expect(control).toBeDisabled();

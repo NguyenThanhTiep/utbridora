@@ -17,7 +17,7 @@ test('owner shares report without a task, peer cannot read content and case move
   try {
     await signIn(owner, env('STUDENT_EMAIL')); await signIn(hr, env('HR_EMAIL')); await signIn(peer, env('PEER_EMAIL'));
     const op = await owner.newPage(), hp = await hr.newPage(), pp = await peer.newPage(); await open(op, 'STUDENT'); await open(hp, 'HR'); await open(pp, 'PEER');
-    await op.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(env('CASE')); await op.getByRole('button', { name: /^Tuần / }).click();
+    await op.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(env('CASE')); await op.getByRole('button', { name: /^Tuần / }).click();
     await op.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await op.getByLabel('Nhóm nhận báo cáo', { exact: true }).selectOption(env('GROUP'));
     await op.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click(); await expect(op.getByText(/^Đã chia sẻ liên kết báo cáo/)).toBeVisible();
     await hp.getByRole('button', { name: 'Xem báo cáo liên quan', exact: true }).click(); await expect(hp.locator('.chat-messages').getByText('Private report source for owner only', { exact: true })).toBeVisible();

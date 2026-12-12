@@ -22,6 +22,7 @@ import { readAll } from '../../cooperation/portal/data';
 import { readMeetingResume } from '../../collaboration/meetingResume';
 import { useWorkspaceLogo } from '../../cooperation/portal/workspaceLogo';
 import { useContextBarCollapsed } from '../../cooperation/portal/useContextBarCollapsed';
+import { ContextBarToggle } from '../../cooperation/portal/ContextBarToggle';
 import '../../cooperation/portal/context-bar.css';
 
 type ReadState<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; error: unknown };
@@ -80,7 +81,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
 }) {
   const [attempt, setAttempt] = useState(0);
   const pageVisible = useWorkspacePageVisible();
-  const [barCollapsed] = useContextBarCollapsed();
+  const [barCollapsed, toggleContextBar] = useContextBarCollapsed();
   const contextId = useId();
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
   const [selectedId, setSelectedId] = useState('');
@@ -206,6 +207,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
         <div className="portal-context-actions t3-context-actions">
           {accountMenu || <span className="portal-role"><span>{selected?.kind === 'HR' ? 'HR' : selected?.kind === 'MENTOR' ? 'MT' : 'T3'}</span>
             {selected?.kind === 'HR' ? 'Nhân sự' : selected?.kind === 'MENTOR' ? 'Người hướng dẫn' : 'Thực tập'}</span>}
+          <ContextBarToggle collapsed={barCollapsed} controls={contextId} onToggle={toggleContextBar} />
         </div>
       </div>
       <div id={contextId} className="t3-chrome-body" aria-hidden={barCollapsed}>

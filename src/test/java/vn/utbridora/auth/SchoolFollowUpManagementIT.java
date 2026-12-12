@@ -58,7 +58,7 @@ class SchoolFollowUpManagementIT {
         jdbc.update("INSERT INTO placements(id,student_user_id,school_org_id,enterprise_org_id,term_id,demand_id,cooperation_id,proposal_item_id,state,version,effective_at,start_date,end_date,approved_at,decision_ref) VALUES (?,?,?,?,?,?,?,?,'ACTIVE',2,UTC_TIMESTAMP(6),'2020-01-01','2099-01-01',UTC_TIMESTAMP(6),'SYNTHETIC_PREREQUISITE')",placement,student.id,school,enterprise,term,id(),id(),id());
         jdbc.update("INSERT INTO internship_cases(id,placement_id,student_user_id,school_org_id,enterprise_org_id,term_id,state,version,last_applied_version) VALUES (?,?,?,?,?,?,'IN_PROGRESS',2,2)",caseId,placement,student.id,school,enterprise,term);
         jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES (?,?,?,?,?,'Synthetic',1)",cohort,enterprise,school,term,"COHORT-"+id());
-        jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES (?,?,'G-current',1),(?,?,'G-old',1)",group,cohort,oldGroup,cohort);
+        jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,name,version) VALUES (?,?,'G-current','Nhóm hiện tại',1),(?,?,'G-old','Nhóm trước',1)",group,cohort,oldGroup,cohort);
         jdbc.update("INSERT INTO internship_cohort_cases(cohort_id,case_id,group_id) VALUES (?,?,?)",cohort,caseId,group);
         jdbc.update("INSERT INTO internship_tasks(id,group_id,title,description,due_at,priority,late_allowed,version) VALUES (?,?,'Old task','Immutable task description',DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 1 DAY),'NORMAL',true,1)",task,oldGroup);
         jdbc.update("INSERT INTO internship_task_assignments(id,task_id,case_id,student_user_id,state,version) VALUES (?,?,?,?,'IN_PROGRESS',2)",id(),task,caseId,student.id);

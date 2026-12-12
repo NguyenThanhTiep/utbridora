@@ -23,7 +23,7 @@ async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider')
     await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);
     await page.getByRole('button', { name: 'Xem nhóm G1', exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
-    await page.getByRole('button',{name:'Bảng Kanban',exact:true}).click();
+    await page.getByRole('button',{name:'Bảng tiến độ',exact:true}).click();
   }
 }
 async function detail(page: Page) {
@@ -33,8 +33,12 @@ async function detail(page: Page) {
 // Sinh viên mở S08; Mentor dùng tab báo cáo riêng của workspace nhóm.
 async function reports(page: Page, role: 'student' | 'mentor') {
   if (role === 'student') await openWorkspacePage(page, "Báo cáo & đánh giá");
-  else await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(cfg!.caseId);
+  else {
+    await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
+    await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();
+    return;
+  }
+  await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(cfg!.caseId);
 }
 async function createReport(page: Page, week: string, work: string) {
   const form = page.getByRole('group', { name: 'Tạo báo cáo tuần', exact: true });
