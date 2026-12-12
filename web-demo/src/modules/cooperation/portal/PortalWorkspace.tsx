@@ -26,6 +26,7 @@ import { SchoolMatchingReport } from '../reports/SchoolMatchingReport';
 import './portal.css';
 import './features.css';
 import '../notifications/notifications.css';
+import { useContextBarCollapsed } from './useContextBarCollapsed';
 import './context-bar.css';
 import './motion.css';
 import './school-layout.css';
@@ -57,10 +58,9 @@ const enterprisePageMeta: Partial<Record<PortalPage, { kicker: string; subtitle:
   notifications: { kicker: 'TRUNG TÂM THÔNG BÁO', subtitle: 'Theo dõi cập nhật hồ sơ xác minh, hợp tác, ứng viên và tiếp nhận thực tập.' },
 };
 
-export function PortalWorkspace({ organizations, side, page, navigate, viewerId, grants = [], scopeBar }: {
+export function PortalWorkspace({ organizations, side, page, navigate, viewerId, grants = [] }: {
   organizations: string[]; side: PortalSide; page: PortalPage; navigate: (page: PortalPage) => void; viewerId: string; grants?: Grant[];
   user?: { displayName: string; email?: string };
-  scopeBar?: { id: string; collapsed: boolean };
 }) {
   const [selected, setSelected] = useState(organizations[0] || '');
   const [orgLogo, setOrgLogo] = useState<{ org: string; name: string; url: string } | null>(null);
@@ -75,7 +75,7 @@ export function PortalWorkspace({ organizations, side, page, navigate, viewerId,
   const activeLogo = orgLogo?.org === scope ? orgLogo : null;
   return <div className={'cooperation-workspace portal-workspace has-portal-motion is-' + side} ref={surface}>
     <ScopedPortal key={scope + side} org={scope} side={side} page={page} navigate={navigate} viewerId={viewerId} grants={grants}
-      onLogoChange={setOrgLogo} scopeBar={scopeBar}
+      onLogoChange={setOrgLogo}
       organizationPicker={<div className="portal-organization-field">
         <span className={'portal-organization-icon' + (activeLogo ? ' has-logo' : '')}>
           {activeLogo ? (
@@ -98,13 +98,12 @@ export function PortalWorkspace({ organizations, side, page, navigate, viewerId,
   </div>;
 }
 
-function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker, grants, onLogoChange, scopeBar }: {
+function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker, grants, onLogoChange }: {
   org: string; side: PortalSide; page: PortalPage; navigate: (page: PortalPage) => void; viewerId: string; organizationPicker: ReactNode; grants: Grant[];
   onLogoChange: (logo: { org: string; name: string; url: string } | null) => void;
-  scopeBar?: { id: string; collapsed: boolean };
 }) {
   const school = side === 'school';
-  const barCollapsed = scopeBar?.collapsed ?? false;
+  const barCollapsed = useContextBarCollapsed();
   const routing=useViewRouting(side==='school'?'school':'demands');
   const [localScope, setScope] = useState({ schoolOrgId: side === 'school' ? org : '', termId: '' });
   const requestedScope=routing?{schoolOrgId:school?org:routing.route.schoolId || '',termId:routing.route.termId || ''}:localScope;
@@ -196,7 +195,7 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
       onLogoChange={onLogoChange}
     />
     <div className={'portal-context-bar is-' + side + (barCollapsed ? ' is-collapsed' : '')} aria-hidden={barCollapsed}>
-      <div id={scopeBar?.id} className="portal-context-fields" hidden={barCollapsed}>
+      <div className="portal-context-fields" inert={barCollapsed}>
         {organizationPicker}
         <NotificationScopeFields org={org} side={side} {...scope} schools={approvedSchools} unapprovedScope={unapprovedScope}
           openVerification={page === 'verifications' ? undefined : openVerification}

@@ -2204,7 +2204,7 @@ for (const [status, code] of [[503, 'PRIVACY_RELEASE_UNAVAILABLE'], [409, 'PRIVA
   });
 
 for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 320])
-  test(`portal title and scope stay pinned without overlap for ${schoolSide ? 'school' : 'enterprise'} at ${width}px`, async ({ page }, testInfo) => {
+  test(`portal scope collapses on scroll while the title stays pinned for ${schoolSide ? 'school' : 'enterprise'} at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 700 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await session(page, schoolSide);
@@ -2213,28 +2213,23 @@ for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 32
     expect(initialScope.y).toBeGreaterThanOrEqual(initialHeader.y + initialHeader.height);
     expect(initialScope.y - initialHeader.y - initialHeader.height).toBeLessThanOrEqual(13);
     await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
-    for (const offset of [40, 100, 200, 80, 0]) {
+    const period = scope.getByLabel('Kỳ theo dõi', { exact: true });
+    await expect(topbar.locator('.context-collapse-orb')).toHaveCount(0);
+    for (const [offset, collapsed] of [[40, false], [200, true], [80, true], [0, false]] as const) {
       await page.evaluate(y => window.scrollTo(0, y), offset);
-      await expect.poll(async () => {
+      if (collapsed) {
+        await expect(scope).toHaveCSS('height', '0px');
+        await expect(scope.locator('.portal-context-fields')).toHaveAttribute('inert', '');
+      } else {
+        await expect(scope).not.toHaveClass(/is-collapsed/);
+        await expect(period).toBeInViewport();
         const header = (await topbar.boundingBox())!, context = (await scope.boundingBox())!;
-        return context.y - header.y - header.height;
-      }).toBeGreaterThanOrEqual(0);
+        expect(context.y).toBeGreaterThanOrEqual(header.y + header.height);
+      }
       const header = (await topbar.boundingBox())!;
       expect(Math.abs(header.y - initialHeader.y)).toBeLessThan(1);
-      await expect(scope.getByLabel('Kỳ theo dõi', { exact: true })).toBeInViewport();
     }
     await expect(scope.getByLabel(schoolSide ? 'Nhà trường đang làm việc' : 'Doanh nghiệp đang làm việc', { exact: true })).toBeVisible();
-    const period = scope.getByLabel('Kỳ theo dõi', { exact: true });
-    const collapse = topbar.getByRole('button', { name: 'Thu gọn thanh phạm vi' });
-    const periodBox = (await period.boundingBox())!, collapseBox = (await collapse.boundingBox())!;
-    expect(collapseBox.y + collapseBox.height).toBeLessThanOrEqual(periodBox.y);
-    await collapse.click();
-    await expect(scope).toHaveCSS('height', '0px');
-    await expect(period).toBeHidden();
-    const expand = topbar.getByRole('button', { name: 'Mở rộng thanh phạm vi' });
-    expect(await expand.boundingBox()).toEqual(collapseBox);
-    await expand.click();
-    await expect(period).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if(width===1920) {
       await page.getByRole('button', {name:'Thu gọn thanh điều hướng',exact:true}).click();

@@ -6,7 +6,7 @@ import {OrganizationOnboarding,OrganizationRegistration} from './modules/onboard
 import {PartnerNetworkWorkspace} from './modules/partners/PartnerNetworkWorkspace';
 import {PartnerWorkspace} from './modules/partners/PartnerWorkspace';
 import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationConsents,OrganizationGovernanceWorkspace,OrganizationMemberAcceptance,OrganizationLifecycleWorkspace} from './modules/onboarding/OrganizationOperations';
-import { useEffect, useId, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api, send, login, logout, whoAmI, resumeSession, ApiError, type Me, type Grant } from './api';
 import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
 import { PortalAssistant } from './components/PortalAssistant';
@@ -46,7 +46,6 @@ import './modules/workflows.css';
 import { SkillTaxonomy } from './modules/taxonomy';
 import { DemandWorkspace, SchoolWorkspace, portalPageTitle, canLeaveDemand, type PortalPage } from './modules/cooperation';
 import { PortalAuxiliaryChrome } from './modules/cooperation/portal/PortalAuxiliaryChrome';
-import { ContextBarToggle } from './modules/cooperation/portal/ContextBarToggle';
 import { SchoolDelegations } from './modules/delegations/SchoolDelegations';
 import { useSurfaceSpotlight } from './ui/useSurfaceSpotlight';
 import { useSidebarNav } from './ui/useSidebarNav';
@@ -148,12 +147,6 @@ function AppShell() {
     : undefined;
   const auxiliarySide = auxiliaryOrg ? organizationSide : null;
   const headerSide = auxiliarySide ?? portalSide;
-  const scopeBarId = useId();
-  const [scopeBarCollapsed, setScopeBarCollapsed] = useState(false);
-  const hasPortalScope = portalScreen && grants.some(grant =>
-    (!destination.orgId || grant.organizationId === destination.orgId)
-    && (screen === 'school' ? grant.role === 'SCHOOL_STAFF' && !!grant.organizationId : canAuthorDemands(grant)));
-  const scopeBar = { id: scopeBarId, collapsed: scopeBarCollapsed };
   const adminShell = navigation.audience==='admin';
   const studentShell = navigation.audience==='student';
   const partnerShell = navigation.audience==='personal';
@@ -512,13 +505,11 @@ function AppShell() {
             : <><span className="topbar-home"><Icon name="layers" size={17} />Không gian làm việc</span><Icon name="chevron-right" size={14} /><span className="topbar-current">{screenTitle}</span></>}</div>}
         {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} workflowUnread={portalScreen ? portalUnreadCount : undefined}
           logout={()=>void action.run(signOut)} busy={action.busy}/></div>}
-        {(hasPortalScope || auxiliarySide) && <ContextBarToggle collapsed={scopeBar.collapsed} controls={scopeBar.id}
-          onToggle={() => setScopeBarCollapsed(previous => !previous)} />}
 
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
         {auxiliarySide && auxiliaryOrg && <PortalAuxiliaryChrome key={me.userId + ':' + auxiliarySide + ':' + auxiliaryOrg}
-          org={auxiliaryOrg} side={auxiliarySide} viewerId={me.userId} termId={destination.termId} scopeBar={scopeBar}
+          org={auxiliaryOrg} side={auxiliarySide} viewerId={me.userId} termId={destination.termId}
           fullDirectory={spaceGrants.some(grant => grant.organizationId === auxiliaryOrg && grant.permissions.includes('partner:directory:read'))}
           organizationOptions={screen === 'partner-discovery' ? portalOrganizations : undefined}
           onOrganizationChange={org => setPortalOrganization({ viewer: me.userId, side: auxiliarySide, org })} />}
@@ -532,8 +523,8 @@ function AppShell() {
         <WorkspaceRouteContent key={me.userId}>
         {portalScreen && menus.some(item => item.id === screen) ? (
           screen === 'demands'
-            ? <DemandWorkspace key={me.userId} grants={grants} scopeBar={scopeBar} page={portalPage} onNavigate={navigatePortal} viewerId={me.userId} user={{ displayName: me.displayName, email: me.email }} />
-            : <SchoolWorkspace key={me.userId} grants={grants} scopeBar={scopeBar} page={portalPage} onNavigate={navigatePortal} viewerId={me.userId} user={{ displayName: me.displayName, email: me.email }} />
+            ? <DemandWorkspace key={me.userId} grants={grants} page={portalPage} onNavigate={navigatePortal} viewerId={me.userId} user={{ displayName: me.displayName, email: me.email }} />
+            : <SchoolWorkspace key={me.userId} grants={grants} page={portalPage} onNavigate={navigatePortal} viewerId={me.userId} user={{ displayName: me.displayName, email: me.email }} />
         ) : (
           <div key={screen} className={'app-page-stage' + (!adminShell && !studentShell && portalSide === 'school' && (screen === 'delegations' || screen === 'taxonomy') ? ' school-portal-subview' : '')}>
             {screen === 'account' && me.memberships.some(m => m.role === 'ENTERPRISE') && !grants.some(canAuthorDemands) && !internshipShell
