@@ -36,7 +36,7 @@ async function openEditor(page:Page){if(!await page.getByLabel('Tiêu đề cu�
 async function fill(page: Page) {
   await openEditor(page);
   await page.getByLabel('Tiêu đề cuộc họp', { exact: true }).fill('Họp tuần mới'); await fillMeetingTime(page, local(new Date(Date.now() + 86400000).toISOString()), local(new Date(Date.now() + 88200000).toISOString()));
-  await page.getByRole('button', { name: 'Chọn tất cả', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Thành viên #2222', exact: true })).toBeChecked();
 }
 test('feature OFF has no calendar discovery or controls', async ({ page }) => { const api = await fixture(page, { enabled: false }); await expect(page.getByRole('button', { name: 'Mở lịch họp', exact: true })).toHaveCount(0); expect(api.reads()).toBe(0); });
 test('organizer creates UTC calendar invitation with one host and actual owner', async ({ page }) => {

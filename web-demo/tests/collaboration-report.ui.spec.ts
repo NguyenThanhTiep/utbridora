@@ -45,15 +45,16 @@ test('uncertain report sharing freezes the destination and retries the exact ope
   await expect(page.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await page.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Thử chia sẻ lại', exact: true })).toBeVisible(); await expect(page.getByLabel('Nhóm nhận báo cáo', { exact: true })).toBeDisabled(); await expect(page.getByLabel('Lời nhắn kèm báo cáo')).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Tải phiên bản báo cáo hiện tại', exact: true })).toBeDisabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeDisabled();
+  const detailReload = page.locator('.wr-detail-head__actions').getByRole('button', { name: 'Tải lại', exact: true });
+  await expect(detailReload).toBeDisabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeDisabled();
   const parentControls = [page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }), page.getByLabel('Mã hồ sơ thực tập', { exact: true }),
     page.getByRole('button', { name: 'Xác nhận hồ sơ', exact: true }), page.getByRole('button', { name: /^Tuần (?:từ )?30\/11\/2026/ }),
-    page.getByRole('button', { name: 'Tải danh sách báo cáo', exact: true }), page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true }),
+    page.locator('.wr-sidebar__head').getByRole('button', { name: 'Tải lại', exact: true }), page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true }),
     page.getByRole('textbox', { name: 'Việc đã làm', exact: true }), page.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true })];
   for (const control of parentControls) await expect(control).toBeDisabled();
   await page.getByRole('button', { name: 'Thử chia sẻ lại', exact: true }).click(); await expect(page.getByText(/^Đã chia sẻ liên kết báo cáo/)).toBeVisible(); expect(api.sends).toHaveLength(2); expect(api.sends[1]).toEqual(api.sends[0]);
   for (const control of parentControls) await expect(control).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Tải phiên bản báo cáo hiện tại', exact: true })).toBeEnabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeEnabled();
+  await expect(detailReload).toBeEnabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeEnabled();
 });
 
 test('revoked report access closes owner content before posting the link', async ({ page }) => {
