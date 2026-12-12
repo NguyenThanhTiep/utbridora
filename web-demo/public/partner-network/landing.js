@@ -142,7 +142,239 @@ function ui(){const stop=paused||manual||!visible||hover||focus||document.hidden
 slots.forEach((s,i)=>{s.querySelector('.ut-flip-front button').addEventListener('click',()=>{manual=true;flip(i,true);ui()});s.querySelector('.ut-flip-back button').addEventListener('click',()=>{flip(-1);manual=false;t=0;s.querySelector('.ut-flip-front button').focus({preventScroll:true});ui()})});root.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;ui()}});root.addEventListener('pointerleave',()=>{hover=false;ui()});root.addEventListener('focusin',()=>{focus=true;ui()});root.addEventListener('focusout',()=>{setTimeout(()=>{focus=root.contains(document.activeElement);ui()},0)});if('IntersectionObserver'in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;ui()},{threshold:.15}).observe(root);else visible=true;document.addEventListener('visibilitychange',ui);motion.addEventListener?.('change',e=>{paused=e.matches;if(paused)flip(-1);ui()});function tick(){timer=0;const now=performance.now(),dt=Math.min(250,now-last);last=now;if(!paused&&!manual&&visible&&!hover&&!focus&&!document.hidden){t=(t+dt)%20000;const i=Math.floor(t/5000),phase=t%5000;const target=phase>=700&&phase<4200?i:-1;if(target!==active)flip(target)}ui()}ui()})();;
 
 // ut-crystal-chat-js
-(()=>{const root=document.querySelector('#ut-chat'),panel=root.querySelector('#ut-chat-panel'),launch=root.querySelector('#ut-chat-launch'),input=root.querySelector('#ut-chat-input'),log=root.querySelector('#ut-chat-log'),topics=root.querySelector('#ut-chat-topics');function toggle(open){panel.hidden=!open;launch.setAttribute('aria-expanded',String(open));launch.setAttribute('aria-label',open?'Đóng trợ lý UTBridora':'Mở trợ lý UTBridora');if(open)input.focus({preventScroll:true});else launch.focus({preventScroll:true})}launch.addEventListener('click',()=>toggle(panel.hidden));root.querySelector('.uc-close').addEventListener('click',()=>toggle(false));root.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');function add(t,c){const d=document.createElement('div');d.className='uc-msg '+c;d.textContent=t;log.append(d);log.scrollTop=log.scrollHeight;return d}const historyKey='utbridora.chat.history.v2';function saveChat(){try{localStorage.setItem(historyKey,JSON.stringify([...log.querySelectorAll('.uc-msg:not([data-pending])')].slice(-60).map(d=>({t:d.textContent,c:d.classList.contains('uc-user')?'uc-user':'uc-bot'}))))}catch(e){}}try{const old=JSON.parse(localStorage.getItem(historyKey)||'[]');if(Array.isArray(old))old.slice(-60).forEach(d=>{if(d&&typeof d.t==='string'&&['uc-user','uc-bot'].includes(d.c))add(d.t.slice(0,1000),d.c)})}catch(e){}function ask(q){add(q,'uc-user');const r=add('● ● ●','uc-bot'),s=norm(q);let a='Tôi hỗ trợ về đăng ký tổ chức, xác thực email, xét duyệt và quy trình hợp tác. Bạn có thể chọn một câu hỏi gợi ý.';if(s.includes('48')||s.includes('email'))a='Liên kết xác thực dùng một lần, hiệu lực 48 giờ. Bản trải nghiệm chưa gửi email thật.';else if(s.includes('xet duyet')||s.includes('quyen'))a='Xác thực email chưa cấp quyền đại diện. Hồ sơ và minh chứng quyền đại diện cần được xét duyệt riêng.';else if(s.includes('dang ky'))a='Nhà trường và doanh nghiệp bắt đầu bằng xác thực email, tiếp theo gửi hồ sơ và chờ xét duyệt.';else if(s.includes('hop tac'))a='Quy trình gồm 4 bước: Đăng ký tài khoản, hoàn thiện hồ sơ, xác minh và kết nối hợp tác.';else if(s.includes('doi tac'))a='Bạn có thể khám phá thông tin đối tác được chia sẻ trên UTBridora. Quyền kết nối được xét riêng.';r.dataset.pending='1';saveChat();setTimeout(()=>{r.textContent=a;delete r.dataset.pending;const rows=log.querySelectorAll('.uc-msg');if(rows.length>60)Array.from(rows).slice(0,rows.length-60).forEach(d=>d.remove());saveChat();log.scrollTop=log.scrollHeight},550)}root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(q){ask(q);input.value=''}});function sync(){topics.replaceChildren();const qs=location.hash==='#register'?['Hướng dẫn đăng ký tổ chức','Xác thực email và hiệu lực 48 giờ','Xét duyệt quyền đại diện']:['Khám phá đối tác','Quy trình hợp tác','Hướng dẫn đăng ký tổ chức'];qs.forEach(q=>{const b=document.createElement('button');b.type='button';b.textContent=q;const arrow=document.createElement('span');arrow.textContent='↗';b.append(arrow);b.addEventListener('click',()=>ask(q));topics.append(b)})}addEventListener('hashchange',sync);sync()})();
+(() => {
+  const root = document.getElementById('ut-chat');
+  if (!root) return;
+  const panel = document.getElementById('ut-chat-panel');
+  const launch = document.getElementById('ut-chat-launch');
+  const input = document.getElementById('ut-chat-input');
+  const form = document.getElementById('ut-chat-form');
+  const log = document.getElementById('ut-chat-log');
+  const topics = document.getElementById('ut-chat-topics');
+  const roles = [...root.querySelectorAll('[data-chat-role]')];
+  const submit = form.querySelector('button[type=submit]');
+  const linkTargets = new Set(['/dang-ky-to-chuc', '/dang-nhap', '/quen-mat-khau']);
+  const sectionTargets = new Set(['#quy-trinh', '#bai-viet', '#faq', '#danh-gia', '#loi-ich']);
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const defaults = {
+    GUEST: ['Quy trình hợp tác gồm mấy bước?', 'Tổ chức đăng ký như thế nào?', 'Có bài viết nào mới?'],
+    SCHOOL: ['Nhà trường đăng ký như thế nào?', 'Quy trình hợp tác gồm mấy bước?', 'Mời sinh viên kích hoạt thế nào?'],
+    ENTERPRISE: ['Doanh nghiệp đăng ký như thế nào?', 'Khi nào được kết nối đối tác?', 'Ai có thể xem hồ sơ đối tác?'],
+    STUDENT: ['Sinh viên kích hoạt tài khoản thế nào?', 'Tìm cơ hội thực tập thế nào?', 'Có bài viết nào mới?'],
+  };
+  let audienceHint = 'GUEST';
+  let history = [];
+  let request;
+
+  function toggle(open, restoreFocus = true) {
+    panel.hidden = !open;
+    launch.setAttribute('aria-expanded', String(open));
+    launch.setAttribute('aria-label', open ? 'Đóng trợ lý UTBridora' : 'Mở trợ lý UTBridora');
+    if (open) input.focus({ preventScroll: true });
+    else if (restoreFocus) launch.focus({ preventScroll: true });
+  }
+
+  function scrollToSection(hash) {
+    const section = document.getElementById(hash.slice(1));
+    section?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (matchMedia('(max-width: 620px)').matches) toggle(false, false);
+    return section;
+  }
+
+  function actionHandler(action) {
+    const { type, target } = action;
+    if (type === 'link' && linkTargets.has(target)) return () => location.assign(target);
+    if (type === 'scroll' && sectionTargets.has(target)) return () => scrollToSection(target);
+    if (type === 'article' && typeof target === 'string' && uuid.test(target)) return () => {
+      scrollToSection('#bai-viet');
+      document.dispatchEvent(new CustomEvent('utbridora:read-article', { detail: target }));
+    };
+    if (type === 'review' && target === 'open') return () => {
+      scrollToSection('#danh-gia');
+      document.getElementById('ur-open')?.click();
+    };
+    if (type === 'review' && typeof target === 'string' && /^star:[1-5]$/.test(target)) return () => {
+      const section = scrollToSection('#danh-gia');
+      section?.querySelector('[data-ur-audience="ALL"]')?.click();
+      section?.querySelector('[data-ur-star="' + target.slice(-1) + '"]')?.click();
+    };
+    return null;
+  }
+
+  function button(label, handler) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.textContent = label;
+    element.addEventListener('click', handler);
+    return element;
+  }
+
+  function addMessage(content, role) {
+    const row = document.createElement('div');
+    row.className = 'uc-msg ' + (role === 'user' ? 'uc-user' : 'uc-bot');
+    const text = document.createElement('div');
+    text.textContent = content;
+    row.append(text);
+    log.append(row);
+    const messages = [...log.querySelectorAll('.uc-msg')];
+    messages.slice(0, Math.max(0, messages.length - 24)).forEach(old => old.remove());
+    log.scrollTop = log.scrollHeight;
+    return { row, text };
+  }
+
+  function suggestions(questions = defaults[audienceHint]) {
+    const hasMessages = Boolean(log.querySelector('.uc-msg'));
+    const limit = hasMessages ? 2 : 3;
+    topics.classList.toggle('uc-topics-compact', hasMessages);
+    topics.replaceChildren(...questions.slice(0, limit)
+      .filter(question => typeof question === 'string' && question.trim() && question.length <= 100)
+      .map(question => button(question, () => void ask(question))));
+  }
+
+  function setBusy(busy) {
+    submit.disabled = busy;
+    form.setAttribute('aria-busy', String(busy));
+    topics.querySelectorAll('button').forEach(item => { item.disabled = busy; });
+  }
+
+  function fallback(question) {
+    const query = question.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    if (/quy trinh|hop tac|4 buoc/.test(query)) return {
+      reply: 'Quy trình gồm 4 bước: đăng ký tài khoản, hoàn thiện hồ sơ tổ chức, xác minh rồi kết nối hợp tác.',
+      actions: [{ label: 'Xem quy trình 4 bước', type: 'scroll', target: '#quy-trinh' }],
+    };
+    if (audienceHint === 'STUDENT') return {
+      reply: 'Sinh viên kích hoạt tài khoản qua liên kết nhà trường gửi trong email. Bạn có thể đăng nhập sau khi kích hoạt.',
+      actions: [{ label: 'Đăng nhập', type: 'link', target: '/dang-nhap' }, { label: 'Xem câu hỏi thường gặp', type: 'scroll', target: '#faq' }],
+    };
+    return {
+      reply: 'Chưa kết nối được trợ lý. Bạn có thể xem quy trình hợp tác hoặc bắt đầu đăng ký tổ chức từ trang này.',
+      actions: [{ label: 'Xem quy trình 4 bước', type: 'scroll', target: '#quy-trinh' }, { label: 'Đăng ký tổ chức', type: 'link', target: '/dang-ky-to-chuc' }],
+    };
+  }
+
+  async function ask(question) {
+    if (!question || question.length > 800 || request) return;
+    const pending = new AbortController();
+    request = pending;
+    addMessage(question, 'user');
+    const { row, text } = addMessage('Đang tìm câu trả lời…', 'assistant');
+    setBusy(true);
+    let answer;
+    let remember = true;
+    try {
+      const csrfResponse = await fetch('/api/v1/auth/csrf', { cache: 'no-store', signal: pending.signal });
+      if (!csrfResponse.ok) throw new Error();
+      const { headerName, token } = await csrfResponse.json();
+      const response = await fetch('/api/v1/public-assistant/chat', {
+        method: 'POST',
+        signal: pending.signal,
+        headers: { 'Content-Type': 'application/json', [headerName]: token },
+        body: JSON.stringify({ message: question, history: history.slice(-6), audienceHint }),
+      });
+      if (response.status === 429) {
+        remember = false;
+        answer = { reply: 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.' };
+      } else {
+        if (!response.ok) throw new Error();
+        answer = await response.json();
+        if (typeof answer?.reply !== 'string' || !answer.reply.trim()) throw new Error();
+      }
+    } catch {
+      if (pending.signal.aborted) return;
+      remember = false;
+      answer = fallback(question);
+    }
+    if (pending.signal.aborted) return;
+    request = undefined;
+    text.textContent = answer.reply;
+    const actions = document.createElement('div');
+    actions.className = 'uc-actions';
+    for (const action of Array.isArray(answer.actions) ? answer.actions.slice(0, 2) : []) {
+      if (!action || typeof action.label !== 'string') continue;
+      const execute = actionHandler(action);
+      if (execute) actions.append(button(action.label, execute));
+    }
+    if (actions.childElementCount) row.append(actions);
+    // Keep older bot bubbles clean: remove unrated feedback rows before adding the latest one.
+    log.querySelectorAll('.uc-feedback:not([data-rated="1"])').forEach(oldFb => oldFb.remove());
+    if (remember && answer.intent && answer.intent !== 'GREETING') {
+      const fb = document.createElement('div');
+      fb.className = 'uc-feedback';
+      const alts = (Array.isArray(answer.alternatives) && answer.alternatives.length ? answer.alternatives : (Array.isArray(answer.suggestions) ? answer.suggestions : [])).slice(0, 3);
+      const sendFb = async helpful => {
+        fb.dataset.rated = '1';
+        fb.replaceChildren();
+        const note = document.createElement('span');
+        note.className = 'uc-fb-note';
+        note.textContent = helpful ? 'Cảm ơn phản hồi của bạn!' : 'Bạn thử chọn chủ đề gần nhất:';
+        fb.append(note);
+        if (!helpful && alts.length) {
+          const altWrap = document.createElement('div');
+          altWrap.className = 'uc-actions';
+          alts.forEach(q => {
+            if (typeof q === 'string' && q.trim()) altWrap.append(button(q, () => void ask(q)));
+          });
+          if (altWrap.childElementCount) fb.append(altWrap);
+        }
+        try {
+          const csrfRes = await fetch('/api/v1/auth/csrf', { cache: 'no-store' });
+          if (!csrfRes.ok) return;
+          const { headerName, token } = await csrfRes.json();
+          await fetch('/api/v1/public-assistant/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', [headerName]: token },
+            body: JSON.stringify({ query: question, intent: answer.intent, confidence: answer.confidence ?? 0, helpful, currentScreen: 'partner-landing' }),
+          });
+        } catch {}
+      };
+      const label = document.createElement('span');
+      label.className = 'uc-fb-note';
+      label.textContent = 'Hữu ích?';
+      const up = button('👍 Có', () => void sendFb(true));
+      up.className = 'uc-fb-btn';
+      const down = button('👎 Chưa đúng', () => void sendFb(false));
+      down.className = 'uc-fb-btn';
+      fb.append(label, up, down);
+      row.append(fb);
+    }
+    if (remember) history = [...history, { role: 'user', content: question }, { role: 'assistant', content: answer.reply.slice(0, 1800) }].slice(-6);
+    suggestions(Array.isArray(answer.suggestions) && answer.suggestions.length ? answer.suggestions : undefined);
+    setBusy(false);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  launch.addEventListener('click', () => toggle(panel.hidden));
+  root.querySelector('.uc-close').addEventListener('click', () => toggle(false));
+  root.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !panel.hidden) toggle(false);
+  });
+  roles.forEach(role => role.addEventListener('click', () => {
+    audienceHint = role.getAttribute('aria-pressed') === 'true' ? 'GUEST' : role.dataset.chatRole;
+    roles.forEach(item => item.setAttribute('aria-pressed', String(item.dataset.chatRole === audienceHint)));
+    suggestions();
+    setBusy(Boolean(request));
+  }));
+  root.querySelector('.uc-clear').addEventListener('click', () => {
+    request?.abort();
+    request = undefined;
+    history = [];
+    input.value = '';
+    log.querySelectorAll('.uc-msg').forEach(row => row.remove());
+    try { localStorage.removeItem('utbridora.chat.history.v2'); } catch { /* Storage can be disabled. */ }
+    suggestions();
+    setBusy(false);
+    input.focus({ preventScroll: true });
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!question || request) return;
+    input.value = '';
+    void ask(question);
+  });
+  suggestions();
+})();
 
 // ut-chat-drag-js
 (()=>{const root=document.getElementById('ut-chat'),launch=document.getElementById('ut-chat-launch'),panel=document.getElementById('ut-chat-panel');if(!root||!launch||!panel)return;

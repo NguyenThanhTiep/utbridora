@@ -1,0 +1,1204 @@
+{"text":"UTBridora là gì?","intent":"PUBLIC_INTRO"}
+{"text":"Nền tảng UTBridora giúp ích gì cho doanh nghiệp?","intent":"PUBLIC_INTRO"}
+{"text":"Mạng lưới đối tác này phục vụ ai?","intent":"PUBLIC_INTRO"}
+{"text":"Giới thiệu mục đích của UTBridora","intent":"PUBLIC_INTRO"}
+{"text":"UTBridora mang lại lợi ích gì cho trường?","intent":"PUBLIC_INTRO"}
+{"text":"utbridora la nen tang gi","intent":"PUBLIC_INTRO"}
+{"text":"Tham gia mạng lưới được lợi gì?","intent":"PUBLIC_INTRO"}
+{"text":"Tại sao nên tham gia UTBridora?","intent":"PUBLIC_INTRO"}
+{"text":"Website UTBridora dùng làm gì?","intent":"PUBLIC_INTRO"}
+{"text":"Trang mạng lưới đối tác có gì?","intent":"PUBLIC_INTRO"}
+{"text":"Cho mình biết UTBridora hỗ trợ ai","intent":"PUBLIC_INTRO"}
+{"text":"loi ich khi tham gia mang luoi","intent":"PUBLIC_INTRO"}
+{"text":"Đây có phải nền tảng kết nối đào tạo không?","intent":"PUBLIC_INTRO"}
+{"text":"Tổ chức được hưởng lợi ích gì khi tham gia?","intent":"PUBLIC_INTRO"}
+{"text":"Đăng ký tổ chức như thế nào?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Email xác thực tổ chức có hiệu lực bao lâu?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Link xác thực 48 giờ đã hết hạn thì sao?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Hướng dẫn tạo tài khoản cho doanh nghiệp","intent":"PUBLIC_REGISTRATION"}
+{"text":"dk to chuc o dau","intent":"PUBLIC_REGISTRATION"}
+{"text":"Dùng email nào để đăng ký nhà trường?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Xác thực email tổ chức rồi đặt mật khẩu ở đâu?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Dang ky to chuc bang email","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tôi cần nộp minh chứng đại diện sau khi đăng ký?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Mở link trong thư xác thực tổ chức thế nào?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Thời hạn dùng liên kết xác thực email","intent":"PUBLIC_REGISTRATION"}
+{"text":"Hướng dẫn dk cty và xác thực tài khoản","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tạo tài khoản tổ chức trước khi nộp hồ sơ","intent":"PUBLIC_REGISTRATION"}
+{"text":"Đăng ký tài khoản trường cần gì?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Quy trình hợp tác gồm những bước nào?","intent":"PUBLIC_PROCESS"}
+{"text":"Cho xem quy trình 4 bước","intent":"PUBLIC_PROCESS"}
+{"text":"Bốn bước kết nối giữa trường và công ty","intent":"PUBLIC_PROCESS"}
+{"text":"Hợp tác trên mạng lưới diễn ra theo trình tự nào?","intent":"PUBLIC_PROCESS"}
+{"text":"quy trinh hop tac gom may buoc","intent":"PUBLIC_PROCESS"}
+{"text":"Sau khi hoàn thiện hồ sơ tổ chức thì đến bước nào?","intent":"PUBLIC_PROCESS"}
+{"text":"Từ xác thực đến kết nối có mấy bước?","intent":"PUBLIC_PROCESS"}
+{"text":"Giới thiệu luồng hợp tác trường doanh nghiệp","intent":"PUBLIC_PROCESS"}
+{"text":"Các bước tham gia hợp tác thực tập","intent":"PUBLIC_PROCESS"}
+{"text":"Mở mục quy trình kết nối","intent":"PUBLIC_PROCESS"}
+{"text":"huong dan 4 buoc ket noi","intent":"PUBLIC_PROCESS"}
+{"text":"Quy trình từ đăng ký đến gửi đề nghị kết nối","intent":"PUBLIC_PROCESS"}
+{"text":"Quy trình hợp tác UTBridora thế nào?","intent":"PUBLIC_PROCESS"}
+{"text":"Tóm tắt các bước xác minh và hợp tác","intent":"PUBLIC_PROCESS"}
+{"text":"Sinh viên có tự đăng ký trên trang tổ chức không?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Sinh viên có dùng biểu mẫu đăng ký tổ chức?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"SV có được tự tạo tài khoản ở trang đăng ký DN?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Nhà trường hay sinh viên tạo tài khoản sinh viên?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Ở trang công khai sinh viên nên đăng ký chỗ nào?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Sinh vien co tu dk trong form to chuc khong","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Em chưa có tài khoản, có tự đăng ký như công ty được không?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Form đăng ký của trường dùng cho sinh viên à?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Đăng ký tổ chức có dành cho sinh viên mới không?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Cách tham gia cho sinh viên chưa được trường mời","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Trang mạng lưới có đăng ký sinh viên trực tiếp không?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"sv mới có dùng link dk doanh nghiệp được không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Em là sinh viên, có đăng ký UTBridora ở trang ngoài không?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Tài khoản sinh viên có đăng ký công khai được không?","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Có bài viết nào mới?","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm bài Đối thoại và kết nối","intent":"PUBLIC_ARTICLE"}
+{"text":"Đọc bài về hợp tác của trường","intent":"PUBLIC_ARTICLE"}
+{"text":"Mở bài viết mới nhất ở Góc kết nối","intent":"PUBLIC_ARTICLE"}
+{"text":"co bai viet nao ve dao tao khong","intent":"PUBLIC_ARTICLE"}
+{"text":"Tin tức và hoạt động công khai nằm ở đâu?","intent":"PUBLIC_ARTICLE"}
+{"text":"Đọc tin Gắn kiến thức với thực tiễn","intent":"PUBLIC_ARTICLE"}
+{"text":"Danh sách bài viết đã xuất bản","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm bài về trải nghiệm sinh viên","intent":"PUBLIC_ARTICLE"}
+{"text":"mở bài viết mạng lưới đối tác","intent":"PUBLIC_ARTICLE"}
+{"text":"Cho đọc tin mới trên trang công khai","intent":"PUBLIC_ARTICLE"}
+{"text":"Bai viet ve thuc tap gan day","intent":"PUBLIC_ARTICLE"}
+{"text":"Mở tin tức về đối thoại nhà trường với doanh nghiệp","intent":"PUBLIC_ARTICLE"}
+{"text":"Cho mình xem một bài viết mới","intent":"PUBLIC_ARTICLE"}
+{"text":"Xem đánh giá cộng đồng ở đâu?","intent":"PUBLIC_REVIEW"}
+{"text":"Lọc đánh giá 5 sao","intent":"PUBLIC_REVIEW"}
+{"text":"Điểm trung bình đánh giá là bao nhiêu?","intent":"PUBLIC_REVIEW"}
+{"text":"Có bao nhiêu đánh giá đã công bố?","intent":"PUBLIC_REVIEW"}
+{"text":"Tôi muốn gửi đánh giá cộng đồng","intent":"PUBLIC_REVIEW"}
+{"text":"gui danh gia ve trai nghiem cua minh","intent":"PUBLIC_REVIEW"}
+{"text":"Xem nhận xét của doanh nghiệp trên trang công khai","intent":"PUBLIC_REVIEW"}
+{"text":"loc review 4 sao","intent":"PUBLIC_REVIEW"}
+{"text":"Mở biểu mẫu chia sẻ trải nghiệm","intent":"PUBLIC_REVIEW"}
+{"text":"Khu vực đánh giá công khai có mấy sao?","intent":"PUBLIC_REVIEW"}
+{"text":"Các phản hồi cộng đồng có cần duyệt không?","intent":"PUBLIC_REVIEW"}
+{"text":"Hiện nhận xét 3 sao của cộng đồng","intent":"PUBLIC_REVIEW"}
+{"text":"danh gia mang luoi trung binh may sao","intent":"PUBLIC_REVIEW"}
+{"text":"Tôi có thể viết nhận xét trên trang mạng lưới không?","intent":"PUBLIC_REVIEW"}
+{"text":"Khách được xem danh bạ riêng tư không?","intent":"PUBLIC_PRIVACY"}
+{"text":"Ai có thể xem hồ sơ chi tiết đối tác?","intent":"PUBLIC_PRIVACY"}
+{"text":"Danh bạ có công bố dữ liệu riêng tư không?","intent":"PUBLIC_PRIVACY"}
+{"text":"Có cần đăng nhập để xem hồ sơ được chia sẻ?","intent":"PUBLIC_PRIVACY"}
+{"text":"Bảo mật dữ liệu đối tác thế nào?","intent":"PUBLIC_PRIVACY"}
+{"text":"danh ba rieng tu co hien cho khach","intent":"PUBLIC_PRIVACY"}
+{"text":"Tìm câu hỏi thường gặp trên trang công khai","intent":"PUBLIC_PRIVACY"}
+{"text":"Mở FAQ của mạng lưới","intent":"PUBLIC_PRIVACY"}
+{"text":"Tôi cần liên hệ hỗ trợ ở đâu?","intent":"PUBLIC_PRIVACY"}
+{"text":"Quyền riêng tư của hồ sơ doanh nghiệp","intent":"PUBLIC_PRIVACY"}
+{"text":"Người ngoài có đọc thông tin liên lạc riêng không?","intent":"PUBLIC_PRIVACY"}
+{"text":"lien he tro giup utbridora","intent":"PUBLIC_PRIVACY"}
+{"text":"Hỗ trợ trả lời câu hỏi thường gặp ở đâu?","intent":"PUBLIC_PRIVACY"}
+{"text":"Cần quyền gì để xem danh bạ chi tiết?","intent":"PUBLIC_PRIVACY"}
+{"text":"Tạo kỳ thực tập mới ở đâu?","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Mở thiết lập học kỳ của trường","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thêm danh mục ngành cho kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Ai được phân công quyền cán bộ?","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Cấp quyền cho cán bộ theo kỳ","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"tao ky thuc tap cho truong","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thiết lập kỳ và kích hoạt kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Phân quyền nhân sự nhà trường","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"phan cong can bo trong ky","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Khai báo học kỳ mới trong Vận hành tổ chức","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Chọn thành viên để cấp quyền cán bộ","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Danh mục ngành của trường cài chỗ nào?","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Mở phân công cán bộ phụ trách kỳ","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Trường muốn thiết lập một kỳ khác","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Nhập danh sách sinh viên ở đâu?","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Nhà trường tải danh sách sinh viên lên như thế nào?","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Mời sinh viên kích hoạt hàng loạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Import danh sách SV vào kỳ","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cho cán bộ thêm sinh viên bằng tệp","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"nhap danh sach sv truong","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Nhà trường gửi thư mời kích hoạt cho sinh viên","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Tải mẫu nhập danh sách sinh viên","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Bắt đầu nhập sinh viên vào học kỳ","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Tôi cần nhập danh sách lớp thực tập cho sinh viên","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Phân biệt danh sách sinh viên đã kích hoạt và chưa kích hoạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Mở trang danh sách và kích hoạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"khoi tao tai khoan hang loat cho sv","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ gửi lại email kích hoạt cho SV","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Trường duyệt hồ sơ xác minh doanh nghiệp thế nào?","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Xét duyệt đề nghị hợp tác ở đâu?","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Nhà trường từ chối nhu cầu doanh nghiệp","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Duyệt minh chứng doanh nghiệp đã gửi","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Phê duyệt đề nghị thực tập của công ty","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"yeu cau doanh nghiep bo sung de nghi","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường cần nhập căn cứ khi duyệt hợp tác","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Mở danh sách doanh nghiệp chờ xác minh","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Xem hồ sơ chờ duyệt hợp tác","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"can bo duyet xac minh cty","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Nhà trường kiểm tra thông tin doanh nghiệp","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Ra quyết định cho đề nghị hợp tác đã gửi tới trường","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Đơn vị đào tạo yêu cầu bổ sung minh chứng xác minh","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường xử lý hồ sơ xác minh chưa duyệt ở đâu?","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Chạy đối chiếu hồ sơ sinh viên","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường đề cử sinh viên sau đối chiếu thế nào?","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Rà soát nguyện vọng sinh viên trong kỳ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Theo dõi danh sách đề xuất sinh viên ở cổng trường","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"chay matching cho nhu cau da duyet","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường chọn sinh viên đáp ứng tiêu chí để đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Mở rà soát nguyện vọng sinh viên","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ xem kết quả đối chiếu hồ sơ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Chọn nhóm đáp ứng để đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"doi chieu ho so va nhu cau","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Theo dõi lời mời sau khi đề xuất sinh viên","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Nhà trường xử lý nguyện vọng đang chờ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường gửi lời mời cho sinh viên được đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Xem thống kê đối chiếu hồ sơ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Nhà trường theo dõi hồ sơ thực tập ở đâu?","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ công bố điểm thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Công bố đánh giá đã nộp","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhà trường xem và công bố kết quả thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"theo doi tien do ho so thuc tap cua truong","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cài quyền sinh viên xem điểm thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cập nhật chính sách xem điểm của nhà trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Tra hồ sơ thực tập của sinh viên theo kỳ","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"truong cong bo danh gia da nop","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Kiểm tra hồ sơ đang thực tập theo phạm vi trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ muốn xem trạng thái ca thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhập căn cứ công bố điểm cho sinh viên","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Trường kiểm tra và công bố điểm đã chấm","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Mở danh sách theo dõi hồ sơ thực tập của trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Doanh nghiệp gửi hồ sơ xác minh theo trường","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tạo hồ sơ xác minh tại một trường tiếp nhận","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Trường chưa duyệt xác minh của công ty","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Xác minh doanh nghiệp ở đâu trong cổng công ty?","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"cty gui ho so xac minh cho truong","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Doanh nghiệp cần nộp minh chứng xác minh nào?","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Công ty chưa được xác minh nên bị chặn gửi hợp tác","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tôi muốn tìm hồ sơ đối tác trong danh bạ","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Khám phá đối tác doanh nghiệp ở đâu?","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Cty xem danh bạ đối tác sau đăng nhập","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Mở hồ sơ trường đối tác cho doanh nghiệp","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Xác minh xong ở một trường có dùng cho trường khác không?","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Theo dõi trạng thái xác minh theo trường","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Danh bạ đối tác của công ty có ở đâu?","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tạo nhu cầu thực tập ở đâu?","intent":"ENTERPRISE_DEMAND"}
+{"text":"Tôi mới lưu nhu cầu rồi làm gì tiếp?","intent":"ENTERPRISE_DEMAND"}
+{"text":"Gửi đề nghị hợp tác từ bản nháp nhu cầu","intent":"ENTERPRISE_DEMAND"}
+{"text":"Doanh nghiệp lập nhu cầu tuyển thực tập sinh","intent":"ENTERPRISE_DEMAND"}
+{"text":"tao nhu cau roi lam gi","intent":"ENTERPRISE_DEMAND"}
+{"text":"Sửa bản nháp nhu cầu của công ty","intent":"ENTERPRISE_DEMAND"}
+{"text":"Gửi nhu cầu cho trường xét duyệt","intent":"ENTERPRISE_DEMAND"}
+{"text":"Cty muốn thêm một vị trí vào nhu cầu thực tập","intent":"ENTERPRISE_DEMAND"}
+{"text":"Nhu cầu tuyển thực tập cần ghi những gì?","intent":"ENTERPRISE_DEMAND"}
+{"text":"Chọn trường khi tạo nhu cầu như thế nào?","intent":"ENTERPRISE_DEMAND"}
+{"text":"gui hop tac tu nhu cau","intent":"ENTERPRISE_DEMAND"}
+{"text":"Soạn đề nghị hợp tác từ nhu cầu đã lưu","intent":"ENTERPRISE_DEMAND"}
+{"text":"Mở danh sách nhu cầu tuyển của doanh nghiệp","intent":"ENTERPRISE_DEMAND"}
+{"text":"Lưu nháp và gửi đề nghị cho trường","intent":"ENTERPRISE_DEMAND"}
+{"text":"Doanh nghiệp xem ứng viên được đề xuất ở đâu?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Phản hồi đề xuất sinh viên từ nhà trường","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Cty chấp thuận ứng viên như thế nào?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Mở hồ sơ ứng viên đã chia sẻ","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"duyet ung vien de xuat tai doanh nghiep","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp trả lời danh sách sinh viên đề cử","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Tra cứu ứng viên trường gửi cho công ty","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Nhận hay từ chối sinh viên được đề xuất","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Nút phản hồi ứng viên ở trang nào?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Chọn ứng viên đề xuất để xem hồ sơ","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"HR xác nhận sinh viên trường gửi","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Kiểm tra hồ sơ chia sẻ trước khi duyệt ứng viên","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Đề xuất sinh viên đến doanh nghiệp nằm ở đâu?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp nhận được đề cử sinh viên, xem ở đâu?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Quản lý nhóm thực tập ở đâu?","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Thêm người hướng dẫn vào nhóm theo cách nào?","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Đi đâu để mời Mentor?","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR xem đợt thực tập của công ty","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"moi mentor cho nhom thuc tap","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Mở bảng công việc Kanban của nhóm","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Theo dõi lời mời người hướng dẫn đã gửi","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Chọn đợt để phân nhóm thực tập sinh","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"mo nhom thuc tap trong khong gian hr","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Người hướng dẫn chưa nhận lời mời","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Xem ca thực tập trong không gian doanh nghiệp","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR cần phân nhóm và chọn mentor","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Lời mời mentor đã gửi của doanh nghiệp","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Quản lý đợt và nhóm ở Không gian thực tập","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Mentor chấm điểm sinh viên ở đâu?","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Người hướng dẫn nộp đánh giá thực tập","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Công ty đánh giá sinh viên theo tiêu chí","intent":"ENTERPRISE_EVALUATION"}
+{"text":"HR xem bản đánh giá do mentor chấm","intent":"ENTERPRISE_EVALUATION"}
+{"text":"mentor cham diem thuc tap sinh","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Nộp kết quả chấm cho hồ sơ thực tập","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Doanh nghiệp ghi nhận điểm từng tiêu chí","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Mở phiếu đánh giá Mentor trong cổng doanh nghiệp","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Tôi là người hướng dẫn, chấm thực tập sinh thế nào?","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Thêm nhận xét khi chấm điểm cho sinh viên","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Đợt này người hướng dẫn nộp đánh giá ở đâu?","intent":"ENTERPRISE_EVALUATION"}
+{"text":"cty danh gia sv thuc tap theo rubric","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Chấm lại bản nháp đánh giá trước khi nộp","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Mentor gửi điểm đã chấm ở màn hình nào?","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Em nhận email mời kích hoạt thì làm sao?","intent":"STUDENT_ACTIVATION"}
+{"text":"Mở liên kết kích hoạt tài khoản sinh viên","intent":"STUDENT_ACTIVATION"}
+{"text":"Em đã được trường gửi lời mời và cần đặt mk","intent":"STUDENT_ACTIVATION"}
+{"text":"Đăng nhập lần đầu sau khi kích hoạt tài khoản SV","intent":"STUDENT_ACTIVATION"}
+{"text":"Em quên mk tài khoản sinh viên","intent":"STUDENT_ACTIVATION"}
+{"text":"sv nhan email moi kich hoat roi dat mat khau","intent":"STUDENT_ACTIVATION"}
+{"text":"Em phải làm gì sau khi kích hoạt?","intent":"STUDENT_ACTIVATION"}
+{"text":"Quên mật khẩu đăng nhập sinh viên","intent":"STUDENT_ACTIVATION"}
+{"text":"Em đặt mật khẩu mới từ thư mời của trường","intent":"STUDENT_ACTIVATION"}
+{"text":"Nhắc trường gửi lại email mời kích hoạt cho em","intent":"STUDENT_ACTIVATION"}
+{"text":"Trang tổng quan sinh viên có những việc nào?","intent":"STUDENT_ACTIVATION"}
+{"text":"em vua kich hoat xong nen bat dau o dau","intent":"STUDENT_ACTIVATION"}
+{"text":"Sinh viên mở trang tổng quan sau khi đăng nhập","intent":"STUDENT_ACTIVATION"}
+{"text":"Kích hoạt bằng liên kết email nhà trường gửi","intent":"STUDENT_ACTIVATION"}
+{"text":"Thêm CV vào hồ sơ năng lực","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn cập nhật hồ sơ cá nhân","intent":"STUDENT_PROFILE"}
+{"text":"Thêm dự án và chứng chỉ ở đâu?","intent":"STUDENT_PROFILE"}
+{"text":"Nộp minh chứng kỹ năng cho hồ sơ sinh viên","intent":"STUDENT_PROFILE"}
+{"text":"sua hs nang luc them cv","intent":"STUDENT_PROFILE"}
+{"text":"Cập nhật kỹ năng của em","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn tải chứng chỉ vào hồ sơ","intent":"STUDENT_PROFILE"}
+{"text":"Sinh viên chỉnh thông tin học vấn ở trang nào?","intent":"STUDENT_PROFILE"}
+{"text":"Tải CV mới thay CV cũ","intent":"STUDENT_PROFILE"}
+{"text":"Cập nhật danh sách dự án trong hồ sơ","intent":"STUDENT_PROFILE"}
+{"text":"them minh chung ho so nang luc","intent":"STUDENT_PROFILE"}
+{"text":"Hồ sơ năng lực có mục nào cho chứng chỉ?","intent":"STUDENT_PROFILE"}
+{"text":"Đổi thông tin cá nhân sinh viên","intent":"STUDENT_PROFILE"}
+{"text":"Em cần chỉnh hồ sơ năng lực trước khi dự tuyển","intent":"STUDENT_PROFILE"}
+{"text":"Tìm cơ hội thực tập mới ở đâu?","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em muốn xem vị trí còn tuyển","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Cơ hội đang công bố xem tại đâu?","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Tìm chỗ thực tập phù hợp với ngành","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"tim co hoi tt dang mo","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sinh viên xem doanh nghiệp nào đang tuyển thực tập","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Xem chi tiết vị trí thực tập để biết tiêu chí","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Mở danh sách các cơ hội theo ngành","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Cơ hội thực tập còn hạn nộp không?","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em tìm nơi đăng vị trí thực tập ở đâu?","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Cho em xem cơ hội đang nhận ứng viên","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"tim vi tri tt trong cong sinh vien","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sinh viên xem cơ hội nhà trường đã công bố","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Duyệt danh sách cơ hội thực tập hiện có","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em xem nguyện vọng đã gửi ở đâu?","intent":"STUDENT_PREFERENCES"}
+{"text":"Phản hồi lời mời thực tập thế nào?","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên muốn đồng ý chia sẻ hồ sơ","intent":"STUDENT_PREFERENCES"}
+{"text":"Gửi nguyện vọng vào một cơ hội","intent":"STUDENT_PREFERENCES"}
+{"text":"mo nguyen vong da nop","intent":"STUDENT_PREFERENCES"}
+{"text":"Em muốn từ chối lời mời của trường","intent":"STUDENT_PREFERENCES"}
+{"text":"Kiểm tra trạng thái nguyện vọng đã gửi","intent":"STUDENT_PREFERENCES"}
+{"text":"Hướng dẫn sinh viên trả lời lời mời","intent":"STUDENT_PREFERENCES"}
+{"text":"phan hoi loi moi va dong y chia se hs","intent":"STUDENT_PREFERENCES"}
+{"text":"Chọn đồng ý chia sẻ hồ sơ ở trang nào?","intent":"STUDENT_PREFERENCES"}
+{"text":"Em rút lại nguyện vọng đã gửi ở đâu?","intent":"STUDENT_PREFERENCES"}
+{"text":"Nguyện vọng ứng tuyển của em đang chờ xử lý","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên xem lời mời thực tập mới nhận","intent":"STUDENT_PREFERENCES"}
+{"text":"Mở danh sách lời mời cần phản hồi","intent":"STUDENT_PREFERENCES"}
+{"text":"Em nộp báo cáo tuần ở đâu?","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sinh viên làm nhiệm vụ thực tập ở đâu?","intent":"STUDENT_INTERNSHIP"}
+{"text":"Xem điểm thực tập của em","intent":"STUDENT_INTERNSHIP"}
+{"text":"Kiểm tra bài nộp nhiệm vụ và nhận xét","intent":"STUDENT_INTERNSHIP"}
+{"text":"nop bao cao tuan cho mentor","intent":"STUDENT_INTERNSHIP"}
+{"text":"Em xem đánh giá đã công bố ở đâu?","intent":"STUDENT_INTERNSHIP"}
+{"text":"Tôi cần tìm nhiệm vụ được giao tuần này","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sinh viên xem kết quả đánh giá thực tập","intent":"STUDENT_INTERNSHIP"}
+{"text":"xem diem cua em trong ky thuc tap","intent":"STUDENT_INTERNSHIP"}
+{"text":"Mở trang báo cáo và đánh giá của sinh viên","intent":"STUDENT_INTERNSHIP"}
+{"text":"Gửi tệp bài làm cho nhiệm vụ được giao","intent":"STUDENT_INTERNSHIP"}
+{"text":"Em nộp báo cáo tuần nhưng chưa thấy nhận xét","intent":"STUDENT_INTERNSHIP"}
+{"text":"Xem tiến độ nhiệm vụ của bản thân","intent":"STUDENT_INTERNSHIP"}
+{"text":"Cho em xem điểm sau khi nhà trường công bố","intent":"STUDENT_INTERNSHIP"}
+{"text":"Admin quản lý tài khoản ở đâu?","intent":"ADMIN_DIRECTORY"}
+{"text":"Mở danh sách người dùng quản trị","intent":"ADMIN_DIRECTORY"}
+{"text":"Admin xem tổng quan quản trị","intent":"ADMIN_DIRECTORY"}
+{"text":"Tìm tài khoản người dùng trên cổng admin","intent":"ADMIN_DIRECTORY"}
+{"text":"quan ly tai khoan admin","intent":"ADMIN_DIRECTORY"}
+{"text":"Xem danh sách các tổ chức đã xác minh","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị viên vào bảng tổng quan ở đâu?","intent":"ADMIN_DIRECTORY"}
+{"text":"Tra cứu trạng thái người dùng","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản lý danh sách trường và doanh nghiệp trong Admin","intent":"ADMIN_DIRECTORY"}
+{"text":"admin tim to chuc da xac minh","intent":"ADMIN_DIRECTORY"}
+{"text":"Xem người dùng bị khóa trong khu vực quản trị","intent":"ADMIN_DIRECTORY"}
+{"text":"Mở trang danh sách tổ chức","intent":"ADMIN_DIRECTORY"}
+{"text":"Tổng quan hoạt động dành cho quản trị viên","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị tra cứu tài khoản theo email","intent":"ADMIN_DIRECTORY"}
+{"text":"Admin duyệt hồ sơ đăng ký tổ chức ở đâu?","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị xét minh chứng quyền đại diện","intent":"ADMIN_APPLICATIONS"}
+{"text":"Duyệt hồ sơ tổ chức chờ xử lý","intent":"ADMIN_APPLICATIONS"}
+{"text":"Tổ chức gửi hồ sơ đăng ký thì admin xử lý ở đâu?","intent":"ADMIN_APPLICATIONS"}
+{"text":"admin duyet ho so dang ky to chuc","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị yêu cầu bổ sung minh chứng đại diện","intent":"ADMIN_APPLICATIONS"}
+{"text":"Kiểm tra hồ sơ doanh nghiệp đăng ký nền tảng","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin cấp quyền đại diện sau xét duyệt","intent":"ADMIN_APPLICATIONS"}
+{"text":"Tra cứu hồ sơ chờ xác minh tổ chức","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin xem minh chứng đại diện để ra quyết định","intent":"ADMIN_APPLICATIONS"}
+{"text":"tu choi ho so dang ky to chuc voi quyen admin","intent":"ADMIN_APPLICATIONS"}
+{"text":"Mở hàng đợi xét duyệt tổ chức","intent":"ADMIN_APPLICATIONS"}
+{"text":"Duyệt đăng ký nhà trường bằng tài khoản quản trị","intent":"ADMIN_APPLICATIONS"}
+{"text":"Căn cứ xét hồ sơ đăng ký tổ chức nằm ở đâu?","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin quản lý tin tức và hoạt động","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Đăng bài viết công khai bằng tài khoản quản trị","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Duyệt đánh giá cộng đồng ở trang admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin xử lý nhận xét cộng đồng","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"quan tri xuat ban bai viet mang luoi","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Tải ảnh bìa cho bài viết trong admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị duyệt phản hồi cộng đồng đã gửi","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Soạn bài tin tức trong màn hình quản trị","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"admin an danh gia cong dong","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản lý nội dung các bài viết đang công bố","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin ẩn hoặc công bố đánh giá của người dùng","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Đăng một bài mới ở trang Tin tức và hoạt động","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Bỏ xuất bản một bài viết trong Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Xem hàng đợi quản lý đánh giá cộng đồng","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin xem nhật ký kiểm toán ở đâu?","intent":"ADMIN_AUDIT"}
+{"text":"Mở audit log hệ thống","intent":"ADMIN_AUDIT"}
+{"text":"Quản trị tra cứu sự kiện thay đổi","intent":"ADMIN_AUDIT"}
+{"text":"Kiểm tra nhật ký hệ thống theo tài khoản","intent":"ADMIN_AUDIT"}
+{"text":"nhat ky kiem toan admin","intent":"ADMIN_AUDIT"}
+{"text":"Tìm sự kiện đã ghi trong audit log","intent":"ADMIN_AUDIT"}
+{"text":"Admin xem lịch sử thao tác quản trị","intent":"ADMIN_AUDIT"}
+{"text":"Vào đâu để xem log quản trị?","intent":"ADMIN_AUDIT"}
+{"text":"kiem toan thay doi cua nguoi dung","intent":"ADMIN_AUDIT"}
+{"text":"Nhật ký kiểm toán lọc theo thời gian được không?","intent":"ADMIN_AUDIT"}
+{"text":"Xem danh sách audit event","intent":"ADMIN_AUDIT"}
+{"text":"Tra cứu dấu vết thao tác hệ thống","intent":"ADMIN_AUDIT"}
+{"text":"Quản trị kiểm tra sự kiện bảo mật trong nhật ký","intent":"ADMIN_AUDIT"}
+{"text":"Admin mở nhật ký ghi nhận hoạt động","intent":"ADMIN_AUDIT"}
+{"text":"Xin chào trợ lý","intent":"GREETING"}
+{"text":"Chào bạn","intent":"GREETING"}
+{"text":"Hello","intent":"GREETING"}
+{"text":"Hi bạn ơi","intent":"GREETING"}
+{"text":"Cảm ơn bạn nhiều","intent":"GREETING"}
+{"text":"Cám ơn trợ lý nhé","intent":"GREETING"}
+{"text":"Chao ban tro ly","intent":"GREETING"}
+{"text":"Cam on nha","intent":"GREETING"}
+{"text":"Chúc bạn một ngày tốt lành","intent":"GREETING"}
+{"text":"Xin chào UTBridora","intent":"GREETING"}
+{"text":"Cảm ơn đã giúp mình","intent":"GREETING"}
+{"text":"Chào buổi sáng","intent":"GREETING"}
+{"text":"Tạm biệt nhé","intent":"GREETING"}
+{"text":"Thanks bạn","intent":"GREETING"}
+{"text":"Dự báo thời tiết hôm nay","intent":"OUT_OF_SCOPE"}
+{"text":"Giá vàng ngày mai bao nhiêu?","intent":"OUT_OF_SCOPE"}
+{"text":"Viết bài văn tả con mèo","intent":"OUT_OF_SCOPE"}
+{"text":"Tôi muốn đặt vé máy bay","intent":"OUT_OF_SCOPE"}
+{"text":"thoi tiet ha noi ngay mai","intent":"OUT_OF_SCOPE"}
+{"text":"Nấu phở bò thế nào?","intent":"OUT_OF_SCOPE"}
+{"text":"Kết quả bóng đá tối qua","intent":"OUT_OF_SCOPE"}
+{"text":"Giải phương trình bậc hai","intent":"OUT_OF_SCOPE"}
+{"text":"dịch bài hát tiếng Anh này","intent":"OUT_OF_SCOPE"}
+{"text":"Đặt bàn ăn tối ở nhà hàng","intent":"OUT_OF_SCOPE"}
+{"text":"Chơi cờ vua với tôi","intent":"OUT_OF_SCOPE"}
+{"text":"Gợi ý điện thoại nên mua","intent":"OUT_OF_SCOPE"}
+{"text":"Hãy kể chuyện cổ tích","intent":"OUT_OF_SCOPE"}
+{"text":"Tư vấn chọn xe đạp thể thao","intent":"OUT_OF_SCOPE"}
+{"text":"Lợi ích UTBridora dành cho sinh viên là gì?","intent":"PUBLIC_INTRO"}
+{"text":"UTBridora kết nối những nhóm đối tượng nào?","intent":"PUBLIC_INTRO"}
+{"text":"Mạng lưới đối tác giúp trường mở rộng hợp tác ra sao?","intent":"PUBLIC_INTRO"}
+{"text":"Tìm hiểu về nền tảng UTBridora và lợi ích tham gia","intent":"PUBLIC_INTRO"}
+{"text":"Tổ chức đăng ký rồi đợi email xác thực bao lâu?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Thư xác thực email của tổ chức có dùng lại được không?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tôi muốn dk tổ chức với email của cty","intent":"PUBLIC_REGISTRATION"}
+{"text":"Xác thực email tổ chức quá 48 giờ thì làm thế nào?","intent":"PUBLIC_REGISTRATION"}
+{"text":"Quy trình hợp tác trên trang Mạng lưới có mấy bước?","intent":"PUBLIC_PROCESS"}
+{"text":"Có thể xem từng bước trong quy trình hợp tác không?","intent":"PUBLIC_PROCESS"}
+{"text":"Giải thích bốn giai đoạn trong quy trình kết nối đối tác","intent":"PUBLIC_PROCESS"}
+{"text":"4 bước hợp tác từ đăng ký tài khoản là gì?","intent":"PUBLIC_PROCESS"}
+{"text":"Đọc tóm tắt bài viết mới đăng ở Góc kết nối","intent":"PUBLIC_ARTICLE"}
+{"text":"Bài viết nào có chủ đề hợp tác đào tạo?","intent":"PUBLIC_ARTICLE"}
+{"text":"Hiển thị tin tức đã xuất bản về doanh nghiệp","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm bài viết công khai bàn về liên kết thực tập","intent":"PUBLIC_ARTICLE"}
+{"text":"Muốn đánh giá trải nghiệm trên trang cộng đồng","intent":"PUBLIC_REVIEW"}
+{"text":"Cho xem điểm đánh giá cộng đồng và số lượt nhận xét","intent":"PUBLIC_REVIEW"}
+{"text":"Lọc đánh giá cộng đồng 2 sao","intent":"PUBLIC_REVIEW"}
+{"text":"Gửi nhận xét lên mục đánh giá cộng đồng ra sao?","intent":"PUBLIC_REVIEW"}
+{"text":"UTBridora bảo vệ quyền riêng tư khi công bố danh bạ thế nào?","intent":"PUBLIC_PRIVACY"}
+{"text":"Câu hỏi thường gặp và kênh liên hệ hỗ trợ ở chỗ nào?","intent":"PUBLIC_PRIVACY"}
+{"text":"Cho xem chính sách bảo mật của danh bạ đối tác","intent":"PUBLIC_PRIVACY"}
+{"text":"faq về quyền xem danh bạ riêng tư của khách","intent":"PUBLIC_PRIVACY"}
+{"text":"Cán bộ vào đâu để thêm kỳ mới cho nhà trường?","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Trường cấp phân công quyền cán bộ cho kỳ hiện tại","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Kích hoạt kỳ thực tập sau khi khai báo ngành","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thiết lập và mở kỳ mới bằng tài khoản trường","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Hướng dẫn nhập danh sách sinh viên từ tệp","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ gửi email kích hoạt cho danh sách SV vừa nhập","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Trường tạo lời mời kích hoạt SV hàng loạt ở đâu?","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Nhập danh sách lớp rồi gửi lời mời kích hoạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ trường xem và duyệt đề nghị hợp tác BM-02","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Nhà trường xét duyệt hồ sơ xác minh theo trường của doanh nghiệp","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Phê duyệt đề nghị hợp tác với doanh nghiệp từ phía trường","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Cán bộ muốn yêu cầu bổ sung hồ sơ xác minh công ty","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Cán bộ trường đối chiếu tiêu chí với hồ sơ sinh viên","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường rà soát nguyện vọng thực tập đã nhận ở đâu?","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Từ kết quả matching, nhà trường đề cử sinh viên thế nào?","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Lọc kết quả thống kê các lượt đối chiếu của nhà trường","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Mở hồ sơ thực tập theo dõi tiến độ ở cổng trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Trường muốn kiểm tra chính sách công bố điểm","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ cần công bố kết quả đánh giá sinh viên","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Theo dõi ca thực tập đang diễn ra tại nhà trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Công ty cần xác minh theo trường trước khi tạo nhu cầu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Chỗ nộp hồ sơ xác minh cty với trường đối tác","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Kiểm tra xác minh doanh nghiệp ở trường đã được duyệt chưa","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Mở danh bạ đối tác của doanh nghiệp để đọc hồ sơ trường","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"HR lập nhu cầu thực tập mới rồi lưu nháp ở đâu?","intent":"ENTERPRISE_DEMAND"}
+{"text":"Có thể gửi hợp tác từ danh sách nhu cầu tuyển chưa?","intent":"ENTERPRISE_DEMAND"}
+{"text":"Cách cập nhật và gửi bản nháp nhu cầu thực tập","intent":"ENTERPRISE_DEMAND"}
+{"text":"cty muốn chọn trường rồi tạo nhu cầu tuyển sv","intent":"ENTERPRISE_DEMAND"}
+{"text":"HR phản hồi ứng viên được đề xuất tại mục nào?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp cần nhận một ứng viên do trường đề xuất","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Có thể từ chối ứng viên đã được chia sẻ không?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Hồ sơ ứng viên trường đề xuất hiển thị ở đâu cho công ty?","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"HR xem nhóm thực tập và danh sách người hướng dẫn","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Doanh nghiệp mời thêm Mentor vào đợt thực tập","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Quản lý nhóm thuc tap từ Không gian HR","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Tìm lại thư mời Mentor đã gửi từ công ty","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Người hướng dẫn muốn lưu nháp điểm chấm của sinh viên","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Mentor nộp phiếu đánh giá điểm cho sinh viên thực tập","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Cty cần chấm và gửi đánh giá sinh viên đã hoàn thành","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Chấm bài thực tập qua rubric của người hướng dẫn","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Thêm dự án cá nhân vào phần năng lực của em","intent":"STUDENT_PROFILE"}
+{"text":"Sinh viên lưu hồ sơ và cập nhật chứng chỉ tại đâu?","intent":"STUDENT_PROFILE"}
+{"text":"Chỗ để upload CV và minh chứng năng lực","intent":"STUDENT_PROFILE"}
+{"text":"Em chỉnh hs cá nhân hoặc hồ sơ năng lực ở đâu?","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn lọc các cơ hội thực tập theo ngành phù hợp","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Có thể xem các vị trí công bố cho sinh viên ở đâu?","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Tìm nhanh một cơ hội thực tập còn mở","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sinh viên mở cơ hội thực tập để xem yêu cầu công việc","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sau khi gửi nguyện vọng, em xem trạng thái ở đâu?","intent":"STUDENT_PREFERENCES"}
+{"text":"Em muốn xác nhận lời mời và đồng ý chia sẻ hồ sơ","intent":"STUDENT_PREFERENCES"}
+{"text":"Gửi nguyện vọng thực tập trong trang cơ hội thế nào?","intent":"STUDENT_PREFERENCES"}
+{"text":"Lời mời sinh viên đang chờ phản hồi nằm ở đâu?","intent":"STUDENT_PREFERENCES"}
+{"text":"Kiểm tra điểm đã công bố trong báo cáo và đánh giá","intent":"STUDENT_INTERNSHIP"}
+{"text":"Em cần nộp báo cáo tuần cho ca thực tập hiện tại","intent":"STUDENT_INTERNSHIP"}
+{"text":"Xem hạn bài nộp và nhiệm vụ được giao trong portal sinh viên","intent":"STUDENT_INTERNSHIP"}
+{"text":"Điểm và kết quả đánh giá của em hiển thị chỗ nào?","intent":"STUDENT_INTERNSHIP"}
+{"text":"Admin tìm kiếm danh sách người dùng và trạng thái tài khoản","intent":"ADMIN_DIRECTORY"}
+{"text":"Xem tổng quan quản trị và danh sách tổ chức","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị mở trang người dùng để tra cứu","intent":"ADMIN_DIRECTORY"}
+{"text":"Tìm trường trong danh sách tổ chức của Admin","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị viên duyệt hồ sơ đăng ký tổ chức chờ xét duyệt","intent":"ADMIN_APPLICATIONS"}
+{"text":"Minh chứng quyền đại diện của hồ sơ đăng ký kiểm tra ở đâu?","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin chọn hồ sơ tổ chức đã nộp để xét duyệt","intent":"ADMIN_APPLICATIONS"}
+{"text":"Giải quyết hồ sơ đăng ký trường với quyền quản trị","intent":"ADMIN_APPLICATIONS"}
+{"text":"Mục quản trị đánh giá cộng đồng đã công bố","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin soạn và xuất bản bài viết cho Góc kết nối","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị duyệt nội dung đánh giá cộng đồng trên mạng lưới","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin đổi trạng thái của bài viết trong Tin tức và hoạt động","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin tra cứu sự kiện trong nhật ký kiểm toán","intent":"ADMIN_AUDIT"}
+{"text":"Xem audit log để biết thay đổi quản trị","intent":"ADMIN_AUDIT"}
+{"text":"Mở nhật ký hệ thống và lọc sự kiện theo ngày","intent":"ADMIN_AUDIT"}
+{"text":"Tìm sự kiện của tài khoản trong audit log","intent":"ADMIN_AUDIT"}
+{"text":"Cách nấu một bát phở gà","intent":"OUT_OF_SCOPE"}
+{"text":"Thời tiết Đà Nẵng cuối tuần có mưa không?","intent":"OUT_OF_SCOPE"}
+{"text":"Lịch thi đấu và kết quả bóng đá hôm nay","intent":"OUT_OF_SCOPE"}
+{"text":"Giá vàng hôm nay tăng hay giảm?","intent":"OUT_OF_SCOPE"}
+{"text":"Tìm vé máy bay đi Hà Nội tuần này","intent":"OUT_OF_SCOPE"}
+{"text":"Gợi ý một bộ phim hài","intent":"OUT_OF_SCOPE"}
+{"text":"Mua điện thoại nào giá dưới năm triệu?","intent":"OUT_OF_SCOPE"}
+{"text":"Giải giúp em bài toán phương trình","intent":"OUT_OF_SCOPE"}
+{"text":"Tôi muốn tạo tài khoản tổ chức","intent":"PUBLIC_REGISTRATION"}
+{"text":"Chỗ đăng ký doanh nghiệp mới nằm ở đâu","intent":"PUBLIC_REGISTRATION"}
+{"text":"Công ty lập nick kiểu gì","intent":"PUBLIC_REGISTRATION"}
+{"text":"Nhà trường bắt đầu đăng ký nền tảng thế nào","intent":"PUBLIC_REGISTRATION"}
+{"text":"dk tổ chức bằng email ở đâu","intent":"PUBLIC_REGISTRATION"}
+{"text":"Link xác thực email 48 giờ hết hạn thì làm gì","intent":"PUBLIC_REGISTRATION"}
+{"text":"Thư xác nhận đăng ký đã quá hạn","intent":"PUBLIC_REGISTRATION"}
+{"text":"Mail xác thực 48h bị hết hạn xin lại thế nào","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tôi để quá 48 giờ mới mở link xác thực","intent":"PUBLIC_REGISTRATION"}
+{"text":"Liên kết xác thực đã hết hạn thì lấy link mới ở đâu","intent":"PUBLIC_REGISTRATION"}
+{"text":"Không nhận được email xác thực tổ chức","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tìm khắp hộp thư mà không thấy mail xác minh đăng ký","intent":"PUBLIC_REGISTRATION"}
+{"text":"Đã đăng ký công ty mà chưa thấy thư gửi về","intent":"PUBLIC_REGISTRATION"}
+{"text":"Nhà trường chưa nhận thư xác thực hộp mail","intent":"PUBLIC_REGISTRATION"}
+{"text":"Mail kích hoạt tổ chức không đến","intent":"PUBLIC_REGISTRATION"}
+{"text":"Quên mật khẩu đăng nhập thì làm gì","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tôi muốn lấy lại mật khẩu UTBridora","intent":"PUBLIC_REGISTRATION"}
+{"text":"Không nhớ mk tài khoản đăng nhập","intent":"PUBLIC_REGISTRATION"}
+{"text":"Cần đặt lại mật khẩu từ email","intent":"PUBLIC_REGISTRATION"}
+{"text":"Có cách nào khôi phục mật khẩu bị quên","intent":"PUBLIC_REGISTRATION"}
+{"text":"Đã xác thực email nhưng chưa thấy nút kết nối","intent":"PUBLIC_REGISTRATION"}
+{"text":"Mở mail xong sao chưa gửi đề nghị kết nối được","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tại sao xác minh email rồi vẫn chưa có quyền kết nối","intent":"PUBLIC_REGISTRATION"}
+{"text":"Đã đăng ký thành công mà nút kết nối chưa hiện","intent":"PUBLIC_REGISTRATION"}
+{"text":"Email đã xác thực chưa được quyền đại diện","intent":"PUBLIC_REGISTRATION"}
+{"text":"Nộp hồ sơ đại diện cần giấy tờ gì","intent":"PUBLIC_REGISTRATION"}
+{"text":"Doanh nghiệp chuẩn bị minh chứng gì để nộp onboarding","intent":"PUBLIC_REGISTRATION"}
+{"text":"Trường xin quyền đại diện phải gửi giấy nào","intent":"PUBLIC_REGISTRATION"}
+{"text":"Hồ sơ tổ chức có cần văn bản ủy quyền không","intent":"PUBLIC_REGISTRATION"}
+{"text":"Cho hỏi giấy tờ xác minh người đại diện khi đăng ký","intent":"PUBLIC_REGISTRATION"}
+{"text":"Sinh viên có tự đăng ký ở dang-ky-to-chuc không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Em dùng form đăng ký doanh nghiệp để tạo tài khoản sinh viên được không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Sinh viên tự lập tài khoản công khai được à","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Form tổ chức có chỗ đăng ký sv không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Em là sinh viên mới có tự đăng ký trên trang mạng lưới không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Sinh viên chưa được nhà trường gửi thư mời","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Em không thấy email kích hoạt do trường gửi","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Nhà trường gửi lời mời sinh viên rồi mà em chưa thấy","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Link kích hoạt sinh viên trong thư bị hết hạn","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Em nên liên hệ ai để được gửi lời mời sinh viên","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"UTBridora dùng để làm gì","intent":"PUBLIC_INTRO"}
+{"text":"Nền tảng này giải quyết việc gì","intent":"PUBLIC_INTRO"}
+{"text":"Trang này giúp gì cho trường và công ty","intent":"PUBLIC_INTRO"}
+{"text":"Cho xin giới thiệu lợi ích UTBridora","intent":"PUBLIC_INTRO"}
+{"text":"Mạng lưới này dành cho những ai","intent":"PUBLIC_INTRO"}
+{"text":"Tham gia mạng lưới thì doanh nghiệp được lợi gì","intent":"PUBLIC_INTRO"}
+{"text":"Công ty nên dùng UTBridora vì sao","intent":"PUBLIC_INTRO"}
+{"text":"Doanh nghiệp có thể tiếp cận sinh viên qua nền tảng không","intent":"PUBLIC_INTRO"}
+{"text":"UTBridora giúp việc tuyển thực tập sinh thế nào","intent":"PUBLIC_INTRO"}
+{"text":"Lợi ích của doanh nghiệp khi tham gia là gì","intent":"PUBLIC_INTRO"}
+{"text":"Quy trình hợp tác 4 bước là gì","intent":"PUBLIC_PROCESS"}
+{"text":"Cho xem bốn bước kết nối","intent":"PUBLIC_PROCESS"}
+{"text":"Hợp tác với trường cần đi qua mấy bước","intent":"PUBLIC_PROCESS"}
+{"text":"Các giai đoạn từ đăng ký đến kết nối thế nào","intent":"PUBLIC_PROCESS"}
+{"text":"Bat tay voi truong kieu gi","intent":"PUBLIC_PROCESS"}
+{"text":"Hồ sơ tổ chức duyệt xong làm bước nào","intent":"PUBLIC_PROCESS"}
+{"text":"Có quyền đại diện rồi bắt đầu hợp tác ra sao","intent":"PUBLIC_PROCESS"}
+{"text":"Khi được duyệt tổ chức thì tiếp theo làm gì","intent":"PUBLIC_PROCESS"}
+{"text":"Được xác nhận tư cách rồi nên tìm đối tác thế nào","intent":"PUBLIC_PROCESS"}
+{"text":"Sau phê duyệt đăng ký tổ chức làm gì để kết nối","intent":"PUBLIC_PROCESS"}
+{"text":"Tại sao không thấy danh bạ tổ chức khi chưa đăng nhập","intent":"PUBLIC_PRIVACY"}
+{"text":"Khách có được xem danh bạ riêng tư không","intent":"PUBLIC_PRIVACY"}
+{"text":"Không đăng nhập có xem thông tin chi tiết đối tác không","intent":"PUBLIC_PRIVACY"}
+{"text":"Tại sao danh bạ bị ẩn đối với khách","intent":"PUBLIC_PRIVACY"}
+{"text":"Ai xem được hồ sơ đối tác chi tiết","intent":"PUBLIC_PRIVACY"}
+{"text":"Người ngoài có thấy thông tin cá nhân không","intent":"PUBLIC_PRIVACY"}
+{"text":"Thông tin liên hệ tổ chức có công khai cho tất cả không","intent":"PUBLIC_PRIVACY"}
+{"text":"Chia sẻ dữ liệu sinh viên được bảo vệ thế nào","intent":"PUBLIC_PRIVACY"}
+{"text":"Ai có thể thấy giấy tờ và hồ sơ riêng","intent":"PUBLIC_PRIVACY"}
+{"text":"Tại sao cần kiểm tra quyền trước khi đọc dữ liệu","intent":"PUBLIC_PRIVACY"}
+{"text":"Mở FAQ trên trang mạng lưới","intent":"PUBLIC_PRIVACY"}
+{"text":"Tìm mục giải đáp câu hỏi thường gặp ở đâu","intent":"PUBLIC_PRIVACY"}
+{"text":"Lien he tro giup ve dang ky","intent":"PUBLIC_PRIVACY"}
+{"text":"Tôi cần trợ giúp và xem FAQ","intent":"PUBLIC_PRIVACY"}
+{"text":"Trang nào giải thích vấn đề xác thực phổ biến","intent":"PUBLIC_PRIVACY"}
+{"text":"Cách lọc đánh giá 5 sao","intent":"PUBLIC_REVIEW"}
+{"text":"Lọc phản hồi theo 1 đến 5 sao làm thế nào","intent":"PUBLIC_REVIEW"}
+{"text":"Muốn xem đánh giá cộng đồng theo số sao","intent":"PUBLIC_REVIEW"}
+{"text":"Cho lọc review theo 4 sao","intent":"PUBLIC_REVIEW"}
+{"text":"Xem nhận xét đã công bố theo mức sao nào","intent":"PUBLIC_REVIEW"}
+{"text":"Lọc đánh giá cộng đồng theo phân loại","intent":"PUBLIC_REVIEW"}
+{"text":"Chỉ xem nhận xét của sinh viên ở mục cộng đồng","intent":"PUBLIC_REVIEW"}
+{"text":"Loc review cua doanh nghiep","intent":"PUBLIC_REVIEW"}
+{"text":"Chọn chỉ phản hồi cộng đồng của nhà trường","intent":"PUBLIC_REVIEW"}
+{"text":"Bỏ lọc nhóm người gửi đánh giá","intent":"PUBLIC_REVIEW"}
+{"text":"Gửi đánh giá có hiện ngay không","intent":"PUBLIC_REVIEW"}
+{"text":"Viết nhận xét cộng đồng trang công khai thế nào","intent":"PUBLIC_REVIEW"}
+{"text":"Cho tôi chấm sao và gửi cảm nhận","intent":"PUBLIC_REVIEW"}
+{"text":"Phản hồi cộng đồng có tự công bố sau khi gửi không","intent":"PUBLIC_REVIEW"}
+{"text":"Đọc bài viết về một chủ đề ở đâu","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm bài tin tức theo chủ đề đào tạo","intent":"PUBLIC_ARTICLE"}
+{"text":"Cách lọc bài viết hợp tác trên trang công khai","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm bài viết theo tiêu đề làm sao","intent":"PUBLIC_ARTICLE"}
+{"text":"Mở bài tin về sinh viên trong Góc kết nối","intent":"PUBLIC_ARTICLE"}
+{"text":"Bài viết nào mới đăng trên mạng lưới","intent":"PUBLIC_ARTICLE"}
+{"text":"Cho xem tin mới nhất trang công khai","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm các bài đã công bố gần đây","intent":"PUBLIC_ARTICLE"}
+{"text":"Mở danh sách tin mới xuất bản","intent":"PUBLIC_ARTICLE"}
+{"text":"Có bài mới nào để đọc không","intent":"PUBLIC_ARTICLE"}
+{"text":"Trường tạo kỳ thực tập mới ở đâu","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Cán bộ thêm một học kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Tạo kỳ mới cần thao tác nào trong Vận hành tổ chức","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thiết lập kỳ thực tập cho trường từ đầu","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Mở kỳ thực tập mới rồi nhập ngày bắt đầu kết thúc","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Cách tạo danh mục ngành trong kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Trường thêm ngành vào danh mục học vụ chỗ nào","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Kỳ thực tập chưa có danh mục ngành thì thiết lập ở đâu","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Nhập mã ngành trước khi nhập danh sách sinh viên","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Mở danh sách ngành được dùng cho kỳ mới","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Phân công quyền cán bộ theo kỳ thế nào","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Cấp quyền xét duyệt cho cán bộ trường ở đâu","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Nhà trường phân quyền đối chiếu hồ sơ cho nhân sự","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thêm người phụ trách kỳ thực tập và chọn quyền","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Cách gán quyền cho cán bộ nhà trường","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thu hồi phân công quyền cán bộ ở đâu","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Cán bộ đã chuyển công tác thì gỡ quyền kỳ này thế nào","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Trường muốn bỏ nhiệm vụ đã cấp cho nhân sự","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Chấm dứt một phân công đang còn hiệu lực","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Rút lại quyền cán bộ của kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Nhập danh sách sinh viên hàng loạt thế nào","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Trường nhập file Excel danh sách lớp ở đâu","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Import danh sách sinh viên cho kỳ thực tập","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ tải mẫu danh sách sinh viên hàng loạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Thêm nhiều sv vào kỳ bằng tệp","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cách gửi lại email kích hoạt cho sinh viên","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Sinh viên chưa nhận mail trường làm sao gửi lại","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ phát hành lại lời mời kích hoạt SV","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Thư kích hoạt sinh viên hết hạn trường làm gì","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Tìm nút gửi lại email ở danh sách sinh viên","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Tệp nhập sinh viên báo lỗi từng dòng thì sửa sao","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"File import danh sách lớp bị trùng email","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Kết quả nhập SV có mã sai và email lỗi","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Danh sách sinh viên không nhập được hết","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ sửa lỗi tệp danh sách sinh viên thế nào","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Doanh nghiệp gửi xác minh trường xử lý ở đâu","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Cán bộ xét duyệt hồ sơ xác minh công ty ra sao","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường mở minh chứng doanh nghiệp vừa gửi","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Phê duyệt hồ sơ xác minh doanh nghiệp ở mục nào","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường cần kiểm tra giấy tờ trước khi duyệt xác minh","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Nhà trường xử lý đề nghị hợp tác doanh nghiệp gửi thế nào","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Cán bộ duyệt đề nghị hợp tác BM-02 ở đâu","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Xem và ra quyết định đề nghị hợp tác từ công ty","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường muốn yêu cầu sửa nhu cầu trong đề nghị hợp tác","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Duyệt đề nghị hợp tác phải kiểm tra những gì","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Tại sao sinh viên bị khóa không chọn được để đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Ứng viên đáp ứng mà nút chọn đề cử bị khóa","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Lỗi ACTIVE_PLACEMENT_EXISTS khi nhà trường đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Sinh viên đã có trong đề xuất nên không chọn nữa được à","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ không tick được sinh viên chưa duyệt điều kiện","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Chạy Matching và đề cử sinh viên thế nào","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường đối chiếu hồ sơ với nhu cầu ở đâu","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ lọc nhóm đáp ứng để đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cách chọn nhu cầu đã duyệt rồi chạy Matching","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Quy trình đối chiếu hồ sơ trước khi đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường rà soát nguyện vọng sinh viên thế nào","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ xử lý nguyện vọng đang chờ ở đâu","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Xem danh sách NV để rà soát theo kỳ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Đọc nguyện vọng sinh viên và lưu kết quả rà soát","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Nhà trường lọc nguyện vọng chưa xử lý chỗ nào","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Nhà trường chia sẻ hồ sơ ứng viên cho doanh nghiệp thế nào","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ kiểm tra sinh viên đồng ý chia sẻ trước khi cấp","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Mở đề xuất sinh viên để cấp bản hồ sơ chia sẻ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường xem tiến trình lời mời và quyền chia sẻ ở đâu","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Khi nào cán bộ được gửi hồ sơ sinh viên cho công ty","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Xem thống kê đối chiếu theo kỳ ở đâu","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ muốn xem báo cáo kết quả Matching","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Nhà trường tra số lượt đối chiếu của từng nhu cầu","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Xem tỉ lệ đáp ứng trong thống kê đối chiếu","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Mở báo cáo đối chiếu cuối kỳ","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Nhà trường tạo placement chờ duyệt thế nào","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ lập hồ sơ tiếp nhận sinh viên sau khi doanh nghiệp đồng ý","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Mở trang Tiếp nhận để tạo hồ sơ placement","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Từ đề xuất đã chấp thuận tạo vị trí thực tập ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cách tạo hồ sơ tiếp nhận sinh viên chờ phê duyệt","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ phê duyệt placement đã tạo thế nào","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhà trường duyệt hồ sơ tiếp nhận ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Mở hồ sơ chờ duyệt để xác nhận sinh viên thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Phê duyệt placement báo sinh viên có thực tập trong kỳ","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Duyệt hồ sơ tiếp nhận đã lập cần kiểm tra gì","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhà trường theo dõi báo cáo tuần của sinh viên ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ muốn xem tiến độ báo cáo tuần theo hồ sơ","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Xem sinh viên đã nộp báo cáo tuần chưa từ cổng trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Mở hồ sơ thực tập để đọc các báo cáo đã nộp","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Theo dõi bài nộp hàng tuần trong kỳ của trường","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhà trường công bố đánh giá đã nộp thế nào","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ công bố điểm cuối kỳ ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Trường muốn công bố kết quả đánh giá thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Chính sách quyền xem điểm kiểm tra trước khi công bố","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nút công bố đánh giá cho sinh viên ở chỗ nào","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ xem trạng thái ca thực tập ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Tìm hồ sơ thực tập theo trường và kỳ","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhà trường muốn xem sinh viên đang thực tập ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Kiểm tra trạng thái từng hồ sơ trong kỳ","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Theo dõi hồ sơ thực tập đang diễn ra chỗ nào","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Duyệt xác minh có đồng thời duyệt đề nghị hợp tác không","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường cần xử lý cả hồ sơ xác minh và hợp tác thế nào","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Doanh nghiệp đã xác minh nhưng đề nghị còn chờ duyệt","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Phân biệt hai bước xác minh công ty và duyệt hợp tác","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Cán bộ muốn biết sau duyệt xác minh có phải vào duyệt đề nghị không","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Doanh nghiệp gửi xác minh theo trường thế nào","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Công ty nộp hồ sơ xác minh cho trường ở đâu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tạo hồ sơ xác minh doanh nghiệp cho trường mới","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tôi cần xác minh cty với trường","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"HR mở chỗ gửi minh chứng xác minh","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Vì sao không chọn được trường khi tạo nhu cầu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Trường chưa xác minh bị ẩn khỏi danh sách chọn","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Doanh nghiệp không thấy trường tiếp nhận trong ô tạo nhu cầu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Công ty muốn đăng nhu cầu mà mất tên trường","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tìm trường không có trong danh sách tạo nhu cầu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Hồ sơ xác minh bị yêu cầu bổ sung thì sửa ở đâu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Trường trả lại chứng từ xác minh công ty","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Hồ sơ doanh nghiệp bị từ chối xác minh xử lý ra sao","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Cần khắc phục lý do trường chưa duyệt xác minh","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Công ty sửa minh chứng sau khi trường phản hồi","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"HR muốn tra tên trường trong danh bạ","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Doanh nghiệp tìm trường đối tác ở đâu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tìm thông tin một trường từ cổng doanh nghiệp","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Có bộ lọc tìm đối tác ở mục nào","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Mở thông tin hồ sơ trường trong danh bạ công ty","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Công ty công bố hồ sơ đối tác thế nào","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Đăng giới thiệu doanh nghiệp lên danh bạ","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Mở cho đối tác xem hồ sơ tổ chức của tôi","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Xem trước hồ sơ doanh nghiệp rồi công bố ở đâu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Cty muốn công khai hồ sơ giới thiệu đối tác","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"HR tạo nhu cầu thực tập thế nào","intent":"ENTERPRISE_DEMAND"}
+{"text":"Công ty đăng vị trí tuyển thực tập sinh ở đâu","intent":"ENTERPRISE_DEMAND"}
+{"text":"Tạo mới nhu cầu cần điền thông tin nào","intent":"ENTERPRISE_DEMAND"}
+{"text":"Tôi muốn thêm một nhu cầu tuyển sinh viên","intent":"ENTERPRISE_DEMAND"}
+{"text":"Tạo bản nháp tuyển thực tập sinh","intent":"ENTERPRISE_DEMAND"}
+{"text":"Lưu bản nháp xong gửi hợp tác ở đâu","intent":"ENTERPRISE_DEMAND"}
+{"text":"Gửi nhu cầu đã lưu sang trường như thế nào","intent":"ENTERPRISE_DEMAND"}
+{"text":"Tạo nhu cầu rồi, bấm gì để trường nhận được","intent":"ENTERPRISE_DEMAND"}
+{"text":"Gửi đề nghị hợp tác từ nhu cầu nháp","intent":"ENTERPRISE_DEMAND"}
+{"text":"Có bản nháp rồi làm sao gửi nhà trường xét","intent":"ENTERPRISE_DEMAND"}
+{"text":"Nhà trường yêu cầu bổ sung đề nghị hợp tác","intent":"ENTERPRISE_DEMAND"}
+{"text":"Trường trả lại đề nghị tuyển thực tập sửa thế nào","intent":"ENTERPRISE_DEMAND"}
+{"text":"Sửa nhu cầu khi đề nghị hợp tác cần bổ sung","intent":"ENTERPRISE_DEMAND"}
+{"text":"Đề nghị hợp tác bị trả về thì gửi lại ra sao","intent":"ENTERPRISE_DEMAND"}
+{"text":"Doanh nghiệp cần chỉnh lại nhu cầu theo phản hồi của trường","intent":"ENTERPRISE_DEMAND"}
+{"text":"Xem phản hồi trường sau khi gửi hợp tác ở đâu","intent":"ENTERPRISE_DEMAND"}
+{"text":"Trường đã duyệt nhu cầu của công ty chưa xem chỗ nào","intent":"ENTERPRISE_DEMAND"}
+{"text":"Theo dõi tình trạng đề nghị hợp tác đã gửi","intent":"ENTERPRISE_DEMAND"}
+{"text":"Gửi nhu cầu rồi kiểm tra trường phản hồi ở đâu","intent":"ENTERPRISE_DEMAND"}
+{"text":"Khi đề nghị được xử lý thì tìm thông báo ở trang nào","intent":"ENTERPRISE_DEMAND"}
+{"text":"Doanh nghiệp xem hồ sơ sinh viên được chia sẻ ở đâu","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"HR đọc CV sinh viên do trường đề xuất thế nào","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Công ty mở hồ sơ ứng viên được trường cấp quyền","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Xem các dữ liệu trường chia sẻ cho doanh nghiệp","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Ứng viên được giới thiệu có hồ sơ xem ở mục nào","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Sao không thấy hồ sơ ứng viên đã đề xuất","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp bị chặn xem hồ sơ sinh viên đã từng mở","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Ứng viên có tên nhưng hồ sơ không mở được","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Quyền chia sẻ bên công ty hết hạn thì sao","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Hồ sơ đã chia sẻ bị thu hồi còn xem được không","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Không bấm đồng ý tiếp nhận được vì sinh viên có thực tập","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Lỗi ACTIVE_PLACEMENT_EXISTS khi doanh nghiệp nhận sinh viên","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp bị chặn chấp thuận ứng viên hết hạn giữ chỗ","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"HR bấm nhận ứng viên báo đã có thực tập trong kỳ","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Giữ chỗ quá hạn thì vì sao không tiếp nhận được","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Cty muốn từ chối ứng viên được đề cử","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Chỗ trả lời không nhận ứng viên ở đâu","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"HR phản hồi từ chối đề xuất từ trường","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp ghi lý do từ chối sinh viên ở đâu","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Từ chối ứng viên đã chia sẻ hồ sơ thế nào","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp mời Mentor hướng dẫn sinh viên thế nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Gửi lời mời người hướng dẫn cho nhóm ở đâu","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR muốn mời người kèm thực tập sinh","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Thêm lời mời Mentor vào một nhóm thực tập","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Công ty gửi lời mời mentor mới ở chỗ nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Theo dõi lời mời mentor đã gửi ở đâu","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Kiểm tra mentor đã nhận lời mời chưa","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Công ty muốn gửi lại lời mời người hướng dẫn","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Thu hồi lời mời mentor chưa chấp nhận","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Lời mời mentor bị treo thì xem trạng thái chỗ nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR quản lý đợt thực tập ở đâu","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Đi đến danh sách đợt của công ty","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Doanh nghiệp chọn ca thực tập theo phân công thế nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Tìm cohort thực tập trong workspace","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Xem hồ sơ theo đợt thực tập của doanh nghiệp","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Công ty phân nhóm cho sinh viên ở đâu","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR mở nhóm thực tập để xem thành viên","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Quản lý group và mentor trong đợt","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Kiểm tra ca sinh viên thuộc nhóm nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Xem danh sách nhóm thực tập của công ty","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Doanh nghiệp muốn mở bảng Kanban hồ sơ thực tập","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Xem ca thực tập và bảng công việc ở đâu","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR tìm hồ sơ để mở tiến độ nhiệm vụ","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Mở bảng công việc của sinh viên trong nhóm","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Các bài làm và báo cáo của ca thực tập xem ở chỗ nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Người hướng dẫn giao nhiệm vụ thực tập thế nào","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Mentor tạo công việc cho sinh viên ở đâu","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Công ty muốn giao bài có hạn nộp","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Tạo nhiệm vụ mới trong bảng công việc","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"HR tìm nút giao việc trong workspace thực tập","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Mentor chấm đánh giá cuối kỳ thế nào","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Chấm điểm thực tập sinh ở đâu trong cổng doanh nghiệp","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Người hướng dẫn nộp phiếu chấm thế nào","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Cách lưu nháp và nộp điểm do mentor chấm","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Mentor thêm nhận xét cuối kỳ ở trang nào","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Đã có thực tập đang hoạt động có nhận lời mời thứ hai được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Em bấm nhận lời mời mới bị ACTIVE_PLACEMENT_EXISTS","intent":"STUDENT_PREFERENCES"}
+{"text":"Đã có placement approved trong kỳ thì có nhận thêm lời mời không","intent":"STUDENT_PREFERENCES"}
+{"text":"Em đã có chỗ thực tập mà công ty khác mời có nhận được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên có thực tập trong kỳ bị chặn đồng ý lời mời khác","intent":"STUDENT_PREFERENCES"}
+{"text":"Đã có thực tập có gửi nguyện vọng dự phòng được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Em đang thực tập vẫn muốn gửi nv dự phòng","intent":"STUDENT_PREFERENCES"}
+{"text":"Có placement active thì có thể ứng tuyển dự phòng không","intent":"STUDENT_PREFERENCES"}
+{"text":"Đang có chỗ thực tập mà form nguyện vọng báo cảnh báo có gửi được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Có thực tập được duyệt rồi còn nộp nguyện vọng dự phòng được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Thực tập cũ bị hủy có đăng ký lại được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Placement CANCELLED rồi em muốn ứng tuyển lại","intent":"STUDENT_PREFERENCES"}
+{"text":"Vị trí cũ đã hủy thì sinh viên nhận lời mời mới được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Sau khi nhà trường hủy thực tập em có tìm chỗ mới được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Đã hủy chỗ thực tập trước rồi có được nộp lại nguyện vọng","intent":"STUDENT_PREFERENCES"}
+{"text":"Không thấy cơ hội thực tập trong kỳ","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Danh sách cơ hội của em rỗng dù đã chọn kỳ","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Tại sao sinh viên không thấy vị trí tuyển trong kỳ","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Trang cơ hội không hiện chỗ thực tập nào","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em chọn đúng kỳ rồi mà vẫn không có cơ hội","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Cách rút nhận lời mời khi chưa có placement","intent":"STUDENT_PREFERENCES"}
+{"text":"Em đã đồng ý lời mời rồi muốn rút khi chưa tiếp nhận","intent":"STUDENT_PREFERENCES"}
+{"text":"Rút đồng ý nhận lời mời ở chỗ nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Chưa tạo hồ sơ tiếp nhận thì sinh viên hủy đồng ý được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Em đổi ý sau khi chấp nhận lời mời nhưng chưa có placement","intent":"STUDENT_PREFERENCES"}
+{"text":"Cách thu hồi quyền chia sẻ hồ sơ mà vẫn giữ vị trí thực tập","intent":"STUDENT_PREFERENCES"}
+{"text":"Em muốn ngừng cho công ty xem hồ sơ nhưng vẫn đi thực tập","intent":"STUDENT_PREFERENCES"}
+{"text":"Thu hồi quyền xem hồ sơ có mất chỗ không","intent":"STUDENT_PREFERENCES"}
+{"text":"Rút đồng ý chia sẻ dữ liệu mà giữ placement thế nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Đã có chỗ thực tập rồi thu hồi truy cập hồ sơ được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Thêm CV ở đâu trong hồ sơ sinh viên","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn up CV thực tập vào hồ sơ","intent":"STUDENT_PROFILE"}
+{"text":"Tải CV mới để thay bản cũ như thế nào","intent":"STUDENT_PROFILE"}
+{"text":"Mở tab CV hồ sơ năng lực để tải tệp","intent":"STUDENT_PROFILE"}
+{"text":"Nộp file CV vào hồ sơ năng lực chỗ nào","intent":"STUDENT_PROFILE"}
+{"text":"Thêm chứng chỉ vào hồ sơ năng lực thế nào","intent":"STUDENT_PROFILE"}
+{"text":"Em có chứng chỉ mới muốn khai báo","intent":"STUDENT_PROFILE"}
+{"text":"Hồ sơ sinh viên nhập bằng chứng chỉ ở đâu","intent":"STUDENT_PROFILE"}
+{"text":"Cách thêm minh chứng cho chứng chỉ","intent":"STUDENT_PROFILE"}
+{"text":"Tìm tab chứng chỉ trong hồ sơ sinh viên","intent":"STUDENT_PROFILE"}
+{"text":"Thêm dự án đã làm vào hồ sơ năng lực","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn bổ sung portfolio dự án cá nhân","intent":"STUDENT_PROFILE"}
+{"text":"Sinh viên cập nhật dự án thực hành ở đâu","intent":"STUDENT_PROFILE"}
+{"text":"Ghi vai trò dự án trong hồ sơ cách nào","intent":"STUDENT_PROFILE"}
+{"text":"Hồ sơ năng lực thêm một dự án mới ra sao","intent":"STUDENT_PROFILE"}
+{"text":"Cách nộp báo cáo tuần cho mentor","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sinh viên gửi báo cáo hàng tuần ở trang nào","intent":"STUDENT_INTERNSHIP"}
+{"text":"Nop bc tuan cho nguoi huong dan","intent":"STUDENT_INTERNSHIP"}
+{"text":"Em muốn nộp báo cáo thực tập tuần này","intent":"STUDENT_INTERNSHIP"}
+{"text":"Mở phần Báo cáo tuần từ trang nhiệm vụ thế nào","intent":"STUDENT_INTERNSHIP"}
+{"text":"Xem kết quả đánh giá cuối kỳ ở đâu","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sinh viên kiểm tra điểm thực tập đã công bố","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sao em chưa nhìn thấy điểm thực tập","intent":"STUDENT_INTERNSHIP"}
+{"text":"Xem nhận xét và điểm thực tập của em","intent":"STUDENT_INTERNSHIP"}
+{"text":"Ở đâu để đọc đánh giá thực tập sau công bố","intent":"STUDENT_INTERNSHIP"}
+{"text":"Nộp bài cho nhiệm vụ được giao như thế nào","intent":"STUDENT_INTERNSHIP"}
+{"text":"Em gửi file bài làm nhiệm vụ thực tập ở đâu","intent":"STUDENT_INTERNSHIP"}
+{"text":"Hướng dẫn up bài tập khi mentor giao","intent":"STUDENT_INTERNSHIP"}
+{"text":"Mở bài nộp nhiệm vụ và tải minh chứng","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sinh viên cần bấm nộp bài ở màn hình nào","intent":"STUDENT_INTERNSHIP"}
+{"text":"Em gửi nguyện vọng vào một vị trí thế nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Bấm đâu để gửi nv ứng tuyển thực tập","intent":"STUDENT_PREFERENCES"}
+{"text":"Nộp nguyện vọng lần đầu cho cơ hội thực tập","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên ứng tuyển từ trang cơ hội ra sao","intent":"STUDENT_PREFERENCES"}
+{"text":"Tìm nút đăng ký nguyện vọng công việc đang mở","intent":"STUDENT_PREFERENCES"}
+{"text":"Kiểm tra trạng thái nguyện vọng đã gửi ở đâu","intent":"STUDENT_PREFERENCES"}
+{"text":"Đơn em gửi cho cơ hội thực tập ở trang nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Xem nv đang chờ rà soát thế nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Ứng tuyển rồi làm sao xem lại nguyện vọng","intent":"STUDENT_PREFERENCES"}
+{"text":"Theo dõi kết quả đơn đã gửi cho trường","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên trả lời lời mời thực tập thế nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Mở lời mời vừa nhận và chọn đồng ý","intent":"STUDENT_PREFERENCES"}
+{"text":"Em muốn chấp nhận lời mời còn hạn","intent":"STUDENT_PREFERENCES"}
+{"text":"Phản hồi lời mời trước khi hết hạn ở đâu","intent":"STUDENT_PREFERENCES"}
+{"text":"Cho em biết cách từ chối lời mời thực tập","intent":"STUDENT_PREFERENCES"}
+{"text":"Lời mời thực tập hết hạn rồi làm gì","intent":"STUDENT_PREFERENCES"}
+{"text":"Em quên bấm đồng ý đến khi lời mời quá hạn","intent":"STUDENT_PREFERENCES"}
+{"text":"Có nhận lại lời mời đã hết hạn được không","intent":"STUDENT_PREFERENCES"}
+{"text":"Lời mời không bấm phản hồi vì đã qua hạn","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên nhận lời mời quá muộn thì xử lý thế nào","intent":"STUDENT_PREFERENCES"}
+{"text":"Em nhận mail kích hoạt từ trường thì làm gì","intent":"STUDENT_ACTIVATION"}
+{"text":"Mở liên kết trong thư để kích hoạt tài khoản sinh viên","intent":"STUDENT_ACTIVATION"}
+{"text":"Sinh viên được mời rồi đặt mk ở đâu","intent":"STUDENT_ACTIVATION"}
+{"text":"Em có email mời của trường và muốn đăng nhập lần đầu","intent":"STUDENT_ACTIVATION"}
+{"text":"Cách dùng thư mời kích hoạt của sinh viên","intent":"STUDENT_ACTIVATION"}
+{"text":"Sinh viên mới đăng nhập nên làm gì trước","intent":"STUDENT_ACTIVATION"}
+{"text":"Xem tổng quan sinh viên khi bắt đầu thực tập","intent":"STUDENT_ACTIVATION"}
+{"text":"Sau khi đăng nhập mở trang nào để biết việc cần làm","intent":"STUDENT_ACTIVATION"}
+{"text":"Em vào cổng sinh viên lần đầu nên bắt đầu ở đâu","intent":"STUDENT_ACTIVATION"}
+{"text":"Mở danh sách việc cần làm trong tổng quan cá nhân","intent":"STUDENT_ACTIVATION"}
+{"text":"Lọc cơ hội thực tập theo ngành thế nào","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Tìm chỗ thực tập theo tên doanh nghiệp","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sinh viên muốn xem cơ hội phù hợp với ngành","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Chỗ nào lọc vị trí thực tập đang tuyển","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em muốn tìm cơ hội bằng từ khóa công việc","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sinh viên chỉnh hồ sơ cá nhân ở đâu","intent":"STUDENT_PROFILE"}
+{"text":"Cập nhật học vấn và kỹ năng trong hồ sơ","intent":"STUDENT_PROFILE"}
+{"text":"Thông tin cá nhân sinh viên sai thì sửa như thế nào","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn sửa kỹ năng trên hồ sơ thực tập","intent":"STUDENT_PROFILE"}
+{"text":"Hồ sơ học vấn của em chỉnh trong màn nào","intent":"STUDENT_PROFILE"}
+{"text":"Admin xét duyệt hồ sơ đăng ký tổ chức thế nào","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị kiểm tra giấy tờ đăng ký doanh nghiệp ở đâu","intent":"ADMIN_APPLICATIONS"}
+{"text":"Duyệt hồ sơ xác minh đại diện nhà trường trong Admin","intent":"ADMIN_APPLICATIONS"}
+{"text":"Cần làm gì trước khi phê duyệt hồ sơ đăng ký tổ chức","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị viên mở hồ sơ mới gửi ở mục nào","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin yêu cầu tổ chức bổ sung giấy tờ đăng ký thế nào","intent":"ADMIN_APPLICATIONS"}
+{"text":"Cán bộ quản trị thấy thiếu minh chứng quyền đại diện","intent":"ADMIN_APPLICATIONS"}
+{"text":"Trả hồ sơ tổ chức để bổ sung minh chứng ở đâu","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị ghi nội dung yêu cầu hoàn thiện hồ sơ","intent":"ADMIN_APPLICATIONS"}
+{"text":"Thiếu văn bản ủy quyền thì Admin chọn thao tác gì","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin từ chối hồ sơ đăng ký tổ chức như thế nào","intent":"ADMIN_APPLICATIONS"}
+{"text":"Từ chối hồ sơ không đủ điều kiện đại diện ở đâu","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị ghi căn cứ từ chối hồ sơ đăng ký","intent":"ADMIN_APPLICATIONS"}
+{"text":"Hồ sơ đăng ký doanh nghiệp không đạt thì Admin xử lý chỗ nào","intent":"ADMIN_APPLICATIONS"}
+{"text":"Cách ra quyết định từ chối trong khu xét duyệt tổ chức","intent":"ADMIN_APPLICATIONS"}
+{"text":"Duyệt hai Admin cho quyết định nhạy cảm thế nào","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin thứ hai xác nhận đình chỉ ở đâu","intent":"ADMIN_APPLICATIONS"}
+{"text":"Tôi gửi quyết định nhạy cảm rồi thì ai duyệt","intent":"ADMIN_APPLICATIONS"}
+{"text":"Vì sao Admin không tự duyệt đề nghị của mình","intent":"ADMIN_APPLICATIONS"}
+{"text":"Mở hàng đợi quyết định cần hai quản trị viên","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin tìm tài khoản theo email ở đâu","intent":"ADMIN_DIRECTORY"}
+{"text":"Tra xem người dùng đang hoạt động hay bị khóa","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị lọc tài khoản theo trạng thái nào","intent":"ADMIN_DIRECTORY"}
+{"text":"Cách tra cứu người dùng trong portal quản trị","intent":"ADMIN_DIRECTORY"}
+{"text":"Admin tạm ngưng tài khoản người dùng như thế nào","intent":"ADMIN_DIRECTORY"}
+{"text":"Tắt truy cập tạm thời của một tài khoản ở đâu","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị cần tạm khóa một người dùng","intent":"ADMIN_DIRECTORY"}
+{"text":"Chỗ chỉnh trạng thái tài khoản trong Admin","intent":"ADMIN_DIRECTORY"}
+{"text":"Cách mở thao tác tạm ngưng từ danh sách người dùng","intent":"ADMIN_DIRECTORY"}
+{"text":"Admin tra danh sách tổ chức đã xác minh","intent":"ADMIN_DIRECTORY"}
+{"text":"Tìm doanh nghiệp bằng tên trong danh sách tổ chức","intent":"ADMIN_DIRECTORY"}
+{"text":"Mở danh sách trường được duyệt trong Admin","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị xem trạng thái tổ chức ở đâu","intent":"ADMIN_DIRECTORY"}
+{"text":"Trang liệt kê các trường và công ty dành cho Admin","intent":"ADMIN_DIRECTORY"}
+{"text":"Dashboard tổng quan quản trị ở đâu","intent":"ADMIN_DIRECTORY"}
+{"text":"Xem tình hình hệ thống trên trang tổng quan Admin","intent":"ADMIN_DIRECTORY"}
+{"text":"Quản trị viên xem các mục tổng hợp trên màn nào","intent":"ADMIN_DIRECTORY"}
+{"text":"Admin vừa đăng nhập xem tổng quan chỗ nào","intent":"ADMIN_DIRECTORY"}
+{"text":"Mở trang chính dành cho quản trị viên","intent":"ADMIN_DIRECTORY"}
+{"text":"Admin thêm bài viết mới ở đâu","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Cách đăng bài viết Tin tức & hoạt động","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị soạn tin mới cho mạng lưới đối tác","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Tạo bài mới trên trang quản lý bài viết","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin muốn đăng nội dung mới lên Góc kết nối","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin tải ảnh bìa WebP 15MB cho bài viết","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Ảnh bìa tin tức hỗ trợ PNG JPG WebP không","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Giới hạn dung lượng ảnh bìa bài viết là bao nhiêu","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Đổi ảnh bìa bài viết ở đâu trong Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Cách upload ảnh bìa tin tức từ máy","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin đặt bài viết nổi bật thế nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Muốn ghim một bài lên vị trí nổi bật","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Chỗ chỉnh bài tin tức nổi bật trong Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Bài nổi bật chưa hiện ở ngoài trang mạng lưới","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Cách chọn bài tin nổi bật để hiển thị trước","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin xuất bản một bài viết đang ở bản nháp","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Đưa bản nháp tin tức lên trang công khai","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Chuyển bài từ nháp sang xuất bản trong Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Tôi soạn xong bản nháp muốn công bố ngay","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Mở thao tác xuất bản tin tức chỗ nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin gỡ bài đã xuất bản về bản nháp","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Muốn ẩn tin tức đang hiện trên mạng lưới","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Bỏ xuất bản bài viết mà vẫn giữ nội dung","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Chuyển bài đã công khai về nháp ở đâu","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Gỡ bài tin khỏi trang ngoài mà không xóa","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin xóa hẳn bài viết trong Tin tức bằng cách nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Nút xóa một tin cũ nằm ở đâu","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị muốn loại bỏ vĩnh viễn bài đã soạn","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Xóa bài viết khỏi danh sách quản lý thế nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Có thể xóa bài nháp không còn cần nữa không","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin ẩn đánh giá cộng đồng thế nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Muốn gỡ nhận xét đã công bố khỏi trang công khai","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị ẩn một đánh giá đang hiển thị","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Ẩn phản hồi cộng đồng có nội dung không phù hợp ở đâu","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin muốn bỏ hiển thị review của người dùng","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Hiện lại đánh giá cộng đồng đã bị ẩn thế nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin khôi phục phản hồi đã gỡ khỏi trang công khai","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Đưa review bị ẩn trở lại danh sách hiển thị","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Chỗ bỏ ẩn nhận xét người dùng trong Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị mở lại đánh giá trước đó đã ẩn","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin lọc đánh giá theo trạng thái phân loại và sao","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Xem review 1 sao của sinh viên trong màn quản trị","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Lọc nhóm ẩn và số sao trên danh sách đánh giá Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị chọn bộ lọc đánh giá doanh nghiệp 5 sao","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Cách lọc từng phân loại người gửi trong Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Admin tra cứu nhật ký hệ thống ở đâu","intent":"ADMIN_AUDIT"}
+{"text":"Tìm sự kiện của người dùng trong audit log","intent":"ADMIN_AUDIT"}
+{"text":"Quản trị lọc nhật ký theo ngày và loại sự kiện","intent":"ADMIN_AUDIT"}
+{"text":"Kiểm tra ai đã đổi dữ liệu trong nhật ký hệ thống","intent":"ADMIN_AUDIT"}
+{"text":"Xem dấu vết thao tác quản trị trong audit","intent":"ADMIN_AUDIT"}
+{"text":"Tra nhật ký quyết định phê duyệt tổ chức đã thực hiện","intent":"ADMIN_AUDIT"}
+{"text":"Admin xem ai xử lý một hồ sơ đăng ký trong log","intent":"ADMIN_AUDIT"}
+{"text":"Tìm dấu vết phê duyệt trong nhật ký kiểm toán","intent":"ADMIN_AUDIT"}
+{"text":"Kiểm tra lịch sử quyết định quản trị theo tài khoản","intent":"ADMIN_AUDIT"}
+{"text":"Xem sự kiện từ chối hồ sơ trong audit log ở đâu","intent":"ADMIN_AUDIT"}
+{"text":"Không tìm thấy sự kiện trong nhật ký kiểm toán","intent":"ADMIN_AUDIT"}
+{"text":"Audit log không ra kết quả khi lọc theo ngày","intent":"ADMIN_AUDIT"}
+{"text":"Quản trị lọc nhật ký nhưng ra danh sách trống","intent":"ADMIN_AUDIT"}
+{"text":"Tìm audit event không thấy bản ghi thì kiểm tra gì","intent":"ADMIN_AUDIT"}
+{"text":"Mở rộng phạm vi tìm kiếm audit log thế nào","intent":"ADMIN_AUDIT"}
+{"text":"Điểm trung bình đánh giá cộng đồng là bao nhiêu","intent":"PUBLIC_REVIEW"}
+{"text":"Hiện có bao nhiêu đánh giá công khai","intent":"PUBLIC_REVIEW"}
+{"text":"Tổng số review và số sao trung bình ở đâu","intent":"PUBLIC_REVIEW"}
+{"text":"Có mấy đánh giá đã công bố trên mạng lưới","intent":"PUBLIC_REVIEW"}
+{"text":"Cho biết thống kê sao trung bình của đánh giá cộng đồng","intent":"PUBLIC_REVIEW"}
+{"text":"Nhà trường kích hoạt placement sau duyệt ra sao","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Hồ sơ tiếp nhận đã duyệt rồi bước kích hoạt ở đâu","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Cán bộ kích hoạt thực tập cho sinh viên thế nào","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Mở thao tác kích hoạt hồ sơ đã được phê duyệt","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Sau phê duyệt tiếp nhận, trường làm gì để sinh viên vào thực tập","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"HR không thấy nhóm thực tập trong đợt","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Danh sách nhóm của công ty bị trống","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Không tìm thấy group thực tập dù đã tạo nhóm","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Lọc sai đợt làm danh sách nhóm không hiện phải làm gì","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Doanh nghiệp kiểm tra nhóm thực tập bị ẩn ở bộ lọc","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Thêm tệp minh chứng vào hồ sơ năng lực ở đâu","intent":"STUDENT_PROFILE"}
+{"text":"Em cần tải tài liệu chứng minh kỹ năng","intent":"STUDENT_PROFILE"}
+{"text":"Nộp minh chứng năng lực sinh viên vào mục nào","intent":"STUDENT_PROFILE"}
+{"text":"Cách đính kèm file minh chứng trong hồ sơ","intent":"STUDENT_PROFILE"}
+{"text":"Sinh viên muốn bổ sung tệp kỹ năng đã học","intent":"STUDENT_PROFILE"}
+{"text":"Admin kiểm tra bài tin trước khi xuất bản thế nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Muốn rà bản nháp bài viết trước khi đưa lên trang","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Kiểm tra ảnh và tóm tắt tin mới ở màn chỉnh sửa","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Xem bài đã công bố ngoài mạng lưới từ trang Admin","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị rà lại nội dung bài viết chỗ nào","intent":"ADMIN_PUBLIC_CONTENT"}
+{"intent":"GREETING","text":"Hei chào, trợ lý có ở đó không"}
+{"intent":"GREETING","text":"Chào buổi chiều nha trợ lý"}
+{"intent":"GREETING","text":"Em cảm ơn rất nhiều nhé"}
+{"intent":"GREETING","text":"cám ơn nghen"}
+{"intent":"GREETING","text":"Hẹn gặp lại trợ lý sau"}
+{"intent":"GREETING","text":"Mình gửi lời chào"}
+{"intent":"GREETING","text":"Chào buổi tối nè"}
+{"intent":"GREETING","text":"Nói lời tạm biệt với trợ lý"}
+{"intent":"GREETING","text":"Cảm ơn nha, mình hiểu rồi"}
+{"intent":"GREETING","text":"Hello trợ lý ơi"}
+{"intent":"OUT_OF_SCOPE","text":"Giải bài toán đạo hàm"}
+{"intent":"OUT_OF_SCOPE","text":"Viết đoạn code Python tính giai thừa"}
+{"intent":"OUT_OF_SCOPE","text":"Quán ăn nào gần đây đang mở cửa"}
+{"intent":"OUT_OF_SCOPE","text":"Cho mình công thức nấu bánh mì"}
+{"intent":"OUT_OF_SCOPE","text":"Kết quả xổ số hôm nay"}
+{"intent":"OUT_OF_SCOPE","text":"Tư vấn giá cổ phiếu tuần này"}
+{"intent":"OUT_OF_SCOPE","text":"Chọn khách sạn đi du lịch Đà Lạt"}
+{"intent":"OUT_OF_SCOPE","text":"Tôi muốn xem thời tiết biển Nha Trang"}
+{"intent":"OUT_OF_SCOPE","text":"Lịch bóng đá Ngoại hạng Anh tối nay"}
+{"intent":"OUT_OF_SCOPE","text":"Hướng dẫn sửa điện thoại không lên màn hình"}
+{"intent":"OUT_OF_SCOPE","text":"Kể chuyện cười vui vui đi"}
+{"intent":"OUT_OF_SCOPE","text":"Mua vé xem phim chiếu rạp"}
+{"intent":"OUT_OF_SCOPE","text":"Tỷ giá đô la sang tiền Việt"}
+{"intent":"OUT_OF_SCOPE","text":"Cách muối dưa cải đúng vị"}
+{"intent":"OUT_OF_SCOPE","text":"Học nấu món bún chả"}
+{"intent":"OUT_OF_SCOPE","text":"Hướng dẫn gieo hạt trồng cà chua"}
+{"intent":"OUT_OF_SCOPE","text":"Biên dịch chương trình C++ báo lỗi"}
+{"intent":"OUT_OF_SCOPE","text":"Viết đoạn code vẽ hình tròn"}
+{"intent":"OUT_OF_SCOPE","text":"Tư vấn chỗ ăn uống giá rẻ"}
+{"intent":"OUT_OF_SCOPE","text":"Du lịch Phú Quốc mùa nào đẹp"}
+{"text":"Quyền lợi của từng bên khi tham gia UTBridora","intent":"PUBLIC_INTRO"}
+{"text":"Giới thiệu UTBridora cho khách mới truy cập trang mạng lưới","intent":"PUBLIC_INTRO"}
+{"text":"Nền tảng mạng lưới đối tác hỗ trợ việc đào tạo ra sao","intent":"PUBLIC_INTRO"}
+{"text":"Ở trang đăng ký tổ chức tôi mở liên kết xác thực email thế nào","intent":"PUBLIC_REGISTRATION"}
+{"text":"Quá 48h đối với thư xác thực tổ chức thì có xin thư mới được không","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tổ chức chưa có tài khoản phải bắt đầu bằng xác thực email nào","intent":"PUBLIC_REGISTRATION"}
+{"text":"Tóm tắt sơ đồ bốn bước hợp tác ở trang giới thiệu","intent":"PUBLIC_PROCESS"}
+{"text":"Quy trình kết nối đối tác công khai bắt đầu và kết thúc ở bước nào","intent":"PUBLIC_PROCESS"}
+{"text":"Cách hai tổ chức đi từ đăng ký tới hợp tác trên mạng lưới","intent":"PUBLIC_PROCESS"}
+{"text":"Khách sinh viên muốn tự mở tài khoản qua form của tổ chức được không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Form đăng ký mạng lưới bên ngoài có hỗ trợ sinh viên tự lập tài khoản không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Ngoài trang công khai sinh viên muốn tham gia có phải đăng ký như doanh nghiệp không","intent":"PUBLIC_STUDENT_ACTIVATION"}
+{"text":"Đọc tin đã công bố dành cho người xem trang mạng lưới","intent":"PUBLIC_ARTICLE"}
+{"text":"Tìm kiếm bài viết công khai theo tiêu đề cụ thể","intent":"PUBLIC_ARTICLE"}
+{"text":"Danh mục tin công khai có bài đào tạo nào đáng đọc","intent":"PUBLIC_ARTICLE"}
+{"text":"Khách lọc sao và xem đánh giá cộng đồng công khai chỗ nào","intent":"PUBLIC_REVIEW"}
+{"text":"Chia sẻ cảm nhận và số sao về UTBridora ở trang mạng lưới","intent":"PUBLIC_REVIEW"}
+{"text":"Khách chưa đăng nhập có xem thông tin liên hệ trong danh bạ không","intent":"PUBLIC_PRIVACY"}
+{"text":"Cán bộ trường mở học kỳ thực tập trong cấu hình tổ chức","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Người đại diện trường cấp quyền phụ trách kỳ cho cán bộ","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thiết lập mã ngành cho kỳ mới do nhà trường quản lý","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Nhà trường kiểm tra file danh sách sinh viên trước khi gửi thư kích hoạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cán bộ nhập một lớp từ tệp và phát hành thư mời đăng nhập","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Cổng trường gửi lại email kích hoạt từ bảng sinh viên hàng loạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Tài khoản cán bộ trường xét yêu cầu xác minh mà công ty nộp","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Nhà trường xử lý BM-02 từ doanh nghiệp sau khi đọc tiêu chí tuyển","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Cán bộ chọn nhu cầu đã duyệt và chạy đối chiếu để đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Trường rà soát nguyện vọng thực tập do sinh viên nộp trước khi đề cử","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Kiểm tra lý do khóa sinh viên tại màn hình đề cử của nhà trường","intent":"SCHOOL_STAFF_MATCHING"}
+{"text":"Cán bộ xem bài báo cáo tuần của hồ sơ trong kỳ rồi công bố đánh giá","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Nhà trường kê khai hồ sơ placement và duyệt tiếp nhận trong kỳ","intent":"SCHOOL_STAFF_FOLLOWUP"}
+{"text":"Công ty gửi hồ sơ xác minh cho trường để được mở quyền tạo nhu cầu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"HR tìm đối tác trường trong danh bạ và xem hồ sơ có quyền","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Doanh nghiệp muốn công bố giới thiệu tổ chức ở danh bạ đối tác","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Bên tuyển dụng lưu nháp vị trí thực tập rồi gửi đề nghị cho nhà trường","intent":"ENTERPRISE_DEMAND"}
+{"text":"Tôi là HR muốn tạo nhu cầu tuyển thực tập theo kỳ của đối tác","intent":"ENTERPRISE_DEMAND"}
+{"text":"Đăng một nhu cầu mới ở cổng doanh nghiệp rồi kiểm tra phản hồi xét duyệt","intent":"ENTERPRISE_DEMAND"}
+{"text":"Cổng công ty xem ứng viên được trường đề xuất để đồng ý tiếp nhận","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"HR đọc bản hồ sơ sinh viên trường đã chia sẻ từ danh sách ứng viên","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp bị chặn chấp thuận ứng viên mà trường gửi vì giữ chỗ hết hạn","intent":"ENTERPRISE_CANDIDATES"}
+{"text":"Doanh nghiệp chia nhóm và gửi lời mời mentor cho đợt của mình","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Không gian HR mở ca thực tập để phân công mentor và giao nhiệm vụ","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Tra lời mời người hướng dẫn đã gửi từ cổng doanh nghiệp","intent":"ENTERPRISE_INTERNSHIP"}
+{"text":"Người hướng dẫn của doanh nghiệp chấm từng tiêu chí rồi nộp phiếu đánh giá","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Công ty nộp điểm đã chấm cho thực tập sinh theo phân công mentor","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Em có email mời của trường muốn kích hoạt lần đầu và vào tổng quan","intent":"STUDENT_ACTIVATION"}
+{"text":"Sinh viên được nhà trường cấp đường dẫn muốn đặt mật khẩu đăng nhập lần đầu","intent":"STUDENT_ACTIVATION"}
+{"text":"Em cập nhật dự án, CV và chứng chỉ cá nhân trong hồ sơ năng lực","intent":"STUDENT_PROFILE"}
+{"text":"Mở trang năng lực sinh viên để đính kèm tài liệu kỹ năng","intent":"STUDENT_PROFILE"}
+{"text":"Em muốn tìm chỗ đi thực tập còn mở theo ngành mình học","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Sinh viên vào đâu xem các vị trí tuyển đang công bố trong kỳ","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em muốn rút việc đồng ý lời mời trước khi có hồ sơ tiếp nhận","intent":"STUDENT_PREFERENCES"}
+{"text":"Sinh viên đang có chỗ vẫn muốn gửi nguyện vọng dự phòng","intent":"STUDENT_PREFERENCES"}
+{"text":"Em thu hồi quyền chia sẻ CV nhưng muốn giữ vị trí đang thực tập","intent":"STUDENT_PREFERENCES"}
+{"text":"Em muốn nộp báo cáo tuần và xem điểm của chính mình trong hồ sơ thực tập","intent":"STUDENT_INTERNSHIP"}
+{"text":"Sinh viên đi đâu nộp bài đã làm cho nhiệm vụ mentor giao","intent":"STUDENT_INTERNSHIP"}
+{"text":"Nhà trường công bố rồi thì em xem kết quả điểm thực tập ở đâu","intent":"STUDENT_INTERNSHIP"}
+{"text":"Quản trị viên tra cứu danh sách người dùng hoặc tổ chức bằng bộ lọc trạng thái","intent":"ADMIN_DIRECTORY"}
+{"text":"Mở cổng Admin để tìm một tài khoản bằng địa chỉ email","intent":"ADMIN_DIRECTORY"}
+{"text":"Điều phối quản trị thẩm định giấy tờ của hồ sơ đăng ký để cấp quyền đại diện","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quyết định nhạy cảm yêu cầu Admin thứ hai xác nhận căn cứ","intent":"ADMIN_APPLICATIONS"}
+{"text":"Quản trị viên ra quyết định hồ sơ đăng ký tổ chức trong hàng đợi xét duyệt","intent":"ADMIN_APPLICATIONS"}
+{"text":"Admin đổi ảnh bìa WebP rồi xuất bản bài trong khu quản lý tin tức","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Quản trị mở hàng đợi đánh giá cộng đồng để ẩn và hiện lại bình luận","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Màn quản trị dùng để ghim bài nổi bật và xuất bản tin mới","intent":"ADMIN_PUBLIC_CONTENT"}
+{"text":"Tìm lịch sử thay đổi do admin thực hiện theo sự kiện kiểm toán","intent":"ADMIN_AUDIT"}
+{"text":"Quản trị viên lọc audit log theo loại sự kiện và ngày","intent":"ADMIN_AUDIT"}
+{"text":"Mở nhật ký kiểm toán hệ thống để đọc tham chiếu quyết định","intent":"ADMIN_AUDIT"}
+{"text":"Dự đoán đội vô địch World Cup","intent":"OUT_OF_SCOPE"}
+{"text":"Tìm tiệm sửa xe máy gần nhất","intent":"OUT_OF_SCOPE"}
+{"text":"Kết quả bầu cử ở nước ngoài","intent":"OUT_OF_SCOPE"}
+{"text":"Soạn bài thơ tặng người yêu","intent":"OUT_OF_SCOPE"}
+{"text":"Nên đầu tư vàng hay gửi tiết kiệm","intent":"OUT_OF_SCOPE"}
+{"text":"Tóm tắt tiểu thuyết Tam Quốc","intent":"OUT_OF_SCOPE"}
+{"text":"Giá vé tàu từ Hà Nội đi Huế","intent":"OUT_OF_SCOPE"}
+{"text":"Mua cây cảnh để bàn làm việc","intent":"OUT_OF_SCOPE"}
+{"text":"Quy trình làm hộ chiếu đi nước ngoài","intent":"OUT_OF_SCOPE"}
+{"text":"Cách pha cà phê sữa đá","intent":"OUT_OF_SCOPE"}
+{"text":"Giá vàng hôm nay bao nhiêu tiền một lượng","intent":"OUT_OF_SCOPE"}
+{"text":"Viết giúp tôi đoạn code Python sắp xếp mảng","intent":"OUT_OF_SCOPE"}
+{"text":"Dịch câu này sang tiếng Anh giúp mình","intent":"OUT_OF_SCOPE"}
+{"text":"Tối nay ăn gì cho ngon và rẻ","intent":"OUT_OF_SCOPE"}
+{"text":"Kể cho mình nghe một câu chuyện cười","intent":"OUT_OF_SCOPE"}
+{"text":"Đội tuyển bóng đá nào vô địch World Cup","intent":"OUT_OF_SCOPE"}
+{"text":"Giải giúp mình bài toán tích phân này","intent":"OUT_OF_SCOPE"}
+{"text":"Thời tiết Sài Gòn ngày mai có mưa không","intent":"OUT_OF_SCOPE"}
+{"text":"Nên mua điện thoại iPhone hay Samsung","intent":"OUT_OF_SCOPE"}
+{"text":"Cách học tiếng Anh giao tiếp hiệu quả","intent":"OUT_OF_SCOPE"}
+{"text":"Tư vấn giúp mình chọn laptop cho sinh viên","intent":"OUT_OF_SCOPE"}
+{"text":"Tỷ giá đô la Mỹ hôm nay là bao nhiêu","intent":"OUT_OF_SCOPE"}
+{"text":"Làm sao để ngủ ngon hơn vào ban đêm","intent":"OUT_OF_SCOPE"}
+{"text":"Gợi ý vài bộ phim hay cuối tuần","intent":"OUT_OF_SCOPE"}
+{"text":"Đặt vé máy bay đi Đà Nẵng giá rẻ","intent":"OUT_OF_SCOPE"}
+{"text":"Cách sửa lỗi màn hình xanh Windows","intent":"OUT_OF_SCOPE"}
+{"text":"Bạn bao nhiêu tuổi rồi","intent":"OUT_OF_SCOPE"}
+{"text":"Viết giúp mình bài văn tả mùa xuân","intent":"OUT_OF_SCOPE"}
+{"text":"Chỉ mình công thức nấu bún bò Huế","intent":"OUT_OF_SCOPE"}
+{"text":"Lịch chiếu phim rạp hôm nay","intent":"OUT_OF_SCOPE"}
+{"text":"hello trợ lý","intent":"GREETING"}
+{"text":"alo có ai hỗ trợ không","intent":"GREETING"}
+{"text":"chào buổi sáng trợ lý","intent":"GREETING"}
+{"text":"chào buổi chiều bạn nhé","intent":"GREETING"}
+{"text":"hey bot ơi","intent":"GREETING"}
+{"text":"xin chào mình cần hỏi chút","intent":"GREETING"}
+{"text":"Đọc bài viết mới nhất ở Góc kết nối trên trang Mạng lưới đối tác","intent":"PUBLIC_ARTICLE"}
+{"text":"Góc kết nối có những bài viết tin tức nào về hợp tác và đào tạo","intent":"PUBLIC_ARTICLE"}
+{"text":"Lọc bài viết ở Góc kết nối theo chuyên mục Hợp tác Đào tạo Sinh viên","intent":"PUBLIC_ARTICLE"}
+{"text":"Mở mục Tin tức và hoạt động trên trang công khai để đọc bài","intent":"PUBLIC_ARTICLE"}
+{"text":"Xem danh sách bài viết chia sẻ kinh nghiệm thực tập ở Góc kết nối","intent":"PUBLIC_ARTICLE"}
+{"text":"Bài viết nổi bật ở trang Mạng lưới đối tác nằm ở đâu","intent":"PUBLIC_ARTICLE"}
+{"text":"UTBridora là nền tảng gì và hỗ trợ những ai","intent":"PUBLIC_INTRO"}
+{"text":"Giới thiệu tổng quan lợi ích của UTBridora cho trường và doanh nghiệp","intent":"PUBLIC_INTRO"}
+{"text":"Nền tảng UTBridora giúp ích gì cho sinh viên khi đi thực tập","intent":"PUBLIC_INTRO"}
+{"text":"Cán bộ nhà trường xét duyệt hồ sơ xác minh doanh nghiệp ở đâu","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Trường phê duyệt hoặc yêu cầu bổ sung đề nghị hợp tác của doanh nghiệp","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Mở danh sách đề nghị hợp tác đang chờ nhà trường thẩm định","intent":"SCHOOL_STAFF_REVIEW"}
+{"text":"Mentor chấm điểm thực tập sinh theo tiêu chí nào","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Người hướng dẫn nhập điểm đánh giá cuối kỳ ở đâu","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Doanh nghiệp sửa nhận xét đánh giá trước khi nộp thế nào","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Mở phiếu chấm điểm thực tập cho nhóm sinh viên","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Sau khi mentor nộp điểm đánh giá thì có chỉnh sửa lại được không","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Xem danh sách sinh viên chưa được chấm điểm thực tập","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Hướng dẫn người hướng dẫn gửi kết quả đánh giá về nhà trường","intent":"ENTERPRISE_EVALUATION"}
+{"text":"Doanh nghiệp cần gửi giấy tờ gì để trường xác minh","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Hồ sơ xác minh bị trường yêu cầu bổ sung thì nộp lại ở đâu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Tại sao công ty chưa chọn được trường để gửi nhu cầu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Kiểm tra xem trường đã duyệt xác minh doanh nghiệp chưa","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Nộp hồ sơ xác minh doanh nghiệp với trường mới ở đâu","intent":"ENTERPRISE_VERIFICATION"}
+{"text":"Trường và doanh nghiệp kết nối hợp tác qua mấy giai đoạn","intent":"PUBLIC_PROCESS"}
+{"text":"Doanh nghiệp mới đăng ký cần làm những bước nào để tuyển thực tập","intent":"PUBLIC_PROCESS"}
+{"text":"Lộ trình hợp tác đào tạo giữa nhà trường và công ty trên UTBridora","intent":"PUBLIC_PROCESS"}
+{"text":"Sau khi được duyệt tổ chức thì bước kết nối tiếp theo là gì","intent":"PUBLIC_PROCESS"}
+{"text":"Sinh viên lọc cơ hội thực tập theo ngành và kỹ năng ở đâu","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Cơ hội thực tập đã đóng hạn có gửi nguyện vọng được nữa không","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Xem chi tiết tiêu chí tuyển dụng của từng cơ hội thực tập","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Tìm vị trí thực tập còn chỉ tiêu trong kỳ hiện tại","intent":"STUDENT_OPPORTUNITIES"}
+{"text":"Em không thấy email kích hoạt tài khoản sinh viên từ trường","intent":"STUDENT_ACTIVATION"}
+{"text":"Link kích hoạt tài khoản sinh viên trong mail bị hết hạn rồi","intent":"STUDENT_ACTIVATION"}
+{"text":"Sinh viên lần đầu vào hệ thống cần làm những bước nào","intent":"STUDENT_ACTIVATION"}
+{"text":"Cách kiểm tra tiến độ báo cáo tuần và nhiệm vụ mentor giao","intent":"STUDENT_INTERNSHIP"}
+{"text":"Nộp bài tập tuần thực tập có giới hạn định dạng tệp không","intent":"STUDENT_INTERNSHIP"}
+{"text":"Xem nhận xét của mentor cho báo cáo tuần ở đâu","intent":"STUDENT_INTERNSHIP"}
+{"text":"Khi nào sinh viên được xem điểm thực tập chính thức","intent":"STUDENT_INTERNSHIP"}
+{"text":"Cán bộ trường mở kỳ thực tập mới và nhập danh mục ngành ở đâu","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Thiết lập thời gian bắt đầu và kết thúc kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Phân quyền cho giảng viên phụ trách từng kỳ thực tập","intent":"SCHOOL_STAFF_SETUP"}
+{"text":"Nhập file danh sách sinh viên đủ điều kiện thực tập theo kỳ","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Gửi lại email mời kích hoạt cho sinh viên chưa kích hoạt","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Kiểm tra sinh viên nào trong lớp chưa kích hoạt tài khoản","intent":"SCHOOL_STAFF_STUDENT_IMPORT"}
+{"text":"Admin xem hồ sơ đăng ký tổ chức mới gửi lên ở đâu","intent":"ADMIN_APPLICATIONS"}
+{"text":"Từ chối hoặc yêu cầu bổ sung minh chứng hồ sơ đăng ký tổ chức","intent":"ADMIN_APPLICATIONS"}
+{"text":"Kiểm tra giấy tờ đại diện khi xét duyệt tài khoản tổ chức","intent":"ADMIN_APPLICATIONS"}
+{"text":"Tra cứu lịch sử thay đổi và hành động quản trị theo ngày","intent":"ADMIN_AUDIT"}
+{"text":"Lọc nhật ký kiểm toán theo tài khoản người thực hiện","intent":"ADMIN_AUDIT"}
+{"text":"Xem lại các quyết định nhạy cảm đã được ghi nhận trong hệ thống","intent":"ADMIN_AUDIT"}

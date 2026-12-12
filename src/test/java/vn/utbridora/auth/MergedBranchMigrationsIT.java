@@ -30,7 +30,7 @@ class MergedBranchMigrationsIT {
                 var users = jdbc.queryForList("SELECT * FROM users ORDER BY id");
                 var history = jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE success=true ORDER BY installed_rank");
                 var combined = Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-                assertEquals(66-previous,combined.migrate().migrationsExecuted);
+                assertEquals(67-previous,combined.migrate().migrationsExecuted);
                 combined.validate();
                 assertEquals("67",combined.info().current().getVersion().getVersion());
                 assertEquals(users,jdbc.queryForList("SELECT * FROM users ORDER BY id"));
@@ -41,6 +41,36 @@ class MergedBranchMigrationsIT {
                 assertEquals(1,jdbc.queryForObject("SELECT @@FOREIGN_KEY_CHECKS",Integer.class));
                 assertEquals(0,combined.migrate().migrationsExecuted);
             }
+        }
+    }
+
+    @Test void addsAssistantMigrationToDatabaseAlreadyAt67() throws Exception {
+        Path lineage = Files.createDirectory(temporary.resolve("without-assistant"));
+        for (var resource : new PathMatchingResourcePatternResolver().getResources("classpath*:db/migration/**/V*__*.sql")) {
+            String name = resource.getFilename();
+            if (name.startsWith("V63__")) continue;
+            try (var input = resource.getInputStream()) {
+                Files.copy(input, lineage.resolve(name));
+            }
+        }
+        try (var mysql = new MySQLContainer<>("mysql:8.4").withDatabaseName("utbridora")) {
+            mysql.start();
+            var ds = new DriverManagerDataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
+            var previous = Flyway.configure().dataSource(ds).locations("filesystem:" + lineage.toAbsolutePath())
+                .javaMigrations(new db.migration.base.V32__converge_week3_lineages(),
+                    new db.migration.base.V40__converge_week4_file_and_grade_lineages(),
+                    new db.migration.base.V46__organization_onboarding()).load();
+            previous.migrate();
+            assertEquals("67", previous.info().current().getVersion().getVersion());
+
+            var settings = new org.springframework.beans.factory.config.YamlPropertiesFactoryBean();
+            settings.setResources(new ClassPathResource("application.yml"));
+            boolean outOfOrder = Boolean.parseBoolean(settings.getObject().getProperty("spring.flyway.out-of-order"));
+            var upgraded = Flyway.configure().dataSource(ds).locations("classpath:db/migration").outOfOrder(outOfOrder).load();
+            assertEquals(1, upgraded.migrate().migrationsExecuted);
+            upgraded.validate();
+            assertEquals(0, upgraded.migrate().migrationsExecuted);
+            assertEquals(0, new JdbcTemplate(ds).queryForObject("SELECT COUNT(*) FROM assistant_learning_logs", Integer.class));
         }
     }
 

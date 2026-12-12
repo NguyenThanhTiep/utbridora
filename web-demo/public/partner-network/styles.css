@@ -2202,3 +2202,77 @@ html body .org-registration .org-registration-story .org-registration-feature-ic
   background: #146d54;
   color: #fff8dc;
 }
+
+
+#ut-chat .uc-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 12px; background: #f3f8f3; border-bottom: 1px solid #d5e8df; }
+#ut-chat .uc-roles, #ut-chat .uc-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+#ut-chat .uc-actions { margin-top: 8px; }
+#ut-chat .uc-roles button, #ut-chat .uc-actions button { border: 1px solid #b7d7cc; color: #126152; background: #fff; border-radius: 14px; padding: 5px 8px; font-size: .76rem; line-height: 1.35; overflow-wrap: anywhere; }
+#ut-chat .uc-roles button[aria-pressed="true"], #ut-chat .uc-actions button:hover { background: #dff2e9; border-color: #8dc5b5; }
+#ut-chat .uc-clear { border: 0; background: transparent; color: #235f52; padding: 4px 2px; font-size: .75rem; }
+#ut-chat #ut-chat-log { min-height: 0; overscroll-behavior: contain; }
+#ut-chat #ut-chat-log:has(.uc-msg) .uc-welcome { display: none; }
+#ut-chat #ut-chat-topics { padding: 4px 12px 8px; max-height: 114px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+#ut-chat #ut-chat-topics button { min-height: 30px; padding: 5px 8px; white-space: normal; }
+#ut-chat #ut-chat-topics.uc-topics-compact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 12px 2px;
+  max-height: none;
+  overflow: visible;
+}
+#ut-chat #ut-chat-topics.uc-topics-compact button {
+  min-height: 26px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+}
+#ut-chat .uc-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+#ut-chat .uc-msg button { white-space: normal; }
+#ut-chat .uc-foot small { display: block; }
+#ut-chat form button:disabled { opacity: .6; cursor: default; }
+@media (max-width: 620px) {
+  #ut-chat #ut-chat-panel { max-height: min(620px, calc(100dvh - 95px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ut-chat *, #ut-chat *::before, #ut-chat *::after { animation: none !important; transition: none !important; }
+}
+
+/* Assistant feedback & active-learning chips (#ut-chat) */
+#ut-chat .uc-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #cde2d7;
+}
+
+#ut-chat .uc-fb-btn {
+  padding: 3px 9px;
+  border: 1px solid #bfd8cd;
+  border-radius: 999px;
+  background: #fff;
+  color: #2f544a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#ut-chat .uc-fb-btn:hover {
+  border-color: #146d54;
+  background: #ebf7f1;
+  color: #0e4a3d;
+}
+
+#ut-chat .uc-fb-note {
+  font-size: 11px;
+  color: #46665d;
+  width: 100%;
+}

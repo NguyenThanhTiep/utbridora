@@ -9,6 +9,7 @@ import {OrganizationReviewWorkspace,OrganizationOperationWorkspace,OrganizationC
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { api, send, login, logout, whoAmI, resumeSession, ApiError, type Me, type Grant } from './api';
 import { Brand, EmptyState, Field, Icon, Notice, useAction, roleNames, permissionNames } from './components';
+import { PortalAssistant } from './components/PortalAssistant';
 import { MatchingStatistics } from './modules/matching/MatchingStatistics';
 import { AdminOverview, UserManagement, OrganizationManagement, AuditViewer } from './management';
 import { useAdminSpotlight } from './adminEffects';
@@ -598,6 +599,7 @@ function AppShell() {
         </div>
       </footer>
     </div>
+    <PortalAssistant key={me.userId} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
   </div>;
 }
 
