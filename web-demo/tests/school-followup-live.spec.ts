@@ -21,7 +21,7 @@ test('school reviews intent, HR manages persisted invitations and school follows
   await hr.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời.',exact:true}).check();await hr.getByRole('button',{name:'Xác nhận thu hồi',exact:true}).click();await expect(hr.getByText('Đã thu hồi lời mời.',{exact:true})).toBeVisible();
   await hr.setViewportSize({width:390,height:844});await expect.poll(()=>hr.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await school.goto('/workspace/cases/'+cfg.caseId+'?followup=policy');
-  const policy=school.getByRole('region',{name:'Chính sách nhà trường',exact:true});await expect(policy.getByText('Trạng thái đã lưu: Tắt',{exact:true})).toBeVisible();
+  const policy=school.getByRole('region',{name:'Chính sách nhà trường',exact:true});await expect(policy.getByText('Trạng thái đã lưu: Đang tắt',{exact:true})).toBeVisible();
   await policy.getByRole('checkbox',{name:'Cho phép sinh viên xem điểm',exact:true}).check();await policy.getByRole('button',{name:'Lưu quyền xem điểm',exact:true}).click();await expect(policy.getByText('Đã lưu quyền xem điểm.',{exact:true})).toBeVisible();
   const quality=school.locator('.t3-enterprise-quality');await expect(quality.getByLabel('Mã doanh nghiệp được đánh giá',{exact:true})).toHaveValue(cfg.enterprise);await expect(quality.getByLabel('Mã doanh nghiệp được đánh giá',{exact:true})).toHaveAttribute('readonly','');
   await quality.getByLabel('Mẫu đánh giá',{exact:true}).selectOption(cfg.template+':1');await quality.getByRole('button',{name:'Lưu đánh giá doanh nghiệp',exact:true}).click();await expect(quality.getByRole('status')).toContainText('Đã lưu đánh giá doanh nghiệp');

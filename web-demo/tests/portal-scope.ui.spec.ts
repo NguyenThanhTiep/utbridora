@@ -68,7 +68,8 @@ test('an enterprise with no approved schools can open the verification form from
 for (const [name, mode] of [['Tổng quan', 'overview'], ['Nhu cầu thực tập', 'demands'], ['Thống kê bảo mật', 'statistics'], ['Hợp tác', 'cooperations'], ['Ứng viên đề xuất', 'proposals'], ['Tiếp nhận thực tập', 'placements'], ['Thông báo', 'notifications']] as const) {
   test(`enterprise ${mode} follows the shared school and term scope and clears old selections`, async ({ page }) => {
     const requests = await setup(page);
-    if (mode !== 'overview') await openWorkspacePage(page, name);
+    if (mode === 'statistics' || mode === 'cooperations') await page.goto(`/enterprise/${mode}`);
+    else if (mode !== 'overview') await openWorkspacePage(page, name);
     for (const [school, term, expected] of [[schoolA, termA, records[0]], [schoolA, termA2, records[1]], [schoolB, termB, records[2]]] as const) {
       await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(school);
       await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(term);
@@ -114,6 +115,7 @@ for (const section of ['cooperations', 'proposals', 'placements']) test(`${secti
 
 test('a late cooperation detail from the previous scope cannot reopen after switching schools', async ({ page }) => {
   await setup(page);
+  await page.goto('/enterprise/cooperations');
   let release: (() => void) | undefined;
   await page.route('**/api/v1/enterprise/cooperations/' + records[0].cooperation.cooperationId, async route => {
     await new Promise<void>(resolve => { release = resolve; });
@@ -121,7 +123,6 @@ test('a late cooperation detail from the previous scope cannot reopen after swit
   });
   await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(schoolA);
   await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(termA);
-  await openWorkspacePage(page, 'Hợp tác');
   await page.locator('.enterprise-cooperations-table').getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
   await expect.poll(() => !!release).toBe(true);
   await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(schoolB);

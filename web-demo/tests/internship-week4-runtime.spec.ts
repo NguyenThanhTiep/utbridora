@@ -8,7 +8,10 @@ test.beforeEach(()=>test.skip(!cfg,'Requires private T312EvaluationBrowserIT ser
 async function actor(browser:Browser,role:string) {
   const context=await browser.newContext(),page=await context.newPage();await page.goto('/dang-nhap');
   await page.getByLabel('Email',{exact:true}).fill(cfg![role+'Email']);await page.getByLabel('Mật khẩu',{exact:true}).fill(cfg!.password);
-  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await openWorkspacePage(page, 'Đánh giá thực tập');
+  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await expect(page.locator('.workspace')).toBeVisible();
+  await page.goto('/workspace/evaluations');
+  await expect(page.locator('.workspace-topbar .topbar-title')).toHaveText('Đánh giá thực tập');
   if(role==='mentor'||role==='hr')await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(cfg![role+'Context']);
   if(role==='mentor')await page.getByRole('group',{name:'Danh sách sinh viên trong nhóm',exact:true}).getByRole('button',{name:new RegExp(cfg!.caseId.slice(-6),'i')}).click();
   if(role==='student'||role==='outsider')await selectCase(page,true);
@@ -30,17 +33,20 @@ async function policy(page:Page,title:string,enabled:boolean) {
   const saved=page.waitForResponse(r=>r.request().method()==='PUT' && r.url().includes('visibility'));
   await panel.getByRole('button',{name:'Lưu quyền xem điểm'}).click();expect((await saved).ok()).toBe(true);
   await expect(panel.getByRole('button',{name:'Lưu quyền xem điểm'})).toBeDisabled();
-  await expect(panel.getByText('Trạng thái đã lưu: '+(enabled?'Bật':'Tắt'),{exact:false})).toBeVisible();
+  const savedLabel = 'Trạng thái đã lưu: ' + (enabled ? 'Đang bật' : 'Đang tắt');
+  await expect(panel.getByText(savedLabel, { exact: true })).toBeVisible();
   if (title.startsWith('Quyền xem điểm')) {
     const status = panel.getByText('Trạng thái đã lưu:', {exact:false});
-    const savedVersion = await status.innerText();
     const read = page.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/grade-visibility'));
     await panel.getByRole('button',{name:'Tải lại chính sách'}).click();
-    expect((await read).ok()).toBe(true);
-    await expect(status).toHaveText(savedVersion);
+    const response = await read;
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toMatchObject({ enabled });
+    await expect(status).toHaveText(savedLabel);
     const conditions = panel.getByRole('region',{name:'Ba điều kiện hiển thị điểm'});
-    await expect(conditions.getByText(enabled ? 'Bật' : 'Tắt',{exact:true})).toBeVisible();
-    await expect(conditions.getByText('Chưa xác nhận',{exact:true})).toHaveCount(2);
+    await expect(conditions.getByText(enabled ? 'Đang bật' : 'Đang tắt',{exact:true})).toBeVisible();
+    await expect(conditions.getByText('Theo từng hồ sơ', { exact: true })).toBeVisible();
+    await expect(conditions.getByText('Do nhà trường quản lý', { exact: true })).toBeVisible();
   }
 }
 async function schoolRow(page:Page,state:'SUBMITTED' | 'PUBLISHED') {
@@ -88,7 +94,7 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await hr.page.setViewportSize({width:1280,height:720});
     await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Trạng thái: SUBMITTED/)).toBeVisible();await result(student.page);
     await publish(school.page);await result(student.page,'76.00');
-    await student.page.reload();await openWorkspacePage(student.page, 'Đánh giá thực tập');await selectCase(student.page,true);await result(student.page,'76.00');
+    await student.page.reload();await selectCase(student.page,true);await result(student.page,'76.00');
     await student.page.screenshot({path:'../target/t3-12-student-visible.png',fullPage:true});
     await revision(school.page);await mentor.page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('1');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('1');

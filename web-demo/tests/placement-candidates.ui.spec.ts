@@ -44,17 +44,17 @@ test('HR selects permitted identities across pages, reviews and submits existing
     return r.fulfill({ json: { cohortId: ids.cohort, version: cohort.version + 1, items: [first, second].map(placementId => ({ placementId, outcome: 'ADDED', reasonCode: 'NONE' })) } });
   });
   await setup(page);
-  await expect(page.getByRole('button', { name: 'Chọn Placement có sẵn', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Chọn hồ sơ tiếp nhận', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('PRIVATE-NAME')).toHaveCount(0);await expect(page.getByText('PRIVATE-CODE')).toHaveCount(0);
-  await expect(page.getByRole('checkbox', { name: /Thông tin sinh viên/ })).toBeDisabled();
-  await page.getByLabel('Tìm trong trang', { exact: true }).fill('SV001');
+  await expect(page.getByRole('checkbox', { name: /Chưa cấp quyền hiển thị tên/ })).toBeDisabled();
+  await page.getByLabel('Tìm theo tên hoặc MSSV', { exact: true }).fill('SV001');
   await page.getByRole('checkbox', { name: /Sinh viên An/ }).check();
-  await page.getByRole('button', { name: 'Trang sau', exact: true }).click();
+  await page.getByRole('button', { name: 'Sau', exact: true }).click();
   await page.getByRole('checkbox', { name: /Sinh viên Bình/ }).check();
-  await page.getByRole('button', { name: 'Kiểm tra 2 sinh viên đã chọn', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp nhận 2 sinh viên đã chọn', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Xác nhận danh sách sinh viên' }).getByText(/Sinh viên An/)).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận tiếp nhận 2 sinh viên', exact: true }).click();
-  await expect(page.getByText('Đã xử lý danh sách tiếp nhận.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Đã xử lý danh sách tiếp nhận/ })).toBeVisible();
   expect(requests).toHaveLength(1);expect(requests[0].body).toEqual({ expectedVersion: cohort.version, placementIds: [first, second], previewId: null, fileHash: null });
   expect(requests[0].context).toBe(ids.hr);expect(requests[0].key).toBeTruthy();
 });
@@ -66,14 +66,14 @@ test('an uncertain intake locks editing and retry preserves exact payload and id
       : r.fulfill({ json: { cohortId: ids.cohort, version: cohort.version + 1, items: [{ placementId: first, outcome: 'ADDED', reasonCode: 'NONE' }] } });
   });
   await setup(page);await page.getByRole('checkbox', { name: /Sinh viên An/ }).check();
-  await page.getByRole('button', { name: 'Kiểm tra 1 sinh viên đã chọn', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp nhận 1 sinh viên đã chọn', exact: true }).click();
   await page.getByRole('button', { name: 'Xác nhận tiếp nhận 1 sinh viên', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Nhập danh sách mã tiếp nhận', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Tải tệp CSV/XLSX', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Quay lại chọn', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Thử lại thao tác vừa gửi', exact: true }).click();
-  await expect(page.getByText('Đã xử lý danh sách tiếp nhận.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Đã xử lý danh sách tiếp nhận/ })).toBeVisible();
   expect(requests).toHaveLength(2);expect(requests[1]).toEqual(requests[0]);
 });
 test('a stale cohort response is not rendered or used to submit a selection', async ({ page }) => {
@@ -89,4 +89,4 @@ test('the selection table remains usable on a mobile viewport', async ({ page })
   await page.screenshot({ path: '../../checks/placement-candidates-mobile.png', fullPage: true });
 });
 
-test('UIUX visual audit of intake selection and review',async({page})=>{test.skip(process.env.UIUX_CAPTURE!=='true','Visual capture opt-in');await setup(page);await expect(page.getByRole('checkbox',{name:/Sinh viên An/})).toBeVisible();await captureWorkspaceUi(page,'NGAY1_CHON_SINH_VIEN');await page.getByRole('checkbox',{name:/Sinh viên An/}).check();await page.getByRole('button',{name:'Kiểm tra 1 sinh viên đã chọn',exact:true}).click();await captureWorkspaceUi(page,'NGAY1_KIEM_TRA_DANH_SACH');});
+test('UIUX visual audit of intake selection and review',async({page})=>{test.skip(process.env.UIUX_CAPTURE!=='true','Visual capture opt-in');await setup(page);await expect(page.getByRole('checkbox',{name:/Sinh viên An/})).toBeVisible();await captureWorkspaceUi(page,'NGAY1_CHON_SINH_VIEN');await page.getByRole('checkbox',{name:/Sinh viên An/}).check();await page.getByRole('button',{name:'Tiếp nhận 1 sinh viên đã chọn',exact:true}).click();await captureWorkspaceUi(page,'NGAY1_KIEM_TRA_DANH_SACH');});

@@ -132,8 +132,8 @@ test('invalid school years and invalid custom codes never submit and the new for
   await page.getByRole('button', { name: 'Tạo kỳ nháp', exact: true }).click();
   expect(writes).toHaveLength(0);
   await page.getByLabel('Loại kỳ', { exact: true }).selectOption('CUSTOM');
-  await page.getByLabel('Mã kỳ', { exact: true }).fill('Học kỳ 1');
-  expect(await page.getByLabel('Mã kỳ', { exact: true }).evaluate((node: HTMLInputElement) => node.validity.patternMismatch)).toBe(true);
+  await page.getByLabel('Mã kỳ', { exact: true }).fill('X');
+  expect(await page.getByLabel('Mã kỳ', { exact: true }).evaluate((node: HTMLInputElement) => node.validity.customError)).toBe(true);
   await page.getByRole('button', { name: 'Tạo kỳ nháp', exact: true }).click();
   expect(writes).toHaveLength(0);
   await page.getByLabel('Loại kỳ', { exact: true }).selectOption('HK1');

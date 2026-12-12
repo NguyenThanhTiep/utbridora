@@ -181,9 +181,10 @@ test('agreement navigation preserves delivery draft and keyboard tab navigation'
  await expect(page.getByLabel('Ghi chú bàn giao',{exact:true})).toHaveValue('Giữ nguyên khi xem điều khoản');
 });
 test('screen sharing owns the main stage, remote audio attaches once and camera grid returns',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
  await page.goto(url('meeting'));await expect(page.getByRole('region',{name:'Màn hình đang chia sẻ'})).toBeVisible();
- const stage=await page.locator('.meeting-presentation').boundingBox(),strip=await page.locator('.meeting-media-grid').boundingBox();
- expect(stage!.width).toBeGreaterThan(strip!.width);await expect(page.locator('audio')).toHaveCount(1);
+ const stage=await page.locator('.meeting-presentation').boundingBox(),strip=await page.locator('.meeting-participant-strip').boundingBox();
+ expect(stage!.width).toBeGreaterThan(strip!.width);expect(strip!.x).toBeGreaterThanOrEqual(stage!.x+stage!.width);await expect(page.locator('audio')).toHaveCount(1);
  expect(await page.locator('.meeting-stage').innerText()).not.toContain(ids.other);
  await page.getByRole('button',{name:'Đổi trạng thái chia sẻ'}).click();await expect(page.locator('.meeting-presentation')).toHaveCount(0);await expect(page.locator('.meeting-participant')).toHaveCount(2);
 });

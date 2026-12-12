@@ -70,8 +70,10 @@ test('T3-12 immutable historical version is read only and wrong version closes v
   await page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();await expect(page.getByText('Đã đóng dữ liệu fixture')).toBeVisible();
 });
 test('T3-12 missing CASE=false policy can be explicitly created with expectedVersion zero',async({page})=>{
-  const s=await setup(page);await open(page,'hr');await page.getByRole('button',{name:'Lưu quyền xem điểm'}).click();
-  await expect(page.getByText('Trạng thái đã lưu: Tắt · Version 1')).toBeVisible();expect(s.mutations[0]).toMatchObject({body:{expectedVersion:0,enabled:false},context:'hr-context'});
+  const s=await setup(page);Object.assign(s.state.policy, { scope: 'CASE', caseId });
+  await open(page,'hr');await expect(page.getByText('Kế thừa toàn kỳ', { exact: true })).toBeVisible();
+  await page.getByRole('button',{name:'Lưu quyền xem điểm'}).click();
+  await expect(page.getByText('Trạng thái đã lưu: Đang tắt')).toBeVisible();expect(s.mutations[0]).toMatchObject({body:{expectedVersion:0,enabled:false},context:'hr-context'});
   await expect(page.getByRole('button',{name:'Lưu quyền xem điểm'})).toBeDisabled();
 });
 test('T3-12 School publish requires decision and preserves expectedVersion',async({page})=>{
@@ -249,8 +251,8 @@ test('DEV06 policy conflict keeps unsaved choice across reload, persists after b
       await r.fulfill({status:409,json:error('VERSION_CONFLICT')});return true;}return false;});
   await open(page,'hr');await page.getByRole('checkbox').check();await page.getByRole('button',{name:'Lưu quyền xem điểm'}).click();
   await expect(page.getByRole('alert')).toContainText('VERSION_CONFLICT');await page.getByRole('button',{name:'Tải lại chính sách'}).click();
-  await expect(page.getByText('Trạng thái đã lưu: Tắt · Version 4')).toBeVisible();await expect(page.getByRole('checkbox')).toBeChecked();
-  await page.getByRole('button',{name:'Lưu quyền xem điểm'}).click();await expect(page.getByText('Trạng thái đã lưu: Bật · Version 5')).toBeVisible();
+  await expect(page.getByText('Trạng thái đã lưu: Đang tắt')).toBeVisible();await expect(page.getByRole('checkbox')).toBeChecked();
+  await page.getByRole('button',{name:'Lưu quyền xem điểm'}).click();await expect(page.getByText('Trạng thái đã lưu: Đang bật')).toBeVisible();
   expect(s.mutations[1].body).toEqual({expectedVersion:4,enabled:true});
   await page.reload();await expect(page.getByRole('checkbox')).toBeChecked();
 });

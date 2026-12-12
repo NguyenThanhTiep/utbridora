@@ -2325,7 +2325,7 @@ for (const schoolSide of [true, false]) for (const width of [1440, 1024, 768, 39
     await expect(page.locator('.role-menu-popover')).toHaveCount(0);
     const reload = page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true });
     await expect(reload).toHaveCount(0);
-    await expect(account).toHaveCSS('border-top-width', '0px');
+    await expect(account).toHaveCSS('border-top-width', '1px');
     await expect(topbar.locator('.topbar-right')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: `../target/portal-theme-${schoolSide ? 'school' : 'enterprise'}-${width}.png`, fullPage: true, animations: 'disabled' });

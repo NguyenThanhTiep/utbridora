@@ -46,7 +46,8 @@ test('T3 UI contract fixture: repeated mentor IDs count people once in cards and
   await page.goto(fixtureUrl); await choose(page, ids.mentor);
   await expect(page.locator('.t3-group-counts').getByText('2 người hướng dẫn', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem nhóm N-01' }).click();
-  await expect(page.locator('.internship-facts > div').filter({ hasText: 'Mentor được phân công' }).locator('dd')).toHaveText('2');
+  await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Mentor hướng dẫn/ }).locator('.gd-kpi-value')).toHaveText('2');
   await page.getByRole('button', { name: 'Về danh sách nhóm' }).click();
   await expect(page.locator('.t3-group-counts').getByText('2 người hướng dẫn', { exact: true })).toBeVisible();
 });
@@ -57,7 +58,8 @@ test('T3 UI contract fixture: HR can view an existing group with empty member li
   await page.goto(fixtureUrl); await choose(page);
   await expect(page.locator('.t3-group-counts').getByText('Chưa có người hướng dẫn', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xem nhóm N-01' }).click();
-  await expect(page.locator('.internship-group-detail .internship-facts dd')).toHaveText(['0', '0']);
+  await page.getByRole('tab', { name: 'Tổng quan', exact: true }).click();
+  await expect(page.locator('.gd-kpi-value').filter({ hasText: /^0$/ })).toHaveCount(2);
 });
 
 test('T3 UI fixture: foreign group response fails closed without rendering names or counts', async ({ page }) => {
@@ -198,7 +200,7 @@ test('T3 shell UI mock: enterprise loads current assignments; logout removes it'
   await page.route('**/api/v1/auth/logout', route => route.fulfill({ status: 204 }));
   const businessRequests: string[] = [];
   page.on('request', request => { const path = new URL(request.url()).pathname; if (path.startsWith('/api/v1/t3/')) businessRequests.push(path); });
-  await page.goto('/dang-nhap'); await openWorkspacePage(page, "Không gian thực tập");
+  await page.goto('/workspace/internship/groups');
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
   expect([...new Set(businessRequests)]).toEqual(['/api/v1/t3/context-assignments/me']);
   await signOutFromAccountMenu(page);
@@ -490,12 +492,13 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
   await openWorkspacePage(page, "Không gian thực tập");
   await openWorkspacePage(page, "Theo dõi Case");
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
-  await page.getByLabel('Hồ sơ theo dõi').selectOption(ids.case);
-  await expect(page.getByText('Trạng thái: Chờ bắt đầu')).toBeVisible();
+  await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
+  const detail = page.getByRole('region', { name: 'Chi tiết hồ sơ thực tập', exact: true });
+  await expect(detail.locator('.ct-state-pill')).toHaveText('Chờ bắt đầu');
   permitted = false;
-  await page.getByRole('button', { name: 'Tải lại trạng thái', exact: true }).click();
+  await detail.getByRole('button', { name: 'Tải lại', exact: true }).click();
   await expect(page.getByText('Bạn không còn quyền xem hồ sơ này. Hãy kiểm tra lại phân công.')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Chi tiết Case' })).toHaveCount(0);
+  await expect(detail.locator('.ct-state-pill')).toHaveCount(0);
   expect(contexts.length).toBeGreaterThanOrEqual(2);
   expect([...new Set(contexts)]).toEqual([ids.hr]);
 });
@@ -580,7 +583,7 @@ for (const width of [1440, 390, 320]) test('HR selects approved students across 
   await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Đợt thực tập');
   await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(ids.hr);
-  await page.locator('.hr-cohort-directory').getByRole('button', { name: 'Xem chi tiết →', exact: true }).click();
+  await expect(page.locator('.hr-cohort-directory').getByRole('button', { name: 'Đang xem', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true }).click();
   const intake = page.getByRole('region', { name: 'Tiếp nhận sinh viên vào đợt', exact: true });
   await expect(intake.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();

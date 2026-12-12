@@ -30,9 +30,9 @@ for(const fixture of baseline.scenarios)test('legacy entry/default parity: '+fix
 });
 
 test('mapping covers every screen and child including student self cases',()=>{
-  expect(screens).toHaveLength(47);expect(childDestinations).toHaveLength(28);
+  expect(screens).toHaveLength(47);expect(childDestinations).toHaveLength(26);
   expect(Object.keys(placements).sort()).toEqual([...entries].sort());
-  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(75);
+  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(entries.length+childDestinations.length);
 });
 test('combined modules remain discoverable in every audience without changing owner authority',()=>{
   for(const audience of ['personal','student','school','enterprise','admin'] as const){

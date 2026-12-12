@@ -69,7 +69,9 @@ class PartnerDatasetDemoIT {
   combined.migrate();combined.validate();assertEquals("67",combined.info().current().getVersion().getVersion());
   assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM public_articles",Integer.class));
   long usersBefore=jdbc.queryForObject("SELECT COUNT(*) FROM users",Long.class);
-  assertThrows(IllegalStateException.class,()->importer.load(password,binding));
+  var upgradedReplay=importer.load(password,binding);
+  assertEquals("ALREADY_IMPORTED_NO_CHANGE",upgradedReplay.status());
+  assertEquals(0,upgradedReplay.rows());
   assertEquals(usersBefore,jdbc.queryForObject("SELECT COUNT(*) FROM users",Long.class));
   Files.writeString(Path.of("target/partner-dataset-demo-result.json"),PartnerJson.encode(PartnerJson.obj("status","ISOLATED_INTEGRATION_PASS_NOT_QA","students",2000,"users",2081,"verifiedDemo",25,"pending",10,"cleanFiles",100,"early",18,"full",25,"liveTaxCalls",0,"mailDelivered",false,"replayNoChange",true,"summary",PartnerJson.wire(summary))));
  }

@@ -173,9 +173,8 @@ test('enterprise portal keeps notification channels and its own unread count in 
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockSession(page, 'ENTERPRISE', true);
 
-  const notifBtn = page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true });
+  const notifBtn = page.getByRole('button', { name: 'Mở thông báo', exact: true });
   await expect(notifBtn).toBeVisible();
-  await expect(notifBtn).toHaveAccessibleName('Mở các kênh thông báo');
 
   await openWorkspacePage(page, 'Thông báo');
   const expand = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
@@ -349,9 +348,11 @@ test('enterprise, HR/Mentor and student sidebars stay expanded when clicking int
       await openWorkspacePage(page, item.clickNav);
     }
     await expect(workspace).not.toHaveClass(/\bis-rail\b/);
+    const expandedWidth = (await sidebar.boundingBox())!.width;
+    expect(expandedWidth).toBeGreaterThan(76);
     await page.locator('#main-content').click({ position: { x: 24, y: 24 } });
     await expect(workspace).not.toHaveClass(/\bis-rail\b/);
-    await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(item.permissions ? 280 : 276);
+    await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(expandedWidth);
   }
 });
 

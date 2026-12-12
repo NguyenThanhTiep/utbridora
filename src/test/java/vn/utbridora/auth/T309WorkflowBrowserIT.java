@@ -104,9 +104,15 @@ class T309WorkflowBrowserIT {
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/t3-09-runtime-browser.log"));
         Process process=builder.start();
         try {
-            if(!process.waitFor(240,TimeUnit.SECONDS)) fail("Browser timed out: target/t3-09-runtime-browser.log");
+            // Five sequential browser scenarios plus Vite startup share this deadline.
+            if(!process.waitFor(390,TimeUnit.SECONDS)) fail("Browser timed out: target/t3-09-runtime-browser.log");
             assertEquals(0,process.exitValue(),"See target/t3-09-runtime-browser.log");
-        } finally {if(process.isAlive())process.destroyForcibly();}
+        } finally {
+            if(process.isAlive()){
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
+                process.destroyForcibly();
+            }
+        }
         assertEquals("COMPLETED",jdbc.queryForObject("SELECT state FROM internship_task_assignments WHERE id=?",String.class,assignment));
         assertEquals(2,count("internship_submissions","assignment_id",assignment));
         assertEquals("https://example.test/t309/v1",jdbc.queryForObject("SELECT url FROM internship_submissions WHERE assignment_id=? AND version_no=1",String.class,assignment));

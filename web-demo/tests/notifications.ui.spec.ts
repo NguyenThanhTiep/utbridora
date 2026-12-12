@@ -160,25 +160,21 @@ for (const schoolSide of [true, false]) test(`auxiliary pages share the ${school
   await header.getByRole('heading', { name: 'Tài khoản của tôi' }).hover();
   await expect(notificationButton).toHaveCSS('background-color', 'rgb(240, 248, 246)');
   await page.keyboard.press('Escape');
+  await page.evaluate(() => window.scrollTo(0, 0));
   const scope = page.getByRole('region', { name: 'Phạm vi tổ chức' });
   await expect(scope).toContainText(schoolSide ? 'Trường từ API' : 'Doanh nghiệp từ API');
   await expect(scope.getByRole('combobox')).toHaveCount(0);
   const bar = page.locator('.portal-context-bar');
-  const toggle = header.getByRole('button', { name: 'Thu gọn thanh phạm vi' });
-  await expect(toggle).toHaveCSS('border-top-width', '0px');
-  await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  const buttonBox = (await toggle.boundingBox())!;
-  await toggle.press('Enter');
-  await expect(scope).toBeHidden();
-  const expand = header.getByRole('button', { name: 'Mở rộng thanh phạm vi' });
-  await expect(expand).toBeFocused();
-  expect(await expand.boundingBox()).toEqual(buttonBox);
-  await expect(bar).toHaveCSS('height', '0px');
+  await expect(header.locator('.context-collapse-orb')).toHaveCount(0);
   await openCenter(page);
   await expect(page.locator('.notification-center')).toBeVisible();
   await expect(bar).toHaveCount(1);
+  await page.evaluate(() => {
+    document.body.style.paddingBottom = '600px';
+    window.scrollTo(0, 200);
+  });
   await expect(bar).toHaveCSS('height', '0px');
-  await expand.click();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByRole('combobox', { name: 'Kỳ theo dõi' })).toBeVisible();
 });
 

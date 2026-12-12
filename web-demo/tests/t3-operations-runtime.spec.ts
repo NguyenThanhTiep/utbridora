@@ -58,17 +58,17 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
   await expect(page.locator('.t3-group-name-option').filter({ has: page.getByText('Nhóm 4', { exact: true }) }).getByText('10 sinh viên', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận chia nhóm', exact: true }).click();
   await expect(page.getByText('4 nhóm', { exact: true })).toBeVisible();
-  for(let number=1;number<=4;number++)await expect(page.getByRole('article').filter({has:page.getByRole('heading',{name:'Nhóm '+number,exact:true})})).toContainText('10 hồ sơ');
+  for(let number=1;number<=4;number++)await expect(page.getByRole('button',{name:'Xem nhóm '+number,exact:true})).toContainText('10 sinh viên');
   console.log('T3 runtime: student selection intake and grouping committed');
   // The 41st fixture has a separate purpose: intake through the existing Placement selector.
   await openWorkspacePage(page, 'Đợt thực tập');
-  await page.getByRole('button',{name:'Chọn Placement có sẵn',exact:true}).click();
+  await page.getByRole('button',{name:'Chọn hồ sơ tiếp nhận',exact:true}).click();
   const selector=page.locator('.placement-candidates');
   const direct=selector.locator('tbody tr').filter({hasText:env('DIRECT_PLACEMENT').slice(-8)});
   await expect(selector.locator('tbody tr').first()).toBeVisible();
-  if(!await direct.count())await selector.getByRole('button',{name:'Trang sau',exact:true}).click();
+  if(!await direct.count())await selector.getByRole('button',{name:'Sau',exact:true}).click();
   await direct.getByRole('checkbox').check();
-  await selector.getByRole('button',{name:'Kiểm tra 1 sinh viên đã chọn',exact:true}).click();
+  await selector.getByRole('button',{name:'Tiếp nhận 1 sinh viên đã chọn',exact:true}).click();
   const directIntake=page.waitForRequest(request=>request.method()==='POST'&&request.url().endsWith('/members:batch'));
   await selector.getByRole('button',{name:'Xác nhận tiếp nhận 1 sinh viên',exact:true}).click();
   expect((await directIntake).postDataJSON().placementIds).toEqual([env('DIRECT_PLACEMENT')]);

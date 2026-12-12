@@ -132,7 +132,7 @@ test('student finds cases, reports and hidden results without any assigned tasks
  const f=await fixture(page,{grants:[studentGrant],cases:[studentCase]});await page.goto('/thuc-tap/cua-toi');await ready(page);
  await expect(page.getByRole('heading',{name:'Doanh nghiệp tiếp nhận',exact:true})).toBeVisible();await expect(page.getByText('Chờ bắt đầu',{exact:true})).toBeVisible();
  await page.getByRole('region',{name:'Hồ sơ '+studentCase.caseId,exact:true}).getByRole('button',{name:'Báo cáo & đánh giá',exact:true}).click();
- await expect(page.getByRole('combobox',{name:/Hồ sơ cho báo cáo/}).locator('option')).toHaveCount(2);
+ await expect(page.getByRole('combobox',{name:'Hồ sơ thực tập',exact:true}).locator('option')).toHaveCount(2);
  await page.getByRole('tab',{name:/Kết quả đánh giá/}).click();await expect(page.getByText('Chưa có kết quả được công bố',{exact:true})).toBeVisible();
  await expect(page.getByText('Tổng điểm (thang 100)',{exact:true})).toHaveCount(0);
  expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
@@ -204,14 +204,16 @@ test('enterprise representative without HR keeps business workflows and contextu
  const f=await fixture(page,{grants:[enterpriseGrant],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});
  await page.goto('/enterprise/demands?orgId='+enterprise+'&schoolId='+school+'&termId='+term);await ready(page);
  await expect(nav(page).getByRole('button',{name:'Nhu cầu thực tập',exact:true}).and(page.locator('.workspace-nav-item'))).toBeVisible();
- await expect(nav(page).getByRole('button',{name:'Báo cáo',exact:true})).toBeVisible();await expect(nav(page)).not.toContainText('Cơ hội & ứng tuyển');
+ await expect(nav(page)).not.toContainText('Cơ hội & ứng tuyển');
  await nav(page).getByRole('button',{name:'Thực tập',exact:true}).click();await expect(nav(page)).not.toContainText('Tổng quan HR');
  for(const label of ['Ứng viên đề xuất','Tiếp nhận thực tập'])await expect(nav(page).getByRole('button',{name:label,exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Đối tác & hợp tác',exact:true}).click();
  await expect(nav(page).getByRole('button',{name:'Xác minh theo trường',exact:true})).toBeVisible();
  await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toBeVisible();
- await nav(page).getByRole('button',{name:'Báo cáo',exact:true}).click();await nav(page).getByRole('button',{name:'Thống kê bảo mật',exact:true}).click();
- await expect(page).toHaveURL('/enterprise/statistics?'+new URLSearchParams({o:compactFixtureId(enterprise),s:compactFixtureId(school),t:compactFixtureId(term)}));
+ const statistics = '/enterprise/statistics?'+new URLSearchParams({o:compactFixtureId(enterprise),s:compactFixtureId(school),t:compactFixtureId(term)});
+ await page.goto(statistics);
+ await expect(page.getByRole('heading', { name: 'Thống kê bảo mật', level: 1, exact: true })).toBeVisible();
+ await expect(page).toHaveURL(statistics);
  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/demands\?/);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const menu=page.locator('.role-menu-popover');
  await expect(menu.getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.screenshot({path:resolve(captures,'ENTERPRISE_REPRESENTATIVE.png')});
@@ -261,7 +263,10 @@ test('mobile drawer omits the selector and preserves focus trapping, Escape and 
  await page.getByRole('button',{name:'Mở menu điều hướng',exact:true}).click();await ready(page);await expect(nav(page)).toBeVisible();
  await page.getByRole('button',{name:'Đóng menu điều hướng',exact:true}).focus();await page.keyboard.press('Shift+Tab');expect(await page.evaluate(()=>document.activeElement?.closest('aside')?.id)).toBe('main-navigation');
  await page.screenshot({path:resolve(captures,'SCHOOL_MOBILE_MENU.png')});await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Mở menu điều hướng',exact:true})).toBeFocused();
- await page.getByRole('button',{name:'Mở các kênh thông báo',exact:true}).click();const channels=page.getByRole('region',{name:'Các kênh thông báo',exact:true});await expect(channels.getByRole('button')).toHaveCount(2);await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Mở thông báo',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Thông báo nghiệp vụ',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Thông báo mạng lưới/})).toBeVisible();
+ await page.keyboard.press('Escape');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:resolve(captures,'SCHOOL_MOBILE_CONTENT.png')});
 });
 

@@ -340,7 +340,7 @@ test('desktop admin surfaces match the shared shell and all six design screens r
       await page.emulateMedia({ reducedMotion: 'no-preference' });
     }
     if (file === 'taxonomy') await page.locator('.skill-node').click();
-    await expect(page.getByRole('navigation').getByRole('button', { name: title, exact: true })).toHaveCSS('background-color', 'rgb(11, 146, 124)');
+    await expect(page.getByRole('navigation').getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.admin-location strong')).toHaveText(title);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: screenshotPath(`admin-${file}-desktop.png`), fullPage: true, animations: 'disabled' });
