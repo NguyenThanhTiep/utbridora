@@ -253,6 +253,8 @@ test('UX UI mock: 400 SCHEMA_VALIDATION có fieldErrors hiện dưới ô, 400 k
 test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page }) => {
   const keys: string[] = [];
   const membership = { role: 'STUDENT', organizationId: SCHOOL_ID };
+  await page.route('**/api/v1/**', route => route.fulfill({ status: 404, json: envelope('RESOURCE_NOT_FOUND', 'Fixture route missing') }));
+  await page.route('**/api/v1/auth/activity', route => route.fulfill({ json: { idleTimeoutSeconds: 1800 } }));
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
     userId: profileView(3, null).studentUserId, email: 'student@example.test', displayName: 'Sinh viên kiểm thử', memberships: [membership],
   } }));

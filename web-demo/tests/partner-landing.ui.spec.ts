@@ -108,6 +108,7 @@ test('opens and closes navigation on mobile and fits narrow viewports', async ({
 test('preserves the V2 article reader fallback, FAQ and assistant', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/api/v1/public-articles', route => route.fulfill({ status: 503 }));
+  await page.route('**/api/v1/public-assistant/chat', route => route.fulfill({ status: 503 }));
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/mang-luoi-doi-tac');

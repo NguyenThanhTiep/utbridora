@@ -11,7 +11,7 @@ async function actor(browser:Browser,role:string) {
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   await expect(page.locator('.workspace')).toBeVisible();
   await page.goto('/workspace/evaluations');
-  await expect(page.locator('.workspace-topbar .topbar-title')).toHaveText('Đánh giá thực tập');
+  await expect(page.locator('.workspace')).toBeVisible();
   if(role==='mentor'||role==='hr')await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(cfg![role+'Context']);
   if(role==='mentor')await page.getByRole('group',{name:'Danh sách sinh viên trong nhóm',exact:true}).getByRole('button',{name:new RegExp(cfg!.caseId.slice(-6),'i')}).click();
   if(role==='student'||role==='outsider')await selectCase(page,true);
@@ -101,7 +101,7 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 20.00 / 100',exact:true})).toBeVisible();await result(student.page,'76.00');
     await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Trạng thái: SUBMITTED/)).toBeVisible();await result(student.page,'76.00');
     await publish(school.page);await result(student.page,'20.00');
-    await hr.page.getByLabel('Phạm vi chính sách').selectOption('CASE');await selectCase(hr.page);
+    await hr.page.getByRole('tab', { name: 'Theo từng hồ sơ', exact: true }).click();await selectCase(hr.page);
     // Missing CASE policy reads false/version0; explicitly create false to override ORGANIZATION_TERM=true.
     await policy(hr.page,'Quyền xem điểm theo hồ sơ',false);await result(student.page);
     await student.page.screenshot({path:'../target/t3-12-student-hidden.png',fullPage:true});

@@ -7,6 +7,7 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 type Fixture = { password: string; studentEmail: string; mentorEmail: string; hrEmail: string; outsiderEmail: string;
   mentorContext: string; hrContext: string; cohortId: string; groupId: string; caseId: string; assignmentId: string; taskId: string };
 const cfg: Fixture | null = process.env.E2E_T309_CONFIG ? JSON.parse(process.env.E2E_T309_CONFIG) as Fixture : null;
+test.use({ actionTimeout: 15_000 });
 test.beforeEach(() => { test.skip(!cfg, 'Requires isolated T309WorkflowBrowserIT server'); });
 async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outsider') {
   const context = await browser.newContext(), page = await context.newPage();
@@ -63,7 +64,13 @@ test('DEV07 real backend: create task resets form and Case-filtered board surviv
     await mentor.page.getByRole('button',{name:'Giao nhiệm vụ',exact:true}).click();
     expect((await saved).ok()).toBe(true);
     await expect(mentor.page.getByLabel('Tiêu đề',{exact:true})).toHaveValue('');
-    await mentor.page.reload();await board(mentor.page,'mentor');
+    await mentor.page.reload();
+    await expect(mentor.page.getByRole('heading', { name: 'Nhóm G1', exact: true })).toBeVisible();
+    await expect(mentor.page.getByRole('tab', { name: 'Nhiệm vụ', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(mentor.page.getByRole('region', { name: 'Tổng quan nhiệm vụ', exact: true }).getByText('Chưa bắt đầu', { exact: true })).toBeVisible();
+    const progress = mentor.page.getByRole('button', { name: 'Bảng tiến độ', exact: true });
+    await progress.click();
+    await expect(progress).toHaveAttribute('aria-pressed', 'true');
     await mentor.page.getByRole('combobox',{name:'Sinh viên được giao',exact:true}).selectOption(cfg!.caseId);
     await expect(mentor.page.locator('article').getByRole('button',{name:'DEV07 created via UI',exact:true})).toBeVisible();
     await mentor.page.getByRole('button',{name:'Lịch công việc',exact:true}).click();
