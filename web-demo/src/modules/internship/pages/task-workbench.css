@@ -919,7 +919,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  flex-shrink: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 #root#root .wr-shell .wr-rev-select {
   height: 34px !important;
@@ -1738,7 +1739,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px 12px;
+  gap: 14px 12px;
 }
 #root#root .ev-shell .ev-manual-field {
   flex: 1 1 280px;

@@ -192,6 +192,7 @@
   #root .workspace-native-t3 .t3-topbar .role-menu-trigger { padding-inline: 8px; }
   #root .workspace-native-t3 .t3-topbar .role-menu-label { display: none; }
   #root .workspace-native-t3 .t3-topbar.is-condensed .t3-context-bar { padding: 10px 76px 10px 58px; }
+  #root .workspace-native-t3 .t3-topbar.is-condensed .t3-chrome-body { display: none; }
   #root .workspace-native-t3 .t3-topbar.is-condensed :is(.t3-context-scope, .t3-context-actions) { display: none; }
   #root .workspace-native-t3 .t3-topbar.is-condensed .t3-context-actions:has(.role-menu-wrapper) {
     display: flex; position: absolute; top: 10px; right: 12px; padding: 0; border: 0;

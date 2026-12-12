@@ -1,29 +1,28 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '../../../components';
 import { useSchoolTermNames } from '../workflow/useSchoolTermNames';
 import { PortalChrome } from './PortalChrome';
 import type { PortalSide } from './navigation';
-import { useContextBarCollapsed } from './useContextBarCollapsed';
 import { usePortalOrganizations } from './usePortalOrganizations';
 
-export function PortalAuxiliaryChrome({ org, side, viewerId, termId, fullDirectory, organizationOptions, onOrganizationChange }: {
+export function PortalAuxiliaryChrome({ org, side, viewerId, termId, fullDirectory, organizationOptions, onOrganizationChange, scopeBar }: {
   org: string; side: PortalSide; viewerId: string; termId?: string;
   organizationOptions?: string[]; onOrganizationChange?: (org: string) => void;
   fullDirectory: boolean;
+  scopeBar: { id: string; collapsed: boolean };
 }) {
   const school = side === 'school';
   const scopedTerm = school ? termId : undefined;
   const { names, loading } = usePortalOrganizations(viewerId, side, organizationOptions ?? [org]);
   const termNames = useSchoolTermNames(org, !!scopedTerm);
-  const contextId = useId();
-  const [collapsed] = useContextBarCollapsed();
+  const { id: contextId, collapsed } = scopeBar;
   const [logo, setLogo] = useState<{ org: string; name: string; url: string } | null>(null);
   const name = names[org] || logo?.name || (loading ? 'Đang tải tên tổ chức…' : school ? 'Nhà trường hiện tại' : 'Doanh nghiệp hiện tại');
 
   return <>
     <PortalChrome org={org} side={side} revision={0} fullDirectory={fullDirectory} onLogoChange={setLogo} />
     <div className={'portal-context-bar portal-aux-context is-' + side + (collapsed ? ' is-collapsed' : '')} aria-hidden={collapsed}>
-      <section id={contextId} className="portal-context-fields" aria-label="Phạm vi tổ chức">
+      <section id={contextId} className="portal-context-fields" aria-label="Phạm vi tổ chức" hidden={collapsed}>
         <div className="portal-organization-field">
           <span className={'portal-organization-icon' + (logo ? ' has-logo' : '')}>
             {logo ? <img className="portal-organization-logo" src={logo.url} alt="" onError={() => setLogo(null)} />
