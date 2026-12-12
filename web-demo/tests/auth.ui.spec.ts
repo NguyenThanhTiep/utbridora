@@ -341,7 +341,7 @@ test('reset validates Unicode characters, UTF-8 bytes and confirmation before se
   expect(requests).toEqual([{ token: 'browser-test-token', newPassword: '界'.repeat(24) }]);
 });
 
-test('a successful login restores its account and session expiry locks the current page for reauthentication', async ({ page }) => {
+test('session expiry opens the standard login and signing in returns to the account', async ({ page }) => {
   await anonymous(page);
   await page.route('**/api/v1/auth/login', route => route.fulfill({ json: {
     userId: 'browser-test-user', email: 'login@example.test', displayName: 'Người dùng từ API', memberships: [],
@@ -353,11 +353,13 @@ test('a successful login restores its account and session expiry locks the curre
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   const destination = page.url();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
-  const dialog = page.getByRole('dialog', { name: 'Đăng nhập lại để tiếp tục', exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Phiên đã hết hạn hoặc bị thu hồi.');
-  await expect(dialog).toContainText('login@example.test');
-  await expect(page.locator('.workspace')).toHaveAttribute('inert', '');
+  await expect(page).toHaveURL(loginPath);
+  await expect(page.getByText(sessionExpired)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Đăng nhập lại để tiếp tục' })).toHaveCount(0);
+  await expect(page.locator('.workspace')).toHaveCount(0);
+  await page.getByLabel('Email', { exact: true }).fill('login@example.test');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(destination);
 });
 

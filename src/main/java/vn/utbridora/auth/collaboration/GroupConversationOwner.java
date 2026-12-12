@@ -12,10 +12,17 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 /** Current owner authority, not a room membership copy. Requires a surrounding TX. */
 @Component
 public class GroupConversationOwner {
-    public record Member(String userId,String displayLabel,boolean canMention) {}
+    public enum StaffRole { HR, MENTOR }
+    public record Member(String userId,String displayLabel,boolean canMention,List<StaffRole> staffRoles) {
+        public Member(String userId,String displayLabel,boolean canMention) {this(userId,displayLabel,canMention,List.of());}
+    }
     public record Access(String groupId,String label,String schoolOrgId,String enterpriseOrgId,String termId,boolean canSend,List<Member> members,String ownerType) {
         public Access(String id,String label,String school,String enterprise,String term,boolean send,List<Member> members){this(id,label,school,enterprise,term,send,members,"GROUP");}
         public String ownerId(){return groupId;}
+        public boolean canPin(String userId) {
+            return "GROUP".equals(ownerType) && canSend && members.stream()
+                .anyMatch(member -> member.userId().equals(userId) && !member.staffRoles().isEmpty());
+        }
     }
     @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<AdditionalConversationOwner> additional;
     private final JdbcTemplate jdbc;private final AuthorizationPolicy core;private final WorkspaceAuthority authority;
@@ -49,11 +56,13 @@ public class GroupConversationOwner {
         var candidates=jdbc.queryForList("SELECT DISTINCT user_id FROM internship_context_assignments WHERE enterprise_org_id=? AND school_org_id=? AND term_id=? AND active=true AND case_id IS NULL AND ((kind='HR' AND group_id IS NULL) OR (kind='MENTOR' AND group_id=?)) ORDER BY user_id",String.class,enterprise,school,term,groupId);
         for(String user:candidates) {
             var subject=core.currentSubject(user).orElse(null);if(subject==null)continue;
-            boolean current=authority.assignments(subject).stream().anyMatch(a->a.scope().schoolOrgId().equals(school)&&a.scope().enterpriseOrgId().equals(enterprise)&&a.scope().termId().equals(term)
-                &&a.scope().caseId()==null&&(a.kind().equals("HR")&&a.scope().groupId()==null||a.kind().equals("MENTOR")&&groupId.equals(a.scope().groupId())));
-            if(current)members.put(user,new Member(user,null,true));
+            var roles=authority.assignments(subject).stream()
+                .filter(a->a.scope().schoolOrgId().equals(school)&&a.scope().enterpriseOrgId().equals(enterprise)&&a.scope().termId().equals(term)
+                    &&a.scope().caseId()==null&&(a.kind().equals("HR")&&a.scope().groupId()==null||a.kind().equals("MENTOR")&&groupId.equals(a.scope().groupId())))
+                .map(a->StaffRole.valueOf(a.kind())).distinct().sorted().toList();
+            if(!roles.isEmpty())members.put(user,new Member(user,null,true,roles));
         }
-        // Labels stay redacted until the owner identity projection explicitly releases them.
+        // The chat API resolves display names from this current roster on read.
         return new Access(groupId,g.get("code").toString(),school,enterprise,term,"ACTIVE".equals(g.get("term_status"))&&!students.isEmpty(),List.copyOf(members.values()));
     }
     public List<String> candidateGroups(Authentication auth) {

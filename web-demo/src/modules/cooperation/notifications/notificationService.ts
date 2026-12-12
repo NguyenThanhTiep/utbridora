@@ -58,11 +58,17 @@ export function projectNotifications(scope: NotificationScope, verifications: Ve
       category: 'cooperation', title: 'Doanh nghiệp vừa gửi đề nghị hợp tác mới cho kỳ thực tập', description: 'Đề nghị đang chờ nhà trường xét duyệt.',
       related, occurredAt: timestamp(row.submittedAt), tone: 'warning', target,
     });
-    if (!school && ['APPROVED', 'REJECTED'].includes(row.state)) add('COOP', row.cooperationId, row.version, row.state, {
-      category: 'cooperation', title: row.state === 'APPROVED' ? 'Đề nghị hợp tác BM-02 đã được duyệt' : 'Đề nghị hợp tác BM-02 bị từ chối',
-      description: row.state === 'APPROVED' ? 'Nhà trường có thể tiếp tục đề xuất sinh viên.' : 'Xem phản hồi trước khi mở lại đề nghị.',
-      related, occurredAt: null, tone: row.state === 'APPROVED' ? 'success' : 'danger', target,
-    });
+    if (!school) {
+      const decisions = {
+        APPROVED: { title: 'Đề nghị hợp tác BM-02 đã được duyệt', description: 'Bạn có thể theo dõi hồ sơ ứng viên khi nhà trường chia sẻ.', tone: 'success' },
+        REJECTED: { title: 'Đề nghị hợp tác BM-02 bị từ chối', description: 'Mở hồ sơ để xem phản hồi của nhà trường.', tone: 'danger' },
+        NEEDS_CHANGES: { title: 'Nhà trường yêu cầu bổ sung đề nghị hợp tác BM-02', description: 'Mở hồ sơ để xem phản hồi và cập nhật nhu cầu.', tone: 'warning' },
+      } as const;
+      const decision = decisions[row.state as keyof typeof decisions];
+      if (decision) add('COOP', row.cooperationId, row.version, row.state, {
+        category: 'cooperation', ...decision, related, occurredAt: timestamp(row.decidedAt), target,
+      });
+    }
   }
   for (const group of proposals) {
     const current = currentCooperations.find(row => row.cooperationId === group.cooperation.cooperationId);

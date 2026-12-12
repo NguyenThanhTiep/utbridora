@@ -166,12 +166,90 @@ class CollaborationIT extends T3OperationsIT {
         jdbc.update("UPDATE collaboration_page_cursors SET expires_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 DAY) WHERE id=?",cursor);
         assertEquals(410,assertThrows(vn.utbridora.auth.operations.OperationFailure.class,()->tx.execute(s->pages.anchor(auth,"MESSAGES",room,"",cursor))).status);
     }
-    @Test void groupsBeyondFirstHundredAndMembersArePagedWithoutRawNames()throws Exception{
+    @Test void groupsBeyondFirstHundredAndMembersArePagedWithinTheCurrentRoom()throws Exception{
         for(int i=0;i<104;i++){String id=id();jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version) SELECT ?,cohort_id,?,1 FROM internship_groups WHERE id=?",id,"PAGE-"+id,group);}
         Set<String> found=new HashSet<>();String cursor=null;int pageCount=0;do{var page=json.readTree(ok(h.call("GET","/collaboration/groups?limit=19"+(cursor==null?"":"&cursor="+cursor),null,null,false),200));for(var item:page.get("content"))assertTrue(found.add(item.get("id").asString()));cursor=page.get("nextCursor").isNull()?null:page.get("nextCursor").asString();assertTrue(++pageCount<10);}while(cursor!=null);assertEquals(105,found.size());
-        var page=json.readTree(ok(h.call("GET",path()+"/members?limit=1",null,null,false),200));assertEquals(1,page.get("content").size());assertTrue(page.get("content").get(0).get("displayLabel").isNull());
+        var page=json.readTree(ok(h.call("GET",path()+"/members?limit=1",null,null,false),200));assertEquals(1,page.get("content").size());assertFalse(page.get("content").get(0).get("displayLabel").isNull());
         String members=page.get("nextCursor").asString();assertEquals(400,st.call("GET",path()+"/members?cursor="+members,null,null,false).statusCode());assertEquals(2,json.readTree(ok(h.call("GET",path()+"/members?cursor="+members,null,null,false),200)).get("content").size());
-        jdbc.update("UPDATE users SET display_name='DO NOT LEAK DIRECTORY NAME' WHERE id=?",student.id);postMessage(st,"identity redacted");assertFalse(ok(h.call("GET",path()+"/messages",null,null,false),200).contains("DO NOT LEAK"));
+    }
+    @Test void chatDisplaysNamesOnlyForCurrentMembers()throws Exception{
+        var names = Map.of(student.id, "Nguyễn Minh Anh", hr.id, "Lê Ngọc Mai", mentor.id, "Trần Thanh Hiền");
+        names.forEach((id, name) -> jdbc.update("UPDATE users SET display_name=? WHERE id=?", name, id));
+        for (var viewer : List.of(h, st, m)) {
+            var roster = json.readTree(ok(viewer.call("GET",path()+"/members",null,null,false),200)).get("content");
+            assertEquals(names.size(), roster.size());
+            for (var member : roster) {
+                assertEquals(names.get(member.get("userId").asString()), member.get("displayLabel").asString());
+                assertEquals(3, member.size());
+            }
+        }
+        var outsider = login(otherStudent, null);
+        assertEquals(404, outsider.call("GET",path()+"/members",null,null,false).statusCode());
+        assertEquals(404, outsider.call("GET",path()+"/messages",null,null,false).statusCode());
+        postMessage(st, "Cập nhật tiến độ");
+        var messages = json.readTree(ok(h.call("GET",path()+"/messages",null,null,false),200)).get("content");
+        assertEquals(names.get(student.id), messages.get(0).get("senderLabel").asString());
+
+        jdbc.update("DELETE FROM internship_cohort_cases WHERE group_id=? AND case_id=?",group,caseValue);
+        assertEquals(404, st.call("GET",path()+"/members",null,null,false).statusCode());
+        messages = json.readTree(ok(h.call("GET",path()+"/messages",null,null,false),200)).get("content");
+        assertTrue(messages.get(0).get("senderLabel").isNull());
+    }
+    @Test void onlyTheSenderCanSeeConfirmedReadersInTheCurrentGroup() throws Exception {
+        var sent = json.readTree(postMessage(h, "Cập nhật tiến độ"));
+        String readers = path() + "/messages/" + sent.get("id").asString() + "/readers";
+        assertEquals(0, json.readTree(ok(h.call("GET", readers, null, null, false), 200)).size());
+        ok(st.call("PUT", path()+"/read-cursor", Map.of("expectedVersion", 0, "throughSequence", sent.get("sequence").asLong()), null, true), 200);
+        var seen = json.readTree(ok(h.call("GET", readers, null, null, false), 200));
+        assertEquals(1, seen.size());
+        assertEquals(student.id, seen.get(0).get("userId").asString());
+        assertEquals(404, st.call("GET", readers, null, null, false).statusCode());
+        jdbc.update("DELETE FROM internship_cohort_cases WHERE group_id=? AND case_id=?",group,caseValue);
+        assertEquals(0, json.readTree(ok(h.call("GET", readers, null, null, false), 200)).size());
+    }
+    @Test void onlyAssignedStaffCanPinAndOnlyTheSenderCanRecall() throws Exception {
+        var first = json.readTree(postMessage(h, "Nội dung cần ghim"));
+        var second = json.readTree(postMessage(st, "Thông báo mới"));
+        String firstId = first.get("id").asString(), secondId = second.get("id").asString();
+        String firstPath = path() + "/messages/" + firstId, secondPath = path() + "/messages/" + secondId;
+        assertEquals("HR", first.get("senderStaffRoles").get(0).asString());
+        assertTrue(second.get("senderStaffRoles").isEmpty());
+        var members = json.readTree(ok(st.call("GET",path()+"/members",null,null,false),200)).get("content");
+        assertTrue(members.toString().contains("\"staffRoles\":[\"MENTOR\"]"));
+        assertFalse(conversation(st).get("capabilities").toString().contains("PIN_MESSAGE"));
+        assertEquals(403, st.call("PUT", firstPath+"/pin", null, null, true).statusCode());
+        ok(h.call("PUT", firstPath+"/pin", null, null, true),204);
+        assertEquals(403, st.call("DELETE", firstPath+"/pin", null, null, true).statusCode());
+        ok(m.call("DELETE", firstPath+"/pin", null, null, true),204);
+        assertTrue(conversation(st).get("pinnedMessage").isNull());
+        ok(h.call("PUT", firstPath+"/pin", null, null, true),204);
+        assertEquals(firstId, conversation(m).get("pinnedMessage").get("id").asString());
+        assertEquals(409, m.call("PUT", secondPath+"/pin", null, null, true).statusCode());
+        assertEquals(204, m.call("PUT", secondPath+"/pin?expectedPin="+firstId, null, null, true).statusCode());
+        assertEquals(204, h.call("DELETE", firstPath+"/pin", null, null, true).statusCode());
+        assertEquals(secondId, conversation(st).get("pinnedMessage").get("id").asString());
+        var history = json.readTree(ok(st.call("GET",path()+"/messages?limit=1",null,null,false),200)).get("pinEvents");
+        assertEquals(4, history.size());
+        assertEquals(firstId, history.get(0).get("messageId").asString());
+        assertTrue(history.get(0).get("pinned").asBoolean());
+        assertFalse(history.get(1).get("pinned").asBoolean());
+        assertEquals(secondId, history.get(3).get("messageId").asString());
+        assertEquals(404, h.call("PUT", secondPath+"/recall", null, null, true).statusCode());
+        long before = conversation(h).get("version").asLong();
+        assertEquals(204, st.call("PUT", secondPath+"/recall", null, null, true).statusCode());
+        assertEquals(204, st.call("PUT", secondPath+"/recall", null, null, true).statusCode());
+        var current = conversation(st);
+        assertTrue(current.get("pinnedMessage").isNull());
+        assertEquals(before+1, current.get("version").asLong());
+        var updates = json.readTree(ok(st.call("GET",path()+"/recalls?after="+before+"&through="+(before+1),null,null,false),200));
+        assertEquals(secondId, updates.get(0).get("messageId").asString());
+        var page = json.readTree(ok(st.call("GET",path()+"/messages?limit=1",null,null,false),200));
+        assertEquals(3, page.get("pinEvents").size());
+        var row = page.get("content").get(0);
+        assertTrue(row.get("recalled").asBoolean());
+        assertTrue(row.get("text").isNull());
+        assertEquals(409, m.call("PUT", secondPath+"/pin", null, null, true).statusCode());
+        assertEquals(404, login(otherStudent,null).call("PUT",firstPath+"/pin",null,null,true).statusCode());
     }
     @Test void resourceLinkStaysInCurrentGroupAndDoesNotCopyTargetContent()throws Exception{
         String task=m.post("/t3/tasks",task(group,List.of(caseValue)));String assignment=jdbc.queryForObject("SELECT id FROM internship_task_assignments WHERE task_id=?",String.class,field(task,"taskId"));
@@ -206,7 +284,11 @@ class CollaborationIT extends T3OperationsIT {
         assertEquals(409,h.call("POST",path()+"/messages",message("changed",client,null,List.of()),key,true).statusCode());
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_messages WHERE conversation_id=?",Integer.class,room));
         var current=conversation(st);assertEquals(1,current.get("unreadCount").asLong());long version=current.get("version").asLong();
+        String roomPath="/collaboration/conversations?ownerType=GROUP&ownerId="+group;
+        assertEquals("0",h.call("GET",roomPath,null,null,false).headers().firstValue("X-Group-Peer-Read-Through").orElseThrow());
         var read=json.readTree(ok(st.call("PUT",path()+"/read-cursor",Map.of("expectedVersion",0,"throughSequence",1),null,true),200));
+        assertEquals("1",h.call("GET",roomPath,null,null,false).headers().firstValue("X-Group-Peer-Read-Through").orElseThrow());
+        assertEquals("0",st.call("GET",roomPath,null,null,false).headers().firstValue("X-Group-Peer-Read-Through").orElseThrow());
         assertEquals(version,read.get("version").asLong());assertEquals(1,read.get("readCursorVersion").asLong());assertEquals(0,read.get("unreadCount").asLong());
         assertEquals(200,st.call("PUT",path()+"/read-cursor",Map.of("expectedVersion",999,"throughSequence",0),null,true).statusCode());
         assertEquals(422,st.call("PUT",path()+"/read-cursor",Map.of("expectedVersion",1,"throughSequence",2),null,true).statusCode());

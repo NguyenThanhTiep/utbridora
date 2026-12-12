@@ -14,7 +14,7 @@ const records = [[schoolA, termA, 'Nhu cầu trường A kỳ 1'], [schoolA, ter
 const rows = (content: unknown[]) => ({ content, page: 0, size: 25, totalElements: content.length, totalPages: content.length ? 1 : 0 });
 const counters = { target: 3, placed: 0, pending: 0, remaining: 3 };
 
-async function setup(page: Page) {
+async function setup(page: Page, approvedSchools = [schoolA, schoolB]) {
   const queries: { path: string; school: string | null; term: string | null }[] = [];
   await page.route('**/api/v1/**', async route => {
     const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', ''), q = url.searchParams;
@@ -23,7 +23,10 @@ async function setup(page: Page) {
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role: 'ENTERPRISE', organizationId: org, permissions: ['cooperation:enterprise:create'] }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'scope-fixture' } });
     if (path === '/cooperation/organizations') return route.fulfill({ json: [{ id: org, name: 'Doanh nghiệp kiểm thử', type: 'ENTERPRISE' }] });
-    if (path.endsWith('/demand-references/schools')) return route.fulfill({ json: rows([{ schoolOrgId: schoolA, name: 'Trường A' }, { schoolOrgId: schoolB, name: 'Trường B' }]) });
+    if (path.endsWith('/demand-references/schools')) {
+      const schools = [{ schoolOrgId: schoolA, name: 'Trường A' }, { schoolOrgId: schoolB, name: 'Trường B' }];
+      return route.fulfill({ json: rows(q.get('approvedOnly') === 'true' ? schools.filter(school => approvedSchools.includes(school.schoolOrgId)) : schools) });
+    }
     if (path.endsWith('/demand-references/terms')) return route.fulfill({ json: rows(records.filter(row => row.cooperation.schoolOrgId === q.get('schoolOrgId')).map((row, index) => ({ termId: row.cooperation.termId, termCode: `Kỳ ${index + 1}`, status: 'ACTIVE' }))) });
     if (path.endsWith('/demands') || path.endsWith('/cooperations') || path.endsWith('/placements/progress')) {
       queries.push({ path, school: q.get('schoolOrgId'), term: q.get('termId') });
@@ -43,6 +46,24 @@ async function setup(page: Page) {
   await page.goto('/dang-nhap');await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
   return queries;
 }
+
+test('enterprise school filter excludes schools that have not approved its verification', async ({ page }) => {
+  const requests = await setup(page, [schoolA]);
+  await page.goto(`/enterprise/overview?schoolId=${schoolB}&termId=${termB}`);
+  await expect(page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).locator('option')).toHaveText(['Tất cả trường', 'Trường A']);
+  await expect(page.getByText('Doanh nghiệp chưa được trường đã chọn xác minh.')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true })).toBeDisabled();
+  expect(requests.some(request => request.school === schoolB || request.term === termB)).toBe(false);
+});
+
+test('an enterprise with no approved schools can open the verification form from the filter', async ({ page }) => {
+  await setup(page, []);
+  await expect(page.getByText('Chưa có trường nào xác minh doanh nghiệp.')).toBeVisible();
+  await page.locator('.notification-scope').getByRole('button', { name: 'Xác minh theo trường' }).click();
+  await expect(page).toHaveURL(/\/enterprise\/verifications(?:\?|$)/);
+  await page.getByRole('button', { name: 'Tạo hồ sơ xác minh', exact: true }).click();
+  await expect(page.getByLabel('Trường nhận hồ sơ').locator('option')).toHaveText(['Chọn trường', 'Trường A', 'Trường B']);
+});
 
 for (const [name, mode] of [['Tổng quan', 'overview'], ['Nhu cầu thực tập', 'demands'], ['Thống kê bảo mật', 'statistics'], ['Hợp tác', 'cooperations'], ['Ứng viên đề xuất', 'proposals'], ['Tiếp nhận thực tập', 'placements'], ['Thông báo', 'notifications']] as const) {
   test(`enterprise ${mode} follows the shared school and term scope and clears old selections`, async ({ page }) => {

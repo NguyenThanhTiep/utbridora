@@ -10,7 +10,7 @@ export type ManagementScope = { id: string; mode: 'SCHOOL' | 'COORDINATOR' | 'HR
   enterpriseOrgId: string | null; termId: string; termCode: string; validFrom: string; validUntil: string; contextId: string | null };
 export type Member = { userId: string; displayName: string };
 export type ManagedAssignment = { assignment: ContextAssignment; displayName: string; effective: boolean; canRevoke: boolean };
-export type GroupOption = { groupId: string; code: string; cohortCode: string };
+export type GroupOption = { groupId: string; code: string; cohortCode: string; name?: string | null };
 export type CaseOption = { caseId: string; groupId: string; groupCode: string; state: string; version: number };
 export function useManagementRead<T>(path: string | null, contextId?: string, revision = 0) {
   const [state, setState] = useState<{ path: string | null; contextId?: string; revision: number; data?: T; error: string; status?: number; loading: boolean }>(

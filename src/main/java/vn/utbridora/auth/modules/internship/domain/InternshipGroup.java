@@ -9,7 +9,11 @@ import static vn.utbridora.auth.modules.internship.domain.WorkspaceRuleException
 
 /** Immutable group snapshot. The adapter enforces cohort-wide membership uniqueness atomically. */
 public record InternshipGroup(UUID id, UUID cohortId, String code, List<UUID> caseIds,
-                              List<UUID> mentorUserIds, long version) {
+                              List<UUID> mentorUserIds, long version, String name) {
+    public InternshipGroup(UUID id, UUID cohortId, String code, List<UUID> caseIds,
+                           List<UUID> mentorUserIds, long version) {
+        this(id,cohortId,code,caseIds,mentorUserIds,version,null);
+    }
     public InternshipGroup {
         var validated = new GroupDto(id, cohortId, code, caseIds, mentorUserIds, version);
         code = validated.code();
@@ -48,8 +52,8 @@ public record InternshipGroup(UUID id, UUID cohortId, String code, List<UUID> ca
     }
     private InternshipGroup copy(List<UUID> members) {
         if (version == 9_007_199_254_740_991L) throw new WorkspaceRuleException(VERSION_CONFLICT);
-        return new InternshipGroup(id, cohortId, code, members, mentorUserIds, version + 1);
+        return new InternshipGroup(id, cohortId, code, members, mentorUserIds, version + 1, name);
     }
-    public GroupDto toDto() { return new GroupDto(id, cohortId, code, caseIds, mentorUserIds, version); }
+    public GroupDto toDto() { return new GroupDto(id, cohortId, code, caseIds, mentorUserIds, version, name); }
     public record Transfer(InternshipGroup source, InternshipGroup target) {}
 }

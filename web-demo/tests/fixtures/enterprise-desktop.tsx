@@ -13,6 +13,7 @@ import {cohort,group,hr,mentor,me,ids} from './internship';
 import type {WorkspaceAssignment} from '../../src/modules/internship/types';
 import '../../src/style.css';
 import '../../src/modules/collaboration/meetings.css';
+import '../../src/modules/internship/redesign-t3-content.css';
 const input=new URLSearchParams(location.search),mode=input.get('mode')||'hr';
 function MediaFixture(){
  const [share,setShare]=useState(input.get('share')!=='off');
@@ -33,4 +34,9 @@ function Fixture(){
   members={mode==='hr'?<HrGroupManagement assignment={assignment} group={group} groups={[group]} changed={()=>{}}/>:<p>Hồ sơ trong nhóm đang được phân công: {group.caseIds.length}</p>}
   tasks={<TaskBoard assignment={assignment} group={group} initialView="board" showReports={false}/>} mentors={null}/>;
 }
-createRoot(document.getElementById('root')!).render(<main style={{padding:24,maxWidth:1600,margin:'auto',minWidth:0}}><Fixture/></main>);
+createRoot(document.getElementById('root')!).render(input.has('shell')
+ ? <div className={mode==='student'?'workspace workspace-student':'workspace workspace-native-t3'}>
+   <aside className="sidebar" aria-hidden="true" />
+   <div className="workspace-main"><main className="content" id="main-content"><div className="app-page-stage"><Fixture/></div></main></div>
+ </div>
+ : <main style={{padding:24,maxWidth:1600,margin:'auto',minWidth:0}}><Fixture/></main>);

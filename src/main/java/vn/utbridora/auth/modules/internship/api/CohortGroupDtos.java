@@ -1,5 +1,6 @@
 package vn.utbridora.auth.modules.internship.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +43,12 @@ public final class CohortGroupDtos {
     }
 
     public record GroupDto(UUID groupId, UUID cohortId, String code, List<UUID> caseIds,
-                           List<UUID> mentorUserIds, Long version) {
+                           List<UUID> mentorUserIds, Long version,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) String name) {
+        public GroupDto(UUID groupId, UUID cohortId, String code, List<UUID> caseIds,
+                        List<UUID> mentorUserIds, Long version) {
+            this(groupId,cohortId,code,caseIds,mentorUserIds,version,null);
+        }
         public GroupDto {
             groupId = required(groupId, "groupId");
             cohortId = required(cohortId, "cohortId");
@@ -55,6 +61,27 @@ public final class CohortGroupDtos {
             mentorUserIds = ids(mentorUserIds, "mentorUserIds");
             version = CohortGroupDtos.version(version, "version");
         }
+    }
+
+    public record GroupName(Integer ordinal, String name) {
+        public GroupName {
+            if (ordinal == null || ordinal < 1) throw new IllegalArgumentException("Invalid group ordinal");
+            name = groupName(name);
+        }
+    }
+
+    public record RenameGroup(Long expectedVersion, String name) {
+        public RenameGroup {
+            expectedVersion = version(expectedVersion, "expectedVersion");
+            name = groupName(name);
+        }
+    }
+
+    private static String groupName(String value) {
+        String name = text(value, 100, "name").strip();
+        if (name.isBlank() || name.codePoints().anyMatch(Character::isISOControl))
+            throw new IllegalArgumentException("Invalid group name");
+        return name;
     }
 
     public record AssignGroupMember(UUID caseId, Long expectedCaseVersion, Long expectedGroupVersion) {

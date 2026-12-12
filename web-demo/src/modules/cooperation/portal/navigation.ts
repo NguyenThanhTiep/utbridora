@@ -6,7 +6,6 @@ const pages: { id: PortalPage; title: string; icon: string; schoolTitle?: string
   { id: 'students', title: 'Danh sách và kích hoạt', icon: 'users', schoolOnly: true },
   { id: 'verifications', title: 'Xác minh theo trường', schoolTitle: 'Xác minh doanh nghiệp', icon: 'shield' },
   { id: 'demands', title: 'Nhu cầu thực tập', icon: 'briefcase', enterpriseOnly: true },
-  { id: 'statistics', title: 'Thống kê bảo mật', icon: 'activity', enterpriseOnly: true },
   { id: 'cooperations', title: 'Hợp tác', schoolTitle: 'Duyệt hợp tác', icon: 'building' },
   { id: 'matching', title: 'Đối chiếu hồ sơ', icon: 'activity', schoolOnly: true },
   { id: 'proposals', title: 'Ứng viên đề xuất', schoolTitle: 'Đề xuất sinh viên', icon: 'users' },

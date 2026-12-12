@@ -108,6 +108,31 @@ class InternshipRuntimeIT {
     Map<String,Object> task(String group,List<String> cases) {return Map.of("groupId",group,"title","Week 1 task","description","Synthetic task","dueAt",Instant.now().plusSeconds(86400).truncatedTo(java.time.temporal.ChronoUnit.MICROS).toString(),"priority","NORMAL","caseIds",cases);}
     void activate(String p) {jdbc.update("UPDATE placements SET state='ACTIVE',version=3,effective_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 MINUTE) WHERE id=?",p);}
 
+    @Test void hrCanNameDuringGroupingAndRenameWithVersionAndScopeChecks() throws Exception {
+        assertEquals("ACK_APPLIED",consume(approved).outcome());
+        var browser=login(hr,hrGrant);
+        String cohort=cohort(browser), route="/t3/cohorts/"+cohort;
+        String intake=browser.post(route+"/members:batch",
+            new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(placement)),null,null));
+        assertTrue(intake.contains("ADDED"),intake);
+        var preview=json.readTree(browser.post(route+"/groups:auto",Map.of("mode","PREVIEW","groupSize",10,"expectedCohortVersion",2)));
+        assertEquals("Nhóm 1",preview.get("groups").get(0).get("defaultName").asString());
+        var group=json.readTree(browser.post(route+"/groups:auto",Map.of("mode","CONFIRM","planId",preview.get("planId").asString(),
+            "expectedCohortVersion",2,"groupNames",List.of(Map.of("ordinal",1,"name","  Quan trắc nước  "))))).get(0);
+        String groupId=group.get("groupId").asString(), rename="/t3/groups/"+groupId+"/name";
+        assertEquals("Quan trắc nước",group.get("name").asString());
+        var request=Map.of("name","Phân tích mẫu","expectedVersion",group.get("version").asLong());
+        var withoutContext=login(student,null);
+        assertEquals(403,withoutContext.call("POST",rename,request,id(),true).statusCode());
+        String key=id(), result=ok(browser.call("POST",rename,request,key,true),200);
+        assertEquals(result,ok(browser.call("POST",rename,request,key,true),200));
+        assertEquals("Phân tích mẫu",field(result,"name"));
+        assertEquals(409,browser.call("POST",rename,request,id(),true).statusCode());
+        var listed=json.readTree(ok(browser.call("GET",route+"/groups",null,null,false),200)).get("content").get(0);
+        assertEquals("Phân tích mẫu",listed.get("name").asString());
+        assertEquals(group.get("caseIds"),listed.get("caseIds"));
+    }
+
     @Test void activatedBeforeApprovedProjectsLatestSourceAndDeduplicates() {
         activate(placement);var activated=publish(placement);
         var applied=consume(activated);assertEquals("ACK_APPLIED",applied.outcome());assertEquals(3,applied.appliedAggregateVersion());

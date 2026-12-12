@@ -24,7 +24,7 @@ public class AssignmentManagementReadService {
     public record ManagedAssignment(Assignment assignment,String displayName,boolean effective,boolean canRevoke) {}
     public record EnterpriseOption(String enterpriseOrgId,String name,boolean canConfirm) {}
     public record CaseOption(String caseId,String groupId,String groupCode,String state,long version) {}
-    public record GroupOption(String groupId,String code,String cohortCode) {}
+    public record GroupOption(String groupId,String code,String cohortCode,String name) {}
     private record Access(String mode,Scope scope,String actor) {}
     private final JdbcTemplate jdbc;
     private final WorkspaceAuthority authority;
@@ -114,7 +114,7 @@ public class AssignmentManagementReadService {
         page(page,size);var a=access(auth,school,enterprise,term);if(a.mode().equals("SCHOOL")) throw failure(404,"RESOURCE_NOT_FOUND");
         String from=" FROM internship_groups g JOIN internship_cohorts c ON c.id=g.cohort_id WHERE c.school_org_id=? AND c.enterprise_org_id=? AND c.term_id=?";
         long total=jdbc.queryForObject("SELECT COUNT(*)"+from,Long.class,school,enterprise,term);
-        var rows=jdbc.query("SELECT g.id,g.code,c.code"+from+" ORDER BY c.code,g.code,g.id LIMIT ? OFFSET ?",(r,n)->new GroupOption(r.getString(1),r.getString(2),r.getString(3)),school,enterprise,term,size,(long)page*size);
+        var rows=jdbc.query("SELECT g.id,g.code,c.code,g.name"+from+" ORDER BY c.code,g.code,g.id LIMIT ? OFFSET ?",(r,n)->new GroupOption(r.getString(1),r.getString(2),r.getString(3),r.getString(4)),school,enterprise,term,size,(long)page*size);
         return new Page<>(rows,page,size,total,(int)((total+size-1)/size));
     }
     public Page<CaseOption> cases(Authentication auth,String school,String enterprise,String term,String groupId,int page,int size) {

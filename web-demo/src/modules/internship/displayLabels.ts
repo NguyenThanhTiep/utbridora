@@ -58,6 +58,17 @@ export function formatGroupCode(code: string): string {
   return code;
 }
 
+export function formatGroupTitle(group: { code: string; name?: string | null }, ordinal?: number): string {
+  const name = group.name?.trim();
+  if (name) return name;
+  const code = group.code.trim();
+  const demoNumber = /^utb-synth-\d{8}-v\d+-[\w-]+-(\d+)$/i.exec(code)?.[1];
+  if (demoNumber) return 'Nhóm ' + demoNumber;
+  if (ordinal !== undefined && (autoGroupCode.test(code) || uuidToken.test(code))) return 'Nhóm ' + ordinal;
+  // Older records can store a readable group label in the code field.
+  return /\s/u.test(code) ? code : 'Nhóm ' + formatGroupCode(code);
+}
+
 export function formatEntityShort(id: string, prefix = '#'): string {
   const clean = id.trim();
   if (!clean) return '—';

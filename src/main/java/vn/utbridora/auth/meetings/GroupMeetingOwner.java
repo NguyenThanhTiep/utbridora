@@ -32,6 +32,21 @@ public class GroupMeetingOwner {
         var allowed=a.members().stream().map(GroupConversationOwner.Member::userId).collect(java.util.stream.Collectors.toSet());
         if(people.stream().anyMatch(p->!allowed.contains(p.userId().toString())))throw failure(422,"PARTICIPANT_OUT_OF_SCOPE");
     }
+    boolean canReturn(String ownerType, String state, String meetingId, long scheduleVersion, String user) {
+        return "GROUP".equals(ownerType) && "OPEN".equals(state) && Boolean.TRUE.equals(jdbc.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM workspace_meeting_admissions
+              WHERE meeting_id=? AND schedule_version=? AND user_id=? AND state='CONSUMED')
+            """, Boolean.class, meetingId, scheduleVersion, user));
+    }
+    boolean isActiveMediaIdentity(String meetingId, long scheduleVersion, String identity) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM workspace_meeting_identities i
+              JOIN workspace_meeting_participants p ON p.meeting_id=i.meeting_id
+                AND p.schedule_version=i.schedule_version AND p.user_id=i.user_id
+              WHERE i.meeting_id=? AND i.schedule_version=? AND i.identity_ref=?
+                AND i.disabled_at IS NULL AND i.revoked_at IS NULL AND p.removed_at IS NULL)
+            """, Boolean.class, meetingId, scheduleVersion, identity));
+    }
     /** Media permission ends at the earliest business source boundary, not JWT expiry. */
     public Instant mediaUntil(Authentication auth,GroupConversationOwner.Access a){
         if(!a.ownerType().equals("GROUP"))return groups.adapter(a.ownerType()).mediaUntil(auth,a);

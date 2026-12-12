@@ -16,18 +16,40 @@ const evaluationSubject = (value: Evaluation) => value.studentName?.trim() || 'H
 
 function HrVisibilityConditions({ policy }: { policy: VisibilityPolicy }) {
   const inherited = policy.scope === 'CASE' && policy.version === 0;
-  const hrStatus = inherited ? 'Kế thừa doanh nghiệp/kỳ' : policy.enabled ? 'Bật' : 'Tắt';
-  return <section aria-label="Ba điều kiện hiển thị điểm">
-    <h4>Kiểm tra 3 điều kiện hiển thị</h4>
-    <p className="t3-visibility-note">{!inherited && !policy.enabled
-      ? 'Chính sách HR đang tắt quyền xem điểm trong phạm vi này.'
-      : 'Quyền xem cuối cùng còn phụ thuộc trạng thái công bố và chính sách của trường.'}</p>
-    <dl className="t3-visibility-conditions">
-      <div><dt>Đánh giá đã công bố</dt><dd>Nhà trường công bố đánh giá của từng hồ sơ.</dd><dd className="t3-grade-status">Chưa xác nhận</dd></div>
-      <div><dt>Chính sách nhà trường</dt><dd>Nhà trường cho phép xem điểm trong kỳ thực tập.</dd><dd className="t3-grade-status">Chưa xác nhận</dd></div>
-      <div><dt>Quyền hiển thị của HR</dt><dd>{policy.scope === 'CASE' ? 'Áp dụng cho hồ sơ đã chọn.' : 'Áp dụng cho các hồ sơ trong kỳ chưa có chính sách riêng.'}</dd>
-        <dd className={'t3-grade-status' + (inherited ? '' : policy.enabled ? ' state-PUBLISHED' : ' state-SUBMITTED')}>{hrStatus}</dd></div>
-    </dl>
+  const hrStatus = inherited ? 'Kế thừa toàn kỳ' : policy.enabled ? 'Đang bật' : 'Đang tắt';
+  return <section className="ev-gates" aria-label="Ba điều kiện hiển thị điểm">
+    <div className="ev-gates__head">
+      <h4>3 điều kiện hiển thị điểm cho sinh viên</h4>
+      <span className="ev-gates__note">{!inherited && !policy.enabled
+        ? 'Chính sách HR đang tắt quyền xem điểm trong phạm vi này.'
+        : 'Kết quả chỉ hiển thị khi cả 3 điều kiện đều đạt.'}</span>
+    </div>
+    <div className="ev-gate-grid">
+      <div className="ev-gate-card" data-tone="sky">
+        <div className="ev-gate-top">
+          <span className="ev-gate-num">01</span>
+          <span className="ev-gate-pill">Theo từng hồ sơ</span>
+        </div>
+        <strong>Đánh giá đã công bố</strong>
+        <p>Nhà trường công bố đánh giá của từng hồ sơ.</p>
+      </div>
+      <div className="ev-gate-card" data-tone="indigo">
+        <div className="ev-gate-top">
+          <span className="ev-gate-num">02</span>
+          <span className="ev-gate-pill">Do nhà trường quản lý</span>
+        </div>
+        <strong>Chính sách nhà trường</strong>
+        <p>Nhà trường cho phép xem điểm trong kỳ thực tập.</p>
+      </div>
+      <div className="ev-gate-card" data-tone={inherited ? 'slate' : policy.enabled ? 'teal' : 'amber'}>
+        <div className="ev-gate-top">
+          <span className="ev-gate-num">03</span>
+          <span className="ev-gate-pill" data-active={(!inherited && policy.enabled) ? 'true' : 'false'}>{hrStatus}</span>
+        </div>
+        <strong>Quyền hiển thị của HR</strong>
+        <p>{policy.scope === 'CASE' ? 'Áp dụng cho hồ sơ đã chọn.' : 'Áp dụng cho các hồ sơ trong kỳ chưa có chính sách riêng.'}</p>
+      </div>
+    </div>
   </section>;
 }
 
@@ -51,29 +73,33 @@ function ScopedVisibilityEditor({ path, contextId, validate, denied, title }: Pa
     }).catch(e => { if (!c.signal.aborted) { if (gradeAccessLost(e)) denied(); else setError(workflowError(e)); } });
     return () => c.abort();
   }, [path, contextId, refresh]);
-  return <section className={'panel stack t3-school-grades' + (contextId ? '' : ' school-visibility-panel')} aria-label={title}>
-    <div className="t3-card-heading"><div><h3>{title}</h3>
+  return <section className={'panel stack t3-school-grades' + (contextId ? ' ev-policy-card' : ' school-visibility-panel')} aria-label={title}>
+    <div className="t3-card-heading ev-policy-head"><div><h3>{title}</h3>
       <p>Kết quả đã công bố chỉ hiển thị khi cả nhà trường và doanh nghiệp cho phép.</p></div>
-      <button type="button" className="secondary" disabled={command.busy || command.pending} onClick={() => { command.setMessage(''); setRefresh(n => n + 1); }}>Tải lại chính sách</button>
+      <button type="button" className="secondary ev-reload-btn" disabled={command.busy || command.pending} onClick={() => { command.setMessage(''); setRefresh(n => n + 1); }}><Icon name="refresh" size={14} />Tải lại chính sách</button>
     </div>
     {error && <p role="alert">{error}</p>}{!policy && !error && <p role="status">Đang xác nhận quyền và chính sách…</p>}
-    {saved && <p role="status">Đã lưu quyền xem điểm.</p>}
+    {saved && <p role="status" className="ev-saved-note">Đã lưu quyền xem điểm.</p>}
     {contextId && policy && <HrVisibilityConditions policy={policy} />}
-    {policy && <form onSubmit={e => {
+    {policy && <form className={contextId ? 'ev-toggle-form' : undefined} onSubmit={e => {
       e.preventDefault(); command.run<VisibilityPolicy>(path, { expectedVersion: policy.version, enabled }, p => {
         if (!validate(p) || typeof p.enabled !== 'boolean' || !validVersion(p.version)) { denied(); return; }
         dirty.current = false; setSaved(true); setRefresh(n => n + 1);
       }, 'PUT');
-    }}><fieldset className={contextId ? undefined : 'school-visibility-controls'} disabled={command.busy || command.pending} aria-label="Quyền hiển thị kết quả">
-      {contextId && <legend>Quyền hiển thị kết quả</legend>}
-      {policy.scope !== 'CASE' || policy.version > 0
-        ? <p className={contextId ? undefined : 'school-visibility-state'} data-enabled={contextId ? undefined : policy.enabled}>Trạng thái đã lưu: {policy.enabled ? 'Bật' : 'Tắt'}{contextId && ' · Version ' + policy.version}</p>
-        : <p>Hồ sơ đang dùng chính sách doanh nghiệp/kỳ.</p>}
-      {policy.scope === 'CASE' && policy.version === 0 && <p>Chưa có chính sách riêng cho hồ sơ. Lưu “Tắt” sẽ tạo ngoại lệ chặn xem điểm, kể cả khi doanh nghiệp/kỳ đang bật.</p>}
-      {policy.scope === 'CASE' && policy.version > 0 && <p>Chính sách riêng này ưu tiên hơn doanh nghiệp/kỳ, kể cả khi tắt.</p>}
-      <label><input type="checkbox" checked={enabled} onChange={e => { dirty.current = true; setSaved(false); setEnabled(e.target.checked); }} />Cho phép sinh viên xem điểm</label>
-      {dirty.current && <p>{contextId ? 'Lựa chọn chưa lưu được giữ khi tải lại. Kiểm tra trạng thái đã lưu trước khi gửi lại.' : 'Có thay đổi chưa lưu.'}</p>}
-      <button disabled={policy.version > 0 && enabled === policy.enabled}>Lưu quyền xem điểm</button>
+    }}><fieldset className={contextId ? 'ev-toggle-fieldset' : 'school-visibility-controls'} disabled={command.busy || command.pending} aria-label="Quyền hiển thị kết quả">
+      <div className="ev-toggle-left">
+        <label className="ev-toggle-label">
+          <input type="checkbox" checked={enabled} onChange={e => { dirty.current = true; setSaved(false); setEnabled(e.target.checked); }} />
+          <span>Cho phép sinh viên xem điểm</span>
+        </label>
+        <p className="ev-toggle-sub">
+          {policy.scope !== 'CASE' || policy.version > 0
+            ? `Trạng thái đã lưu: ${policy.enabled ? 'Đang bật' : 'Đang tắt'}`
+            : 'Hồ sơ đang dùng chính sách doanh nghiệp và kỳ. Lưu “Tắt” sẽ tạo ngoại lệ riêng.'}
+          {dirty.current ? ' · Có thay đổi chưa lưu.' : ''}
+        </p>
+      </div>
+      <button className="ev-save-btn" disabled={policy.version > 0 && enabled === policy.enabled}>Lưu quyền xem điểm</button>
     </fieldset></form>}<CommandFeedback command={command} />
   </section>;
 }

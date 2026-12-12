@@ -9,8 +9,8 @@ import { DemandStatus } from './DemandStatus';
 import '../workflow/cooperation-review.css';
 
 /** Saved content only; editing and submission remain separate commands. */
-export function DemandSummary({ id, demand, schoolName, onClose }: {
-  id: string; demand: Demand; schoolName?: string; onClose: () => void;
+export function DemandSummary({ id, demand, cooperationState, schoolName, onClose }: {
+  id: string; demand: Demand; cooperationState?: string; schoolName?: string; onClose: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const data = demand.data;
@@ -26,7 +26,7 @@ export function DemandSummary({ id, demand, schoolName, onClose }: {
     <header className="demand-preview-header">
       <span className="demand-position-icon" aria-hidden="true"><Icon name="briefcase" size={23} /></span>
       <div><h3 id={id + '-title'} tabIndex={-1} ref={heading}>{data.title}</h3></div>
-      <div className="button-row"><DemandStatus demand={demand} />
+      <div className="button-row"><DemandStatus demand={demand} cooperationState={cooperationState} />
         <button type="button" className="secondary" aria-label="Đóng chi tiết nhu cầu" onClick={onClose}><Icon name="close" size={15} />Đóng</button>
       </div>
     </header>

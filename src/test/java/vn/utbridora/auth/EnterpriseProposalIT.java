@@ -109,6 +109,20 @@ class EnterpriseProposalIT {
         } finally {SecurityContextHolder.clearContext();}
     }
     String listPath() {return "/enterprise/cooperations/"+f.cooperation().cooperationId()+"/proposals";}
+    @Test void enterpriseCanRequestTheCooperationDecisionTime() throws Exception {
+        String cooperationId = f.cooperation().cooperationId();
+        String path = "/enterprise/cooperations?termId=" + f.cooperation().termId() + "&state=APPROVED";
+        var approvalTime = jdbc.queryForObject("SELECT created_at FROM cooperation_history WHERE cooperation_id=? AND operation='APPROVE'",
+            (row, n) -> vn.utbridora.auth.operations.WorkflowValues.instant(row, "created_at"), cooperationId);
+        var ordinary = http(hr,"GET",path,null,id(12),null,false);
+        assertEquals(200, ordinary.statusCode(), ordinary.body());
+        assertFalse(ordinary.body().contains("decidedAt"));
+        var timed = http(hr,"GET",path+"&includeDecisionTime=true",null,id(12),null,false);
+        assertEquals(200, timed.statusCode(), timed.body());
+        var matching = JSON.readTree(timed.body()).get("content").valueStream()
+            .filter(row -> cooperationId.equals(row.path("cooperationId").asString())).findFirst().orElseThrow();
+        assertEquals(approvalTime, Instant.parse(matching.path("decidedAt").asString()));
+    }
     @Test void replacementAfterDeclineAppendsToTheSameBatchWithoutReusingAnOldStudent() {
         // Synthetic second identity is a prerequisite. Matching, nomination, decisions and eligibility use owner services.
         String user=key(),roster=key(),profile=key(),membership=key();

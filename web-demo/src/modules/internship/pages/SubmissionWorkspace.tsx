@@ -8,9 +8,10 @@ import { accessLost, workflowError, workflowPages, workflowRead } from '../workf
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import {BoundFiles,BoundDownload} from '../../files/BoundFiles';
 
-export function SubmissionWorkspace({ taskId, assignment, contextId, student, mentor, denied, updated, taskSummary }: {
+export function SubmissionWorkspace({ taskId, assignment, contextId, student, mentor, denied, updated, taskSummary, caseNames, userNames }: {
   taskSummary?: React.ReactNode; taskId: string; assignment: TaskAssignment; contextId?: string; student: boolean; mentor: boolean;
   denied: () => void; updated: (value: TaskAssignment) => void;
+  caseNames?: Record<string, string>; userNames?: Record<string, string>;
 }) {
   const [current, setCurrent] = useState(assignment), [refresh, setRefresh] = useState(0);
   const [history, setHistory] = useState<Submission[]>([]), [comments, setComments] = useState<TaskComment[]>([]);
@@ -53,7 +54,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   return <section className="panel stack t3-workflow" aria-label="Bài nộp và trao đổi">
     {student ? <><h4>Bài nộp · hồ sơ …{current.caseId.slice(-6)}</h4>
       <p>Trạng thái: {current.state} · Phiên bản phân công: {current.version}</p></> : <>
-    <header className="t3-card-heading t3-submission-heading"><div><h4>Bài nộp <small>Hồ sơ {formatEntityShort(current.caseId)}</small></h4>
+    <header className="t3-card-heading t3-submission-heading"><div><h4>Bài nộp <small>{caseNames?.[current.caseId] || 'Hồ sơ ' + formatEntityShort(current.caseId)}</small></h4>
       <span className={'t3-state t3-state-' + current.state}>{assignmentStateLabel(current.state)}</span></div>
       <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải lại bài nộp</button></header></>}
     {student && <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải phiên bản hiện tại</button>}
@@ -90,7 +91,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
         {(student || history.length > 1) && <button type="button" className="secondary" aria-pressed={reviewedSubmission?.submissionId === item.submissionId}
           onClick={() => setSelectedReview(item.submissionId)}>Xem nhận xét bản v{item.versionNo}</button>}
         {reviewedSubmission?.submissionId === item.submissionId && <SubmissionFeedback key={item.submissionId}
-          submission={item} contextId={contextId} denied={denied} student={student} />}
+          submission={item} contextId={contextId} denied={denied} student={student} userNames={userNames} />}
 
       </article>)}
     </Column>
@@ -108,7 +109,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     <h4>Trao đổi về nhiệm vụ</h4>
     {commentError && <p role="alert">{commentError}</p>}
     {!student && !loading && !commentError && !comments.length && <p className="muted">Chưa có trao đổi.</p>}
-    {comments.map(item => <article key={item.commentId}><p>{student ? item.authorUserId : <strong title={item.authorUserId}>{formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt)}</p><p className="t3-preserve-text">{item.text}</p></article>)}
+    {comments.map(item => <article key={item.commentId}><p>{student ? (userNames?.[item.authorUserId] || item.authorUserId) : <strong title={item.authorUserId}>{userNames?.[item.authorUserId] || formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt)}</p><p className="t3-preserve-text">{item.text}</p></article>)}
     {(student || mentor) && <form onSubmit={event => { event.preventDefault(); if (!textWithin(comment, 1, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/comments', { text: comment.trim() }, () => { setComment(''); reload(); });
     }}><fieldset disabled={blocked}><label>Nội dung trao đổi<textarea required value={comment} onChange={event => setComment(event.target.value)} /></label>
@@ -117,8 +118,8 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   </section>;
 }
 
-function SubmissionFeedback({ submission, contextId, denied, student }: {
-  submission: Submission; contextId?: string; denied: () => void; student: boolean;
+function SubmissionFeedback({ submission, contextId, denied, student, userNames }: {
+  submission: Submission; contextId?: string; denied: () => void; student: boolean; userNames?: Record<string, string>;
 }) {
   const [review, setReview] = useState<Review | null>(null), [loading, setLoading] = useState(true);
   const [message, setMessage] = useState(''), [retry, setRetry] = useState(0);
@@ -148,7 +149,7 @@ function SubmissionFeedback({ submission, contextId, denied, student }: {
       <p role="alert">{message}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Tải lại nhận xét bài nộp</button>
     </> : review ? <>
       <p>Kết quả: {review.verdict === 'ACCEPT' ? 'Chấp nhận' : 'Yêu cầu sửa'}</p>
-      <p>Người nhận xét: {student ? review.reviewerUserId : <span title={review.reviewerUserId}>{formatUserLabel(review.reviewerUserId, undefined, 'Mentor')}</span>} · {formatDateTimeDMY(review.createdAt)}</p>
+      <p>Người nhận xét: {student ? (userNames?.[review.reviewerUserId] || review.reviewerUserId) : <strong title={review.reviewerUserId}>{userNames?.[review.reviewerUserId] || formatUserLabel(review.reviewerUserId, undefined, 'Mentor')}</strong>} · {formatDateTimeDMY(review.createdAt)}</p>
       <p className="t3-preserve-text">{review.comment}</p>
     </> : <p>Bản nộp này chưa có nhận xét.</p>}
   </section>;

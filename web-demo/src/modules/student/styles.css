@@ -670,9 +670,9 @@
 /* S05 "Bảng tin việc làm". Hero nền sáng (khác hero xanh đậm của Tổng quan): trắng → mint → xanh dương nhạt, quầng sáng mint, lưới chấm
    xanh mờ; chữ đậm màu mực; bên phải minh họa 3 thẻ việc làm xếp chồng nghiêng (chỉ để nhìn, lơ lửng nhẹ, ẩn trên điện thoại);
    bên dưới là thanh tìm kiếm nổi nền trắng bo 18 (ô học kỳ khi có nhiều kỳ, vị trí / doanh nghiệp, ngành, nút tìm cao bằng ô). */
-.student-jobs-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px 24px; overflow: hidden; padding: 28px 30px 26px;
-  color: var(--ink); border: 1px solid #dcefe8; border-radius: 22px; box-shadow: 0 10px 28px rgba(16, 44, 57, .07);
-  background: radial-gradient(circle at 82% 18%, rgba(11, 146, 124, .16), transparent 38%), radial-gradient(circle at 8% 120%, rgba(41, 105, 169, .12), transparent 45%), linear-gradient(135deg, #ffffff 0%, #f2faf7 58%, #edf5ff 100%); }
+.student-jobs-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 16px; overflow: hidden; padding: 22px 26px 22px;
+  color: var(--ink); border: 1px solid #dcefe8; border-radius: 20px; box-shadow: 0 8px 24px rgba(16, 44, 57, .06);
+  background: radial-gradient(circle at 86% 14%, rgba(11, 146, 124, .12), transparent 40%), linear-gradient(135deg, #ffffff 0%, #f3fbf8 60%, #eff6ff 100%); }
 .student-jobs-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(rgba(9, 123, 105, .12) 1.2px, transparent 1.6px) 0 0 / 16px 16px;
   -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000 85%); mask-image: linear-gradient(90deg, transparent 35%, #000 85%); }
 .student-jobs-hero > * { position: relative; }
@@ -693,9 +693,12 @@
 .student-jobs-art > span:nth-child(3) > .icon { background: linear-gradient(135deg, #d4931f, #a8741a); }
 @keyframes student-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { .student-jobs-art > span { animation: none; } }
-.student-jobs-search { grid-column: 1 / -1; display: grid; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid #dcefe8; border-radius: 18px; box-shadow: 0 12px 28px rgba(16, 44, 57, .08); }
+.student-jobs-search { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid #dcefe8; border-radius: 16px; box-shadow: 0 8px 22px rgba(16, 44, 57, .06); }
 .student-jobs-search > .student-term-select { justify-self: start; min-width: 240px; }
-.student-page .student-jobs-search .student-filter > button { min-height: 100%; margin-top: 0; border-radius: 12px; }
+.student-page .student-jobs-search .student-filter { align-items: stretch; gap: 10px; }
+.student-page .student-jobs-search .student-filter > .field { min-height: 54px; display: flex; flex-direction: column; justify-content: center; }
+.student-page .student-jobs-search .student-filter > button { height: 54px; min-height: 54px; max-height: 54px; align-self: center; margin-top: 0; padding: 0 22px; border-radius: 12px; white-space: nowrap; }
+.student-page { padding-bottom: 64px; }
 /* Thanh kết quả: số cơ hội lớn màu thương hiệu bên trái, ghi chú công bố gọn bên phải. */
 .student-jobs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .student-jobs-count { color: #33495a; font-size: 15px; font-weight: 600; }
@@ -875,38 +878,12 @@
 .student-page > .workflow-surface .panel { box-shadow: none; }
 .student-page > .workflow-surface > section.panel { border: 1px solid var(--line); }
 /* Tiêu đề "Bảng công việc" / "Lịch công việc" của TaskBoard có ô biểu tượng mint 34px phía trước (vẽ bằng CSS vì không sửa DOM T3). */
-.student-tasks-page > .workflow-surface > h3, .student-tasks-page > .workflow-surface > section.panel:has([role="grid"]) > h3 { display: flex; align-items: center; gap: 10px; }
-.student-tasks-page > .workflow-surface > h3::before, .student-tasks-page > .workflow-surface > section.panel:has([role="grid"]) > h3::before {
+.student-task-content { display: grid; gap: 20px; min-width: 0; }
+.student-task-content > .workflow-surface > h3, .student-task-content > .workflow-surface > section.panel:has([role="grid"]) > h3 { display: flex; align-items: center; gap: 10px; }
+.student-task-content > .workflow-surface > h3::before, .student-task-content > .workflow-surface > section.panel:has([role="grid"]) > h3::before {
   content: ""; flex-shrink: 0; width: 34px; height: 34px; background: var(--brand-light) center / 18px no-repeat; border-radius: 10px; }
-.student-tasks-page > .workflow-surface > h3::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23097b69' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M9 4v16M15 4v16M5.5 8h1.5M11 8h2M17 8h1.5M11 12h2'/%3E%3C/svg%3E"); }
-.student-tasks-page > .workflow-surface > section.panel:has([role="grid"]) > h3::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23097b69' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2'/%3E%3C/svg%3E"); }
-/* S07: bảng việc dạng cột theo trạng thái (kanban). Thứ tự cột theo TaskBoard: Chưa bắt đầu · Đang làm · Đã nộp · Cần sửa · Hoàn thành;
-   khung cột cùng một màu thương hiệu (không tô màu riêng từng khung cho đỡ rối); chỉ chấm trạng thái trước tên cột và vạch trái của thẻ
-   việc mang màu trạng thái (xám · xanh dương · vàng · đỏ · xanh lá). Góc phải đầu cột là số việc (đếm bằng CSS counter, cột trống ghi 0);
-   cột trống hiện "Không có nhiệm vụ" gọn. Mỗi việc là thẻ trắng, hạn có biểu tượng đồng hồ.
-   Chỉ đổi trình bày, DOM của TaskBoard (T3) giữ nguyên. */
-.student-page .workflow-surface > div:has(> section.panel > h4) { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; align-items: stretch; gap: 12px !important; }
-.student-page .workflow-surface > div > section.panel { --dot: #64788a; position: relative; display: grid; align-content: start; gap: 10px; min-width: 0; min-height: 132px; padding: 12px; background: var(--student-neutral); border: 0; border-top: 3px solid var(--student-accent); border-radius: 12px; counter-reset: student-tasks; }
-.student-page .workflow-surface > div > section.panel:nth-child(2) { --dot: #2969a9; }
-.student-page .workflow-surface > div > section.panel:nth-child(3) { --dot: #d4931f; }
-.student-page .workflow-surface > div > section.panel:nth-child(4) { --dot: #c2410c; }
-.student-page .workflow-surface > div > section.panel:nth-child(5) { --dot: #1a7d50; }
-.student-page .workflow-surface > div > section.panel > h4 { display: flex; align-items: center; gap: 8px; min-height: 26px; padding: 0 36px 0 2px; color: var(--ink); font-size: 13px; font-weight: 700; line-height: 18px; overflow-wrap: anywhere; }
-.student-page .workflow-surface > div > section.panel > h4::before { content: ""; flex-shrink: 0; width: 9px; height: 9px; background: var(--dot); border-radius: 50%; box-shadow: 0 0 0 3px var(--surface); }
-.student-page .workflow-surface > div > section.panel:has(> article)::after, .student-page .workflow-surface > div > section.panel:not(:has(> article)) > h4::after {
-  position: absolute; top: 12px; right: 12px; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 8px; color: var(--brand-dark); font-size: 12px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
-.student-page .workflow-surface > div > section.panel:has(> article)::after { content: counter(student-tasks); }
-.student-page .workflow-surface > div > section.panel:not(:has(> article)) > h4::after { content: "0"; color: var(--muted); }
-.student-page .workflow-surface > div > section.panel:not(:has(> article))::after { content: 'Không có nhiệm vụ'; display: grid; place-items: center; min-height: 64px; padding: 10px 12px; color: #8597a6; font-size: var(--text-caption); text-align: center; border: 1px dashed #d5dfe8; border-radius: 10px; }
-.student-page .workflow-surface > div > section.panel > article { display: grid; gap: 8px; min-width: 0; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--dot); border-radius: 10px; box-shadow: 0 1px 3px rgba(16, 44, 57, .06); counter-increment: student-tasks; transition: box-shadow .15s; }
-.student-page .workflow-surface > div > section.panel > article:hover { box-shadow: 0 8px 18px rgba(16, 44, 57, .12); }
-.student-page .workflow-surface > div > section.panel > article .text-button { justify-content: flex-start; min-height: 0; padding: 0; color: var(--ink); font-weight: 600; line-height: 20px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-.student-page .workflow-surface > div > section.panel > article .text-button:hover { color: var(--brand); background: none; text-decoration: underline; }
-.student-page .workflow-surface > div > section.panel > article p { display: inline-flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%; padding: 3px 8px; color: #4f6475; font-size: var(--text-caption); font-weight: 600; line-height: 16px; background: var(--student-neutral); border-radius: 999px; overflow-wrap: anywhere; }
-.student-page .workflow-surface > div > section.panel > article p::before { content: ""; flex-shrink: 0; width: 12px; height: 12px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat; }
-.student-page .workflow-surface > div > section.panel > article > button:not(.text-button) { justify-self: start; min-height: 30px; margin-top: 4px; padding: 5px 12px; font-size: 13px; border-radius: 8px; }
+.student-task-content > .workflow-surface > h3::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23097b69' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='M9 4v16M15 4v16M5.5 8h1.5M11 8h2M17 8h1.5M11 12h2'/%3E%3C/svg%3E"); }
+.student-task-content > .workflow-surface > section.panel:has([role="grid"]) > h3::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23097b69' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18M8 15h2m4 0h2'/%3E%3C/svg%3E"); }
 /* S07 chi tiết nhiệm vụ (TaskBoard + SubmissionWorkspace của T3, chỉ đổi trình bày, không đổi DOM/chữ/hành vi), kiểu bảng thông tin 2 cột:
    cột trái là nhãn nền xám (chữ nhãn vẽ bằng ::before, dữ liệu giữ nguyên), cột phải là giá trị; dòng trạng thái tô xanh nhạt.
    (1) thẻ chi tiết viền trái xanh, tên to, bảng Mô tả · Thời hạn · Hồ sơ được giao; nút "Đóng chi tiết" góc phải (màn hẹp ở cuối);
@@ -1017,9 +994,7 @@
   .student-home-stat, .student-page .workflow-surface > div > section.panel { transition: none; }
   .student-home-stat:is(:hover, :focus-within), .student-page .workflow-surface > div > section.panel:is(:hover, :focus-within) { transform: none; }
 }
-@media (max-width: 1280px) { .student-page .workflow-surface > div:has(> section.panel > h4) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
 @media (max-width: 900px) {
-  .student-page .workflow-surface > div:has(> section.panel > h4) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .student-page > .workflow-surface > .button-row:has(> label) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .student-page > .workflow-surface > .button-row:has(> label) > button { justify-self: start; }
 }
@@ -1041,7 +1016,6 @@
   .student-page section.t3-workflow[aria-label="Bài nộp và trao đổi"] > .t3-workflow-block > form > fieldset:not(:has(> legend)) > button { justify-self: end; }
   .student-page > .workflow-surface > .button-row:has(> label) { grid-template-columns: minmax(0, 1fr); }
   .student-page > .workflow-surface > .button-row:has(> label) > button { justify-self: stretch; }
-  .student-page .workflow-surface > div:has(> section.panel > h4) { grid-template-columns: minmax(0, 1fr) !important; }
   .student-page .workflow-surface > div > section.panel { min-height: 0; }
   .student-page .workflow-surface > div > section.panel:not(:has(> article))::after { min-height: 0; }
 }
@@ -1382,4 +1356,85 @@
 }
 @media (max-width: 360px) {
   .student-home-stats, .student-kept ul { grid-template-columns: 1fr; }
+}
+
+/* Compact Opportunities Hero + Balanced Job Detail */
+.student-page .student-jobs-hero {
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(16, 44, 57, .05);
+}
+.student-page .student-jobs-hero-text {
+  gap: 3px;
+}
+.student-page .student-jobs-hero .student-dash-kicker {
+  font-size: 11.5px;
+}
+.student-page .student-jobs-hero h2 {
+  font-size: 21px;
+  line-height: 28px;
+}
+.student-page .student-jobs-hero-text > p:last-child {
+  font-size: 13px;
+  line-height: 19px;
+  margin: 0;
+}
+.student-page .student-jobs-search {
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  box-shadow: 0 4px 12px rgba(16, 44, 57, .05);
+}
+.student-page .student-jobs-search .student-filter {
+  align-items: stretch;
+  gap: 8px;
+}
+.student-page .student-jobs-search .student-filter > .field {
+  min-height: 46px;
+  padding: 4px 12px;
+}
+.student-page .student-jobs-search .student-filter > button {
+  height: 46px;
+  min-height: 46px;
+  max-height: 46px;
+  padding: 0 20px;
+  border-radius: 10px;
+}
+.student-page .pagination {
+  padding-right: 76px;
+}
+.student-page .student-job-layout {
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+  align-items: stretch;
+}
+.student-page .student-job-layout > .panel {
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.student-page .student-job-detail {
+  margin-top: 14px;
+}
+.student-page .student-job-detail > div {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.student-page .student-job-detail > div.is-wide {
+  grid-column: 1 / -1;
+}
+.student-page .student-job-detail dd {
+  margin-top: 6px;
+  font-size: 14.5px;
+  line-height: 21px;
+}
+.student-page .student-job-steps > li {
+  align-content: start;
+  padding: 11px 8px;
+  font-size: 12px;
+}
+@media (max-width: 1050px) {
+  .student-page .student-job-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

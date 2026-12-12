@@ -11,7 +11,7 @@ async function actor(browser:Browser,role:string) {
   await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();await openWorkspacePage(page, 'Đánh giá thực tập');
   if(role==='mentor'||role==='hr')await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(cfg![role+'Context']);
   if(role==='mentor')await page.getByRole('combobox',{name:'Hồ sơ trong nhóm',exact:true}).selectOption(cfg!.caseId);
-  if(role==='student'||role==='outsider')await selectCase(page);
+  if(role==='student'||role==='outsider')await selectCase(page,true);
   if(role==='school'){
     const terms=page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true});
     await expect(terms.locator('option[value="'+cfg!.termId+'"]')).toHaveText(/^Kỳ thực tập/);
@@ -19,7 +19,11 @@ async function actor(browser:Browser,role:string) {
   }
   return {context,page};
 }
-async function selectCase(page:Page) {await page.getByLabel('Mã hồ sơ thực tập',{exact:true}).fill(cfg!.caseId);await page.getByRole('button',{name:'Mở đánh giá hồ sơ',exact:true}).click();}
+async function selectCase(page:Page, student = false) {
+  if (student) await page.getByText('Mở hồ sơ khác', {exact:true}).click();
+  await page.getByLabel('Mã hồ sơ thực tập',{exact:true}).fill(cfg!.caseId);
+  await page.getByRole('button',{name:'Mở đánh giá hồ sơ',exact:true}).click();
+}
 async function policy(page:Page,title:string,enabled:boolean) {
   const panel=page.getByRole('region',{name:title,exact:true});await expect(panel).toBeVisible();
   await expect(panel.getByRole('checkbox'),await panel.innerText()).toBeVisible();await panel.getByRole('checkbox').setChecked(enabled);
@@ -51,7 +55,7 @@ async function result(page:Page,total?:string) {
   await expect(page.getByRole('region',{name:'Kết quả của sinh viên',exact:true})).toBeVisible();
   await expect(page.getByText('Đang kiểm tra quyền xem kết quả…',{exact:true})).toHaveCount(0);
   const response=page.waitForResponse(r=>r.url().includes('/t3/me/results?'));await page.getByRole('button',{name:'Tải lại kết quả',exact:true}).click();const r=await response,body=await r.json();
-  if(total){expect(body.visibility).toBe('VISIBLE');expect(body.evaluation.state).toBe('PUBLISHED');await expect(page.getByRole('heading',{name:'Điểm tổng: '+total+' / 100',exact:true})).toBeVisible();}
+  if(total){expect(body.visibility).toBe('VISIBLE');expect(body.evaluation.state).toBe('PUBLISHED');await expect(page.getByRole('heading',{name:'Điểm tổng '+Number(total).toLocaleString('vi-VN',{maximumFractionDigits:2})+' / 100',exact:true})).toBeVisible();}
   else {expect(body).toEqual({caseId:cfg!.caseId,visibility:'HIDDEN',evaluation:null,reasonCode:'NOT_AVAILABLE'});expect(await r.text()).not.toContain('total100');await expect(page.getByText('Kết quả chưa được phép hiển thị.',{exact:true})).toBeVisible();await expect(page.getByRole('region',{name:'Nội dung đánh giá'})).toHaveCount(0);}
 }
 test('T3-12 real four-role rubric submit, triple gate, revision, publication and CASE override',async({browser})=>{
@@ -84,7 +88,7 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await hr.page.setViewportSize({width:1280,height:720});
     await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Trạng thái: SUBMITTED/)).toBeVisible();await result(student.page);
     await publish(school.page);await result(student.page,'76.00');
-    await student.page.reload();await openWorkspacePage(student.page, 'Đánh giá thực tập');await selectCase(student.page);await result(student.page,'76.00');
+    await student.page.reload();await openWorkspacePage(student.page, 'Đánh giá thực tập');await selectCase(student.page,true);await result(student.page,'76.00');
     await student.page.screenshot({path:'../target/t3-12-student-visible.png',fullPage:true});
     await revision(school.page);await mentor.page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('1');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('1');

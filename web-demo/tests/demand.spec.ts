@@ -328,17 +328,15 @@ test('skill suggestions use a light accessible popup, support mouse and keyboard
   await expect.poll(() => posted?.required.skills).toEqual([{ skillCode: 'SEC_2', minLevel: 3, minYearsPractice: 1.5 }]);
 });
 
-test('expired session locks the editor while preserving its draft without storing credentials or command metadata', async ({ page }) => {
+test('expired session closes the demand editor and opens the standard login without storing credentials', async ({ page }) => {
   await session(page);
   await page.route('**/api/v1/enterprise/demands**', route => route.request().method() === 'GET'
     ? route.fulfill({ json: empty }) : route.fulfill({ status: 401, json: { errorCode: 'SESSION_EXPIRED' } }));
   await open(page); await fill(page);
-  const destination=page.url();
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
-  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
-  await expect(page).toHaveURL(destination);
-  await expect(page.locator('.workspace')).toHaveAttribute('inert','');
-  await expect(page.getByLabel('Tên nhu cầu')).toHaveValue('Java internship');
+  await expect(page).toHaveURL('/dang-nhap');
+  await expect(page.getByRole('heading',{name:'Đăng nhập',exact:true})).toBeVisible();
+  await expect(page.getByLabel('Tên nhu cầu')).toHaveCount(0);
   await expectNoStoredCredentials(page,['test-csrf']);
 });
 

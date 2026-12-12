@@ -15,17 +15,6 @@
 #root .demand-list-panel .demand-list-actions > button { height: 36px; min-height: 36px; padding: 0 13px; border-radius: 9px; font-size: 13px; }
 .demand-scope-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 5px 0 0; color: #52687a; font-size: 13px; line-height: 1.5; }
 .demand-scope-note strong { color: #142f40; font-weight: 600; }
-.demand-status-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 2px; }
-#root .demand-list-panel button.demand-status-filter { display: inline-flex; align-items: center; gap: 8px; height: 34px; min-height: 34px; margin: 0; padding: 0 12px; border-radius: 9px; border: 1px solid #d7e2ec; background: #fff; color: #365164; font-size: 13px; font-weight: 550; }
-#root .demand-list-panel button.demand-status-filter strong { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; background: #edf3f7; color: #142f40; font-size: 12px; font-variant-numeric: tabular-nums; }
-#root .demand-list-panel button.demand-status-filter.is-all[aria-pressed="true"] { border-color: #0b927c; background: #eaf7f2; color: #087b68; }
-#root .demand-list-panel button.demand-status-filter.is-all[aria-pressed="true"] strong { background: #c5e8da; color: #066353; }
-#root .demand-list-panel button.demand-status-filter.is-draft[aria-pressed="true"] { border-color: #d9a441; background: #fff7e6; color: #9a620e; }
-#root .demand-list-panel button.demand-status-filter.is-draft[aria-pressed="true"] strong { background: #f4dfae; color: #7a4b06; }
-#root .demand-list-panel button.demand-status-filter.is-ready[aria-pressed="true"] { border-color: #0b927c; background: #eaf7f2; color: #087b68; }
-#root .demand-list-panel button.demand-status-filter.is-ready[aria-pressed="true"] strong { background: #c5e8da; color: #066353; }
-#root .demand-list-panel button.demand-status-filter.is-sent[aria-pressed="true"] { border-color: #3a7ec4; background: #edf4ff; color: #245f9e; }
-#root .demand-list-panel button.demand-status-filter.is-sent[aria-pressed="true"] strong { background: #cfe1fb; color: #1c4d82; }
 .demand-list-panel .demand-deleted-filter { display: inline-flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 32px; margin: 0 0 10px; padding: 4px 11px; border: 1px solid #e3eaf2; border-radius: 8px; background: #f8fafc; color: #52687a; font-size: 13px; font-weight: 500; line-height: 1.4; cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
 .demand-list-panel .demand-deleted-filter:has(input:checked) { border-color: #b9e0d3; background: #f0faf6; color: #087b68; }
 .demand-list-panel .demand-deleted-filter input[type="checkbox"] { appearance: auto; display: block; flex: 0 0 16px; width: 16px; height: 16px; min-height: 16px; padding: 0; margin: 0; accent-color: #0b927c; cursor: inherit; }
@@ -68,10 +57,10 @@
 .portal-workspace.is-enterprise .demand-status { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; box-sizing: border-box; }
 .portal-workspace.is-enterprise .portal-demands-table .demand-status { min-height: 26px; }
 .demand-status-dot { width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
-.portal-workspace.is-enterprise .demand-status.is-draft { background: #fff7e6; border: 1px solid #f4dfb4; color: #9a600a; }
+.portal-workspace.is-enterprise .demand-status:is(.is-draft, .is-needs_changes) { background: #fff7e6; border: 1px solid #f4dfb4; color: #9a600a; }
 .portal-workspace.is-enterprise .demand-status.is-sent { background: #eef5ff; border: 1px solid #cfe0fb; color: #2463ad; }
-.portal-workspace.is-enterprise .demand-status.is-ready { background: #ecfdf5; border: 1px solid #bce7d5; color: #087b68; }
-.portal-workspace.is-enterprise .demand-status.is-deleted { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+.portal-workspace.is-enterprise .demand-status:is(.is-ready, .is-approved) { background: #ecfdf5; border: 1px solid #bce7d5; color: #087b68; }
+.portal-workspace.is-enterprise .demand-status:is(.is-deleted, .is-rejected) { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
 #root .demand-list-panel .demand-row-actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 6px; width: 100%; margin: 0; }
 #root .demand-list-panel .demand-row-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: auto; min-width: 0; height: 32px; min-height: 32px; margin: 0; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; box-sizing: border-box; transition: background-color var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out), border-color var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out), color var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out), box-shadow var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out), transform var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out); }
 #root .demand-list-panel .demand-row-actions > button.demand-icon-btn { width: 32px; padding: 0; }

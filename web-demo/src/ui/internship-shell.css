@@ -22,10 +22,10 @@
 #root .workspace-native-t3 .page-header h1 { margin: 0; font-size: 25px; line-height: 1.35; letter-spacing: -.025em; }
 #root .workspace-native-t3 .page-header .page-description { margin: 8px 0 0; font-size: 14px; line-height: 1.6; }
 #root .workspace-native-t3 .content :is(.internship-workspace, .t3-workbench, .t3-evaluations, .t3-operations) { min-width: 0; font-size: 15px; line-height: 1.6; }
-#root .workspace-native-t3 .content :is(h2, h3, h4) { color: #142f40; line-height: 1.4; overflow-wrap: anywhere; }
+#root .workspace-native-t3 .content :is(h2, h3, h4):not(:where(.meeting-call *)) { color: #142f40; line-height: 1.4; overflow-wrap: anywhere; }
 #root .workspace-native-t3 .content h2 { font-size: 22px; }
 #root .workspace-native-t3 .content h3 { margin-block: 0 8px; font-size: 19px; }
-#root .workspace-native-t3 .content h4 { font-size: 16px; }
+#root .workspace-native-t3 .content h4:not(:where(.meeting-call *)) { font-size: 16px; }
 #root .workspace-native-t3 .content h5 { font-size: 15px; line-height: 1.5; }
 #root .workspace-native-t3 .content :is(label, dt) { color: #4b6374; font-size: 14px; line-height: 1.5; }
 #root .workspace-native-t3 .content :is(.muted, small) { color: #64788a; font-size: 13px; line-height: 1.6; }
@@ -65,7 +65,7 @@
 #root .workspace-native-t3 .content :is(button, a, input, select, textarea):focus-visible { outline: 2px solid #0b927c; outline-offset: 3px; }
 #root .workspace-native-t3 .content fieldset { min-width: 0; padding: 18px; border: 1px solid #e3eaf2; border-radius: 12px; }
 #root .workspace-native-t3 .content :is(code, .t3-preserve-text) { overflow-wrap: anywhere; }
-#root .workspace-native-t3 .content p[role="alert"] { padding: 12px 14px; border: 1px solid #f3cbd1; border-radius: 10px; background: #fff4f5; color: #ac3247; }
+#root .workspace-native-t3 .content p[role="alert"]:not(:where(.meeting-call *)) { padding: 12px 14px; border: 1px solid #f3cbd1; border-radius: 10px; background: #fff4f5; color: #ac3247; }
 #root .workspace-native-t3 .content :is(.t3-issue, .t3-case-operations > .stack > div:first-child) { display: grid; gap: 10px; }
 #root .workspace-native-t3 .content :is(.t3-issue, .t3-case-operations > .stack > div:first-child) > :is(h3, h4, p) { margin: 0; }
 #root .workspace-native-t3 .content :is(.t3-issue, .t3-case-operations > .stack > div:first-child) > button { justify-self: start; }
@@ -116,7 +116,7 @@
   padding-inline: var(--internship-gutter);
   align-content: start;
 }
-#root .workspace-native-t3 .workspace-main:has(> .t3-topbar) > .content > .app-page-stage {
+#root .workspace-native-t3 .workspace-main:has(> .t3-topbar) > .content > .workspace-route-content > .app-page-stage {
   align-content: start;
 }
 #root .workspace-native-t3 .workspace-main:has(> .t3-topbar) .hr-workspace > .internship-groups {
@@ -196,7 +196,7 @@
   #root .workspace-native-t3 .t3-topbar.is-condensed .t3-context-actions:has(.role-menu-wrapper) {
     display: flex; position: absolute; top: 10px; right: 12px; padding: 0; border: 0;
   }
-  #root .workspace-native-t3 .t3-topbar.is-condensed .t3-context-actions > button,
+  #root .workspace-native-t3 .t3-topbar.is-condensed .t3-context-actions > button:not(.context-collapse-orb),
   #root .workspace-native-t3 .t3-topbar.is-condensed .role-menu-label,
   #root .workspace-native-t3 .t3-topbar.is-condensed .role-menu-caret { display: none; }
   #root .workspace-native-t3 .t3-topbar.is-condensed .role-menu-trigger { width: 44px; height: 44px; min-height: 44px; padding: 6px; }

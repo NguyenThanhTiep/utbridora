@@ -15,11 +15,19 @@ import { DemandSkillSummary } from './DemandSkillSummary';
 import { useSchoolNames } from '../portal/useSchoolNames';
 import { api } from '../../../api';
 import { newIdempotencyKey } from '../../student/api';
-import { DemandStatus, demandStatus } from './DemandStatus';
+import { DemandStatus, demandStatus, demandStatusLabels } from './DemandStatus';
 import type { Resource } from '../portal/data';
 import type { CooperationRecord } from '../workflow/types';
 import { demandInScope } from '../portal/scope';
 import './demands.css';
+
+const demandStatusCards = [
+  { key: 'DRAFT', label: 'Bản nháp', tone: 'kpi-draft' },
+  { key: 'SENT', label: 'Đã gửi', tone: 'kpi-pending' },
+  { key: 'NEEDS_CHANGES', label: 'Cần bổ sung', tone: 'kpi-warning' },
+  { key: 'APPROVED', label: 'Đã duyệt', tone: 'kpi-approved' },
+  { key: 'REJECTED', label: 'Từ chối', tone: 'kpi-rejected' },
+] as const;
 
 export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOrgId = '', termId = '' }: {
   organizationId: string; cooperations: Resource<CooperationRecord>; onLoaded?: (items: Demand[]) => void; schoolOrgId?: string; termId?: string;
@@ -41,14 +49,14 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   const loadedRef = useRef(onLoaded);
   loadedRef.current = onLoaded;
   const submitKeys = useRef(new Map<string, string>());
+  const cooperationState = (record: Demand) => cooperations.items.find(item => item.cooperationId === record.cooperationId
+      && item.demandId === record.demandId && item.termId === record.data.termId
+      && (!item.enterpriseOrgId || item.enterpriseOrgId === organizationId)
+      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId))?.state;
   const permits = (record: Demand, allowedStates: string[]) => {
     if (!record.cooperationId) return true;
     if (cooperations.loading || cooperations.error) return false;
-    const cooperation = cooperations.items.find(item => item.cooperationId === record.cooperationId
-      && item.demandId === record.demandId && item.termId === record.data.termId
-      && (!item.enterpriseOrgId || item.enterpriseOrgId === organizationId)
-      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId));
-    return Boolean(cooperation && allowedStates.includes(cooperation.state));
+    return allowedStates.includes(cooperationState(record) || '');
   };
   const lifecycleConfig = {
     reopen: {
@@ -139,12 +147,16 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   const schools = useSchoolNames(organizationId, true);
   const query = search.trim().toLocaleLowerCase('vi');
   const rows = page?.content || [];
-  const statusFilters = [
-    { key: 'DRAFT', label: 'Bản nháp', count: rows.filter(record => !record.softDeletedAt && demandStatus(record) === 'DRAFT').length, tone: 'is-draft' },
-    { key: 'READY', label: 'Đã sẵn sàng', count: rows.filter(record => !record.softDeletedAt && demandStatus(record) === 'READY').length, tone: 'is-ready' },
-    { key: 'SENT', label: 'Đã gửi hợp tác', count: rows.filter(record => !record.softDeletedAt && demandStatus(record) === 'SENT').length, tone: 'is-sent' },
-  ] as const;
-  const visible = rows.filter(record => (!status || (!record.softDeletedAt && demandStatus(record) === status))
+  const rowStatus = (record: Demand) => demandStatus(record, cooperationState(record));
+  const counts = new Map<keyof typeof demandStatusLabels, number>();
+  rows.forEach(record => {
+    if (record.softDeletedAt) return;
+    const key = rowStatus(record);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  const countsUnavailable = rows.some(record => !record.softDeletedAt && record.cooperationId)
+    && (cooperations.loading || !!cooperations.error);
+  const visible = rows.filter(record => (!status || (!record.softDeletedAt && rowStatus(record) === status))
     && (!query || [record.data.title, schools[record.data.schoolOrgId], record.data.location].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query)));
   const preview = visible.find(record => record.demandId === previewId);
   return <>
@@ -175,16 +187,14 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
       </div>
       <Notice message={success} tone="success" />
       <Notice message={listError} tone="error" />
-      {!loading && rows.length > 0 && <div className="demand-status-filters" role="group" aria-label="Trạng thái nhu cầu">
-        <button type="button" className="secondary demand-status-filter is-all" disabled={blocked} aria-pressed={status === ''}
-          onClick={() => { setStatus(''); setPreviewId(''); }}>
-          <span>Tất cả</span><strong>{rows.length}</strong>
-        </button>
-        {statusFilters.map(item => <button key={item.key} type="button"
-          className={`secondary demand-status-filter ${item.tone}`}
-          disabled={blocked} aria-pressed={status === item.key}
+      {!loading && page && <div className="workflow-kpi-grid demand-status-cards" role="group" aria-label="Thống kê trạng thái nhu cầu">
+        {demandStatusCards.map(item => <button key={item.key} type="button"
+          className={`kpi-card ${item.tone}${status === item.key ? ' is-active' : ''}`}
+          disabled={blocked || countsUnavailable} aria-pressed={status === item.key}
           onClick={() => { setStatus(current => current === item.key ? '' : item.key); setPreviewId(''); }}>
-          <span>{item.label}</span><strong>{item.count}</strong>
+          <span className="kpi-card-label">{item.label}</span>
+          <strong className="kpi-card-value">{countsUnavailable ? '—' : counts.get(item.key) || 0}</strong>
+          <span className="kpi-card-hint">Trong trang hiện tại</span>
         </button>)}
       </div>}
       <div className="demand-filter-toolbar">
@@ -197,8 +207,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
           <div className="demand-filter-status">
             <label className="cooperation-sr-only" htmlFor={prefix + '-status'}>Trạng thái nhu cầu</label>
             <select id={prefix + '-status'} value={status} onChange={event => {setStatus(event.target.value);setPreviewId('');}}>
-              <option value="">Tất cả trạng thái</option><option value="DRAFT">Bản nháp</option>
-              <option value="READY">Đã sẵn sàng</option><option value="SENT">Đã gửi hợp tác</option>
+              <option value="">Tất cả trạng thái</option>{Object.entries(demandStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </div>
           {(search || status) && <button type="button" className="secondary" onClick={() => {setSearch('');setStatus('');setPreviewId('');}}>Xóa bộ lọc</button>}
@@ -227,7 +236,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
                 <h3>{record.data.title}</h3><p className="demand-school-name">{schools[record.data.schoolOrgId] || 'Trường đối tác'}</p>
                 <DemandSkillSummary required={record.data.required.skills.length} preferred={record.data.preferred.length} />
               </div></div></th>
-              <td data-label="Trạng thái"><DemandStatus demand={record} />
+              <td data-label="Trạng thái"><DemandStatus demand={record} cooperationState={cooperationState(record)} />
                 {record.validationState !== 'VALID' && <p className="field-hint">Tiêu chí cần kiểm tra</p>}</td>
               <td data-label="Thời gian thực tập"><div className="demand-period"><span><Icon name="calendar" size={15} />{formatDateDMY(record.data.required.dateRange.startDate)}</span><span>đến {formatDateDMY(record.data.required.dateRange.endDate)}</span></div></td>
               <td data-label="Chỉ tiêu"><span className="demand-quantity"><b>{record.data.quantity}</b> vị trí</span></td>
@@ -252,7 +261,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
       </>}
     </section>
     {preview && <WorkflowDetailDialog key={preview.demandId} className="demand-view-dialog" label="Chi tiết nhu cầu thực tập" onClose={() => setPreviewId('')}>
-      <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} schoolName={schools[preview.data.schoolOrgId]}
+      <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} cooperationState={cooperationState(preview)} schoolName={schools[preview.data.schoolOrgId]}
       onClose={() => {
         setPreviewId('');
         if (previewOpener.current?.isConnected) previewOpener.current.focus();

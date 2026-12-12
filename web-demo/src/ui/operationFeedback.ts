@@ -27,16 +27,20 @@ export function clearOperationFeedback() {
 function showFeedback(value: Omit<OperationFeedback, 'id' | 'revision'>) {
   const existing = feedback.find(item => item.key === value.key);
   const item = { ...value, id: existing?.id ?? ++sequence, revision: ++sequence };
-  feedback = [...feedback.filter(current => current.id !== item.id), item].slice(-3);
+  feedback = [item];
   emit();
 }
 
-// All modules use api()/send(). Reads and read-like POSTs must stay quiet.
+// Reads and mutations with their own inline feedback do not use operation toasts.
 export function mutationFeedback(path: string, init: RequestInit): MutationFeedback | null {
   const method = (init.method || 'GET').toUpperCase();
   const route = path.split('?')[0].replace(/\/$/, '');
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)
     || /^\/auth\/(login|logout|activity)$/.test(route)
+    || /^\/collaboration\/conversations\/[^/]+\/read-cursor$/.test(route)
+    || (method === 'POST' && /^\/collaboration\/conversations\/[^/]+\/messages$/.test(route))
+    || /^\/collaboration\/conversations\/[^/]+\/messages\/[^/]+\/pin$/.test(route)
+    || /^\/meetings\/[^/]+\/(?:open|join|leave|end|admissions(?:\/[^/]+\/decision)?|participants\/[^/]+\/remove|presentation-pin(?:\/[^/]+)?)$/.test(route)
     || /\/(resolve|preview|validate|export|check|handoff-check|readiness)$/.test(route)) return null;
 
   let title = method === 'DELETE' ? 'Xóa thành công' : ['PUT', 'PATCH'].includes(method) ? 'Lưu thành công' : 'Thao tác thành công';

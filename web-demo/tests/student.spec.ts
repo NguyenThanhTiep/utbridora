@@ -252,6 +252,12 @@ test('UX UI mock: 400 SCHEMA_VALIDATION có fieldErrors hiện dưới ô, 400 k
 
 test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page }) => {
   const keys: string[] = [];
+  const membership = { role: 'STUDENT', organizationId: SCHOOL_ID };
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    userId: profileView(3, null).studentUserId, email: 'student@example.test', displayName: 'Sinh viên kiểm thử', memberships: [membership],
+  } }));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ ...membership, permissions: ['student_profile:self:read'] }] }));
+  await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
   const responses = [
     { status: 403, contentType: 'application/json', body: JSON.stringify(envelope('ACCESS_DENIED', 'Thông điệp gốc từ server.')) },
     { status: 429, contentType: 'application/json', body: JSON.stringify(envelope('RESEND_RATE_LIMITED', 'Thông điệp gốc từ server.')) },
@@ -264,7 +270,7 @@ test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page
     keys.push(route.request().headers()['idempotency-key']);
     return route.fulfill(responses[keys.length - 1]);
   });
-  await openProfile(page);
+  await page.goto('/ho-so');
   await page.getByLabel('Số điện thoại', { exact: true }).fill('0901234567');
   const save = page.getByRole('button', { name: 'Lưu thông tin chung', exact: true });
   for (const expected of ['Bạn không có quyền thực hiện thao tác', 'Có quá nhiều yêu cầu', 'Không thể xử lý yêu cầu', 'Không thể xử lý yêu cầu']) {
@@ -274,9 +280,9 @@ test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page
     await expect(save).toBeEnabled();
   }
   await save.click();
-  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
-  await expect(page.locator('.workspace')).toHaveAttribute('inert','');
-  await expect(page.getByLabel('Số điện thoại',{exact:true})).toHaveValue('0901234567');
+  await expect(page).toHaveURL('/dang-nhap');
+  await expect(page.locator('.workspace')).toHaveCount(0);
+  await expect(page.getByLabel('Số điện thoại',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Phiên đã hết hạn hoặc bị thu hồi', { exact: false })).toBeVisible();
   // Cùng nội dung bản nháp thì thử lại bằng cùng Idempotency-Key (C.0 v1.0 dòng 92-94).
   expect(keys).toHaveLength(5);

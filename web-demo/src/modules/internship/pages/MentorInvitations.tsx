@@ -3,7 +3,7 @@ import { api } from '../../../api';
 import { EmptyState, Icon, Notice } from '../../../components';
 import { newIdempotencyKey } from '../../student/api';
 import type { ContractPage } from '../../student/types';
-import { formatEntityShort, formatGroupCode, invitationStateLabel } from '../displayLabels';
+import { formatEntityShort, formatGroupTitle, invitationStateLabel } from '../displayLabels';
 import type { WorkspaceAssignment, InternshipGroup } from '../types';
 type Invitation = { invitationId: string; version: number; state: string; groupIds: string[]; expiresAt: string | null };
 export function MentorInvitations() {
@@ -56,9 +56,10 @@ export function MentorInvitations() {
     })}</div>
   </section>;
 }
-export function MentorInvitationForm({ assignment, group, groups = [group], onOpenSentInvitations }: {
-  assignment: WorkspaceAssignment; group: InternshipGroup; groups?: InternshipGroup[]; onOpenSentInvitations?: () => void;
+export function MentorInvitationForm({ assignment, group, groups = [group], groupLabels, onOpenSentInvitations }: {
+  assignment: WorkspaceAssignment; group: InternshipGroup; groups?: InternshipGroup[]; groupLabels?: Map<string, string>; onOpenSentInvitations?: () => void;
 }) {
+  const displayGroup = (item: InternshipGroup) => groupLabels?.get(item.groupId) || formatGroupTitle(item);
   const [email, setEmail] = useState(''), [decision, setDecision] = useState('');
   const [selected, setSelected] = useState<string[]>([group.groupId]);
   const [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
@@ -94,7 +95,7 @@ export function MentorInvitationForm({ assignment, group, groups = [group], onOp
       .finally(() => setBusy(false));
   }}>
     <div className="t3-card-heading">
-      <div><h3>Mời Mentor cho nhóm {formatGroupCode(group.code)}</h3><p className="muted">Gửi lời mời trực tiếp cho Mentor phụ trách nhóm này. Xem trạng thái hoặc thu hồi ở mục Lời mời Mentor đã gửi.</p></div>
+      <div><h3>Mời Mentor cho {displayGroup(group)}</h3><p className="muted">Gửi lời mời trực tiếp cho Mentor phụ trách nhóm này. Xem trạng thái hoặc thu hồi ở mục Lời mời Mentor đã gửi.</p></div>
       {onOpenSentInvitations && <button type="button" className="secondary t3-mentor-history-link" onClick={onOpenSentInvitations}>Xem lời mời đã gửi →</button>}
     </div>
     <Notice message={message} />
@@ -106,7 +107,7 @@ export function MentorInvitationForm({ assignment, group, groups = [group], onOp
       <fieldset className="t3-mentor-group-picker"><legend>Nhóm được mời hướng dẫn</legend><div className="t3-mentor-group-chips">{groups.map(item => <label key={item.groupId} className={'t3-mentor-group-chip' + (selected.includes(item.groupId) ? ' is-checked' : '')}>
         <input type="checkbox" checked={selected.includes(item.groupId)}
           onChange={e => setSelected(current => e.target.checked ? [...current, item.groupId] : current.filter(id => id !== item.groupId))} />
-        <span title={item.code}>{formatGroupCode(item.code)}</span></label>)}</div></fieldset>
+        <span title={item.code}>{displayGroup(item)}</span></label>)}</div></fieldset>
       <div className="t3-mentor-form-actions"><button>Gửi lời mời hướng dẫn</button></div>
     </fieldset>
     {lastInvite && <p role="status" className="t3-mentor-invite-status">Trạng thái lời mời vừa gửi: <strong>{invitationStateLabel(lastInvite.state)}</strong> · {lastInvite.groupIds.length} nhóm ({formatEntityShort(lastInvite.invitationId)}).</p>}

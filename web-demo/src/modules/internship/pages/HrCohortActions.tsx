@@ -6,7 +6,7 @@ import { CohortManagement } from './CohortManagement';
 
 type GroupingPlan = {
   planId: string; cohortVersion: number; expiresAt: string;
-  groups: { ordinal: number; caseIds: string[] }[];
+  groups: { ordinal: number; caseIds: string[]; defaultName?: string }[];
 };
 
 function errorMessage(error: unknown) {
@@ -71,6 +71,7 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
 }) {
   const [ids, setIds] = useState(''), [size, setSize] = useState(10);
   const [version, setVersion] = useState(cohort.version), [plan, setPlan] = useState<GroupingPlan | null>(null);
+  const [groupNames, setGroupNames] = useState<Record<number, string>>({});
   const [result, setResult] = useState<BatchResult | null>(null);
   const [busy, setBusy] = useState(false), [feedback, setFeedback] = useState('');
   const pending = usePendingRequest();
@@ -112,12 +113,15 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
     const value = await send<GroupingPlan>(path + '/groups:auto', {
       mode: 'PREVIEW', groupSize: size, expectedCohortVersion: version
     });
-    if (value) setPlan(value);
+    if (value) { setGroupNames({}); setPlan(value); }
   }
   async function confirm() {
     if (!plan) return;
+    const names = plan.groups.map(({ ordinal }) => ({ ordinal, name: groupNames[ordinal]?.trim() || '' }))
+      .filter(item => item.name);
     const value = await send<unknown[]>(path + '/groups:auto', {
-      mode: 'CONFIRM', planId: plan.planId, expectedCohortVersion: plan.cohortVersion
+      mode: 'CONFIRM', planId: plan.planId, expectedCohortVersion: plan.cohortVersion,
+      ...(names.length > 0 ? { groupNames: names } : {}),
     });
     if (value) { setPlan(null); changed(); }
   }
@@ -135,14 +139,23 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
     </form>}
     {(section === 'all' || section === 'groups') && <section className="panel t3-grouping-toolbar">
       <h3>Chia nhóm tự động</h3>
-      <label>Số hồ sơ mỗi nhóm<input type="number" min="1" max="1000" step="1" value={size}
+      <label>Số sinh viên mỗi nhóm<input id="hr-group-size" type="number" min="1" max="1000" step="1" value={size} disabled={busy}
         onChange={event => { setSize(Number(event.target.value)); setPlan(null); }} /></label>
       <button type="button" disabled={busy} onClick={() => void preview()}>Xem trước nhóm</button>
-      {plan && <div>
-        <p>{plan.groups.length} nhóm dự kiến; bản xem trước hết hạn {new Date(plan.expiresAt).toLocaleString('vi-VN')}.</p>
-        <div className="t3-table-scroll"><table aria-label="Nhóm dự kiến"><thead><tr><th>Phương án chia nhóm</th></tr></thead>
-          <tbody>{plan.groups.map(group => <tr key={group.ordinal}><td>Nhóm {group.ordinal}: {group.caseIds.length} hồ sơ</td></tr>)}</tbody>
-        </table></div>
+      {plan && <div className="t3-group-name-preview">
+        <p>{plan.groups.length} nhóm dự kiến. Để trống nếu dùng tên mặc định.</p>
+        <div className="t3-group-name-options">
+          {plan.groups.map(group => {
+            const defaultName = group.defaultName || 'Nhóm ' + group.ordinal;
+            return <div className="t3-group-name-option" key={group.ordinal}>
+              <div><strong>{defaultName}</strong><small>{group.caseIds.length} sinh viên</small></div>
+              <label>Tên riêng của {defaultName}<input value={groupNames[group.ordinal] || ''} placeholder={defaultName}
+                maxLength={100} disabled={busy}
+                onChange={event => setGroupNames(previous => ({ ...previous, [group.ordinal]: event.target.value }))} /></label>
+            </div>;
+          })}
+        </div>
+        <small>Hết hạn lúc {new Date(plan.expiresAt).toLocaleString('vi-VN')}.</small>
         <button type="button" disabled={busy} onClick={() => void confirm()}>Xác nhận chia nhóm</button>
       </div>}
     </section>}

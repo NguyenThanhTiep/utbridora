@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type KeyboardEvent, ty
 
 function isVisibleNavButton(button: HTMLButtonElement): boolean {
   if (button.disabled || button.tabIndex < 0) return false;
-  if (button.closest('[aria-hidden="true"]')) return false;
+  if (button.closest('[aria-hidden="true"], [hidden]')) return false;
   if (button.closest('.is-rail') && button.closest('.school-nav-collapse-wrap, .internship-submenu')) return false;
   return button.getClientRects().length > 0 && button.getBoundingClientRect().height > 0;
 }
@@ -17,11 +17,11 @@ function findActiveNavButton(track: HTMLElement, isRail: boolean): HTMLButtonEle
     if (collapseWrap && (isRail || !collapseWrap.classList.contains('is-open'))) continue;
     const subWrap = button.closest<HTMLElement>('.internship-submenu');
     if (subWrap && isRail) continue;
-    if (button.getClientRects().length > 0 && button.getBoundingClientRect().height > 0) return button;
+    if (!button.closest('[hidden]') && button.getClientRects().length > 0 && button.getBoundingClientRect().height > 0) return button;
   }
 
   const groupFallback = track.querySelector<HTMLButtonElement>(
-    '.school-nav-group.has-active-child > button.school-nav-group-toggle, button.internship-parent.active',
+    '.has-active-child > button.workspace-nav-toggle, .school-nav-group.has-active-child > button.school-nav-group-toggle, button.internship-parent.active',
   );
   if (groupFallback && groupFallback.getClientRects().length > 0 && groupFallback.getBoundingClientRect().height > 0) {
     return groupFallback;
@@ -66,7 +66,7 @@ export function useSidebarNav(
     if (trackRect.height === 0 || targetRect.height === 0) return;
 
     const isSubitem =
-      target.classList.contains('school-nav-subitem') || target.classList.contains('internship-subnav');
+      target.matches('.school-nav-subitem, .internship-subnav, .workspace-nav-item');
     const pillHeight = isSubitem ? 18 : 22;
     const py = targetRect.top - trackRect.top + (targetRect.height - pillHeight) / 2;
 
@@ -77,7 +77,7 @@ export function useSidebarNav(
     let px: number;
     if (!darkSidebar) {
       px = isRail ? leftOffset + 3 : -14;
-    } else if (!isRail && target.classList.contains('school-nav-subitem')) {
+    } else if (!isRail && target.matches('.school-nav-subitem, .workspace-nav-item')) {
       px = leftOffset + 11;
     } else if (!isRail && target.classList.contains('internship-subnav')) {
       px = leftOffset + 4;
@@ -146,7 +146,7 @@ export function useSidebarNav(
     observer.observe(track);
 
     const mutator = new MutationObserver(scheduleMeasure);
-    mutator.observe(track, { attributes: true, attributeFilter: ['class', 'aria-expanded', 'aria-current'], subtree: true });
+    mutator.observe(track, { childList: true, attributes: true, attributeFilter: ['class', 'aria-expanded', 'aria-current', 'hidden'], subtree: true });
 
     const aside = track.closest('.sidebar');
     aside?.addEventListener('transitionend', scheduleMeasure);

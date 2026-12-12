@@ -1,10 +1,204 @@
 /* Keep these component styles above the legacy portal skin; responsive rules retain their order. */
 /* The native T3 skin treats every nested button-row as an intake method switch. Restore real action buttons inside this selector. */
 #root .placement-candidates .button-row{padding:0!important;width:auto!important;background:transparent!important;border:0!important;border-radius:0!important;gap:10px!important}
-#root .placement-candidates button{height:auto!important;min-height:42px!important;padding:10px 14px!important;border:1px solid #087d7e!important;border-radius:9px!important;background:#087d7e!important;color:#fff!important;font-weight:650!important}
-#root .placement-candidates button.secondary{background:#fff!important;color:#176f73!important;border-color:#b6cdcf!important}
-#root .placement-candidates button:hover:not(:disabled){background:#066a6b!important}
-#root .placement-candidates button.secondary:hover:not(:disabled){background:#edf7f5!important}
-#root .placement-candidates button:disabled{opacity:.5;cursor:not-allowed}
+#root .placement-candidates :not(.u-pager-nav) > button{height:auto!important;min-height:42px!important;padding:10px 14px!important;border:1px solid #087d7e!important;border-radius:9px!important;background:#087d7e!important;color:#fff!important;font-weight:650!important}
+#root .placement-candidates :not(.u-pager-nav) > button.secondary{background:#fff!important;color:#176f73!important;border-color:#b6cdcf!important}
+#root .placement-candidates :not(.u-pager-nav) > button:hover:not(:disabled){background:#066a6b!important}
+#root .placement-candidates :not(.u-pager-nav) > button.secondary:hover:not(:disabled){background:#edf7f5!important}
+#root .placement-candidates :not(.u-pager-nav) > button:disabled{opacity:.5;cursor:not-allowed}
 #root .placement-candidates{display:grid;gap:20px;min-width:0}#root .placement-candidates .ws-section-title h3{font-size:19px}#root .placement-candidates .ws-section-title p{max-width:720px}#root .placement-candidate-tools{display:flex;gap:14px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}#root .placement-candidate-tools>label{max-width:440px;flex:1 1 240px;display:grid;gap:7px;font-size:13px;font-weight:600}#root .placement-candidates input[type=search]{min-height:44px;width:100%;border:1px solid #b8ccd0;border-radius:10px;padding:10px 14px;font:inherit}#root .placement-candidate-selection{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;background:#f0f7f7;border:1px solid #d3e5e5;border-radius:12px}#root .placement-candidate-selection>strong{color:#126f71;margin-right:auto}#root .placement-candidates .t3-table-scroll{border:1px solid #dce7e8;border-radius:12px;overflow:auto}#root .placement-candidates table{width:100%;border-collapse:collapse;font-size:13px}#root .placement-candidates th{background:#f4f8f9;color:#536975;text-align:left;font-size:11px;letter-spacing:.04em;font-weight:750;padding:14px 16px;white-space:nowrap}#root .placement-candidates td{padding:16px;border-top:1px solid #e4eced;vertical-align:middle;line-height:1.6}#root .placement-candidates tr.is-selected{background:#eff9f7}#root .placement-candidates td:nth-child(2){font-weight:600;color:#29434f}#root .placement-candidates input[type=checkbox]{width:18px;height:18px;accent-color:#087d7e;cursor:pointer}#root .placement-candidates button{min-height:42px}#root .placement-candidates :is(button,input,summary):focus-visible{outline:3px solid #087d7e;outline-offset:3px}#root .placement-candidate-pagination{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}#root .placement-candidate-pagination>div{display:flex;gap:8px;align-items:center}#root .placement-candidate-pagination small{color:#536975}#root .placement-candidate-review{background:#f7fbfa;border:1px solid #b6d9d2;border-radius:14px;padding:22px}#root .placement-candidate-review h4{font-size:18px;margin:0}#root .placement-candidate-review ul{max-height:360px;overflow:auto;padding-left:24px;margin:8px 0}#root .placement-candidate-review li{padding:8px 4px;border-bottom:1px solid #dce8e5;line-height:1.6}#root .placement-candidate-result{display:grid;gap:14px;border:1px solid #b6d9d2;padding:20px;border-radius:14px;background:#f6fcf9}#root .placement-candidate-result ul{padding-left:20px;max-height:360px;overflow:auto}#root .placement-candidate-result li{margin:10px 0;line-height:1.6}#root .placement-candidates code{overflow-wrap:anywhere}#root .placement-candidates summary{cursor:pointer;color:#58707a;font-size:12px}#root .placement-candidate-privacy{display:flex;gap:8px;align-items:center;font-size:12px;color:#526975;margin:0}
 @media(max-width:640px){#root .placement-candidates{gap:16px}#root .placement-candidate-tools>.button-row{width:100%;flex-wrap:wrap}#root .placement-candidate-tools>.button-row button{flex:1 1 145px}#root .placement-candidates table{min-width:530px}#root .placement-candidates td,#root .placement-candidates th{padding:12px}#root .placement-candidate-selection .button-row{width:100%;flex-wrap:wrap}#root .placement-candidate-selection .button-row button{flex:1 1 180px}#root .placement-candidate-pagination>button{width:100%}#root .placement-candidate-review{padding:16px}}
+
+/* Compact, Scrollable Placement Candidate Selector (.pcs-shell) */
+#root#root .placement-candidates.pcs-shell {
+  display: grid;
+  gap: 14px;
+}
+#root#root .pcs-shell .pcs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+#root#root .pcs-shell .pcs-head h4 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #10322e;
+}
+#root#root .pcs-shell .pcs-head p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: #5b7570;
+}
+#root#root .pcs-shell .pcs-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#root#root .pcs-shell .pcs-stat-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6f4;
+  border: 1px solid #d5e6e0;
+  color: #214e48;
+  font-size: 12px;
+  font-weight: 600;
+}
+#root#root .pcs-shell .pcs-stat-pill[data-active='true'] {
+  background: #e3f5ee;
+  border-color: #a9dccb;
+  color: #0b665d;
+}
+#root#root .pcs-shell .pcs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #f5faf8;
+  border: 1px solid #e1ede8;
+}
+#root#root .pcs-shell .pcs-search {
+  flex: 1 1 240px;
+  max-width: 360px;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  border: 1px solid #cddfd8 !important;
+  background: #ffffff !important;
+  font-size: 13px !important;
+}
+#root#root .pcs-shell .pcs-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+#root#root .pcs-shell .pcs-btn {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+#root#root .pcs-shell .pcs-submit-btn {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  border-radius: 9px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+#root#root .pcs-shell .pcs-table-wrap {
+  max-height: 380px;
+  overflow: auto;
+  border: 1px solid #dce9e4;
+  border-radius: 12px;
+  background: #ffffff;
+}
+#root#root .pcs-shell .pcs-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f3f9f7;
+  padding: 11px 14px;
+  font-size: 11.5px;
+  color: #46635e;
+  border-bottom: 1px solid #dfebe6;
+}
+#root#root .pcs-shell .pcs-table tbody td {
+  padding: 11px 14px;
+  font-size: 13px;
+}
+#root#root .pcs-shell .pcs-col-check {
+  width: 56px;
+  text-align: center !important;
+}
+#root#root .pcs-shell .pcs-col-status {
+  text-align: right !important;
+  white-space: nowrap;
+}
+#root#root .pcs-shell .pcs-student-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#root#root .pcs-shell .pcs-student-info strong {
+  color: #10322e;
+  font-weight: 700;
+}
+#root#root .pcs-shell .pcs-mssv {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef6f4;
+  color: #2c5b54;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+#root#root .pcs-shell .pcs-masked {
+  color: #6b817c;
+  font-style: italic;
+  font-weight: 500;
+}
+#root#root .pcs-shell .pcs-code-pill {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f2f6f5;
+  border: 1px solid #dde8e4;
+  color: #435f5a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+#root#root .pcs-shell .pcs-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center !important;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+}
+#root#root .pcs-shell .pcs-footer .u-pager {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  flex: 1 1 auto;
+  align-items: center !important;
+}
+#root#root .pcs-shell .pcs-footer .pcs-submit-btn {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  align-self: center !important;
+}
+#root#root .pcs-shell .pcs-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#root#root .pcs-shell .pcs-page-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #4b6560;
+}
+#root#root .pcs-shell .pcs-review-note {
+  margin: 0;
+  font-size: 13px;
+  color: #4f6b66;
+}
+#root#root .pcs-shell .pcs-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

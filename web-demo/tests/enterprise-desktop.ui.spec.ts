@@ -48,6 +48,52 @@ async function setup(page:Page){
 }
 const url=(mode:string,extra='')=>'/tests/fixtures/enterprise-desktop.html?mode='+mode+extra;
 
+test('group weekly reports open one step at a time and return to the selected student', async ({page}) => {
+ await page.setViewportSize({width:390,height:844});
+ await setup(page);
+ const studentName='Lý Gia Hương';
+ const report={reportId:ids.other,caseId:ids.case,weekStart:'2026-11-30',revisionNo:1,version:1,
+  state:'SUBMITTED',completedWork:'Tổng hợp số liệu tuần thực tập.',difficulties:'',nextPlan:'Kiểm tra số liệu.',evidenceFileIds:[],
+  dueAt:'2026-12-07T16:59:59Z',submittedAt:'2026-12-05T00:00:00Z',lateFlag:false};
+ let listReads=0,detailReads=0;
+ await page.route('**/api/v1/t3/groups/*/members',route=>route.fulfill({json:{members:[{caseId:ids.case,studentName}]}}));
+ await page.route('**/api/v1/t3/reports?*',route=>{
+  listReads++;
+  return route.fulfill({json:{content:[report],number:0,page:0,totalPages:1}});
+ });
+ await page.route(`**/api/v1/t3/reports/${report.reportId}`,route=>{
+  detailReads++;
+  return route.fulfill({json:report});
+ });
+ await page.goto(url('hr'));
+ await page.getByRole('tab',{name:'Báo cáo',exact:true}).click();
+ const students=page.getByRole('region',{name:'Chọn sinh viên',exact:true});
+ const weeks=page.getByRole('complementary',{name:'Chọn tuần báo cáo',exact:true});
+ const detail=page.getByRole('region',{name:'Chi tiết báo cáo',exact:true});
+ await expect(students.getByRole('button',{name:studentName,exact:true})).toBeVisible();
+ await expect(weeks).toHaveCount(0);
+ await expect(detail).toHaveCount(0);
+ expect(listReads).toBe(0);
+ await students.getByRole('button',{name:studentName,exact:true}).click();
+ await expect(students).toHaveCount(0);
+ await expect(weeks.getByRole('heading',{name:studentName,exact:true})).toBeFocused();
+ await expect(weeks).toContainText(studentName);
+ await expect(detail).toHaveCount(0);
+ expect(detailReads).toBe(0);
+ await weeks.getByRole('button',{name:/Tuần 30\/11\/2026/}).click();
+ await expect(weeks).toHaveCount(0);
+ await expect(detail.getByRole('heading',{name:studentName})).toBeFocused();
+ await expect(detail).toContainText(report.completedWork);
+ expect(detailReads).toBe(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await detail.getByRole('button',{name:'Danh sách tuần',exact:true}).click();
+ await expect(weeks).toContainText(studentName);
+ expect(listReads).toBe(1);
+ await weeks.getByRole('button',{name:'Danh sách sinh viên',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Báo cáo tuần',exact:true})).toBeFocused();
+ await expect(detail).toHaveCount(0);
+});
+
 test('agreement deep link resolves once and list refresh never changes the chosen workspace',async({page})=>{
  const api=await setup(page);await page.goto(url('freelance','&type=AGREEMENT&record='+agreement));
  await expect(page.getByRole('region',{name:'Thực hiện agreement'})).toBeVisible();
@@ -100,11 +146,11 @@ test('reply quotes authorized text, groups consecutive messages and uses neutral
  await expect(page.locator('.chat-reply-preview').last()).toContainText('không có trong phạm vi đang xem');
  await expect(page.locator('.chat-continuation')).toHaveCount(2);
  expect(api.requests.some(p=>p.includes('/messages/not-in-authorized-page'))).toBe(false);
- await page.getByRole('button',{name:'Trả lời',exact:true}).first().click();await expect(page.locator('.chat-reply-active')).toContainText('Cần gửi bản tổng hợp');
+ await page.getByRole('button',{name:'Phản hồi',exact:true}).first().click();await expect(page.locator('.chat-reply-active')).toContainText('Cần gửi bản tổng hợp');
  await page.getByLabel('Nội dung tin nhắn',{exact:true}).fill('Bản soạn được giữ khi đổi tab');
  await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();await page.getByRole('tab',{name:'Trao đổi',exact:true}).click();
  await expect(page.getByLabel('Nội dung tin nhắn',{exact:true})).toHaveValue('Bản soạn được giữ khi đổi tab');
- api.revoke();await page.getByRole('button',{name:'Tải lại trao đổi',exact:true}).click();
+ api.revoke();await page.evaluate(()=>window.dispatchEvent(new Event('collaboration-updated')));
  await expect(page.locator('.chat-quote')).toHaveCount(0);await expect(page.getByLabel('Nội dung tin nhắn',{exact:true})).toHaveCount(0);
 });
 test('an unavailable embedded module explains its state without reading a private conversation',async({page})=>{
@@ -115,11 +161,15 @@ test('an unavailable embedded module explains its state without reading a privat
 });
 test('anonymous mention choices have distinct neutral roster labels and retain the authorized identity',async({page})=>{
  await setup(page);await page.route('**/api/v1/collaboration/conversations/*/members',r=>r.fulfill({json:{content:[{userId:ids.user,displayLabel:null,canMention:true},{userId:ids.other,displayLabel:null,canMention:true},{userId:ids.mentor,displayLabel:null,canMention:true}],nextCursor:null}}));
- await page.goto(url('mentor'));await page.getByRole('tab',{name:'Trao đổi',exact:true}).click();await page.getByText('Nhắc thành viên (0)',{exact:true}).click();
- await expect(page.getByRole('checkbox',{name:/^Thành viên [0-9]+$/})).toHaveCount(2);
- await page.getByRole('checkbox',{name:'Thành viên 2',exact:true}).check();
- await expect(page.locator('.chat-mentions input[value="'+ids.other+'"]')).toBeChecked();
- expect(await page.locator('.chat-mentions').innerText()).not.toContain(ids.other);
+ await page.goto(url('mentor'));await page.getByRole('tab',{name:'Trao đổi',exact:true}).click();await page.getByRole('button',{name:'Chèn @',exact:true}).click();
+ const suggestions=page.getByRole('listbox',{name:'Gợi ý thành viên'});
+ await expect(suggestions.getByRole('option',{name:/^Thành viên [0-9]+$/})).toHaveCount(2);
+ await expect(suggestions).not.toContainText(ids.other);
+ await suggestions.getByRole('option',{name:'Thành viên 2',exact:true}).click();
+ await expect(page.getByLabel('Nội dung tin nhắn',{exact:true})).toHaveValue('@Thành viên 2 ');
+ const sent=page.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith(`/conversations/${ids.group}/messages`));
+ await page.getByRole('button',{name:'Gửi tin nhắn',exact:true}).click();
+ expect((await sent).postDataJSON().mentionUserIds).toEqual([ids.other]);
 });
 test('agreement navigation preserves delivery draft and keyboard tab navigation',async({page})=>{
  await setup(page);await page.goto(url('freelance','&type=AGREEMENT&record='+agreement));
@@ -147,13 +197,80 @@ test('a student calendar event opens its task in the visible work area',async({p
  await expect(page.getByRole('heading',{name:'Nhiệm vụ từ lịch',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Bảng nhiệm vụ',exact:true})).toHaveAttribute('aria-pressed','true');
 });
+
+test('student chat and meetings match HR and Mentor controls at desktop width', async ({page}) => {
+ await page.setViewportSize({width:1440,height:900});
+ await setup(page);
+ async function measure(mode: 'hr' | 'mentor' | 'student') {
+  await page.goto(url(mode,'&shell=1'));
+  await page.getByRole('tab',{name:mode==='student'?'Trao đổi nhóm':'Trao đổi',exact:true}).click();
+  const search=page.locator('.chat-header-search');
+  await expect(search).toBeVisible();
+  const chat=await search.evaluate(element=>{
+   const composer=document.querySelector('.chat-compose-line > label')!;
+   return {direction:getComputedStyle(element).flexDirection, searchHeight:element.getBoundingClientRect().height,
+    searchMargin:getComputedStyle(element).marginTop, composerHeight:composer.getBoundingClientRect().height,
+    composerMargin:getComputedStyle(composer).marginTop};
+  });
+  await page.getByRole('tab',{name:'Lịch họp',exact:true}).click();
+  const dates=page.locator('.mt-toolbar');
+  await expect(dates).toBeVisible();
+  const meetings=await dates.evaluate(element=>[...element.querySelectorAll('label, input, button')].map(control=>({
+   height:control.getBoundingClientRect().height,
+   direction:getComputedStyle(control).flexDirection,
+   margin:getComputedStyle(control).marginTop,
+   background:getComputedStyle(control).backgroundColor,
+  })));
+  return {chat,meetings};
+ }
+ const hr=await measure('hr');
+ expect(await measure('mentor')).toEqual(hr);
+ expect(await measure('student')).toEqual(hr);
+});
+
+test('student chat and meetings use the group layout and preserve the chat draft between tabs', async ({page}) => {
+ await page.setViewportSize({width:390,height:844});
+ await setup(page);
+ const meeting={id:ids.other,title:'Rà soát tiến độ thực tập',startsAt:'2026-12-14T03:00:00Z',endsAt:'2026-12-14T03:45:00Z',
+  state:'SCHEDULED',scheduleVersion:1,version:1,hostUserId:ids.other,capabilities:['READ','RSVP']};
+ await page.route('**/api/v1/meetings?*',route=>route.fulfill({json:{content:[meeting],nextCursor:null},headers:{'X-Meeting-Organize':'false'}}));
+ await page.route(`**/api/v1/meetings/${meeting.id}`,route=>route.fulfill({json:meeting}));
+ await page.route(`**/api/v1/meetings/${meeting.id}/participants`,route=>route.fulfill({json:[
+  {userId:ids.other,role:'HOST',response:null,scheduleVersion:1,suggestedStartsAt:null,note:null},
+  {userId:ids.user,role:'ATTENDEE',response:null,scheduleVersion:1,suggestedStartsAt:null,note:null},
+ ]}));
+ await page.goto(url('student'));
+ await expect(page.locator('.student-task-content')).toBeVisible();
+ await page.getByRole('tab',{name:'Trao đổi nhóm',exact:true}).click();
+ await expect(page.locator('.student-task-content')).toBeHidden();
+ await expect(page.locator('.chat-conversation-header').getByRole('heading',{name:'Nhóm thực tập'})).toBeVisible();
+ await expect(page.getByRole('combobox',{name:'Nhóm trao đổi'})).toHaveCount(0);
+ const input=page.getByRole('textbox',{name:'Nội dung tin nhắn'});
+ await input.fill('Tin nhắn đang soạn của sinh viên');
+ await page.getByRole('tab',{name:'Lịch họp',exact:true}).click();
+ const schedule=page.getByRole('region',{name:'Lịch họp nhóm',exact:true});
+ await expect(input).toBeHidden();
+ await expect(schedule.getByRole('heading',{name:'Lịch họp nhóm'})).toBeVisible();
+ await expect(schedule).toContainText('Nhóm thực tập');
+ await expect(schedule.getByRole('button',{name:'Tải lại lịch'})).toBeVisible();
+ await expect(schedule.getByRole('button',{name:/Tạo cuộc họp/})).toHaveCount(0);
+ await schedule.getByRole('button',{name:/Rà soát tiến độ thực tập/}).click();
+ const detail=schedule.getByRole('region',{name:'Chi tiết lịch họp'});
+ await expect(detail.getByRole('button',{name:'Gửi phản hồi tham dự'})).toBeVisible();
+ await detail.getByRole('button',{name:'Quay lại danh sách'}).click();
+ await expect(schedule.getByRole('button',{name:/Rà soát tiến độ thực tập/})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole('tab',{name:'Trao đổi nhóm',exact:true}).click();
+ await expect(schedule).toBeHidden();
+ await expect(input).toHaveValue('Tin nhắn đang soạn của sinh viên');
+});
 for(const [width,height] of [[1280,800],[1440,900],[1920,1080]])for(const mode of ['hr','mentor','student','chat','meeting','freelance','agreement','grades','closure'])test(`desktop ${mode} fits ${width}x${height}`,async({page})=>{
  await page.setViewportSize({width,height});await setup(page);
  await page.goto(url(mode==='chat'?'mentor':mode==='agreement'?'freelance':mode,mode==='agreement'?'&type=AGREEMENT&record='+agreement:''));
  if(mode==='chat')await page.getByRole('tab',{name:'Trao đổi',exact:true}).click();
  if(mode==='freelance'){await page.getByRole('button',{name:/Dự án phụ trách/}).click();await page.getByRole('button',{name:/Công cụ đối soát/}).click();}
  await expect(page.locator('h2').first()).toBeVisible();await page.evaluate(()=>document.fonts.ready);
- if(mode==='chat')await expect(page.locator('.chat-messages li')).toHaveCount(4);
+ if(mode==='chat')await expect(page.locator('.chat-messages > .chat-message')).toHaveCount(4);
  if(mode==='agreement')await expect(page.getByRole('region',{name:'Thực hiện agreement'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  const session=await page.context().newCDPSession(page),tree=await session.send('Accessibility.getFullAXTree');await session.detach();

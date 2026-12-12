@@ -15,12 +15,12 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
     await page.getByLabel('Phân công đang làm việc').selectOption(assignment);
     await page.getByRole('button', { name: email === process.env.E2E_T3_HR_EMAIL ? 'Nhóm thực tập' : 'Nhóm được giao', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(process.env.E2E_T3_COHORT!);
-    const groupCode = 'G-' + process.env.E2E_T3_GROUP!;
-    const groupCard = page.locator('.internship-group-card').filter({ has: page.getByRole('heading').and(page.getByTitle(groupCode, { exact: true })) });
+    const groupCard = page.locator('#t3-open-group-' + process.env.E2E_T3_GROUP!);
     await expect(groupCard).toBeVisible();
-    await groupCard.getByRole('button', { name: /^Xem nhóm / }).click();
+    const groupTitle = await groupCard.locator('.t3-group-card-copy strong').innerText();
+    await groupCard.click();
     const detail=page.locator('.internship-group-detail');
-    await expect(detail.getByRole('heading',{name:'Nhóm G-'+process.env.E2E_T3_GROUP!.slice(0,6).toUpperCase(),exact:true})).toBeVisible();
+    await expect(detail.getByRole('heading',{name:groupTitle,exact:true})).toBeVisible();
     await expect(detail.getByRole('tab',{name:'Tổng quan',exact:true})).toBeVisible();
     await signOutFromAccountMenu(page);
     await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();

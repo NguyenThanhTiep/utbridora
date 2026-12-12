@@ -12,7 +12,7 @@ function fixtures() {
   const verification = { verificationId: 'ver-1', enterpriseOrgId: enterprise, schoolOrgId: school, state: 'NEEDS_CHANGES', version: 3, data,
     missingFields: ['address', 'evidenceFileIds'], decisionRef: 'REF-API', submittedAt: '2026-11-09T01:00:00Z', decidedAt: '2026-11-10T02:00:00Z' };
   const cooperation = { cooperationId: coopId, demandId: 'demand-1', schoolOrgId: school, enterpriseOrgId: enterprise, termId: term,
-    state: 'APPROVED', submissionNo: 1, version: 3, submittedAt: '2026-11-09T03:00:00Z' };
+    state: 'APPROVED', submissionNo: 1, version: 3, submittedAt: '2026-11-09T03:00:00Z', decidedAt: null as string | null };
   const demand = { demandId: 'demand-1', enterpriseOrgId: enterprise, cooperationId: coopId, state: 'READY', version: 2, criteriaVersion: 1, validationState: 'VALID', softDeletedAt: null,
     data: { schoolOrgId: school, termId: term, title: 'Vị trí từ API', quantity: 3, description: 'Nội dung API', location: null, benefits: null, deadline: '2027-01-01T00:00:00Z',
       required: { majorCodes: [], skills: [], dateRange: { startDate: '2027-02-01', endDate: '2027-05-01' } }, preferred: [], taxonomyVersion: 'v1', academicCatalogVersion: 'v1' } };
@@ -21,8 +21,7 @@ function fixtures() {
   return { verification, cooperation, demand, candidate, userId: 'notification-user', empty: false, profiles: [] as string[] };
 }
 async function session(page: Page, schoolSide = false, f = fixtures()) {
-  // Observe the existing portal-only counter; the role shell keeps notification
-  // channels separate and does not display an aggregate badge on its trigger.
+  // Observe the workflow counter independently of the meeting inbox.
   await page.addInitScript(() => window.addEventListener('bridora:portal-unread', event => {
     (window as Window & {mergePortalUnread?: number}).mergePortalUnread = (event as CustomEvent<number>).detail;
   }));
@@ -47,8 +46,9 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
       ...(!schoolSide ? [{ ...f.verification, verificationId: 'ver-2', state: 'APPROVED', version: 4 }] : [])] : []) });
     if (path.endsWith('/verifications/ver-1')) return route.fulfill({ json: f.verification });
     if (path === '/enterprise/demands') return route.fulfill({ json: pageOf(visible ? [f.demand] : []) });
-    if (path.endsWith('/cooperations')) return route.fulfill({ json: pageOf(visible ? [f.cooperation,
-      { ...f.cooperation, cooperationId: 'coop-other', state: schoolSide ? 'SUBMITTED' : 'REJECTED' }] : []) });
+    if (path.endsWith('/cooperations')) return route.fulfill({ json: pageOf(visible ? [
+      { ...f.cooperation, decidedAt: url.searchParams.get('includeDecisionTime') === 'true' ? f.cooperation.decidedAt : null },
+      { ...f.cooperation, cooperationId: 'coop-other', state: schoolSide ? 'SUBMITTED' : 'REJECTED', decidedAt: null }] : []) });
     if (path.endsWith('/cooperations/' + coopId)) return route.fulfill({ json: { demand: f.demand, cooperation: f.cooperation, feedback: null } });
     if (path.endsWith('/cooperations/coop-other')) return route.fulfill({ json: { demand: f.demand, cooperation: { ...f.cooperation, cooperationId: 'coop-other', state: 'REJECTED' }, feedback: null } });
     if (path.endsWith('/proposals')) return route.fulfill({ json: pageOf(visible ? [f.candidate] : []) });
@@ -61,12 +61,52 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
   await page.goto('/dang-nhap');
-  await expect(page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mở thông báo', exact: true })).toBeVisible();
   return f;
 }
 const expectUnread = (page: Page, value: number) => expect.poll(() => page.evaluate(() =>
   (window as Window & {mergePortalUnread?: number}).mergePortalUnread)).toBe(value);
 const openCenter = (page: Page) => openWorkspacePage(page, 'Thông báo');
+
+test('a school decision updates the demand, the notification bell and the linked dossier', async ({ page }) => {
+  const f = fixtures();
+  f.cooperation.state = 'SUBMITTED';
+  await session(page, false, f);
+  await openWorkspacePage(page, 'Nhu cầu thực tập');
+  const demandRow = page.getByRole('row').filter({ hasText: f.demand.data.title });
+  await expect(demandRow).toContainText('Đã gửi hợp tác');
+
+  f.cooperation.state = 'APPROVED';
+  f.cooperation.version++;
+  f.cooperation.decidedAt = '2026-12-12T07:30:00Z';
+  await page.getByRole('button', { name: 'Mở thông báo', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Thông báo nghiệp vụ', exact: true });
+  const approval = panel.getByRole('button', { name: 'Mở thông báo: Đề nghị hợp tác BM-02 đã được duyệt', exact: true });
+  await expect(approval.locator('time')).toContainText('14:30');
+  await approval.hover();
+  await expect(approval).toHaveCSS('background-color', 'rgb(242, 248, 246)');
+  await expect(demandRow).toContainText('Đã duyệt hợp tác');
+  await approval.click();
+  await expect(page).toHaveURL(/\/enterprise\/cooperations\?/);
+  await expect(page.getByRole('dialog')).toContainText(f.demand.data.title);
+});
+
+test('cooperation notifications show recorded decision time and explain missing timestamps', async ({ page }) => {
+  const f = fixtures();
+  f.cooperation.decidedAt = '2026-11-11T02:35:00Z';
+  f.verification.decidedAt = '';
+  await session(page, false, f);
+  const overview = page.getByRole('region', { name: 'Thông báo gần đây' });
+  const approved = overview.getByRole('button', { name: 'Mở thông báo: Đề nghị hợp tác BM-02 đã được duyệt' });
+  await expect(approved.locator('time')).toHaveAttribute('datetime', f.cooperation.decidedAt);
+  await expect(approved.locator('time')).toContainText('09:35');
+  await expect(overview.getByText('Chưa ghi nhận thời gian', { exact: true }).first()).toBeVisible();
+  await openCenter(page);
+  const center = page.locator('.notification-center');
+  await expect(center.getByRole('row').filter({ hasText: 'Đề nghị hợp tác BM-02 đã được duyệt' }).locator('time'))
+    .toHaveAttribute('datetime', f.cooperation.decidedAt);
+  await expect(center.getByRole('row').filter({ hasText: 'Đề nghị hợp tác BM-02 bị từ chối' }).getByText('Chưa ghi nhận', { exact: true })).toBeVisible();
+});
 
 test('the school notification center opens network notices and marks them read through the network API', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -112,12 +152,34 @@ for (const schoolSide of [true, false]) test(`auxiliary pages share the ${school
   await header.getByRole('button', { name: /Mở menu tài khoản/ }).click();
   await header.getByRole('button', { name: 'Tài khoản của tôi', exact: true }).click();
   await expect(header.getByRole('heading', { name: 'Tài khoản của tôi' })).toBeVisible();
-  await expect(header.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
+  await expect(header.getByRole('button', { name: 'Tải lại trang', exact: true })).toHaveCount(0);
+  const notificationButton = header.getByRole('button', { name: 'Mở thông báo', exact: true });
+  await notificationButton.hover();
+  await expect(notificationButton).toHaveCSS('background-color', 'rgb(240, 248, 246)');
+  await notificationButton.click();
+  await header.getByRole('heading', { name: 'Tài khoản của tôi' }).hover();
+  await expect(notificationButton).toHaveCSS('background-color', 'rgb(240, 248, 246)');
+  await page.keyboard.press('Escape');
   const scope = page.getByRole('region', { name: 'Phạm vi tổ chức' });
-  await expect(scope).toHaveCount(0);
+  await expect(scope).toContainText(schoolSide ? 'Trường từ API' : 'Doanh nghiệp từ API');
+  await expect(scope.getByRole('combobox')).toHaveCount(0);
+  const bar = page.locator('.portal-context-bar');
+  const toggle = header.getByRole('button', { name: 'Thu gọn thanh phạm vi' });
+  await expect(toggle).toHaveCSS('border-top-width', '0px');
+  await expect(toggle).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const buttonBox = (await toggle.boundingBox())!;
+  await toggle.press('Enter');
+  await expect(scope).toBeHidden();
+  const expand = header.getByRole('button', { name: 'Mở rộng thanh phạm vi' });
+  await expect(expand).toBeFocused();
+  expect(await expand.boundingBox()).toEqual(buttonBox);
+  await expect(bar).toHaveCSS('height', '0px');
   await openCenter(page);
   await expect(page.locator('.notification-center')).toBeVisible();
-  await expect(page.locator('.portal-context-bar')).toHaveCount(1);
+  await expect(bar).toHaveCount(1);
+  await expect(bar).toHaveCSS('height', '0px');
+  await expand.click();
+  await expect(page.getByRole('combobox', { name: 'Kỳ theo dõi' })).toBeVisible();
 });
 
 test('notification record rows open dossiers and marking a message read does not navigate', async ({ page }) => {
@@ -172,7 +234,7 @@ test('read IDs persist by organization and viewer; a new source version becomes 
   expect(saved).toHaveLength(5); expect(JSON.stringify(saved)).not.toContain(f.verification.data.contactEmail);
   await page.reload(); await openCenter(page); await expectUnread(page, 0);
   f.verification.version++;
-  await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
+  await page.locator('.notification-center').getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expectUnread(page, 1);
   await page.getByLabel('Doanh nghiệp đang làm việc', { exact: true }).selectOption(other);
   await expect(page.getByRole('heading', { name: 'Chưa có thông báo nào.', exact: true })).toBeVisible();
@@ -225,7 +287,7 @@ test('empty database has no fabricated badge or notifications and handles unavai
   await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true })).toBeDisabled();
   expect(await page.locator('.notification-table').evaluate(node => node.scrollWidth <= node.clientWidth)).toBeTruthy();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-  f.empty = false; await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
+  f.empty = false; await page.locator('.notification-center').getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expectUnread(page, 5);
   await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
   await expectUnread(page, 0);
@@ -263,14 +325,14 @@ test('read state synchronizes across browser tabs and a replacement share is a n
   await openCenter(page); await page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true }).click();
   await expectUnread(second, 0);
   f.candidate.shareId = 'replacement-share';
-  await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
+  await page.locator('.notification-center').getByRole('button', { name: 'Làm mới', exact: true }).click();
   await expectUnread(page, 1); await second.close();
 });
 
 test('an unavailable proposal source never shows a complete unread count or enables mark-all', async ({ page }) => {
   await session(page);
   await page.route('**/api/v1/enterprise/cooperations/' + coopId + '/proposals?*', route => route.fulfill({ status: 403, json: { errorCode: 'ACCESS_DENIED' } }));
-  await page.getByRole('button', { name: 'Tải lại dữ liệu', exact: true }).click();
+  await page.reload();
   await openCenter(page);
   await expect(page.locator('.notification-filter-summary')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Đánh dấu tất cả đã đọc', exact: true })).toBeDisabled();

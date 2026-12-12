@@ -111,6 +111,16 @@ public class PublicArticleController {
             .body(blob.data());
     }
 
+    @GetMapping("/public-articles/{id}")
+    public Article readPublished(@PathVariable UUID id) {
+        return jdbc.query("""
+            SELECT id, category, title, summary, content, cover_url, photo_credit, featured,
+                   status, display_order, created_at, updated_at, published_at
+            FROM public_articles WHERE id=? AND status='PUBLISHED'
+            """, PublicArticleController::mapArticle, id.toString()).stream().findFirst()
+            .orElseThrow(() -> failure(404, "RESOURCE_NOT_FOUND"));
+    }
+
     @GetMapping("/admin/public-articles")
     @PreAuthorize(MANAGE_PERMISSION)
     public List<Article> listAdmin() {

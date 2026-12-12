@@ -1,15 +1,18 @@
 .operation-toasts {
+  --feedback-top: max(16px, env(safe-area-inset-top));
+  --feedback-right: max(20px, env(safe-area-inset-right));
   position: fixed;
-  inset: max(20px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) auto auto;
+  inset: var(--feedback-top) var(--feedback-right) auto auto;
   z-index: 1200;
-  display: grid;
-  gap: 10px;
   width: min(390px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - var(--feedback-top) - 16px);
   overflow-y: auto;
   padding: 3px 3px 12px;
   pointer-events: none;
 }
+body:has(.workspace .topbar) .operation-toasts { --feedback-top: max(88px, env(safe-area-inset-top)); }
+body:has(.topbar .role-menu-popover) .operation-toasts { z-index: 10; }
+body:has(.meeting-call--expanded) .operation-toasts { --feedback-top: max(76px, env(safe-area-inset-top)); }
 .operation-toast {
   --feedback-accent: #0b927c;
   --feedback-soft: #e7f6f0;
@@ -36,12 +39,14 @@
 .operation-toast .operation-toast-close { display: grid; place-items: center; flex: 0 0 36px; width: 36px; min-width: 36px; min-height: 36px; margin: -5px 0 0; padding: 0; border: 0; border-radius: 9px; color: #64788a; background: transparent; box-shadow: none; cursor: pointer; transition: color var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out), background-color var(--ui-motion-standard, 200ms) var(--ui-motion-ease, ease-out); }
 .operation-toast .operation-toast-close:hover { color: var(--feedback-accent); background: var(--feedback-soft); }
 .operation-toast .operation-toast-close:focus-visible { outline: 2px solid var(--feedback-accent); outline-offset: 2px; }
-@media (min-width: 901px) {
-  /* Keep the account trigger usable while feedback is hovered or focused. */
-  .operation-toasts { inset: auto max(24px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) auto; }
-}
 @media (max-width: 640px) {
-  .operation-toasts { inset: max(12px, env(safe-area-inset-top)) 12px auto; width: auto; }
+  .operation-toasts {
+    --feedback-top: max(12px, env(safe-area-inset-top));
+    --feedback-right: max(12px, env(safe-area-inset-right));
+    left: max(12px, env(safe-area-inset-left));
+    width: auto;
+  }
+  body:has(.workspace .topbar) .operation-toasts { --feedback-top: max(76px, env(safe-area-inset-top)); }
   .operation-toast { gap: 8px; padding: 10px 5px 10px 11px; }
   .operation-toast .operation-toast-close { flex-basis: 44px; width: 44px; min-width: 44px; min-height: 44px; }
 }

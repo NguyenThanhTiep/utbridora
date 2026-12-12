@@ -14,13 +14,33 @@ public class CollaborationController {
     private final CollaborationService service;
     public CollaborationController(CollaborationService service){this.service=service;}
     @GetMapping("/collaboration/groups") public Object groups(Authentication auth,@RequestParam(required=false) String cursor,@RequestParam(defaultValue="25") int limit){return service.groups(auth,cursor,limit);}
-    @GetMapping("/collaboration/conversations") public Object conversation(Authentication auth,@RequestParam String ownerType,@RequestParam UUID ownerId){return service.conversation(auth,ownerType,ownerId);}
+    @GetMapping("/collaboration/conversations") public Object conversation(Authentication auth,@RequestParam String ownerType,@RequestParam UUID ownerId){
+        var snapshot=service.conversation(auth,ownerType,ownerId);
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .header("X-Group-Peer-Read-Through",Long.toString(snapshot.peerReadThrough())).body(snapshot.conversation());
+    }
     @GetMapping("/collaboration/conversations/{id}/members") public Object members(Authentication auth,@PathVariable UUID id,@RequestParam(required=false) String cursor,@RequestParam(defaultValue="25") int limit){return service.members(auth,id,cursor,limit);}
     @GetMapping("/collaboration/conversations/{id}/messages") public Object messages(Authentication auth,@PathVariable UUID id,
         @RequestParam(required=false,name="cursor") String before,@RequestParam(defaultValue="25") int limit){return service.messages(auth,id,before,limit);}
     @PostMapping("/collaboration/conversations/{id}/messages") @ResponseStatus(HttpStatus.CREATED)
     public Object send(Authentication auth,@PathVariable UUID id,@RequestHeader("Idempotency-Key") String key,@RequestBody String body){return service.send(auth,id,key,input(body,MessageInput.class));}
     @PutMapping("/collaboration/conversations/{id}/read-cursor") public Object read(Authentication auth,@PathVariable UUID id,@RequestBody String body){return service.read(auth,id,input(body,ReadInput.class));}
+    @GetMapping("/collaboration/conversations/{id}/recalls")
+    public Object recalls(Authentication auth,@PathVariable UUID id,@RequestParam long after,@RequestParam long through){
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(service.recalls(auth,id,after,through));
+    }
+    @PutMapping("/collaboration/conversations/{id}/messages/{messageId}/pin") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void pin(Authentication auth,@PathVariable UUID id,@PathVariable UUID messageId,@RequestParam(required=false) UUID expectedPin){service.changePin(auth,id,messageId,true,expectedPin);}
+    @DeleteMapping("/collaboration/conversations/{id}/messages/{messageId}/pin") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unpin(Authentication auth,@PathVariable UUID id,@PathVariable UUID messageId){service.changePin(auth,id,messageId,false,null);}
+    @PutMapping("/collaboration/conversations/{id}/messages/{messageId}/recall") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void recall(Authentication auth,@PathVariable UUID id,@PathVariable UUID messageId){service.recall(auth,id,messageId);}
+    @GetMapping("/collaboration/conversations/{id}/messages/{messageId}/readers")
+    public Object messageReaders(Authentication auth,@PathVariable UUID id,@PathVariable UUID messageId){
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(service.messageReaders(auth,id,messageId));
+    }
     @GetMapping("/notifications") public Object inbox(Authentication auth,@RequestParam(required=false) String cursor,@RequestParam(defaultValue="25") int limit,@RequestParam(defaultValue="false") boolean unreadOnly){var inbox=service.notifications(auth,cursor,limit,unreadOnly);return org.springframework.http.ResponseEntity.ok().header("X-Unread-Count",Long.toString(inbox.unreadCount())).body(inbox.page());}
     @PostMapping("/notifications/{id}/read") public Object readNotification(Authentication auth,@PathVariable UUID id,@RequestBody String body){return service.notificationRead(auth,id,input(body,VersionInput.class));}
     @GetMapping("/notifications/preferences") public Object preferences(Authentication auth){return service.preferences(auth);}

@@ -24,7 +24,12 @@ public class MeetingMediaWorker {
         try{
             if("OPEN".equals(c.kind)){created=true;provider.create(c.room);}
             else{
-                var identities=jdbc.queryForList("SELECT identity_ref,issued_at FROM workspace_meeting_identities WHERE meeting_id=? AND schedule_version=? AND (? IS NULL OR user_id=?) AND revoked_at IS NULL ORDER BY identity_ref",c.meeting,c.generation,c.target,c.target);
+                var identities=jdbc.queryForList("""
+                    SELECT identity_ref,issued_at FROM workspace_meeting_identities
+                    WHERE meeting_id=? AND schedule_version=? AND (? IS NULL OR user_id=?) AND revoked_at IS NULL
+                      AND (?<>'REMOVE' OR disabled_at IS NOT NULL)
+                    ORDER BY identity_ref
+                    """,c.meeting,c.generation,c.target,c.target,c.kind);
                 for(var identity:identities){if(!current(c))return;long cutoff=Instant.now().getEpochSecond()+1;if(cutoff<=time(identity,"issued_at").getEpochSecond()||cutoff-time(identity,"issued_at").getEpochSecond()<-59)throw new IllegalStateException("CLOCK_SKEW");provider.remove(c.room,identity.get("identity_ref").toString(),cutoff);ack(c,identity.get("identity_ref").toString());}
                 if("END".equals(c.kind)){if(!current(c))return;provider.delete(c.room);if(!provider.absent(c.room))throw new IllegalStateException("MEDIA_ROOM_PRESENT");}
             }

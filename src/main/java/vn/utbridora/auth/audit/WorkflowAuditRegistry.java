@@ -7,6 +7,7 @@ import java.util.Set;
 final class WorkflowAuditRegistry {
     record Spec(String resourceType,Set<String> fields) {}
     static final Map<String,Spec> ACTIONS=Map.ofEntries(
+        Map.entry("GROUP_RENAMED",new Spec("internship_group",Set.of())),
         Map.entry("MEETING_SCHEDULED",new Spec("meeting",Set.of("version","scheduleVersion"))),
         Map.entry("MEETING_RESCHEDULED",new Spec("meeting",Set.of("version","scheduleVersion"))),
         Map.entry("MEETING_CANCELLED",new Spec("meeting",Set.of("version","scheduleVersion"))),
@@ -31,6 +32,9 @@ final class WorkflowAuditRegistry {
         Map.entry("SCREENING_ATTEMPT_CHANGED",new Spec("screening_attempt",Set.of("version","eventType"))),
         Map.entry("SCREENING_REQUIREMENT_CHANGED",new Spec("screening_requirement",Set.of("version","eventType"))),
         Map.entry("COLLABORATION_MESSAGE_CREATED",new Spec("collaboration_message",Set.of("conversationId","sequence","version"))),
+        Map.entry("COLLABORATION_MESSAGE_PINNED",new Spec("collaboration_message",Set.of("conversationId","version"))),
+        Map.entry("COLLABORATION_MESSAGE_UNPINNED",new Spec("collaboration_message",Set.of("conversationId","version"))),
+        Map.entry("COLLABORATION_MESSAGE_RECALLED",new Spec("collaboration_message",Set.of("conversationId","version"))),
         Map.entry("COLLABORATION_CURSOR_ADVANCED",new Spec("conversation_read_cursor",Set.of("throughSequence","version"))),
         Map.entry("COLLABORATION_PREFERENCE_CHANGED",new Spec("notification_preference",Set.of("version"))),
         Map.entry("NETWORK_CONNECTION_CHANGED",new Spec("network_connection",Set.of("version","eventType"))),

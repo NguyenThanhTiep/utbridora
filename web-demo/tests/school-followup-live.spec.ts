@@ -17,8 +17,8 @@ test('school reviews intent, HR manages persisted invitations and school follows
   await hr.getByLabel('Email Mentor được mời',{exact:true}).fill(cfg.mentorEmail);await hr.getByLabel('Căn cứ mời Mentor',{exact:true}).fill('BROWSER-INVITATION');await hr.getByRole('checkbox',{name:/G-current/}).check();await hr.getByRole('button',{name:'Gửi lời mời Mentor',exact:true}).click();
   await expect(hr.getByText('Đã gửi lời mời. Mentor cần tự chấp thuận để nhận quyền.',{exact:true})).toBeVisible();
   await hr.reload();await openWorkspacePage(hr,'Lời mời Mentor đã gửi');await hr.getByLabel('Phân công HR quản lý lời mời',{exact:true}).selectOption(cfg.hrGrant);
-  await hr.getByRole('row').filter({hasText:cfg.mentorEmail}).getByRole('button',{name:'Chi tiết lời mời',exact:true}).click();await hr.getByLabel('Mã lý do thu hồi lời mời',{exact:true}).fill('MENTOR_CHANGED');
-  await hr.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời và các quyền phụ thuộc.',exact:true}).check();await hr.getByRole('button',{name:'Thu hồi lời mời đã chọn',exact:true}).click();await expect(hr.getByText('Đã thu hồi lời mời theo kết quả máy chủ.',{exact:true})).toBeVisible();
+  await hr.getByRole('row').filter({hasText:cfg.mentorEmail}).getByRole('button',{name:'Chi tiết lời mời',exact:true}).click();await hr.getByRole('region',{name:'Chi tiết lời mời'}).getByText('Thu hồi lời mời',{exact:true}).click();await hr.getByRole('combobox',{name:'Lý do thu hồi',exact:true}).selectOption({label:'Đổi người hướng dẫn'});
+  await hr.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời.',exact:true}).check();await hr.getByRole('button',{name:'Xác nhận thu hồi',exact:true}).click();await expect(hr.getByText('Đã thu hồi lời mời.',{exact:true})).toBeVisible();
   await hr.setViewportSize({width:390,height:844});await expect.poll(()=>hr.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await school.goto('/workspace/cases/'+cfg.caseId+'?followup=policy');
   const policy=school.getByRole('region',{name:'Chính sách nhà trường',exact:true});await expect(policy.getByText('Trạng thái đã lưu: Tắt',{exact:true})).toBeVisible();

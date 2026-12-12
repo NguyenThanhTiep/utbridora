@@ -1,11 +1,95 @@
-import {NetworkNotifications} from './NetworkNotifications';
-import {PartnerNavigation} from './PartnerNavigation';
-import {Icon} from '../../components';
-import {useEffect,useState} from 'react';import {api,type Me} from '../../api';import {useBrowserRouting} from '../../routing/BrowserRouting';import {view} from '../../routing/routes';import {partnerError,lost,type Mandate} from './api';import {ConnectionWorkspace} from './ConnectionWorkspace';import {ConcernWorkspace} from './ConcernWorkspace';import {type NetPage,localDate} from './network-api';import {usePartnerCommand} from './api';import './partners.css';
-export function PartnerNetworkWorkspace({me,navigationManaged=false,audience}:{me:Me;navigationManaged?:boolean;audience?:string}){const router=useBrowserRouting()!,route=router.route.kind==='workspace'?router.route:null,screen=route?.screen,workspace=route?.orgId||'';const [mandates,setMandates]=useState<Mandate[]>([]),[names,setNames]=useState<Record<string,string>>({}),[error,setError]=useState(''),[loaded,setLoaded]=useState(false),[scopeRetry,setScopeRetry]=useState(0);
- useEffect(()=>{const c=new AbortController();setLoaded(false);setMandates([]);setNames({});setError('');if(screen!=='network-connections'){setLoaded(true);return()=>c.abort();}void Promise.all([api<{content:Mandate[]}>('/organization-mandates?size=100',{signal:c.signal}),api<{id:string;name:string}[]>('/onboarding/organizations',{signal:c.signal})]).then(([m,o])=>{if(!c.signal.aborted){setMandates(m.content);setNames(Object.fromEntries(o.map(v=>[v.id,v.name])));}}).catch(e=>{if(!c.signal.aborted)setError(partnerError(e));}).finally(()=>{if(!c.signal.aborted)setLoaded(true);});return()=>c.abort();},[screen,me.userId,scopeRetry]);
- const capable=mandates.filter(m=>m.state==='ACTIVE'&&m.permissionCeiling.includes('partner:connection:manage')&&(audience==='school'?m.kind==='SCHOOL_PRIMARY':audience==='enterprise'?m.kind==='ENTERPRISE_PRIMARY':true));
- return <main className="partner-page">{!navigationManaged&&<PartnerNavigation screen={screen||''} workspace={workspace}/>}
- {screen==='network-connections'?<><div className="partner-scope"><label>Tổ chức trao đổi / đọc lịch sử<select value={workspace} onChange={e=>router.go(view('network-connections',{orgId:e.target.value||undefined}))}><option value="">Chọn phạm vi tổ chức</option>{capable.map((m,i)=><option key={m.id} value={m.organizationId}>{names[m.organizationId]||'Tổ chức được ủy quyền '+(i+1)}{m.effective?'':' · kiểm tra quyền đọc lịch sử'}</option>)}</select></label><p>Quyền gửi mới và quyền đọc lịch sử được kiểm riêng tại máy chủ.</p></div>{error&&<section className="partner-empty"><p role="alert">{error}</p><button onClick={()=>setScopeRetry(n=>n+1)}>Thử lại phạm vi tổ chức</button></section>}{error?null:!loaded?<p role="status">Đang kiểm tra phạm vi hiện hành…</p>:!workspace||!capable.some(m=>m.organizationId===workspace)?<section className="partner-empty"><h1>{capable.length?'Chọn tổ chức để xem đề nghị kết nối':'Bạn chưa có quyền xử lý kết nối'}</h1><p>{capable.length?'Chọn tổ chức của bạn ở ô phía trên để xem các đề nghị đã gửi và nhận được.':'Tài khoản hiện chưa có tổ chức được cấp quyền kết nối. Bạn vẫn có thể khám phá đối tác; gửi và xử lý đề nghị cần quyền đại diện được cấp riêng.'}</p><a href="/onboarding">Theo dõi hồ sơ và quyền đại diện</a></section>:<ConnectionWorkspace key={me.userId+workspace+(route?.detailId||'')+(route?.recordId||'')} workspace={workspace} id={route?.detailId} target={route?.recordId} names={names}/>}</>:screen==='network-notifications'?<NetworkNotifications key={me.userId} embedded={navigationManaged}/>:<ConcernWorkspace key={me.userId+screen+(route?.detailId||'')} me={me} admin={screen==='network-case-admin'} id={route?.detailId} contextId={route?.recordId} contextKind={route?.networkContext}/>}
- </main>;
+import { useEffect, useState } from 'react';
+import { api, type Me } from '../../api';
+import { readNavigationPages } from '../../navigation/useNavigation';
+import { useBrowserRouting } from '../../routing/BrowserRouting';
+import { view } from '../../routing/routes';
+import { partnerError, type Mandate } from './api';
+import { ConcernWorkspace } from './ConcernWorkspace';
+import { ConnectionWorkspace } from './ConnectionWorkspace';
+import { NetworkNotifications } from './NetworkNotifications';
+import { PartnerNavigation } from './PartnerNavigation';
+import './partners.css';
+
+export function PartnerNetworkWorkspace({ me, navigationManaged = false, audience }: {
+  me: Me; navigationManaged?: boolean; audience?: string;
+}) {
+  const { route, go } = useBrowserRouting()!;
+  const connectionRoute = route.kind === 'workspace' && route.screen === 'network-connections' ? route : null;
+  const screen = route.kind === 'workspace' ? route.screen : '';
+  const organizationId = connectionRoute?.orgId;
+  const detailId = connectionRoute?.detailId;
+  const target = connectionRoute?.recordId;
+  const [mandates, setMandates] = useState<Mandate[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [error, setError] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [scopeRetry, setScopeRetry] = useState(0);
+
+  useEffect(() => {
+    if (screen !== 'network-connections') return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoaded(false);
+    setMandates([]);
+    setNames({});
+    setError('');
+    void Promise.all([
+      readNavigationPages<Mandate>('/organization-mandates', signal),
+      api<{ id: string; name: string }[]>('/onboarding/organizations', { signal }),
+    ]).then(([scopes, organizations]) => {
+      if (signal.aborted) return;
+      setMandates(scopes);
+      setNames(Object.fromEntries(organizations.map(({ id, name }) => [id, name])));
+    }).catch(reason => {
+      if (!signal.aborted) setError(partnerError(reason));
+    }).finally(() => {
+      if (!signal.aborted) setLoaded(true);
+    });
+    return () => controller.abort();
+  }, [screen, me.userId, scopeRetry]);
+
+  const organizationKind = audience === 'school' ? 'SCHOOL_PRIMARY' : audience === 'enterprise' ? 'ENTERPRISE_PRIMARY' : null;
+  const eligible = new Map<string, boolean>();
+  for (const mandate of mandates) {
+    if (mandate.state !== 'ACTIVE' || !mandate.permissionCeiling.includes('partner:connection:manage')) continue;
+    if (organizationKind && mandate.kind !== organizationKind) continue;
+    eligible.set(mandate.organizationId, mandate.effective || eligible.get(mandate.organizationId) === true);
+  }
+  const defaultOrg = !organizationId && eligible.size === 1 ? eligible.keys().next().value : undefined;
+  const workspace = organizationId && eligible.has(organizationId) ? organizationId : defaultOrg;
+
+  useEffect(() => {
+    if (screen !== 'network-connections' || !loaded || !defaultOrg) return;
+    go(view('network-connections', { orgId: defaultOrg, detailId, recordId: target }), { replace: true });
+  }, [screen, loaded, defaultOrg, detailId, target, go]);
+
+  return <main className="partner-page">
+    {!navigationManaged && <PartnerNavigation screen={screen} workspace={workspace ?? ''} />}
+    {connectionRoute ? <>
+      {error ? <section className="partner-empty">
+        <p role="alert">{error}</p>
+        <button onClick={() => setScopeRetry(value => value + 1)}>Thử lại phạm vi tổ chức</button>
+      </section> : !loaded ? <p role="status">Đang kiểm tra phạm vi hiện hành…</p> : <>
+        {(eligible.size > 1 || (!workspace && eligible.size > 0)) && <div className="partner-scope">
+          <label>Tổ chức trao đổi
+            <select value={workspace ?? ''} onChange={event => go(view('network-connections', { orgId: event.target.value || undefined }))}>
+              <option value="">Chọn phạm vi tổ chức</option>
+              {[...eligible].map(([org, effective], index) => <option key={org} value={org}>
+                {names[org] || `Tổ chức được ủy quyền ${index + 1}`}{effective ? '' : ' · Kiểm tra quyền xem lịch sử'}
+              </option>)}
+            </select>
+          </label>
+        </div>}
+        {workspace ? <ConnectionWorkspace key={`${me.userId}:${workspace}:${detailId ?? ''}:${target ?? ''}`}
+          workspace={workspace} id={detailId} target={target} names={names} /> : <section className="partner-empty">
+          <h2>{eligible.size ? 'Chọn tổ chức để xem đề nghị kết nối' : 'Bạn chưa có quyền xử lý kết nối'}</h2>
+          <p>{eligible.size ? 'Chọn tổ chức để xem các đề nghị đã gửi và nhận.'
+            : 'Tài khoản hiện chưa có tổ chức được cấp quyền kết nối.'}</p>
+          <a href="/onboarding">Theo dõi hồ sơ và quyền đại diện</a>
+        </section>}
+      </>}
+    </> : screen === 'network-notifications' ? <NetworkNotifications key={me.userId} embedded={navigationManaged} />
+      : route.kind === 'workspace' && <ConcernWorkspace key={me.userId + screen + (route.detailId || '')}
+        me={me} admin={screen === 'network-case-admin'} id={route.detailId} contextId={route.recordId} contextKind={route.networkContext} />}
+  </main>;
 }

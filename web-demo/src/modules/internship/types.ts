@@ -14,7 +14,7 @@ export type Cohort = {
   code: string; name: string; version: number;
 };
 export type InternshipGroup = {
-  groupId: string; cohortId: string; code: string; caseIds: string[];
+  groupId: string; cohortId: string; code: string; name?: string | null; caseIds: string[];
   // CP-WS1 / DEV06 GroupDto permits repeated mentor IDs; count people distinctly.
   mentorUserIds: string[]; version: number;
 };

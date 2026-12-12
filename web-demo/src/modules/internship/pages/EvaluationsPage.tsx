@@ -9,8 +9,10 @@ import type { ContextAssignment } from '../types';
 import { workflowError, workflowPages, workflowRead } from '../workflow-api';
 import { gradeAccessLost } from '../evaluation';
 import { uuidPattern } from '../workflow';
-import { MentorEvaluation, SchoolEvaluations, StudentEvaluation, VisibilityEditor } from './EvaluationPanels';
+import { MentorEvaluation, SchoolEvaluations, VisibilityEditor } from './EvaluationPanels';
+import { StudentEvaluationWorkspace } from './StudentEvaluation';
 import '../styles.css';
+import './task-workbench.css';
 
 type Mode='ENTERPRISE'|'SCHOOL_STAFF'|'STUDENT';
 const modeNames:Record<Mode,string>={ENTERPRISE:'Mentor / HR',SCHOOL_STAFF:'Nhà trường',STUDENT:'Sinh viên'};
@@ -27,33 +29,84 @@ export function EvaluationsPage({me,grants}:{me:Me;grants:Grant[]}) {
       :<div key={me.userId+':'+mode+':'+generation}>
         {mode==='ENTERPRISE'?<EnterpriseEvaluations me={me} grants={grants} denied={denied}/>
           :mode==='SCHOOL_STAFF'?<SchoolScope grants={grants} denied={denied}/>
-          :<CaseChooser student denied={denied}>{caseId=><StudentEvaluation caseId={caseId} denied={denied}/>}</CaseChooser>}
+          :<StudentEvaluationWorkspace userId={me.userId} denied={denied}/>}
       </div>}
   </div>;
 }
 
-function CaseChooser({children,contextId,student=false,fixedCase,mentorGroup,denied}:{
-  children:(id:string)=>ReactNode;contextId?:string;student?:boolean;fixedCase?:string|null;mentorGroup?:string|null;denied:()=>void;
+function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
+  children:(id:string)=>ReactNode;contextId?:string;fixedCase?:string|null;mentorGroup?:string|null;denied:()=>void;
 }) {
   const [choices,setChoices]=useState<string[]>([]),[selected,setSelected]=useState(fixedCase || ''),[input,setInput]=useState('');
+  const [studentNames,setStudentNames]=useState<Record<string,string>>({});
+  const [loading,setLoading]=useState(false);
   const [message,setMessage]=useState('');
-  useEffect(()=>{if(fixedCase || !student && !mentorGroup)return;const c=new AbortController();
-    const read=student?workflowPages<{caseId:string}>('/t3/me/cases',undefined,c.signal).then(rows=>rows.map(row=>row.caseId))
-      :workflowPages<{groupId:string;caseIds:string[]}>('/t3/mentors/me/groups',contextId,c.signal).then(groups=>groups.filter(g=>g.groupId===mentorGroup).flatMap(g=>g.caseIds));
-    void read.then(ids=>{if(!c.signal.aborted)setChoices([...new Set(ids)]);})
-      .catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setMessage('Không tải được danh sách hồ sơ. Có thể nhập mã hồ sơ đã được cấp.');}});
+  useEffect(()=>{if(fixedCase || !mentorGroup)return;const c=new AbortController();
+    setLoading(true);setMessage('');
+    const readGroups=workflowPages<{groupId:string;caseIds:string[]}>('/t3/mentors/me/groups',contextId,c.signal)
+      .then(groups=>groups.filter(g=>g.groupId===mentorGroup).flatMap(g=>g.caseIds));
+    const readMembers=workflowRead<{members?:{caseId?:string;studentName?:string}[]}>(
+      '/t3/groups/'+encodeURIComponent(mentorGroup)+'/members',contextId,c.signal
+    ).catch(()=>({members:[]}));
+    void Promise.all([readGroups,readMembers]).then(([ids,roster])=>{
+      if(c.signal.aborted)return;
+      const unique=[...new Set(ids)];
+      const names:Record<string,string>={};
+      for(const m of roster.members || []){
+        if(m.caseId && m.studentName?.trim()) names[m.caseId]=m.studentName.trim();
+      }
+      setStudentNames(names);
+      setChoices(unique);
+    }).catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setMessage('Không tải được danh sách sinh viên. Có thể nhập mã hồ sơ đã được cấp.');}})
+      .finally(()=>{if(!c.signal.aborted)setLoading(false);});
     return ()=>c.abort();
-  },[student,mentorGroup,contextId,fixedCase]);
-  return <section className="stack"><div className="panel stack"><h2>Chọn hồ sơ thực tập</h2>
-    {message && <p role="alert">{message}</p>}
-    {choices.length>0 && <label>{student?'Hồ sơ thực tập của tôi':'Hồ sơ trong nhóm'}<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Chọn hồ sơ…</option>
-      {choices.map(id=><option key={id} value={id}>Hồ sơ {formatEntityShort(id)}</option>)}</select></label>}
-    {fixedCase?<p>Hồ sơ được phân công: {fixedCase}</p>:<form onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setSelected(input.toLowerCase());}}>
-      <label>Mã hồ sơ thực tập<input value={input} required onChange={e=>{setInput(e.target.value);setSelected('');}}/></label>
-      <p>Dùng mã hồ sơ được cấp. Hệ thống xác nhận quyền khi mở dữ liệu.</p>
-      <button disabled={!uuidPattern.test(input)}>Mở đánh giá hồ sơ</button>
-    </form>}
-  </div>{selected && <div key={selected+':'+(contextId || '')}>{children(selected)}</div>}</section>;
+  },[mentorGroup,contextId,fixedCase]);
+  const manualForm = <form className="ev-manual-form" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input.trim()))setSelected(input.trim().toLowerCase());}}>
+    <label className="ev-manual-field">
+      <span>Mã hồ sơ thực tập</span>
+      <input value={input} required placeholder="Nhập mã hồ sơ được cấp…" onChange={e=>{setInput(e.target.value);setSelected('');}}/>
+    </label>
+    <button type="submit" className="ev-open-case-btn" disabled={!uuidPattern.test(input.trim())}>Mở đánh giá hồ sơ</button>
+  </form>;
+  return <section className="stack ev-chooser-wrap">
+    <div className="panel ev-case-chooser">
+      <div className="ev-case-chooser__head">
+        <div>
+          <h2>{mentorGroup ? 'Chọn sinh viên để đánh giá' : 'Chọn hồ sơ thực tập'}</h2>
+          <p className="ev-case-chooser__sub">{mentorGroup ? 'Nhấn vào sinh viên trong nhóm để mở bảng chấm điểm và nhận xét.' : 'Nhập mã hồ sơ thực tập để xem hoặc cấu hình đánh giá.'}</p>
+        </div>
+        {choices.length > 0 && <span className="ev-count-pill">{choices.length} sinh viên trong nhóm</span>}
+      </div>
+      {message && <p role="alert" className="ev-case-alert">{message}</p>}
+      {loading && <p role="status" className="ev-muted">Đang tải danh sách sinh viên trong nhóm…</p>}
+      {choices.length > 0 && (
+        <div className="ev-student-grid" role="group" aria-label="Danh sách sinh viên trong nhóm">
+          {choices.map((id, idx) => {
+            const name = studentNames[id];
+            const active = selected === id;
+            return (
+              <button key={id} type="button" className={'ev-student-card' + (active ? ' is-selected' : '')}
+                aria-pressed={active} onClick={() => { setSelected(id); setInput(''); }}>
+                <span className="ev-student-name">{name || `Sinh viên ${idx + 1}`}</span>
+                <span className="ev-student-meta">Hồ sơ {formatEntityShort(id)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {fixedCase ? (
+        <p className="ev-fixed-case">Hồ sơ được phân công: <strong>{studentNames[fixedCase] || `Hồ sơ ${formatEntityShort(fixedCase)}`}</strong></p>
+      ) : choices.length > 0 ? (
+        <details className="ev-manual-case">
+          <summary>Hoặc nhập mã hồ sơ thủ công</summary>
+          {manualForm}
+        </details>
+      ) : (
+        !loading && manualForm
+      )}
+    </div>
+    {selected && <div className="ev-selected-body" key={selected+':'+(contextId || '')}>{children(selected)}</div>}
+  </section>;
 }
 
 function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:()=>void}) {
@@ -61,7 +114,7 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
   const [assignments,setAssignments]=useState<ContextAssignment[]>([]),[selected,setSelected]=useState(''),[error,setError]=useState('');
   const [loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[now,setNow]=useState(Date.now());
   const [schoolNames,setSchoolNames]=useState<Record<string,string>>({}),[termNames,setTermNames]=useState<Record<string,string>>({});
-  useEffect(()=>{const c=new AbortController();setAssignments([]);setSelected('');setLoading(true);setError('');
+  useEffect(()=>{const c=new AbortController();setAssignments([]);setLoading(true);setError('');
     void workflowRead<ContextAssignment[]>('/t3/context-assignments/me',undefined,c.signal).then(items=>{if(!c.signal.aborted){setNow(Date.now());setAssignments(items);}})
       .catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setError(workflowError(e));}})
       .finally(()=>{if(!c.signal.aborted)setLoading(false);});return ()=>c.abort();
@@ -73,6 +126,10 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
     && Date.parse(a.validFrom)<=now && now<Date.parse(a.validUntil) && a.scope.enterpriseOrgId && a.scope.schoolOrgId && a.scope.termId
     && grants.some(g=>g.role==='ENTERPRISE' && g.organizationId===a.scope.enterpriseOrgId && g.permissions.includes(a.kind==='MENTOR'?'internship:enterprise:evaluate':'t3:grade_visibility:manage')));
   const assignment=usable.find(a=>a.id===selected);
+  const nextAssignmentId=usable[0]?.id;
+  useEffect(()=>{
+    if(!assignment && nextAssignmentId) setSelected(nextAssignmentId);
+  },[assignment,nextAssignmentId]);
   const scopePairsKey=usable.map(a=>`${a.scope.enterpriseOrgId||''}:${a.scope.schoolOrgId||''}`).sort().join('|');
   useEffect(()=>{
     if(!usable.length)return;
@@ -97,11 +154,19 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
     });
     return ()=>controller.abort();
   },[scopePairsKey]);
-  return <div className="stack t3-evaluation-flow"><section className="panel stack t3-eval-scope-card"><div className="t3-card-heading"><h2 className="t3-section-title"><Icon name="users" />Phân công đánh giá</h2>
-    <button type="button" className="secondary t3-eval-reload-btn" onClick={()=>setRefresh(n=>n+1)}><Icon name="refresh" size={14} />Tải lại phân công đánh giá</button></div>
-    {loading?<p role="status">Đang xác nhận phân công…</p>:error?<p role="alert">{error}</p>:<select aria-label="Phân công đánh giá" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
-      <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {(a.scope.schoolOrgId && (schoolNames[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId])) || 'Nhà trường đối tác'} · {(a.scope.termId && termNames[a.scope.termId]) || 'Kỳ thực tập'} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}</select>}
-    {!loading && !error && usable.length===0 && <EmptyState icon="users" title="Chưa có phân công Mentor/HR phù hợp còn hiệu lực." />}
+  return <div className="stack t3-evaluation-flow ev-shell"><section className="panel ev-scope-bar">
+    <div className="ev-scope-bar__left">
+      <label className="ev-scope-field">
+        <span>Phân công đánh giá</span>
+        {loading ? <p role="status" className="ev-muted">Đang xác nhận phân công…</p> : error ? <p role="alert">{error}</p> : (
+          <select aria-label="Phân công đánh giá" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
+            <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {(a.scope.schoolOrgId && (schoolNames[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId])) || 'Nhà trường đối tác'} · {(a.scope.termId && termNames[a.scope.termId]) || 'Kỳ thực tập'} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}
+          </select>
+        )}
+      </label>
+    </div>
+    <button type="button" className="secondary ev-reload-btn" onClick={()=>setRefresh(n=>n+1)}><Icon name="refresh" size={14} />Tải lại</button>
+    {!loading && !error && usable.length===0 && <div className="ev-scope-empty"><EmptyState icon="users" title="Chưa có phân công Mentor/HR phù hợp còn hiệu lực." /></div>}
   </section>{assignment && <div className={assignment.kind === 'MENTOR' ? 't3-evaluation-case' : undefined} key={assignment.id+':'+assignment.version+':'+refresh}>
     {assignment.kind==='MENTOR'?<CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId} contextId={assignment.id} denied={denied}>{caseId=><MentorEvaluation caseId={caseId} termId={assignment.scope.termId} contextId={assignment.id} denied={denied}/>}</CaseChooser>
       :<HrVisibility assignment={assignment} denied={denied}/>}
@@ -113,13 +178,19 @@ function HrVisibility({assignment,denied}:{assignment:ContextAssignment;denied:(
   const policy=(caseId:string|null)=><VisibilityEditor title={caseId?'Quyền xem điểm theo hồ sơ':'Quyền xem điểm doanh nghiệp/kỳ'} contextId={assignment.id}
     path={'/t3/organizations/'+scope.enterpriseOrgId+'/grade-visibility?termId='+scope.termId+(caseId?'&caseId='+caseId:'')}
     validate={p=>p.enterpriseOrgId===scope.enterpriseOrgId && p.termId===scope.termId && p.caseId===caseId && p.scope===(caseId?'CASE':'ORGANIZATION_TERM')} denied={denied}/>;
-  return <section className="stack t3-hr-visibility">
-    <div className="panel stack t3-visibility-scope">
-      <div className="t3-visibility-scope-head">
-        <div><h2>Cấu hình hiển thị kết quả</h2><p className="muted">Chọn phạm vi xem và bật/tắt quyền hiển thị điểm của doanh nghiệp. Chính sách riêng của hồ sơ luôn được ưu tiên.</p></div>
-        {!restricted && <label className="t3-visibility-mode-field">Phạm vi chính sách<select value={mode} onChange={e=>setMode(e.target.value)}><option value="ORGANIZATION_TERM">Doanh nghiệp và kỳ</option><option value="CASE">Một hồ sơ</option></select></label>}
+  return <section className="stack t3-hr-visibility ev-hr-wrap">
+    {!restricted && (
+      <div className="ev-mode-bar">
+        <div className="ev-mode-bar__copy">
+          <strong>Cấu hình hiển thị kết quả</strong>
+          <span>Chính sách riêng của từng hồ sơ luôn được ưu tiên hơn chính sách toàn kỳ.</span>
+        </div>
+        <div className="ev-mode-tabs" role="tablist" aria-label="Phạm vi chính sách">
+          <button type="button" role="tab" aria-selected={mode === 'ORGANIZATION_TERM'} className="ev-mode-tab" data-active={mode === 'ORGANIZATION_TERM' ? 'true' : 'false'} onClick={() => setMode('ORGANIZATION_TERM')}>Doanh nghiệp và kỳ</button>
+          <button type="button" role="tab" aria-selected={mode === 'CASE'} className="ev-mode-tab" data-active={mode === 'CASE' ? 'true' : 'false'} onClick={() => setMode('CASE')}>Theo từng hồ sơ</button>
+        </div>
       </div>
-    </div>
+    )}
     {mode==='CASE'?<CaseChooser fixedCase={scope.caseId} contextId={assignment.id} denied={denied}>{id=>policy(id)}</CaseChooser>:policy(null)}
   </section>;
 }

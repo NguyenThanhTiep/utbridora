@@ -93,7 +93,7 @@ test('T3 UI fixture: empty cohorts and groups are distinguished', async ({ page 
   await page.route('**/api/v1/test-only/t3/groups/**', route => route.fulfill({ json: [] }));
   await page.goto(fixtureUrl); await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
   await expect(page.getByRole('heading', { name: 'Chưa có đợt thực tập' })).toBeVisible();
-  emptyCohorts = false; await page.getByRole('button', { name: 'Tải lại phân công' }).click(); await choose(page);
+  emptyCohorts = false; await page.reload(); await choose(page);
   await expect(page.getByRole('heading', { name: 'Chưa có nhóm được phân công' })).toBeVisible();
 });
 
@@ -151,7 +151,7 @@ test('T3 UI fixture: assignment refresh clears an open group after revocation', 
   await page.route('**/api/v1/test-only/t3/assignments', route => route.fulfill({ json: revoked ? [] : [hr] }));
   await page.goto(fixtureUrl); await choose(page);
   await page.getByRole('button', { name: 'Xem nhóm N-01' }).click();
-  revoked = true; await page.getByRole('button', { name: 'Tải lại phân công' }).click();
+  revoked = true; await page.reload();
   await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Nhóm N-01' })).toHaveCount(0);
 });
@@ -180,7 +180,13 @@ test('T3 UI fixture: responsive group view and keyboard navigation', async ({ pa
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: `test-results/t3-03-groups-${width}.png`, fullPage: true });
   }
-  await page.getByRole('button', { name: 'Xem nhóm N-01' }).focus(); await page.keyboard.press('Enter');
+  const card = page.getByRole('button', { name: 'Xem nhóm N-01' });
+  await expect(card).toHaveClass(/internship-group-card/);
+  await expect(card.getByText('Xem nhóm', { exact: true })).toHaveCount(0);
+  await card.locator('.t3-group-card-copy').click();
+  await page.getByRole('button', { name: 'Về danh sách nhóm' }).click();
+  await expect(card).toBeFocused();
+  await card.press('Enter');
   await expect(page.getByRole('button', { name: 'Về danh sách nhóm' })).toBeVisible();
 });
 
@@ -203,11 +209,14 @@ test('T3 shell UI mock: enterprise loads current assignments; logout removes it'
 test('DEV05 HR creates cohort, intakes Placement and confirms a versioned grouping plan', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-19T10:00:00Z') });
   await mockContextLabels(page);
+  await page.route('**/api/v1/auth/activity', route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { idleTimeoutSeconds: 1800 } }) : route.fallback());
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [hr] }));
   let created = false, grouped = false, intaken = false;
+  let namedGroup = group;
   const requests: { path: string; body: Record<string, unknown>; context: string | undefined; key: string | undefined }[] = [];
   await page.route('**/api/v1/t3/cohorts**', route => {
     const request = route.request(), path = new URL(request.url()).pathname;
@@ -218,7 +227,7 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
       return route.fulfill({ json: { content: created ? [{ ...cohort, version: intaken ? 2 : cohort.version }] : [], page: 0, size: 100, totalElements: created ? 1 : 0, totalPages: created ? 1 : 0 } });
     }
     if (request.method() === 'GET' && path.endsWith('/groups')) {
-      return route.fulfill({ json: { content: grouped ? [group] : [], page: 0, size: 100, totalElements: grouped ? 1 : 0, totalPages: grouped ? 1 : 0 } });
+      return route.fulfill({ json: { content: grouped ? [namedGroup] : [], page: 0, size: 100, totalElements: grouped ? 1 : 0, totalPages: grouped ? 1 : 0 } });
     }
     if (request.method() === 'GET' && path.endsWith('/placements/candidates')) {
       expect(request.headers()['x-context-assignment-id']).toBe(ids.hr);
@@ -232,7 +241,19 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
       items: [{ placementId: ids.other, caseId: ids.case, outcome: 'ADDED', reasonCode: 'NONE' }] } }); }
     if (body.mode === 'PREVIEW') return route.fulfill({ json: { planId: ids.other, cohortVersion: 2,
       expiresAt: '2026-11-19T10:15:00Z', groups: [{ ordinal: 1, caseIds: [ids.case] }] } });
-    grouped = true; return route.fulfill({ json: [group] });
+    const [customName] = body.groupNames as { ordinal: number; name: string }[];
+    namedGroup = { ...group, name: customName.name };
+    grouped = true; return route.fulfill({ json: [namedGroup] });
+  });
+  await page.route('**/api/v1/t3/tasks?*', route => route.fulfill({ json: { content: [], page: 0, totalPages: 0 } }));
+  await page.route('**/api/v1/t3/calendar?*', route => route.fulfill({ json: { content: [], page: 0, totalPages: 0 } }));
+  await page.route('**/api/v1/t3/groups/*/name', route => {
+    const request = route.request();
+    expect(request.headers()['x-context-assignment-id']).toBe(ids.hr);
+    expect(request.headers()['idempotency-key']).toBeTruthy();
+    expect(request.postDataJSON()).toEqual({ name: 'Phân tích mẫu', expectedVersion: group.version });
+    namedGroup = { ...namedGroup, name: 'Phân tích mẫu', version: group.version + 1 };
+    return route.fulfill({ json: { groupId: namedGroup.groupId, name: namedGroup.name, version: namedGroup.version } });
   });
   await page.goto('/dang-nhap');
   await openWorkspacePage(page, "Không gian thực tập");
@@ -253,6 +274,7 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await openWorkspacePage(page, 'Nhóm thực tập');
   await page.getByRole('button', { name: 'Xem trước nhóm' }).click();
   await expect(page.getByText('1 nhóm dự kiến', { exact: false })).toBeVisible();
+  await page.getByLabel('Tên riêng của Nhóm 1', { exact: true }).fill('Quan trắc nước');
   await page.getByRole('button', { name: 'Xác nhận chia nhóm' }).click();
   await expect.poll(() => requests.length).toBe(4);
   expect(requests.map(item => item.path)).toEqual([
@@ -261,8 +283,15 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   ]);
   expect(requests.map(item => item.body.expectedCohortVersion)).toEqual([undefined, undefined, 2, 2]);
   expect(requests[1].body).toMatchObject({ expectedVersion: cohort.version, placementIds: [ids.other], previewId: null, fileHash: null });
+  expect(requests[3].body.groupNames).toEqual([{ ordinal: 1, name: 'Quan trắc nước' }]);
   expect(requests.every(item => item.context === ids.hr && !!item.key)).toBe(true);
-  await expect(page.getByRole('button', { name: 'Xem nhóm N-01', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Xem nhóm Quan trắc nước', exact: true }).click();
+  await page.getByRole('button', { name: 'Đổi tên nhóm', exact: true }).click();
+  await page.getByLabel('Tên nhóm', { exact: true }).fill('Phân tích mẫu');
+  await page.getByRole('button', { name: 'Lưu tên', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Phân tích mẫu', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Về danh sách nhóm', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Xem nhóm Phân tích mẫu', exact: true })).toBeVisible();
   // A short group list must still have actual scroll room before asserting the sticky threshold.
   await page.setViewportSize({ width: 1440, height: 320 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -279,12 +308,15 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-19T10:00:00Z') });
   await mockContextLabels(page);
+  await page.route('**/api/v1/auth/activity', route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { idleTimeoutSeconds: 1800 } }) : route.fallback());
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [hr] }));
   await page.route('**/api/v1/t3/cohorts?*', route => route.fulfill({ json: { content: [cohort], page: 0, size: 100, totalElements: 1, totalPages: 1 } }));
-  const second = { ...group, groupId: ids.other, code: 'N-02', caseIds: [], version: 3 };
+  const second = { ...group, groupId: ids.other, code: 'utb-synth-20261128-v1-ENV-2',
+    name: 'Kiểm thử chất lượng', caseIds: [], version: 3 };
   await page.route('**/api/v1/t3/cohorts/*/groups?*', route => route.fulfill({ json: {
     content: [group, second], page: 0, size: 100, totalElements: 2, totalPages: 1
   } }));
@@ -299,6 +331,14 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   } }));
   const writes: Record<string, unknown>[] = [];
   await page.route('**/api/v1/t3/groups/*/members*', route => {
+    if (route.request().method() === 'GET') {
+      expect(route.request().headers()['x-context-assignment-id']).toBe(ids.hr);
+      return route.fulfill({ json: {
+        groupId: group.groupId, groupVersion: group.version,
+        members: [{ caseId: ids.case, studentName: 'Nguyễn Minh An', state: 'IN_PROGRESS' }],
+        unassigned: [{ caseId: ids.other, studentName: 'Trần Ngọc Lan', state: 'WAITING_START' }],
+      } });
+    }
     writes.push(route.request().postDataJSON() as Record<string, unknown>);
     return route.fulfill({ status: 201, json: { toGroupId: ids.group, toGroupVersion: 4 } });
   });
@@ -307,18 +347,46 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await openWorkspacePage(page, "Nhóm thực tập");
   await page.getByLabel('Phân công đang làm việc').selectOption(ids.hr);
   await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code }).click();
+  const journey = page.getByRole('list', { name: 'Trình tự tổ chức đợt và chia nhóm' });
+  await journey.getByRole('button', { name: /Tạo đợt thực tập/ }).click();
+  await expect(page).toHaveURL('/workspace/internship/cohorts');
+  await expect(page.getByLabel('Mã đợt', { exact: true })).toBeFocused();
+  await journey.getByRole('button', { name: /Nhận sinh viên vào đợt/ }).click();
+  await expect(page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#hr-cohort-detail').getByLabel('Tìm sinh viên', { exact: true })).toBeFocused();
+  await journey.getByRole('button', { name: /Chia nhóm thực tập/ }).click();
+  await expect(page).toHaveURL('/workspace/internship/groups');
+  await expect(page.getByLabel('Số sinh viên mỗi nhóm')).toBeFocused();
+  const search = page.getByRole('searchbox', { name: 'Tìm nhóm thực tập' });
+  await search.fill(second.name);
+  const namedGroup = page.getByRole('button', { name: 'Xem nhóm ' + second.name, exact: true });
+  await expect(namedGroup).toHaveText(new RegExp(second.name));
+  await expect(page.locator('.t3-group-row')).toHaveCount(1);
+  await namedGroup.click();
+  await expect(page.getByRole('heading', { name: second.name, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Về danh sách nhóm' }).click();
+  await search.clear();
+  const opener = page.getByRole('button', { name: 'Xem nhóm ' + group.code });
+  await opener.focus();
+  await opener.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Nhóm ' + group.code, exact: true })).toBeFocused();
   await page.getByRole('tab', { name: 'Thành viên', exact: true }).click();
-  await page.getByText('Thêm hồ sơ vào nhóm', { exact: true }).click();
-  await page.getByLabel('Mã hồ sơ chưa có nhóm').fill(ids.other);
+  const roster = page.getByRole('region', { name: 'Danh sách sinh viên trong nhóm' });
+  await expect(roster.getByRole('rowheader', { name: 'Nguyễn Minh An' })).toBeVisible();
+  await expect(roster.getByText('Đang thực tập')).toBeVisible();
+  await expect(roster.getByRole('button', { name: 'Xem hồ sơ' })).toHaveCount(0);
+  await page.getByLabel('Tìm sinh viên').fill('Nguyen Minh');
+  await expect(roster.getByRole('rowheader')).toHaveCount(1);
+  await page.getByText('Thêm sinh viên vào nhóm', { exact: true }).click();
+  await page.getByLabel('Sinh viên chưa xếp nhóm').selectOption({ label: 'Trần Ngọc Lan' });
   await page.getByRole('button', { name: 'Thêm vào nhóm' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ caseId: ids.other, expectedCaseVersion: 7, expectedGroupVersion: group.version });
-  await page.getByText('Chuyển hồ sơ sang nhóm khác', { exact: true }).click();
-  await page.getByRole('combobox', { name: /^Hồ sơ trong nhóm/ }).selectOption(ids.case);
-  await page.getByLabel('Nhóm đích').selectOption(ids.other);
-  await page.getByLabel('Mã lý do').fill('GROUP_REBALANCE');
-  await page.getByRole('button', { name: 'Chuyển hồ sơ' }).click();
+  await page.getByText('Chuyển sinh viên sang nhóm khác', { exact: true }).click();
+  await page.getByLabel('Sinh viên cần chuyển').selectOption({ label: 'Nguyễn Minh An' });
+  await page.getByLabel('Nhóm đến').selectOption({ label: second.name + ' · 0 sinh viên' });
+  await page.getByLabel('Lý do chuyển nhóm').selectOption({ label: 'Cân đối số lượng sinh viên' });
+  await page.getByRole('button', { name: 'Chuyển sinh viên' }).click();
   await expect.poll(() => writes.length).toBe(2);
   expect(writes[1]).toMatchObject({ caseId: ids.case, toGroupId: ids.other, expectedCaseVersion: 7,
     expectedFromGroupVersion: group.version, expectedToGroupVersion: second.version, reasonCode: 'GROUP_REBALANCE' });
@@ -432,21 +500,20 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
   expect([...new Set(contexts)]).toEqual([ids.hr]);
 });
 
-test('T3 shell UI mock: session expiry locks workspace and requires reauthentication without navigation', async ({ page }) => {
+test('T3 shell UI mock: session expiry closes the workspace and opens the standard login', async ({ page }) => {
+  await mockContextLabels(page);
   await page.route('**/api/v1/auth/me', route => route.fulfill({ json: me }));
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
-  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
-  await page.goto('/dang-nhap'); await openWorkspacePage(page, "Không gian thực tập");
-  await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toBeVisible();
-  const destination=page.url();
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [hr] }));
+  await page.goto('/workspace/internship/overview');
+  await expect(page.locator('.workspace-native-t3')).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
-  await expect(page.getByRole('dialog', { name: 'Đăng nhập lại để tiếp tục', exact: true })).toBeVisible();
-  await expect(page).toHaveURL(destination);
-  await expect(page.getByRole('heading', { name: 'Chưa có phân công phù hợp' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Chờ tích hợp dữ liệu' })).toHaveCount(0);
+  await expect(page).toHaveURL('/dang-nhap');
+  await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
+  await expect(page.locator('.workspace-native-t3')).toHaveCount(0);
 });
 
-test('HR cohort draft survives a 401 during assignment refresh and same-permission reauthentication',async({page})=>{
+test('HR assignment 401 goes to login and signing in returns to the cohort page',async({page})=>{
   await page.clock.install({time:new Date('2026-11-19T10:00:00Z')});
   await mockContextLabels(page);
   let expired=false,reads=0;
@@ -465,13 +532,13 @@ test('HR cohort draft survives a 401 during assignment refresh and same-permissi
   const destination=page.url(),before=reads;expired=true;
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await expect.poll(()=>reads).toBeGreaterThan(before);
-  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục'})).toBeVisible();
-  await page.getByLabel('Mật khẩu để tiếp tục',{exact:true}).fill('Synthetic-Password-123');
-  await page.getByRole('button',{name:'Đăng nhập và tiếp tục'}).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL('/dang-nhap');
+  await page.getByLabel('Email',{exact:true}).fill(me.email);
+  await page.getByLabel('Mật khẩu',{exact:true}).fill('Synthetic-Password-123');
+  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   await expect(page).toHaveURL(destination);
-  await expect(page.getByLabel('Mã đợt')).toHaveValue('KEEP-DRAFT');
-  await expect(page.getByLabel('Tên đợt')).toHaveValue('Giữ bản nháp HR');
+  await expect(page.getByLabel('Mã đợt')).toHaveValue('');
+  await expect(page.getByLabel('Tên đợt')).toHaveValue('');
 });
 
 for (const width of [1440, 390, 320]) test('HR selects approved students across pages and safely retries intake at ' + width + 'px', async ({ page }, testInfo) => {

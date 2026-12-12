@@ -3,8 +3,8 @@ import { EvaluationView } from './EvaluationView';
 export { EvaluationView } from './EvaluationView';
 export { SchoolEvaluations, VisibilityEditor } from './SchoolGradePanels';
 import { useEffect, useState } from 'react';
-import { gradeAccessLost, previewTotal, rubricValid, scoresValid, studentEvaluation, toDraft, wireScores,
-  type Evaluation, type Rubric, type ScoreDraft, type StudentResult } from '../evaluation';
+import { gradeAccessLost, previewTotal, rubricValid, scoresValid, toDraft, wireScores,
+  type Evaluation, type Rubric, type ScoreDraft } from '../evaluation';
 import { workflowError, workflowPages, workflowRead } from '../workflow-api';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { formatEntityShort } from '../displayLabels';
@@ -129,22 +129,4 @@ function EvaluationUploads({ value, score, changed, denied, command, blocked }: 
     <small>Tối đa 20 tệp mỗi tiêu chí. Lưu đánh giá sau khi tải lên.</small>
     <button type="button" className="secondary" disabled={blocked || !valid || score.evidenceFileIds.length>=20} onClick={upload}>Tải tệp đánh giá</button>
   </div>;
-}
-
-export function StudentEvaluation({caseId,denied}:Scope) {
-  const [value,setValue]=useState<Evaluation|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
-  useEffect(()=>{const c=new AbortController();setValue(null);setLoading(true);setError('');
-    void workflowRead<StudentResult>('/t3/me/results?caseId='+caseId,undefined,c.signal).then(result=>{
-      if(c.signal.aborted)return;setValue(studentEvaluation(result,caseId));
-    }).catch(e=>{if(!c.signal.aborted){setValue(null);if(gradeAccessLost(e))denied();else setError('Không thể xác nhận kết quả. Vui lòng tải lại.');}})
-      .finally(()=>{if(!c.signal.aborted)setLoading(false);});return ()=>c.abort();
-  },[caseId,refresh]);
-  useEffect(()=>{const refresh=()=>{setValue(null);setLoading(true);setRefresh(n=>n+1);};
-    window.addEventListener('focus',refresh);return ()=>window.removeEventListener('focus',refresh);
-  },[]);
-  return <section className="stack" aria-label="Kết quả của sinh viên"><h2>Kết quả thực tập của tôi</h2>
-    <button className="secondary" onClick={()=>{setValue(null);setLoading(true);setRefresh(n=>n+1);}}>Tải lại kết quả</button>
-    {loading?<p role="status">Đang kiểm tra quyền xem kết quả…</p>:error?<p role="alert">{error}</p>
-      :value?<EvaluationView value={value} denied={denied} student/>:<p>Kết quả chưa được phép hiển thị.</p>}
-  </section>;
 }

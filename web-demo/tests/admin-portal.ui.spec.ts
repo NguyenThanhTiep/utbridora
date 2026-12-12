@@ -80,6 +80,10 @@ test('operation toast confirms completed creation, stays across navigation and c
   finish();
   const toast = page.locator('.operation-toast');
   await expect(toast).toHaveCount(1);
+  const bounds = (await toast.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(bounds.y).toBeLessThan(viewport.height / 3);
+  expect(bounds.x + bounds.width).toBeGreaterThan(viewport.width - 40);
   await expect(toast).toHaveAttribute('aria-live', 'polite');
   await expect(toast.locator('strong')).toHaveText('Tạo thành công');
   await expect(form.getByLabel('Tên tổ chức', { exact: true })).toHaveValue('');
@@ -112,6 +116,7 @@ for (const status of [403, 503]) test(`operation feedback preserves form data an
   await expect(toast).toHaveCSS('animation-name', 'none');
   const bounds = (await toast.boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0); expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+  expect(bounds.y).toBeLessThan(200);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
 

@@ -25,9 +25,8 @@ public final class DatasetImportCli {
         // Preflight before Flyway: do not migrate a populated developer/production target.
         int tables=jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()",Integer.class);
         if(partnerDemo&&tables!=0&&jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='partner_demo_scope'",Integer.class)!=1)throw new IllegalStateException("Partner demo cannot adopt an existing database; no write performed");
-        // Only a completely empty schema may be migrated by this standalone job.
-        // Existing V44 schemas are checked by the loader without running migrations.
-        if(tables==0)Flyway.configure().dataSource(ds).locations(migrationLocations(System.getenv().getOrDefault("SPRING_FLYWAY_LOCATIONS","classpath:db/migration"))).cleanDisabled(true).load().migrate();
+        // Load the fixture at its supported baseline. Application startup applies newer migrations.
+        if(tables==0)Flyway.configure().dataSource(ds).locations(migrationLocations(System.getenv().getOrDefault("SPRING_FLYWAY_LOCATIONS","classpath:db/migration"))).target("49").cleanDisabled(true).load().migrate();
         var tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
         var result=new SyntheticDatasetImporter(jdbc,tx,ds,new BCryptPasswordEncoder()).load(required("DEMO_PASSWORD"),binding);
         if(result.status().equals("EXISTING_DATABASE_PRESERVED"))throw new IllegalStateException("Target contains existing data; no replacement performed. Use the reviewed backup-and-cutover wrapper");

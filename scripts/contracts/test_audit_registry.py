@@ -35,7 +35,8 @@ class AuditRegistryTest(unittest.TestCase):
 
     def test_workspace_registry_has_exact_runtime_resource_and_metadata(self):
         manifest,source=self.runtime_inputs();actions,problems=check_runtime_audits(manifest,source)
-        self.assertEqual([],problems);self.assertEqual(26,len(actions))
+        self.assertEqual([], problems)
+        self.assertEqual(30, len(actions))
 
     def test_runtime_registry_hash_drift_is_rejected(self):
         manifest,source=self.runtime_inputs();manifest['runtimeAuditExtensions'][0]['sha256']='0'*64

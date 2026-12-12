@@ -1,29 +1,40 @@
 package vn.utbridora.auth.collaboration;
 
-import java.util.*;
-import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
-import vn.utbridora.auth.authorization.AuthorizationPolicy;
-import vn.utbridora.auth.operations.OperationFailure;
-import vn.utbridora.auth.user.Role;
 
 @Component
 public class GroupConversationIdentity {
-    private final JdbcTemplate jdbc;private final AuthorizationPolicy core;private final ConversationIdentityProjection projection;
-    public GroupConversationIdentity(JdbcTemplate jdbc,AuthorizationPolicy core,ConversationIdentityProjection projection){this.jdbc=jdbc;this.core=core;this.projection=projection;}
-    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<GroupConversationOwner> owners;
-    public Map<String,String> labels(Authentication auth,GroupConversationOwner.Access access,Set<String> requested){
-        var labels=new HashMap<String,String>();
-        if(!access.ownerType().equals("GROUP"))return owners.getObject().adapter(access.ownerType()).labels(auth,access,requested);
-        // Room membership alone never releases another student's name.
-        if(!core.hasOrganization(auth,access.enterpriseOrgId(),Role.ENTERPRISE,"student_profile:shared:read"))return labels;
-        var allowed=access.members().stream().map(GroupConversationOwner.Member::userId).collect(java.util.stream.Collectors.toSet());
-        var rows=jdbc.queryForList("SELECT c.student_user_id,i.share_id FROM internship_cohort_cases b JOIN internship_cases c ON c.id=b.case_id JOIN placements p ON p.id=c.placement_id JOIN proposal_items i ON i.id=p.proposal_item_id WHERE b.group_id=? AND c.school_org_id=? AND c.enterprise_org_id=? AND c.term_id=?",access.groupId(),access.schoolOrgId(),access.enterpriseOrgId(),access.termId());
-        for(var row:rows){String student=row.get("student_user_id").toString();if(!requested.contains(student)||!allowed.contains(student)||row.get("share_id")==null)continue;
-            try{labels.put(student,projection.read(auth,access.enterpriseOrgId(),student,access.termId(),row.get("share_id").toString()));}
-            catch(OperationFailure denied){if(!(denied.status==403&&denied.code.equals("ACCESS_DENIED")||denied.status==404&&denied.code.equals("RESOURCE_NOT_FOUND")))throw denied;}
+    private final NamedParameterJdbcTemplate jdbc;
+    private final GroupConversationOwner owners;
+
+    public GroupConversationIdentity(NamedParameterJdbcTemplate jdbc, GroupConversationOwner owners) {
+        this.jdbc = jdbc;
+        this.owners = owners;
+    }
+
+    public Map<String, String> labels(Authentication auth, GroupConversationOwner.Access access, Set<String> requested) {
+        if (!access.ownerType().equals("GROUP")) {
+            return owners.adapter(access.ownerType()).labels(auth, access, requested);
         }
-        return labels;
+
+        var currentIds = access.members().stream()
+                .map(GroupConversationOwner.Member::userId)
+                .filter(requested::contains)
+                .toList();
+        if (currentIds.isEmpty()) return Map.of();
+
+        return jdbc.query("SELECT id, display_name FROM users WHERE id IN (:ids)", Map.of("ids", currentIds), rows -> {
+            var labels = new HashMap<String, String>();
+            while (rows.next()) {
+                var name = rows.getString("display_name");
+                if (name != null && !name.isBlank()) labels.put(rows.getString("id"), name.strip());
+            }
+            return labels;
+        });
     }
 }

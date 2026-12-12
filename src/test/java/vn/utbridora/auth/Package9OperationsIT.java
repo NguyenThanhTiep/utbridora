@@ -49,7 +49,7 @@ class Package9OperationsIT {
                 String kase=uid(),cohort=uid(),group=uid(),task=uid(),assignment=uid(),submission=uid(),template=uid(),evaluation=uid(),delegation=uid(),coordinator=uid(),hr=uid();
                 s.execute("INSERT INTO internship_cases VALUES('"+kase+"','"+uid()+"','"+user+"','"+org+"','"+org+"','"+term+"','IN_PROGRESS',1,1)");
                 s.execute("INSERT INTO internship_cohorts VALUES('"+cohort+"','"+org+"','"+org+"','"+term+"','RETIRE','Synthetic retirement',1)");
-                s.execute("INSERT INTO internship_groups VALUES('"+group+"','"+cohort+"','G1',1)");
+                s.execute("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES('"+group+"','"+cohort+"','G1',1)");
                 s.execute("INSERT INTO internship_tasks VALUES('"+task+"','"+group+"','Synthetic','Synthetic','2026-06-01','NORMAL',false,1)");
                 s.execute("INSERT INTO internship_task_assignments(id,task_id,case_id,student_user_id,state,version) VALUES('"+assignment+"','"+task+"','"+kase+"','"+user+"','SUBMITTED',1)");
                 s.execute("INSERT INTO internship_submissions(id,assignment_id,version_no,submitted_at,late_flag) VALUES('"+submission+"','"+assignment+"',1,'2026-01-01',false)");

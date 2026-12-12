@@ -16,7 +16,7 @@ export function ChatTaskPicker({ groupId, contextId, locked, value, changed }: {
     }).catch(() => { if (!controller.signal.aborted) { setTasks([]); setError('Chưa tải được công việc trong phạm vi hiện tại.'); } });
     return () => controller.abort();
   }, [groupId, contextId, open, page]);
-  return <div className="chat-resource-picker"><button type="button" className="secondary" disabled={locked} onClick={() => setOpen(v => !v)}>{open ? 'Đóng chọn công việc' : 'Liên kết công việc'}</button>
+  return <div className="chat-resource-picker"><button type="button" className="secondary" aria-expanded={open} disabled={locked} onClick={() => setOpen(v => !v)}><Icon name="briefcase" size={16}/>{open ? 'Đóng chọn công việc' : 'Liên kết công việc'}</button>
     {value && <span> Đã chọn một nhiệm vụ <button type="button" className="secondary" disabled={locked} onClick={() => changed(null)}>Bỏ liên kết</button></span>}
     {open && <div><label>Công việc liên quan<select aria-label="Công việc liên quan" disabled={locked} value={value?.resourceId || ''} onChange={e => changed(e.target.value ? { resourceType: 'TASK_ASSIGNMENT', resourceId: e.target.value } : null)}><option value="">Chọn nhiệm vụ…</option>{tasks.filter(task => task.groupId === groupId).flatMap(task => task.assignments.map(assignment => <option key={assignment.assignmentId} value={assignment.assignmentId}>{task.title} · Hồ sơ …{assignment.caseId.slice(-6)}</option>))}</select></label>
       {page + 1 < total && <button type="button" className="secondary" disabled={locked} onClick={() => setPage(v => v + 1)}>Xem thêm công việc</button>}{error && <p role="alert">{error}</p>}

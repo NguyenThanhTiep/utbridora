@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import vn.utbridora.auth.audit.AuditAction;
 import vn.utbridora.auth.authorization.*;
 import vn.utbridora.auth.contracts.placement.PlacementReadPort;
 import vn.utbridora.auth.modules.internship.application.WorkspaceService;
@@ -34,10 +35,13 @@ public class WorkspaceRuntime {
     }
     public record BatchItem(UUID placementId,UUID caseId,String outcome,String reasonCode) {}
     public record BatchResult(UUID cohortId,long version,List<BatchItem> items) {}
-    public record PlannedGroup(int ordinal,List<UUID> caseIds) {}
+    public record PlannedGroup(int ordinal,List<UUID> caseIds,String defaultName) {}
     public record GroupingPlan(UUID planId,long cohortVersion,Instant expiresAt,List<PlannedGroup> groups) {}
     public record PlanData(List<PlannedGroup> groups,Map<String,Long> caseVersions) {}
     public record MembershipResult(@JsonProperty("case") CaseRuntime.CaseRef caseRef,UUID toGroupId,Long fromGroupVersion,long toGroupVersion) {}
+    public record GroupStudent(UUID caseId,String studentName,String state) {}
+    public record GroupNameResult(UUID groupId,String name,long version) {}
+    public record GroupRoster(UUID groupId,long groupVersion,List<GroupStudent> members,List<GroupStudent> unassigned,Map<String,String> userNames) {}
     private final JdbcTemplate jdbc;private final JdbcWorkspaceSession session;private final WorkspaceService workspace;
     private final WorkspaceAuthority authority;private final CaseRuntime cases;private final PlacementReadPort placements;
     private final AuthorizationPolicy core;private final SchoolDelegationAccess delegations;private final OperationLedger ledger;
@@ -122,21 +126,28 @@ public class WorkspaceRuntime {
             var candidates=jdbc.queryForList("SELECT case_id FROM internship_cohort_cases WHERE cohort_id=? AND group_id IS NULL ORDER BY case_id",String.class,id.toString());
             if(candidates.isEmpty()) throw new OperationFailure(422,"NO_GROUPABLE_CASES","Không có hồ sơ để chia nhóm.",null);
             List<PlannedGroup> groups=new ArrayList<>();Map<String,Long> versions=new LinkedHashMap<>();List<UUID> pending=new ArrayList<>();
+            int existing=groupCount(id);
             for(String value:candidates) {
                 UUID caseId=UUID.fromString(value);long version=cases.read(caseId).version();
                 cases.requireMembership(actor,c,caseId,version);versions.put(value,version);pending.add(caseId);
-                if(pending.size()==groupSize) {groups.add(new PlannedGroup(groups.size()+1,List.copyOf(pending)));pending.clear();}
+                if(pending.size()==groupSize) {groups.add(plannedGroup(existing,groups.size()+1,pending));pending.clear();}
             }
-            if(!pending.isEmpty()) groups.add(new PlannedGroup(groups.size()+1,List.copyOf(pending)));
+            if(!pending.isEmpty()) groups.add(plannedGroup(existing,groups.size()+1,pending));
             UUID plan=UUID.randomUUID();Instant expiry=Instant.now().plusSeconds(900);
             jdbc.update("INSERT INTO internship_grouping_plans(id,cohort_id,cohort_version,groups_json,expires_at) VALUES (?,?,?,?,?)",plan.toString(),id.toString(),c.version(),json.writeValueAsString(new PlanData(groups,versions)),java.time.LocalDateTime.ofInstant(expiry,java.time.ZoneOffset.UTC));
             return new GroupingPlan(plan,c.version(),expiry,List.copyOf(groups));
         },p->p.planId().toString());
     }
-    @Transactional public GroupDto[] confirm(Authentication actor,UUID id,String key,UUID plan,long expectedVersion) {
+    @Transactional public GroupDto[] confirm(Authentication actor,UUID id,String key,UUID plan,long expectedVersion,List<GroupName> groupNames) {
         requireKind(actor,"HR");
         Cohort c=cohort(id);authority.requireHr(actor,c.scope(),null);
-        return ledger.execute(command(actor,c.scope(),"T3_GROUP_CONFIRM",key,Map.of("cohortId",id,"planId",plan,"expectedVersion",expectedVersion),200),GroupDto[].class,()->{
+        Map<Integer,String> names=new TreeMap<>();
+        for(var named:groupNames) {
+            if(names.putIfAbsent(named.ordinal(),named.name())!=null) throw new IllegalArgumentException("Duplicate group ordinal");
+        }
+        Map<String,Object> payload=new HashMap<>(Map.of("cohortId",id,"planId",plan,"expectedVersion",expectedVersion));
+        if(!names.isEmpty()) payload.put("groupNames",names);
+        return ledger.execute(command(actor,c.scope(),"T3_GROUP_CONFIRM",key,payload,200),GroupDto[].class,()->{
             requireVersion(c,expectedVersion);
             var plans=jdbc.queryForList("SELECT groups_json,cohort_version,expires_at FROM internship_grouping_plans WHERE id=? AND cohort_id=? FOR UPDATE",plan.toString(),id.toString());
             if(plans.isEmpty()) throw new WorkspaceRuleException(NOT_FOUND);
@@ -144,9 +155,14 @@ public class WorkspaceRuntime {
             if(!((java.time.LocalDateTime)stored.get("expires_at")).toInstant(java.time.ZoneOffset.UTC).isAfter(Instant.now())) throw new OperationFailure(409,"GROUPING_PLAN_EXPIRED","Kế hoạch chia nhóm đã hết hạn.",null);
             if(((Number)stored.get("cohort_version")).longValue()!=c.version()) throw new WorkspaceRuleException(VERSION_CONFLICT);
             var data=json.readValue((String)stored.get("groups_json"),PlanData.class);List<GroupDto> result=new ArrayList<>();
+            if(!new HashSet<>(data.groups().stream().map(PlannedGroup::ordinal).toList()).containsAll(names.keySet()))
+                throw new IllegalArgumentException("Invalid group ordinal");
+            int existing=groupCount(id);
             for(var planned:data.groups()) {
                 UUID groupId=UUID.randomUUID();
-                jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES (?,?,?,1)",groupId.toString(),id.toString(),"G-"+groupId);
+                String defaultName=planned.defaultName()!=null?planned.defaultName():"Nhóm "+(existing+planned.ordinal());
+                jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version,name) VALUES (?,?,?,1,?)",
+                    groupId.toString(),id.toString(),"G-"+groupId,names.getOrDefault(planned.ordinal(),defaultName));
                 if(groupConversations!=null)groupConversations.groupCreated(groupId.toString());
                 InternshipGroup group=group(groupId);
                 for(UUID caseId:planned.caseIds()) {
@@ -159,6 +175,28 @@ public class WorkspaceRuntime {
             jdbc.update("UPDATE internship_cohorts SET version=version+1 WHERE id=?",id.toString());
             return result.toArray(GroupDto[]::new);
         },r->plan.toString());
+    }
+    private static PlannedGroup plannedGroup(int existing,int ordinal,List<UUID> pending) {
+        return new PlannedGroup(ordinal,List.copyOf(pending),"Nhóm "+(existing+ordinal));
+    }
+    private int groupCount(UUID cohortId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM internship_groups WHERE cohort_id=?",Integer.class,cohortId.toString());
+    }
+    @Transactional public GroupNameResult renameGroup(Authentication actor,UUID groupId,String key,RenameGroup input) {
+        requireKind(actor,"HR");
+        var group=group(groupId);
+        var cohort=cohort(group.cohortId());
+        authority.requireHr(actor,cohort.scope(),groupId);
+        return ledger.execute(command(actor,cohort.scope(),"T3_GROUP_RENAME",key,Map.of("groupId",groupId,"request",input),200),GroupNameResult.class,()->{
+            group.requireVersion(input.expectedVersion());
+            if(Objects.equals(group.name(),input.name())) return new GroupNameResult(groupId,group.name(),group.version());
+            if(group.version()>=9_007_199_254_740_991L ||
+                jdbc.update("UPDATE internship_groups SET name=?,version=version+1 WHERE id=? AND version=?",
+                    input.name(),groupId.toString(),group.version())!=1) throw new WorkspaceRuleException(VERSION_CONFLICT);
+            audit.writeScoped(WorkspaceAuthority.actor(actor),AuditAction.GROUP_RENAMED.name(),"internship_group",groupId.toString(),
+                "SUCCESS",cohort.scope().enterpriseOrgId().toString(),null);
+            return new GroupNameResult(groupId,input.name(),group.version()+1);
+        },g->g.groupId().toString());
     }
     @Transactional public MembershipResult add(Authentication actor,UUID groupId,String key,AssignGroupMember input) {
         requireKind(actor,"HR");
@@ -176,6 +214,51 @@ public class WorkspaceRuntime {
         },r->r.caseRef.caseId().toString());
     }
     @Transactional public List<WorkspaceAuthority.Assignment> assignments(Authentication actor) {return authority.assignments(actor);}
+    @Transactional public GroupRoster groupRoster(Authentication actor,UUID groupId) {
+        var group=group(groupId);
+        var cohort=cohort(group.cohortId());
+        var scope=cohort.scope();
+        boolean isHr=false;
+        try {
+            authority.requireHr(actor,scope,groupId);
+            isHr=true;
+        } catch (WorkspaceRuleException ignored) {
+            if(!authority.canReadScope(actor,scope,groupId)) throw new WorkspaceRuleException(DENIED);
+        }
+        final boolean includeUnassigned=isHr;
+        List<GroupStudent> members=new ArrayList<>();
+        List<GroupStudent> unassigned=new ArrayList<>();
+        Map<String,String> userNames=new LinkedHashMap<>();
+        jdbc.query("""
+            SELECT i.id,i.student_user_id,u.display_name,i.state,b.group_id
+            FROM internship_cohort_cases b
+            JOIN internship_cases i ON i.id=b.case_id
+            JOIN users u ON u.id=i.student_user_id
+            WHERE b.cohort_id=? AND i.enterprise_org_id=? AND i.school_org_id=? AND i.term_id=?
+              AND (b.group_id=? OR (b.group_id IS NULL AND i.state IN ('WAITING_START','IN_PROGRESS')))
+            ORDER BY u.display_name,i.id
+            """, r -> {
+                String rowGroupId=r.getString("group_id");
+                if(rowGroupId==null && !includeUnassigned) return;
+                String name=r.getString("display_name");
+                var student=new GroupStudent(UUID.fromString(r.getString("id")),name,r.getString("state"));
+                (rowGroupId==null?unassigned:members).add(student);
+                if(name!=null && !name.isBlank()) userNames.put(r.getString("student_user_id"),name);
+            }, cohort.id().toString(),scope.enterpriseOrgId().toString(),scope.schoolOrgId().toString(),
+            scope.termId().toString(),groupId.toString());
+        jdbc.query("""
+            SELECT DISTINCT u.id,u.display_name
+            FROM internship_context_assignments ca
+            JOIN users u ON u.id=ca.user_id
+            WHERE ca.enterprise_org_id=? AND ca.school_org_id=? AND ca.term_id=?
+              AND (ca.group_id=? OR ca.group_id IS NULL)
+            """, r -> {
+                String name=r.getString("display_name");
+                if(name!=null && !name.isBlank()) userNames.putIfAbsent(r.getString("id"),name);
+            }, scope.enterpriseOrgId().toString(),scope.schoolOrgId().toString(),
+            scope.termId().toString(),groupId.toString());
+        return new GroupRoster(group.id(),group.version(),members,unassigned,userNames);
+    }
     @Transactional public Page<CohortDto> cohorts(Authentication actor,UUID term,int page,int size) {
         pagination(page,size);var a=authority.selected(actor);
         if(term!=null && !term.toString().equals(a.scope().termId())) return page(List.of(),page,size);
@@ -202,7 +285,7 @@ public class WorkspaceRuntime {
                 // Only current chain-valid mentors are exposed, not historical or revoked assignments.
                 var current=mentors.stream().filter(user->core.currentSubject(user).map(auth->authority.assignments(auth).stream().anyMatch(x->x.kind().equals("MENTOR") && id.equals(x.scope().groupId()))).orElse(false)).map(UUID::fromString).toList();
                 var visibleCases=a.scope().caseId()==null?g.caseIds():g.caseIds().stream().filter(caseId->caseId.toString().equals(a.scope().caseId())).toList();
-                visible.add(new GroupDto(g.id(),g.cohortId(),g.code(),visibleCases,current,g.version()));
+                visible.add(new GroupDto(g.id(),g.cohortId(),g.code(),visibleCases,current,g.version(),g.name()));
             }
         }
         return page(visible,page,size);

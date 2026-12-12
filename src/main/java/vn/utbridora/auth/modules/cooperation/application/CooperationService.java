@@ -1,9 +1,11 @@
 package vn.utbridora.auth.modules.cooperation.application;
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import java.time.Instant;
 import java.sql.Timestamp;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
@@ -20,6 +22,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 @Service
 public class CooperationService {
     public record CooperationDto(String cooperationId,String demandId,String schoolOrgId,String enterpriseOrgId,String termId,String state,int submissionNo,long version,Instant submittedAt,String decisionRef) {}
+    public record TimedCooperation(@JsonUnwrapped CooperationDto cooperation, Instant decidedAt) {}
     public record Submit(String demandId,Long expectedDemandVersion) {}
     public record Resubmit(Long expectedVersion,Long expectedDemandVersion) {}
     public record Decision(Long expectedVersion,String decision,String reasonCode,String decisionRef,List<String> missingFields) {}
@@ -171,6 +174,31 @@ public class CooperationService {
         var rows=jdbc.queryForList("SELECT id FROM cooperations"+where+" ORDER BY created_at DESC,id ASC",String.class,args);
         var visible=rows.stream().map(this::read).filter(c->{if(!school)return true;try {scope.require(auth,org,c.termId(),"cooperation:school:review");return true;}catch(vn.utbridora.auth.operations.OperationFailure denied){return false;}}).toList();
         int from=Math.min(page*size,visible.size());return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
+    }
+    @Transactional(readOnly=true)
+    public Page<TimedCooperation> listWithDecisionTime(Authentication auth,String org,String term,String state,int page,int size,String schoolOrgId) {
+        var listed = list(auth,org,false,term,state,page,size,schoolOrgId);
+        var ids = listed.content().stream().filter(c -> Set.of("APPROVED", "REJECTED").contains(c.state()))
+            .map(CooperationDto::cooperationId).toList();
+        Map<String, Instant> decisions = new HashMap<>();
+        if (!ids.isEmpty()) {
+            new NamedParameterJdbcTemplate(jdbc).query("""
+                SELECT c.id, COALESCE(MAX(CASE WHEN h.operation <> 'SYNTHETIC_FIXTURE' THEN h.created_at END),
+                                      MAX(h.created_at)) AS decided_at
+                FROM cooperations c JOIN cooperation_history h
+                  ON h.cooperation_id = c.id AND h.submission_no = c.submission_no
+                WHERE c.id IN (:ids) AND c.enterprise_org_id = :org AND c.state IN ('APPROVED', 'REJECTED')
+                  AND (h.operation = CASE c.state WHEN 'APPROVED' THEN 'APPROVE' ELSE 'REJECT' END
+                    OR (h.operation = 'SYNTHETIC_FIXTURE' AND c.decision_ref IS NOT NULL
+                        AND JSON_UNQUOTE(JSON_EXTRACT(h.data_json, '$.state')) = c.state
+                        AND h.created_at > c.created_at))
+                GROUP BY c.id
+                """, Map.of("ids", ids, "org", org), row -> {
+                    decisions.put(row.getString("id"), instant(row,"decided_at"));
+                });
+        }
+        var content = listed.content().stream().map(c -> new TimedCooperation(c, decisions.get(c.cooperationId()))).toList();
+        return new Page<>(content, listed.page(), listed.size(), listed.totalElements(), listed.totalPages());
     }
     @Transactional public Page<SubmissionHistory> history(Authentication auth,String school,String id,int page,int size) {
         page(page,size);var c=owned(id,school,true);scope.require(auth,school,c.termId(),"cooperation:school:review");

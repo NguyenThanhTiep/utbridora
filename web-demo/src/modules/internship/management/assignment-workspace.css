@@ -1,5 +1,5 @@
 #root #main-content:has(.assignment-workspace),
-#root #main-content:has(.assignment-workspace) > .app-page-stage {
+#root #main-content:has(.assignment-workspace) > .workspace-route-content > .app-page-stage {
   align-content: start;
   justify-items: stretch;
 }

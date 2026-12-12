@@ -1,5 +1,0 @@
-.session-recovery{width:min(520px,calc(100vw - 48px));border:1px solid #cbdce0;border-radius:16px;padding:28px;color:#133548;background:#fff}
-.session-recovery::backdrop{background:#edf3f7}
-.session-recovery form{display:grid;gap:16px}
-.session-recovery h2{margin:0 0 16px}
-.draft-recovery{padding:12px 20px;border:1px solid #b4dbd4;background:#edf8f5;color:#164b43;display:flex;align-items:center;gap:12px;flex-wrap:wrap}

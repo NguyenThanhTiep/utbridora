@@ -106,7 +106,7 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
       return route.fulfill({json:pageOf([])});
     }
     expect(request.headers()['x-context-assignment-id']).toBe(grant);
-    if(path.endsWith('/assignment-management/groups'))return route.fulfill({json:pageOf([{groupId:group,code:'G-ui',cohortCode:'UI'}])});
+    if(path.endsWith('/assignment-management/groups'))return route.fulfill({json:pageOf([{groupId:group,code:'utb-synth-20261128-v1-ENV-2',cohortCode:'UI',name:'Nhóm Quan trắc môi trường'}])});
     if(path.endsWith('/revoke')){
       commands.push({body:request.postData(),key:request.headers()['idempotency-key']});
       if(commands.length===1){version=2;return route.fulfill({status:409,json:{errorCode:'VERSION_CONFLICT'}});}
@@ -122,14 +122,20 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
     await page.setViewportSize({width,height:900});
     const scope=page.locator('.t3-sent-scope');await expect(scope).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    expect((await page.locator('#main-content>.page-header').boundingBox())!.height).toBeLessThan(170);
+    expect((await page.locator('.topbar').boundingBox())!.height).toBeLessThan(170);
     await scope.screenshot({path:testInfo.outputPath('mentor-scope-'+width+'.png'),animations:'disabled'});
   }
   await page.setViewportSize({width:1440,height:900});await page.getByLabel('Phân công HR quản lý lời mời',{exact:true}).selectOption(grant);await page.getByRole('button',{name:'Trang sau',exact:true}).click();
   await page.getByRole('button',{name:'Chi tiết lời mời',exact:true}).click();await expect(page.getByRole('region',{name:'Chi tiết lời mời'})).toContainText('mentor@example.test');
-  const reason=page.getByLabel('Mã lý do thu hồi lời mời',{exact:true}),confirm=page.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời và các quyền phụ thuộc.',exact:true}),send=page.getByRole('button',{name:'Thu hồi lời mời đã chọn',exact:true});
-  await reason.fill('MENTOR_CHANGED');await confirm.check();await send.click();await expect(send).toBeDisabled();await expect(page.getByText('Tải phiên bản hiện tại trước khi thu hồi.',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Tải phiên bản lời mời hiện tại',exact:true}).click();await expect(page.getByRole('region',{name:'Chi tiết lời mời'})).toContainText('2');await confirm.check();await send.click();await page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true}).click();
-  await expect(page.getByText('Đã thu hồi lời mời theo kết quả máy chủ.',{exact:true})).toBeVisible();expect(commands[1]).toEqual(commands[2]);expect(JSON.parse(commands[1].body!)).toEqual({expectedVersion:2,reasonCode:'MENTOR_CHANGED'});
+  const detail=page.getByRole('region',{name:'Chi tiết lời mời'});
+  await expect(detail).toContainText('Nhóm Quan trắc môi trường');
+  await expect(detail).not.toContainText(/Phiên bản dữ liệu|utb-synth/);
+  const reason=detail.getByRole('combobox',{name:'Lý do thu hồi',exact:true}),confirm=detail.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời.',exact:true}),send=detail.getByRole('button',{name:'Xác nhận thu hồi',exact:true});
+  await expect(reason).toBeHidden();await detail.getByText('Thu hồi lời mời',{exact:true}).click();
+  await reason.selectOption({label:'Đổi người hướng dẫn'});await confirm.check();await send.click();await expect(send).toBeDisabled();await expect(page.getByText('Lời mời vừa thay đổi. Tải lại trước khi thu hồi.',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Tải lại lời mời',exact:true}).click();
+  if(!await reason.isVisible())await detail.getByText('Thu hồi lời mời',{exact:true}).click();
+  await reason.selectOption({label:'Đổi người hướng dẫn'});await confirm.check();await send.click();await page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true}).click();
+  await expect(page.getByText('Đã thu hồi lời mời.',{exact:true})).toBeVisible();expect(commands[1]).toEqual(commands[2]);expect(JSON.parse(commands[1].body!)).toEqual({expectedVersion:2,reasonCode:'MENTOR_CHANGED'});
   await page.setViewportSize({width:390,height:844});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

@@ -213,8 +213,6 @@
   border: 0;
 }
 
-/* Force identical geometry, radius, vertical baseline, and hover behavior on both topbar action buttons */
-#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions > button.secondary,
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions button.portal-role.role-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -223,22 +221,18 @@
   height: 38px;
   min-height: 38px;
   margin: 0;
-  padding: 0 12px;
-  border: 1px solid #dce6ef;
+  padding: 0 12px 0 6px;
+  border: 0;
   border-radius: 10px;
-  background: #ffffff;
+  background: transparent;
   color: #142f40;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
   box-sizing: border-box;
-  box-shadow: 0 1px 2px rgba(20, 47, 64, 0.04);
+  box-shadow: none;
   transform: none;
-}
-
-#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions button.portal-role.role-menu-trigger {
-  padding: 0 12px 0 6px;
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions button.portal-role.role-menu-trigger > span:first-child {
@@ -265,11 +259,10 @@
   padding: 0 18px 12px;
 }
 
-#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions > :is(button.secondary, button.role-menu-trigger):enabled:hover {
-  border-color: #93d6c4;
-  background: #f3faf7;
+#root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions button.role-menu-trigger:is(:hover, [aria-expanded="true"]) {
+  background: #eef8f4;
   color: #087b68;
-  box-shadow: 0 3px 10px -4px rgba(11, 146, 124, 0.28);
+  box-shadow: none;
   transform: none;
 }
 
@@ -309,7 +302,7 @@
   }
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-context-actions {
     width: 100%;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-term-icon {
     display: none;
@@ -321,7 +314,7 @@
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-eyebrow,
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-body,
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-details,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions > button,
+  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions > button:not(.context-collapse-orb),
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-label,
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-caret {
     display: none;
@@ -472,8 +465,8 @@
   & h1:not(:where(.t3-context-bar *)) { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700; color: var(--t3-ink); }
   & h2:not(:where(.t3-context-bar *)) { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 700; color: var(--t3-ink); letter-spacing: -0.015em; }
   & h3:not(:where(.t3-context-bar *)) { margin: 0; font-size: 15.5px; line-height: 1.35; font-weight: 700; color: var(--t3-ink); }
-  & h4:not(:where(.t3-context-bar *)) { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 700; color: var(--t3-ink); }
-  & p:not(:where(.t3-context-bar *)) { color: var(--t3-ink-body); font-size: 14px; line-height: 1.55; }
+  & h4:not(:where(.t3-context-bar *, .meeting-call *)) { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 700; color: var(--t3-ink); }
+  & p:not(:where(.t3-context-bar *, .meeting-call *)) { color: var(--t3-ink-body); font-size: 14px; line-height: 1.55; }
   & :is(.muted, small):not(:where(.t3-context-bar *)) { color: var(--t3-muted); font-size: 13px; line-height: 1.5; }
 
   /* Kill style.css margin-top: 7px bleed so EVERY form field & toolbar aligns to exact grid gap */
@@ -506,7 +499,7 @@
     color: var(--t3-ink);
   }
 
-  & label:not(:where(.t3-context-bar *)) {
+  & label:not(:where(.t3-context-bar *, .meeting-call *)) {
     display: grid;
     align-content: start;
     gap: 6px;
@@ -930,7 +923,7 @@
     font-size: 12.5px;
     font-weight: 700;
     letter-spacing: 0.03em;
-    align-self: center;
+    align-self: end;
   }
   & .t3-scope-summary {
     margin-inline-start: auto;
@@ -1523,12 +1516,6 @@
       gap: 14px 20px;
       padding: 16px 20px;
     }
-    & .internship-group-grid > .internship-group-card:nth-child(odd):last-child .t3-group-card-foot {
-      width: auto;
-      padding-top: 0;
-      border-top: 0;
-      justify-self: end;
-    }
     & .t3-submission-layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
     & [aria-label="Chi tiết báo cáo"]:has(> .t3-mentor-review) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
     & [aria-label="Chi tiết báo cáo"] > :not(dl, .t3-mentor-review, .t3-report-content) { grid-column: 1 / -1; }
@@ -1774,65 +1761,11 @@
   & :is(form.t3-create-cohort:not(.t3-inline-form), .t3-cohort-creator > form > fieldset:not(.t3-noop), .t3-mentor-invitation-form > fieldset:not(.t3-noop)) > :not(label) { grid-column: 1 / -1; }
   & :is(form.t3-create-cohort:not(.t3-inline-form), .t3-cohort-creator > form > fieldset:not(.t3-noop), .t3-mentor-invitation-form > fieldset:not(.t3-noop)) > button { grid-column: 1 / -1; justify-self: start; }
 
-  & .t3-group-mgmt-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
-  & .t3-group-members-pane .t3-table-scroll {
-    max-height: 296px;
-    overflow: auto;
-    border: 1px solid var(--t3-border);
-    border-radius: 12px;
-    background: var(--t3-surface);
-  }
-  & .t3-group-members-pane .t3-table-scroll table { margin: 0; border: 0; border-radius: 0; }
-  & .t3-group-members-pane .t3-table-scroll thead th {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: #f8fafc;
-    box-shadow: inset 0 -1px 0 var(--t3-border);
-  }
-  & .t3-group-forms-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  & .t3-group-forms-pane > form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px 14px;
-    padding: 16px 18px;
-    border: 1px solid var(--t3-border);
-    border-radius: 12px;
-    background: var(--t3-subtle);
-    align-content: start;
-  }
-  & .t3-group-forms-pane > form > h4 { grid-column: 1 / -1; margin: 0; }
-  & .t3-group-forms-pane > form > label { margin: 0; min-width: 0; }
-  @media (min-width: 740px) {
-    & .t3-group-forms-pane > form:first-child {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
-    }
-    & .t3-group-forms-pane > form:has(label + label) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: end;
-    }
-    & .t3-group-forms-pane > form :is(input:not([type="checkbox"]):not([type="radio"]), select, button) {
-      min-height: 42px;
-      height: 42px;
-    }
-    & .t3-group-forms-pane > form > button {
-      justify-self: end;
-      white-space: nowrap;
-      padding-inline: 18px;
-    }
-  }
-  @media (min-width: 960px) {
-    & .t3-group-forms-pane > form:has(label + label + label) {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-      align-items: end;
-    }
-  }
   & .t3-group-card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  & .t3-group-card-head h3 { margin: 0; font-size: 16.5px; color: var(--t3-navy); overflow-wrap: anywhere; }
+  & .t3-group-card-copy { min-width: 0; overflow-wrap: anywhere; }
+  & .t3-group-card-copy strong { display: block; font-size: 16.5px; color: var(--t3-navy); overflow-wrap: anywhere; }
   & .t3-group-counts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
   & .t3-counts-sep { color: var(--t3-muted); font-weight: 700; font-size: 12px; }
-  & .t3-group-card-foot { display: flex; justify-content: flex-end; width: 100%; padding-top: 8px; border-top: 1px solid #edf2f7; }
   & .internship-group-card { min-height: 0; padding: 16px 18px; gap: 10px; }
 
   & .t3-group-page .t3-group-toolbar {
@@ -1849,6 +1782,21 @@
     padding-inline: 2px;
     color: var(--t3-muted);
   }
+  & .t3-group-list-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding-inline: 2px;
+  }
+  & .t3-group-list-heading span { color: var(--t3-muted); font-size: 13px; }
+  & .t3-group-list-heading h3 {
+    margin: 3px 0 0;
+    color: var(--t3-navy);
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
   & .t3-group-page .t3-group-rows:empty { display: none; }
   & .t3-group-rows {
     overflow: clip;
@@ -1858,39 +1806,35 @@
     box-shadow: var(--t3-shadow-xs);
   }
   & .t3-group-rows > .internship-group-card {
+    display: grid;
+    width: 100%;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
     justify-items: stretch;
     gap: 12px 18px;
     border: 0;
     border-radius: 0;
+    background: var(--t3-surface);
+    box-shadow: none;
+    text-align: left;
   }
   & .t3-group-rows > .internship-group-card + .internship-group-card { border-top: 1px solid var(--t3-border); }
-  & .t3-group-rows .t3-group-card-head > div { min-width: 0; overflow-wrap: anywhere; }
-  & .t3-group-rows .t3-group-card-foot { padding: 0; border: 0; }
-  & .t3-group-rows .t3-group-card-foot > button { white-space: nowrap; }
+  & .t3-group-rows .t3-group-row-arrow {
+    display: grid;
+    place-items: center;
+    color: var(--t3-teal-hover);
+  }
+  & .internship-group-card.t3-group-row:hover { background: #f3faf8; }
+  & .t3-group-row:focus-visible {
+    outline: 2px solid var(--t3-teal-hover);
+    outline-offset: -2px;
+  }
   & .t3-group-page .t3-group-title { min-width: 0; overflow-wrap: anywhere; }
   & .t3-group-page .t3-group-banner { background: #f3faf7; border-color: var(--t3-teal-border); }
-  & .t3-group-mgmt-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-  & .t3-group-members-pane th:last-child,
-  & .t3-group-members-pane td:last-child { text-align: right; }
-  & .t3-group-record-detail,
-  & .t3-group-forms-pane > details {
-    padding: 12px 14px;
-    border: 1px solid var(--t3-border);
-    border-radius: 10px;
-    background: var(--t3-subtle);
-  }
-  & .t3-group-record-detail { display: grid; justify-items: start; gap: 8px; overflow-wrap: anywhere; }
-  & :is(.t3-group-record-detail, .t3-group-forms-pane) summary { cursor: pointer; color: var(--t3-teal-hover); font-weight: 600; }
-  & .t3-group-forms-pane > details > form { margin-top: 12px; }
   @media (max-width: 1120px) {
-    & .t3-group-rows > .internship-group-card { grid-template-columns: minmax(0, 1fr) auto; }
-    & .t3-group-rows .t3-group-card-head { grid-column: 1 / -1; }
-  }
-  @media (max-width: 560px) {
-    & .t3-group-rows > .internship-group-card { grid-template-columns: minmax(0, 1fr); }
-    & .t3-group-rows .t3-group-card-foot { justify-content: flex-start; }
+    & .t3-group-rows > .internship-group-card { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+    & .t3-group-rows .t3-group-counts { grid-column: 1; grid-row: 2; }
+    & .t3-group-rows .t3-group-row-arrow { grid-column: 2; grid-row: 1 / span 2; }
   }
 
   & .t3-intake-methods .button-row { padding: 4px; width: fit-content; background: #f1f5f9; border: 1px solid var(--t3-border); border-radius: 10px; gap: 4px; }
@@ -1955,12 +1899,6 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 10px;
       padding: 16px 18px;
-    }
-    & .internship-group-grid:has(> :nth-child(3):last-child) > .internship-group-card:nth-child(3):last-child .t3-group-card-foot {
-      width: 100%;
-      padding-top: 8px;
-      border-top: 1px solid #edf2f7;
-      justify-self: stretch;
     }
   }
 

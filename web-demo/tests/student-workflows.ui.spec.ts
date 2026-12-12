@@ -89,7 +89,21 @@ async function detailIsInView(page: Page, locator: ReturnType<Page['locator']>) 
 for (const width of [1440, 390, 320]) {
   test(`Student task board preserves T2 columns, calendar and detail reveal at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' });
-    const writes = await session(page); await navigate(page, 'Nhiệm vụ và sản phẩm');
+    const writes = await session(page);
+    await page.route('**/api/v1/t3/cases/' + caseId, route => route.fulfill({ json: {
+      caseId, placementId: 'placement-1', termId: 'term-1', schoolOrgId: schoolId, state: 'IN_PROGRESS', version: 1,
+    } }));
+    await page.route('**/api/v1/terms?**', route => route.fulfill({ json: pageOf([{
+      termId: 'term-1', termCode: 'UTB-TEST-2026', schoolOrgId: schoolId, startDate: '2026-08-20', endDate: '2027-04-07', status: 'ACTIVE', version: 1,
+    }]) }));
+    await page.route('**/api/v1/invitations/me?**', route => route.fulfill({ json: pageOf([{
+      placementId: 'placement-1', invitationId: 'invitation-1', state: 'ACCEPTED', title: 'Thực tập môi trường', enterpriseName: 'Doanh nghiệp kiểm tra',
+    }]) }));
+    await navigate(page, 'Nhiệm vụ và sản phẩm');
+    const internship = page.getByRole('region', { name: 'Thực tập của tôi', exact: true });
+    await expect(internship.getByText('Doanh nghiệp kiểm tra', { exact: true })).toBeVisible();
+    await expect(internship).not.toContainText('UTB-TEST-2026');
+    await expect(internship).not.toContainText('khi kỳ thực tập chính thức bắt đầu');
     const board = page.locator('.student-tasks-page .student-task-columns');
     const columns = board.locator(':scope > section.panel');
     await expect(columns).toHaveCount(5);

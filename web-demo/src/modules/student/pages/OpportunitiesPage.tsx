@@ -63,9 +63,7 @@ export function OpportunitiesPage({ schools, openPreferences }: { schools: Grant
     <section className="student-jobs-hero" aria-labelledby={heroId}>
       <div className="student-jobs-hero-text"><p className="student-dash-kicker"><Icon name="briefcase" size={16} />Cơ hội thực tập</p>
         <h2 id={heroId}>Cơ hội đang mở</h2>
-        <p>Cơ hội do nhà trường công bố từ các hợp tác đã duyệt. Gửi nguyện vọng không tự tạo lời mời hay Placement.</p></div>
-      <div className="student-jobs-art" aria-hidden="true">{(['briefcase', 'graduation', 'calendar'] as const).map(icon =>
-        <span key={icon}><Icon name={icon} size={18} /><i /><i /></span>)}</div>
+        <p>Cơ hội do nhà trường công bố từ các hợp tác đã duyệt. Gửi nguyện vọng không tự động tạo lời mời hay hồ sơ tiếp nhận.</p></div>
       {(terms && terms.length > 1 || !termState) && <div className="student-jobs-search">
         {terms && terms.length > 1 && <div className="field student-term-select"><label htmlFor={termSelectId}>Học kỳ</label>
           <select id={termSelectId} value={termId} onChange={event => { setTermId(event.target.value); setFilter(previous => ({ ...previous, page: 0 })); }}>
@@ -107,7 +105,7 @@ export function OpportunitiesPage({ schools, openPreferences }: { schools: Grant
                 {open && <li className="is-deadline"><Icon name="clock" size={15} />{timeLeft(opportunity.closedAt)}</li>}
               </ul>
               <p className="student-list-meta">Nhận nguyện vọng đến {dateTime(opportunity.closedAt)} · Yêu cầu và quyền lợi xem trong trang chi tiết</p>
-              <div className="button-row"><button type="button" className="student-btn-wide" onClick={() => setSelected(opportunity.opportunityId)}>Xem chi tiết<Icon name="arrow-right" size={16} /></button></div>
+              <div className="button-row"><button type="button" className="student-btn-wide" onClick={() => setSelected(opportunity.opportunityId)}>Xem chi tiết</button></div>
             </li>; })}</ul>
           <Pagination page={{ content: [], number: result.page, totalElements: result.totalElements, totalPages: result.totalPages }}
             change={page => setFilter(previous => ({ ...previous, page }))} busy={false} />
@@ -193,15 +191,15 @@ function OpportunityDetail({ opportunityId, majors, back, openPreferences }: {
         </section>
         <div className="student-job-layout">
         <section className="panel student-job-info">
-          <div className="student-home-head"><span className="student-home-head-icon" aria-hidden="true"><Icon name="briefcase" size={20} /></span><div><h2>Thông tin vị trí</h2>
+          <div className="student-home-head"><div><h2>Thông tin vị trí</h2>
             <p className="student-home-sub">Do nhà trường công bố từ hợp tác đã duyệt</p></div></div>
           <dl className="student-detail student-job-detail">
             <div><dt><Icon name="graduation" size={16} />Ngành phù hợp</dt><dd>{majorNames(opportunity.majorCodes, majors)}</dd></div>
             <div><dt><Icon name="calendar" size={16} />Thời gian thực tập</dt><dd>{date(opportunity.dateRange.startDate)} – {date(opportunity.dateRange.endDate)}</dd></div>
-            <div><dt><Icon name="building" size={16} />Địa điểm</dt><dd>{opportunity.location ?? 'Chưa cập nhật'}</dd></div>
-            <div><dt><StudentIcon name="award" size={16} />Quyền lợi</dt><dd>{opportunity.benefits ?? 'Chưa cập nhật'}</dd></div>
             <div><dt><Icon name="check-circle" size={16} />Công bố lúc</dt><dd>{dateTime(opportunity.publishedAt)}</dd></div>
             <div><dt><Icon name="clock" size={16} />Nhận nguyện vọng đến</dt><dd>{dateTime(opportunity.closedAt)}</dd></div>
+            <div className="is-wide"><dt><Icon name="building" size={16} />Địa điểm</dt><dd>{opportunity.location ?? 'Chưa cập nhật'}</dd></div>
+            <div className="is-wide"><dt><StudentIcon name="award" size={16} />Quyền lợi</dt><dd>{opportunity.benefits ?? 'Chưa cập nhật'}</dd></div>
           </dl>
         </section>
         <section className="panel student-job-apply">
@@ -221,7 +219,7 @@ function OpportunityDetail({ opportunityId, majors, back, openPreferences }: {
                   <div className="field"><label htmlFor={messageId}>Lời nhắn cho nhà trường (không bắt buộc)</label>
                     <textarea id={messageId} rows={4} value={message} disabled={busy} onChange={event => setMessage(event.target.value)} /></div>
                   {length > 1000 && <p className="student-field-error">Lời nhắn tối đa 1000 ký tự.</p>}
-                  <p className="student-list-meta">{length}/1000 ký tự. Gửi nguyện vọng không tự tạo lời mời, chia sẻ hồ sơ hay Placement.</p>
+                  <p className="student-list-meta">{length}/1000 ký tự. Gửi nguyện vọng không tự động tạo lời mời, chia sẻ hồ sơ hay hồ sơ tiếp nhận.</p>
                   <div className="button-row"><button type="submit" disabled={busy || length > 1000}>
                     {busy ? <span className="spinner spinner-light" /> : <Icon name="check" size={16} />}Gửi nguyện vọng</button></div>
                 </form>}

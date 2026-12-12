@@ -1,6 +1,6 @@
 import { test, expect, type Page, type Route } from '@playwright/test';
 import type { Evaluation, Rubric, StudentResult } from '../src/modules/internship/evaluation';
-import { hr,mentor,ids } from './fixtures/internship';
+import { hr,mentor,ids,me } from './fixtures/internship';
 const caseId='00000000-0000-4000-8000-000000000001',termId='00000000-0000-4000-8000-000000000002';
 const rubric:Rubric={templateId:'rubric',templateVersion:1,criteria:[{criterionCode:'Q',label:'Quality',weight:40},{criterionCode:'P',label:'Process',weight:60}]};
 const draft=(patch:Partial<Evaluation>={}):Evaluation=>({evaluationId:'evaluation',caseId,template:rubric,scores:[{criterionCode:'Q',score:5,comment:'Private note',evidenceFileIds:[]},{criterionCode:'P',score:3,comment:null,evidenceFileIds:[]}],total100:76,state:'DRAFT',revisionNo:1,version:1,publishedAt:null,decisionRef:null,...patch});
@@ -81,7 +81,7 @@ test('T3-12 School publish requires decision and preserves expectedVersion',asyn
   expect(s.mutations[0]).toMatchObject({path:'/t3/evaluations/evaluation/publish',body:{expectedVersion:4,decisionRef:'DECISION-1'}});
 });
 test('T3-12 student reload HIDDEN removes all cached scores and uses only results API',async({page})=>{
-  const s=await setup(page);await open(page,'student');await expect(page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100'})).toBeVisible();
+  const s=await setup(page);await open(page,'student');await expect(page.getByRole('heading',{name:'Điểm tổng 76 / 100'})).toBeVisible();
   s.state.result={caseId,visibility:'HIDDEN',evaluation:null,reasonCode:'NOT_AVAILABLE'};await page.getByRole('button',{name:'Tải lại kết quả'}).click();
   await expect(page.getByText('Kết quả chưa được phép hiển thị.')).toBeVisible();await expect(page.getByText('Private note')).toHaveCount(0);expect(new Set(s.paths)).toEqual(new Set(['/t3/me/results']));
 });
@@ -94,6 +94,33 @@ test('T3-12 student rejects accidental draft payload and removes visible data on
 test('T3-12 changing case clears old result immediately and rejects mismatched response',async({page})=>{
   await setup(page);await open(page,'student');await expect(page.getByText('Private note')).toBeVisible();await page.getByRole('button',{name:'Đổi hồ sơ fixture'}).click();
   await expect(page.getByText('Private note')).toHaveCount(0);await expect(page.getByRole('alert')).toContainText('Không thể xác nhận');
+});
+test('student evaluation opens a single owned placement by name and fits a small screen', async ({ page }) => {
+  const s = await setup(page);
+  s.intercept(async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/t3/me/cases')) {
+      await route.fulfill({ json: pageOf([{ caseId, studentUserId: me.userId, enterpriseName: 'Công ty Minh Họa' }]) });
+    } else if (path.endsWith('/invitations/me')) {
+      await route.fulfill({ json: pageOf([{ placementId: 'placement', state: 'ACCEPTED',
+        title: 'DEMO-0112-A - Thực tập kiểm soát chất lượng', enterpriseName: 'Công ty Minh Họa' }]) });
+    } else if (path.endsWith('/t3/cases/' + caseId)) {
+      await route.fulfill({ json: { caseId, placementId: 'placement' } });
+    } else return false;
+    return true;
+  });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, 'student-root');
+  await expect(page.getByText('Thực tập kiểm soát chất lượng', { exact: true })).toBeVisible();
+  await expect(page.getByText('Công ty Minh Họa', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Điểm tổng 76 / 100' })).toBeVisible();
+  await expect(page.getByText('Đã công bố', { exact: true })).toBeVisible();
+  await expect(page.getByText(/PUBLISHED|Revision|Version|SCHOOL-1|DEMO-0112/)).toHaveCount(0);
+  await expect(page.getByLabel('Mã hồ sơ thực tập')).toBeHidden();
+  expect(s.paths).not.toContain('/t3/tasks');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByText('Mở hồ sơ khác', { exact: true }).click();
+  await expect(page.getByLabel('Mã hồ sơ thực tập')).toBeVisible();
 });
 test('T3-12 rubric editor fits 320px and keyboard input validates before save',async({page})=>{
   await setup(page);await page.setViewportSize({width:320,height:740});await open(page);
@@ -111,13 +138,49 @@ test('T3-12 group-scoped HR has only CASE policy and revoked session closes it',
   await expect(page.getByLabel('Phạm vi chính sách')).toHaveCount(0);await page.getByLabel('Mã hồ sơ thực tập',{exact:true}).fill(caseId);
   await page.getByRole('button',{name:'Mở đánh giá hồ sơ'}).click();await expect(page.getByRole('region',{name:'Quyền xem điểm theo hồ sơ'})).toBeVisible();
   const conditions=page.getByRole('region',{name:'Ba điều kiện hiển thị điểm'});
-  await expect(conditions.getByText('Chưa xác nhận',{exact:true})).toHaveCount(2);
-  await expect(conditions.getByText('Kế thừa doanh nghiệp/kỳ',{exact:true})).toBeVisible();
+  await expect(conditions.getByText('Theo từng hồ sơ',{exact:true})).toBeVisible();
+  await expect(conditions.getByText('Do nhà trường quản lý',{exact:true})).toBeVisible();
+  await expect(conditions.getByText('Kế thừa toàn kỳ',{exact:true})).toBeVisible();
   await page.getByLabel('Cho phép sinh viên xem điểm').check();
-  await expect(conditions.getByText('Kế thừa doanh nghiệp/kỳ',{exact:true})).toBeVisible();
+  await expect(conditions.getByText('Kế thừa toàn kỳ',{exact:true})).toBeVisible();
   expect(s.paths.some(p=>p.includes('school/evaluations'))).toBe(false);await expect(page.getByRole('button',{name:'Công bố điểm',exact:true})).toHaveCount(0);
   await page.evaluate(()=>window.dispatchEvent(new Event('session-expired')));await expect(page.getByText('Quyền truy cập đã thay đổi. Dữ liệu đánh giá đã được đóng.')).toBeVisible();
   await expect(page.getByRole('region',{name:'Quyền xem điểm theo hồ sơ'})).toHaveCount(0);
+});
+test('HR evaluation panels align and reload keeps the selected assignment', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const s = await setup(page);
+  const first = { ...hr, validUntil: '2099-01-01T00:00:00Z' };
+  const second = { ...first, id: ids.other };
+  s.intercept(async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/context-assignments/me')) {
+      await route.fulfill({ json: [first, second] });
+      return true;
+    }
+    if (path.endsWith('/grade-visibility')) {
+      await route.fulfill({ json: { enterpriseOrgId: ids.enterprise, termId: ids.term, caseId: null, scope: 'ORGANIZATION_TERM', enabled: true, version: 2 } });
+      return true;
+    }
+    return false;
+  });
+  await open(page, 'root');
+  const assignment = page.getByRole('combobox', { name: 'Phân công đánh giá' });
+  await assignment.selectOption(second.id);
+  await page.locator('.ev-scope-bar').getByRole('button', { name: 'Tải lại', exact: true }).click();
+  await expect(assignment).toHaveValue(second.id);
+  const policy = page.getByRole('region', { name: 'Quyền xem điểm doanh nghiệp/kỳ' });
+  await expect(policy.getByRole('checkbox')).toBeChecked();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(async () => {
+      const scope = await page.locator('.ev-scope-bar').boundingBox();
+      const modes = await page.locator('.ev-mode-bar').boundingBox();
+      const settings = await policy.boundingBox();
+      return !!scope && !!modes && !!settings && Math.abs(scope.width - settings.width) < 1 && Math.abs(modes.width - settings.width) < 1;
+    }).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
 test('T3-12 Mentor context expiry unmounts private draft without another request',async({page})=>{
   await page.clock.install({time:new Date('2026-11-14T03:00:00Z')});const s=await setup(page);
@@ -160,7 +223,7 @@ test('DEV06 School revision shows DRAFT and preserves previously published stude
   await expect(page.getByText(/Đang chờ Mentor hoàn thiện/)).toBeVisible();
   await expect(page.getByRole('button',{name:'Công bố điểm',exact:true})).toHaveCount(0);
   expect(s.mutations[0].body).toEqual({expectedVersion:1,decisionRef:'REVISION-1',reasonCode:'CORRECTION'});
-  await open(page,'student');await expect(page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100'})).toBeVisible();
+  await open(page,'student');await expect(page.getByRole('heading',{name:'Điểm tổng 76 / 100'})).toBeVisible();
 });
 
 test('school evaluation shows the authorized student name and a readable demo decision', async ({page}) => {

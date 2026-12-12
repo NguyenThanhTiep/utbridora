@@ -2,7 +2,9 @@ package vn.utbridora.auth.modules.internship.api;
 
 import java.time.Instant;
 import java.util.*;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import tools.jackson.databind.DeserializationFeature;
@@ -28,21 +30,31 @@ public class WorkspaceController {
     public CohortDto create(Authentication actor,@RequestHeader("Idempotency-Key") String key,@RequestBody String body) {return runtime.createCohort(actor,key,read(body,CreateCohort.class));}
     @PostMapping("/cohorts/{id}/members:batch") public BatchResult intake(Authentication actor,@PathVariable UUID id,
         @RequestHeader("Idempotency-Key") String key,@RequestBody String body) {return runtime.intake(actor,id,key,read(body,BatchCases.class));}
-    public record AutoGroup(String mode,Integer groupSize,UUID planId,Long expectedCohortVersion) {}
+    public record AutoGroup(String mode,Integer groupSize,UUID planId,Long expectedCohortVersion,List<GroupName> groupNames) {}
     @PostMapping("/cohorts/{id}/groups:auto") public Object grouping(Authentication actor,@PathVariable UUID id,
         @RequestHeader("Idempotency-Key") String key,@RequestBody String body) {
         AutoGroup request=read(body,AutoGroup.class);
         if(request.expectedCohortVersion()==null || request.expectedCohortVersion()<1 || request.expectedCohortVersion()>9_007_199_254_740_991L) throw new IllegalArgumentException("Invalid version");
-        if("PREVIEW".equals(request.mode()) && request.groupSize()!=null && request.planId()==null)
+        if("PREVIEW".equals(request.mode()) && request.groupSize()!=null && request.planId()==null && request.groupNames()==null)
             return runtime.preview(actor,id,key,request.groupSize(),request.expectedCohortVersion());
         if("CONFIRM".equals(request.mode()) && request.planId()!=null && request.groupSize()==null)
-            return runtime.confirm(actor,id,key,request.planId(),request.expectedCohortVersion());
+            return runtime.confirm(actor,id,key,request.planId(),request.expectedCohortVersion(),
+                request.groupNames()==null?List.of():request.groupNames());
         throw new IllegalArgumentException("Invalid grouping mode");
     }
     @GetMapping("/cohorts/{id}/groups") public Page<GroupDto> groups(Authentication actor,@PathVariable UUID id,
         @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size) {return runtime.groups(actor,id,false,page,size);}
     @GetMapping("/mentors/me/groups") public Page<GroupDto> mentorGroups(Authentication actor,
         @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size) {return runtime.groups(actor,null,true,page,size);}
+    @GetMapping("/groups/{id}/members")
+    public ResponseEntity<GroupRoster> groupRoster(Authentication actor,@PathVariable UUID id) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(runtime.groupRoster(actor,id));
+    }
+    @PostMapping("/groups/{id}/name")
+    public GroupNameResult renameGroup(Authentication actor,@PathVariable UUID id,@RequestHeader("Idempotency-Key") String key,@RequestBody String body) {
+        return runtime.renameGroup(actor,id,key,read(body,RenameGroup.class));
+    }
     @PostMapping("/groups/{id}/members") @ResponseStatus(HttpStatus.CREATED)
     public MembershipResult add(Authentication actor,@PathVariable UUID id,@RequestHeader("Idempotency-Key") String key,@RequestBody String body) {return runtime.add(actor,id,key,read(body,AssignGroupMember.class));}
     @PostMapping("/groups/{id}/members:move") public MembershipResult move(Authentication actor,@PathVariable UUID id,
@@ -63,13 +75,21 @@ public class WorkspaceController {
             if(root==null || !root.isObject()) throw new IllegalArgumentException("Invalid request");
             for(var field:type.getRecordComponents()) {
                 String name=field.getName();var value=root.get(name);
-                boolean optional=name.equals("lateAllowed") || type==AutoGroup.class && (name.equals("planId") || name.equals("groupSize"));
+                boolean optional=name.equals("lateAllowed") || type==AutoGroup.class && Set.of("planId","groupSize","groupNames").contains(name);
                 boolean nullable=type==BatchCases.class && (name.equals("previewId") || name.equals("fileHash"));
                 if(value==null && !optional || value!=null && value.isNull() && !nullable) throw new IllegalArgumentException("Missing required field");
                 if(value!=null && !value.isNull() && field.getType()==UUID.class && (!value.isString() || !uuid(value.asString()))) throw new IllegalArgumentException("Invalid UUID");
                 if(value!=null && (name.equals("caseIds") || name.equals("placementIds"))) {
                     if(!value.isArray()) throw new IllegalArgumentException("Invalid IDs");
                     for(var id:value) if(!id.isString() || !uuid(id.asString())) throw new IllegalArgumentException("Invalid UUID");
+                }
+                if(value!=null && name.equals("groupNames")) {
+                    if(!value.isArray()) throw new IllegalArgumentException("Invalid group names");
+                    for(var group:value) {
+                        if(!group.isObject() || group.get("ordinal")==null || !group.get("ordinal").isIntegralNumber()
+                            || group.get("name")==null || !group.get("name").isString())
+                            throw new IllegalArgumentException("Invalid group name");
+                    }
                 }
             }
             return json.treeToValue(root,type);

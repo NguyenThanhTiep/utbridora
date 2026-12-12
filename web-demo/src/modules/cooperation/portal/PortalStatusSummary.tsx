@@ -16,13 +16,15 @@ export function PortalStatusSummary({ cooperations, verifications }: {
     { label: 'Bản nháp', state: 'DRAFT', tone: 'neutral', color: '#94a3b8' },
   ].map(group => ({ ...group, count: records.filter(record => record.state === group.state).length }));
   const total = groups.reduce((sum, group) => sum + group.count, 0);
-  let offset = 0;
   const populated = groups.filter(group => group.count > 0);
+  let counted = 0;
   const segments = populated.map(group => {
-    const start = offset;
-    offset += group.count / total * 100;
-    const gap = populated.length > 1 ? Math.min(0.5, (offset - start) / 4) : 0;
-    return `#fff ${start}% ${start + gap / 2}%,${group.color} ${start + gap / 2}% ${offset - gap / 2}%,#fff ${offset - gap / 2}% ${offset}%`;
+    const start = counted / total * 100;
+    counted += group.count;
+    const end = counted / total * 100;
+    if (populated.length === 1) return `${group.color} ${start}% ${end}%`;
+    const halfGap = Math.min(0.25, (end - start) / 8);
+    return `#fff ${start}% ${start + halfGap}%, ${group.color} ${start + halfGap}% ${end - halfGap}%, #fff ${end - halfGap}% ${end}%`;
   });
   const percentage = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
   return <section className="panel portal-status-summary overview-status" aria-label="Tình hình hợp tác và xác minh">

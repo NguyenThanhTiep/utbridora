@@ -3,7 +3,11 @@
   "status": "IMPLEMENTATION_REGISTRY_NOT_USER_OR_DEPLOYMENT_ACCEPTANCE",
   "scope": "Exact audit names/resource types/metadata implemented by the seven-day workspace extension. The original 94-action contract and 30 legacy enum actions remain protected.",
   "actions": [
+    {"action":"GROUP_RENAMED","resourceType":"internship_group","metadata":[]},
     {"action":"COLLABORATION_MESSAGE_CREATED","resourceType":"collaboration_message","metadata":["conversationId","sequence","version"]},
+    {"action":"COLLABORATION_MESSAGE_PINNED","resourceType":"collaboration_message","metadata":["conversationId","version"]},
+    {"action":"COLLABORATION_MESSAGE_UNPINNED","resourceType":"collaboration_message","metadata":["conversationId","version"]},
+    {"action":"COLLABORATION_MESSAGE_RECALLED","resourceType":"collaboration_message","metadata":["conversationId","version"]},
     {"action":"COLLABORATION_CURSOR_ADVANCED","resourceType":"conversation_read_cursor","metadata":["throughSequence","version"]},
     {"action":"COLLABORATION_PREFERENCE_CHANGED","resourceType":"notification_preference","metadata":["version"]},
     {"action":"MEETING_SCHEDULED","resourceType":"meeting","metadata":["version","scheduleVersion"]},

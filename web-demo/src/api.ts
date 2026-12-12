@@ -83,14 +83,10 @@ async function apiResponse(path: string, init: RequestInit = {}): Promise<Respon
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const operation = mutationFeedback(path, init);
-  const submittedForm=operation?document.activeElement?.closest('form'):null;
   try {
     const response = await apiResponse(path, init);
     const value = response.status === 204 ? undefined as T : await response.json() as T;
-    if (operation && !init.signal?.aborted) {
-      mutationSucceeded(operation, response.status);
-      if(submittedForm)window.dispatchEvent(new CustomEvent('bridora:form-saved',{detail:submittedForm}));
-    }
+    if (operation && !init.signal?.aborted) mutationSucceeded(operation, response.status);
     return value;
   } catch (error) {
     if (operation && !init.signal?.aborted) mutationFailed(operation, error);
@@ -100,8 +96,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
   return (await apiResponse(path, init)).blob();
 }
-export async function apiGetWithHeaders<T>(path: string): Promise<{ data: T; headers: Headers }> {
-  const response = await apiResponse(path);
+export async function apiGetWithHeaders<T>(path: string, init: RequestInit = {}): Promise<{ data: T; headers: Headers }> {
+  const response = await apiResponse(path, init);
   return { data: await response.json() as T, headers: response.headers };
 }
 export const send = <T = { message: string }>(path: string, method: string, body?: unknown) =>

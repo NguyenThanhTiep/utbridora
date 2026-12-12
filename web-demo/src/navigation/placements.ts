@@ -83,8 +83,6 @@ export const childDestinations:readonly {id:string;screen:ScreenId;title:string;
   {"id":"enterprise:overview","screen":"demands","title":"Tổng quan","href":"/enterprise/overview","placement":{"group":"overview","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:verifications","screen":"demands","title":"Xác minh theo trường","href":"/enterprise/verifications","placement":{"group":"partners","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:demands","screen":"demands","title":"Nhu cầu thực tập","href":"/enterprise/demands","placement":{"group":"opportunities","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"enterprise:statistics","screen":"demands","title":"Thống kê bảo mật","href":"/enterprise/statistics","placement":{"group":"reports","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"enterprise:cooperations","screen":"demands","title":"Hợp tác","href":"/enterprise/cooperations","placement":{"group":"partners","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:proposals","screen":"demands","title":"Ứng viên đề xuất","href":"/enterprise/proposals","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:placements","screen":"demands","title":"Tiếp nhận thực tập","href":"/enterprise/placements","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:notifications","screen":"demands","title":"Thông báo","href":"/enterprise/notifications","placement":{"group":"portal","audiences":["enterprise"],"surface":"notifications"}},

@@ -1,0 +1,247 @@
+#root#root .student-tasks-page.student-page > .ws-context-header {
+  margin-bottom: 0;
+  border-color: #d9ebe6;
+  background: linear-gradient(115deg, #e9f8f1, #f6fcff 60%, #edf1fd);
+  box-shadow: none;
+}
+
+#root#root .student-tasks-page.student-page > .ws-context-header .ws-context-actions > a {
+  background: #fff;
+  border-color: #b7dcd1;
+}
+
+#root#root .student-task-content {
+  gap: 24px;
+  container-type: inline-size;
+}
+
+#root#root .student-task-content .student-internship {
+  border-color: #d9e7ed;
+  box-shadow: none;
+}
+
+#root#root .student-task-content .student-ticket {
+  background: linear-gradient(110deg, #e1f5ed, #f1faf8 58%, #e8f0fc);
+  border: 1px solid #cde4dc;
+  border-radius: 14px;
+  color: #142e40;
+  box-shadow: none;
+}
+
+#root#root .student-task-content .student-ticket-main { padding: clamp(14px, 2.2cqw, 24px); }
+#root#root .student-task-content .student-ticket h3,
+#root#root .student-task-content .student-ticket-dates b { color: #142e40; }
+#root#root .student-task-content .student-ticket-label { color: #145c54; }
+#root#root .student-task-content .student-ticket :is(.student-company, .student-ticket-dates small) { color: #405e70; }
+#root#root .student-task-content .student-ticket .student-internship-icon {
+  color: #08695e;
+  background: #fff;
+  border: 1px solid #b9ded1;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+#root#root .student-task-content .student-ticket-stub { border-color: #bad4de; }
+#root#root .student-task-content .student-ticket-dates > .icon { color: #25736c; }
+#root#root .student-task-content .student-ticket-code { background: #dbeafb; color: #244e80; }
+#root#root .student-task-content .student-ticket .student-internship-state { color: #385267; background: #eaf1f5; }
+#root#root .student-task-content .student-ticket .tone-success { color: #116344; background: #cbeedc; }
+#root#root .student-task-content .student-ticket .tone-warning { color: #815000; background: #fff0c6; }
+#root#root .student-task-content .student-ticket .tone-info { color: #245a93; background: #dceafe; }
+#root#root .student-task-content .student-ticket .rejected { color: #932f4b; background: #fde7eb; }
+
+.student-task-workbench {
+  --task-accent: #465d73;
+  --task-tint: #f0f4f8;
+  --task-border: #d9e3ed;
+  min-width: 0;
+}
+.student-task-workbench [data-state="IN_PROGRESS"] { --task-accent: #215ca2; --task-tint: #edf5ff; --task-border: #cbdff8; }
+.student-task-workbench [data-state="SUBMITTED"] { --task-accent: #6647a2; --task-tint: #f4effe; --task-border: #e2d6f8; }
+.student-task-workbench [data-state="REVISION_REQUIRED"] { --task-accent: #925113; --task-tint: #fff5e7; --task-border: #f1dabb; }
+.student-task-workbench [data-state="COMPLETED"] { --task-accent: #136a4b; --task-tint: #e9f8ee; --task-border: #c9e8d6; }
+
+#root#root .student-task-content .student-task-workbench { gap: 12px; }
+#root#root .student-task-content .student-task-workbench > h3 { margin: 0; }
+#root#root .student-task-workbench .t3-view-nav { margin: 0; padding: 4px; background: #edf4f8; border-radius: 12px; }
+#root#root .student-task-workbench .t3-view-nav button[aria-pressed="true"] { background: #d8f1e7; color: #0b5b50; }
+
+#root#root .student-task-workbench .student-board-body:not([hidden]) { display: grid; gap: 12px; min-width: 0; }
+#root#root .student-task-workbench :is(.ws-summary-grid, .student-task-columns) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+#root#root .student-task-workbench .ws-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  min-width: 0;
+  border: 1px solid var(--task-border);
+  border-radius: 12px;
+  background: var(--task-tint);
+}
+.student-task-workbench .ws-summary-item > div { display: grid; gap: 1px; }
+.student-task-workbench .ws-summary-item strong { color: var(--task-accent); font-size: 24px; line-height: 1; }
+.student-task-workbench .student-board-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #fff; color: var(--task-accent); }
+#root#root .student-task-workbench .ws-loaded-count { margin: 0; }
+
+.student-task-workbench .student-board-priorities {
+  padding: 14px;
+  border: 1px solid #f2dbb7;
+  border-radius: 13px;
+  background: #fff8ed;
+}
+#root#root .student-task-workbench .student-board-priorities h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: #804910; }
+.student-task-workbench .student-board-priorities ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 7px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+#root#root .student-task-workbench .student-board-priorities button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 7px 10px;
+  min-height: 36px;
+  border: 1px solid #f1e1c9;
+  border-radius: 8px;
+  background: #fff;
+  color: #573a1d;
+  text-align: start;
+}
+.student-task-workbench .student-board-priorities time { color: #805020; font-size: 12px; }
+
+#root#root .student-task-workbench .student-board-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 9px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #e0e9ef;
+  border-radius: 12px;
+  background: #f7fafc;
+}
+#root#root .student-task-workbench .student-board-filters label { min-width: 0; margin: 0; }
+#root#root .student-task-workbench .student-board-filters :is(select, .vn-date-control) { width: 100%; max-width: none; }
+
+#root#root .student-task-workbench .student-task-columns { align-items: start; }
+#root#root .student-task-workbench .student-task-columns > section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--task-border);
+  border-top: 3px solid var(--task-accent);
+  border-radius: 12px;
+  background: var(--task-tint);
+}
+#root#root .student-task-workbench .student-task-columns h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--task-accent);
+  letter-spacing: normal;
+}
+.student-task-workbench .student-task-columns h4 svg { flex: none; }
+.student-task-workbench .student-column-cards {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: clamp(210px, 42dvh, 390px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#root#root .student-task-workbench .student-column-cards > article {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--task-border);
+  border-radius: 9px;
+  background: #fff;
+}
+#root#root .student-task-workbench .student-column-cards .text-button {
+  justify-content: start;
+  padding: 2px;
+  min-height: 30px;
+  color: #17354a;
+  text-align: start;
+  font-weight: 650;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#root#root .student-task-workbench .student-column-cards article p { display: flex; align-items: center; gap: 5px; margin: 0; color: #455f73; }
+#root#root .student-task-workbench .student-column-cards article > button:not(.text-button) {
+  justify-self: start;
+  min-height: 33px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+#root#root .student-task-workbench .student-column-empty { margin: 0; padding: 7px 1px; color: #526b7e; font-size: 12px; }
+
+#root#root .student-task-workbench .student-task-detail {
+  display: grid;
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid #cfe6e2;
+  border-top: 3px solid #188371;
+  border-radius: 12px;
+  background: #f7fbfa;
+}
+#root#root .student-task-workbench .student-task-detail > :is(h3, p, ul) { margin: 0; }
+.student-task-workbench .student-task-detail-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.student-task-workbench .student-task-detail-meta > span { padding: 4px 8px; border-radius: 6px; background: #e3f2ed; color: #245e54; }
+.student-task-workbench .student-task-detail > ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
+.student-task-workbench .student-task-detail > button:last-child { justify-self: end; }
+
+#root#root .student-task-workbench .student-board-calendar:not([hidden]) {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #d9e7f1;
+  border-radius: 14px;
+  background: #f8fbff;
+}
+#root#root .student-task-workbench .student-board-calendar > h3 { margin: 0; }
+.student-task-calendar-grid {
+  display: grid;
+  min-width: 560px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.student-task-calendar-grid [role="columnheader"] { padding: 8px 0; color: #284c71; background: #e6effa; border-radius: 7px; text-align: center; font-size: 12px; }
+#root#root .student-task-calendar-grid [role="gridcell"] { min-height: 60px; min-width: 0; padding: 6px; border: 1px solid #e0e9f2; border-radius: 8px; }
+#root#root .student-task-calendar-grid .text-button {
+  min-height: 26px;
+  width: 100%;
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--task-accent);
+  background: var(--task-tint);
+  font-size: 11px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 950px) {
+  #root#root .student-task-workbench :is(.ws-summary-grid, .student-task-columns) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 700px) {
+  #root#root .student-task-workbench :is(.ws-summary-grid, .student-task-columns, .student-board-filters) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 420px) {
+  #root#root .student-task-workbench :is(.student-task-columns, .student-board-filters) { grid-template-columns: minmax(0, 1fr); }
+  #root#root .student-task-workbench .ws-summary-item { gap: 5px; padding: 8px; }
+  .student-task-workbench .student-board-icon { width: 24px; height: 24px; }
+}

@@ -105,6 +105,38 @@ class MeetingScheduleIT {
         String listed=f.ok(hr.call("GET",query(),null,null,false),200);var caps=f.json.readTree(listed).get("content").get(0).get("capabilities");assertFalse(caps.toString().contains("READ"));
         assertEquals(200,mentor.call("GET","/meetings/"+meeting,null,null,false).statusCode());
     }
+    @Test void attendeeSeesOnlyTheirInvitationAndTheHost()throws Exception{
+        var input = create();
+        input.put("participants", List.of(
+            Map.of("userId", f.hr.id, "role", "HOST"),
+            Map.of("userId", f.student.id, "role", "ATTENDEE"),
+            Map.of("userId", f.mentor.id, "role", "ATTENDEE")));
+        String meeting = f.field(f.ok(hr.call("POST", "/meetings", input, id(), true), 201), "id");
+        String path = "/meetings/" + meeting + "/participants";
+        var attendeeView = f.json.readTree(f.ok(student.call("GET", path, null, null, false), 200));
+        assertEquals(2, attendeeView.size());
+        assertFalse(attendeeView.toString().contains(f.mentor.id));
+        var hostView = f.json.readTree(f.ok(hr.call("GET", path, null, null, false), 200));
+        assertEquals(3, hostView.size());
+        var mentorView = f.json.readTree(f.ok(mentor.call("GET", path, null, null, false), 200));
+        assertEquals(2, mentorView.size());
+        assertFalse(mentorView.toString().contains(f.student.id));
+        var mentorCapabilities = f.json.readTree(f.ok(mentor.call("GET", "/meetings/" + meeting, null, null, false), 200)).get("capabilities").toString();
+        assertFalse(mentorCapabilities.contains("VIEW_PARTICIPANTS"));
+        assertFalse(mentorCapabilities.contains("RESCHEDULE"));
+        assertEquals(404, mentor.call("PUT", "/meetings/" + meeting + "/schedule", schedule(1), id(), true).statusCode());
+        assertEquals(404, mentor.call("POST", "/meetings/" + meeting + "/cancel", cancel(1), id(), true).statusCode());
+
+        input.put("participants", List.of(
+            Map.of("userId", f.mentor.id, "role", "HOST"),
+            Map.of("userId", f.student.id, "role", "ATTENDEE"),
+            Map.of("userId", f.hr.id, "role", "ATTENDEE")));
+        var created = f.json.readTree(f.ok(mentor.call("POST", "/meetings", input, id(), true), 201));
+        assertTrue(created.get("capabilities").toString().contains("VIEW_PARTICIPANTS"));
+        assertTrue(created.get("capabilities").toString().contains("RESCHEDULE"));
+        var ownRoster = f.json.readTree(f.ok(mentor.call("GET", "/meetings/" + created.get("id").asString() + "/participants", null, null, false), 200));
+        assertEquals(3, ownRoster.size());
+    }
     @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="frontend.e2e",matches="true")
     void browserCalendarPersistsAcrossTwoSessions()throws Exception{
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");

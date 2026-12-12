@@ -53,11 +53,11 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
   await expect(page.getByText('Đã thêm 40; đã có 0; không hợp lệ 0.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tải phiên bản đợt mới', exact: true }).click();
   await openWorkspacePage(page, 'Nhóm thực tập');
-  await page.getByLabel('Số hồ sơ mỗi nhóm', { exact: true }).fill('10');
+  await page.getByLabel('Số sinh viên mỗi nhóm', { exact: true }).fill('10');
   await page.getByRole('button', { name: 'Xem trước nhóm', exact: true }).click();
   await expect(page.getByText('Nhóm 4: 10 hồ sơ', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Xác nhận chia nhóm', exact: true }).click();
-  await expect(page.getByText('4 nhóm trong phạm vi đã chọn', { exact: true })).toBeVisible();
+  await expect(page.getByText('4 nhóm', { exact: true })).toBeVisible();
   for(let number=1;number<=4;number++)await expect(page.getByRole('article').filter({has:page.getByRole('heading',{name:'Nhóm '+number,exact:true})})).toContainText('10 hồ sơ');
   console.log('T3 runtime: student selection intake and grouping committed');
   // The 41st fixture has a separate purpose: intake through the existing Placement selector.
