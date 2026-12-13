@@ -3,6 +3,7 @@ package vn.utbridora.auth.onboarding;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import vn.utbridora.auth.modules.cooperation.application.TaxAssessmentEngine;
 import vn.utbridora.auth.modules.cooperation.integration.TaxVerificationProperties;
@@ -10,6 +11,21 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class OrganizationCheckWorkerTest {
+    @Test void enabledWorkerSchedulesChecksWithoutAnotherWorker() throws InterruptedException {
+        var queue = mock(OrganizationCheckQueue.class);
+        var claimed = new java.util.concurrent.CountDownLatch(1);
+        when(queue.claim()).thenAnswer(call -> { claimed.countDown(); return null; });
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(OrganizationCheckQueue.class, () -> queue);
+            context.registerBean(TaxAssessmentEngine.class, () -> mock(TaxAssessmentEngine.class));
+            context.registerBean(TaxVerificationProperties.class, () -> new TaxVerificationProperties("mock", false, null, 60, 30));
+            context.registerBean(JdbcTemplate.class, () -> mock(JdbcTemplate.class));
+            context.register(OrganizationCheckWorker.class);
+            context.refresh();
+            assertTrue(claimed.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        }
+    }
+
     @Test void blockedLookupQueueDoesNotBlockOtherScheduledTasksOrAccumulateWork() throws Exception {
         var queue=mock(OrganizationCheckQueue.class);var entered=new java.util.concurrent.CountDownLatch(1);var release=new java.util.concurrent.CountDownLatch(1);
         when(queue.claim()).thenAnswer(i->{entered.countDown();release.await(3,java.util.concurrent.TimeUnit.SECONDS);return null;});

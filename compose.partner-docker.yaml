@@ -120,7 +120,9 @@ services:
       context: .
       args: {SOURCE_REVISION: '${PARTNER_DOCKER_SOURCE_REVISION:-unknown}'}
     entrypoint: [sh, /app/partner-demo-backend.sh]
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      APP_ONBOARDING_CHECK_WORKER_ENABLED: ${APP_ONBOARDING_CHECK_WORKER_ENABLED:-false}
     depends_on:
       mysql: {condition: service_healthy}
       scanner: {condition: service_healthy}

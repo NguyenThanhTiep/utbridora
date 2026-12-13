@@ -9,12 +9,16 @@ const initial = { importJobId: jobId, jobVersion: 1, jobState: 'PREVIEW_READY', 
 const valid = { rowId, rowNo: 2, rowVersion: 1, sourceData: { studentCode: '000Ab', fullName: 'Sinh viên giả lập', email: 'synthetic@example.test' },
   validationState: 'VALID', selected: false, rowState: 'NOT_SELECTED', errorCodes: [], activationState: 'NOT_REQUIRED', invitationVersion: null, mailState: 'NOT_REQUIRED' };
 const invalid = { ...valid, rowId: other, rowNo: 3, validationState: 'INVALID', sourceData: { ...valid.sourceData, studentCode: null }, errorCodes: ['STUDENT_CODE_MUST_BE_TEXT'] };
-async function fixture(page: Page, terminal = false) {
+async function fixture(page: Page, terminal = false, deniedTerm?: string) {
   let job = terminal ? { ...initial, jobVersion: 3, jobState: 'COMPLETED', selectedRows: 1, processedRows: 1, successRows: 1 } : { ...initial };
   const requests: { path: string; key?: string; body: unknown }[] = [];
   await page.route('**/api/v1/**', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '');
     if (path === '/terms') return route.fulfill({ json: { content: [term, other].map((termId, i) => ({ termId, termCode: 'HK' + (i + 1), schoolOrgId: 'school-1', status: 'ACTIVE' })), totalPages: 1 } });
+    if (path === '/school/student-imports' && request.method() === 'GET') {
+      if (url.searchParams.get('termId') === deniedTerm) return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
+      return route.fulfill({ json: { content: [] } });
+    }
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } });
     const content = job.jobState === 'PREVIEW_READY' ? [valid, invalid] : [{ ...valid, rowVersion: 3, rowState: 'PROVISIONED', selected: true, invitationVersion: 2, activationState: 'PENDING', mailState: 'FAILED' }, invalid];
     const rows = { content, page: 0, size: 25, totalElements: 2, totalPages: 1 };
@@ -32,6 +36,18 @@ async function fixture(page: Page, terminal = false) {
   await page.goto('/tests/fixtures/student-import.html');await page.getByLabel('Kỳ nhập danh sách', { exact: true }).selectOption(term);
   return requests;
 }
+test('missing delegation blocks file selection for the selected term', async ({ page }) => {
+  const requests = await fixture(page, false, other);
+  const termPicker = page.getByLabel('Kỳ nhập danh sách', { exact: true });
+  const filePicker = page.getByLabel('Tệp danh sách sinh viên', { exact: true });
+  await expect(filePicker).toBeAttached();
+  await termPicker.selectOption(other);
+  await expect(page.getByText('Bạn cần được cấp quyền', { exact: false })).toBeVisible();
+  await expect(filePicker).toHaveCount(0);
+  await termPicker.selectOption(term);
+  await expect(filePicker).toBeAttached();
+  expect(requests).toHaveLength(0);
+});
 async function preview(page: Page) {
   await page.getByLabel('Tệp danh sách sinh viên', { exact: true }).setInputFiles({ name: 'students.csv', mimeType: 'text/csv', buffer: Buffer.from('studentCode,email,fullName,majorCode,termCode\n000Ab,synthetic@example.test,Sinh vien,IT,HK1') });
   await page.getByRole('button', { name: 'Kiểm tra và xem trước', exact: true }).click();

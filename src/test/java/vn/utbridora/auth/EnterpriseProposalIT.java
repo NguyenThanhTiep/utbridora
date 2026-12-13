@@ -21,6 +21,8 @@ import vn.utbridora.auth.contracts.ActorContext;
 import vn.utbridora.auth.modules.cooperation.application.*;
 import vn.utbridora.auth.modules.cooperation.domain.DemandModels.*;
 import vn.utbridora.auth.modules.cooperation.port.OpportunityPort;
+import vn.utbridora.auth.modules.internship.api.CohortGroupDtos.CreateCohort;
+import vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases;
 import vn.utbridora.auth.modules.matching.application.MatchingService;
 import vn.utbridora.auth.modules.student.application.*;
 import vn.utbridora.auth.modules.student.api.StudentProfileDtos;
@@ -908,6 +910,65 @@ class EnterpriseProposalIT {
     private static OperationFailure failure(int status,String code,org.junit.jupiter.api.function.Executable action) {
         var f=assertThrows(OperationFailure.class,action);assertEquals(status,f.status);assertEquals(code,f.code);return f;
     }
+
+    @Test void activatedPlacementBecomesAvailableForHrAfterOutboxDelivery() {
+        enterpriseAccepted();
+        var pending = pending(Instant.now().minusSeconds(5));
+        String placementId = pending.placementId();
+        // Keep the automatic activation tick from racing the manual activation in this example.
+        var transaction = new TransactionTemplate(transactions);
+        transaction.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+        var activated = transaction.execute(status -> {
+            var schoolActor = as(2);
+            var approved = placements.approve(schoolActor, placementId, key(),
+                new PlacementService.PlacementCommand(pending.version(), "QA-HANDOFF-APPROVE", "SCHOOL_APPROVED"));
+            return placements.activate(schoolActor, placementId, key(),
+                new PlacementService.PlacementCommand(approved.version(), "QA-HANDOFF-ACTIVATE", "SCHOOL_ACTIVATE"));
+        });
+        assertEquals("ACTIVE", activated.state());
+        assertTrue(activated.effectiveAt().isBefore(activated.startDate()
+            .atStartOfDay(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()));
+
+        var hrRequest = new org.springframework.mock.web.MockHttpServletRequest();
+        hrRequest.addHeader("X-Context-Assignment-Id", id(72));
+        var request = new org.springframework.web.context.request.ServletRequestAttributes(hrRequest);
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(request);
+        try {
+            var cohort = workspaceRuntime.createCohort(as(4), key(),
+                new CreateCohort(UUID.fromString(id(21)), "HANDOFF-" + key(), "QA handoff"));
+            var placementIds = List.of(UUID.fromString(placementId));
+            long cohortVersion = cohort.version();
+            boolean scheduledDelivery = Boolean.getBoolean("t5.week3.browser");
+            if (!scheduledDelivery) {
+                var waiting = placements.internshipLinkForSchool(as(2), id(11), placementId);
+                assertEquals("WAITING_HANDOFF", waiting.state());
+                assertNull(waiting.caseId());
+                var earlyIntake = workspaceRuntime.intake(as(4), cohort.cohortId(), key(),
+                    new BatchCases(cohortVersion, placementIds, null, null));
+                assertEquals("PLACEMENT_UNAVAILABLE", earlyIntake.items().getFirst().reasonCode());
+                cohortVersion = earlyIntake.version();
+            }
+
+            var manualWorker = new PlacementOutboxWorker(jdbc, consumer);
+            org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).until(() -> {
+                if (!scheduledDelivery) manualWorker.deliverPending();
+                return jdbc.queryForObject("SELECT COUNT(*) FROM placement_outbox WHERE placement_id=? AND state='DONE'",
+                    Integer.class, placementId) == 2;
+            });
+            var available = placements.internshipLinkForSchool(as(2), id(11), placementId);
+            assertEquals("AVAILABLE", available.state());
+            assertNotNull(available.caseId());
+            assertEquals("IN_PROGRESS", jdbc.queryForObject(
+                "SELECT state FROM internship_cases WHERE placement_id=?", String.class, placementId));
+            var result = workspaceRuntime.intake(as(4), cohort.cohortId(), key(),
+                new BatchCases(cohortVersion, placementIds, null, null));
+            assertEquals("ADDED", result.items().getFirst().outcome());
+            assertEquals(UUID.fromString(available.caseId()), result.items().getFirst().caseId());
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
     @Test void intakeCandidateIdentityRechecksRealSharePolicyExpiryAndConsentWithoutRollbackPoisoning() throws Exception {
         String policyPath="/school/terms/"+id(21)+"/profile-sharing-policy";
         var fields=List.of("displayName","studentCode","majorCode","skills","projects");
