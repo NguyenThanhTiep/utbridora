@@ -14035,7 +14035,7 @@
               "format": "uuid"
             },
             "minItems": 0,
-            "maxItems": 5,
+            "maxItems": 20,
             "uniqueItems": true
           },
           "resourceRef": {
@@ -14097,7 +14097,7 @@
                   "format": "uuid"
                 },
                 "minItems": 1,
-                "maxItems": 5,
+                "maxItems": 20,
                 "uniqueItems": true
               }
             }

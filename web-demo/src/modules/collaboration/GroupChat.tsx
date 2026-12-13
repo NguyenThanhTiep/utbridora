@@ -4,7 +4,7 @@ import { api, apiGetWithHeaders, ApiError, SessionPausedError } from '../../api'
 import { formatGroupTitle } from '../internship/displayLabels';
 import './chat.css';
 import {ConfirmAction,Empty,Icon,Loading,Notice,SectionTitle} from '../workspace-ui';
-import { ChatAttachment, ChatFilePicker, type ChatFileSelection } from './ChatFiles';
+import { ChatAttachment, ChatFilePicker, type ChatFilePickerHandle, type ChatFileSelection } from './ChatFiles';
 import { ChatTaskPicker, ChatDeliveryPicker, ChatResourceLink, type ChatResource } from './ChatResources';
 import {NotificationPreferences} from './NotificationPreferences';
 import { WorkspaceViews } from '../workspace-ui/WorkspaceViews';
@@ -159,7 +159,8 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
   useEffect(() => {
     if (!chatVisible) setRosterOpen(false);
   }, [chatVisible]);
-  const filePickerHost=useRef<HTMLDivElement>(null);
+  const filePickerHost=useRef<HTMLDivElement>(null), filePickerRef=useRef<ChatFilePickerHandle>(null);
+  const [dragActive, setDragActive] = useState(false), dragDepth = useRef(0);
   const [room, setRoom] = useState<Room | null>(null), [messages, setMessages] = useState<Message[]>([]), [members, setMembers] = useState<Member[]>([]);
   const reading = useRef(false);
   const [detailsId, setDetailsId] = useState<string | null>(null);
@@ -562,7 +563,32 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
         <button ref={rosterToggle} type="button" className="secondary chat-icon-button chat-context-toggle" aria-label="Thông tin cuộc trò chuyện" title="Thành viên trong cuộc trò chuyện" aria-expanded={rosterOpen} aria-controls={contextPanelId} onClick={()=>setRosterOpen(open=>!open)}><Icon name="users" size={19}/></button>
       </div>
     </header>
-    <div className="chat-main">
+    <div className={'chat-main' + (dragActive ? ' is-drag-over' : '')}
+      onDragEnter={e => {
+        if (!room?.capabilities.includes('SEND_FILE') || pending) return;
+        e.preventDefault();
+        dragDepth.current += 1;
+        setDragActive(true);
+      }}
+      onDragOver={e => {
+        if (!room?.capabilities.includes('SEND_FILE') || pending) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      }}
+      onDragLeave={e => {
+        if (!room?.capabilities.includes('SEND_FILE') || pending) return;
+        e.preventDefault();
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDragActive(false);
+      }}
+      onDrop={e => {
+        if (!room?.capabilities.includes('SEND_FILE') || pending) return;
+        e.preventDefault();
+        dragDepth.current = 0;
+        setDragActive(false);
+        void filePickerRef.current?.addFromDataTransfer(e.dataTransfer);
+      }}>
+    {dragActive && <div className="chat-drop-overlay" aria-live="polite"><span>Thả ảnh hoặc tệp vào đây để đính kèm</span></div>}
     {pinnedMessage && !pinnedMessage.recalled && !recalledIds.current.has(pinnedMessage.id) && (
       <aside className="chat-pinned" aria-label="Tin nhắn ghim">
         <span className="chat-pinned-icon"><Icon name="pin" size={18}/></span>
@@ -635,8 +661,18 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
       seen={detailMessage.sequence <= peerReadThrough} labelFor={nameFor} close={() => setDetailsId(null)} />}
     {room?.capabilities.includes('SEND_TEXT') ? <form onSubmit={e => { e.preventDefault(); void send(); }} className="chat-composer">
       {reply && <div className="chat-reply-active">{quote(reply)}<button type="button" className="secondary" disabled={!!pending} onClick={() => setReply(null)}>Bỏ trả lời</button></div>}
-      <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><textarea ref={composer} aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn cho nhóm…" value={draft} readOnly={!!pending}
+      <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><textarea ref={composer} aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn…" value={draft} readOnly={!!pending}
         aria-controls={mentionOpen ? suggestionId : undefined} aria-activedescendant={suggestionIndex >= 0 ? suggestionId + '-' + suggestionIndex : undefined}
+        onPaste={e => {
+          if (!room?.capabilities.includes('SEND_FILE') || pending) return;
+          const dt = e.clipboardData;
+          if (!dt) return;
+          const hasFile = Array.from(dt.items || []).some(item => item.kind === 'file') || (dt.files && dt.files.length > 0);
+          if (hasFile) {
+            e.preventDefault();
+            void filePickerRef.current?.addFromDataTransfer(dt);
+          }
+        }}
         onChange={e => editDraft(e.target.value,e.target.selectionStart)} onSelect={e => setCaret(e.currentTarget.selectionStart)}
         onBlur={() => setCaret(null)} rows={1} onKeyDown={e => {
           if (e.nativeEvent.isComposing) return;
@@ -655,7 +691,7 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
       </ul>{!suggestions.length && <small>Không tìm thấy thành viên phù hợp.</small>}
       {memberCursor && <button type="button" className="secondary" disabled={membersBusy} onMouseDown={event => event.preventDefault()} onClick={() => void moreMembers()}>Tải thêm tên</button>}</div>}
       <div className="chat-compose-options">
-      {room.capabilities.includes('SEND_FILE') && <div className="chat-files-control" ref={filePickerHost}><button type="button" className="chat-attach-trigger" title="Tối đa 5 tệp PDF/PNG/JPG, 10 MiB mỗi tệp. Chờ quét an toàn trước khi gửi." disabled={!!pending || files.ids.length>=5} onClick={()=>filePickerHost.current?.querySelector<HTMLInputElement>('input[type=file]')?.click()}><Icon name="paperclip" size={17}/>Đính kèm tệp</button><ChatFilePicker key={fileBatch} roomId={room.id} locked={!!pending} changed={filesChanged} denied={denied} /></div>}
+      {room.capabilities.includes('SEND_FILE') && <div className="chat-files-control" ref={filePickerHost}><button type="button" className="chat-attach-trigger" title="Tối đa 20 tệp (Ảnh, PDF, Word, Excel, PowerPoint, TXT, CSV, ZIP), 20 MB mỗi tệp." disabled={!!pending || files.ids.length>=20} onClick={()=>filePickerHost.current?.querySelector<HTMLInputElement>('input[type=file]')?.click()}><Icon name="paperclip" size={17}/>Đính kèm tệp</button><ChatFilePicker ref={filePickerRef} key={fileBatch} roomId={room.id} locked={!!pending} changed={filesChanged} denied={denied} /></div>}
       {ownerType === 'GROUP' && <ChatTaskPicker groupId={groupId} contextId={contextId} locked={!!pending} value={resource} changed={setResource} />}
       {ownerType === 'FREELANCE_AGREEMENT' && <ChatDeliveryPicker agreementId={groupId} locked={!!pending} value={resource} changed={setResource}/>}
       <button type="button" className="chat-at-button" title="Nhắc thành viên" aria-label="Chèn @" disabled={!!pending} onClick={insertAt}>@</button>
