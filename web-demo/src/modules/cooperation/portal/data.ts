@@ -22,12 +22,13 @@ export async function readAll<T>(org: string, path: string, signal: AbortSignal)
   }
 }
 
-export function usePortalData(org: string, side: PortalSide, termId = '', schoolOrgId = '') {
+export function usePortalData(org: string, side: PortalSide, termId = '', schoolOrgId = '', enabled = true) {
   const key = side + ':' + org + ':' + schoolOrgId + ':' + termId;
   const [revision, setRevision] = useState(0);
   const [data, setData] = useState<Data>({ key: '', demands: empty(), cooperations: empty(), verifications: empty() });
   const reload = useCallback(() => setRevision(value => value + 1), []);
   useEffect(() => {
+    if (!enabled) return;
     const refreshVisible = () => { if (!document.hidden) reload(); };
     const timer = window.setInterval(refreshVisible, 30000);
     window.addEventListener('cooperation-updated', reload);
@@ -35,8 +36,9 @@ export function usePortalData(org: string, side: PortalSide, termId = '', school
     window.addEventListener('focus', refreshVisible); document.addEventListener('visibilitychange', refreshVisible);
     return () => { window.clearInterval(timer); window.removeEventListener('cooperation-updated', reload); window.removeEventListener('cooperation-data-updated', reload);
       window.removeEventListener('focus', refreshVisible); document.removeEventListener('visibilitychange', refreshVisible); };
-  }, [reload]);
+  }, [reload, enabled]);
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     // Background refresh must not unmount a form with an uncertain command still awaiting retry.
     setData(previous => previous.key === key ? previous : { key, demands: empty(side === 'enterprise'), cooperations: empty(), verifications: empty() });
@@ -54,6 +56,6 @@ export function usePortalData(org: string, side: PortalSide, termId = '', school
     load<VerificationRecord>('verifications', `/${side}/verifications${schoolOrgId ? '?' + new URLSearchParams({ schoolOrgId }) : ''}`,
       row => !schoolOrgId || row.data.schoolOrgId === schoolOrgId);
     return () => controller.abort();
-  }, [key, org, side, termId, schoolOrgId, revision]);
+  }, [key, org, side, termId, schoolOrgId, revision, enabled]);
   return { ...(data.key === key ? data : { key, demands: empty<Demand>(), cooperations: empty<CooperationRecord>(), verifications: empty<VerificationRecord>() }), reload, revision };
 }

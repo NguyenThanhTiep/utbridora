@@ -12,7 +12,7 @@ import static vn.utbridora.auth.onboarding.OrganizationJson.*;
 class OrganizationMandatePermissionsTest {
     final JdbcTemplate jdbc=mock(JdbcTemplate.class);
     final OrganizationAuthority authority=mock(OrganizationAuthority.class);
-    final OrganizationMandatePermissions service=new OrganizationMandatePermissions(jdbc,authority);
+    final OrganizationMandatePermissions service=new OrganizationMandatePermissions(jdbc,authority,new OrganizationMandateExecution(jdbc));
     Map<String,Object> mandate(boolean school) {
         var mandate=new HashMap<String,Object>();mandate.put("id","11111111-1111-4111-8111-111111111111");
         mandate.put("version",2L);mandate.put("kind",school?"SCHOOL_PRIMARY":"ENTERPRISE_PRIMARY");

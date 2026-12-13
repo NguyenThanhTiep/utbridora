@@ -16,13 +16,15 @@ import static vn.utbridora.auth.operations.WorkflowValues.failure;
 class OrganizationMandatePermissions {
     private final JdbcTemplate jdbc;
     private final OrganizationAuthority authority;
+    private final OrganizationMandateExecution execution;
 
-    OrganizationMandatePermissions(JdbcTemplate jdbc, OrganizationAuthority authority) {
+    OrganizationMandatePermissions(JdbcTemplate jdbc, OrganizationAuthority authority,OrganizationMandateExecution execution) {
+        this.execution=execution;
         this.jdbc = jdbc;
         this.authority = authority;
     }
 
-    record Amendment(Set<String> permissions, Set<String> profileFields) {}
+    record Amendment(Set<String> permissions, Set<String> profileFields,OrganizationMandateExecution.Plan direct) {}
 
     Amendment validate(Map<String, Object> mandate, JsonNode payload) {
         return validate(mandate, payload, false);
@@ -57,13 +59,15 @@ class OrganizationMandatePermissions {
         Set<String> permissions = replace ? addedPermissions : new TreeSet<>(previousPermissions);
         Set<String> fields = replace ? addedFields : new TreeSet<>(previousFields);
         if (!replace) { permissions.addAll(addedPermissions); fields.addAll(addedFields); }
+        var direct=execution.validate(school,payload,mandate);
+        boolean directChanged=!direct.permissions().equals(OrganizationMandateExecution.values(mandate.get("direct_permissions_json")))||!direct.fields().equals(OrganizationMandateExecution.values(mandate.get("direct_profile_fields_json")))||!direct.scope().equals(mandate.getOrDefault("direct_scope","NONE"))||direct.configured()!=Boolean.TRUE.equals(mandate.get("direct_configured"));
         boolean permissionsChanged = !permissions.equals(previousPermissions);
         boolean fieldsChanged = !fields.equals(previousFields);
-        if ((!permissionsChanged && !fieldsChanged)
+        if ((!permissionsChanged && !fieldsChanged && !directChanged)
             || permissions.contains("student_profile:school:read") == fields.isEmpty()) {
             throw failure(422, "MANDATE_PLAN_INVALID");
         }
-        return new Amendment(permissions, fields);
+        return new Amendment(permissions, fields,direct);
     }
 
     void apply(String checker, Map<String, Object> mandate, JsonNode payload, String decisionId) {
@@ -85,10 +89,12 @@ class OrganizationMandatePermissions {
             """, encode(amendment.permissions()), encode(amendment.profileFields()), id, version) != 1) {
             throw failure(409, "VERSION_CONFLICT");
         }
+        execution.apply(id,amendment.direct());
         authority.invalidate(replace ? jdbc.queryForList("SELECT DISTINCT user_id FROM memberships WHERE organization_id=? ORDER BY user_id",
             String.class, mandate.get("organization_id")) : List.of(mandate.get("subject_user_id").toString()));
         authority.event(checker, replace ? "ORG_MANDATE_PERMISSIONS_AMENDED" : "ORG_MANDATE_PERMISSIONS_ADDED", id,
             mandate.get("organization_id").toString(), Map.of("version", version + 1, "decisionId", decisionId,
+                "directPermissionCodes",amendment.direct().permissions(),"directProfileReadFields",amendment.direct().fields(),"directScope",amendment.direct().scope(),
                 "addedPermissionCodes", amendment.permissions().stream().filter(code -> !values(stored(mandate.get("permission_ceiling_json").toString())).contains(code)).sorted().toList(),
                 "removedPermissionCodes", values(stored(mandate.get("permission_ceiling_json").toString())).stream().filter(code -> !amendment.permissions().contains(code)).sorted().toList(),
                 "addedProfileFields", amendment.profileFields().stream().filter(field -> !values(stored(mandate.get("profile_field_ceiling_json").toString())).contains(field)).sorted().toList(),

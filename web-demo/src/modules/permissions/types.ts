@@ -13,6 +13,7 @@ export type Amendment = {
 };
 export type Revocation = { path: string; method: 'POST' | 'DELETE'; headers?: Record<string, string>; values: Record<string, unknown>; requiresDecisionRef?: boolean };
 export type GrantView = {
+  directExecution?:boolean;directPermissionCodes?:string[];delegablePermissionCodes?:string[];directScope?:string;directConfigured?:boolean;
   id: string; kind: string; userId: string; displayName: string; email: string; organizationId: string | null;
   organizationName: string; scopeLabel: string; permissionCodes: string[]; effectivePermissionCodes: string[];
   validFrom: string | null; validUntil: string | null; active: boolean; effective: boolean; version: number;

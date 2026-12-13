@@ -31,7 +31,7 @@ class PermissionManagementMigrationIT {
             var checksums=checksums(jdbc,protectedTables);
             var installed=jdbc.queryForList("SELECT * FROM flyway_schema_history ORDER BY installed_rank");
             assertThrows(org.springframework.dao.DataAccessException.class,()->insertDecision(jdbc,id(),"AMEND_MANDATE_PERMISSIONS",mandate,maker,null));
-            var latest=Flyway.configure().dataSource(source).load();assertEquals(1,latest.migrate().migrationsExecuted);latest.validate();
+            var latest=Flyway.configure().dataSource(source).target("64").load();assertEquals(1,latest.migrate().migrationsExecuted);latest.validate();
             assertEquals("64",latest.info().current().getVersion().getVersion());
             assertEquals(before,snapshot(jdbc,protectedTables));assertEquals(checksums,checksums(jdbc,protectedTables));
             assertEquals(installed,jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE installed_rank<=? ORDER BY installed_rank",installed.size()));

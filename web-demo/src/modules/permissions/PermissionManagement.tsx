@@ -118,7 +118,7 @@ function GrantList({ mode, catalog, revision, changed, openHelp }: { mode: 'rece
 }
 function GrantCard({ row, catalog, select, help }: { row: GrantView; catalog: PermissionDefinition[]; select: () => void; help: () => void }) {
   const state = grantState(row), labels = row.permissionCodes.slice(0, 3).map(code => permissionLabel(code, catalog));
-  return <article className="permission-card"><div className="permission-card-top"><span className="permission-kind">{kinds[row.kind] || row.kind}</span><span className={'permission-status is-' + state.tone}>{state.label}</span></div>
+  return <article className="permission-card"><div className="permission-card-top"><span className="permission-kind">{row.directExecution?'Đại diện trực tiếp thực hiện':kinds[row.kind] || row.kind}</span><span className={'permission-status is-' + state.tone}>{state.label}</span></div>
     <h3>{row.displayName || 'Chưa có tên hiển thị'}</h3><p className="permission-email">{row.email || 'Chưa có email'}</p>
     <p className="permission-organization"><Icon name="building" size={16}/>{row.organizationName || 'Phạm vi hệ thống'}</p><p>{row.scopeLabel}</p>
     <ul className="permission-chips">{labels.map(label => <li key={label}>{label}</li>)}{row.permissionCodes.length > 3 && <li>+{row.permissionCodes.length - 3} quyền</li>}</ul>
@@ -142,14 +142,14 @@ function GrantDetail({ row, catalog, close, changed }: { row: GrantView; catalog
   const state = grantState(row);
   const attemptExit = (target: 'view' | 'close') => { if (unsaved) setExitTarget(target); else if (target === 'close') close(); else setAction('view'); };
   return <WorkflowDetailDialog label="Chi tiết phân quyền" onClose={() => attemptExit('close')} blocked={busy} className="permission-detail-dialog">
-    <header className="permission-dialog-header"><div><span className="permission-kicker">{kinds[row.kind] || row.kind}</span><h2>{row.displayName}</h2><p>{row.email}</p></div><button type="button" className="secondary" disabled={busy} onClick={() => attemptExit('close')}><Icon name="close" size={16}/>Đóng chi tiết</button></header>
+    <header className="permission-dialog-header"><div><span className="permission-kicker">{row.directExecution?'Đại diện trực tiếp thực hiện':kinds[row.kind] || row.kind}</span><h2>{row.displayName}</h2><p>{row.email}</p></div><button type="button" className="secondary" disabled={busy} onClick={() => attemptExit('close')}><Icon name="close" size={16}/>Đóng chi tiết</button></header>
     <div className="permission-detail-body">{exitTarget && <section className="permission-discard" role="alert"><strong>Nội dung điều chỉnh chưa được lưu</strong><p>Bạn có thể tiếp tục chỉnh sửa hoặc bỏ phần đang soạn. Quyền trên máy chủ chưa thay đổi.</p>
       <div className="permission-actions"><button type="button" className="secondary" onClick={() => setExitTarget(null)}>Tiếp tục chỉnh sửa</button>
         <button type="button" onClick={() => { const target = exitTarget; setExitTarget(null); setUnsaved(false); if (target === 'close') close(); else setAction('view'); }}>{exitTarget === 'close' ? 'Bỏ chỉnh sửa và đóng' : 'Bỏ chỉnh sửa và quay lại'}</button></div></section>}
       <dl className="permission-facts"><div><dt>Tổ chức</dt><dd>{row.organizationName || 'Phạm vi hệ thống'}</dd></div><div><dt>Phạm vi</dt><dd>{row.scopeLabel}</dd></div>
       <div><dt>Người cấp</dt><dd>{row.grantorName || 'Theo nguồn nghiệp vụ'}</dd></div><div><dt>Trạng thái</dt><dd>{state.label}</dd></div><div><dt>Từ</dt><dd>{row.validFrom ? formatDateTimeDMY(row.validFrom) : 'Theo hiệu lực nguồn'}</dd></div><div><dt>Đến</dt><dd>{row.validUntil ? formatDateTimeDMY(row.validUntil) : 'Theo hiệu lực nguồn'}</dd></div></dl>
-      <Notice message={row.explanation}/>
-      {action === 'view' ? <><h3>Quyền trong phân công này</h3>{row.permissionCodes.length ? <PermissionList codes={row.permissionCodes} effectiveCodes={row.effectivePermissionCodes} catalog={catalog}/>
+      <Notice message={row.explanation}/>{row.directExecution&&<Notice message="Quyền trực tiếp do Admin phê duyệt. Muốn bổ sung hoặc thu hồi, nhờ Admin mở hồ sơ tổ chức → Quyền đại diện → Điều chỉnh quyền trực tiếp / giao tiếp. Đại diện không tự sửa quyết định này."/>}
+      {action === 'view' ? <>{row.kind==='MANDATE'&&<section><h3>Quyền trực tiếp đã được Admin chọn</h3><p>{row.directPermissionCodes?.map(code=>permissionLabel(code,catalog)).join(', ')||'Chưa cấp quyền trực tiếp mới.'}</p><p>{row.directScope==='ACTIVE_TERMS'?'Xem các phân công Đại diện trực tiếp thực hiện theo từng kỳ để biết hiệu lực thực tế.':'Từng kế hoạch hoặc dự án vẫn kiểm điều kiện nghiệp vụ riêng.'}</p></section>}<h3>{row.kind==='MANDATE'?'Giới hạn quyền được giao tiếp':'Quyền trong phân công này'}</h3>{row.permissionCodes.length ? <PermissionList codes={row.permissionCodes} effectiveCodes={row.effectivePermissionCodes} catalog={catalog}/>
         : <p>Quyền được xác định theo loại phân công và phạm vi cụ thể.</p>}
         {row.profileReadFields && <section className="permission-profile-fields"><h3>Thông tin sinh viên được phép xem</h3>
           {row.profileReadFields.length ? <ul className="permission-chips">{row.profileReadFields.map(code => <li key={code}>{profileFields[code] || code}{row.effectiveProfileReadFields?.includes(code) ? ' · Có hiệu lực' : ' · Cần kiểm tra điều kiện'}</li>)}</ul>

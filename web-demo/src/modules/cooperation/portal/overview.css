@@ -140,3 +140,9 @@
     & .portal-dashboard-shortcuts .portal-shortcut > .icon {display:none}
   }
 }
+/* Overview scope reflects this enterprise's own records, without suggesting an existing partnership. */
+.overview-school-start { display: grid; gap: 5px; min-width: 0; margin: 0; padding: 12px 16px; border: 1px solid #cce9e2; border-radius: 12px; background: #f2faf7; color: #244c4b; font-size: 13px; }
+.overview-school-start strong { color: #142f40; }
+.overview-school-start p { margin: 0; color: #5b7480; }
+.overview-school-start button { justify-self: start; margin-top: 4px; }
+.overview-school-scope-hint { display: block; margin-top: 5px; color: #64788a; font-size: 11px; }

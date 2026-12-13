@@ -19,7 +19,7 @@ public class ScreeningAuthority {
     public Map<String,Object> mandate(Authentication auth,String enterprise,String school,String capability){
         return findMandate(auth,enterprise,school,capability).orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
     }
-    public Optional<Map<String,Object>> findMandate(Authentication auth,String enterprise,String school,String capability){if(!core.isSelf(auth,actor(auth)))return Optional.empty();return organizations.findMandate(auth,enterprise,capability).filter(m->values(m.get("permission_ceiling_json")).contains(capability)&&relation(enterprise,school));}
+    public Optional<Map<String,Object>> findMandate(Authentication auth,String enterprise,String school,String capability){if(!core.isSelf(auth,actor(auth)))return Optional.empty();return organizations.findMandate(auth,enterprise,capability).filter(m->vn.utbridora.auth.onboarding.OrganizationMandateExecution.directCapability(m,capability)&&relation(enterprise,school));}
     public boolean relation(String enterprise,String school){return jdbc.queryForObject("SELECT COUNT(*) FROM cooperations c JOIN terms t ON t.id=c.term_id JOIN organizations e ON e.id=c.enterprise_org_id JOIN organizations s ON s.id=c.school_org_id WHERE c.enterprise_org_id=? AND c.school_org_id=? AND c.state='APPROVED' AND t.status='ACTIVE' AND e.status='VERIFIED' AND s.status='VERIFIED'",Integer.class,enterprise,school)>0;}
     public boolean can(Authentication auth,Map<String,Object> p,String capability){
         if(!core.isSelf(auth,actor(auth)))return false;

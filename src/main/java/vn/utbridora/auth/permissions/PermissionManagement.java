@@ -110,10 +110,11 @@ public class PermissionManagement {
                 if(!core.hasGlobal(auth,cap)||!independent(user,org))continue;
             }
             var codes=strings(r.get("permission_ceiling_json"));boolean effective=organizations.effective(r);
-            out.add(base(r,"MANDATE",string(r,"subject_user_id"),org,string(r,"org_name"),"Ủy nhiệm đại diện chính",string(r,"granted_by"),
+            var mandateRow=base(r,"MANDATE",string(r,"subject_user_id"),org,string(r,"org_name"),"Ủy nhiệm đại diện chính",string(r,"granted_by"),
                 time(r,"valid_from"),time(r,"valid_until"),"ACTIVE".equals(r.get("state")),effective,number(r,"version"),codes,
                 List.of(),issued?(r.get("source_application_id")==null?"/admin/organizations/"+org+"/lifecycle":"/admin/organization-applications/"+string(r,"source_application_id")):"/organizations/"+org+"/members",
-                "Trần quyền đại diện/phân công. Quyền học vụ cần phân công theo kỳ; tuyển chọn/Freelance còn cần nguồn hợp tác hợp lệ. Điều chỉnh qua hai Admin độc lập; không sửa trực tiếp tại đây."));
+                "Quyền được giao tiếp: "+codes.size()+". Quyền trực tiếp do Admin phê duyệt: "+strings(r.get("direct_permissions_json")).size()+". Quyền trực tiếp theo kỳ được liệt kê riêng bên dưới; tuyển chọn/Freelance vẫn cần nguồn nghiệp vụ hợp lệ. Điều chỉnh qua hai Admin độc lập.");
+            mandateRow.put("directPermissionCodes",strings(r.get("direct_permissions_json")));mandateRow.put("delegablePermissionCodes",codes);mandateRow.put("directScope",r.get("direct_scope"));mandateRow.put("directConfigured",bool(r,"direct_configured"));out.add(mandateRow);
         }
     }
     private boolean independent(String user,String org) {
@@ -122,10 +123,11 @@ public class PermissionManagement {
     private void school(Authentication auth,String user,boolean issued,List<Map<String,Object>> out) {
         for(var r:jdbc.queryForList("SELECT d.*,o.name AS org_name,t.term_code FROM school_delegations d JOIN organizations o ON o.id=d.school_org_id JOIN terms t ON t.id=d.term_id WHERE "+(issued?"d.granted_by=?":"d.user_id=?"),user)) {
             String id=string(r,"id"),org=string(r,"school_org_id"),term=string(r,"term_id");
-            boolean manage=canSchoolManage(auth,r);if(issued&&!manage)continue;
+            boolean manage=r.get("execution_mandate_id")==null&&canSchoolManage(auth,r);if(issued&&!manage)continue;
             var d=schoolRows.read(id);var codes=d.permissionCodes();var effective=codes.stream().filter(p->schools.currentAssignment(id,d.userId(),org,term,p)).toList();
-            var row=base(r,"SCHOOL_DELEGATION",d.userId(),org,string(r,"org_name"),"Nhà trường · "+string(r,"term_code"),d.grantedBy(),d.validFrom(),d.validUntil(),d.active(),!effective.isEmpty(),d.version(),codes,effective,"/workspace/delegations",
+            var row=base(r,"SCHOOL_DELEGATION",d.userId(),org,string(r,"org_name"),(r.get("execution_mandate_id")!=null?"Đại diện trực tiếp thực hiện · ":"Nhà trường · ")+string(r,"term_code"),d.grantedBy(),d.validFrom(),d.validUntil(),d.active(),!effective.isEmpty(),d.version(),codes,effective,"/workspace/delegations",
                 "Chỉ có hiệu lực trong trường/kỳ và trần của nguồn cấp. Thu hồi/giảm quyền nguồn có thể làm phân công cấp dưới mất hiệu lực; quyền từ nguồn khác vẫn được kiểm riêng.");
+            row.put("directExecution",r.get("execution_mandate_id")!=null);
             row.put("profileReadFields",d.profileReadFields());
             row.put("effectiveProfileReadFields",effective.contains("student_profile:school:read")?schools.effectiveProfileFields(id).stream().sorted().toList():List.of());
             if(issued&&d.active()) {

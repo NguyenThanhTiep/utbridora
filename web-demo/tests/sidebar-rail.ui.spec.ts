@@ -7,6 +7,31 @@ const term = '44444444-4444-4444-8444-444444444444';
 const coopId = '55555555-5555-4555-8555-555555555555';
 const pageOf = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
 
+for (const role of ['ENTERPRISE', 'SCHOOL_STAFF'] as const) {
+  test(`${role} direct onboarding entry has readable sidebar before the cooperation module loads`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockSession(page, role);
+    const portalRequests: string[] = [];
+    page.on('request', request => {
+      if (/PortalWorkspace|\/portal\.css/.test(request.url())) portalRequests.push(request.url());
+    });
+    await page.goto('/onboarding/applications/new');
+    const sidebar = page.locator('#main-navigation');
+    await expect(page.locator('.workspace')).toHaveClass(/\bworkspace-t5\b/);
+    await expect(sidebar).toHaveCSS('background-image', /linear-gradient/);
+    await expect(sidebar.locator('.sidebar-user b')).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(sidebar.locator('.brand-lockup')).toHaveClass(/\binverse\b/);
+    expect(portalRequests).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.reload();
+    await expect(sidebar).toHaveCSS('background-image', /linear-gradient/);
+    expect(portalRequests).toEqual([]);
+    await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
+    await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
+    await expect(sidebar).toHaveCSS('background-image', /linear-gradient/);
+  });
+}
+
 async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_STAFF' | 'STUDENT', withUnread = false, customPermissions?: string[]) {
   const organizationId = role === 'ADMIN' ? null : role === 'ENTERPRISE' ? enterprise : school;
   const permissions = customPermissions || (role === 'ADMIN'

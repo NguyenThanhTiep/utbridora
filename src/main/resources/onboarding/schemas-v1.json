@@ -770,6 +770,34 @@
           "maxItems": 7,
           "uniqueItems": true,
           "default": []
+        },
+        "directPermissionCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "directProfileReadFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "directScope": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "ACTIVE_TERMS",
+            "ORGANIZATION"
+          ]
         }
       },
       "required": [
@@ -4832,6 +4860,34 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "directPermissionCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "directProfileReadFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "directScope": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "ACTIVE_TERMS",
+            "ORGANIZATION"
+          ]
         }
       },
       "required": [
@@ -6645,6 +6701,34 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "directPermissionCodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "directProfileReadFields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 10,
+          "uniqueItems": true
+        },
+        "directScope": {
+          "type": "string",
+          "enum": [
+            "NONE",
+            "ACTIVE_TERMS",
+            "ORGANIZATION"
+          ]
         }
       },
       "required": [
