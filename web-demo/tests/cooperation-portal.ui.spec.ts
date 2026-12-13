@@ -2683,9 +2683,17 @@ for (const schoolSide of [true, false]) for (const width of [1440,390,320]) test
     const firstFour=await scroll.locator('tbody tr').evaluateAll(nodes=>nodes.slice(0,4).map(node=>node.getBoundingClientRect().height));
     expect(firstFour.reduce((sum,h)=>sum+h,0)).toBeLessThanOrEqual(dimensions.height);
   }
-  await scroll.scrollIntoViewIfNeeded();await scroll.hover();
+  await scroll.evaluate(node=>{node.scrollTop=0;});
+  await scroll.locator('tbody tr').nth(1).hover();
   const before=await page.evaluate(()=>scrollY),titleTop=(await tasks.locator('.school-section-head').boundingBox())!.y;
-  await page.mouse.wheel(0,300);await expect.poll(()=>scroll.evaluate(node=>node.scrollTop)).toBeGreaterThan(100);
+  await page.mouse.wheel(0,300);
+  await expect.poll(async () => {
+    const position = await scroll.evaluate(node=>({list:node.scrollTop,page:window.scrollY}));
+    expect(position.page).toBe(before);
+    // Send another wheel input only while the list is still at the top.
+    if (position.list === 0) await page.mouse.wheel(0,300);
+    return position.list;
+  }, {intervals:[350]}).toBeGreaterThan(100);
   expect(await page.evaluate(()=>scrollY)).toBe(before);
   expect(Math.abs((await tasks.locator('.school-section-head').boundingBox())!.y-titleTop)).toBeLessThan(1);
   if(width===1440){const heading=await scroll.locator('thead').boundingBox(),frame=await scroll.boundingBox();
