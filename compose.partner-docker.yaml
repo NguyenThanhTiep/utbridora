@@ -92,6 +92,15 @@ services:
     ports: ["127.0.0.1:${PARTNER_DOCKER_MAIL_PORT:-18189}:8025"]
     mem_limit: 128m
     restart: unless-stopped
+  ollama:
+    profiles: [assistant-experimental]
+    image: ollama/ollama:latest
+    volumes: [partner_ollama:/root/.ollama]
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: '2'
+    mem_limit: 3g
+    restart: unless-stopped
   dataset-init:
     image: ${PARTNER_DOCKER_PROJECT:-utbridora-partner-docker-20261130}-backend:local
     entrypoint: [java, -Xmx1536m, -Dloader.main=vn.utbridora.auth.bootstrap.DatasetImportCli, -cp, /app/app.jar, org.springframework.boot.loader.launch.PropertiesLauncher]
@@ -160,3 +169,4 @@ volumes:
   partner_mysql:
   partner_files:
   partner_runtime:
+  partner_ollama:
