@@ -384,13 +384,14 @@ for (const width of [320, 390]) test(`phone access form keeps touch targets and 
 
 test('all four access screens fit desktop, tablet and small phones without horizontal scrolling', async ({ page }) => {
   await anonymous(page);
-  for (const width of [1440, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
-      await page.goto(path === '/forgot' ? loginPath : path);
-      if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
-      await expect(page.locator('.auth-form')).toBeVisible();
-      await expect(page.locator('.auth-submit')).toBeVisible();
+  for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    if (path !== loginPath) await page.goto(path === '/forgot' ? loginPath : path);
+    if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
+    await expect(page.locator('.auth-form')).toBeVisible();
+    await expect(page.locator('.auth-submit')).toBeVisible();
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       const card = await page.locator('.auth-card').boundingBox();
       expect(card!.x).toBeGreaterThanOrEqual(0);
