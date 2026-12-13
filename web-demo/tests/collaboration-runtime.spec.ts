@@ -36,8 +36,10 @@ test('two authorized browsers exchange durable text and CLEAN files by SSE, relo
     await expect(hp.locator('.chat-message-bubble').getByText(/^Synthetic student reply @/)).toBeVisible();
     const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF\n');
     await sp.getByLabel('Đính kèm tệp', { exact: true }).setInputFiles({ name: 'private-student-name.pdf', mimeType: 'application/pdf', buffer: pdf });
-    await expect(sp.getByText('private-student-name.pdf — Sẵn sàng', { exact: true })).toBeVisible();
-    await sp.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
+    await expect(sp.getByText('private-student-name.pdf', { exact: true })).toBeVisible();
+    const sendAttachment = sp.getByRole('button', { name: 'Gửi tin nhắn', exact: true });
+    await expect(sendAttachment).toBeEnabled();
+    await sendAttachment.click();
     const file = hp.getByRole('button', { name: /^Tải tệp .*\.pdf$/ }); await expect(file).toBeEnabled();
     const downloading = hp.waitForEvent('download'); await file.click(); const downloaded = await downloading;
     expect(downloaded.suggestedFilename()).not.toContain('private-student-name'); expect(await readFile((await downloaded.path())!)).toEqual(pdf);
