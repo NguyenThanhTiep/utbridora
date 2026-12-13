@@ -16,6 +16,12 @@ public class GroupConversationIdentity {
     public Map<String,String> labels(Authentication auth,GroupConversationOwner.Access access,Set<String> requested){
         var labels=new HashMap<String,String>();
         if(!access.ownerType().equals("GROUP"))return owners.getObject().adapter(access.ownerType()).labels(auth,access,requested);
+        // Duy's staff badges/names use the current owner roster, whose HR/Mentor chain was revalidated.
+        // Student names below still require the existing explicit profile-field release.
+        for(var member:access.members())if(requested.contains(member.userId())&&!member.staffRoles().isEmpty()) {
+            String name=jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,member.userId());
+            if(name!=null&&!name.isBlank())labels.put(member.userId(),name.strip());
+        }
         // Room membership alone never releases another student's name.
         if(!core.hasOrganization(auth,access.enterpriseOrgId(),Role.ENTERPRISE,"student_profile:shared:read"))return labels;
         var allowed=access.members().stream().map(GroupConversationOwner.Member::userId).collect(java.util.stream.Collectors.toSet());

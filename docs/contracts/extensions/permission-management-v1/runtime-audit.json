@@ -4,7 +4,7 @@
   "scope": "Additive permission amendment audit; no account or authority is seeded.",
   "actions": [
     {"action":"CAPABILITY_AMENDED","resourceType":"capability_assignment","metadata":["assignmentKind","reasonCode","decisionRef","oldVersion","newVersion","before","after"]},
-    {"action":"ORG_MANDATE_PERMISSIONS_ADDED","resourceType":"organization_lifecycle","metadata":["version","decisionId","addedPermissionCodes","removedPermissionCodes","addedProfileFields","removedProfileFields"]},
-    {"action":"ORG_MANDATE_PERMISSIONS_AMENDED","resourceType":"organization_lifecycle","metadata":["version","decisionId","addedPermissionCodes","removedPermissionCodes","addedProfileFields","removedProfileFields"]}
+    {"action":"ORG_MANDATE_PERMISSIONS_ADDED","resourceType":"organization_lifecycle","metadata":["version","decisionId","addedPermissionCodes","removedPermissionCodes","addedProfileFields","removedProfileFields","directPermissionCodes","directProfileReadFields","directScope"]},
+    {"action":"ORG_MANDATE_PERMISSIONS_AMENDED","resourceType":"organization_lifecycle","metadata":["version","decisionId","addedPermissionCodes","removedPermissionCodes","addedProfileFields","removedProfileFields","directPermissionCodes","directProfileReadFields","directScope"]}
   ]
 }

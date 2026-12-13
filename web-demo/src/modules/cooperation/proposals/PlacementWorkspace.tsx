@@ -6,7 +6,7 @@ import { DateInput } from '../../../ui/DateInput';
 import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import type { ContractPage } from '../../student/types';
 import type { Demand } from '../types';
-import type { SchoolProposal } from './types';
+import type { SchoolProposal, SharedProfile } from './types';
 import { scopedRead, workflowError } from './api';
 import { useWorkflowCommand } from './useWorkflowCommand';
 import { WorkspaceHandoff } from './WorkspaceHandoff';
@@ -124,6 +124,31 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
     [school, candidates],
   );
   const identities = useStudentIdentities(studentIds, school ? demand.data.termId : undefined);
+  const enterpriseProposalKey = !school ? (result?.content || []).map(item => item.proposalItemId).filter(Boolean).join(',') : '';
+  const [enterpriseIdentities, setEnterpriseIdentities] = useState<Record<string, { displayName?: string; studentCode?: string; checked: boolean }>>({});
+  useEffect(() => {
+    if (school || !enterpriseProposalKey) { setEnterpriseIdentities({}); return; }
+    const ids = [...new Set(enterpriseProposalKey.split(',').filter(Boolean))];
+    const c = new AbortController();
+    void Promise.allSettled(ids.map(async proposalId => {
+      const shared = await scopedRead<SharedProfile>(org, `/enterprise/proposals/${proposalId}/profile`, c.signal);
+      const valid = Number.isFinite(Date.parse(shared.validUntil)) && Date.parse(shared.validUntil) > Date.now();
+      return [proposalId, {
+        displayName: valid && shared.allowedFields.includes('displayName') ? shared.data.displayName?.trim() || undefined : undefined,
+        studentCode: valid && shared.allowedFields.includes('studentCode') ? shared.data.studentCode?.trim() || undefined : undefined,
+        checked: true,
+      }] as const;
+    })).then(results => {
+      if (c.signal.aborted) return;
+      const next: Record<string, { displayName?: string; studentCode?: string; checked: boolean }> = {};
+      results.forEach((res, idx) => {
+        if (res.status === 'fulfilled') next[res.value[0]] = res.value[1];
+        else next[ids[idx]] = { checked: true };
+      });
+      setEnterpriseIdentities(next);
+    });
+    return () => c.abort();
+  }, [org, school, enterpriseProposalKey, revision]);
   useEffect(() => {
     if (initialCandidateId && candidates.some(item => item.proposalItemId === initialCandidateId && item.state === 'ENTERPRISE_ACCEPTED'
       && !item.placementId && item.shareIsActive && item.eligibilityVersion > 0)) setSelected(initialCandidateId);
@@ -139,16 +164,22 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
     const guide = statusGuides[item.state]?.[school ? 'school' : 'enterprise'];
     const handoff = links[item.placementId];
     const studentId = candidateStudentByProposal[item.proposalItemId];
+    const enterpriseIdent = !school ? enterpriseIdentities[item.proposalItemId] : undefined;
     const identity = school ? studentId ? identities[studentId] : null : profile ? {
       displayName: profile.allowedFields.includes('displayName') ? profile.data.displayName?.trim() : undefined,
       studentCode: profile.allowedFields.includes('studentCode') ? profile.data.studentCode?.trim() : undefined,
+    } : enterpriseIdent ? {
+      displayName: enterpriseIdent.displayName,
+      studentCode: enterpriseIdent.studentCode,
     } : null;
     const titleId = `placement-detail-title-${item.placementId}`;
     return <article key={item.placementId} className={`placement-item-card state-${item.state.toLowerCase()}`}>
       <div className="placement-card-header">
         <div className="placement-title-group">
           {school && <span className="placement-seq-badge">#{seq}</span>}
-          <h5 id={inModal ? titleId : undefined}>{school ? `Tiếp nhận ${seq} · ${states[item.state] || item.state}` : `Hồ sơ tiếp nhận #${seq}`}</h5>
+          <h5 id={inModal ? titleId : undefined}>{school
+            ? `Tiếp nhận ${seq} · ${states[item.state] || item.state}`
+            : identity?.displayName ? `${identity.displayName} · Hồ sơ tiếp nhận #${seq}` : `Hồ sơ tiếp nhận #${seq}`}</h5>
         </div>
         <div className="placement-header-actions">
           <span className={`status-pill pill-${item.state.toLowerCase()}`}>
@@ -265,15 +296,37 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
       </div>
       {!school && !result.content.length && <p>{search ? 'Không tìm thấy hồ sơ tiếp nhận khớp từ khóa trong phạm vi được phép.' : 'Chưa có hồ sơ tiếp nhận trong nhóm trạng thái này.'}</p>}
       {!school && !!result.content.length && <div className="proposal-table enterprise-placement-scroll" role="region" tabIndex={0} aria-label="Danh sách hồ sơ tiếp nhận"><table><thead><tr><th>Hồ sơ tiếp nhận</th><th>Trạng thái</th><th>Thời gian thực tập</th><th aria-label="Chi tiết" /></tr></thead>
-        <tbody>{visibleItems.map(({ item, seq }) => <tr key={item.placementId} className={expandedPlacement === item.placementId ? 'table-row-selected' : undefined}
-          {...recordRow(() => setExpandedPlacement(item.placementId), blocked || !!decision)}>
-          <th scope="row">Hồ sơ tiếp nhận #{seq}</th>
-          <td><span className={'status-pill pill-' + item.state.toLowerCase()}>{states[item.state] || item.state}</span></td>
-          <td>{formatDateDMY(item.startDate)} – {formatDateDMY(item.endDate)}</td><td><div className="button-row">
-            <button type="button" className="secondary" disabled={blocked} aria-expanded={expandedPlacement === item.placementId}
-              onClick={() => setExpandedPlacement(item.placementId)}>Xem chi tiết<Icon name="chevron-right" size={15} /></button>
-          </div></td>
-        </tr>)}</tbody></table></div>}
+        <tbody>{visibleItems.map(({ item, seq }) => {
+          const ident = enterpriseIdentities[item.proposalItemId];
+          return <tr key={item.placementId} className={expandedPlacement === item.placementId ? 'table-row-selected' : undefined}
+            {...recordRow(() => setExpandedPlacement(item.placementId), blocked || !!decision)}>
+            <th scope="row">
+              {ident?.displayName ? (
+                <div className="proposal-student-ident">
+                  <strong>{ident.displayName}</strong>
+                  <small>Hồ sơ tiếp nhận #{seq}{ident.studentCode ? ` · MSSV ${ident.studentCode}` : ''}</small>
+                </div>
+              ) : ident?.studentCode ? (
+                <div className="proposal-student-ident">
+                  <strong>MSSV {ident.studentCode}</strong>
+                  <small>Hồ sơ tiếp nhận #{seq}</small>
+                </div>
+              ) : ident?.checked ? (
+                <div className="proposal-student-ident">
+                  <strong>Hồ sơ tiếp nhận #{seq}</strong>
+                  <small>Chưa cấp quyền hiển thị tên</small>
+                </div>
+              ) : (
+                <span>Hồ sơ tiếp nhận #{seq}</span>
+              )}
+            </th>
+            <td><span className={'status-pill pill-' + item.state.toLowerCase()}>{states[item.state] || item.state}</span></td>
+            <td>{formatDateDMY(item.startDate)} – {formatDateDMY(item.endDate)}</td><td><div className="button-row">
+              <button type="button" className="secondary" disabled={blocked} aria-expanded={expandedPlacement === item.placementId}
+                onClick={() => setExpandedPlacement(item.placementId)}>Xem chi tiết<Icon name="chevron-right" size={15} /></button>
+            </div></td>
+          </tr>;
+        })}</tbody></table></div>}
       {modalItem && <WorkflowDetailDialog key={modalItem.item.placementId} labelledBy={`placement-detail-title-${modalItem.item.placementId}`}
         compact className={'placement-detail-dialog' + (school ? '' : ' enterprise-placement-dialog')} blocked={blocked || !!decision} onClose={() => setExpandedPlacement(null)}>
         {!decision && <Notice message={error || command.message} tone="error" />}

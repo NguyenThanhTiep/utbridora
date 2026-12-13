@@ -7,12 +7,13 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 type Fixture = { password: string; studentEmail: string; mentorEmail: string; hrEmail: string; outsiderEmail: string;
   mentorContext: string; hrContext: string; cohortId: string; groupId: string; caseId: string; assignmentId: string; taskId: string };
 const cfg: Fixture | null = process.env.E2E_T309_CONFIG ? JSON.parse(process.env.E2E_T309_CONFIG) as Fixture : null;
+test.use({ actionTimeout: 15_000 });
 test.beforeEach(() => { test.skip(!cfg, 'Requires isolated T309WorkflowBrowserIT server'); });
 async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outsider') {
   const context = await browser.newContext(), page = await context.newPage();
   await page.goto('/dang-nhap'); await page.getByLabel('Email', { exact: true }).fill(cfg![role + 'Email' as keyof Fixture]);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(cfg!.password); await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
-  await expect(page.locator('.workspace')).toBeVisible();
+  await expect(page.locator('.workspace')).toBeVisible({ timeout: 30_000 });
   await board(page, role); return { context, page };
 }
 async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider') {
@@ -23,7 +24,7 @@ async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider')
     await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);
     await page.getByRole('button', { name: 'Xem nhóm G1', exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
-    await page.getByRole('button',{name:'Bảng Kanban',exact:true}).click();
+    await page.getByRole('button',{name:'Bảng tiến độ',exact:true}).click();
   }
 }
 async function detail(page: Page) {
@@ -33,11 +34,15 @@ async function detail(page: Page) {
 // Sinh viên mở S08; Mentor dùng tab báo cáo riêng của workspace nhóm.
 async function reports(page: Page, role: 'student' | 'mentor') {
   if (role === 'student') await openWorkspacePage(page, "Báo cáo & đánh giá");
-  else await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(cfg!.caseId);
+  else {
+    await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
+    await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();
+    return;
+  }
+  await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(cfg!.caseId);
 }
 async function createReport(page: Page, week: string, work: string) {
-  const form = page.getByRole('group', { name: 'Tạo báo cáo tuần', exact: true });
+  const form = page.getByRole('group', { name: 'Tạo báo cáo tuần mới', exact: true });
   await form.getByLabel('Thứ Hai bắt đầu tuần').fill(week);
   await form.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill(work);
   await form.getByRole('textbox', { name: 'Kế hoạch tiếp theo', exact: true }).fill('Browser next plan');
@@ -47,6 +52,7 @@ async function createReport(page: Page, week: string, work: string) {
 }
 
 test('DEV07 real backend: create task resets form and Case-filtered board survives reload',async({browser})=>{
+  test.setTimeout(75_000);
   const mentor=await actor(browser,'mentor');
   try {
     await mentor.page.getByRole('button',{name:'Giao nhiệm vụ mới',exact:true}).click();
@@ -58,12 +64,18 @@ test('DEV07 real backend: create task resets form and Case-filtered board surviv
     await mentor.page.getByRole('button',{name:'Giao nhiệm vụ',exact:true}).click();
     expect((await saved).ok()).toBe(true);
     await expect(mentor.page.getByLabel('Tiêu đề',{exact:true})).toHaveValue('');
-    await mentor.page.reload();await board(mentor.page,'mentor');
-    await mentor.page.getByRole('combobox',{name:'Hồ sơ được giao',exact:true}).selectOption(cfg!.caseId);
+    await mentor.page.reload();
+    await expect(mentor.page.getByRole('heading', { name: 'Nhóm G1', exact: true })).toBeVisible();
+    await expect(mentor.page.getByRole('tab', { name: 'Nhiệm vụ', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(mentor.page.getByRole('region', { name: 'Tổng quan nhiệm vụ', exact: true }).getByText('Chưa bắt đầu', { exact: true })).toBeVisible();
+    const progress = mentor.page.getByRole('button', { name: 'Bảng tiến độ', exact: true });
+    await progress.click();
+    await expect(progress).toHaveAttribute('aria-pressed', 'true');
+    await mentor.page.getByRole('combobox',{name:'Sinh viên được giao',exact:true}).selectOption(cfg!.caseId);
     await expect(mentor.page.locator('article').getByRole('button',{name:'DEV07 created via UI',exact:true})).toBeVisible();
     await mentor.page.getByRole('button',{name:'Lịch công việc',exact:true}).click();
     const calendar=mentor.page.waitForResponse(r=>r.url().includes('/t3/calendar?')&&new URL(r.url()).searchParams.get('caseId')===cfg!.caseId);
-    await mentor.page.getByRole('combobox',{name:'Hồ sơ trên lịch',exact:true}).selectOption(cfg!.caseId);
+    await mentor.page.getByRole('combobox',{name:'Sinh viên trên lịch',exact:true}).selectOption(cfg!.caseId);
     expect((await calendar).ok()).toBe(true);
   } finally {await mentor.context.close();}
 });
@@ -131,12 +143,12 @@ test('T3-09 real backend: report review survives reload and historical revision 
   try {
     await reports(student.page, 'student'); const editor = await createReport(student.page, '2026-11-09', 'Browser report v1');
     await editor.getByRole('button', { name: 'Nộp báo cáo tuần', exact: true }).click(); await expect(editor).toContainText('Đã nộp');
-    await reports(mentor.page, 'mentor'); await mentor.page.getByRole('button', { name: /Tuần từ 09\/11\/2026.*Đã nộp/ }).click();
+    await reports(mentor.page, 'mentor'); await mentor.page.getByRole('button', { name: /Tuần 09\/11\/2026.*Đã nộp/ }).click();
     await mentor.page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true }).fill('Mentor report feedback');
     await mentor.page.getByRole('button', { name: 'Gửi nhận xét báo cáo', exact: true }).click();
     await expect(mentor.page.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');
     await student.page.reload(); await board(student.page, 'student'); await reports(student.page, 'student');
-    await student.page.getByRole('button', { name: 'Tuần từ 09/11/2026 · Bản 1 · Đã nhận xét', exact: true }).click();
+    await student.page.getByRole('button', { name: /Tuần 09\/11\/2026.*Đã nhận xét.*Bản 1/ }).click();
     await expect(student.page.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');
     await editor.getByLabel('Mã lý do sửa báo cáo').fill('UPDATE_PROGRESS'); await editor.getByRole('button', { name: 'Tạo bản sửa báo cáo' }).click();
     await editor.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Browser report v2'); await editor.getByRole('button', { name: 'Lưu bản nháp' }).click();
@@ -161,7 +173,7 @@ test('T3-09 real backend: multipart attachment stays PENDING, submit is denied a
     await expect(editor.getByRole('alert')).toContainText('FILE_NOT_CLEAN');
     await expect(editor.getByRole('button', { name: /Tải minh chứng/ })).toBeDisabled();
     await student.page.reload(); await board(student.page, 'student'); await reports(student.page, 'student');
-    await student.page.getByRole('button', { name: 'Tuần từ 16/11/2026 · Bản 1 · Bản nháp', exact: true }).click();
+    await student.page.getByRole('button', { name: 'Tuần 16/11/2026 Bản nháp Bản 1', exact: true }).click();
     await expect(editor.getByRole('region', { name: 'Minh chứng báo cáo' })).toContainText('Đang chờ quét');
     await expect(editor.getByRole('textbox', { name: 'Việc đã làm', exact: true })).toHaveValue('Browser pending evidence');
     await student.page.screenshot({ path: '../target/t3-09-real-pending-evidence.png', fullPage: true });

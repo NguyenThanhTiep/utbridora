@@ -33,30 +33,39 @@ test('anonymous unknown route shows not found and recovery uses a local login ro
   await page.goto('/does-not-exist?returnTo=https://evil.example');await expect(page.getByRole('heading',{level:1,name:'Không tìm thấy trang',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Đến trang đăng nhập',exact:true}).click();await expect(page).toHaveURL('/dang-nhap');await expect(page.getByRole('heading',{name:'Đăng nhập',exact:true})).toBeVisible();
 });
-test('actual demand editor restores a reload draft into React state and remains on the same destination',async({page})=>{
+test('the demand editor no longer stores reload drafts and clears legacy form drafts on startup',async({page})=>{
   await enterprise(page);await page.goto('/enterprise/demands');
   await page.getByRole('button',{name:'Tạo nhu cầu',exact:true}).click();
   const title=page.getByLabel('Tên nhu cầu',{exact:true});
   await title.fill('Bản nháp trước khi reload');
+  const legacyKey='utbridora:form-draft:dirty-editor-user:legacy';
+  const stored=await page.evaluate(key=>{
+    const drafts=Object.keys(sessionStorage).filter(name=>name.startsWith('utbridora:form-draft:'));
+    sessionStorage.setItem(key,JSON.stringify({savedAt:Date.now(),fields:{title:'Bản nháp cũ'}}));
+    sessionStorage.setItem('test-workspace-selection','keep');
+    return drafts;
+  },legacyKey);
+  expect(stored).toEqual([]);
   page.once('dialog',dialog=>dialog.accept());await page.reload();
   await expect(page).toHaveURL('/enterprise/demands');
   await page.getByRole('button',{name:'Tạo nhu cầu',exact:true}).click();
-  await page.getByRole('button',{name:'Khôi phục nội dung',exact:true}).click();
-  await expect(title).toHaveValue('Bản nháp trước khi reload');
-  await title.fill('Tiếp tục chỉnh sau khôi phục');await expect(title).toHaveValue('Tiếp tục chỉnh sau khôi phục');
+  await expect(page.getByRole('complementary',{name:'Bản nháp chưa gửi'})).toHaveCount(0);
+  await expect(title).toHaveValue('');
+  const remaining=await page.evaluate(key=>({draft:sessionStorage.getItem(key),selection:sessionStorage.getItem('test-workspace-selection')}),legacyKey);
+  expect(remaining).toEqual({draft:null,selection:'keep'});
 });
-test('actual app reauthenticates over its demand editor without navigation or losing typed data',async({page})=>{
+test('signing in after session expiry restores the demand route without replaying the form',async({page})=>{
   await enterprise(page);await page.goto('/enterprise/demands');
   await page.getByRole('button',{name:'Tạo nhu cầu',exact:true}).click();
   const title=page.getByLabel('Tên nhu cầu',{exact:true});await title.fill('Bản nháp đang nhập');
   await page.evaluate(async()=>{
     const entry='/src/api.ts';const module=await import(entry);try{await module.api('/trigger-expiry');}catch{}
   });
-  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục'})).toBeVisible();
-  await page.getByLabel('Mật khẩu để tiếp tục',{exact:true}).fill('Synthetic-Password-123');
-  await page.getByRole('button',{name:'Đăng nhập và tiếp tục'}).click();
-  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục'})).toHaveCount(0);
-  await expect(page).toHaveURL('/enterprise/demands');await expect(title).toHaveValue('Bản nháp đang nhập');
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await expect(title).toHaveValue('Bản nháp đang nhập');
+  await expect(page).toHaveURL('/dang-nhap');
+  await page.getByLabel('Email',{exact:true}).fill('dirty@example.test');
+  await page.getByLabel('Mật khẩu',{exact:true}).fill('Synthetic-Password-123');
+  await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  await expect(page).toHaveURL('/enterprise/demands');
+  await page.getByRole('button',{name:'Tạo nhu cầu',exact:true}).click();
+  await expect(title).toHaveValue('');
 });

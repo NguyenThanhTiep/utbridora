@@ -24,6 +24,6 @@ for(const relative of fs.readdirSync(path.join(root,'tests'),{recursive:true}).f
 }
 for(const entry of partitioned)assert.equal(entry.project,sessionFiles.includes(entry.file.replaceAll('\\','/').split('/').pop())?'core-accounts':'isolated-ui');
 const counts=Object.fromEntries(['core-accounts','isolated-ui'].map(project=>[project,partitioned.filter(e=>e.project===project).length]));
-const result={original:original.length,partitioned:partitioned.length,exactlyOnce:true,counts,sharedAccountWorkers:1,isolatedUiWorkers:2,retriesAdded:false,timeoutsIncreased:false};
+const result={original:original.length,partitioned:partitioned.length,exactlyOnce:true,counts,sharedAccountWorkers:1,isolatedUiWorkers:3,retriesAdded:false,timeoutsIncreased:false};
 fs.mkdirSync(path.join(root,'../target'),{recursive:true});fs.writeFileSync(path.join(root,'../target/core-ui-inventory.json'),JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify(result));

@@ -469,6 +469,52 @@ test('editor separates saved draft from current publication and searchable choic
   await workflowScreens(page,'manager');
 });
 
+for (const role of ['SCHOOL_STAFF', 'ENTERPRISE'] as const) test(`connection list selects the only organization for ${role}`, async ({ page }) => {
+  const requests = await fixture(page);
+  const kind = role === 'SCHOOL_STAFF' ? 'SCHOOL_PRIMARY' : 'ENTERPRISE_PRIMARY';
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    userId: target, email: 'viewer@example.test', displayName: 'Người xem kiểm thử', memberships: [{ role, organizationId: org }],
+  } }));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{
+    role, organizationId: org, permissions: ['partner:connection:manage'],
+  }] }));
+  let secondOrganization = false;
+  await page.route('**/api/v1/organization-mandates?*', route => {
+    const pageIndex = Number(new URL(route.request().url()).searchParams.get('page'));
+    const entries = pageIndex === 0 ? [
+      { ...mandate, kind },
+      { ...mandate, id: target, kind, effective: false },
+      { ...mandate, id: org, organizationId: target, kind: kind === 'SCHOOL_PRIMARY' ? 'ENTERPRISE_PRIMARY' : 'SCHOOL_PRIMARY' },
+    ] : [{ ...mandate, id: target, organizationId: target, kind }];
+    return route.fulfill({ json: { ...netPage(entries), page: pageIndex, totalPages: secondOrganization ? 2 : 1 } });
+  });
+
+  await page.goto('/partners/connections');
+  const picker = page.getByRole('combobox', { name: 'Tổ chức trao đổi', exact: true });
+  await expect(page).toHaveURL('/partners/connections?workspace=' + org);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+  await expect(picker).toHaveCount(0);
+  expect(new Set(requests.filter(({ path }) => path.startsWith('/connections?')).map(({ workspace }) => workspace))).toEqual(new Set([org]));
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+  await expect(picker).toHaveCount(0);
+
+  await page.goto('/partners/connections?workspace=' + target);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Chọn tổ chức để xem đề nghị kết nối' })).toBeVisible();
+  await picker.selectOption(org);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+
+  secondOrganization = true;
+  await page.goto('/partners/connections');
+  await expect(picker.locator('option')).toHaveCount(3);
+  await expect(picker).toHaveValue('');
+  await picker.selectOption(target);
+  await expect(page).toHaveURL('/partners/connections?workspace=' + target);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+});
+
 test('connection forms and next-step sidebar retain response versions and explicit workspace at all target widths',async({page})=>{
   test.setTimeout(60000);await fixture(page);await page.emulateMedia({reducedMotion:'reduce'});
   let connection={id:record,senderOrganizationId:target,receiverOrganizationId:org,schoolOrganizationId:org,enterpriseOrganizationId:target,state:'PENDING',version:4,submissionNo:1,data:{purpose:'Trao đổi chương trình thực tập',message:'Đề nghị có thông tin để hai bên cùng đối chiếu.',workItems:['Hướng dẫn theo chương trình'],sectorRefs:[],period:{startDate:'2026-12-01',endDate:'2027-05-30'},expectedPlaces:12,location:'Hà Nội'},policyVersion:'UI-1',createdAt:'2026-11-30T00:00:00Z',expiresAt:'2099-12-31T00:00:00Z',lastReason:null,previousRequestId:null};

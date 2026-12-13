@@ -17,9 +17,9 @@ export async function openWorkspacePage(page: Page, title: string) {
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
   if (title === 'Thông báo') {
-    const channels = page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true });
+    const channels = page.getByRole('button', { name: 'Mở thông báo', exact: true });
     if (await channels.getAttribute('aria-expanded') !== 'true') await channels.click();
-    await page.getByRole('region', { name: 'Các kênh thông báo', exact: true }).getByRole('button', {
+    await page.getByRole('region', { name: 'Trung tâm thông báo', exact: true }).getByRole('button', {
       name: /^Thông báo\s*Theo không gian và phạm vi nghiệp vụ$/,
     }).click();
     return;

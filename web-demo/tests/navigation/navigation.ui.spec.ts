@@ -132,7 +132,7 @@ test('student finds cases, reports and hidden results without any assigned tasks
  const f=await fixture(page,{grants:[studentGrant],cases:[studentCase]});await page.goto('/thuc-tap/cua-toi');await ready(page);
  await expect(page.getByRole('heading',{name:'Doanh nghiệp tiếp nhận',exact:true})).toBeVisible();await expect(page.getByText('Chờ bắt đầu',{exact:true})).toBeVisible();
  await page.getByRole('region',{name:'Hồ sơ '+studentCase.caseId,exact:true}).getByRole('button',{name:'Báo cáo & đánh giá',exact:true}).click();
- await expect(page.getByRole('combobox',{name:/Hồ sơ cho báo cáo/}).locator('option')).toHaveCount(2);
+ await expect(page.getByRole('combobox',{name:'Hồ sơ thực tập',exact:true}).locator('option')).toHaveCount(2);
  await page.getByRole('tab',{name:/Kết quả đánh giá/}).click();await expect(page.getByText('Chưa có kết quả được công bố',{exact:true})).toBeVisible();
  await expect(page.getByText('Tổng điểm (thang 100)',{exact:true})).toHaveCount(0);
  expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
@@ -186,7 +186,7 @@ test('account with no memberships retains invitations/onboarding and related cas
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();for(const label of ['Hồ sơ đăng ký tổ chức','Lời mời thành viên','Yêu cầu xem xét'])await expect(page.getByRole('button',{name:label,exact:true})).toBeVisible();await expect(nav(page)).not.toContainText('Danh bạ đối tác');
 });
 test('mixed role selection updates route and the inner evaluation mode',async({page})=>{
- await fixture(page,{grants:[schoolGrant,enterpriseGrant,studentGrant,adminGrant],assignments:[assignment()]});await page.goto('/dang-nhap');await ready(page);await expect(page).toHaveURL(/\/tai-khoan$/);await expect(page.locator('.navigation-scope-status')).toBeVisible();
+ await fixture(page,{grants:[schoolGrant,enterpriseGrant,studentGrant,adminGrant],assignments:[assignment()]});await page.goto('/dang-nhap');await ready(page);await expect(page).toHaveURL(/\/tai-khoan$/);await expect(page.locator('.navigation-scope-status')).toBeHidden();
  await chooseRole(page,'Nhà trường');await expect(page).toHaveURL(/\/school\/overview/);await expect(nav(page)).not.toContainText('Nhu cầu thực tập');
  await nav(page).getByRole('button',{name:'Đợt thực tập',exact:true}).click();await nav(page).getByRole('button',{name:'Đánh giá thực tập',exact:true}).click();await expect(page).toHaveURL(/\/workspace\/evaluations/);await expect(page.getByLabel('Vai trò đánh giá',{exact:true})).toHaveCount(0);
  await expect(page.getByRole('region',{name:'Phạm vi đánh giá',exact:true})).toContainText('Chưa có kỳ đánh giá để chọn.');
@@ -204,14 +204,16 @@ test('enterprise representative without HR keeps business workflows and contextu
  const f=await fixture(page,{grants:[enterpriseGrant],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});
  await page.goto('/enterprise/demands?orgId='+enterprise+'&schoolId='+school+'&termId='+term);await ready(page);
  await expect(nav(page).getByRole('button',{name:'Nhu cầu thực tập',exact:true}).and(page.locator('.workspace-nav-item'))).toBeVisible();
- await expect(nav(page).getByRole('button',{name:'Báo cáo',exact:true})).toBeVisible();await expect(nav(page)).not.toContainText('Cơ hội & ứng tuyển');
+ await expect(nav(page)).not.toContainText('Cơ hội & ứng tuyển');
  await nav(page).getByRole('button',{name:'Thực tập',exact:true}).click();await expect(nav(page)).not.toContainText('Tổng quan HR');
  for(const label of ['Ứng viên đề xuất','Tiếp nhận thực tập'])await expect(nav(page).getByRole('button',{name:label,exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Đối tác & hợp tác',exact:true}).click();
  await expect(nav(page).getByRole('button',{name:'Xác minh theo trường',exact:true})).toBeVisible();
  await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toBeVisible();
- await nav(page).getByRole('button',{name:'Báo cáo',exact:true}).click();await nav(page).getByRole('button',{name:'Thống kê bảo mật',exact:true}).click();
- await expect(page).toHaveURL('/enterprise/statistics?'+new URLSearchParams({o:compactFixtureId(enterprise),s:compactFixtureId(school),t:compactFixtureId(term)}));
+ const statistics = '/enterprise/statistics?'+new URLSearchParams({o:compactFixtureId(enterprise),s:compactFixtureId(school),t:compactFixtureId(term)});
+ await page.goto(statistics);
+ await expect(page.getByRole('heading', { name: 'Thống kê bảo mật', level: 1, exact: true })).toBeVisible();
+ await expect(page).toHaveURL(statistics);
  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/demands\?/);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const menu=page.locator('.role-menu-popover');
  await expect(menu.getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.screenshot({path:resolve(captures,'ENTERPRISE_REPRESENTATIVE.png')});
@@ -261,8 +263,54 @@ test('mobile drawer omits the selector and preserves focus trapping, Escape and 
  await page.getByRole('button',{name:'Mở menu điều hướng',exact:true}).click();await ready(page);await expect(nav(page)).toBeVisible();
  await page.getByRole('button',{name:'Đóng menu điều hướng',exact:true}).focus();await page.keyboard.press('Shift+Tab');expect(await page.evaluate(()=>document.activeElement?.closest('aside')?.id)).toBe('main-navigation');
  await page.screenshot({path:resolve(captures,'SCHOOL_MOBILE_MENU.png')});await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Mở menu điều hướng',exact:true})).toBeFocused();
- await page.getByRole('button',{name:'Mở các kênh thông báo',exact:true}).click();const channels=page.getByRole('region',{name:'Các kênh thông báo',exact:true});await expect(channels.getByRole('button')).toHaveCount(2);await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Mở thông báo',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Thông báo nghiệp vụ',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:/^Thông báo mạng lưới/})).toBeVisible();
+ await page.keyboard.press('Escape');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.screenshot({path:resolve(captures,'SCHOOL_MOBILE_CONTENT.png')});
+});
+
+test('sidebar reveals the current page after reload and expands its labels on mobile', async ({ page }) => {
+ await page.setViewportSize({ width: 1280, height: 420 });
+ await page.emulateMedia({ reducedMotion: 'reduce' });
+ await fixture(page, { grants: [schoolGrant], mandates: [mandate('SCHOOL_PRIMARY', school)] });
+ await page.goto('/school/reports');
+ await ready(page);
+ const navigation = nav(page);
+ const report = navigation.getByRole('button', { name: 'Thống kê đối chiếu', exact: true });
+ await expect(report).toHaveAttribute('aria-current', 'page');
+ await page.reload();
+ await expect(report).toHaveAttribute('aria-current', 'page');
+ await expect.poll(() => report.evaluate(button => {
+   const bounds = button.getBoundingClientRect(), scrollport = button.closest('nav')!.getBoundingClientRect();
+   return bounds.top >= scrollport.top && bounds.bottom <= scrollport.bottom;
+ })).toBe(true);
+ await expect(page.locator('#main-navigation .u417-ind')).toHaveCSS('opacity', '1');
+ await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
+ await expect(navigation.getByRole('button', { name: 'Báo cáo', exact: true })).toHaveAttribute('aria-expanded', 'false');
+ await page.setViewportSize({ width: 390, height: 700 });
+ await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
+ await expect(navigation.getByRole('button', { name: 'Báo cáo', exact: true })).toHaveAttribute('aria-expanded', 'true');
+ await expect(report).toHaveAttribute('aria-current', 'page');
+ await expect(report).toBeVisible();
+ expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('the active screening item keeps its highlight away from the pointer', async ({ page }) => {
+ await page.emulateMedia({ reducedMotion: 'reduce' });
+ await fixture(page, { grants: [enterpriseGrant], mandates: [mandate('ENTERPRISE_PRIMARY', enterprise)] });
+ await page.goto('/tuyen-chon');
+ await ready(page);
+ const active = nav(page).getByRole('button', { name: 'Tuyển chọn', exact: true });
+ const sibling = nav(page).getByRole('button', { name: 'Freelance', exact: true });
+ const activeBackground = 'rgb(19, 123, 108)';
+ await expect(active).toHaveAttribute('aria-current', 'page');
+ await expect(active).toHaveCSS('background-color', activeBackground);
+ await active.hover();
+ await expect(active).toHaveCSS('background-color', activeBackground);
+ await sibling.hover();
+ await expect(active).toHaveCSS('background-color', activeBackground);
+ await expect(sibling).not.toHaveCSS('background-color', activeBackground);
 });
 
 for(const role of [schoolGrant,enterpriseGrant,studentGrant,adminGrant])test('desktop account menu exposes personal workflows for '+role.role,async({page})=>{

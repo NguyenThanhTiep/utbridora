@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { EmptyState, Icon, LoadingState } from '../../../components';
 import type { CaseRef } from '../../internship/cases';
 import { workflowError } from '../../internship/workflow-api';
@@ -23,7 +23,7 @@ function TermProgress({ term, completed }: { term: TermReference; completed: boo
   const percent = completed ? 100 : progress.percent;
   const text = completed ? 'Đã hoàn thành thực tập' : status === 'before' ? 'Chưa bắt đầu · còn ' + daysUntil + ' ngày' : status === 'after' ? 'Kỳ đã kết thúc'
     : 'Tuần ' + week + '/' + weeks + ' · còn ' + daysLeft + ' ngày';
-  const label = (completed ? 'Tiến độ thực tập kỳ ' : 'Tiến độ kỳ ') + term.termCode;
+  const label = 'Tiến độ kỳ thực tập';
   return <div className={'student-term-progress' + (completed ? ' is-done' : '')}>
     <div className="student-term-progress-head"><span>{label}</span><b>{text}</b></div>
     <div className="student-term-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
@@ -33,8 +33,7 @@ function TermProgress({ term, completed }: { term: TermReference; completed: boo
 }
 
 // T2-F22: vị trí đã chốt (lời mời đã nhận có Placement, BC23) và kỳ thực tập (hồ sơ T3 CP-WS1, học kỳ T5 BC21). Chỉ đọc API thật.
-// children: ghi chú hiển thị ở chân thẻ (điều kiện bắt đầu nhiệm vụ của S07).
-export function MyInternship({ userId, children }: { userId: string; children?: ReactNode }) {
+export function MyInternship({ userId }: { userId: string }) {
   const { caseIds, assignments, error: caseError, retry } = useMyCaseIds(userId);
   // Frame 477:12406 "Kỳ thực tập của tôi": 3 ô số liệu đếm từ phân công T3 của chính sinh viên theo hồ sơ.
   const count = (caseId: string, state: string) => assignments?.filter(item => item.caseId === caseId && item.state === state).length ?? 0;
@@ -67,18 +66,16 @@ export function MyInternship({ userId, children }: { userId: string; children?: 
       : <ul className="student-list">
         {data.cases.map(item => {
           const invitation = data.invitations.find(value => value.placementId === item.placementId), term = data.terms.find(value => value.termId === item.termId);
-          // Thẻ dạng vé: phần chính (vị trí, doanh nghiệp, trạng thái) | đường đục lỗ | cuống vé (kỳ, ngày bắt đầu → kết thúc);
-          // dưới vé là tiến độ kỳ và số việc. Dấu ":" sau mã kỳ chỉ cho trình đọc màn hình để câu đọc liền "Kỳ …: Bắt đầu … Kết thúc …".
           return <li className="student-ticket-item" key={item.caseId}>
             <div className="student-ticket">
               <div className="student-ticket-main">
                 <span className="student-internship-icon" aria-hidden="true"><Icon name="briefcase" size={24} /></span>
                 <div><p className="student-ticket-label">Vị trí đã chốt</p><h3>{invitation?.title ?? 'Vị trí thực tập'}</h3>
                   {invitation && <p className="student-company">{invitation.enterpriseName}</p>}
-                  <span className={'student-status student-internship-state ' + (caseTones[item.state] ?? '')}>{caseStates[item.state] ?? item.state}</span></div>
+                  <span className={'student-status student-internship-state ' + (caseTones[item.state] ?? '')}>{caseStates[item.state] ?? 'Đang cập nhật trạng thái'}</span></div>
               </div>
               {term && <div className="student-ticket-stub"><p className="student-ticket-term">
-                <span className="student-ticket-code">Kỳ {term.termCode}<span className="student-sr-only">:</span></span>{' '}
+                <span className="student-ticket-code">Kỳ thực tập</span>
                 <span className="student-ticket-dates"><span><small>Bắt đầu</small> <b>{date(term.startDate)}</b></span>
                   <Icon name="arrow-right" size={16} /><span><small>Kết thúc</small> <b>{date(term.endDate)}</b></span></span></p></div>}
             </div>
@@ -89,7 +86,7 @@ export function MyInternship({ userId, children }: { userId: string; children?: 
                 <span className="student-internship-count tone-amber" title="Bài nộp đang chờ nhận xét"><Icon name="clock" size={14} /><b>{pad(count(item.caseId, 'SUBMITTED'))}</b> chờ mentor phản hồi</span>
               </div>
             </div>
-            {item.state === 'WAITING_START' && <p className="student-list-meta">Chưa nhận hoặc nộp nhiệm vụ trước khi thực tập được kích hoạt.</p>}
+            {item.state === 'WAITING_START' && <p className="student-internship-note"><Icon name="info" size={16} />Bạn có thể bắt đầu nhiệm vụ và nộp bài khi kỳ thực tập chính thức bắt đầu.</p>}
           </li>;
         })}
         {waiting.map(item => <li className="student-list-item student-internship-card" key={item.invitationId}>
@@ -100,6 +97,5 @@ export function MyInternship({ userId, children }: { userId: string; children?: 
           <p className="student-list-meta">Đã nhận lời mời và có Placement. Hồ sơ thực tập hiện ở đây khi người hướng dẫn giao nhiệm vụ đầu tiên.</p>
         </li>)}
       </ul>}
-    {children && <p className="student-internship-note"><Icon name="info" size={16} />{children}</p>}
   </section>;
 }

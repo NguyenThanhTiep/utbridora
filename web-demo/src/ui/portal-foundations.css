@@ -123,3 +123,5 @@
   #root .workspace-role-portal:not(:where(.workspace-native-t3)) .notification-scope-fields { grid-template-columns: minmax(0, 1fr); }
   #root .workspace-role-portal:not(:where(.workspace-native-t3)) .portal-page-stage.is-overview .portal-welcome { padding: 22px 20px; gap: 14px; }
 }
+.workspace-route-content:not([hidden]) { display: contents; }
+.workspace-route-content[hidden] { display: none; }

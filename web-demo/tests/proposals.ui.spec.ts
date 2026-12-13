@@ -479,6 +479,9 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
     return r.fulfill({status: 401, json: {errorCode: 'SESSION_EXPIRED'}});
   });
   await mockNavigationReads(page);
+  await page.route('**/api/v1/auth/activity', r => r.fulfill({json: {idleTimeoutSeconds: 1800}}));
+  await page.route('**/api/v1/notifications', r => r.fulfill({json: pageOf([])}));
+  await page.route('**/api/v1/partner-discovery/enterprise-1', r => r.fulfill({json: {organizationId: 'enterprise-1', media: []}}));
   await page.route('**/api/v1/auth/me', r => r.fulfill({json: {userId: 'hr-1', email: 'hr@example.test', displayName: 'HR', memberships: [membership]}}));
   await page.route('**/api/v1/auth/csrf', r => r.fulfill({json: {headerName: 'X-CSRF-TOKEN', token: 'fixture-token'}}));
   await page.route('**/api/v1/auth/me/permissions', r => r.fulfill({json: [{...membership, permissions: ['t3:workspace:read']}]}));

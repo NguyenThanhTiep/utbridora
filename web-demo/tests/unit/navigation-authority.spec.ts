@@ -61,7 +61,8 @@ test('enterprise directory, reports and related cases remain reachable after men
   const build=()=>buildNavigation({viewerId:'viewer',context,entryIds:entryScreens(me(grants),grants,view('demands')).map(n=>n.id),facts:facts(s,context,grants)});
   s.mandates={state:'ready',data:[mandate({kind:'ENTERPRISE_PRIMARY'})]};
   const model=build(),sidebar=model.groups.flatMap(g=>g.items).map(n=>n.id);
-  expect(sidebar).not.toContain('internship:overview');expect(sidebar).toEqual(expect.arrayContaining(['internship','partner-discovery','network-cases','enterprise:statistics']));
+  expect(sidebar).not.toContain('internship:overview');expect(sidebar).toEqual(expect.arrayContaining(['internship','partner-discovery','network-cases']));
+  expect(sidebar).not.toContain('enterprise:statistics');
   expect(model.personal.map(n=>n.id)).not.toContain('network-cases');
   expect(model.groups.find(g=>g.id==='opportunities')?.title).toBe('Nhu cầu thực tập');
   expect(model.groups.flatMap(g=>g.items).find(n=>n.id==='enterprise:verifications')?.title).toBe('Xác minh theo trường');

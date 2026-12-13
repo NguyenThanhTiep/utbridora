@@ -5,7 +5,7 @@ import { ReportEvidence } from './ReportEvidence';
 
 const demoEvaluationDecision = /^utb-synth-\d{8}-v\d+\/EVALUATION\/\d+\/\d+\/\d+$/;
 
-export function EvaluationView({ value, contextId, denied, student = false, compactSchool = false }: { value: Evaluation; contextId?: string; denied: () => void; student?: boolean; compactSchool?: boolean }) {
+export function EvaluationView({ value, contextId, denied, compactSchool = false }: { value: Evaluation; contextId?: string; denied: () => void; compactSchool?: boolean }) {
   return <section className={compactSchool ? 'school-grade-result' : 'panel stack'} aria-label="Nội dung đánh giá">
     {compactSchool ? <div className="school-grade-score">
       <div><p><span className={'school-grade-state state-' + value.state}>{evaluationStateLabel(value.state)}</span></p>
@@ -13,10 +13,9 @@ export function EvaluationView({ value, contextId, denied, student = false, comp
       <div className="school-grade-score-value">
         <span>Điểm tổng</span><strong>{value.total100.toFixed(2)}</strong><span>/ 100</span>
       </div>
-    </div> : <>{student ? <><p>Trạng thái: {value.state} · Revision {value.revisionNo} · Version {value.version}</p>
-      <p>Phiên bản rubric: {value.template.templateVersion}</p></> : <>
+    </div> : <>
       <p><span className={'t3-grade-status state-' + value.state}>{evaluationStateLabel(value.state)}</span> · Lần đánh giá {value.revisionNo} · Mẫu rubric v{value.template.templateVersion}</p>
-      <p className="t3-tech-meta">Trạng thái: {value.state} · Revision {value.revisionNo} · Version {value.version}</p></>}
+      <p className="t3-tech-meta">Trạng thái: {value.state} · Revision {value.revisionNo} · Version {value.version}</p>
     <h3>Điểm tổng: {value.total100.toFixed(2)} / 100</h3></>}
     {value.publishedAt && (compactSchool ? <dl className="school-grade-publication">
       <div><dt>Ngày công bố</dt><dd><time dateTime={value.publishedAt} title={new Date(value.publishedAt).toLocaleString('vi-VN')}>{formatDateDMY(value.publishedAt)}</time></dd></div>

@@ -11,6 +11,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.utbridora.auth.authorization.AuthorizationPolicy;
 import vn.utbridora.auth.audit.AuditService;
 import vn.utbridora.auth.collaboration.GroupConversationOwner;
+import vn.utbridora.auth.collaboration.GroupConversationIdentity;
 import vn.utbridora.auth.operations.OperationLedger;
 import vn.utbridora.auth.security.AppPrincipal;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
@@ -24,12 +25,97 @@ public class MeetingMediaService {
     public record Operation(String id,String state,String meetingId,String requestId){}
     public record Credential(String serverUrl,String accessToken,Instant expiresAt,String participantIdentity){@Override public String toString(){return "MeetingCredential[REDACTED]";}}
     private final JdbcTemplate jdbc;private final GroupMeetingOwner owners;private final MeetingScheduleService calendar;private final OperationLedger ledger;private final MeetingProvider provider;private final MeetingCredentialCipher cipher;private final AuthorizationPolicy core;private final AuditService audit;
+    private final GroupConversationIdentity names;
     final TransactionTemplate tx;
-    public MeetingMediaService(JdbcTemplate jdbc,GroupMeetingOwner owners,MeetingScheduleService calendar,OperationLedger ledger,MeetingProvider provider,MeetingCredentialCipher cipher,AuthorizationPolicy core,AuditService audit,PlatformTransactionManager manager){this.jdbc=jdbc;this.owners=owners;this.calendar=calendar;this.ledger=ledger;this.provider=provider;this.cipher=cipher;this.core=core;this.audit=audit;tx=new TransactionTemplate(manager);}
+    public MeetingMediaService(JdbcTemplate jdbc,GroupMeetingOwner owners,MeetingScheduleService calendar,OperationLedger ledger,MeetingProvider provider,MeetingCredentialCipher cipher,AuthorizationPolicy core,AuditService audit,GroupConversationIdentity names,PlatformTransactionManager manager){this.jdbc=jdbc;this.owners=owners;this.calendar=calendar;this.ledger=ledger;this.provider=provider;this.cipher=cipher;this.core=core;this.audit=audit;this.names=names;tx=new TransactionTemplate(manager);}
+    public Map<String, String> participantNames(Authentication auth, String sessionId, String id) {
+        return tx.execute(status -> {
+            var meeting = row(id);
+            var access = access(auth, meeting);
+            eligible(auth, access, meeting);
+            if (!"GROUP".equals(access.ownerType()) || !"OPEN".equals(meeting.get("state"))) {
+                throw failure(404, "RESOURCE_NOT_FOUND");
+            }
+            var identities = jdbc.queryForList("""
+                SELECT identity_ref,user_id,session_ref FROM workspace_meeting_identities
+                WHERE meeting_id=? AND schedule_version=? AND disabled_at IS NULL AND revoked_at IS NULL
+                """, id, num(meeting, "schedule_version"));
+            String user = actor(auth);
+            String currentSession = session(sessionId, user);
+            if (identities.stream().noneMatch(identity -> user.equals(identity.get("user_id")) && currentSession.equals(identity.get("session_ref")))) {
+                throw failure(404, "RESOURCE_NOT_FOUND");
+            }
+            var users = new HashSet<String>();
+            identities.forEach(identity -> users.add(identity.get("user_id").toString()));
+            var labels = names.labels(auth, access, users);
+            var result = new HashMap<String, String>();
+            for (var identity : identities) {
+                var label = labels.get(identity.get("user_id").toString());
+                if (label != null) result.put(identity.get("identity_ref").toString(), label);
+            }
+            return result;
+        });
+    }
+    public void pinParticipant(Authentication auth, String sessionId, String id, String identity) {
+        tx.executeWithoutResult(status -> {
+            var meeting = row(id);
+            var access = access(auth, meeting);
+            host(auth, meeting);
+            eligible(auth, access, meeting);
+            if (!"GROUP".equals(access.ownerType()) || !"OPEN".equals(meeting.get("state"))) {
+                throw failure(404, "RESOURCE_NOT_FOUND");
+            }
+            String currentSession = session(sessionId, actor(auth));
+            long schedule = num(meeting, "schedule_version");
+            boolean joined = Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM workspace_meeting_identities
+                  WHERE meeting_id=? AND schedule_version=? AND user_id=? AND session_ref=?
+                    AND disabled_at IS NULL AND revoked_at IS NULL)
+                """, Boolean.class, id, schedule, actor(auth), currentSession));
+            if (!joined) throw failure(404, "RESOURCE_NOT_FOUND");
+            if (identity != null && (identity.length() > 64 || !owners.isActiveMediaIdentity(id, schedule, identity))) {
+                throw failure(404, "RESOURCE_NOT_FOUND");
+            }
+            jdbc.update("UPDATE workspace_meetings SET presentation_pin_identity=? WHERE id=?", identity, id);
+        });
+    }
     public Operation prepareOpen(Authentication auth,String id,String key,Open input){return tx.execute(s->{var r=row(id);var a=access(auth,r);host(auth,r);window(auth,a,r,true);return ledger.execute(command(auth,a,"MEETING_OPEN",key,id,input,200),Operation.class,()->{cas(r,input.expectedVersion());if(!"SCHEDULED".equals(r.get("state"))||!"ABSENT".equals(r.get("media_desired")))throw failure(409,"STATE_CONFLICT");long fence=num(r,"media_fence")+1;String room="utb-"+UUID.randomUUID();jdbc.update("UPDATE workspace_meetings SET room_ref=?,media_fence=?,media_desired='PRESENT',media_enforcement='PENDING',version=version+1 WHERE id=?",room,fence,id);return enqueue(id,"OPEN",null,fence,num(r,"schedule_version"));},Operation::id);});}
     public MeetingScheduleService.Meeting opened(Authentication auth,String id){return tx.execute(s->{var r=row(id);access(auth,r);host(auth,r);if(!"OPEN".equals(r.get("state"))||!"CONFIRMED".equals(r.get("media_enforcement"))||!"PRESENT".equals(r.get("media_desired")))throw failure(503,"MEDIA_PROVIDER_UNAVAILABLE");return calendar.get(auth,UUID.fromString(id));});}
-    public Admission request(Authentication auth,String id,String key,Request input){return tx.execute(s->{var r=row(id);var a=access(auth,r);eligible(auth,a,r);if(num(r,"schedule_version")!=input.scheduleVersion())throw failure(409,"VERSION_CONFLICT");return ledger.execute(command(auth,a,"MEETING_ADMISSION",key,id,input,201),Admission.class,()->{expire(id);var live=jdbc.queryForList("SELECT * FROM workspace_meeting_admissions WHERE meeting_id=? AND schedule_version=? AND user_id=? AND state IN ('WAITING','APPROVED') FOR UPDATE",id,input.scheduleVersion(),actor(auth));if(!live.isEmpty())return admission(live.getFirst());
-        var now=Instant.now();boolean ownHost=actor(auth).equals(r.get("host_user_id"));var until=min(now.plusSeconds(ownHost?60:300),cutoff(auth,a,r));String aid=UUID.randomUUID().toString();jdbc.update("INSERT INTO workspace_meeting_admissions(id,meeting_id,schedule_version,user_id,state,requested_at,approved_at,expires_at) VALUES(?,?,?,?,?,?,?,?)",aid,id,input.scheduleVersion(),actor(auth),ownHost?"APPROVED":"WAITING",utc(now),ownHost?utc(now):null,utc(until));event(auth,a,r,"MEETING_ADMISSION_REQUESTED");return admission(admissionRow(id,aid));},Admission::id);});}
+    public Admission request(Authentication auth, String id, String key, Request input) {
+        return tx.execute(status -> {
+            var meeting = row(id);
+            var access = access(auth, meeting);
+            eligible(auth, access, meeting);
+            if (num(meeting, "schedule_version") != input.scheduleVersion()) throw failure(409, "VERSION_CONFLICT");
+            return ledger.execute(command(auth, access, "MEETING_ADMISSION", key, id, input, 201), Admission.class, () -> {
+                expire(id);
+                String user = actor(auth);
+                boolean approved = user.equals(meeting.get("host_user_id"))
+                    || owners.canReturn(access.ownerType(), meeting.get("state").toString(), id, input.scheduleVersion(), user);
+                var openRequests = jdbc.queryForList("""
+                    SELECT * FROM workspace_meeting_admissions
+                    WHERE meeting_id=? AND schedule_version=? AND user_id=? AND state IN ('WAITING','APPROVED') FOR UPDATE
+                    """, id, input.scheduleVersion(), user);
+                var now = Instant.now();
+                var until = min(now.plusSeconds(approved ? 60 : 300), cutoff(auth, access, meeting));
+                if (!openRequests.isEmpty()) {
+                    var existing = admission(openRequests.getFirst());
+                    if (!approved || !existing.state().equals("WAITING")) return existing;
+                    jdbc.update("""
+                        UPDATE workspace_meeting_admissions SET state='APPROVED',version=version+1,approved_at=?,expires_at=? WHERE id=?
+                        """, utc(now), utc(until), existing.id());
+                    return admission(admissionRow(id, existing.id()));
+                }
+                String admissionId = UUID.randomUUID().toString();
+                jdbc.update("""
+                    INSERT INTO workspace_meeting_admissions(id,meeting_id,schedule_version,user_id,state,requested_at,approved_at,expires_at)
+                    VALUES(?,?,?,?,?,?,?,?)
+                    """, admissionId, id, input.scheduleVersion(), user, approved ? "APPROVED" : "WAITING", utc(now), approved ? utc(now) : null, utc(until));
+                event(auth, access, meeting, "MEETING_ADMISSION_REQUESTED");
+                return admission(admissionRow(id, admissionId));
+            }, Admission::id);
+        });
+    }
     public Queue queue(Authentication auth,String id){return tx.execute(s->{var r=row(id);access(auth,r);host(auth,r);expire(id);return new Queue(jdbc.queryForList("SELECT * FROM workspace_meeting_admissions WHERE meeting_id=? AND schedule_version=? AND state='WAITING' ORDER BY requested_at,id LIMIT 100",id,num(r,"schedule_version")).stream().map(this::admission).toList());});}
     public Admission ownAdmission(Authentication auth,String id,String aid){return tx.execute(s->{var r=row(id);access(auth,r);invite(auth,r);expire(id);var ar=admissionRow(id,aid);if(!actor(auth).equals(ar.get("user_id")))throw failure(404,"RESOURCE_NOT_FOUND");return admission(ar);});}
     public Admission decide(Authentication auth,String id,String aid,String key,Decision input){return tx.execute(s->{var r=row(id);var a=access(auth,r);host(auth,r);window(auth,a,r,true);expire(id);return ledger.execute(command(auth,a,"MEETING_ADMISSION_DECIDE",key,id,Map.of("admissionId",aid,"input",input),200),Admission.class,()->{var ar=admissionRow(id,aid);if(num(ar,"version")!=input.expectedVersion())throw failure(409,"VERSION_CONFLICT");if(!"WAITING".equals(ar.get("state"))||num(ar,"schedule_version")!=num(r,"schedule_version"))throw failure(409,"ADMISSION_EXPIRED");
@@ -46,7 +132,7 @@ public class MeetingMediaService {
     });}
     public Operation remove(Authentication auth,String id,String user,String key,MeetingInputs.Cancel input){return tx.execute(s->{var r=row(id);var a=access(auth,r);host(auth,r);if(actor(auth).equals(user))throw failure(422,"HOST_REMOVAL_FORBIDDEN");return ledger.execute(command(auth,a,"MEETING_REMOVE",key,id,Map.of("userId",user,"input",input),202),Operation.class,()->{cas(r,input.expectedVersion());if(!"OPEN".equals(r.get("state")))throw failure(409,"STATE_CONFLICT");if(jdbc.update("UPDATE workspace_meeting_participants SET removed_at=UTC_TIMESTAMP(6) WHERE meeting_id=? AND schedule_version=? AND user_id=? AND removed_at IS NULL",id,num(r,"schedule_version"),user)!=1)throw failure(404,"RESOURCE_NOT_FOUND");invalidate(id,user);disable(id,user);jdbc.update("UPDATE workspace_meetings SET version=version+1 WHERE id=?",id);event(auth,a,r,"MEETING_PARTICIPANT_REMOVED");return withReason(enqueue(id,"REMOVE",user,num(r,"media_fence"),num(r,"schedule_version")),input);},Operation::id);});}
     public Operation end(Authentication auth,String id,String key,MeetingInputs.Cancel input){return tx.execute(s->{var r=row(id);var a=access(auth,r);host(auth,r);return ledger.execute(command(auth,a,"MEETING_END",key,id,input,202),Operation.class,()->{cas(r,input.expectedVersion());if(!"OPEN".equals(r.get("state")))throw failure(409,"STATE_CONFLICT");var op=endLocked(r);event(auth,a,r,"MEETING_END_REQUESTED");return withReason(op,input);},Operation::id);});}
-    /** Leaving invalidates this authenticated media identity; rejoins need a new approval. */
+    /** Leaving closes the active connection. Group re-entry retains the consumed approval for this schedule. */
     public Operation leave(Authentication auth,String id,String key){return tx.execute(s->{var r=row(id);var a=access(auth,r);invite(auth,r);return ledger.execute(command(auth,a,"MEETING_LEAVE",key,id,Map.of(),202),Operation.class,()->{disable(id,actor(auth));invalidate(id,actor(auth));return enqueue(id,"REMOVE",actor(auth),num(r,"media_fence"),num(r,"schedule_version"));},Operation::id);});}
     public Operation operation(Authentication auth,String id,String op){return tx.execute(s->{var r=row(id);access(auth,r);invite(auth,r);var jobs=jdbc.queryForList("SELECT * FROM workspace_meeting_media_jobs WHERE meeting_id=? AND id=?",id,op);if(jobs.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");var j=jobs.getFirst();if(!actor(auth).equals(r.get("host_user_id"))&&!actor(auth).equals(j.get("target_user")))throw failure(404,"RESOURCE_NOT_FOUND");return operation(j);});}
     Map<String,Object> row(String id){var refs=jdbc.queryForList("SELECT owner_type,owner_id FROM workspace_meetings WHERE id=?",id);if(refs.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");owners.lockBoundary(refs.getFirst().get("owner_type").toString(),refs.getFirst().get("owner_id").toString());var rows=jdbc.queryForList("SELECT * FROM workspace_meetings WHERE id=? FOR UPDATE",id);if(rows.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");return rows.getFirst();}

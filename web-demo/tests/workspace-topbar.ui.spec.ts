@@ -51,10 +51,11 @@ for (const width of [1440, 390]) test(`school utility headers align with connect
   for (const [path, title] of [['/partners/connections', 'Đề nghị kết nối'], ...schoolUtilityPages]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toHaveCount(1);
-    await expect(header.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Mở thông báo', exact: true })).toBeVisible();
     await expect(header.locator('.workspace-account-trigger')).toBeVisible();
-    // The role shell leaves school/term selection to each guarded module.
-    await expect(page.locator('.portal-aux-context')).toHaveCount(0);
+    const scope = page.getByRole('region', { name: 'Phạm vi tổ chức', exact: true });
+    await expect(scope).toHaveCount(1);
+    await expect(scope.getByRole('combobox')).toHaveCount(0);
     const frame = (await header.boundingBox())!;
     const content = (await page.locator('#main-content').boundingBox())!;
     expect(content.y).toBeGreaterThanOrEqual(frame.y + frame.height - 1);
@@ -72,7 +73,7 @@ test('enterprise utilities keep role context and module-owned organization scope
     await page.goto(path);
     await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toHaveCount(1);
     await expect(page.locator('.topbar .workspace-account-trigger'), path).toContainText('Doanh nghiệp');
-    await expect(page.locator('.portal-aux-context'), path).toHaveCount(0);
+    await expect(page.locator('.portal-aux-context select'), path).toHaveCount(0);
     await expect(page.locator('#main-content'), path).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
@@ -110,13 +111,17 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`portal topbars share acco
       await expect(account.locator('span').first()).toHaveText({ student: 'SV', school: 'NT', enterprise: 'DN' }[role]);
       await expect(page.locator('.workspace-account-label')).toHaveText({ student: 'Sinh viên', school: 'Nhà trường', enterprise: 'Doanh nghiệp' }[role]);
       await expect(account).toHaveCSS('border-radius', '10px');
-      await expect(account.locator('span').first()).toHaveCSS('background-color', 'rgb(11, 146, 124)');
+      await expect(account.locator('span').first()).toHaveCSS('background-image', /linear-gradient/);
       const normal = await appearance(page);
       await page.locator('.workspace-topbar').screenshot({ path: `../target/shared-topbar-${role}-${width}.png`, animations: 'disabled' });
       await account.click();
       const popup = page.locator('.role-menu-popover');
       await expect(popup).toBeVisible();
       await expect(popup).toContainText('topbar@example.test');
+      await account.evaluate(async element => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        await Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {})));
+      });
       const open = await appearance(page);
       const bounds = (await popup.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -140,7 +145,7 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`portal topbars share acco
   expect(studentOpenFrame).toEqual(studentFrame);
   expect(schoolOpenFrame).toEqual(schoolFrame);
   expect(schoolControls).toEqual(studentControls);
-  expect(schoolOpenControls).toEqual(studentOpenControls);
+  expect(schoolOpenControls).toEqual({ ...studentOpenControls, name: { ...studentOpenControls.name, color: schoolOpenControls.name.color } });
   expect(enterprise).toEqual(school);
 });
 

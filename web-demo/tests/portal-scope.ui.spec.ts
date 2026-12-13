@@ -121,6 +121,8 @@ for (const [name, mode] of [['Tổng quan', 'overview'], ['Nhu cầu thực tậ
     const requests = await setup(page);
     if (mode !== 'overview') await openWorkspacePage(page, name);
     for (const [school, term, expected] of [[schoolA, termA, records[0]], [schoolA, termA2, records[1]], [schoolB, termB, records[2]]] as const) {
+      // Duy's scope bar follows scrolling. Return to the header before changing scope.
+      await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.workspace-main')?.scrollTo(0, 0); });
       await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(school);
       await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(term);
       await expect.poll(() => requests.some(row => row.path === '/enterprise/demands' && row.school === school && row.term === term)).toBe(true);

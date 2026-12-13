@@ -47,8 +47,10 @@ public class SecurityConfig {
            .authorizeHttpRequests(auth->auth
                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/public-assistant/chat","/api/v1/public-assistant/feedback").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/assistant/chat","/api/v1/assistant/feedback").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
-               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/covers/*").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/*","/api/v1/public-articles/covers/*").permitAll()
                .requestMatchers("/api/v1/community-reviews/mine").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/integrations/livekit/webhooks").permitAll()
                 .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/notification-center/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()

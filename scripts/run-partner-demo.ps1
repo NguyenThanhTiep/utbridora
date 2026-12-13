@@ -7,7 +7,16 @@ param(
 )
 $ErrorActionPreference='Stop'
 $dockerDemoRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
-$dockerDemoState=Join-Path $dockerDemoRoot ('.local-data/'+$ProjectName)
+$dockerDemoLocalData=Join-Path $dockerDemoRoot '.local-data'
+$dockerDemoProjectFile=Join-Path $dockerDemoLocalData 'partner-demo-project.txt'
+# A workstation can select an existing demo without changing the project used by other checkouts.
+if(-not $PSBoundParameters.ContainsKey('ProjectName') -and (Test-Path -LiteralPath $dockerDemoProjectFile -PathType Leaf)){
+    $ProjectName=(Get-Content -LiteralPath $dockerDemoProjectFile -Raw).Trim()
+    if($ProjectName -cnotmatch '^utbridora-partner-docker-[a-z0-9-]+$'){throw 'Invalid project name in .local-data/partner-demo-project.txt.'}
+    $selectedAccess=Join-Path $dockerDemoLocalData ($ProjectName+'/access.private.json')
+    if(-not (Test-Path -LiteralPath $selectedAccess -PathType Leaf)){throw 'The selected demo has no private configuration. Restore it or select an initialized project.'}
+}
+$dockerDemoState=Join-Path $dockerDemoLocalData $ProjectName
 $dockerDemoEnv=Join-Path $dockerDemoState 'compose.env'
 $dockerDemoAccess=Join-Path $dockerDemoState 'access.private.json'
 function Invoke-PartnerDocker([string[]]$DockerArguments){

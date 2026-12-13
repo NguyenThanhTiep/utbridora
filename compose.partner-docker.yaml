@@ -1,6 +1,7 @@
 name: ${PARTNER_DOCKER_PROJECT:-utbridora-partner-docker-20261130}
 
 x-app-environment: &app-environment
+  SERVER_FORWARD_HEADERS_STRATEGY: native
   DB_URL: jdbc:mysql://mysql:3306/utbridora?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&rewriteBatchedStatements=true
   DB_USER: bridora
   DB_PASSWORD: ${PARTNER_DOCKER_DB_PASSWORD:?Use run-partner-demo.cmd}

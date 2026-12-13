@@ -35,7 +35,7 @@ public class JdbcWorkspaceSession implements Session {
         if(cohort(UUID.fromString(parents.getFirst()))==null)return null;
         return jdbc.query("SELECT * FROM internship_groups WHERE id=? FOR UPDATE",(r,n)->new InternshipGroup(id,UUID.fromString(r.getString("cohort_id")),r.getString("code"),
             jdbc.queryForList("SELECT case_id FROM internship_cohort_cases WHERE group_id=? ORDER BY case_id",String.class,id.toString()).stream().map(UUID::fromString).toList(),
-            List.of(),r.getLong("version")),id.toString()).stream().findFirst().orElse(null);
+            List.of(),r.getLong("version"),r.getString("name")),id.toString()).stream().findFirst().orElse(null);
     }
     @Override public InternshipTask task(UUID id) {
         return jdbc.query("SELECT * FROM internship_tasks WHERE id=?",(r,n)->new InternshipTask(new TaskDto(id,UUID.fromString(r.getString("group_id")),

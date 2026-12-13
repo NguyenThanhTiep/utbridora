@@ -66,10 +66,12 @@ class PartnerDatasetDemoIT {
   var limited=profiles.list(early,null,true,Map.of(),0,25);assertEquals(18,limited.get("totalElements"));assertFalse(PartnerJson.encode(limited).contains("\"contacts\""));assertEquals(25,profiles.list(owner,org,false,Map.of(),0,25).get("totalElements"));
   int audits=jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs",Integer.class);demo.prepare();assertEquals(audits,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs",Integer.class));assertEquals("ALREADY_IMPORTED_NO_CHANGE",importer.load("Synthetic-demo-test-password-20261130",new SyntheticDatasetImporter.EmailBinding("test","")).status());
   var combined=Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-  combined.migrate();combined.validate();assertEquals("65",combined.info().current().getVersion().getVersion());
+  combined.migrate();combined.validate();assertEquals("70",combined.info().current().getVersion().getVersion());
   assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM public_articles",Integer.class));
   long usersBefore=jdbc.queryForObject("SELECT COUNT(*) FROM users",Long.class);
-  assertThrows(IllegalStateException.class,()->importer.load(password,binding));
+  var upgradedReplay=importer.load(password,binding);
+  assertEquals("ALREADY_IMPORTED_NO_CHANGE",upgradedReplay.status());
+  assertEquals(0,upgradedReplay.rows());
   assertEquals(usersBefore,jdbc.queryForObject("SELECT COUNT(*) FROM users",Long.class));
   Files.writeString(Path.of("target/partner-dataset-demo-result.json"),PartnerJson.encode(PartnerJson.obj("status","ISOLATED_INTEGRATION_PASS_NOT_QA","students",2000,"users",2081,"verifiedDemo",25,"pending",10,"cleanFiles",100,"early",18,"full",25,"liveTaxCalls",0,"mailDelivered",false,"replayNoChange",true,"summary",PartnerJson.wire(summary))));
  }

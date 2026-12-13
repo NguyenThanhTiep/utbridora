@@ -17,7 +17,7 @@ test('owner shares report without a task, peer cannot read content and case move
   try {
     await signIn(owner, env('STUDENT_EMAIL')); await signIn(hr, env('HR_EMAIL')); await signIn(peer, env('PEER_EMAIL'));
     const op = await owner.newPage(), hp = await hr.newPage(), pp = await peer.newPage(); await open(op, 'STUDENT'); await open(hp, 'HR'); await open(pp, 'PEER');
-    await op.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(env('CASE')); await op.getByRole('button', { name: /^Tuần / }).click();
+    await op.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(env('CASE')); await op.getByRole('button', { name: /^Tuần / }).click();
     await op.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await op.getByLabel('Nhóm nhận báo cáo', { exact: true }).selectOption(env('GROUP'));
     await op.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click(); await expect(op.getByText(/^Đã chia sẻ liên kết báo cáo/)).toBeVisible();
     await hp.getByRole('button', { name: 'Xem báo cáo liên quan', exact: true }).click(); await expect(hp.locator('.chat-messages').getByText('Private report source for owner only', { exact: true })).toBeVisible();
@@ -31,7 +31,6 @@ test('owner shares report without a task, peer cannot read content and case move
     const csrf = await (await hr.request.get('/api/v1/auth/csrf')).json() as { headerName: string; token: string };
     const move = await hr.request.post(`/api/v1/t3/groups/${env('GROUP')}/members:move`, { headers: { ...headers, [csrf.headerName]: csrf.token, 'Idempotency-Key': crypto.randomUUID() }, data: { caseId: env('CASE'), toGroupId: env('TARGET_GROUP'), expectedCaseVersion: currentCase.version, expectedFromGroupVersion: groups.content.find(group => group.groupId === env('GROUP'))!.version, expectedToGroupVersion: groups.content.find(group => group.groupId === env('TARGET_GROUP'))!.version, reasonCode: 'REPORT_CHAT_SCOPE_TEST' } });
     expect(move.status(), await move.text()).toBe(200);
-    await hp.getByRole('button', { name: 'Tải lại trao đổi', exact: true }).click(); await pp.getByRole('button', { name: 'Tải lại trao đổi', exact: true }).click();
     await expect(hp.getByRole('button', { name: 'Xem báo cáo liên quan', exact: true })).toHaveCount(0); await expect(pp.getByRole('button', { name: 'Xem báo cáo liên quan', exact: true })).toHaveCount(0);
     const movedHistory = await (await hr.request.get(`/api/v1/collaboration/conversations/${env('ROOM')}/messages`)).json() as { content: { resourceRef: unknown }[] }; expect(movedHistory.content[0].resourceRef).toBeNull();
     await expect(op.getByLabel('Nội dung tin nhắn', { exact: true })).toHaveCount(0);

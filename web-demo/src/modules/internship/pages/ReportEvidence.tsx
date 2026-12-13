@@ -4,10 +4,10 @@ import { accessLost, contextHeaders, workflowError, workflowRead } from '../work
 import type { ReportFile } from '../workflow';
 import { ApiError } from '../../../api';
 
-export function ReportEvidence({ reportId, fileIds, contextId, editable, disabled, changed, denied, evaluation = false }: {
+export function ReportEvidence({ reportId, fileIds, contextId, editable, disabled, changed, denied, evaluation = false, studentView = false }: {
   reportId: string; fileIds: string[]; contextId?: string; editable: boolean; disabled: boolean;
   changed: (ids: string[]) => void; denied: () => void;
-  evaluation?: boolean;
+  evaluation?: boolean; studentView?: boolean;
 }) {
   const [files, setFiles] = useState<ReportFile[]>([]), [message, setMessage] = useState(''), [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false), life = useRef<AbortController | null>(null);
@@ -21,9 +21,9 @@ export function ReportEvidence({ reportId, fileIds, contextId, editable, disable
         if (values.some((v, i) => v.fileId !== fileIds[i] || v.resource.resourceId !== reportId
           || v.resource.resourceType !== (evaluation ? 'EVALUATION' : 'WEEKLY_REPORT') || v.purpose !== (evaluation ? 'EVIDENCE' : 'WEEKLY_REPORT') || v.deletedAt)) { denied(); return; }
         setFiles(values);
-      }).catch(error => { if (!c.signal.aborted) { if (accessLost(error) || evaluation && error instanceof ApiError && error.status === 404) denied(); else setMessage(workflowError(error)); } });
+      }).catch(error => { if (!c.signal.aborted) { if (accessLost(error) || evaluation && error instanceof ApiError && error.status === 404) denied(); else setMessage(studentView ? 'Chưa tải được minh chứng.' : workflowError(error)); } });
     return () => c.abort();
-  }, [idsKey, contextId, reportId, refresh]);
+  }, [idsKey, contextId, reportId, refresh, studentView]);
   const download = async (file: ReportFile) => {
     const signal = life.current?.signal; if (!signal || busy) return;
     setBusy(true); setMessage('');
@@ -34,9 +34,17 @@ export function ReportEvidence({ reportId, fileIds, contextId, editable, disable
       const url = URL.createObjectURL(blob), anchor = document.createElement('a');
       anchor.href = url; anchor.download = file.originalName; document.body.append(anchor); anchor.click(); anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-    } catch (error) { if (!signal.aborted) { setFiles([]); if (accessLost(error) || evaluation && error instanceof ApiError && error.status === 404) denied(); else setMessage(workflowError(error)); } }
+    } catch (error) { if (!signal.aborted) { setFiles([]); if (accessLost(error) || evaluation && error instanceof ApiError && error.status === 404) denied(); else setMessage(studentView ? 'Chưa tải được tệp. Vui lòng thử lại.' : workflowError(error)); } }
     finally { if (!signal.aborted) setBusy(false); }
   };
+  if (studentView) return <details className="student-evaluation-evidence">
+    <summary>Minh chứng đính kèm ({fileIds.length})</summary>
+    {message && <p role="alert">{message}</p>}
+    {files.map(file => <p key={file.fileId}>{file.originalName}{file.scanStatus === 'CLEAN'
+      ? <button type="button" className="secondary" disabled={busy} onClick={() => void download(file)}>Tải tệp</button>
+      : ' · Tệp chưa sẵn sàng để tải'}</p>)}
+    {files.length === 0 && <button type="button" className="secondary" onClick={() => setRefresh(n => n + 1)}>Tải lại minh chứng</button>}
+  </details>;
   return <section aria-label={evaluation ? 'Minh chứng đánh giá' : 'Minh chứng báo cáo'} className="stack"><h5>Minh chứng đính kèm ({fileIds.length}/20)</h5>
     {message && <p role="alert">{message}</p>}
     {fileIds.length > 0 && <button type="button" className="secondary" disabled={busy || disabled} onClick={() => setRefresh(n => n + 1)}>Kiểm tra trạng thái minh chứng</button>}

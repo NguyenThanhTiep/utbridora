@@ -56,8 +56,8 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
       reviewerUserId: 'mentor-test', reviewedAt: record.reviewedAt, comment: 'Nhận xét đã lưu từ Mentor.' } : record });
   });
   await navigate(page, 'Báo cáo và đánh giá');
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(caseId);
-  const cards = page.locator('.student-reports .t3-report-directory > .student-report-card');
+  await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(caseId);
+  const cards = page.locator('.student-reports .wr-week-list > .student-report-card');
   await expect(cards).toHaveCount(5);
   await expect(cards).toContainText(reviewed.map(() => 'Đã nhận xét'));
   const rows = await cards.evaluateAll(nodes => nodes.map(node => {
@@ -69,9 +69,9 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
   const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
   await expect(detail.getByText('Nhận xét đã lưu từ Mentor.', { exact: true })).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Lưu bản nháp', exact: true })).toHaveCount(0);
-  await expect(detail.locator(':scope > p').filter({ hasText: 'Đã nhận xét:' })).toHaveCount(1);
+  await expect(detail.getByRole('region', { name: 'Nhận xét báo cáo đã lưu', exact: true })).toHaveCount(1);
   await expect(detail.getByRole('region', { name: 'Minh chứng báo cáo', exact: true })).toBeVisible();
-  await expect(detail.locator(':scope > dl > dd')).toHaveCount(3);
+  await expect(detail.locator('.wr-content-cards .wr-section-card')).toHaveCount(3);
   await expect(detail.getByLabel('Mã lý do sửa báo cáo', { exact: true })).toBeVisible();
   expect(writes).toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -89,7 +89,21 @@ async function detailIsInView(page: Page, locator: ReturnType<Page['locator']>) 
 for (const width of [1440, 390, 320]) {
   test(`Student task board preserves T2 columns, calendar and detail reveal at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' });
-    const writes = await session(page); await navigate(page, 'Nhiệm vụ và sản phẩm');
+    const writes = await session(page);
+    await page.route('**/api/v1/t3/cases/' + caseId, route => route.fulfill({ json: {
+      caseId, placementId: 'placement-1', termId: 'term-1', schoolOrgId: schoolId, state: 'IN_PROGRESS', version: 1,
+    } }));
+    await page.route('**/api/v1/terms?**', route => route.fulfill({ json: pageOf([{
+      termId: 'term-1', termCode: 'UTB-TEST-2026', schoolOrgId: schoolId, startDate: '2026-08-20', endDate: '2027-04-07', status: 'ACTIVE', version: 1,
+    }]) }));
+    await page.route('**/api/v1/invitations/me?**', route => route.fulfill({ json: pageOf([{
+      placementId: 'placement-1', invitationId: 'invitation-1', state: 'ACCEPTED', title: 'Thực tập môi trường', enterpriseName: 'Doanh nghiệp kiểm tra',
+    }]) }));
+    await navigate(page, 'Nhiệm vụ và sản phẩm');
+    const internship = page.getByRole('region', { name: 'Thực tập của tôi', exact: true });
+    await expect(internship.getByText('Doanh nghiệp kiểm tra', { exact: true })).toBeVisible();
+    await expect(internship).not.toContainText('UTB-TEST-2026');
+    await expect(internship).not.toContainText('khi kỳ thực tập chính thức bắt đầu');
     const board = page.locator('.student-tasks-page .student-task-columns');
     const columns = board.locator(':scope > section.panel');
     await expect(columns).toHaveCount(5);
@@ -121,8 +135,8 @@ for (const width of [1440, 390, 320]) {
   test(`Student weekly reports preserve T2 cards and reveal selected or created drafts at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' });
     const writes = await session(page); await navigate(page, 'Báo cáo và đánh giá');
-    await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(caseId);
-    const cards = page.locator('.student-reports .t3-report-directory > .student-report-card');
+    await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(caseId);
+    const cards = page.locator('.student-reports .wr-week-list > .student-report-card');
     await expect(cards).toHaveCount(40);
     await expect(page.locator('.student-reports .t3-report-list')).toHaveCount(0);
     await expect(cards.first()).toContainText('Bản nháp');
@@ -132,7 +146,7 @@ for (const width of [1440, 390, 320]) {
     const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
     await detailIsInView(page, detail);
     await expect(detail.getByText('Việc đã hoàn thành từ API', { exact: true })).toBeVisible();
-    const form = page.locator('.student-reports .t3-report-content > form');
+    const form = page.getByRole('group', { name: 'Tạo báo cáo tuần mới', exact: true });
     await date.fill('2026-11-16');
     await expect(form.locator('.vn-date-display', { hasText: '16/11/2026' })).toBeVisible();
     await form.getByLabel('Việc đã làm', { exact: true }).fill('Công việc tạo mới');
