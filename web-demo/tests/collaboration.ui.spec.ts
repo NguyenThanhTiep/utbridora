@@ -309,10 +309,14 @@ test('attachment-only send waits for CLEAN, freezes retry and downloads through 
   await page.route(`**/api/v1/files/${fileId}/content`, r => r.fulfill({ contentType: 'application/pdf', body: '%PDF-1.4\n%%EOF' }));
   const api = await fixture(page, { files: true, uncertain: true });
   await page.getByLabel('Đính kèm tệp', { exact: true }).setInputFiles({ name: 'local-name.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
-  await expect(page.getByText('local-name.pdf — Đang quét…', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Gửi tin nhắn', exact: true })).toBeDisabled();
+  const tile = page.locator('.chat-file-tile').filter({ hasText: 'local-name.pdf' });
+  await expect(tile.getByText('Đang quét…', { exact: true })).toBeVisible();
+  const send = page.getByRole('button', { name: 'Gửi tin nhắn', exact: true });
+  await expect(send).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  clean = true; await expect(page.getByText('local-name.pdf — Sẵn sàng', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click(); await expect(page.getByRole('button', { name: 'Thử gửi lại', exact: true })).toBeVisible();
+  clean = true;
+  await expect(send).toBeEnabled();
+  await send.click(); await expect(page.getByRole('button', { name: 'Thử gửi lại', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bỏ tệp local-name.pdf', exact: true })).toBeDisabled(); await page.getByRole('button', { name: 'Thử gửi lại', exact: true }).click();
   const button = page.getByRole('button', { name: `Tải tệp ${fileId}.pdf`, exact: true }); await expect(button).toBeEnabled();
   const download = page.waitForEvent('download'); await button.click(); expect((await download).suggestedFilename()).toBe(`${fileId}.pdf`);
@@ -324,7 +328,10 @@ test('rejected files block sending and can be removed without publishing', async
   await page.route('**/api/v1/files', r => r.fulfill({ status: 202, json: { fileId, scanStatus: 'REJECTED', originalName: 'rejected.pdf' } }));
   const api = await fixture(page, { files: true });
   await page.getByLabel('Đính kèm tệp', { exact: true }).setInputFiles({ name: 'rejected.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF') });
-  await page.getByLabel('Nội dung tin nhắn').fill('Chờ tệp'); await expect(page.getByText('rejected.pdf — Tệp bị từ chối', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Gửi tin nhắn', exact: true })).toBeDisabled();
+  await page.getByLabel('Nội dung tin nhắn').fill('Chờ tệp');
+  const tile = page.locator('.chat-file-tile').filter({ hasText: 'rejected.pdf' });
+  await expect(tile.getByText('Bị từ chối', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gửi tin nhắn', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Bỏ tệp rejected.pdf', exact: true }).click(); await expect(page.getByRole('button', { name: 'Gửi tin nhắn', exact: true })).toBeEnabled(); expect(api.sends).toHaveLength(0);
 });
 
