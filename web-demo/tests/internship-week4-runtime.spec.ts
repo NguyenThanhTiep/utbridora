@@ -115,8 +115,10 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
 test('T3-12 real evidence PENDING draft cannot submit or leak into published student result',async({browser})=>{
   test.setTimeout(90000);const school=await actor(browser,'school');await revision(school.page);const mentor=await actor(browser,'mentor'),student=await actor(browser,'student');
   try {
-    await mentor.page.getByRole('tab',{name:/^Minh chứng/}).click();await mentor.page.getByLabel('Tệp minh chứng đánh giá').setInputFiles({name:'evidence.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nT312 synthetic evidence\n%%EOF')});
-    await mentor.page.getByRole('button',{name:'Tải tệp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Đang chờ quét/)).toBeVisible();
+    await mentor.page.getByRole('tab',{name:/^Minh chứng/}).click();await mentor.page.getByRole('combobox',{name:'Tiêu chí nhận minh chứng',exact:true}).selectOption('0');
+    const evidence=mentor.page.locator('.t3-criterion-evidence:not([hidden])');
+    await evidence.getByLabel('Tệp minh chứng đánh giá',{exact:true}).setInputFiles({name:'evidence.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nT312 synthetic evidence\n%%EOF')});
+    await evidence.getByRole('button',{name:'Tải tệp đánh giá',exact:true}).click();await expect(evidence.getByText(/Đang chờ quét/)).toBeVisible();
     await mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect(mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toBeDisabled();
     const rejected=mentor.page.waitForResponse(r=>r.request().method()==='POST' && /\/t3\/evaluations\/[^/]+\/submit$/.test(new URL(r.url()).pathname));
     await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();
