@@ -313,7 +313,7 @@ test('refreshing the week list updates an open current report', async ({ page })
   await expect(completedWork).toHaveValue('Nội dung bản 2');
 
   server.reports.push(report({ revisionNo: 3, version: 11, completedWork: 'Nội dung bản 3' }));
-  await page.locator('.wr-sidebar').getByRole('button', { name: 'Tải lại', exact: true }).click();
+  await page.getByRole('complementary', { name: 'Danh sách tuần báo cáo', exact: true }).getByRole('button', { name: 'Tải lại', exact: true }).click();
   await expect(completedWork).toHaveValue('Nội dung bản 3');
 });
 

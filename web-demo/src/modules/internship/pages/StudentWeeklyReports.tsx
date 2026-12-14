@@ -71,13 +71,13 @@ export function StudentWeeklyReports({caseId,contextId,denied,reviewerLabel,onSh
             <StudentReportFields work={work} issue={issue} plan={plan} setWork={setWork} setIssue={setIssue} setPlan={setPlan}/>
             <footer className="swr-action-bar"><span>{dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||!validText(work,issue,plan)}>Tạo bản nháp báo cáo</button></footer>
           </fieldset><CommandFeedback command={command}/>
-        </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:!loading&&<p>Chọn một tuần để xem báo cáo.</p>}
+        </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} listedVersion={items.find(r=>r.reportId===selected)?.version} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:!loading&&<p>Chọn một tuần để xem báo cáo.</p>}
       </div>
     </div>
   </div>;
 }
 
-function StudentReportEditor({reportId,caseId,contextId,denied,reviewerLabel,scopeBlocked,boundary,changed}:Omit<Props,'onSharingChange'>&{reportId:string;boundary:(b:Boundary)=>void;changed:()=>void}) {
+function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,reviewerLabel,scopeBlocked,boundary,changed}:Omit<Props,'onSharingChange'>&{reportId:string;listedVersion?:number;boundary:(b:Boundary)=>void;changed:()=>void}) {
   const [current,setCurrent]=useState<WeeklyReport|null>(null),[view,setView]=useState<WeeklyReport|null>(null),[revision,setRevision]=useState('');
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[tab,setTab]=useState('content');
   const [work,setWork]=useState(''),[issue,setIssue]=useState(''),[plan,setPlan]=useState(''),[dirty,setDirty]=useState(false);
@@ -93,6 +93,7 @@ function StudentReportEditor({reportId,caseId,contextId,denied,reviewerLabel,sco
       const selected=revision?await workflowRead<WeeklyReport>('/t3/reports/'+reportId+'?revisionNo='+revision,contextId,c.signal):latest;
       if(c.signal.aborted)return;
       if([latest,selected].some(r=>r.reportId!==reportId||r.caseId!==caseId)||revision&&selected.revisionNo!==Number(revision)){denied();return;}
+      if(listedVersion!==undefined&&latest.version<listedVersion){setCurrent(null);setError('Chưa đồng bộ được phiên bản báo cáo hiện tại. Vui lòng tải lại.');return;}
       setCurrent(latest);setView(selected);
       if(!dirty){setWork(latest.completedWork);setIssue(latest.difficulties);setPlan(latest.nextPlan);setEvidence(latest.evidenceFileIds);}
       if(selected.state==='REVIEWED'){
@@ -102,10 +103,10 @@ function StudentReportEditor({reportId,caseId,contextId,denied,reviewerLabel,sco
       }
     })().catch(e=>{if(!c.signal.aborted){setCurrent(null);if(accessLost(e))denied();else setError(workflowError(e));}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});
     return()=>c.abort();
-  },[reportId,caseId,contextId,revision,refresh]);
+  },[reportId,listedVersion,caseId,contextId,revision,refresh]);
   const busy=command.busy||command.pending||sharing;
   useEffect(()=>{boundary({dirty:dirty||!!upload,busy});return()=>boundary(clean);},[dirty,upload,busy,boundary]);
-  const blocked=scopeBlocked||loading||busy||!current||!validVersion(current.version);
+  const blocked=scopeBlocked||loading||busy||!current||!validVersion(current.version)||(listedVersion!==undefined&&current.version<listedVersion);
   const isCurrent=!!view&&!!current&&!revision&&view.revisionNo===current.revisionNo;
   const editable=isCurrent&&view?.state==='DRAFT';
   const uploadValid=!!upload&&upload.size>0&&upload.size<=10*1024*1024&&['application/pdf','image/png','image/jpeg'].includes(upload.type);
