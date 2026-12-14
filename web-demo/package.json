@@ -11,7 +11,8 @@
     "test:core": "playwright test --config playwright.core.config.ts",
     "test:internship": "playwright test internship",
     "test:unit": "playwright test --config playwright.unit.config.ts",
-    "test:navigation": "node scripts/test-navigation.cjs"
+    "test:navigation": "node scripts/test-navigation.cjs",
+    "test:qa-fullweb": "playwright test --config playwright.qa-fullweb.config.ts"
   },
   "dependencies": {
     "livekit-client": "2.26.2",
@@ -19,6 +20,7 @@
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.56.0",
     "@types/node": "^24.19.2",
     "@types/react": "^19.1.0",
