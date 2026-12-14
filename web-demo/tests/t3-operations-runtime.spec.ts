@@ -3,7 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 // Real MySQL, quarantine scanner, owner APIs and Chromium. No route interception.
 test.skip(!process.env.T3OPS_E2E, 'Requires the isolated T3 operations backend harness');
-test.use({ actionTimeout: 20000 });
+// This owner-API workflow verifies state transitions; motion is covered by UI specs.
+// Honor the supported reduced-motion preference so sticky-header collapse cannot
+// race the pointer while the issue list refreshes after a command.
+test.use({ actionTimeout: 20000, reducedMotion: 'reduce' });
 const env = (name: string) => process.env['T3OPS_' + name]!;
 async function login(page: Page, email: string) {
   page.on('response',r=>{if(r.status()>=400&&r.url().includes('/api/'))console.log('T3 runtime HTTP',r.status(),new URL(r.url()).pathname);});
@@ -117,6 +120,7 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
     await school.getByRole('button', { name: 'Tạo yêu cầu phối hợp', exact: true }).click();
     await school.getByRole('button', { name: 'Bắt đầu xử lý', exact: true }).click();
     const resolve=school.getByRole('button', { name: 'Đánh dấu đã giải quyết', exact: true });
+    await expect(resolve).toBeEnabled();
     await resolve.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));
     await resolve.click();
     await expect(school.getByRole('heading', { name: 'COMMUNICATION · RESOLVED', exact: true })).toBeVisible();
