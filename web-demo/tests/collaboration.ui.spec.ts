@@ -448,6 +448,10 @@ test('expired member receipt replaces stale choices and resumes paging without l
   await emitChatUpdate(page);
   await page.getByRole('button', { name: 'Chèn @', exact: true }).click();
   await page.getByRole('option', { name: 'Tên cũ đã thu hồi', exact: true }).click();
+  // Finish the queued mention caret placement before fill selects/replaces text.
+  // This test controls requestAnimationFrame through the installed clock.
+  await page.clock.runFor(32);
+  await expect(page.getByLabel('Nội dung tin nhắn')).toHaveValue('@Tên cũ đã thu hồi ');
   await page.getByLabel('Nội dung tin nhắn').fill('Bản nháp vẫn ở đây');
   await page.clock.runFor(650);
   await expect(page.getByText(/\d+ tin chưa đọc/)).toHaveCount(0);
