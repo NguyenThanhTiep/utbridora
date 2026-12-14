@@ -78,6 +78,10 @@ npm run dev
 
 Frontend: http://localhost:5173 · Backend: http://localhost:8080 · Mailpit: http://localhost:8025. Lấy liên kết kích hoạt/reset từ Mailpit; token nằm sau dấu `#`. Linux/macOS dùng `./mvnw` thay `.\mvnw.cmd`.
 
+## Kiểm tra tích hợp CI
+
+UCCT-2 là tình huống giả lập để kiểm tra luồng build Jenkins và liên kết Jira với GitHub qua mã công việc trong commit; không đại diện cho lỗi source code thực tế.
+
 ## Kiểm thử
 
 ```powershell
