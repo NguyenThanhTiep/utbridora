@@ -18,8 +18,14 @@ test('owner shares report without a task, peer cannot read content and case move
     await signIn(owner, env('STUDENT_EMAIL')); await signIn(hr, env('HR_EMAIL')); await signIn(peer, env('PEER_EMAIL'));
     const op = await owner.newPage(), hp = await hr.newPage(), pp = await peer.newPage(); await open(op, 'STUDENT'); await open(hp, 'HR'); await open(pp, 'PEER');
     await op.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(env('CASE')); await op.getByRole('button', { name: /^Tuần / }).click();
-    await op.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await op.getByLabel('Nhóm nhận báo cáo', { exact: true }).selectOption(env('GROUP'));
-    await op.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click(); await expect(op.getByText(/^Đã chia sẻ liên kết báo cáo/)).toBeVisible();
+    await op.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click();
+    const recipient = op.getByLabel('Nhóm nhận báo cáo', { exact: true });
+    const share = op.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true });
+    await expect(recipient).toHaveValue(env('GROUP'));
+    await expect(share).toBeEnabled();
+    await recipient.selectOption(env('GROUP'));
+    await expect(share).toBeEnabled();
+    await share.click(); await expect(op.getByText(/^Đã chia sẻ liên kết báo cáo/)).toBeVisible();
     await hp.getByRole('button', { name: 'Xem báo cáo liên quan', exact: true }).click(); await expect(hp.locator('.chat-messages').getByText('Private report source for owner only', { exact: true })).toBeVisible();
     await pp.getByRole('button', { name: 'Xem báo cáo liên quan', exact: true }).click(); await expect(pp.locator('.chat-messages').getByText('Không còn quyền xem hoặc nội dung đã chuyển phạm vi.', { exact: true })).toBeVisible(); await expect(pp.getByText('Private report source for owner only', { exact: true })).toHaveCount(0);
     const peerHistory = await (await peer.request.get(`/api/v1/collaboration/conversations/${env('ROOM')}/messages`)).json() as { content: { resourceRef: unknown; text: string }[] };

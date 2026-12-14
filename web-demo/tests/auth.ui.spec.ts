@@ -383,20 +383,22 @@ for (const width of [320, 390]) test(`phone access form keeps touch targets and 
 });
 
 test('all four access screens fit desktop, tablet and small phones without horizontal scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await anonymous(page);
-  for (const width of [1440, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
-      await page.goto(path === '/forgot' ? loginPath : path);
-      if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
-      await expect(page.locator('.auth-form')).toBeVisible();
-      await expect(page.locator('.auth-submit')).toBeVisible();
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-      const card = await page.locator('.auth-card').boundingBox();
-      expect(card!.x).toBeGreaterThanOrEqual(0);
-      expect(card!.x + card!.width).toBeLessThanOrEqual(width);
+  for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    if (path !== loginPath) await page.goto(path === '/forgot' ? loginPath : path);
+    if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
+    await expect(page.locator('.auth-form')).toBeVisible();
+    await expect(page.locator('.auth-submit')).toBeVisible();
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
       if (width < 701) await expect(page.locator('.auth-story')).toBeHidden();
       else await expect(page.locator('.auth-story')).toBeVisible();
+      await expect.poll(() => page.locator('.auth-card').evaluate(card => {
+        const bounds = card.getBoundingClientRect();
+        return Math.max(-bounds.left, bounds.right - innerWidth, document.documentElement.scrollWidth - innerWidth);
+      }), { message: `Expected ${path.split('#')[0]} to fit at ${width}px` }).toBeLessThanOrEqual(1);
       if (width === 390 && path === loginPath) await page.screenshot({ path: 'test-results/auth-mobile.png', fullPage: true });
       if (width === 1440 && path !== loginPath) await page.screenshot({ path: `test-results/auth-${path.split('/')[1].split('#')[0]}-desktop.png`, fullPage: true });
     }

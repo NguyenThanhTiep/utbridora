@@ -168,7 +168,10 @@ test('T3-09 real backend: multipart attachment stays PENDING, submit is denied a
   try {
     await reports(student.page, 'student'); const editor = await createReport(student.page, '2026-11-16', 'Browser pending evidence');
     await editor.getByRole('tab',{name:/^Minh chứng/}).click();
-    await editor.getByLabel('Chọn tệp minh chứng').setInputFiles({ name: 't309-evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nSynthetic browser evidence\n%%EOF') });
+    const evidenceInput = editor.getByLabel('Chọn tệp minh chứng', { exact: true });
+    await expect(evidenceInput).toBeEnabled();
+    await evidenceInput.setInputFiles({ name: 't309-evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nSynthetic browser evidence\n%%EOF') });
+    await expect(editor.getByText('t309-evidence.pdf', { exact: true })).toBeVisible();
     await editor.getByRole('button', { name: 'Tải lên minh chứng', exact: true }).click();
     await expect(editor.getByRole('region', { name: 'Minh chứng báo cáo' })).toContainText('Đang chờ quét');
     await editor.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click(); await expect(editor.getByRole('button', { name: 'Nộp báo cáo tuần', exact: true })).toBeEnabled();
@@ -177,6 +180,7 @@ test('T3-09 real backend: multipart attachment stays PENDING, submit is denied a
     await expect(editor.getByRole('button', { name: /Tải minh chứng/ })).toBeDisabled();
     await student.page.reload(); await board(student.page, 'student'); await reports(student.page, 'student');
     await student.page.getByRole('button', { name: 'Tuần 16/11/2026 Bản nháp Bản 1', exact: true }).click();
+    await editor.getByRole('tab',{name:/^Minh chứng/}).click();
     await expect(editor.getByRole('region', { name: 'Minh chứng báo cáo' })).toContainText('Đang chờ quét');
     await expect(editor.getByRole('textbox', { name: 'Việc đã làm', exact: true })).toHaveValue('Browser pending evidence');
     await student.page.screenshot({ path: '../target/t3-09-real-pending-evidence.png', fullPage: true });

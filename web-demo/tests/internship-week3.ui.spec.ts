@@ -304,6 +304,19 @@ test('T3-09 report 409 preserves edits and file refs, refresh updates expectedVe
   expect(server.mutations[1].body).toMatchObject({ expectedVersion: 8, completedWork: 'Bản nhập cần giữ', evidenceFileIds: ['00000000-0000-4000-8000-000000000041'] });
 });
 
+test('refreshing the week list updates an open current report', async ({ page }) => {
+  const server = await setup(page);
+  server.reports.push(report({ revisionNo: 2, version: 8, completedWork: 'Nội dung bản 2' }));
+  await openReports(page);
+  const editor = page.getByRole('region', { name: 'Chi tiết báo cáo' });
+  const completedWork = editor.getByRole('textbox', { name: 'Việc đã làm', exact: true });
+  await expect(completedWork).toHaveValue('Nội dung bản 2');
+
+  server.reports.push(report({ revisionNo: 3, version: 11, completedWork: 'Nội dung bản 3' }));
+  await page.locator('.wr-sidebar').getByRole('button', { name: 'Tải lại', exact: true }).click();
+  await expect(completedWork).toHaveValue('Nội dung bản 3');
+});
+
 test('T3-09 Mentor report review is scoped; HR has read-only reports', async ({ page }) => {
   const server = await setup(page); server.reports.push(report({ state: 'SUBMITTED', version: 3 })); await openReports(page, 'mentor');
   await page.getByRole('button', { name: /Tuần 09\/11\/2026.*Đã nộp/ }).click();

@@ -27,9 +27,18 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
   await page.getByRole('button', { name: '+ Tạo đợt thực tập', exact: true }).click();
   await page.getByLabel('Mã đợt', { exact: true }).fill('SYNTHETIC-T3-UI');
   await page.getByLabel('Tên đợt', { exact: true }).fill('Synthetic T3 runtime UI');
-  const firstCandidates=page.waitForResponse(response=>response.request().method()==='GET'&&response.url().includes('/placements/candidates?'));
-  await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
-  await page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true }).click();
+  const candidatesForPage = (index: number) => page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' && url.pathname.endsWith('/placements/candidates')
+      && url.searchParams.get('page') === String(index);
+  }, { timeout: 30000 });
+  const [firstCandidates] = await Promise.all([
+    candidatesForPage(0),
+    (async () => {
+      await page.getByRole('button', { name: 'Tạo đợt', exact: true }).click();
+      await page.getByRole('button', { name: 'Chọn sinh viên đã được duyệt', exact: true }).click();
+    })(),
+  ]);
   await expect(page.getByRole('heading', { name: 'Tiếp nhận sinh viên vào đợt', exact: true })).toBeVisible();
   console.log('T3 runtime: cohort created');
   const intake=page.getByRole('region',{name:'Tiếp nhận sinh viên vào đợt',exact:true});
@@ -42,10 +51,13 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
     const direct=data.content.findIndex(row=>row.placementId===env('DIRECT_PLACEMENT'));
     if(direct>=0)await intake.locator('tbody tr').nth(direct).getByRole('checkbox').uncheck();
   };
-  await selectGroupStudents(await firstCandidates);
-  const nextCandidates=page.waitForResponse(response=>response.request().method()==='GET'&&response.url().includes('/placements/candidates?')&&new URL(response.url()).searchParams.get('page')==='1');
-  await page.setViewportSize({ width: 390, height: 844 });await intake.getByRole('button', { name: 'Trang sau', exact: true }).click();
-  await selectGroupStudents(await nextCandidates);
+  await selectGroupStudents(firstCandidates);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [nextCandidates] = await Promise.all([
+    candidatesForPage(1),
+    intake.getByRole('button', { name: 'Trang sau', exact: true }).click(),
+  ]);
+  await selectGroupStudents(nextCandidates);
   await expect(intake.getByText('Đã chọn 40 sinh viên',{exact:true})).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBeTruthy();
   await page.setViewportSize({ width: 1280, height: 900 });

@@ -324,6 +324,7 @@ function ReportList({ caseId, studentName, reviewerLabel, contextId, student, me
         <ReportEditor
           key={selected}
           reportId={selected}
+          listedVersion={items.find(item => item.reportId === selected)?.version}
           caseId={caseId}
           studentName={studentName}
           reviewerLabel={reviewerLabel}
@@ -371,8 +372,8 @@ function ReportList({ caseId, studentName, reviewerLabel, contextId, student, me
   </div>;
 }
 
-function ReportEditor({ reportId, caseId, studentName, reviewerLabel, contextId, student, mentor, denied, changed, revealRef, sharing, onSharingChange, listBlocked, backToWeeks }: {
-  reportId: string; caseId: string; studentName: string; reviewerLabel: (id: string) => string; contextId?: string; student: boolean; mentor: boolean;
+function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLabel, contextId, student, mentor, denied, changed, revealRef, sharing, onSharingChange, listBlocked, backToWeeks }: {
+  reportId: string; listedVersion?: number; caseId: string; studentName: string; reviewerLabel: (id: string) => string; contextId?: string; student: boolean; mentor: boolean;
   denied: () => void; changed: () => void; revealRef?: Ref<HTMLElement>; sharing: boolean; onSharingChange: (busy: boolean) => void; listBlocked: boolean;
   backToWeeks?: () => void;
 }) {
@@ -392,6 +393,11 @@ function ReportEditor({ reportId, caseId, studentName, reviewerLabel, contextId,
       if (c.signal.aborted) return;
       if ([latest, selected].some(item => item.caseId !== caseId || item.reportId !== reportId)
         || (revision && selected.revisionNo !== Number(revision))) { denied(); return; }
+      if (listedVersion !== undefined && latest.version < listedVersion) {
+        setCurrent(null);
+        setMessage('Chưa đồng bộ được phiên bản báo cáo hiện tại. Vui lòng tải lại.');
+        return;
+      }
       setCurrent(latest); setView(selected);
       if (!dirty) { setCompletedWork(latest.completedWork); setDifficulties(latest.difficulties); setNextPlan(latest.nextPlan); setEvidence(latest.evidenceFileIds); }
       if (selected.state === 'REVIEWED') {
@@ -405,10 +411,11 @@ function ReportEditor({ reportId, caseId, studentName, reviewerLabel, contextId,
     })().catch(error => { if (!c.signal.aborted) { setCurrent(null); if (accessLost(error)) denied(); else setMessage(workflowError(error)); } })
       .finally(() => { if (!c.signal.aborted) setLoading(false); });
     return () => c.abort();
-  }, [reportId, caseId, contextId, revision, refresh]);
+  }, [reportId, listedVersion, caseId, contextId, revision, refresh]);
 
   const done = () => { setDirty(false); setRefresh(n => n + 1); changed(); };
-  const sourceBlocked = loading || listBlocked || command.busy || command.pending || !current || !validVersion(current.version);
+  const sourceBlocked = loading || listBlocked || command.busy || command.pending || !current ||
+    !validVersion(current.version) || (listedVersion !== undefined && current.version < listedVersion);
   const blocked = sourceBlocked || sharing;
   const isCurrent = !!view && !!current && !revision && view.revisionNo === current.revisionNo;
   const uploadValid = !!upload && upload.size > 0 && upload.size <= 10 * 1024 * 1024

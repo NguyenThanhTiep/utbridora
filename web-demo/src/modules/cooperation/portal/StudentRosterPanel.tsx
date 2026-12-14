@@ -373,6 +373,7 @@ function ImportSession({
   const [expired, setExpired] = useState(false);
   const [revision, setRevision] = useState(0);
   const [recentJobs, setRecentJobs] = useState<Job[]>([]);
+  const [importAccess, setImportAccess] = useState<'checking' | 'allowed' | 'denied' | 'unavailable'>('checking');
   const [majors, setMajors] = useState<MajorItem[]>([]);
   const [existingRoster, setExistingRoster] = useState<ExistingRosterRow[]>([]);
   const [rosterSearch, setRosterSearch] = useState('');
@@ -411,16 +412,37 @@ function ImportSession({
     }
   }, [job, onStepChange]);
 
-  // Optional enrichments after a term is explicitly chosen; 403/404 never break import workflow.
+  // The job list enforces the same term delegation as preview.
   useEffect(() => {
     if (expired) return;
     const controller = new AbortController();
-    setExistingRoster([]);
     void api<JobPage>(`${base}?` + new URLSearchParams({ termId: term, page: '0', size: '6' }), { signal: controller.signal })
       .then(data => {
-        if (!controller.signal.aborted && Array.isArray(data?.content)) setRecentJobs(data.content);
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data?.content)) { setImportAccess('unavailable'); return; }
+        setRecentJobs(data.content);
+        setImportAccess('allowed');
       })
-      .catch(() => { /* History list is optional when endpoint or permission is unavailable. */ });
+      .catch(reason => {
+        if (!controller.signal.aborted) {
+          const denied = reason instanceof ApiError && [403, 404].includes(reason.status);
+          if (denied) {
+            setFile(null);
+            setJob(null);
+            setRows(null);
+            setSelected(new Set());
+            setRecentJobs([]);
+          }
+          setImportAccess(denied ? 'denied' : 'unavailable');
+        }
+      });
+    return () => controller.abort();
+  }, [term, expired, revision]);
+
+  useEffect(() => {
+    if (expired || importAccess !== 'allowed') return;
+    const controller = new AbortController();
+    setExistingRoster([]);
     void api<MajorItem[]>(`${base}/majors?` + new URLSearchParams({ termId: term }), { signal: controller.signal })
       .then(items => {
         if (controller.signal.aborted || !Array.isArray(items)) return;
@@ -435,7 +457,7 @@ function ImportSession({
       })
       .catch(() => { if (!controller.signal.aborted) setExistingRoster([]); });
     return () => controller.abort();
-  }, [org, term, termCode, revision, expired, onPrimaryMajor]);
+  }, [org, term, termCode, revision, expired, importAccess, onPrimaryMajor]);
 
   const jobId = job?.importJobId;
   useEffect(() => {
@@ -512,7 +534,7 @@ function ImportSession({
           + (reason instanceof ApiError ? ' ' + reason.fieldErrors.map(field => field.message).join(' ') : '')
           + (reason instanceof ApiError && reason.retryAfterSeconds !== null ? ' Có thể thử lại sau ' + reason.retryAfterSeconds + ' giây.' : ''),
         );
-        if (reason instanceof ApiError && reason.status === 409) setRevision(old => old + 1);
+        if (reason instanceof ApiError && [403, 404, 409].includes(reason.status)) setRevision(old => old + 1);
         if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) {
           setJob(null);
           setRows(null);
@@ -577,9 +599,21 @@ function ImportSession({
     : 0;
 
   return (
-    <div className="roster-session stack" aria-busy={busy}>
+    <div className="roster-session stack" aria-busy={busy || (!expired && importAccess === 'checking')}>
       {expired ? (
         <Notice message="Phiên đã hết hạn. Đăng nhập lại để tiếp tục." tone="error" />
+      ) : importAccess === 'checking' ? (
+        <p role="status">Đang kiểm tra quyền nhập danh sách cho kỳ đã chọn…</p>
+      ) : importAccess !== 'allowed' ? (
+        <>
+          <Notice message={importAccess === 'denied'
+            ? 'Bạn cần được cấp quyền “Nhập danh sách sinh viên” cho kỳ đã chọn. Liên hệ người quản lý phân công của trường.'
+            : 'Chưa kiểm tra được quyền nhập danh sách. Vui lòng thử lại.'} tone={importAccess === 'denied' ? 'info' : 'error'} />
+          <button type="button" className="secondary" onClick={() => {
+            setImportAccess('checking');
+            setRevision(old => old + 1);
+          }}>Kiểm tra lại quyền</button>
+        </>
       ) : (
         <>
           {majors.length > 0 && (

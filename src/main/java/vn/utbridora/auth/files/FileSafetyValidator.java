@@ -15,18 +15,30 @@ final class FileSafetyValidator {
     static final long MAX_EXPANDED=100L*1024*1024;
     static final int MAX_ENTRIES=1000;
     static final String XLSX="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    static final String DOCX="application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    static final String PPTX="application/vnd.openxmlformats-officedocument.presentationml.presentation";
+    static final String DOC="application/msword";
     private FileSafetyValidator() {}
     static void validate(InputStream input,long size,String type,String name,FilePurpose purpose) throws IOException {
         if(size<1 || size>20L*1024*1024 || type==null || name==null) invalid();
         byte[] bytes=input.readNBytes(Math.toIntExact(size)+1);
         if(bytes.length!=size) invalid();
         String lower=name.toLowerCase(Locale.ROOT);
-        if(type.equals("application/zip") || type.equals(XLSX)) {
-            if(!lower.endsWith(type.equals(XLSX)?".xlsx":".zip")) invalid();
-            archive(bytes,type.equals(XLSX),purpose);
+        if(type.equals("application/zip") || type.equals(XLSX) || type.equals(DOCX) || type.equals(PPTX)) {
+            String ext=type.equals(XLSX)?".xlsx":type.equals(DOCX)?".docx":type.equals(PPTX)?".pptx":".zip";
+            if(!lower.endsWith(ext)) invalid();
+            boolean strictXlsx=type.equals(XLSX) && purpose!=FilePurpose.CHAT_ATTACHMENT;
+            archive(bytes,strictXlsx,purpose);
+        } else if(type.equals(DOC)) {
+            if(!lower.endsWith(".doc") || bytes.length<8 || !starts(bytes,new byte[]{(byte)0xD0,(byte)0xCF,0x11,(byte)0xE0,(byte)0xA1,(byte)0xB1,0x1A,(byte)0xE1})) invalid();
+        } else if(type.equals("text/plain")) {
+            if(!lower.endsWith(".txt")) invalid();
+            for(byte b:bytes) if(b==0) invalid();
+            decode(bytes,StandardCharsets.UTF_8);
         } else if(type.equals("text/csv")) {
-            if(!lower.endsWith(".csv") || size>5L*1024*1024) invalid();
-            csv(bytes,purpose==FilePurpose.PLACEMENT_IMPORT?1000:5000);
+            if(!lower.endsWith(".csv") || (purpose!=FilePurpose.CHAT_ATTACHMENT && size>5L*1024*1024)) invalid();
+            if(purpose==FilePurpose.CHAT_ATTACHMENT) { for(byte b:bytes) if(b==0) invalid(); decode(bytes,StandardCharsets.UTF_8); }
+            else csv(bytes,purpose==FilePurpose.PLACEMENT_IMPORT?1000:5000);
         } else {
             boolean valid=switch(type) {
                 case "application/pdf" -> bytes.length>=8 && starts(bytes,new byte[]{37,80,68,70,45}) && lower.endsWith(".pdf");
