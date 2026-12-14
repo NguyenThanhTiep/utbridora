@@ -81,7 +81,7 @@ test('enterprise overview clears an old school filter when the enterprise has no
   await expect(page.getByRole('button', { name: 'Tạo hồ sơ xác minh với trường', exact: true })).toBeVisible();
 });
 
-async function setup(page: Page, options: { recordIndexes?: number[]; verificationSchools?: string[]; failDemands?: boolean; demandPages?: boolean } = {}) {
+async function setup(page: Page, options: { recordIndexes?: number[]; verificationSchools?: string[]; failDemands?: boolean; demandPages?: boolean; startUrl?: string } = {}) {
   const sourceRecords = options.recordIndexes ? options.recordIndexes.map(index => records[index]) : records;
   const queries: { path: string; school: string | null; term: string | null }[] = [];
   await page.route('**/api/v1/**', async route => {
@@ -112,7 +112,8 @@ async function setup(page: Page, options: { recordIndexes?: number[]; verificati
     if (path.endsWith('/placements/summary')) return route.fulfill({ json: { demandId: q.get('demandId'), cooperationId: selected[0]?.cooperation.cooperationId || null, ...counters } });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
-  await page.goto('/dang-nhap');await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
+  await page.goto(options.startUrl || '/dang-nhap');
+  if (!options.startUrl) await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
   return queries;
 }
 
@@ -153,10 +154,11 @@ test('draft creation uses the shared school and term instead of another schools 
 });
 
 for (const section of ['cooperations', 'proposals', 'placements']) test(`${section} rejects a deep-linked record outside the selected school and term`, async ({ page }) => {
-  await setup(page);
   const foreign = records[2].cooperation.cooperationId, reads: string[] = [];
+  // Start on the target document. Overview legitimately loads notifications for
+  // every authorized school; its late requests must not enter this scope check.
   page.on('request', request => reads.push(new URL(request.url()).pathname));
-  await page.goto(`/enterprise/${section}?orgId=${org}&schoolId=${schoolA}&termId=${termA}&recordId=${foreign}&cooperationId=${foreign}`);
+  await setup(page, { startUrl: `/enterprise/${section}?orgId=${org}&schoolId=${schoolA}&termId=${termA}&recordId=${foreign}&cooperationId=${foreign}` });
   await expect(page.getByText(section === 'cooperations'
     ? 'Đề nghị đã thay đổi hoặc không còn trong phạm vi truy cập.'
     : 'Hợp tác trong thông báo đã thay đổi hoặc không còn trong phạm vi truy cập. Hãy tải lại danh sách.', { exact: true })).toBeVisible();
