@@ -3,6 +3,7 @@ import { accessLost } from './workflow-api';
 import { textWithin, validVersion } from './workflow';
 export type Criterion = { criterionCode: string; label: string; weight: number };
 export type Rubric = { templateId: string; templateVersion: number; criteria: Criterion[] };
+export type MentorTemplate = { template: Rubric; name: string; groupId: string | null; caseId: string | null; managed: boolean };
 export type Score = { criterionCode: string; score: number; comment: string | null; evidenceFileIds: string[] };
 export type Evaluation = { evaluationId: string; caseId: string; template: Rubric; scores: Score[]; total100: number;
   state: 'DRAFT' | 'SUBMITTED' | 'PUBLISHED'; revisionNo: number; version: number; publishedAt: string | null; decisionRef: string | null;

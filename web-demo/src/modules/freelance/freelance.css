@@ -138,3 +138,6 @@
 #root .fl-cancellation-layout>div{min-width:0}
 #root .fl-cancellation-layout .fl-delivery-card{margin-top:0;border:0;border-left:1px solid var(--ws-border);border-radius:0}
 @media(min-width:1000px){#root .fl-cancellation-layout{grid-template-columns:minmax(180px,28%) minmax(0,1fr)}}
+
+/* Compact quality controls share the existing project/application workspace. */
+#root .freelance-workspace .fl-selection-panel,#root .freelance-workspace .fl-quality-panel{padding:20px;border:1px solid #d8e7eb;border-radius:16px;margin-block:18px;background:#fff;display:grid;gap:14px}#root .freelance-workspace .fl-selection-panel fieldset,#root .freelance-workspace .fl-quality-panel fieldset{display:grid;gap:12px;border:0;padding:0;min-width:0}#root .freelance-workspace .fl-progress-scroll{overflow:auto;max-height:65vh}#root .freelance-workspace .fl-progress table{width:100%;border-collapse:collapse}#root .freelance-workspace .fl-progress th,#root .freelance-workspace .fl-progress td{padding:14px;text-align:left;border-bottom:1px solid #e1ebee}#root .freelance-workspace .fl-progress small{display:block;font-weight:400;margin-top:5px}#root .freelance-workspace .fl-preserve{white-space:pre-wrap;overflow-wrap:anywhere}

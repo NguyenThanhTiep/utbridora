@@ -213,6 +213,31 @@ class StudentProfileIT {
         assertEquals(1,jdbc.queryForObject("SELECT profile_version FROM student_profiles WHERE user_id=?",Integer.class,student.id));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='STUDENT_PROFILE_UPDATED'",Integer.class));
     }
+    @Test void academicIdentityUsesBoundRosterWithoutOverwritingAccountOrRequiringAProfile() throws Exception {
+        Browser b=signedIn(student);String path=PROFILE+"/academic-identity?termId="+TERM;
+        String alias=student.displayName,code=jdbc.queryForObject("SELECT student_code FROM student_rosters WHERE user_id=?",String.class,student.id);
+        jdbc.update("UPDATE student_rosters SET full_name='Official school name' WHERE user_id=?",student.id);
+        var identity=b.send("GET",path,null,false,null);assertEquals(200,identity.statusCode(),identity.body());
+        assertEquals("Official school name",read(identity,"$.fullName"));assertEquals(code,read(identity,"$.studentCode"));assertEquals(student.id,read(identity,"$.studentUserId"));
+        assertEquals(alias,jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,student.id));
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM student_profiles WHERE user_id=?",Integer.class,student.id));
+        assertEnvelope(b.send("GET",path.replace(TERM,UUID.randomUUID().toString()),null,false,null),404,"RESOURCE_NOT_FOUND");
+        assertEquals(400,b.send("GET",path.replace(TERM,"invalid"),null,false,null).statusCode());
+        assertEquals(401,new Browser().send("GET",path,null,false,null).statusCode());
+    }
+    @Test void academicIdentitySeparatesSchoolsTermsAndStudentsAndRechecksMembership() throws Exception {
+        Browser b=signedIn(student);var otherSchool=university(Organization.Status.VERIFIED);String second=UUID.randomUUID().toString();
+        Membership membership=new Membership();membership.userId=student.id;membership.organizationId=otherSchool.id;membership.role=Role.STUDENT;memberships.saveAndFlush(membership);
+        linkTerm(student.id,second,otherSchool.id);
+        jdbc.update("UPDATE student_rosters SET full_name='First school name' WHERE user_id=? AND school_org_id=?",student.id,university.id);
+        jdbc.update("UPDATE student_rosters SET full_name='Second school name' WHERE user_id=? AND school_org_id=?",student.id,otherSchool.id);
+        var own=b.send("GET",PROFILE+"/academic-identity?termId="+TERM,null,false,null);assertEquals(200,own.statusCode(),own.body());assertEquals("First school name",read(own,"$.fullName"));
+        var secondResponse=b.send("GET",PROFILE+"/academic-identity?termId="+second,null,false,null);assertEquals(200,secondResponse.statusCode(),secondResponse.body());assertEquals("Second school name",read(secondResponse,"$.fullName"));assertEquals(otherSchool.id,read(secondResponse,"$.schoolOrgId"));
+        var foreign=student(university.id);jdbc.update("UPDATE student_rosters SET full_name='Other student name' WHERE user_id=?",foreign.id);
+        var forged=b.send("GET",PROFILE+"/academic-identity?termId="+TERM+"&studentUserId="+foreign.id,null,false,null);assertEquals(200,forged.statusCode(),forged.body());assertEquals(student.id,read(forged,"$.studentUserId"));assertFalse(forged.body().contains("Other student name"));
+        jdbc.update("UPDATE memberships SET active=false WHERE user_id=? AND organization_id=?",student.id,otherSchool.id);
+        assertEquals(403,b.send("GET",PROFILE+"/academic-identity?termId="+second,null,false,null).statusCode());
+    }
     @Test void academicCatalogIsVersionedScopedAndUsesTheSameCodesAsProfileWrites() throws Exception {
         Browser b=signedIn(student);
         String path="/api/v1/students/me/catalogs?termId="+TERM+"&kind=MAJOR&size=1";

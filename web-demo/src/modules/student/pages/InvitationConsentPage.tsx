@@ -153,13 +153,17 @@ function InvitationDetail({ invitationId }: { invitationId: string }) {
 }
 function ConsentForm({ invitation, consents, busy, refresh, command }: { invitation: InternshipInvitation; consents: ConsentGrant[]; busy: boolean; refresh: number; command: Command }) {
   const [policy, setPolicy] = useState<SchoolSharingPolicy | null>(null), [selected, setSelected] = useState<ProfileField[]>([]), [days, setDays] = useState(7);
+  const [replacementAccepted, setReplacementAccepted] = useState(false);
+  const replacesActive = consents.some(c => c.recipientOrgId === invitation.enterpriseOrgId && c.schoolOrgId === invitation.schoolOrgId
+    && c.termId === invitation.termId && !c.revokedAt && !c.replacedByConsentId && Date.parse(c.expiresAt) > Date.now());
+  useEffect(() => setReplacementAccepted(false), [refresh, invitation.invitationId]);
   // Tải lại chính sách cùng trang để sau VERSION_CONFLICT/CONSENT_FIELDS_NOT_ALLOWED dùng bản mới nhất.
   useEffect(() => { const c = new AbortController(); void getSharingPolicy(invitation.termId, c.signal).then(setPolicy).catch(() => { if (!c.signal.aborted) setPolicy(null); }); return () => c.abort(); }, [invitation.termId, refresh]);
   const expiry = useRef<{ days: number; value: string } | null>(null);
   const chosen = selected.filter(f => policy?.allowedFields.includes(f)), validDays = Number.isInteger(days) && days >= 1 && days <= 30;
   // Lineage dùng chung theo trường/kỳ/doanh nghiệp; không đặt lại về 0 cho từng lời mời.
   const lineage = Math.max(0, ...consents.filter(c => c.recipientOrgId === invitation.enterpriseOrgId && c.schoolOrgId === invitation.schoolOrgId && c.termId === invitation.termId).map(c => c.lineageVersion));
-  return <form className="student-consent-form" onSubmit={e => { e.preventDefault(); if (policy && chosen.length && validDays) {
+  return <form className="student-consent-form" onSubmit={e => { e.preventDefault(); if (policy && chosen.length && validDays && (!replacesActive || replacementAccepted)) {
     if (expiry.current?.days !== days) expiry.current = { days, value: new Date(Date.now() + days * 86400000).toISOString() };
     // policyVersion theo ví dụ contract (docs/contracts/v1.1/examples.json); chờ DEV01 chốt mã chính thức.
     const body = { invitationId: invitation.invitationId, purpose: 'INTERNSHIP_SELECTION' as const, fieldWhitelist: chosen, expiresAt: expiry.current.value, policyVersion: 'demo-consent-v1', expectedSchoolPolicyVersion: policy.version, expectedLineageVersion: lineage };
@@ -167,10 +171,12 @@ function ConsentForm({ invitation, consents, busy, refresh, command }: { invitat
   } }}>
     <h3><span className="student-consent-icon" aria-hidden="true"><Icon name="shield" size={18} /></span>Quyết định chia sẻ hồ sơ riêng</h3><p className="student-list-meta">Bạn cho phép nhà trường chia sẻ các thông tin đã chọn với {invitation.enterpriseName} để đánh giá thực tập. Nhà trường sẽ cấp hoặc cập nhật chia sẻ sau khi bạn đồng ý. Nhận lời mời không tự cấp quyền xem hồ sơ cho doanh nghiệp.</p>
     <fieldset className="student-consent-fields" disabled={busy || !policy}><p className="student-consent-label">Chọn những thông tin muốn chia sẻ (không mục nào được chọn sẵn)</p>
+      {policy && (!policy.allowedFields.includes('displayName') || !policy.allowedFields.includes('studentCode')) && <p className="student-list-meta">Không thấy Họ tên hoặc Mã sinh viên? Chính sách trường/kỳ chưa cho phép mục đó. Liên hệ cán bộ trường có quyền Quản lý chia sẻ hồ sơ sinh viên; trường mở Chính sách chia sẻ hồ sơ tại Vận hành tổ chức hoặc Đề xuất sinh viên. Bạn không cần thêm vai trò.</p>}
       {policy?.allowedFields.map(f => <label key={f}><input type="checkbox" checked={selected.includes(f)} onChange={e => setSelected(e.target.checked ? [...selected, f] : selected.filter(v => v !== f))} />{labels[f] || f}</label>)}
       <label className="student-consent-days">Số ngày hiệu lực<input type="number" min="1" max="30" required value={days} onChange={e => setDays(Number(e.target.value))} /></label>
       <p className="student-list-meta">Chọn từ 1 đến 30 ngày. Sau khi cấp quyền, bạn có thể thu hồi bất cứ lúc nào; thu hồi chặn các lần truy cập tiếp theo.</p>
-      <button className="student-btn-wide" disabled={!chosen.length || !validDays}>Đồng ý chia sẻ các mục đã chọn</button>
+      {replacesActive && <aside className="student-consent-replace-warning"><strong>Bạn đang thay quyền chia sẻ còn hiệu lực</strong><p>Đồng ý lần này sẽ thay bản đồng ý cũ. Nhà trường cần cập nhật bản chia sẻ; doanh nghiệp có thể tạm thời không xem được hồ sơ và kết quả tuyển chọn đã có có thể không còn dùng để tiếp nhận.</p><label><input type="checkbox" checked={replacementAccepted} onChange={e => setReplacementAccepted(e.target.checked)} />Tôi hiểu tác động và chủ động thay quyền chia sẻ hiện tại.</label></aside>}
+      <button className="student-btn-wide" disabled={!chosen.length || !validDays || replacesActive && !replacementAccepted}>Đồng ý chia sẻ các mục đã chọn</button>
     </fieldset>{!policy && <p className="student-list-meta">Chưa đọc được chính sách chia sẻ hiện hành.</p>}
   </form>;
 }

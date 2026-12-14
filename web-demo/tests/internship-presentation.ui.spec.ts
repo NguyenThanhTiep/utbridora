@@ -41,8 +41,8 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
       lateAssignmentCount: 2, pendingReviewCount: 3
     } });
     if (withContent && path === '/t3/evaluations') return route.fulfill({ status: 204 });
-    if (withContent && path === '/t3/rubric-templates') return route.fulfill({ json: rows([{
-      templateId: ids.other, templateVersion: 1, criteria: [{ criterionCode: 'QUALITY', label: 'Chất lượng sản phẩm và khả năng phối hợp trong nhóm thực tập', weight: 100 }]
+    if (withContent && path === '/t3/mentor-evaluation-templates') return route.fulfill({ json: rows([{
+      name: 'Quality',groupId:null,caseId:null,managed:false,template:{templateId: ids.other, templateVersion: 1, criteria: [{ criterionCode: 'QUALITY', label: 'Chất lượng sản phẩm và khả năng phối hợp trong nhóm thực tập', weight: 100 }]}
     }]) });
     if (path.endsWith('/groups:auto')) return route.fulfill({ status: 422, json: { errorCode: 'NO_GROUPABLE_CASES', requestId: 'test-grouping-request', fieldErrors: [] } });
     return route.fulfill({ json: rows([]) });
@@ -194,7 +194,7 @@ for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and 
   await navigate('Đánh giá thực tập');
   await page.getByRole('combobox', { name: 'Phân công đánh giá', exact: true }).selectOption(ids.mentor);
   await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(ids.case.slice(-6), 'i') }).click();
-  await page.getByRole('combobox', { name: 'Rubric áp dụng', exact: true }).selectOption(ids.other + ':1');
+  await page.getByRole('combobox', { name: 'Mẫu đánh giá áp dụng', exact: true }).selectOption(ids.other + ':1');
   await check('evaluation');
   expect(requests.filter(request => request.method !== 'GET')).toEqual([]);
   expect(issues).toEqual([]);
@@ -350,6 +350,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
       await page.getByRole('combobox', { name: 'Phân công đánh giá', exact: true }).selectOption(role === 'HR' ? ids.hr : ids.mentor);
       if (role === 'MENTOR') {
         await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(ids.case.slice(-6), 'i') }).click();
+        await page.getByRole('tab', { name: /^Minh chứng/ }).click();
         await expect(page.getByLabel('Tệp minh chứng đánh giá')).toBeVisible();
       } else await expect(page.getByRole('checkbox', { name: 'Cho phép sinh viên xem điểm', exact: true })).toBeVisible();
     }

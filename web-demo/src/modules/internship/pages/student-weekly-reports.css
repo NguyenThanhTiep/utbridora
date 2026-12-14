@@ -1,0 +1,80 @@
+#root#root .swr-guide {padding:12px 18px;margin-bottom:12px;background:#f7fbfa;border:1px solid #dcebe7;box-shadow:none}
+#root#root .swr-guide>summary {cursor:pointer;font-weight:600;color:#087f72;font-size:14px}
+#root#root .swr-guide .student-report-flow-head {margin-top:18px}
+#root#root .swr-workspace {min-width:0;grid-column:1/-1}
+#root#root .swr-toolbar {display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 16px}
+#root#root .swr-toolbar strong {display:block;font-size:18px}
+#root#root .swr-toolbar span {font-size:13px;color:#617a83}
+#root#root .swr-layout {display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start}
+#root#root .swr-sidebar {background:#f5faf9;border:1px solid #dfebe7;border-radius:14px;padding:14px;min-width:0;position:sticky;top:110px}
+#root#root .swr-sidebar header {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:15px;font-size:14px}
+#root#root .swr-sidebar button.secondary {padding:8px 10px}
+#root#root .swr-filter {display:flex;flex-direction:column;gap:6px;font-size:12px;color:#617a83;margin-bottom:14px}
+#root#root .swr-filter select {width:100%;min-width:0;padding:9px;border-radius:8px}
+#root#root .swr-week-list {max-height:calc(100dvh - 360px);min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:2px;overscroll-behavior:contain}
+#root#root .swr-week {display:grid;grid-template-columns:1fr;align-items:start;justify-items:start;gap:8px;width:100%;min-height:102px;flex:none;background:white;border:1px solid #dce9e5;border-radius:10px;text-align:left;font-size:14px;white-space:normal;color:#16434d;box-shadow:none}
+#root#root .swr-week[data-active=true] {border-color:#009f88;border-left:4px solid #009f88;background:#e9f8f2}
+#root#root .swr-week small {font-size:12px;font-weight:400;color:#71888b}
+#root#root .swr-badge {display:inline-block;padding:4px 9px;background:#e5f2ff;color:#1c66af;font-size:12px;border-radius:14px;font-weight:600;white-space:nowrap}
+#root#root .swr-badge[data-state=DRAFT] {background:#f0f3f6;color:#58697b}
+#root#root .swr-badge[data-state=REVIEWED] {background:#dcf4e9;color:#007d61}
+#root#root .swr-main {min-width:0;border:1px solid #dce8e6;border-radius:16px;background:white;overflow:clip}
+#root#root .swr-editor,#root#root .swr-create {padding:22px;min-width:0}
+#root#root .swr-report-head {display:flex;align-items:start;justify-content:space-between;gap:14px;border-bottom:1px solid #e2ece9;padding-bottom:15px;margin:0 0 15px}
+#root#root .swr-report-head h3 {margin:5px 0;font-size:20px;line-height:1.4;color:#143e49}
+#root#root .swr-report-head p {margin:6px 0 0;font-size:13px;color:#63808a}
+#root#root .swr-eyebrow {font-size:10px;font-weight:800;letter-spacing:.12em;color:#008a79}
+#root#root .swr-head-actions {display:flex;gap:8px;flex-shrink:0}
+#root#root .swr-meta {display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px;font-size:12px;color:#5c7780}
+#root#root .swr-share .weekly-report-share {padding:0;background:transparent;border:0;margin:0 0 15px;border-radius:0}
+#root#root .swr-share .weekly-report-share>button {align-self:start;padding:8px 12px;font-size:12px}
+#root#root .swr-share .weekly-report-share form {padding:14px;background:#f4faf8;border:1px solid #dcebe7;border-radius:12px}
+#root#root .swr-tabs {display:flex;gap:6px;border-bottom:1px solid #dae8e4;margin:0 0 18px}
+#root#root .swr-tabs button {background:transparent;color:#617b84;border:0;border-radius:0;padding:12px 10px;border-bottom:3px solid transparent;font-size:13px;box-shadow:none;white-space:nowrap}
+#root#root .swr-tabs button[aria-selected=true] {color:#007e6d;border-bottom-color:#009b85;font-weight:700}
+#root#root .swr-tabs small {margin-left:5px;padding:2px 6px;background:#edf5f3;border-radius:9px}
+#root#root .swr-tab-content {min-height:260px}
+#root#root .swr-tab-content [hidden] {display:none!important}
+#root#root .swr-editor fieldset,#root#root .swr-create fieldset {border:0;padding:0;margin:0;min-width:0;display:block}
+#root#root .swr-fields {display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}
+#root#root .swr-field {display:flex;flex-direction:column;gap:7px;min-width:0}
+#root#root .swr-field-work {grid-column:1/-1}
+#root#root .swr-field>label {font-size:14px;font-weight:700;color:#294c56}
+#root#root .swr-field>small {font-size:12px;color:#779097}
+#root#root .swr-field textarea {width:100%;box-sizing:border-box;min-height:110px;resize:vertical;border:1px solid #cbded9;border-radius:10px;padding:12px;background:#fbfdfc;line-height:1.6;font-size:14px}
+#root#root .swr-field-work textarea {min-height:145px}
+#root#root .swr-counter {text-align:right}
+#root#root .swr-week-input {display:flex;flex-direction:column;gap:8px;max-width:280px;font-size:14px;margin:0 0 18px}
+#root#root .swr-action-bar {display:flex;align-items:center;gap:10px;border-top:1px solid #deebe6;padding:16px 0 0;margin-top:20px;position:sticky;bottom:0;background:white;z-index:1}
+#root#root .swr-action-bar>span {margin-right:auto;font-size:12px;color:#66828a}
+#root#root .swr-read-content {display:flex;flex-direction:column;gap:22px}
+#root#root .swr-read-content h4 {margin:0 0 8px;font-size:14px;color:#007e6c}
+#root#root .swr-read-content p,#root#root .swr-review p {white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.75;margin:0}
+#root#root .swr-empty {padding:24px 12px;text-align:center;font-size:13px;color:#799197;background:#f7faf9;border-radius:10px}
+#root#root .swr-evidence header {display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:15px}
+#root#root .swr-evidence h4 {margin:0;font-size:15px}
+#root#root .swr-file {display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e1ebe8}
+#root#root .swr-file>span {padding:12px;background:#e5f5f0;border-radius:9px;color:#008976}
+#root#root .swr-file>div {flex:1;min-width:0}
+#root#root .swr-file strong {display:block;font-size:13px;overflow-wrap:anywhere}
+#root#root .swr-file small {display:block;font-size:12px;color:#68868b;margin-top:4px}
+#root#root .swr-file button {font-size:12px;padding:8px}
+#root#root .swr-upload {margin-top:22px;padding:16px;background:#f5faf8;border-radius:12px}
+#root#root .swr-upload legend {font-size:14px;font-weight:700;margin-bottom:12px}
+#root#root .swr-upload p {font-size:12px;color:#6b838a}
+#root#root .swr-review {padding:20px;border-left:3px solid #009e86;background:#f0faf6;border-radius:10px}
+#root#root .swr-review h4 {margin:0 0 5px}
+#root#root .swr-review small {display:block;color:#72898d;margin-bottom:14px}
+#root#root .swr-historical {display:flex;align-items:center;justify-content:space-between;background:#fff8e9;padding:12px;border-radius:10px;font-size:13px;margin-bottom:14px}
+#root#root .swr-visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#root#root .wr-shell.wr-student-shell {padding:18px;gap:12px}
+#root#root .wr-shell.wr-student-shell>.wr-topbar {display:block!important;margin:0;padding:0}
+#root#root .wr-student-shell>.wr-topbar>.wr-topbar__title {display:none}
+#root#root .wr-student-shell>.wr-topbar>.wr-select-wrap {width:100%!important;max-width:none!important;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px;background:#f6faf9;border:1px solid #dfebe7;padding:10px 14px;margin:0}
+#root#root .wr-student-shell>.wr-topbar>.wr-select-wrap select {min-height:38px!important;margin:0!important}
+#root#root .wr-student-shell>.wr-lookup {grid-column:1/-1;padding:3px 4px!important;margin:0!important;border:0;background:transparent;font-size:12px}
+#root#root .swr-guide {padding:10px 16px!important}
+#root#root .swr-guide>summary {line-height:20px}
+#root#root .swr-tab-content {max-height:calc(100dvh - 570px);overflow:auto;overscroll-behavior:contain;padding-right:5px}
+@media(max-width:999px){#root#root .wr-student-shell>.wr-topbar>.wr-select-wrap{grid-template-columns:1fr;gap:6px;box-sizing:border-box}}
+@media(max-width:999px){#root#root .swr-layout{grid-template-columns:1fr}#root#root .swr-sidebar{position:static}#root#root .swr-week-list{max-height:220px}#root#root .swr-fields{grid-template-columns:1fr}#root#root .swr-tabs,#root#root .swr-action-bar,#root#root .swr-report-head,#root#root .swr-file{flex-wrap:wrap}}

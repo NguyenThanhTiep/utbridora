@@ -50,7 +50,7 @@ export function LumenGroupOverview({ assignment, group, live, onOpen }: Props) {
         href: '/workspace/evaluations',
         tone: 'amber' as const,
         label: 'Đánh giá thực tập',
-        detail: 'Chấm điểm rubric và quản lý công bố kết quả.',
+        detail: 'Chấm theo mẫu đánh giá và quản lý công bố kết quả.',
       },
     ] : []),
   ];

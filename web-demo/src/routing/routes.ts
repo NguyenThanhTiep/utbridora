@@ -12,7 +12,7 @@ export type ViewRoute = {
   followup?: 'policy' | 'quality' | 'close';
   notificationFocus?: 'assignment' | 'meeting' | 'case' | 'result'; notificationFocusId?: string;
   notificationTab?: 'network';
-  ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT';ownerId?:string;
+  ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT'|'FREELANCE_APPLICATION';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
   orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
   permissionArea?:'general'|'organization'|'school'|'internship'|'screening'|'freelance'|'admin';
@@ -163,7 +163,7 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
     });
   }
   if(path==='/freelance'){const id=q.get('recordId'),type=q.get('resourceType');return [...q.keys()].some(k=>!['recordId','resourceType'].includes(k)||q.getAll(k).length!==1)||id&&!uuid.test(id)||type&&!['PROJECT','APPLICATION','OFFER','AGREEMENT'].includes(type)||type&&!id?{kind:'not-found'}:view('freelance',{...(id?{recordId:id}:{}),...(type?{resourceType:type as ViewRoute['resourceType']}:{})});}
-  if(path==='/trao-doi'){const type=q.get('ownerType'),id=q.get('ownerId');return q.size!==2||[...q.keys()].some(k=>!['ownerType','ownerId'].includes(k)||q.getAll(k).length!==1)||!type||!['GROUP','SCREENING_CASE','FREELANCE_AGREEMENT'].includes(type)||!id||!uuid.test(id)?{kind:'not-found'}:view('conversation',{ownerType:type as ViewRoute['ownerType'],ownerId:id});}
+  if(path==='/trao-doi'){const type=q.get('ownerType'),id=q.get('ownerId');return q.size!==2||[...q.keys()].some(k=>!['ownerType','ownerId'].includes(k)||q.getAll(k).length!==1)||!type||!['GROUP','SCREENING_CASE','FREELANCE_AGREEMENT','FREELANCE_APPLICATION'].includes(type)||!id||!uuid.test(id)?{kind:'not-found'}:view('conversation',{ownerType:type as ViewRoute['ownerType'],ownerId:id});}
   if(path==='/tuyen-chon'){const id=q.get('recordId');return [...q.keys()].some(k=>k!=='recordId')||q.getAll('recordId').length>1||id&&!uuid.test(id)?{kind:'not-found'}:view('screening',id?{recordId:id}:{});}
   const entry=Object.entries(screenPaths).find(([,p])=>p===path);
   return entry?view(entry[0]):{kind:'not-found'};

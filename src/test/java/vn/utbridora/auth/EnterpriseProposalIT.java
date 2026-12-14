@@ -930,14 +930,16 @@ class EnterpriseProposalIT {
                 var c=cohort.cohortId();
                 java.util.function.Supplier<vn.utbridora.auth.modules.internship.infrastructure.PlacementCandidateService.Candidate> read=()->intakeCandidates.list(as(4),c,0,100).content().stream().filter(row->row.placementId().equals(approved.placementId())).findFirst().orElseThrow();
                 var visible=read.get();assertTrue(visible.selectable());assertEquals(List.of("displayName","studentCode"),visible.allowedIdentityFields());
-                assertEquals(jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,id(6)),visible.displayName());
+                assertEquals(jdbc.queryForObject("SELECT full_name FROM student_rosters WHERE user_id=? AND school_org_id=?",String.class,id(6),id(11)),visible.displayName());
                 assertEquals(jdbc.queryForObject("SELECT student_code FROM student_rosters WHERE user_id=?",String.class,id(6)),visible.studentCode());
                 String original=jdbc.queryForObject("SELECT data_json FROM profile_shares WHERE id=?",String.class,share.shareId());
                 try {
                     jdbc.update("UPDATE profile_shares SET data_json=JSON_SET(data_json,'$.expiresAt',?) WHERE id=?",Instant.now().minusSeconds(1).toString(),share.shareId());
                     var expired=read.get();assertTrue(expired.selectable());assertTrue(expired.allowedIdentityFields().isEmpty());assertNull(expired.displayName());assertNull(expired.studentCode());
                 } finally {jdbc.update("UPDATE profile_shares SET data_json=? WHERE id=?",original,share.shareId());}
-                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(1L,List.of("displayName"))),id(11),key(),true).statusCode());
+                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(1L,List.of("studentCode"))),id(11),key(),true).statusCode());
+                var codeOnly=read.get();assertEquals(List.of("studentCode"),codeOnly.allowedIdentityFields());assertNull(codeOnly.displayName());assertEquals(visible.studentCode(),codeOnly.studentCode());
+                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(2L,List.of("displayName"))),id(11),key(),true).statusCode());
                 var partial=read.get();assertEquals(List.of("displayName"),partial.allowedIdentityFields());assertNotNull(partial.displayName());assertNull(partial.studentCode());
                 consents.revoke(as(6),consent.consentId(),key(),new StudentConsentService.Revoke(consent.lineageVersion(),"STUDENT_REVOKED"));
                 var revoked=read.get();assertTrue(revoked.allowedIdentityFields().isEmpty());assertNull(revoked.displayName());assertNull(revoked.studentCode());

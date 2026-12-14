@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useSt
 import { api, apiGetWithHeaders, ApiError, SessionPausedError } from '../../api';
 import { formatGroupTitle } from '../internship/displayLabels';
 import './chat.css';
+import './chat-reference.css';
 import {ConfirmAction,Empty,Icon,Loading,Notice,SectionTitle} from '../workspace-ui';
 import { ChatAttachment, ChatFilePicker, type ChatFileSelection } from './ChatFiles';
 import { ChatTaskPicker, ChatDeliveryPicker, ChatResourceLink, type ChatResource } from './ChatResources';
@@ -16,7 +17,7 @@ import {useNoticeFocus} from '../notifications/useNoticeFocus';
 import { readMeetingResume } from './meetingResume';
 
 type Room = { id: string; state: string; version: number; latestSequence: number; lastReadSequence: number; readCursorVersion: number; unreadCount: number; capabilities: string[]; pinnedMessage?: Message | null; lastRecallVersion?: number };
-type StaffRole = 'HR' | 'MENTOR';
+type StaffRole = 'HR' | 'MENTOR' | 'SCREENING_MANAGER' | 'SCREENING_INTERVIEWER' | 'SCREENING_ASSESSOR';
 type Message = { id: string; sequence: number; clientMessageId: string; senderId: string; senderLabel: string | null; text: string | null; fileIds: string[]; resourceRef?: ChatResource | null; createdAt: string; replyToMessageId: string | null; mentionUserIds: string[]; recalled?: boolean; senderStaffRoles?: StaffRole[] };
 type Recall = { messageId: string; version: number };
 type MessageAction = 'pin' | 'unpin' | 'recall';
@@ -39,9 +40,10 @@ function initials(label: string) {
 }
 function StaffBadges({ roles, full = false }: { roles?: StaffRole[]; full?: boolean }) {
   return (roles ?? []).map(role => {
-    const label = role === 'HR' ? 'HR phụ trách' : 'Người hướng dẫn';
+    const labels: Record<StaffRole, string> = { HR: 'HR phụ trách', MENTOR: 'Người hướng dẫn', SCREENING_MANAGER: 'Quản lý kế hoạch', SCREENING_INTERVIEWER: 'Người phỏng vấn', SCREENING_ASSESSOR: 'Người chấm kết quả' };
+    const label = labels[role];
     return <span key={role} className={`chat-role-badge chat-role-${role.toLowerCase()}`} title={label}>
-      {full ? label : role === 'HR' ? 'HR' : 'Mentor'}
+      {full || role.startsWith('SCREENING_') ? label : role === 'HR' ? 'HR' : 'Mentor'}
     </span>;
   });
 }
@@ -53,7 +55,7 @@ function ReplyPreview({message, name, text}: {message?: Message; name?: string; 
     : <span>Nội dung trả lời không có trong phạm vi đang xem.</span>}</span>;
 }
 
-export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType = 'GROUP', contextId, onBusyChange, disabled=false, view, embedded=false, visible=true, reportsHref, conversationContext }: { userId: string; viewerName?: string; groupId?: string; groupTitle?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean; visible?: boolean; reportsHref?: string; conversationContext?: ConversationContext }) {
+export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType = 'GROUP', contextId, onBusyChange, disabled=false, view, embedded=false, visible=true, reportsHref, conversationContext }: { userId: string; viewerName?: string; groupId?: string; groupTitle?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION'; contextId?: string; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean; visible?: boolean; reportsHref?: string; conversationContext?: ConversationContext }) {
   const center=useNotificationCenter(userId),meetingFocus=useNoticeFocus('meeting');
   const [enabled, setEnabled] = useState<boolean|null>(null), [open, setOpen] = useState(embedded);
   const [localView, setLocalView] = useState<ConversationView>('chat');
@@ -159,7 +161,7 @@ export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType =
   </section>;
 }
 
-function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextId, view, chatVisible, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange, reportsHref }: { userId: string; viewerName?: string; groupId: string; groupTitle?: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT'; contextId?: string; view: ConversationView; chatVisible: boolean; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void; reportsHref?: string }) {
+function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextId, view, chatVisible, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange, reportsHref }: { userId: string; viewerName?: string; groupId: string; groupTitle?: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION'; contextId?: string; view: ConversationView; chatVisible: boolean; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void; reportsHref?: string }) {
   const contextPanelId=useId(), [rosterOpen,setRosterOpen]=useState(false);
   const rosterToggle=useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -544,7 +546,7 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
   const pinnedMessage = room?.pinnedMessage;
   const canPin = room?.capabilities.includes('PIN_MESSAGE') ?? false;
   const canRecall = room?.capabilities.includes('RECALL_OWN_MESSAGE') ?? false;
-  return <div className="chat-room">
+  return <div className="chat-room chat-reference">
     {view === 'meetings' && !room && !error && <Loading label="Đang tải lịch họp nhóm…" />}
     {calendarSeen && <div hidden={view !== 'meetings'}>{room && ownerType !== 'SCREENING_CASE' && <GroupMeetings embedded visible={view === 'meetings'} key={groupId + ':' + userId} ownerType={ownerType} groupId={groupId} groupTitle={groupTitle} contextId={contextId} userId={userId} members={members} disabled={calendarDisabled} onBusyChange={onCalendarBusyChange}/>}</div>}
     <div hidden={view !== 'chat'} className="chat-conversation" data-context-open={rosterOpen}>
@@ -596,12 +598,12 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
       const elapsed = previousTime ? time.getTime() - previousTime.getTime() : Infinity;
       const day = chatDay.format(time);
       const newDay = !previousTime || day !== chatDay.format(previousTime);
-      const divider = newDay && <li className="chat-day-divider"><time dateTime={createdAt}>{day===today ? `Hôm nay, ${day}` : day}</time></li>;
+      const divider = newDay && <li className="chat-day-divider"><time dateTime={createdAt}><Icon name="calendar" size={17}/>{day===today ? `Hôm nay, ${day}` : day}</time></li>;
       if (notice) {
         const target = messagesById.get(notice.messageId);
         const preview = target ? pinPreview(target) : null;
         const actor = notice.actorId === userId ? 'Bạn' : nameFor(notice.actorId);
-        return <Fragment key={`pin-${notice.version}`}>{divider}<li className="chat-pin-feedback">
+        return <Fragment key={`pin-${notice.version}`}>{divider}<li className={'chat-pin-feedback '+(notice.pinned?'is-pin':'is-unpin')}>
           <div className="chat-pin-notice" role="status">
             <span className="chat-pin-notice-icon" aria-hidden="true"><Icon name={notice.pinned ? 'pin' : 'unpin'} size={15}/></span>
             <span className="chat-pin-notice-label">{actor} đã {notice.pinned ? 'ghim' : 'bỏ ghim'} tin nhắn</span>
@@ -641,7 +643,7 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
       seen={detailMessage.sequence <= peerReadThrough} labelFor={nameFor} close={() => setDetailsId(null)} />}
     {room?.capabilities.includes('SEND_TEXT') ? <form onSubmit={e => { e.preventDefault(); void send(); }} className="chat-composer">
       {reply && <div className="chat-reply-active">{quote(reply)}<button type="button" className="secondary" disabled={!!pending} onClick={() => setReply(null)}>Bỏ trả lời</button></div>}
-      <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><textarea ref={composer} aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn cho nhóm…" value={draft} readOnly={!!pending}
+      <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><span className="chat-composer-mark" aria-hidden="true"><Icon name="chat" size={21}/></span><textarea ref={composer} aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn cho nhóm…" value={draft} readOnly={!!pending}
         aria-controls={mentionOpen ? suggestionId : undefined} aria-activedescendant={suggestionIndex >= 0 ? suggestionId + '-' + suggestionIndex : undefined}
         onChange={e => editDraft(e.target.value,e.target.selectionStart)} onSelect={e => setCaret(e.currentTarget.selectionStart)}
         onBlur={() => setCaret(null)} rows={1} onKeyDown={e => {

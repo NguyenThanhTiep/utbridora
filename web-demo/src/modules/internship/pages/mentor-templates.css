@@ -1,0 +1,30 @@
+#root#root .mt-template-toolbar {display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px;background:#f3faf9;border:1px solid #cfe8e2;border-radius:14px}
+#root#root .mt-template-toolbar>label {flex:1;min-width:260px}
+#root#root .mt-template-toolbar button {white-space:nowrap}
+#root#root .mt-catalogue {padding:14px;border:1px solid #dcebe7;border-radius:12px}
+#root#root .mt-catalogue>summary {font-size:14px;font-weight:700;color:#087f72;cursor:pointer;margin-bottom:10px}
+#root#root .mt-empty {border:1px dashed #9accc1;border-radius:14px;padding:22px;background:#f8fcfb}
+#root#root .mt-empty h3 {margin:0 0 8px}
+#root#root .mt-empty p {margin:0;color:#54736f}
+#root#root .mt-snapshot-note {font-size:13px;color:#54736f}
+#root#root .mentor-template-dialog {width:min(920px,calc(100vw - 64px));padding:26px;border-radius:22px;color:#143d49}
+#root#root .mt-heading {display:flex;justify-content:space-between;align-items:start;gap:24px;border-bottom:1px solid #dcebe8;padding-bottom:20px;margin-bottom:20px}
+#root#root .mt-heading h2 {font-size:25px;margin:6px 0}
+#root#root .mt-heading p,.mt-criteria-heading p {font-size:14px;color:#5a747b;margin:6px 0}
+#root#root .mt-eyebrow {font-size:11px;font-weight:800;letter-spacing:.12em;color:#008977}
+#root#root .mt-fields {display:flex;flex-direction:column;gap:18px;padding:0;border:0;min-width:0}
+#root#root .mt-fields label {display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600;min-width:0}
+#root#root .mt-fields input {width:100%;box-sizing:border-box;min-width:0;height:44px;border:1px solid #cee1de;border-radius:9px;padding:10px 12px;background:white;color:#143d49}
+#root#root .mt-criteria-heading {display:flex;align-items:center;justify-content:space-between;gap:20px}
+#root#root .mt-criteria-heading h3 {margin:0;font-size:18px}
+#root#root .mt-total {white-space:nowrap;padding:9px 12px;background:#fff4e0;color:#94600b;border-radius:20px;font-size:13px}
+#root#root .mt-total.is-valid {background:#e0f5ed;color:#007d60}
+#root#root .mt-criteria-list {display:flex;flex-direction:column;gap:10px;max-height:36vh;overflow:auto;padding:2px}
+#root#root .mt-criterion {display:grid;grid-template-columns:32px minmax(200px,1fr) 130px auto;gap:14px;align-items:end;padding:14px;background:#f5faf9;border:1px solid #e0ece9;border-radius:12px}
+#root#root .mt-number {align-self:center;border-radius:50%;background:#e1f1ed;color:#087c6b;font-weight:700;text-align:center;padding:5px}
+#root#root .mt-criterion button {height:44px}
+#root#root .mt-add {align-self:start}
+#root#root .mt-help {font-size:13px;color:#93600a;margin:0}
+#root#root .mt-note {font-size:13px;line-height:1.6;background:#eef7fb;border-radius:10px;padding:13px 16px;color:#426778}
+#root#root .mt-actions {display:flex;align-items:center;gap:10px;padding-top:15px;border-top:1px solid #dcebe8;position:sticky;bottom:0;background:white}
+#root#root .mt-actions>span {margin-right:auto;font-size:13px;color:#697d81}

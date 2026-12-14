@@ -28,13 +28,11 @@ import './portal.css';
 import './features.css';
 import '../notifications/notifications.css';
 import { useContextBarCollapsed } from './useContextBarCollapsed';
-import './context-bar.css';
 import './motion.css';
 import './school-layout.css';
 import './enterprise-layout.css';
 import './enterprise-polish.css';
 import './typography.css';
-import './portal-chrome.css';
 import './summary-cards.css';
 import './school-cooperation-layout.css';
 

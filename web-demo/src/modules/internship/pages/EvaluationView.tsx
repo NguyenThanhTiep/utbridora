@@ -5,16 +5,16 @@ import { ReportEvidence } from './ReportEvidence';
 
 const demoEvaluationDecision = /^utb-synth-\d{8}-v\d+\/EVALUATION\/\d+\/\d+\/\d+$/;
 
-export function EvaluationView({ value, contextId, denied, compactSchool = false }: { value: Evaluation; contextId?: string; denied: () => void; compactSchool?: boolean }) {
-  return <section className={compactSchool ? 'school-grade-result' : 'panel stack'} aria-label="Nội dung đánh giá">
-    {compactSchool ? <div className="school-grade-score">
+export function EvaluationView({ value, contextId, denied, compactSchool = false, mentorView = false, hideEvidence = false }: { value: Evaluation; contextId?: string; denied: () => void; compactSchool?: boolean; mentorView?: boolean; hideEvidence?: boolean }) {
+  return <section className={compactSchool ? 'school-grade-result' : mentorView?'mew-readonly':'panel stack'} aria-label="Nội dung đánh giá">
+    {mentorView ? <header><span className={'mew-status state-'+value.state}>{evaluationStateLabel(value.state)}</span><p>Lần đánh giá {value.revisionNo} · Bản lưu {value.version} · Mẫu phiên bản {value.template.templateVersion}</p><strong>Điểm tổng: {value.total100.toFixed(2)} / 100</strong></header> : compactSchool ? <div className="school-grade-score">
       <div><p><span className={'school-grade-state state-' + value.state}>{evaluationStateLabel(value.state)}</span></p>
         <p>Lần đánh giá {value.revisionNo}</p></div>
       <div className="school-grade-score-value">
         <span>Điểm tổng</span><strong>{value.total100.toFixed(2)}</strong><span>/ 100</span>
       </div>
     </div> : <>
-      <p><span className={'t3-grade-status state-' + value.state}>{evaluationStateLabel(value.state)}</span> · Lần đánh giá {value.revisionNo} · Mẫu rubric v{value.template.templateVersion}</p>
+      <p><span className={'t3-grade-status state-' + value.state}>{evaluationStateLabel(value.state)}</span> · Lần đánh giá {value.revisionNo} · Mẫu đánh giá · Phiên bản {value.template.templateVersion}</p>
       <p className="t3-tech-meta">Trạng thái: {value.state} · Revision {value.revisionNo} · Version {value.version}</p>
     <h3>Điểm tổng: {value.total100.toFixed(2)} / 100</h3></>}
     {value.publishedAt && (compactSchool ? <dl className="school-grade-publication">
@@ -26,7 +26,7 @@ export function EvaluationView({ value, contextId, denied, compactSchool = false
         <h4>{c.label} <span>{c.weight}%</span></h4><p>{s?.score ?? '—'} <span>/ 5</span></p>
       </header> : <><h4>{c.label} · {c.weight}%</h4><p>Điểm: {s?.score} / 5</p></>}
       <p className="t3-preserve-text">{s?.comment || 'Không có nhận xét'}</p>
-      {!!s?.evidenceFileIds.length && <ReportEvidence evaluation reportId={value.evaluationId} fileIds={s.evidenceFileIds}
+      {!hideEvidence && !!s?.evidenceFileIds.length && <ReportEvidence evaluation reportId={value.evaluationId} fileIds={s.evidenceFileIds}
         contextId={contextId} editable={false} disabled={false} changed={() => {}} denied={denied} />}
     </article>; })}
   </section>;

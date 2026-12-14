@@ -7,6 +7,8 @@ import { useSharedProfile } from './useSharedProfile';
 import { useCandidateVisibility } from './useCandidateVisibility';
 import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
 import { recordCard } from '../ui/recordRow';
+import { candidateReference } from '../../screening/candidateReference';
+import { ScreeningDecisionStatus, screeningBlocksAcceptance } from './ScreeningDecisionStatus';
 
 export function EnterpriseCandidateCard({ org, item, number, changed, locked, markPending, expanded, onToggle, schoolOrgId, termId }: {
   org: string; item: EnterpriseProposal; number: number; changed: (notice: string) => void;
@@ -67,7 +69,9 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
             {major && <span className="candidate-major-chip">{major}</span>}
             {studentCode && <span className="candidate-code-chip">{studentCode}</span>}
           </div>
+          <p className="candidate-reference">{candidateReference(item.proposalItemId)}</p>
           {(expanded || !name) && <p>{identityNote}</p>}
+          {item.state === 'SHARED' && !unavailable && !error && <ScreeningDecisionStatus summary={item.screening} />}
           {actionHint && <p className={'candidate-action-hint' + (item.state === 'SHARED' && !expired ? ' is-actionable' : '')}>{actionHint}</p>}
         </div>
       </div>
@@ -80,7 +84,7 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
     {expanded && <WorkflowDetailDialog label={name ? 'Hồ sơ ứng viên ' + name : `Hồ sơ ứng viên ${number}`} blocked={locked || command.blocked} onClose={onToggle}>
     <header className="candidate-dialog-header">
       <div className="candidate-dialog-title">
-        <h3>{name || `Ứng viên ${number}`}</h3>
+        <h3>{name || `Ứng viên ${number}`}</h3><p className="candidate-reference">{candidateReference(item.proposalItemId)}</p>
         <div className="candidate-dialog-meta">
           {major && <span className="candidate-major-chip">{major}</span>}
           <span className={`candidate-dialog-state-badge candidate-state-badge state-${item.state.toLowerCase()}`}>
@@ -91,6 +95,7 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
       <button type="button" className="secondary" aria-expanded="true" aria-controls={detailsId} disabled={locked || command.blocked} onClick={onToggle}><Icon name="close" size={16} />Thu gọn hồ sơ</button></header>
     <div id={detailsId} className="candidate-expanded-content">
     <Notice message={fileError || error || command.message} tone="error" />
+    {item.state === 'SHARED' && !unavailable && !error && <ScreeningDecisionStatus detailed summary={item.screening} />}
     {profile && <SharedProfileView profile={profile} hideDisplayName={!!name} schoolOrgId={schoolOrgId} termId={termId} files={{ org, proposalItemId: item.proposalItemId,
       denied: message => {setFileError(message);clear();setUnavailable(true);} }} />}
     {!profile && !error && !unavailable && <p className="candidate-profile-loading" role="status"><span className="spinner" />Đang tải hồ sơ được chia sẻ…</p>}
@@ -112,7 +117,7 @@ export function EnterpriseCandidateCard({ org, item, number, changed, locked, ma
             <option value="SCHEDULE_CONFLICT">Không phù hợp lịch thực tập</option><option value="OTHER">Lý do khác</option>
           </select></div><div className="button-row"><button className="candidate-confirm-decline" disabled={!reason}>Xác nhận từ chối</button>
             <button type="button" className="secondary" onClick={() => setDeclining(false)}>Hủy</button></div>
-        </form> : <div className="button-row"><button type="button" className="btn-enterprise-accept" onClick={() => void decide('ACCEPT')}><Icon name="check" size={17} />Tiếp nhận thực tập</button>
+        </form> : <div className="button-row"><button type="button" className="btn-enterprise-accept" disabled={screeningBlocksAcceptance(item.screening)} onClick={() => void decide('ACCEPT')}><Icon name="check" size={17} />Tiếp nhận thực tập</button>
           <button type="button" className="secondary btn-enterprise-decline" onClick={() => setDeclining(true)}>Từ chối</button></div>}
       </fieldset>
     </footer>}

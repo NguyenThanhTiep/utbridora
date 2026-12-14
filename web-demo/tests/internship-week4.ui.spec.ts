@@ -22,7 +22,7 @@ async function setup(page:Page,current:Evaluation|null=draft()) {
       if(req.method()==='PUT')Object.assign(state.policy,req.postDataJSON(),{version:state.policy.version+1});
       return route.fulfill({json:state.policy});
     }
-    if(path==='/t3/rubric-templates')return route.fulfill({json:pageOf([rubric])});
+    if(path==='/t3/mentor-evaluation-templates')return route.fulfill({json:pageOf([{template:rubric,name:'Quality and process',groupId:null,caseId:null,managed:false}])});
     if(path==='/t3/school/evaluations')return route.fulfill({json:pageOf(state.current?[state.current]:[])});
     if(path.endsWith('/history'))return route.fulfill({json:pageOf([draft()])});
     if(path.startsWith('/t3/evaluations')) {
@@ -40,12 +40,139 @@ async function setup(page:Page,current:Evaluation|null=draft()) {
   return {state,mutations,paths,intercept:(handler:typeof intercept)=>{intercept=handler;}};
 }
 const open=(page:Page,role='mentor')=>page.goto('/tests/fixtures/internship-week4.html?role='+role);
+
+for(const mode of ['name-and-code','code-only','anonymous'])test(`Mentor picker respects academic identity ${mode}`,async({page})=>{
+ const s=await setup(page),name='Trần Minh Bình Demo',code='DC1426121001B';
+ s.intercept(async r=>{
+  const p=new URL(r.request().url()).pathname;
+  if(p.endsWith('/context-assignments/me')){await r.fulfill({json:[{...mentor,validUntil:'2099-01-01T00:00:00Z'}]});return true;}
+  if(p.endsWith('/mentors/me/groups')){await r.fulfill({json:pageOf([{groupId:ids.group,caseIds:[caseId]}])});return true;}
+  if(p.endsWith('/members')){await r.fulfill({json:{members:[{caseId,studentName:mode==='name-and-code'?name:null,studentCode:mode==='anonymous'?null:code}]}});return true;}
+  return false;
+ });
+ await open(page,'root');await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(ids.mentor);
+ const choice=page.getByRole('group',{name:'Danh sách sinh viên trong nhóm',exact:true}).getByRole('button');
+ await expect(choice).toContainText(mode==='name-and-code'?name:mode==='code-only'?code:'Sinh viên 1');
+ if(mode!=='name-and-code')await expect(choice).not.toContainText(name);
+ if(mode==='anonymous')await expect(choice).not.toContainText(code);else await expect(choice).toContainText('MSSV: '+code);
+ expect(s.mutations).toEqual([]);
+});
+
+for(const width of [1440,1920]) test(`Mentor workbench keeps three criteria and actions compact at ${width}px`,async({page},testInfo)=>{
+  const template={...rubric,criteria:[{criterionCode:'A',label:'Chất lượng công việc',weight:30},{criterionCode:'B',label:'Tiến độ thực hiện',weight:35},{criterionCode:'C',label:'Phối hợp và trách nhiệm',weight:35}]};
+  const s=await setup(page,draft({template,total100:73,scores:template.criteria.map((c,i)=>({criterionCode:c.criterionCode,score:i===1?3:4,comment:'Nhận xét dựa trên nhiệm vụ đã hoàn thành.',evidenceFileIds:[]}))}));
+  await page.setViewportSize({width,height:900});await open(page);
+  await expect(page.locator('.mew-total')).toContainText('73.00');
+  await expect(page.getByText('3/3 tiêu chí đã có điểm hợp lệ',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Mẫu trong phạm vi được giao')).toBeHidden();
+  await expect(page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toBeDisabled();
+  await expect(page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toBeEnabled();
+  await page.getByRole('textbox',{name:'Nhận xét Phối hợp và trách nhiệm',exact:true}).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('textbox',{name:'Nhận xét Phối hợp và trách nhiệm',exact:true})).toBeInViewport();
+  await expect(page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toBeInViewport();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(`MENTOR_WORKBENCH_${width}.png`),fullPage:true});
+  expect(s.mutations).toEqual([]);
+});
+
+test('Mentor workbench preserves scores comments and selected upload across tabs and criteria',async({page})=>{
+  const s=await setup(page);await open(page);
+  await page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('4.25');
+  await page.getByLabel('Nhận xét Quality',{exact:true}).fill('Chưa lưu, giữ nguyên khi đổi tab.');
+  await page.getByRole('tab',{name:/^Minh chứng/}).click();
+  const active=page.locator('.t3-criterion-evidence:not([hidden])');
+  await active.getByLabel('Tệp minh chứng đánh giá',{exact:true}).setInputFiles({name:'bang-khoi-luong.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture')});
+  await page.getByLabel('Tiêu chí nhận minh chứng').selectOption('1');
+  await expect(active.getByRole('button',{name:'Tải tệp đánh giá',exact:true})).toBeDisabled();
+  await page.getByRole('tab',{name:'Chấm điểm',exact:true}).click();
+  await expect(page.getByLabel('Điểm Quality (0–5)',{exact:true})).toHaveValue('4.25');
+  await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveValue('Chưa lưu, giữ nguyên khi đổi tab.');
+  await expect(page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toBeDisabled();
+  await page.getByRole('tab',{name:/^Minh chứng/}).click();await page.getByLabel('Tiêu chí nhận minh chứng').selectOption('0');
+  await expect(active.getByText('bang-khoi-luong.pdf',{exact:true})).toBeVisible();
+  await expect(active.getByRole('button',{name:'Tải tệp đánh giá',exact:true})).toBeEnabled();expect(s.mutations).toEqual([]);
+});
+
+test('Mentor history cancellation preserves draft and published result has read only evidence tab',async({page})=>{
+  const s=await setup(page,draft({version:3}));await open(page);
+  await page.getByLabel('Nhận xét Quality',{exact:true}).fill('Giữ lại');await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();
+  page.once('dialog',d=>d.dismiss());await page.getByLabel('Lịch sử đánh giá').selectOption('1');
+  await expect(page.getByLabel('Lịch sử đánh giá')).toHaveValue('');
+  await page.getByRole('tab',{name:'Chấm điểm',exact:true}).click();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveValue('Giữ lại');
+  expect(s.mutations).toEqual([]);
+  await page.goto('about:blank');s.state.current=published();await open(page);
+  await expect(page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toHaveCount(0);
+  await page.getByRole('tab',{name:/^Minh chứng/}).click();await expect(page.getByRole('heading',{name:'Minh chứng đã lưu',exact:true})).toBeVisible();
+  await expect(page.getByLabel('Tệp minh chứng đánh giá',{exact:true})).toHaveCount(0);expect(s.mutations).toEqual([]);
+});
+test('Mentor creates a scoped template then grades immediately with numeric weights',async({page},testInfo)=>{
+  const s=await setup(page,null);const choices:unknown[]=[];
+  s.intercept(async r=>{
+    const req=r.request(),path=new URL(req.url()).pathname;
+    if(path.endsWith('/mentor-evaluation-templates')) {
+      if(req.method()==='GET'){await r.fulfill({json:pageOf(choices)});return true;}
+      const body=req.postDataJSON();const created={template:{templateId:'new-template',templateVersion:1,criteria:body.criteria},name:body.name,groupId:'group',caseId:null,managed:true};
+      choices.push(created);await r.fulfill({status:201,json:created});return true;
+    }return false;
+  });
+  await page.setViewportSize({width:1440,height:1000});await open(page);
+  await expect(page.getByText('Chưa có mẫu đánh giá phù hợp',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'+ Tạo mẫu đánh giá',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Tạo mẫu đánh giá',exact:true});
+  await dialog.getByLabel('Tên mẫu đánh giá',{exact:true}).fill('Đánh giá thực hành xây dựng');
+  await dialog.getByLabel('Tên tiêu chí 1',{exact:true}).fill('Chất lượng sản phẩm');await dialog.getByLabel('Trọng số 1 (%)',{exact:true}).fill('60');
+  const save=dialog.getByRole('button',{name:'Lưu mẫu và dùng để chấm'});await expect(save).toBeDisabled();
+  await dialog.getByRole('button',{name:'+ Thêm tiêu chí',exact:true}).click();
+  await dialog.getByLabel('Tên tiêu chí 2',{exact:true}).fill('Phối hợp và tiến độ');await dialog.getByLabel('Trọng số 2 (%)',{exact:true}).fill('40');
+  await expect(save).toBeEnabled();await expect(dialog.getByText('Tổng 100% / 100%')).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath('MENTOR_TEMPLATE_1440.png')});await save.click();
+  await expect(dialog).toHaveCount(0);await expect(page.getByLabel('Mẫu đánh giá áp dụng')).toHaveValue('new-template:1');
+  const m=s.mutations[0];expect(m.body).toEqual({caseId,name:'Đánh giá thực hành xây dựng',criteria:[{criterionCode:'C1',label:'Chất lượng sản phẩm',weight:60},{criterionCode:'C2',label:'Phối hợp và tiến độ',weight:40}]});
+  expect(m.context).toBe('mentor-context');expect(m.csrf).toBe('csrf-fixture');expect(m.key).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(page.getByLabel('Điểm Chất lượng sản phẩm (0–5)',{exact:true})).toHaveValue('');
+  await page.getByLabel('Điểm Chất lượng sản phẩm (0–5)',{exact:true}).fill('4');await page.getByLabel('Điểm Phối hợp và tiến độ (0–5)',{exact:true}).fill('5');
+  await expect(page.locator('.mew-total')).toContainText('88.00');
+  await page.getByRole('button',{name:'Tạo bản nháp đánh giá',exact:true}).click();
+  expect(s.mutations[1].body).toMatchObject({caseId,templateId:'new-template',templateVersion:1});
+});
+test('Mentor template version conflict retains editor and prevents accidental close of unsaved input',async({page})=>{
+  const s=await setup(page,null);s.intercept(async r=>{
+    const p=new URL(r.request().url()).pathname;
+    if(p.endsWith('/mentor-evaluation-templates')){await r.fulfill({json:pageOf([{template:rubric,name:'Group evaluation',groupId:'group',caseId:null,managed:true}])});return true;}
+    if(p.endsWith('/versions')){await r.fulfill({status:409,json:error('VERSION_CONFLICT')});return true;}return false;
+  });await open(page);await page.getByLabel('Mẫu đánh giá áp dụng').selectOption('rubric:1');
+  await page.getByRole('button',{name:'Tạo phiên bản mới',exact:true}).click();
+  const d=page.getByRole('dialog',{name:'Tạo phiên bản mẫu đánh giá'});await d.getByLabel('Tên mẫu đánh giá',{exact:true}).fill('New version');
+  page.once('dialog',dialog=>dialog.dismiss());await page.keyboard.press('Escape');await expect(d).toBeVisible();
+  await d.getByRole('button',{name:'Lưu phiên bản mới',exact:true}).click();await expect(d.getByRole('alert')).toContainText('VERSION_CONFLICT');
+  await expect(d.getByLabel('Tên mẫu đánh giá',{exact:true})).toHaveValue('New version');expect(s.mutations[0].body.expectedVersion).toBe(1);
+});
+test('Mentor template uncertain creation retries the same operation and blocks dismiss',async({page})=>{
+  const s=await setup(page,null);let fail=true;
+  s.intercept(async r=>{if(r.request().method()==='POST' && new URL(r.request().url()).pathname.endsWith('/mentor-evaluation-templates')){
+    if(fail){fail=false;await r.abort('failed');}else{const b=r.request().postDataJSON();await r.fulfill({status:201,json:{template:{...rubric,criteria:b.criteria},name:b.name,groupId:'group',caseId:null,managed:true}});}return true;
+  }return false;});await open(page);await page.getByRole('button',{name:'+ Tạo mẫu đánh giá',exact:true}).click();
+  const d=page.getByRole('dialog',{name:'Tạo mẫu đánh giá',exact:true});await d.getByLabel('Tên mẫu đánh giá',{exact:true}).fill('Assessment');
+  await d.getByLabel('Tên tiêu chí 1',{exact:true}).fill('Quality');await d.getByLabel('Trọng số 1 (%)',{exact:true}).fill('100');
+  await d.getByRole('button',{name:'Lưu mẫu và dùng để chấm'}).click();await expect(d.getByLabel('Tên mẫu đánh giá',{exact:true})).toBeDisabled();
+  await page.keyboard.press('Escape');await expect(d).toBeVisible();await d.getByRole('button',{name:'Thử lại thao tác vừa gửi'}).click();
+  await expect(d).toHaveCount(0);expect(s.mutations[1]).toEqual(s.mutations[0]);
+});
+test('Mentor can prepare a new group template after submission without changing the saved grade',async({page})=>{
+  const s=await setup(page,draft({state:'SUBMITTED'}));s.intercept(async r=>{
+    if(new URL(r.request().url()).pathname.endsWith('/mentor-evaluation-templates')&&r.request().method()==='POST'){
+      const b=r.request().postDataJSON();await r.fulfill({status:201,json:{template:{...rubric,criteria:b.criteria},name:b.name,groupId:'group',caseId:null,managed:true}});return true;
+    }return false;
+  });await open(page);await page.getByText('Quản lý mẫu đánh giá của nhóm',{exact:true}).click();await page.getByRole('button',{name:'+ Tạo mẫu đánh giá',exact:true}).click();
+  const d=page.getByRole('dialog',{name:'Tạo mẫu đánh giá',exact:true});await d.getByLabel('Tên mẫu đánh giá',{exact:true}).fill('Next evaluations');await d.getByLabel('Tên tiêu chí 1',{exact:true}).fill('Quality');await d.getByLabel('Trọng số 1 (%)',{exact:true}).fill('100');await d.getByRole('button',{name:'Lưu mẫu đánh giá',exact:true}).click();
+  await expect(d).toHaveCount(0);expect(s.mutations).toHaveLength(1);expect(s.state.current).toEqual(draft({state:'SUBMITTED'}));await expect(page.getByRole('tabpanel',{name:'Chấm điểm',exact:true}).getByText('Private note',{exact:true})).toBeVisible();
+});
 test('T3-12 204 rubric requires explicit scores and sends numeric DTO, context, CSRF and key',async({page})=>{
-  const s=await setup(page,null);await open(page);await page.getByLabel('Rubric áp dụng').selectOption('rubric:1');
+  const s=await setup(page,null);await open(page);await page.getByLabel('Mẫu đánh giá áp dụng').selectOption('rubric:1');
   const save=page.getByRole('button',{name:'Tạo bản nháp đánh giá'});await expect(save).toBeDisabled();
   await page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('5');await page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('3');
-  await expect(page.getByText('Điểm dự kiến: 76.00',{exact:true})).toBeVisible();await save.click();
-  await expect(page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100'})).toBeVisible();
+  await expect(page.locator('.mew-total')).toContainText('76.00');await save.click();
+  await expect(page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toBeEnabled();
   expect(s.mutations[0]).toMatchObject({body:{caseId,templateId:'rubric',templateVersion:1,scores:[{criterionCode:'Q',score:5},{criterionCode:'P',score:3}]},context:'mentor-context',csrf:'csrf-fixture'});
   expect(s.mutations[0].key).toMatch(/^[0-9a-f-]{36}$/);
 });
@@ -53,7 +180,7 @@ test('T3-12 conflict preserves draft and explicit refresh uses latest version',a
   const s=await setup(page);let conflict=true;s.intercept(async r=>{if(r.request().method()==='PUT' && conflict){conflict=false;s.state.current!.version=7;await r.fulfill({status:409,json:error('VERSION_CONFLICT')});return true;}return false;});
   await open(page);await page.getByLabel('Nhận xét Quality',{exact:true}).fill('Giữ bản nháp');await page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();
   await expect(page.getByRole('alert')).toContainText('VERSION_CONFLICT');await page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();
-  await expect(page.getByText(/Revision 1 · Version 7/)).toBeVisible();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveValue('Giữ bản nháp');
+  await expect(page.locator('.mew-overview').getByText(/Lần đánh giá 1 · Bản lưu 7/)).toBeVisible();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveValue('Giữ bản nháp');
   await page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect.poll(()=>s.mutations.length).toBe(2);
   expect(s.mutations[1].body.expectedVersion).toBe(7);expect(s.mutations[1].key).not.toBe(s.mutations[0].key);
 });
@@ -64,8 +191,8 @@ test('T3-12 uncertain mutation retries identical payload/key and locks edits',as
   await expect.poll(()=>s.mutations.length).toBe(2);expect(s.mutations[1]).toEqual(s.mutations[0]);
 });
 test('T3-12 immutable historical version is read only and wrong version closes view',async({page})=>{
-  const s=await setup(page,draft({version:3}));await open(page);await page.getByLabel('Lịch sử đánh giá').selectOption('1');
-  await expect(page.getByText(/Revision 1 · Version 1/)).toBeVisible();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveCount(0);
+  const s=await setup(page,draft({version:3}));await open(page);await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();await page.getByLabel('Lịch sử đánh giá').selectOption('1');
+  await expect(page.getByText(/Lần đánh giá 1 · Bản lưu 1/)).toBeVisible();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveCount(0);
   s.intercept(async r=>{if(r.request().url().includes('?version=1')){await r.fulfill({json:draft({version:2})});return true;}return false;});
   await page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();await expect(page.getByText('Đã đóng dữ liệu fixture')).toBeVisible();
 });
@@ -335,9 +462,9 @@ test('DEV06 School changing term clears policy draft and selected decision',asyn
   const termSelect = page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true});
   await expect(termSelect.locator('option', { hasText: 'Kỳ thực tập 2026–2027 · 20/08/2026 – 07/04/2027' })).toHaveCount(1);
   await termSelect.selectOption(termId);
-  await page.getByRole('checkbox').check();await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('TERM-PRIVATE');
+  await page.getByRole('checkbox',{name:'Cho phép sinh viên xem điểm',exact:true}).check();await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('TERM-PRIVATE');
   await page.getByRole('dialog',{name:'Chi tiết đánh giá'}).getByRole('button',{name:'Đóng',exact:true}).click();
-  await page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true}).selectOption(otherTerm);await expect(page.getByRole('checkbox')).not.toBeChecked();
+  await page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true}).selectOption(otherTerm);await expect(page.getByRole('checkbox',{name:'Cho phép sinh viên xem điểm',exact:true})).not.toBeChecked();
   await expect(page.getByLabel('Căn cứ quyết định')).toHaveCount(0);
   await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
 });

@@ -23,7 +23,7 @@ function TermProgress({ term, completed }: { term: TermReference; completed: boo
   const percent = completed ? 100 : progress.percent;
   const text = completed ? 'Đã hoàn thành thực tập' : status === 'before' ? 'Chưa bắt đầu · còn ' + daysUntil + ' ngày' : status === 'after' ? 'Kỳ đã kết thúc'
     : 'Tuần ' + week + '/' + weeks + ' · còn ' + daysLeft + ' ngày';
-  const label = 'Tiến độ kỳ thực tập';
+  const label = 'Thời gian đã qua';
   return <div className={'student-term-progress' + (completed ? ' is-done' : '')}>
     <div className="student-term-progress-head"><span>{label}</span><b>{text}</b></div>
     <div className="student-term-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
@@ -33,8 +33,8 @@ function TermProgress({ term, completed }: { term: TermReference; completed: boo
 }
 
 // T2-F22: vị trí đã chốt (lời mời đã nhận có Placement, BC23) và kỳ thực tập (hồ sơ T3 CP-WS1, học kỳ T5 BC21). Chỉ đọc API thật.
-export function MyInternship({ userId }: { userId: string }) {
-  const { caseIds, assignments, error: caseError, retry } = useMyCaseIds(userId);
+export function MyInternship({ userId, refreshKey = 0, compact = false }: { userId: string; refreshKey?: number; compact?: boolean }) {
+  const { caseIds, assignments, error: caseError, retry } = useMyCaseIds(userId, refreshKey);
   // Frame 477:12406 "Kỳ thực tập của tôi": 3 ô số liệu đếm từ phân công T3 của chính sinh viên theo hồ sơ.
   const count = (caseId: string, state: string) => assignments?.filter(item => item.caseId === caseId && item.state === state).length ?? 0;
   const [data, setData] = useState<Loaded | null>(null), [error, setError] = useState('');
@@ -80,7 +80,7 @@ export function MyInternship({ userId }: { userId: string }) {
                   <Icon name="arrow-right" size={16} /><span><small>Kết thúc</small> <b>{date(term.endDate)}</b></span></span></p></div>}
             </div>
             <div className="student-ticket-foot">
-              {term && <TermProgress term={term} completed={item.state === 'COMPLETED'} />}
+              {term && (compact ? <details className="student-term-extra"><summary>Xem thời gian thực tập</summary><TermProgress term={term} completed={item.state === 'COMPLETED'} /></details> : <TermProgress term={term} completed={item.state === 'COMPLETED'} />)}
               <div className="student-internship-chips">
                 <span className="student-internship-count tone-blue" title="Nhiệm vụ đang ở trạng thái Đang làm"><StudentIcon name="pencil" size={14} /><b>{pad(count(item.caseId, 'IN_PROGRESS'))}</b> đang làm</span>
                 <span className="student-internship-count tone-amber" title="Bài nộp đang chờ nhận xét"><Icon name="clock" size={14} /><b>{pad(count(item.caseId, 'SUBMITTED'))}</b> chờ mentor phản hồi</span>

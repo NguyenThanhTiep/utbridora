@@ -12,7 +12,7 @@ import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 /** Deep link remains a T3 read: the Placement link itself confers no case/task authority. */
 export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; grants: Grant[] }) {
   const focusedReport=useNoticeFocus('case');
-  const [operations, setOperations] = useState(() => ['policy', 'quality', 'close'].includes(new URLSearchParams(location.search).get('followup') || ''));
+  const [operations, setOperations] = useState(true);
   const [value, setValue] = useState<CaseRef | null>(null), [error, setError] = useState(''), [revision, setRevision] = useState(0);
   useEffect(() => {
     const c = new AbortController();setValue(null);setError('');

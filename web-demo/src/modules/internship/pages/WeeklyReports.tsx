@@ -18,9 +18,11 @@ const reportStatus = (state: string) => ({DRAFT: 'Bản nháp', SUBMITTED: 'Đã
 type CaseLabel={caseId:string;displayName:string|null;studentCode:string|null;enterpriseName:string;termCode:string;state:string};
 const caseLabel=(row:CaseLabel)=>[row.displayName,row.studentCode?'MSSV '+row.studentCode:null,row.enterpriseName,row.termCode,caseStateLabel(row.state)].filter(Boolean).join(' · ');
 import './task-workbench.css';
+import { StudentWeeklyReports } from './StudentWeeklyReports';
+import { canLeaveDemand } from '../../cooperation/navigation';
 
 type GroupRosterMeta = {
-  members?: Array<{ caseId: string; studentName?: string }>;
+  members?: Array<{ caseId: string; studentName?: string; studentCode?: string }>;
   userNames?: Record<string, string>;
 };
 
@@ -48,7 +50,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
         if (c.signal.aborted) return;
         const map: Record<string, string> = {};
         for (const m of roster.members || []) {
-          if (m.caseId && m.studentName?.trim()) map[m.caseId] = m.studentName.trim();
+          if (m.caseId && (m.studentName?.trim() || m.studentCode?.trim())) map[m.caseId] = m.studentName?.trim() || m.studentCode!.trim();
         }
         setCaseNames(map);
         setUserNames(roster.userNames || {});
@@ -122,11 +124,12 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     if (guided) revealStep();
   }
 
-  return <section className="panel stack t3-workflow enterprise-workspace wr-shell" ref={shellRef}>
+  return <section className={'panel stack t3-workflow enterprise-workspace wr-shell'+(student?' wr-student-shell':'')} ref={shellRef}>
     {(!guided || !activeCase) && (
       <header className="wr-topbar" ref={reveal.ref}>
         <div className="wr-topbar__title">
           <h3 data-report-step-heading={guided && !activeCase ? true : undefined} tabIndex={guided && !activeCase ? -1 : undefined}>Báo cáo tuần</h3>
+          {mentor&&<a href="/workspace/operations" onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>Nhận xét báo cáo của nhiều sinh viên</a>}
           <p className="wr-topbar__sub">
             {student
               ? 'Tạo, cập nhật và nộp báo cáo tiến độ thực tập theo từng tuần.'
@@ -138,7 +141,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
         {!guided && !usePills && choices.length > 0 && (
           <label className="wr-select-wrap">
             <span>{student ? 'Hồ sơ thực tập' : 'Sinh viên'}</span>
-            <select disabled={sharing} value={caseId} onChange={event => setCaseId(event.target.value)}>
+            <select disabled={sharing} value={caseId} onChange={event => {if(!student||canLeaveDemand())setCaseId(event.target.value);}}>
               <option value="">Chọn sinh viên…</option>
               {choices.map(id => <option key={id} value={id}>{studentLabel(id)}</option>)}
             </select>
@@ -192,7 +195,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
         <summary>Tìm hồ sơ chưa có nhiệm vụ</summary>
         <form onSubmit={event => {
           event.preventDefault();
-          if (!sharing && uuidPattern.test(lookup)) { setLookupId(lookup); setAttempt(n => n + 1); }
+          if (!sharing && uuidPattern.test(lookup) && canLeaveDemand()) { setLookupId(lookup); setAttempt(n => n + 1); }
         }}>
           <label>Mã hồ sơ thực tập<input required disabled={sharing} value={lookup} onChange={event => setLookup(event.target.value)} /></label>
           <button disabled={sharing || !uuidPattern.test(lookup)}>Xác nhận hồ sơ</button>
@@ -200,7 +203,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
       </details>
     )}
 
-    {activeCase && (
+    {activeCase && (student ? <StudentWeeklyReports key={activeCase} caseId={activeCase} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} onSharingChange={setSharing} scopeBlocked={lookupBusy||choicesBusy}/> :
       <ReportList
         key={activeCase}
         caseId={activeCase}

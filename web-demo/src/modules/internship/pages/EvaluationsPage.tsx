@@ -15,6 +15,7 @@ import '../styles.css';
 import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 import {readCase} from '../cases';
 import {ReminderPolicy} from '../../notifications/ReminderPolicy';
+import {canLeaveDemand} from '../../cooperation/navigation';
 import './task-workbench.css';
 
 type Mode='ENTERPRISE'|'SCHOOL_STAFF'|'STUDENT';
@@ -43,6 +44,7 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
   const focusedCase=useNoticeFocus('result');
   const [choices,setChoices]=useState<string[]>([]),[selected,setSelected]=useState(fixedCase || ''),[input,setInput]=useState('');
   const [studentNames,setStudentNames]=useState<Record<string,string>>({});
+  const [studentCodes,setStudentCodes]=useState<Record<string,string>>({});
   const [loading,setLoading]=useState(false);
   const [message,setMessage]=useState('');
   useEffect(()=>{if(focusedCase&&!fixedCase)setSelected(focusedCase);},[focusedCase,fixedCase,contextId]);
@@ -50,17 +52,20 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
     setLoading(true);setMessage('');
     const readGroups=workflowPages<{groupId:string;caseIds:string[]}>('/t3/mentors/me/groups',contextId,c.signal)
       .then(groups=>groups.filter(g=>g.groupId===mentorGroup).flatMap(g=>g.caseIds));
-    const readMembers=workflowRead<{members?:{caseId?:string;studentName?:string}[]}>(
+    const readMembers=workflowRead<{members?:{caseId?:string;studentName?:string;studentCode?:string}[]}>(
       '/t3/groups/'+encodeURIComponent(mentorGroup)+'/members',contextId,c.signal
     ).catch(()=>({members:[]}));
     void Promise.all([readGroups,readMembers]).then(([ids,roster])=>{
       if(c.signal.aborted)return;
       const unique=[...new Set(ids)];
       const names:Record<string,string>={};
+      const codes:Record<string,string>={};
       for(const m of roster.members || []){
         if(m.caseId && m.studentName?.trim()) names[m.caseId]=m.studentName.trim();
+        if(m.caseId && m.studentCode?.trim())codes[m.caseId]=m.studentCode.trim();
       }
       setStudentNames(names);
+      setStudentCodes(codes);
       setChoices(unique);
     }).catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setMessage('Không tải được danh sách sinh viên. Có thể nhập mã hồ sơ đã được cấp.');}})
       .finally(()=>{if(!c.signal.aborted)setLoading(false);});
@@ -92,8 +97,8 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
             return (
               <button key={id} type="button" className={'ev-student-card' + (active ? ' is-selected' : '')}
                 aria-pressed={active} onClick={() => { setSelected(id); setInput(''); }}>
-                <span className="ev-student-name">{name || `Sinh viên ${idx + 1}`}</span>
-                <span className="ev-student-meta">Hồ sơ {formatEntityShort(id)}</span>
+                <span className="ev-student-name">{name || studentCodes[id] || `Sinh viên ${idx + 1}`}</span>
+                <span className="ev-student-meta">{studentCodes[id]?'MSSV: '+studentCodes[id]+' · ':''}Hồ sơ {formatEntityShort(id)}</span>
               </button>
             );
           })}
@@ -178,7 +183,7 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
     <button type="button" className="secondary ev-reload-btn" onClick={()=>setRefresh(n=>n+1)}><Icon name="refresh" size={14} />Tải lại</button>
     {!loading && !error && usable.length===0 && <div className="ev-scope-empty"><EmptyState icon="users" title="Chưa có phân công Mentor/HR phù hợp còn hiệu lực." /></div>}
   </section>{assignment && <div className={assignment.kind === 'MENTOR' ? 't3-evaluation-case' : undefined} key={assignment.id+':'+assignment.version+':'+refresh}>
-    {assignment.kind==='MENTOR'?<CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId} contextId={assignment.id} denied={denied}>{caseId=><MentorEvaluation caseId={caseId} termId={assignment.scope.termId} contextId={assignment.id} denied={denied}/>}</CaseChooser>
+    {assignment.kind==='MENTOR'?<><a className="button secondary" href="/workspace/operations" onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>Nộp đánh giá cho nhiều sinh viên</a><CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId} contextId={assignment.id} denied={denied}>{caseId=><MentorEvaluation caseId={caseId} termId={assignment.scope.termId} contextId={assignment.id} denied={denied}/>}</CaseChooser></>
       :<HrVisibility assignment={assignment} denied={denied}/>}
   </div>}</div>;
 }

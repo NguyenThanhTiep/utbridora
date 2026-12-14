@@ -42,6 +42,7 @@ async function reports(page: Page, role: 'student' | 'mentor') {
   await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(cfg!.caseId);
 }
 async function createReport(page: Page, week: string, work: string) {
+  if(!await page.getByLabel('Thứ Hai bắt đầu tuần',{exact:true}).isVisible())await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();
   const form = page.getByRole('group', { name: 'Tạo báo cáo tuần mới', exact: true });
   await form.getByLabel('Thứ Hai bắt đầu tuần').fill(week);
   await form.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill(work);
@@ -149,13 +150,14 @@ test('T3-09 real backend: report review survives reload and historical revision 
     await expect(mentor.page.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');
     await student.page.reload(); await board(student.page, 'student'); await reports(student.page, 'student');
     await student.page.getByRole('button', { name: /Tuần 09\/11\/2026.*Đã nhận xét.*Bản 1/ }).click();
+    await editor.getByRole('tab',{name:'Nhận xét Mentor',exact:true}).click();
     await expect(student.page.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');
-    await editor.getByLabel('Mã lý do sửa báo cáo').fill('UPDATE_PROGRESS'); await editor.getByRole('button', { name: 'Tạo bản sửa báo cáo' }).click();
+    await editor.getByRole('button',{name:'Tạo bản sửa',exact:true}).click();await student.page.getByRole('dialog',{name:'Tạo bản sửa báo cáo'}).getByRole('button',{name:'Tạo bản sửa báo cáo',exact:true}).click();await editor.getByRole('tab',{name:'Nội dung',exact:true}).click();
     await editor.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Browser report v2'); await editor.getByRole('button', { name: 'Lưu bản nháp' }).click();
     await expect(editor.getByRole('button', { name: 'Lưu bản nháp' })).toBeDisabled();
-    await editor.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1');
+    await editor.getByRole('tab',{name:'Lịch sử',exact:true}).click();await editor.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1');
     await expect(editor.getByText('Browser report v1', { exact: true })).toBeVisible();
-    await expect(editor.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');
+    await editor.getByRole('tab',{name:'Nhận xét Mentor',exact:true}).click();await expect(editor.getByRole('region', { name: 'Nhận xét báo cáo đã lưu' })).toContainText('Mentor report feedback');
     await expect(editor.getByRole('button', { name: 'Lưu bản nháp' })).toHaveCount(0);
     await student.page.screenshot({ path: '../target/t3-09-real-report-history.png', fullPage: true });
   } finally { await student.context.close(); await mentor.context.close(); }
@@ -165,6 +167,7 @@ test('T3-09 real backend: multipart attachment stays PENDING, submit is denied a
   test.setTimeout(60_000); const student = await actor(browser, 'student');
   try {
     await reports(student.page, 'student'); const editor = await createReport(student.page, '2026-11-16', 'Browser pending evidence');
+    await editor.getByRole('tab',{name:/^Minh chứng/}).click();
     await editor.getByLabel('Chọn tệp minh chứng').setInputFiles({ name: 't309-evidence.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\nSynthetic browser evidence\n%%EOF') });
     await editor.getByRole('button', { name: 'Tải lên minh chứng', exact: true }).click();
     await expect(editor.getByRole('region', { name: 'Minh chứng báo cáo' })).toContainText('Đang chờ quét');

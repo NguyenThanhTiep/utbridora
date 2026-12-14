@@ -1,3 +1,4 @@
+.student-consent-replace-warning{margin:16px 0;padding:16px 18px;border:1px solid #ebd4a1;background:#fffbef;border-radius:12px;line-height:1.7}.student-consent-replace-warning p{margin:8px 0}.student-consent-replace-warning label{display:flex;align-items:flex-start;gap:10px}.student-consent-replace-warning input[type=checkbox]{width:18px;height:18px;flex:none;margin-top:4px;accent-color:#008d7a}
 /* Module sinh viên: chỉ dùng class tiền tố .student-, không ghi đè style chung.
    Bố cục, số đo và màu theo bộ bàn giao UI/UX 10/11 (frame 477:*, file context trong 07-quality-review/source-data);
    mọi rule đổi thành phần dùng chung (panel, nút, ô nhập, bảng việc T3…) đều nằm trong .student-page nên không ảnh hưởng vai trò khác. */
@@ -1442,3 +1443,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.student-academic-identity {margin-top:18px;border:1px solid #d9e8e4;border-radius:12px;padding:16px;background:#f6fbf9;max-width:860px}
+.student-academic-identity dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0}
+.student-academic-identity dt {font-size:12px;color:#617b83;margin-bottom:6px}
+.student-academic-identity dd {font-size:14px;font-weight:700;color:#164c49;margin:0;overflow-wrap:anywhere}
+.student-academic-identity>p {font-size:12px;line-height:1.6;color:#637c83;margin:14px 0 0}
+@media(max-width:700px){.student-academic-identity dl{grid-template-columns:1fr}}

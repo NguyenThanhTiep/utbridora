@@ -21,9 +21,10 @@ public class StudentProfileProjectionService implements StudentProfileProjection
     private final ProfileAccessPort access;
     private final AuditService audit;
     private final org.springframework.beans.factory.ObjectProvider<FileReadPort> files;
+    private final StudentAcademicIdentity academicIdentity;
     public StudentProfileProjectionService(StudentProfileRepository profiles,JdbcTemplate jdbc,ProfileAccessPort access,AuditService audit,
-        org.springframework.beans.factory.ObjectProvider<FileReadPort> files) {
-        this.profiles=profiles;this.jdbc=jdbc;this.access=access;this.audit=audit;this.files=files;
+        org.springframework.beans.factory.ObjectProvider<FileReadPort> files,StudentAcademicIdentity academicIdentity) {
+        this.profiles=profiles;this.jdbc=jdbc;this.access=access;this.audit=audit;this.files=files;this.academicIdentity=academicIdentity;
     }
     @Override @Transactional(propagation=Propagation.MANDATORY)
     public String schoolOf(ActorContext context,String student,String term) {
@@ -53,9 +54,11 @@ public class StudentProfileProjectionService implements StudentProfileProjection
         var evidence=new ArrayList<FileDto>();
         if(allowed.contains("evidence")) for(String id:profiles.projects(profile.id()).stream().flatMap(p->p.evidenceFileIds().stream()).distinct().sorted().toList())
             evidence.add(cleanFile(id,resource,"EVIDENCE",context));
-        String displayName=allowed.contains("displayName")?jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,query.studentUserId()):null;
+        var identity=allowed.contains("displayName") || allowed.contains("studentCode")
+            ?academicIdentity.find(query.studentUserId(),school,query.termId()).orElse(null):null;
+        String displayName=allowed.contains("displayName") && identity!=null?identity.fullName():null;
         String email=allowed.contains("email")?jdbc.queryForObject("SELECT email FROM users WHERE id=?",String.class,query.studentUserId()):null;
-        String studentCode=allowed.contains("studentCode")?jdbc.queryForObject("SELECT student_code FROM student_rosters WHERE user_id=? AND school_org_id=?",String.class,query.studentUserId(),school):null;
+        String studentCode=allowed.contains("studentCode") && identity!=null?identity.studentCode():null;
         var data=new Data(allowed,displayName,studentCode,term==null?null:term.majorCode(),List.copyOf(skills),projects,certificates,cv,List.copyOf(evidence),email,allowed.contains("phone")?profile.phone():null);
         var metadata=new HashMap<String,Object>();metadata.put("accessPurpose",query.purpose());metadata.put("fieldCodes",allowed);
         if(decision.consentVersion()!=null) metadata.put("consentVersion",decision.consentVersion());

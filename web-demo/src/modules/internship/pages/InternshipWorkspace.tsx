@@ -617,14 +617,14 @@ function GroupMembers({ assignment, group, live = false }: { assignment: Workspa
   useEffect(() => {
     if (!live) { setNames({}); return; }
     const controller = new AbortController();
-    void api<{ members?: Array<{ caseId: string; studentName?: string }> }>(
+    void api<{ members?: Array<{ caseId: string; studentName?: string; studentCode?: string }> }>(
       '/t3/groups/' + encodeURIComponent(group.groupId) + '/members',
       { headers: { 'X-Context-Assignment-Id': assignment.id }, signal: controller.signal },
     ).then(roster => {
       if (controller.signal.aborted) return;
       const map: Record<string, string> = {};
       for (const m of roster.members || []) {
-        if (m.caseId && m.studentName?.trim()) map[m.caseId] = m.studentName.trim();
+        if (m.caseId && (m.studentName?.trim() || m.studentCode?.trim())) map[m.caseId] = m.studentName?.trim() || m.studentCode!.trim();
       }
       setNames(map);
     }).catch(() => { /* fallback to short label */ });

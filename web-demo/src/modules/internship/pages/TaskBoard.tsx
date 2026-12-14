@@ -15,8 +15,11 @@ import { WeeklyReports } from './WeeklyReports';
 import {api} from '../../../api';
 import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 import {ReminderPolicy} from '../../notifications/ReminderPolicy';
+import {WorkflowDetailDialog} from '../../cooperation/ui/WorkflowDetailDialog';
+import {canLeaveDemand} from '../../cooperation/navigation';
 import '../styles.css';
 import './task-workbench.css';
+import './student-task-drawer.css';
 type CalendarEvent = { taskId: string; assignmentId: string | null; title: string; dueAt: string; state: string | null };
 const stateIcons: Record<string, string> = { NEW: 'calendar', IN_PROGRESS: 'clock', SUBMITTED: 'mail', REVISION_REQUIRED: 'edit', COMPLETED: 'check' };
 const states = ['NEW', 'IN_PROGRESS', 'SUBMITTED', 'REVISION_REQUIRED', 'COMPLETED'];
@@ -46,7 +49,7 @@ function forwardTaskListWheel(element: HTMLDivElement | null) {
 
 // showReports=false: S07 sinh viên (T2-10) mở báo cáo tuần ở S08; Mentor/HR vẫn mở báo cáo ngay trong bảng việc.
 type View = 'all' | 'overview' | 'board' | 'list' | 'calendar' | 'reports' | 'create';
-type BoardProps = { initialView?: View; assignment?: WorkspaceAssignment; group?: InternshipGroup; student?: boolean; showReports?: boolean };
+type BoardProps = { initialView?: View; assignment?: WorkspaceAssignment; group?: InternshipGroup; student?: boolean; showReports?: boolean; viewerUserId?: string; onTaskChange?: () => void };
 export function TaskBoard(props: BoardProps) {
   return <ScopedTaskBoard key={(props.assignment?.id || 'student') + ':' + (props.assignment?.version || '') + ':' + (props.group?.groupId || '')} {...props} />;
 }
@@ -57,7 +60,7 @@ function ScopedTaskBoard(props: BoardProps) {
   return denied ? <section className="panel"><p role="alert">Phiên hoặc quyền truy cập đã thay đổi. Dữ liệu của phạm vi này đã được đóng.</p>
     <button onClick={() => setDenied(false)}>Xác nhận lại quyền truy cập</button></section> : <TaskBoardContent {...props} denied={invalidate} />;
 }
-function TaskBoardContent({ assignment, group, student = false, showReports = true, initialView = 'all', denied }: BoardProps & { denied: () => void }) {
+function TaskBoardContent({ assignment, group, student = false, showReports = true, initialView = 'all', viewerUserId, onTaskChange, denied }: BoardProps & { denied: () => void }) {
   const focusedAssignment=useNoticeFocus('assignment');
   const [view,setView]=useState<View>(initialView),[query,setQuery]=useState(''),[loading,setLoading]=useState(true),[calendarError,setCalendarError]=useState('');
   const visible=(name:View)=>view==='all' || view===name;
@@ -75,13 +78,13 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   useEffect(() => {
     if (!group || !assignment || student) { setCaseNames({}); setUserNames({}); return; }
     const c = new AbortController();
-    void workflowRead<{ members?: { caseId: string; studentName: string }[]; userNames?: Record<string, string> }>(
+    void workflowRead<{ members?: { caseId: string; studentName: string; studentCode?: string }[]; userNames?: Record<string, string> }>(
       '/t3/groups/' + encodeURIComponent(group.groupId) + '/members', assignment.id, c.signal
     ).then(roster => {
       if (c.signal.aborted || !roster) return;
       const nextCases: Record<string, string> = {};
       for (const m of roster.members || []) {
-        if (m.caseId && m.studentName?.trim()) nextCases[m.caseId] = m.studentName.trim();
+        if (m.caseId && (m.studentName?.trim() || m.studentCode?.trim())) nextCases[m.caseId] = m.studentName?.trim() || m.studentCode!.trim();
       }
       setCaseNames(nextCases);
       setUserNames(roster.userNames || {});
@@ -110,7 +113,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   const openTask = (taskId: string, assignmentId: string) => {
     calendarRequest.current?.abort();
     if(student&&initialView!=='all')setView('board');
-    setSelected(taskId); setArtifactAssignment(assignmentId); setCalendarTask(''); reveal.request();
+    setSelected(taskId); setArtifactAssignment(assignmentId); setCalendarTask(''); if(!student)reveal.request();
   };
   useEffect(()=>{if(!focusedAssignment)return;const c=new AbortController();
     void api<{taskId:string;assignmentId:string}>('/notification-center/task-assignments/'+focusedAssignment,{signal:c.signal}).then(target=>{
@@ -120,7 +123,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   },[focusedAssignment,assignment?.id,group?.groupId]);
   const openCalendarTask = (event: CalendarEvent) => {
     if(student&&initialView!=='all')setView('board');
-    setSelected(''); setArtifactAssignment(event.assignmentId || ''); setCalendarTask(event.taskId); reveal.request();
+    setSelected(''); setArtifactAssignment(event.assignmentId || ''); setCalendarTask(event.taskId); if(!student)reveal.request();
   };
   useEffect(() => {
     const c = new AbortController(); setMessage(''); setTasks([]); setLoading(true);
@@ -145,14 +148,14 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     const c = new AbortController();
     calendarRequest.current = c;
     void workflowRead<Task>('/t3/tasks/' + calendarTask, assignment?.id, c.signal).then(task => {
-      if (!c.signal.aborted) { setTasks(current => [...current.filter(t => t.taskId !== task.taskId), task]); setSelected(task.taskId); }
+      if (!c.signal.aborted) { setTasks(current => [...current.filter(t => t.taskId !== task.taskId), task]); setSelected(task.taskId);if(student)setArtifactAssignment(current=>current || task.assignments[0]?.assignmentId || ''); }
     }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } });
     return () => {
       c.abort();
       if (calendarRequest.current === c) calendarRequest.current = null;
     };
   }, [calendarTask, assignment?.id]);
-  const command = async (path: string, method: string, data: unknown) => { mutation.run(path, data, () => {if(path==='/t3/tasks' && method==='POST')setCreated(n=>n+1);setRefresh(n => n + 1);}, method); };
+  const command = async (path: string, method: string, data: unknown) => { mutation.run(path, data, () => {if(path==='/t3/tasks' && method==='POST')setCreated(n=>n+1);setRefresh(n => n + 1);onTaskChange?.();}, method); };
   const detail = tasks.find(t => t.taskId === selected), people = [...new Set(tasks.flatMap(t => t.assignments.map(a => a.caseId)))];
   const date = new Date(month + '-01T00:00:00'), days = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
   const today=localCalendarDate();
@@ -194,12 +197,12 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     <div className="button-row student-board-filters"><label>Trạng thái<select value={state} onChange={e => { setState(e.target.value); setPage(0); }}><option value="">Tất cả</option>{states.map(s => <option value={s} key={s}>{names[s]}</option>)}</select></label>
       <label>Hồ sơ được giao<select value={person} onChange={e => setPerson(e.target.value)}><option value="">Tất cả</option>{people.map(p => <option key={p} value={p}>Hồ sơ {student ? '…' + p.slice(-6) : formatEntityShort(p)}</option>)}</select></label>
       <label>Hạn đến ngày<DateInput aria-label="Hạn đến ngày" type="date" value={until} onChange={e => { setUntil(e.target.value); setPage(0); }} /></label>
-      <button className="secondary" disabled={busy} onClick={() => setRefresh(n => n + 1)}>Tải lại bảng việc</button></div>
+      <button className="secondary" disabled={busy} onClick={() => {setRefresh(n => n + 1);onTaskChange?.();}}>Tải lại bảng việc</button></div>
     <div className="student-task-columns">{columns.map(({status, cards}) => <section className="panel" data-state={status} key={status}>
       <h4><Icon name={stateIcons[status]} size={16} />{names[status]}</h4>
       <div className="student-column-cards">
-      {cards.map(({task, assignment: a}) => <article key={a.assignmentId}>
-        <button type="button" className="text-button" onClick={() => openTask(task.taskId, a.assignmentId)}>{taskTitle(task.title)}</button>
+      {cards.map(({task, assignment: a}) => <article key={a.assignmentId} className={selected===task.taskId?'is-selected':''}>
+        <button type="button" className="text-button" aria-pressed={selected===task.taskId && artifactAssignment===a.assignmentId} onClick={() => openTask(task.taskId, a.assignmentId)}>{taskTitle(task.title)}</button>
         <p><Icon name="clock" size={14} /> <time dateTime={task.dueAt}>{deadline(task.dueAt)}</time></p>
         {['NEW', 'REVISION_REQUIRED'].includes(a.state) && <button disabled={busy} onClick={() => void command('/t3/assignments/' + a.assignmentId + '/status', 'PATCH', { expectedVersion: a.version, state: 'IN_PROGRESS' })}>Bắt đầu làm</button>}
       </article>)}
@@ -207,19 +210,22 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       </div>
     </section>)}</div>
     <PagerNav page={page} totalPages={total} onChange={setPage} ariaLabel="Phân trang nhiệm vụ" />
-    {detail && <section className="panel student-task-detail" ref={reveal.ref}><h3>{taskTitle(detail.title)}</h3><p>{detail.description}</p>
+    {detail && <WorkflowDetailDialog label={'Chi tiết nhiệm vụ: '+taskTitle(detail.title)} className="student-task-drawer" onClose={closeDetail}>
+      <header className="student-drawer-heading"><div><span className="student-drawer-eyebrow">NHIỆM VỤ CỦA TÔI</span><h3>{taskTitle(detail.title)}</h3></div>
+        <button type="button" className="secondary" aria-label="Đóng chi tiết" onClick={()=>{if(canLeaveDemand())closeDetail();}}><Icon name="close" size={18}/></button></header>
+      <section className="student-task-detail"><p className="student-task-description">{detail.description}</p>
       <p className="student-task-detail-meta"><span>Ưu tiên {priorities[detail.priority].toLowerCase()}</span><span>Hạn {deadline(detail.dueAt)}</span></p>
-      <ul>{detail.assignments.map((a, index) => <li key={a.assignmentId}>
+      {detail.assignments.length>1 && <ul>{detail.assignments.map((a, index) => <li key={a.assignmentId}>
       <button type="button" className="text-button" onClick={() => setArtifactAssignment(a.assignmentId)}>
         Bài nộp và trao đổi · {detail.assignments.length > 1 ? `Hồ sơ ${index + 1} · ` : ''}{names[a.state]}
-      </button></li>)}</ul>
+      </button></li>)}</ul>}
       {detail.assignments.filter(a => a.assignmentId === artifactAssignment).map(a => <SubmissionWorkspace key={a.assignmentId} taskId={detail.taskId} assignment={a}
-        contextId={assignment?.id} student={student} mentor={assignment?.kind === 'MENTOR'} denied={denied}
+        contextId={assignment?.id} student={student} mentor={assignment?.kind === 'MENTOR'} denied={denied} viewerUserId={viewerUserId} onChanged={onTaskChange}
         updated={value => {
           setTasks(current => current.map(task => task.taskId === detail.taskId ? { ...task, assignments: task.assignments.map(item => item.assignmentId === value.assignmentId ? value : item) } : task));
           setEvents(current => current.map(event => event.assignmentId === value.assignmentId ? { ...event, state: value.state } : event));
         }} />)}
-      <button className="secondary" onClick={closeDetail}>Đóng chi tiết</button></section>}
+      </section></WorkflowDetailDialog>}
     {assignment?.kind === 'MENTOR' && group && <CreateTask key={group.groupId + ':' + refresh} group={group} busy={busy} command={command} />}
     </div><section hidden={initialView!=='all'&&view!=='calendar'} className="panel student-board-calendar">
       {student ? <><h3>Lịch công việc</h3>{monthControl}</> : <div className="t3-calendar-toolbar"><h3>Lịch công việc</h3>{monthControl}</div>}
@@ -348,6 +354,6 @@ function CreateTask({ group, busy, command, caseNames }: { group: InternshipGrou
   return <form className="panel" onSubmit={submit}><h3>Giao nhiệm vụ cho nhóm {formatGroupCode(group.code)}</h3><fieldset disabled={busy}>
     <label>Tiêu đề<input required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} /></label><label>Mô tả<textarea required maxLength={10000} value={description} onChange={e => setDescription(e.target.value)} /></label>
     <label>Hạn hoàn thành<DateInput type="datetime-local" aria-label="Hạn hoàn thành" required value={due} onChange={e => setDue(e.target.value)} /></label><label>Ưu tiên<select value={priority} onChange={e => setPriority(e.target.value)}><option value="LOW">Thấp</option><option value="NORMAL">Bình thường</option><option value="HIGH">Cao</option></select></label>
-    <fieldset><legend>Sinh viên được giao</legend>{group.caseIds.map(id => <label key={id}><input type="checkbox" checked={cases.includes(id)} onChange={e => setCases(e.target.checked ? [...cases, id] : cases.filter(v => v !== id))} />{caseNames?.[id] || 'Hồ sơ ' + formatEntityShort(id)}</label>)}</fieldset>
+    <fieldset><legend>Sinh viên được giao · đã chọn {cases.length}/{group.caseIds.length}</legend><div className="button-row"><button type="button" className="secondary" onClick={()=>setCases([...group.caseIds])}>Chọn tất cả sinh viên trong nhóm</button><button type="button" className="secondary" onClick={()=>setCases([])}>Bỏ chọn sinh viên</button></div><div style={{maxHeight:280,overflow:'auto'}}>{group.caseIds.map(id => <label key={id}><input type="checkbox" checked={cases.includes(id)} onChange={e => setCases(e.target.checked ? [...cases, id] : cases.filter(v => v !== id))} />{caseNames?.[id] || 'Hồ sơ ' + formatEntityShort(id)}</label>)}</div></fieldset>
     <button disabled={!cases.length}>Giao nhiệm vụ</button></fieldset></form>;
 }

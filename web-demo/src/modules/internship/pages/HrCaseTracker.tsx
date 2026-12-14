@@ -10,7 +10,7 @@ import { caseStateLabel, formatGroupTitle } from '../displayLabels';
 import { uuidPattern, validVersion } from '../workflow';
 import { workflowRead } from '../workflow-api';
 
-type RosterMember = { caseId: string; studentName?: string; state?: string };
+type RosterMember = { caseId: string; studentName?: string; studentCode?: string; state?: string };
 
 export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAssignment; groups: InternshipGroup[] }) {
   const [caseId, setCaseId] = useState('');
@@ -34,7 +34,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
       for (const res of results) {
         if (res.status !== 'fulfilled') continue;
         for (const m of res.value.members || []) {
-          if (m.caseId) next[m.caseId] = { name: m.studentName?.trim() || '', state: m.state };
+          if (m.caseId) next[m.caseId] = { name: m.studentName?.trim() || m.studentCode?.trim() || '', state: m.state };
         }
       }
       setRosterMap(next);
@@ -75,6 +75,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
           <p>Theo dõi trực tiếp trạng thái sinh viên đã được xếp nhóm trong đợt thực tập.</p>
         </div>
         <span className="ct-total-badge">{visibleItems.length} sinh viên</span>
+        <a className="button secondary" href="/workspace/operations">Danh sách đầy đủ và xử lý nhiều hồ sơ</a>
       </header>
 
       {activeItem && createPortal(

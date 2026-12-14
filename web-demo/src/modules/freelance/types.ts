@@ -1,8 +1,10 @@
-export type Terms={schoolId:string;title:string;scope:string;deliverables:string;acceptanceCriteria:string;skills:string[];capacity:number;applyFrom:string;applyUntil:string;workStart:string;dueAt:string;referenceFee:string;currency:'VND'};
+export type SelectionPolicy={mode:'PROFILE'|'WRITTEN'|'INTERVIEW'|'BOTH';instructions:string;durationMinutes:number;passMark:number;criteria:{code:string;label:string;weight:number}[]};
+export type Milestone={title:string;acceptanceCriteria:string;dueAt:string};
+export type Terms={schoolId:string;title:string;scope:string;deliverables:string;acceptanceCriteria:string;skills:string[];capacity:number;applyFrom:string;applyUntil:string;workStart:string;dueAt:string;referenceFee:string;currency:'VND';selection?:SelectionPolicy|null;milestones?:Milestone[]|null};
 export type Project={id:string;enterpriseOrgId:string;terms:Terms;revision:number;state:string;version?:number;pendingCount?:number;acceptedCount?:number;capabilities?:string[]};
-export type Application={id:string;projectId:string;projectRevision:number;studentUserId:string;state:string;version:number;message:string;sharedFields:string[]};
+export type Application={id:string;projectId:string;projectRevision:number;studentUserId:string;state:string;version:number;message:string;sharedFields:string[];selectionRequired?:boolean;selectionPassed?:boolean};
 export type Offer={id:string;applicationId:string;version:number;state:string;terms:Terms;confirmBy:string};
-export type Agreement={id:string;applicationId:string;projectId:string;studentUserId:string;state:string;version:number;terms:Terms;latestDeliveryVersion:number;capabilities?:string[]};
+export type Agreement={id:string;applicationId:string;projectId:string;studentUserId:string;state:string;version:number;terms:Terms;latestDeliveryVersion:number;capabilities?:string[];qualityEnabled?:boolean;currentMilestone?:number;milestoneCount?:number};
 export type Scope={cooperationId:string;enterpriseOrgId:string;schoolOrgId:string;termId:string;label:string};
 export type Page<T>={content:T[];nextCursor:string|null};
 export type Command=(path:string,body:object,method?:string)=>Promise<Record<string,unknown>|undefined>;

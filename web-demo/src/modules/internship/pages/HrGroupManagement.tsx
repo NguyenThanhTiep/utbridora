@@ -8,8 +8,10 @@ import type { CaseRef } from '../cases';
 import { caseStateLabel, formatGroupTitle } from '../displayLabels';
 import { useManagementRead } from '../management/read';
 import type { InternshipGroup, WorkspaceAssignment } from '../types';
+import { BulkReview, type BulkJob } from './BulkReview';
+import { newAttempt, workflowRead } from '../workflow-api';
 
-type GroupStudent = { caseId: string; studentName: string; state: string };
+type GroupStudent = { caseId: string; studentName: string | null; studentCode?: string | null; state: string };
 type GroupRoster = { groupId: string; groupVersion: number; members: GroupStudent[]; unassigned: GroupStudent[] };
 
 const moveReasons = [
@@ -24,7 +26,7 @@ function normalizeName(value: string) {
 }
 
 function studentName(student: GroupStudent) {
-  return student.studentName.trim() || 'Sinh viên chưa có tên';
+  return student.studentName?.trim() || student.studentCode?.trim() || 'Chưa được chia sẻ họ tên hoặc MSSV';
 }
 
 function failureMessage(error: unknown) {
@@ -44,6 +46,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
   const [targetId, setTargetId] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [bulkAction,setBulkAction]=useState<'add'|'move'>('add'),[bulkIds,setBulkIds]=useState<string[]>([]),[bulk,setBulk]=useState<BulkJob[]|null>(null),[deniedBulk,setDeniedBulk]=useState(false);
   const [feedback, setFeedback] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
   const pending = useRef<{ action: string; body: string; key: string } | null>(null);
   const path = '/t3/groups/' + encodeURIComponent(group.groupId) + '/members';
@@ -58,6 +61,21 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
   const moveChoice = movable.find(student => student.caseId === moveId);
   const target = targets.find(item => item.groupId === targetId);
   const validReason = moveReasons.some(item => item.code === reason);
+  const bulkCandidates=(bulkAction==='add'?unassigned:movable).filter(s=>normalizeName(studentName(s)+' '+(s.studentCode||'')).includes(normalizeName(query)));
+  function prepareBulk() {
+    const chosen=bulkCandidates.filter(s=>bulkIds.includes(s.caseId));
+    setBulk(chosen.map(s=>({id:s.caseId,label:studentName(s),prepare:async()=>({note:bulkAction==='add'?'Thêm vào '+(groupLabels.get(group.groupId)||formatGroupTitle(group)):'Chuyển sang '+(groupLabels.get(targetId)||targetId)}),
+      refreshBeforeExecute:async signal=>{
+        const current=await workflowRead<CaseRef>('/t3/cases/'+s.caseId,assignment.id,signal);
+        if(current.caseId!==s.caseId||current.schoolOrgId!==assignment.scope.schoolOrgId||current.enterpriseOrgId!==assignment.scope.enterpriseOrgId||current.termId!==assignment.scope.termId)throw new Error('Phạm vi hồ sơ đã thay đổi');
+        const fresh=await workflowRead<GroupRoster>(path,assignment.id,signal);
+        if(fresh.groupId!==group.groupId||!(bulkAction==='add'?fresh.unassigned:fresh.members).some(m=>m.caseId===s.caseId))throw new Error('Danh sách nhóm vừa thay đổi. Tải lại để đối chiếu.');
+        if(bulkAction==='add')return newAttempt(path,'POST',{caseId:s.caseId,expectedCaseVersion:current.version,expectedGroupVersion:fresh.groupVersion});
+        const to=await workflowRead<GroupRoster>('/t3/groups/'+targetId+'/members',assignment.id,signal);
+        if(to.groupId!==targetId)throw new Error('Nhóm đến không khớp');
+        return newAttempt(path+':move','POST',{caseId:s.caseId,expectedCaseVersion:current.version,toGroupId:targetId,expectedFromGroupVersion:fresh.groupVersion,expectedToGroupVersion:to.groupVersion,reasonCode:reason});
+      }})));
+  }
 
   function updateChoice(set: (value: string) => void, value: string) {
     set(value);
@@ -128,7 +146,15 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
         </div> : <p className="t3-group-roster-empty" role="status">Không tìm thấy sinh viên phù hợp.</p>}
       </>}
     </section>
-    {roster && <div className="t3-group-forms-pane">
+    {roster && !deniedBulk && <div className="t3-group-forms-pane">
+      <details><summary>Thêm / chuyển nhiều sinh viên</summary><div className="stack case-directory-actions">
+        <label>Thao tác với danh sách<select disabled={busy} value={bulkAction} onChange={e=>{setBulkAction(e.target.value as 'add'|'move');setBulkIds([]);}}><option value="add">Thêm sinh viên chưa xếp nhóm</option><option value="move">Chuyển sinh viên đang trong nhóm</option></select></label>
+        <label>Tìm trong danh sách chọn<input value={query} onChange={e=>{setQuery(e.target.value);setBulkIds([]);}}/></label>
+        <div className="button-row"><button type="button" className="secondary" onClick={()=>setBulkIds(bulkCandidates.map(s=>s.caseId))}>Chọn tất cả {bulkCandidates.length} sinh viên</button><button type="button" className="secondary" onClick={()=>setBulkIds([])}>Bỏ chọn</button></div>
+        <div style={{maxHeight:260,overflow:'auto'}}>{bulkCandidates.map(s=><label key={s.caseId}><input type="checkbox" checked={bulkIds.includes(s.caseId)} onChange={e=>setBulkIds(old=>e.target.checked?[...old,s.caseId]:old.filter(id=>id!==s.caseId))}/>{studentName(s)}{s.studentName&&s.studentCode?' · '+s.studentCode:''}</label>)}</div>
+        {bulkAction==='move'&&<><label>Nhóm nhận danh sách<select value={targetId} onChange={e=>setTargetId(e.target.value)}><option value="">Chọn nhóm…</option>{targets.map(t=><option key={t.groupId} value={t.groupId}>{groupLabels.get(t.groupId)||formatGroupTitle(t)}</option>)}</select></label><label>Lý do chuyển danh sách<select value={reason} onChange={e=>setReason(e.target.value)}><option value="">Chọn lý do…</option>{moveReasons.map(r=><option key={r.code} value={r.code}>{r.label}</option>)}</select></label></>}
+        <button type="button" disabled={busy||!bulkIds.length||bulkAction==='move'&&(!target||!validReason)} onClick={prepareBulk}>Xem trước {bulkIds.length} sinh viên</button>
+      </div></details>
       <details>
         <summary><span className="t3-group-management-icon"><Icon name="plus" size={18} /></span>
           <span>Thêm sinh viên vào nhóm</span><Icon name="chevron-down" size={16} /></summary>
@@ -167,5 +193,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
       </details>}
     </div>}
     {feedback && <Notice message={feedback.message} tone={feedback.tone} />}
+    {deniedBulk&&<p role="alert">Quyền phân công đã thay đổi. Hãy xác nhận lại phân công.</p>}
+    {bulk&&<BulkReview title={bulkAction==='add'?'Thêm nhiều sinh viên vào nhóm':'Chuyển nhiều sinh viên sang nhóm khác'} jobs={bulk} contextId={assignment.id} denied={()=>{setBulk(null);setBulkIds([]);setDeniedBulk(true);}} close={()=>{setBulk(null);setBulkIds([]);changed();}}/>}
   </section>;
 }

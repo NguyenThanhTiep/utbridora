@@ -13,8 +13,10 @@ async function login(page: Page, email: string) {
   console.log('T3 runtime: authenticated role navigation available');
 }
 async function openCase(page: Page) {
-  await page.getByLabel('Mã hồ sơ được cấp', { exact: true }).fill(env('CASE'));
-  await page.getByRole('button', { name: 'Mở hồ sơ vận hành', exact: true }).click();
+  const list=page.getByRole('region',{name:'Danh sách hồ sơ thực tập',exact:true});
+  await list.getByLabel('Tìm sinh viên, MSSV hoặc doanh nghiệp').fill(env('CASE'));
+  await list.getByRole('button', { name: 'Mở hồ sơ', exact: true }).click();
+  await page.getByRole('button',{name:'Quan tâm tuyển dụng',exact:true}).click();
   await expect(page.getByRole('heading', { name: 'Quan tâm tuyển dụng', exact: true })).toBeVisible();
 }
 test('HR selects 40 students into four groups; school coordinates, evaluates quality and closes the case', async ({ page, browser }) => {
@@ -93,17 +95,19 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
     await school.getByRole('button', { name: 'Lưu đánh giá doanh nghiệp', exact: true }).click();
     await expect(school.getByText('Đã lưu đánh giá doanh nghiệp.', { exact: true })).toBeVisible();
     await openCase(school);await expect(school.getByText('Synthetic retained hiring interest', { exact: true })).toBeVisible();
+    await school.getByRole('button',{name:'Phối hợp',exact:true}).click();
     await school.getByLabel('Nội dung vấn đề', { exact: true }).fill('Synthetic coordination resolution');
-    await school.getByLabel('Mã người phụ trách', { exact: true }).fill(env('HR_ID'));
+    await school.getByLabel('Người phụ trách', { exact: true }).selectOption(env('HR_ID'));
     await school.getByRole('button', { name: 'Tạo yêu cầu phối hợp', exact: true }).click();
     await school.getByRole('button', { name: 'Bắt đầu xử lý', exact: true }).click();
     await school.getByRole('button', { name: 'Đánh dấu đã giải quyết', exact: true }).click();
     await expect(school.getByRole('heading', { name: 'COMMUNICATION · RESOLVED', exact: true })).toBeVisible();
+    await school.getByRole('button',{name:'Tổng kết và kết thúc',exact:true}).click();
     await school.getByRole('combobox', { name: 'Hình thức kết thúc', exact: true }).selectOption('EARLY_TERMINATION');
     await school.getByLabel('Căn cứ quyết định đóng Case', { exact: true }).fill('SYNTHETIC_UI_CLOSURE');
     await school.getByLabel('Mã lý do đóng Case', { exact: true }).fill('EARLY_TERMINATION');
     await school.getByRole('button', { name: 'Xác nhận đóng Case', exact: true }).click();
-    await expect(school.locator('.t3-case-state')).toHaveText('Đã dừng');
+    await expect(school.locator('.operations-case-header .t3-case-state')).toHaveText('Đã dừng');
     console.log('T3 runtime: school quality, coordination and closure committed');
     await page.bringToFront();await page.getByRole('button', { name: 'Tải lại hồ sơ vận hành', exact: true }).click();
     await expect(page.getByText('Case đã đóng; nội dung này chỉ được xem.', { exact: true })).toBeVisible();

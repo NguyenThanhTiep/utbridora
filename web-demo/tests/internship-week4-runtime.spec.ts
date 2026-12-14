@@ -68,7 +68,7 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
   test.setTimeout(150000);const mentor=await actor(browser,'mentor'),school=await actor(browser,'school'),hr=await actor(browser,'hr'),student=await actor(browser,'student');
   const studentPaths:string[]=[];student.page.on('request',r=>{if(r.url().includes('/api/v1/t3/'))studentPaths.push(new URL(r.url()).pathname);});
   try {
-    await mentor.page.getByLabel('Rubric áp dụng').selectOption(cfg!.templateId+':1');
+    await mentor.page.getByLabel('Mẫu đánh giá áp dụng').selectOption(cfg!.templateId+':1');
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('5');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('3');
     await mentor.page.getByLabel('Nhận xét Quality',{exact:true}).fill('Private mentor feedback');
     await expect(mentor.page.getByText('Điểm dự kiến: 76.00',{exact:true})).toBeVisible();await mentor.page.getByRole('button',{name:'Tạo bản nháp đánh giá',exact:true}).click();

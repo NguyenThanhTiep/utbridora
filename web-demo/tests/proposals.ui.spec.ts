@@ -9,7 +9,7 @@ test.beforeEach(async ({page}) => {
   }}));
   await page.route('**/api/v1/school/terms/term-1/majors', route => route.fulfill({json: []}));
 });
-const item = { proposalItemId: 'proposal-1', cooperationId: 'coop-1', state: 'SHARED', version: 4, shareId: 'share-1', reservationUntil: '2026-11-11T00:00:00Z' };
+const item = { proposalItemId: 'proposal-1', cooperationId: 'coop-1', state: 'SHARED', version: 4, shareId: 'share-1', reservationUntil: '2026-11-11T00:00:00Z', screening: { status: 'NOT_REQUIRED', required: false, satisfied: true, reasonCode: null, requiredRounds: 0, passedRounds: 0, rounds: [] } };
 function pageOf(content: unknown[]) { return { content, page: 0, size: 10, totalElements: content.length, totalPages: content.length ? 1 : 0 }; }
 async function mockNavigationReads(page: Page) {
   await mockWorkspaceFeatureStatus(page);
@@ -508,8 +508,9 @@ test('HR case deep link selects a current assignment and preserves T3 denial aft
   });
   await page.goto(`/workspace/cases/${caseId}`);
   await expect(page.getByText('Trạng thái: Đang thực tập', {exact: true})).toBeVisible();
-  await expect(page.getByLabel('Phân công đang làm việc')).toHaveValue('current-scope');
-  await expect(page.getByText('Kỳ thực tập', {exact: true})).toBeVisible();
+  // The merged cohort UI has no assignment dropdown on a case deep link.
+  // Verify the selected authority through actual scoped requests below.
+  await expect(page.getByRole('region', {name: 'Phạm vi đợt thực tập'})).toBeVisible();
   expect(selected).toContain('');
   // Reference refresh may revalidate a read; only the current scope may expose the case.
   expect([...new Set(selected.filter(Boolean))]).toEqual(['other-scope', 'current-scope']);

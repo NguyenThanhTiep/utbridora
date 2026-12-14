@@ -6,6 +6,7 @@ import { scopedRead, workflowError } from './api';
 import { proposalStates, type SchoolProposal, type Capacity } from './types';
 import { PublicationEditor } from './PublicationEditor';
 import { ShareEditor } from './ShareEditor';
+import { SchoolSharingPolicyPanel } from './SchoolSharingPolicyPanel';
 import { InvitationAction } from './InvitationAction';
 import type { Demand } from '../types';
 import { PlacementWorkspace } from './PlacementWorkspace';
@@ -57,6 +58,7 @@ export function SchoolProposals({ org, cooperationId, demand, includePlacement =
     return () => c.abort();
   }, [org, cooperationId, page, revision, state]);
   return <section className="proposal-workspace school-proposal-workspace" aria-label="Tiến trình đề xuất">
+    {demand?.data.termId && <SchoolSharingPolicyPanel key={org + ':' + demand.data.termId} org={org} termId={demand.data.termId} />}
     <PublicationEditor key={org + cooperationId} org={org} cooperationId={cooperationId} />
     <div className="placement-header-bar">
       <h3 aria-label="Tiến trình đề xuất và chỉ tiêu">Tiến trình đề xuất</h3>

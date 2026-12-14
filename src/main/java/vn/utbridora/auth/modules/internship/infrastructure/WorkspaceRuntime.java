@@ -39,7 +39,7 @@ public class WorkspaceRuntime {
     public record GroupingPlan(UUID planId,long cohortVersion,Instant expiresAt,List<PlannedGroup> groups) {}
     public record PlanData(List<PlannedGroup> groups,Map<String,Long> caseVersions) {}
     public record MembershipResult(@JsonProperty("case") CaseRuntime.CaseRef caseRef,UUID toGroupId,Long fromGroupVersion,long toGroupVersion) {}
-    public record GroupStudent(UUID caseId,String studentName,String state) {}
+    public record GroupStudent(UUID caseId,String studentName,String state,String studentCode) {}
     public record GroupNameResult(UUID groupId,String name,long version) {}
     public record GroupRoster(UUID groupId,long groupVersion,List<GroupStudent> members,List<GroupStudent> unassigned,Map<String,String> userNames) {}
     private final JdbcTemplate jdbc;private final JdbcWorkspaceSession session;private final WorkspaceService workspace;
@@ -244,17 +244,19 @@ public class WorkspaceRuntime {
             scope.termId().toString(),groupId.toString(),selectedCase,selectedCase);
         for(var row:rows) {
             if(row.get("group_id")==null && !includeUnassigned)continue;
-            String name=null;
+            String name=null,studentCode=null;
             if(row.get("share_id")!=null)try {
                 var identity=rosterIdentities.read(actor,scope.enterpriseOrgId().toString(),
                     row.get("student_user_id").toString(),scope.termId().toString(),row.get("share_id").toString());
                 if(identity.allowedFields().contains("displayName"))name=identity.displayName();
+                if(identity.allowedFields().contains("studentCode"))studentCode=identity.studentCode();
             } catch(OperationFailure denied) {
                 if(!(denied.status==403 && denied.code.equals("ACCESS_DENIED") || denied.status==404 && denied.code.equals("RESOURCE_NOT_FOUND")))throw denied;
             }
-            var student=new GroupStudent(UUID.fromString(row.get("id").toString()),name,row.get("state").toString());
+            var student=new GroupStudent(UUID.fromString(row.get("id").toString()),name,row.get("state").toString(),studentCode);
             (row.get("group_id")==null?unassigned:members).add(student);
-            if(name!=null && !name.isBlank())userNames.put(row.get("student_user_id").toString(),name);
+            String label=name!=null && !name.isBlank()?name:studentCode;
+            if(label!=null && !label.isBlank())userNames.put(row.get("student_user_id").toString(),label);
         }
         // Staff labels come only from a current, chain-valid HR/Mentor assignment in this scope.
         var staff=jdbc.queryForList("""

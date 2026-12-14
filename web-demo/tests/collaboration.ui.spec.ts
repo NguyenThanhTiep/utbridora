@@ -214,7 +214,7 @@ test('pin stays compact above the thread and confirming recall removes it for th
   const pinNotice = notices.first();
   await expect(pinNotice).toContainText('Bạn đã ghim tin nhắn');
   await expect(pinNotice).toContainText(message.text);
-  await expect(page.locator('.chat-messages > li').last()).toHaveClass('chat-pin-feedback');
+  await expect(page.locator('.chat-messages > li').last()).toHaveClass(/\bchat-pin-feedback\b/);
   await pinNotice.getByRole('button', { name: 'Xem', exact: true }).click();
   await expect(row).toBeFocused();
   await pinBar.getByRole('button', { name: 'Bỏ ghim tin nhắn' }).click();
@@ -367,6 +367,7 @@ test('display names appear in the thread, replies and roster and clear when unav
 
 test('task links contain only the target id and opening checks its current owner API', async ({ page }) => {
   const api = await fixture(page); let allowed = true;
+  await page.route('**/api/v1/t3/context-assignments/me', r => r.fulfill({ json: [] }));
   const taskId = '99999999-9999-4999-8999-999999999999', assignmentId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const task = { taskId, groupId: '33333333-3333-4333-8333-333333333333', title: 'Nhiệm vụ nguồn', description: 'Nội dung chỉ từ owner API', assignments: [{ assignmentId, caseId: peer }] };
   await page.route('**/api/v1/t3/tasks?*', r => allowed ? r.fulfill({ json: { content: [task], totalPages: 1 } }) : r.fulfill({ status: 403, json: { errorCode: 'ACCESS_DENIED' } }));

@@ -4,7 +4,8 @@ import { Icon } from '../../../components';
 import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
 import { recordRow } from '../../cooperation/ui/recordRow';
 import { gradeAccessLost, type Evaluation, type VisibilityPolicy } from '../evaluation';
-import { workflowError, workflowPages, workflowRead } from '../workflow-api';
+import { newAttempt, workflowError, workflowPages, workflowRead } from '../workflow-api';
+import { BulkReview, type BulkJob } from './BulkReview';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { textWithin, validVersion, uuidPattern } from '../workflow';
 import { formatEntityShort } from '../displayLabels';
@@ -116,12 +117,14 @@ function SchoolGradeScope({ schoolId, termId, denied, canPublish, canPolicy }: P
   const [refresh, setRefresh] = useState(0), [selected, setSelected] = useState(''), [state, setState] = useState('');
   const [caseInput, setCaseInput] = useState(''), [caseFilter, setCaseFilter] = useState('');
   const [notice, setNotice] = useState(''), [locked, setLocked] = useState(false);
+  const [batchIds,setBatchIds]=useState<string[]>([]),[batchRef,setBatchRef]=useState(''),[batch,setBatch]=useState<BulkJob[]|null>(null),[search,setSearch]=useState('');
+  const visibleRows=rows.filter(r=>(evaluationSubject(r)+' '+r.caseId).toLocaleLowerCase('vi').includes(search.toLocaleLowerCase('vi')));
   useEffect(()=>{if(focusedCase){setCaseInput(focusedCase);setCaseFilter(focusedCase);}},[focusedCase]);
   useEffect(()=>{if(focusedCase){const item=rows.find(r=>r.caseId===focusedCase);if(item)setSelected(item.evaluationId);}},[focusedCase,rows]);
   const listPath = '/t3/school/evaluations?termId=' + termId;
   useEffect(() => {
     if (!canPublish) return;
-    const c = new AbortController(); setRows([]); setLoading(true); setError('');
+    const c = new AbortController(); setRows([]); setBatchIds([]); setLoading(true); setError('');
     void workflowPages<Evaluation>(listPath + (state ? '&state=' + state : '') + (caseFilter ? '&caseId=' + caseFilter : ''), undefined, c.signal)
       .then(v => { if (!c.signal.aborted) setRows(v); })
       .catch(e => { if (!c.signal.aborted) { if (gradeAccessLost(e)) denied(); else setError(workflowError(e)); } })
@@ -137,6 +140,7 @@ function SchoolGradeScope({ schoolId, termId, denied, canPublish, canPolicy }: P
       <header className="school-grade-list-heading"><h2>Công bố đánh giá</h2>
         {!loading && !error && <span>{rows.length.toLocaleString('vi-VN')} đánh giá</span>}</header>
       <div className="t3-grade-toolbar">
+        <label>Tìm sinh viên hoặc mã hồ sơ<input value={search} disabled={locked} onChange={e=>{setSearch(e.target.value);setBatchIds([]);}}/></label>
         <label>Lọc trạng thái đánh giá<select disabled={locked} value={state} onChange={e => { setState(e.target.value); setSelected(''); }}>
           <option value="">Tất cả</option>{Object.entries(stateNames).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select></label>
         <form onSubmit={e => { e.preventDefault(); setCaseFilter(caseInput.trim().toLowerCase()); setSelected(''); }}>
@@ -146,13 +150,22 @@ function SchoolGradeScope({ schoolId, termId, denied, canPublish, canPolicy }: P
         <button type="button" className="secondary" disabled={locked || loading} onClick={() => setRefresh(n => n + 1)}>Tải danh sách đánh giá</button>
       </div>
       {notice && <p role="status">{notice}</p>}
+      {!loading&&!error&&!!visibleRows.length&&<div className="case-directory-selection"><strong>Đã chọn {batchIds.length} đánh giá chờ công bố</strong>
+        <button type="button" className="secondary" disabled={locked} onClick={()=>setBatchIds(visibleRows.filter(r=>r.state==='SUBMITTED').map(r=>r.evaluationId))}>Chọn tất cả đánh giá chờ công bố ({visibleRows.filter(r=>r.state==='SUBMITTED').length})</button>
+        <button type="button" className="secondary" disabled={locked} onClick={()=>setBatchIds([])}>Bỏ chọn</button></div>}
+      {!!batchIds.length&&<div className="case-directory-actions"><label>Căn cứ công bố các đánh giá đã chọn<input value={batchRef} maxLength={120} onChange={e=>setBatchRef(e.target.value)}/></label>
+        <p>Kiểm tra điểm và nhận xét từng sinh viên trước khi xác nhận. Mỗi bản được công bố với phiên bản hiện hành; hồ sơ thay đổi sẽ báo lỗi riêng.</p>
+        <button type="button" disabled={locked||!textWithin(batchRef,1,120)} onClick={()=>setBatch(rows.filter(r=>batchIds.includes(r.evaluationId)).map(r=>({id:r.evaluationId,label:evaluationSubject(r)+' · '+r.total100.toFixed(2)+'/100',
+          prepare:async()=>({note:'Chờ công bố · '+r.total100.toFixed(2)+'/100 · bản '+r.version,attempt:newAttempt('/t3/evaluations/'+r.evaluationId+'/publish','POST',{expectedVersion:r.version,decisionRef:batchRef.trim()})}),
+          validate:v=>!!v&&typeof v==='object'&&'evaluationId'in v&&v.evaluationId===r.evaluationId&&'caseId'in v&&v.caseId===r.caseId})))}>Xem trước công bố {batchIds.length} đánh giá</button></div>}
       {loading && <p role="status">Đang tải danh sách…</p>}{error && <p role="alert">{error}</p>}
       {!loading && !error && <>
         {rows.length === 0 && <p className="school-grade-empty">Chưa có đánh giá trong phạm vi này.</p>}
         {!!rows.length && <div className="school-grade-table" role="region" aria-label="Danh sách kết quả" tabIndex={0}>
           <table>
-            <thead><tr><th scope="col">Sinh viên</th><th scope="col">Trạng thái</th><th scope="col" aria-label="Điểm trên 100">Điểm <span className="school-grade-scale">/ 100</span></th><th scope="col" aria-label="Chi tiết" /></tr></thead>
-            <tbody>{rows.map(item => <tr key={item.evaluationId} {...recordRow(() => openEvaluation(item.evaluationId), locked)} tabIndex={-1}>
+            <thead><tr><th scope="col">Chọn</th><th scope="col">Sinh viên</th><th scope="col">Trạng thái</th><th scope="col" aria-label="Điểm trên 100">Điểm <span className="school-grade-scale">/ 100</span></th><th scope="col" aria-label="Chi tiết" /></tr></thead>
+            <tbody>{visibleRows.map(item => <tr key={item.evaluationId} {...recordRow(() => openEvaluation(item.evaluationId), locked)} tabIndex={-1}>
+              <td onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}><input type="checkbox" aria-label={'Chọn đánh giá '+evaluationSubject(item)} disabled={locked||item.state!=='SUBMITTED'} checked={batchIds.includes(item.evaluationId)} onChange={e=>setBatchIds(old=>e.target.checked?[...old,item.evaluationId]:old.filter(id=>id!==item.evaluationId))}/></td>
               <th scope="row">{evaluationSubject(item)}</th>
               <td><span className={'school-grade-state state-' + item.state}>{stateNames[item.state]}</span></td>
               <td>{item.total100.toFixed(2)}</td>
@@ -169,6 +182,7 @@ function SchoolGradeScope({ schoolId, termId, denied, canPublish, canPolicy }: P
         denied={denied} locked={setLocked} close={() => setSelected('')} reload={() => setRefresh(n => n + 1)} done={message => {
           setNotice(message); setSelected(''); setRefresh(n => n + 1);
         }} />}
+      {batch&&<BulkReview title="Công bố nhiều đánh giá" jobs={batch} denied={denied} close={()=>{setBatch(null);setBatchIds([]);setRefresh(n=>n+1);}}/>}
     </section>}
   </div>;
 }

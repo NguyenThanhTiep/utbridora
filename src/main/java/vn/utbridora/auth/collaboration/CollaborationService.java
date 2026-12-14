@@ -42,7 +42,7 @@ public class CollaborationService implements GroupConversationLifecyclePort {
         return new Page<>(result,scanned<ids.size()?pages.next(auth,"GROUPS","SELF","",last):null);
     }
     @Transactional public ConversationSnapshot conversation(Authentication auth,String type,UUID ownerId) {
-        if(!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT").contains(type))throw failure(400,"SCHEMA_VALIDATION");owners.require(auth,type,ownerId.toString());
+        if(!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT","FREELANCE_APPLICATION").contains(type))throw failure(400,"SCHEMA_VALIDATION");owners.require(auth,type,ownerId.toString());
         var rows=jdbc.queryForList("SELECT id FROM collaboration_conversations WHERE owner_type=? AND owner_id=?",String.class,type,ownerId.toString());
         if(rows.isEmpty())throw failure(503,"DEPENDENCY_UNAVAILABLE");
         var conversation=row(rows.getFirst());

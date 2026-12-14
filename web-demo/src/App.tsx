@@ -44,6 +44,7 @@ const PermissionManagement=lazy(()=>import('./modules/permissions/PermissionMana
 import { canDiscoverWorkspace } from './modules/internship/access';
 
 import { studentGrants } from './modules/student/access';
+import { useStudentDisplayIdentity } from './modules/student/useStudentDisplayIdentity';
 const StudentOverviewPage=lazy(()=>import('./modules/student/pages/StudentOverviewPage').then(module=>({default:module.StudentOverviewPage})));
 const MyProfilePage=lazy(()=>import('./modules/student/pages/MyProfilePage').then(module=>({default:module.MyProfilePage})));
 import { InvitationsPreferencesPage, type StudentResponseTab } from './modules/student/pages/InvitationsPreferencesPage';
@@ -142,6 +143,9 @@ function AppShell() {
   const enterpriseInternship = !!me && canDiscoverWorkspace(me);
   const menus = entryScreens(me,grants,destination);
   const navigation = useNavigation(me,grants,destination,router.go);
+  const studentDisplay = useStudentDisplayIdentity(me?.userId || '', schools, !!me && navigation.audience === 'student');
+  const displayIdentity = studentDisplay.identity;
+  const displayName = displayIdentity?.fullName || me?.displayName || '';
   const spaceRole=({school:'SCHOOL_STAFF',enterprise:'ENTERPRISE',student:'STUDENT',admin:'ADMIN',personal:''})[navigation.audience];
   const spaceGrants=grants.filter(g=>g.role===spaceRole);
   const current = screens.find(item => item.id === screen) || {id:'not-found',title:'Không tìm thấy trang',description:'Đường dẫn không tương ứng với một màn hình của hệ thống.',group:undefined};
@@ -500,7 +504,7 @@ function AppShell() {
       )}
       <NavigationScopeStatus navigation={navigation}/>
       <div className="sidebar-bottom">
-        <div className="sidebar-user"><span className="avatar" title={me.displayName}>{initials(me.displayName)}</span><div><b>{me.displayName}</b></div></div>
+        <div className="sidebar-user"><span className="avatar" title={displayName}>{initials(displayName)}</span><div><b>{displayName}</b>{displayIdentity && <small>MSSV: {displayIdentity.studentCode}</small>}</div></div>
       </div>
       {!t5Shell && !adminShell && !studentShell && <p className="sidebar-caption">Nhà trường · Doanh nghiệp · Sinh viên</p>}
       {sidebarRail && railTip && (
@@ -523,7 +527,7 @@ function AppShell() {
             : adminShell ? <div className="admin-location"><small>CỔNG QUẢN TRỊ HỆ THỐNG</small><strong>{screenTitle}</strong></div>
             : internshipShell ? <div className="portal-topbar-identity"><span className="portal-organization-icon"><Icon name="briefcase" size={22} /></span><div><small>KHÔNG GIAN THỰC TẬP · {hrMentorBadge}</small><strong>{screenTitle}</strong></div></div>
             : <><span className="topbar-home"><Icon name="layers" size={17} />Không gian làm việc</span><Icon name="chevron-right" size={14} /><span className="topbar-current">{screenTitle}</span></>}</div>}
-        {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} workflowUnread={portalScreen ? portalUnreadCount : undefined}
+        {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} studentIdentity={displayIdentity} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} workflowUnread={portalScreen ? portalUnreadCount : undefined}
           logout={()=>void action.run(signOut)} busy={action.busy}/></div>}
 
       </header>
@@ -576,18 +580,18 @@ function AppShell() {
               : screen === 'assignment-management' ? <AssignmentManagementPage key={me.userId+navigation.audience} audience={navigation.audience} />
               : screen === 'permission-management' ? <PermissionManagement key={me.userId} area={destination.permissionArea}/>
               : screen === 'internship-case' ? <CaseEntry key={me.userId + caseId + (destination.followup || '')} caseId={caseId} me={me} grants={grants} />
-              : screen === 'school-internship-cases' ? <SchoolCaseLookup key={me.userId} grants={grants} userId={me.userId} />
+              : screen === 'school-internship-cases' ? <SchoolCaseLookup key={me.userId+':'+auxiliaryOrg} grants={grants} userId={me.userId} organizationId={auxiliaryOrg||undefined} />
               : screen === 'evaluations' ? <EvaluationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />
               : screen === 'internship-operations' ? <OperationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />
               : screen === 'internship' ? <InternshipWorkspace key={me.userId} me={me} grants={grants} topbarTarget={internshipTopbar} pageTitle={screenTitle} headingRef={heading}
-                  accountMenu={<NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} logout={()=>void action.run(signOut)} busy={action.busy}/>}
+                  accountMenu={<NavigationActions navigation={navigation} me={me} studentIdentity={displayIdentity} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} logout={()=>void action.run(signOut)} busy={action.busy}/>}
                   selectedAssignmentId={navigation.selectedAssignmentId} onAssignmentChange={navigation.selectAssignment} onRefreshAssignments={navigation.refresh}
                   section={internshipSection} onKindChange={kind => {
                     setInternshipKind(kind);
                   }} onSectionChange={navigateInternship} />
-              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} openProfile={() => navigate('student-profile')}
+              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} academicIdentity={displayIdentity} onIdentityTermChange={studentDisplay.selectTerm} openProfile={() => navigate('student-profile')}
                 openInvitations={() => navigate('student-invitations')} openTasks={() => navigate('student-tasks')} openOpportunities={() => navigate('student-opportunities')} />
-              : screen === 'student-profile' ? <MyProfilePage me={me} schools={schools} />
+              : screen === 'student-profile' ? <MyProfilePage me={me} schools={schools} onIdentityTermChange={studentDisplay.selectTerm} />
               : screen === 'student-capability' ? <CapabilityPage key={me.userId} me={me} schools={schools} />
               : screen === 'student-opportunities' ? <OpportunitiesPage schools={schools} openPreferences={() => setStudentTab('preferences')} />
               : screen === 'student-invitations' ? <InvitationsPreferencesPage tab={studentTab} setTab={setStudentTab} />

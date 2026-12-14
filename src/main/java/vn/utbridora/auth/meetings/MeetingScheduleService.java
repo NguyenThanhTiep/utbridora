@@ -70,7 +70,7 @@ public class MeetingScheduleService {
         var a=owners.require(auth,input.owner().ownerType(),input.owner().ownerId().toString());owners.requireOrganize(auth,a);owners.live(a);
         return ledger.execute(new OperationLedger.Command(actor(auth),a.enterpriseOrgId(),"MEETING_CREATE",key,input,201),Meeting.class,()->{
             validate(a,input.startsAt(),input.endsAt(),input.participants());String id=UUID.randomUUID().toString(),host=host(input.participants());
-            if(input.owner().ownerType().equals("SCREENING_CASE")&&jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meetings WHERE owner_type='SCREENING_CASE' AND owner_id=? AND state IN ('SCHEDULED','OPEN','ENDING')",Integer.class,input.owner().ownerId().toString())>0)throw failure(409,"INTERVIEW_MEETING_ACTIVE");
+            if(Set.of("SCREENING_CASE","FREELANCE_APPLICATION").contains(input.owner().ownerType())&&jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meetings WHERE owner_type=? AND owner_id=? AND state IN ('SCHEDULED','OPEN','ENDING')",Integer.class,input.owner().ownerType(),input.owner().ownerId().toString())>0)throw failure(409,"INTERVIEW_MEETING_ACTIVE");
             jdbc.update("INSERT INTO workspace_meetings(id,owner_type,owner_id,organizer_id,host_user_id,title,starts_at,ends_at,created_at) VALUES(?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6))",id,input.owner().ownerType(),input.owner().ownerId().toString(),actor(auth),host,input.title(),utc(input.startsAt()),utc(input.endsAt()));
             snapshot(auth,id,1,input.title(),input.startsAt(),input.endsAt(),input.participants(),null);event(auth,a,id,"MEETING_SCHEDULED",1,1);
             return view(auth,a,row(id));

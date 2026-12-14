@@ -7,7 +7,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public final class MeetingInputs {
     private MeetingInputs() {}
     public record Owner(String ownerType,UUID ownerId) {
-        public Owner {if(ownerId==null||!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT").contains(ownerType==null?"":ownerType))throw failure(400,"SCHEMA_VALIDATION");}
+        public Owner {if(ownerId==null||!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT","FREELANCE_APPLICATION").contains(ownerType==null?"":ownerType))throw failure(400,"SCHEMA_VALIDATION");}
     }
     public record Participant(UUID userId,String role) {
         public Participant {if(userId==null||!Set.of("HOST","ATTENDEE").contains(role==null?"":role))throw failure(400,"SCHEMA_VALIDATION");}

@@ -136,6 +136,49 @@ class T3OperationsIT {
 
     void schoolCapabilities() {for(String permission:List.of("t3:workspace:read","t3:cases:close","t3:coordination:manage","t3:enterprise_quality:school:write","t3:grades:publish")) jdbc.update("INSERT IGNORE INTO school_delegation_permissions(assignment_id,permission_code) VALUES(?,?)",sd,permission);}
     String readyCase() {activate(placement);consume(publish(placement));return caseId(placement);}
+    @Test void caseDirectorySchoolPagesAreScopedAndNeverUseAccountAliases() throws Exception {
+        schoolCapabilities();String c=readyCase();String second=placement(otherStudent.id);activate(second);consume(publish(second));
+        jdbc.update("UPDATE users SET display_name='PRIVATE_ACCOUNT_ALIAS' WHERE id=?",student.id);
+        var s=login(staff,null);String path="/t3/case-directory?mode=school&termId="+term+"&size=1";
+        var navigation=ok(s.call("GET","/auth/me/navigation-school-scopes",null,null,false),200);assertTrue(navigation.contains("t3:workspace:read"));
+        var first=s.call("GET",path+"&page=0",null,null,false);var a=json.readTree(ok(first,200));
+        var b=json.readTree(ok(s.call("GET",path+"&page=1",null,null,false),200));
+        assertEquals(2,a.get("totalElements").asInt());assertEquals(2,a.get("totalPages").asInt());
+        assertNotEquals(a.get("content").get(0).get("caseId").asString(),b.get("content").get(0).get("caseId").asString());
+        assertFalse(first.body().contains("PRIVATE_ACCOUNT_ALIAS"));assertTrue(a.get("content").get(0).get("displayName").isNull());
+        assertEquals("private, no-store",first.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(0,count("internship_case_closures","case_id",c));
+        assertEquals(400,s.call("GET","/t3/case-directory?mode=school&termId="+term+"&size=51",null,null,false).statusCode());
+        assertEquals(404,s.call("GET","/t3/case-directory?mode=school&termId="+id(),null,null,false).statusCode());
+        assertEquals(401,new Browser().call("GET",path,null,null,false).statusCode());
+        assertEquals(404,login(student,null).call("GET",path,null,null,false).statusCode());
+    }
+    @Test void caseDirectoryMentorIsLimitedToCurrentGroupAndHrIncludesUnassignedCases() throws Exception {
+        schoolCapabilities();String c=readyCase();var h=login(hr,hrGrant);String g=group(h,cohort(h),List.of(placement));
+        String mg=grant("MENTOR",mentor.id,hr.id,hrGrant,null,g);var m=login(mentor,mg);
+        String other=placement(otherStudent.id);activate(other);consume(publish(other));
+        var hrRows=json.readTree(ok(h.call("GET","/t3/case-directory?mode=hr&termId="+term,null,null,false),200));assertEquals(2,hrRows.get("totalElements").asInt());
+        String path="/t3/case-directory?mode=mentor&termId="+term;
+        var rows=json.readTree(ok(m.call("GET",path,null,null,false),200));assertEquals(1,rows.get("totalElements").asInt());assertEquals(c,rows.get("content").get(0).get("caseId").asString());
+        assertEquals(404,m.call("GET","/t3/case-directory?mode=hr&termId="+term,null,null,false).statusCode());
+        jdbc.update("UPDATE internship_context_assignments SET active=false,version=version+1 WHERE id=?",hrGrant);
+        var revoked=m.call("GET",path,null,null,false);assertTrue(Set.of(401,403,404).contains(revoked.statusCode()),revoked.body());
+    }
+    @Test void caseClosureReadinessUsesRealGatesAndCoordinationOwnersUseCurrentChain() throws Exception {
+        schoolCapabilities();String c=readyCase();var h=login(hr,hrGrant);String g=group(h,cohort(h),List.of(placement));
+        String mg=grant("MENTOR",mentor.id,hr.id,hrGrant,null,g);var m=login(mentor,mg);var s=login(staff,null);
+        jdbc.update("UPDATE placements SET end_date=DATE_ADD(UTC_DATE(),INTERVAL 30 DAY) WHERE id=?",placement);
+        String path="/t3/cases/"+c+"/close/readiness";var r=json.readTree(ok(s.call("GET",path,null,null,false),200));
+        assertEquals(c,r.get("caseId").asString());assertTrue(r.get("active").asBoolean());assertFalse(r.get("ready").asBoolean());assertFalse(r.get("endDateReached").asBoolean());assertFalse(r.get("evaluationPublished").asBoolean());
+        assertEquals(404,m.call("GET",path,null,null,false).statusCode());
+        String owners="/t3/case-directory/"+c+"/coordination-owners";var list=ok(s.call("GET",owners,null,null,false),200);
+        assertTrue(list.contains(hr.id));assertTrue(list.contains(mentor.id));assertFalse(list.contains(student.id));assertFalse(list.contains(student.email));
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",mg);
+        assertFalse(ok(s.call("GET",owners,null,null,false),200).contains(mentor.id));
+        assertEquals(0,count("internship_case_closures","case_id",c));
+        jdbc.update("UPDATE school_delegations SET active=false WHERE id=?",sd);
+        assertTrue(Set.of(403,404).contains(s.call("GET",path,null,null,false).statusCode()));
+    }
     long caseVersion(String id) {return jdbc.queryForObject("SELECT version FROM internship_cases WHERE id=?",Long.class,id);}
     Map<String,Object> closing(String id,String decision) {return Map.of("expectedVersion",caseVersion(id),"decision",decision,"decisionRef","SYNTHETIC_CLOSURE_DECISION","reasonCode",decision);}
     CaseClosedEvent closedEvent(String id) {return json.readValue(jdbc.queryForObject("SELECT payload_json FROM internship_case_closed_outbox WHERE case_id=?",String.class,id),CaseClosedEvent.class);}
@@ -382,6 +425,18 @@ class T3OperationsIT {
         var report=st.call("POST","/t3/reports",reportInput,id(),true);String rid=field(ok(report,201),"reportId");
         var submitted=st.call("POST","/t3/reports/"+rid+"/submit",Map.of("expectedVersion",json.readTree(report.body()).get("version").asLong()),id(),true);ok(submitted,200);
         ok(m.call("POST","/t3/reports/"+rid+"/reviews",Map.of("expectedVersion",json.readTree(submitted.body()).get("version").asLong(),"comment","Synthetic reviewed weekly work"),id(),true),200);
+        // Count the whole placement, including a reviewed week after an earlier missing week.
+        // A Sunday start and partial final week use the same Monday boundaries as closure.
+        var firstWeek=week.minusWeeks(1);var fullEnd=firstWeek.plusWeeks(15).plusDays(2);
+        jdbc.update("UPDATE placements SET start_date=?,end_date=? WHERE id=?",firstWeek.plusDays(6),fullEnd,placement);
+        String readinessPath="/t3/cases/"+c+"/close/readiness";
+        var progress=json.readTree(ok(s.call("GET",readinessPath,null,null,false),200));
+        assertEquals(16,progress.get("requiredReportWeeks").asLong());assertEquals(1,progress.get("reviewedReportWeeks").asLong());
+        assertFalse(progress.get("allReportsReviewed").asBoolean());assertFalse(progress.get("endDateReached").asBoolean());assertFalse(progress.get("ready").asBoolean());
+        // Reviewed reports outside the placement range cannot inflate its progress.
+        jdbc.update("UPDATE placements SET start_date=?,end_date=? WHERE id=?",week.plusWeeks(1),fullEnd,placement);
+        progress=json.readTree(ok(s.call("GET",readinessPath,null,null,false),200));assertEquals(0,progress.get("reviewedReportWeeks").asLong());
+        jdbc.update("UPDATE placements SET start_date=?,end_date=? WHERE id=?",week,end,placement);
         String template=id();var rubric=Map.of("templateId",template,"templateVersion",1,"criteria",List.of(Map.of("criterionCode","QUALITY","label","Synthetic quality","weight",100)));
         jdbc.update("INSERT INTO internship_rubric_templates(id,template_version,school_org_id,term_id,template_json) VALUES(?,1,?,?,?)",template,school,term,json.writeValueAsString(rubric));
         var evaluation=m.call("POST","/t3/evaluations",Map.of("caseId",c,"templateId",template,"templateVersion",1,"scores",List.of(new LinkedHashMap<String,Object>(){{put("criterionCode","QUALITY");put("score",5);put("comment",null);put("evidenceFileIds",List.of());}})),id(),true);String eid=field(ok(evaluation,201),"evaluationId");
@@ -391,6 +446,9 @@ class T3OperationsIT {
         assertEquals(409,s.call("POST","/t3/cases/"+c+"/close",closing(c,"NORMAL_COMPLETION"),id(),true).statusCode());
         // Explicit completed-task prerequisite. Task submission/review itself has existing real runtime suites.
         jdbc.update("UPDATE internship_task_assignments SET state='COMPLETED',version=version+1 WHERE task_id=?",task);
+        var readiness=json.readTree(ok(s.call("GET","/t3/cases/"+c+"/close/readiness",null,null,false),200));
+        assertTrue(readiness.get("ready").asBoolean());assertTrue(readiness.get("allTasksCompleted").asBoolean());assertTrue(readiness.get("allReportsReviewed").asBoolean());assertTrue(readiness.get("evaluationPublished").asBoolean());
+        assertEquals(1,readiness.get("requiredReportWeeks").asLong());assertEquals(1,readiness.get("reviewedReportWeeks").asLong());
         var closed=s.call("POST","/t3/cases/"+c+"/close",closing(c,"NORMAL_COMPLETION"),id(),true);assertEquals("COMPLETED",field(ok(closed,200),"state"));
         var event=closedEvent(c);assertEquals("ACK_APPLIED",closedConsumer.consume(closedContext(event),event).outcome());assertEquals("COMPLETED",jdbc.queryForObject("SELECT state FROM placements WHERE id=?",String.class,placement));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM placement_outbox WHERE placement_id=? AND event_type='PlacementCompleted'",Integer.class,placement));

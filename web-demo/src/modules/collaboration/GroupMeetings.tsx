@@ -130,7 +130,7 @@ const responseLabel: Record<string, string> = { ACCEPT: 'Tham dự', DECLINE: 'K
 
 /** GROUP calendar; media/admission controls are added only when their backend is ready. */
 export function GroupMeetings({ userId, groupId, groupTitle, contextId, ownerType = 'GROUP', members, disabled = false, onBusyChange, embedded = false, visible = true }: {
-  userId: string; groupId: string; groupTitle?: string; contextId?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT';
+  userId: string; groupId: string; groupTitle?: string; contextId?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION';
   members: Member[]; disabled?: boolean; onBusyChange?: (busy: boolean) => void; embedded?: boolean; visible?: boolean;
 }) {
   const [enabled, setEnabled] = useState<boolean | null>(null), [open, setOpen] = useState(embedded), [lost, setLost] = useState(false), [media, setMedia] = useState(false), [mediaBusy, setMediaBusy] = useState(false);
@@ -379,7 +379,7 @@ export function GroupMeetings({ userId, groupId, groupTitle, contextId, ownerTyp
   return <section className="panel stack workspace-meetings ux7-lumen-scope mt-shell" aria-label="Lịch họp nhóm">
     <header className="mt-header">
       <div className="mt-header__title">
-        <h3>{ownerType === 'SCREENING_CASE' ? 'Lịch phỏng vấn' : 'Lịch họp nhóm'}</h3>
+        <h3>{['SCREENING_CASE','FREELANCE_APPLICATION'].includes(ownerType) ? 'Lịch phỏng vấn' : 'Lịch họp nhóm'}</h3>
         <p>{groupTitle && <><strong>{groupTitle}</strong> · </>}{showOrganizeActions ? 'Xem lịch và tổ chức cuộc họp.' : 'Xem lịch và phản hồi lời mời.'}</p>
       </div>
       <div className="mt-header__actions">
@@ -448,7 +448,7 @@ export function GroupMeetings({ userId, groupId, groupTitle, contextId, ownerTyp
           >
             <fieldset disabled={frozen} className="mt-editor-fieldset">
               <div className="mt-editor-head">
-                <h4>{ownerType === 'SCREENING_CASE' ? 'Đặt lịch phỏng vấn' : 'Tạo cuộc họp nhóm'}</h4>
+                <h4>{['SCREENING_CASE','FREELANCE_APPLICATION'].includes(ownerType) ? 'Đặt lịch phỏng vấn' : 'Tạo cuộc họp nhóm'}</h4>
                 <button type="button" className="secondary mt-close-btn" onClick={closeEditor}>Hủy</button>
               </div>
 

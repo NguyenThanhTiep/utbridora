@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useState} from 'react';
 import type { Me } from '../../../api';
 import {WorkspaceHeader, WorkspaceViews} from '../../workspace-ui/WorkspaceViews';
 import { TaskBoard } from '../../internship/pages/TaskBoard';
@@ -14,6 +14,8 @@ import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 // Báo cáo tuần thuộc S08 nên không mở trong bảng việc này.
 // Thông tin kỳ thực tập nằm cùng bảng việc để các tab trao đổi và lịch họp có không gian riêng.
 export function InternshipTasksPage({ me }: { me: Me }) {
+  const [taskRevision,setTaskRevision]=useState(0);
+  const taskChanged=useCallback(()=>setTaskRevision(n=>n+1),[]);
   const focusedTask=useNoticeFocus('assignment'),focusedMeeting=useNoticeFocus('meeting');
   const [view, setView] = useState(() => {
     if (readMeetingResume(me.userId)) return 'meetings';
@@ -44,8 +46,8 @@ export function InternshipTasksPage({ me }: { me: Me }) {
     </WorkspaceHeader>}
     <WorkspaceViews label="Không gian thực tập của sinh viên" value={view} onChange={setView} items={[
       {id:'tasks',label:'Nhiệm vụ và tiến độ',content:<div className="student-task-content">
-        <MyInternship userId={me.userId} />
-        <TaskBoard student showReports={false} initialView="board"/>
+        <MyInternship userId={me.userId} refreshKey={taskRevision} compact />
+        <TaskBoard student viewerUserId={me.userId} onTaskChange={taskChanged} showReports={false} initialView="board"/>
       </div>},
       {id:'chat',label:'Trao đổi nhóm',content:null},{id:'meetings',label:'Lịch họp',content:null},{id:'notifications',label:'Thông báo',content:null}]} shared={{ids:['chat','meetings','notifications'],content:<GroupChat embedded visible={view==='chat'} userId={me.userId} viewerName={me.displayName} view={view==='notifications'?'notifications':view === 'meetings'?'meetings':'chat'} reportsHref="/thuc-tap/bao-cao-danh-gia"/>}}/>
 

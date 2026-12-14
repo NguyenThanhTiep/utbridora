@@ -25,8 +25,9 @@ public class EvaluationService {
     private final OperationLedger ledger;
     private final AuditService audit;
     private final FileService files;
-    public EvaluationService(JdbcEvaluationStore store, EvaluationAccess access, OperationLedger ledger, AuditService audit, FileService files) {
-        this.store=store; this.access=access; this.ledger=ledger; this.audit=audit; this.files=files;
+    private final MentorTemplateService templates;
+    public EvaluationService(JdbcEvaluationStore store, EvaluationAccess access, OperationLedger ledger, AuditService audit, FileService files,MentorTemplateService templates) {
+        this.store=store; this.access=access; this.ledger=ledger; this.audit=audit; this.files=files;this.templates=templates;
     }
     public Page<RubricTemplate> templates(Authentication auth, UUID term, int page, int size) {
         page(page,size);
@@ -34,6 +35,7 @@ public class EvaluationService {
     }
     public EvaluationDto create(Authentication auth, String key, EvaluationInput input) {
         var scope=access.mentor(auth,input.caseId());
+        templates.requireAvailable(auth,input.caseId(),input.templateId());
         return ledger.execute(command(auth,scope,"T3_EVALUATION_CREATE",key,input,201),EvaluationDto.class,() -> {
             access.holdMutation(auth,scope,Instant.now());
             if (store.idForCase(input.caseId())!=null) throw failure(409,"EVALUATION_ALREADY_EXISTS");

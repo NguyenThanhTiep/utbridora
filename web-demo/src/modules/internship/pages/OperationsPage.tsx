@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
@@ -12,6 +12,7 @@ import { uuidPattern } from '../workflow';
 import { CaseOperations, EnterpriseQualityForm } from './CaseOperations';
 import { OperationsCalendar } from './OperationsCalendar';
 import { SchoolEvaluations } from './EvaluationPanels';
+import { CaseDirectory } from './CaseDirectory';
 import '../styles.css';
 import './operations-workspace.css';
 
@@ -62,7 +63,7 @@ function SchoolOperations({heading,userId,grants,denied}:{heading:React.ReactNod
 function SchoolTerm({heading,schoolField,school,userId,grant,denied}:{heading:React.ReactNode;schoolField:React.ReactNode;school:string;userId:string;grant:Grant;denied:()=>void}) {
   const [terms,setTerms]=useState<OperationsTerm[]>([]),[term,setTerm]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(true);
   useEffect(()=>{const c=new AbortController();void workflowPages<OperationsTerm>('/terms?schoolOrgId='+school,undefined,c.signal).then(v=>{
-    if(c.signal.aborted)return;if(v.some(t=>t.schoolOrgId!==school)){denied();return;}setTerms(v);
+    if(c.signal.aborted)return;if(v.some(t=>t.schoolOrgId!==school)){denied();return;}setTerms(v);if(v.length===1)setTerm(v[0].termId);
   }).catch(e=>{if(!c.signal.aborted){if(lost(e))denied();else setError(workflowError(e));}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});return ()=>c.abort();},[school]);
   const scope=useMemo<OperationsScope>(()=>({schoolId:school,termId:term,mode:'school',permissions:grant.permissions,userId}),[school,term,grant.permissions,userId]);
   return <div className="stack"><OperationsHeader actions={heading}>
@@ -134,13 +135,18 @@ function EnterpriseOperations({heading,me,grants,denied}:{heading:React.ReactNod
 
 export function ScopeOperations({scope,denied,caseId,includePolicy=false,showQualityUnavailable=false}:{scope:OperationsScope;denied:()=>void;caseId?:string;includePolicy?:boolean;showQualityUnavailable?:boolean}) {
   const [evaluationDenied,setEvaluationDenied]=useState(false);
+  const [selectedCase,setSelectedCase]=useState(caseId||'');
+  const [selectedEnterprise,setSelectedEnterprise]=useState(scope.enterpriseId);
+  const casePanel=useRef<HTMLDivElement>(null);
+  useEffect(()=>{if(!caseId&&selectedCase)casePanel.current?.scrollIntoView({block:'start'});},[selectedCase,caseId]);
   const school = scope.mode === 'school';
   const canPublish = scope.permissions.includes('t3:grades:publish');
   const canPolicy = scope.permissions.includes('t3:result_policy:manage');
-  return <div className="stack t3-scope-operations operations-scope"><Dashboard scope={scope} denied={denied}/>
-    <CaseOperations scope={scope} initialCaseId={caseId} onDenied={caseId ? denied : undefined}/>
+  return <div className="stack t3-scope-operations operations-scope">{caseId?<details className="panel"><summary>Tổng quan toàn kỳ / phân công</summary><p>Số liệu tổng hợp của phạm vi đang xem, không chỉ riêng hồ sơ bên dưới.</p><Dashboard scope={scope} denied={denied}/></details>:<Dashboard scope={scope} denied={denied}/>}
+    {!caseId && <CaseDirectory scope={scope} denied={denied} onOpen={row=>{setSelectedCase(row.caseId);setSelectedEnterprise(row.enterpriseOrgId);}}/>}
+    {selectedCase && <div ref={casePanel} style={{scrollMarginTop:120}}><CaseOperations key={selectedCase} scope={scope} initialCaseId={selectedCase} onDenied={denied}/></div>}
     {!school && <OperationsCalendar scope={scope} denied={denied}/>}
-    {school && scope.permissions.includes('t3:enterprise_quality:school:write') && <EnterpriseQualityForm scope={scope} denied={denied} showUnavailable={showQualityUnavailable}/>}
+    {school && scope.permissions.includes('t3:enterprise_quality:school:write') && <EnterpriseQualityForm key={selectedEnterprise||'unselected'} scope={selectedEnterprise?{...scope,enterpriseId:selectedEnterprise}:scope} denied={denied} showUnavailable={showQualityUnavailable}/>}
     {school && includePolicy && (evaluationDenied || !(canPublish || canPolicy)
       ? <p className="panel" role="alert">Chưa có quyền quản lý đánh giá trong phạm vi này.</p>
       : <SchoolEvaluations schoolId={scope.schoolId} termId={scope.termId} denied={()=>setEvaluationDenied(true)}

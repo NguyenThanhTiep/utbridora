@@ -12,7 +12,8 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 /** Current owner authority, not a room membership copy. Requires a surrounding TX. */
 @Component
 public class GroupConversationOwner {
-    public enum StaffRole { HR, MENTOR }
+    /** Presentation badges for current duties, not new account roles or permissions. */
+    public enum StaffRole { HR, MENTOR, SCREENING_MANAGER, SCREENING_INTERVIEWER, SCREENING_ASSESSOR }
     public record Member(String userId,String displayLabel,boolean canMention,List<StaffRole> staffRoles) {
         public Member(String userId,String displayLabel,boolean canMention) {this(userId,displayLabel,canMention,List.of());}
     }

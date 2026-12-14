@@ -57,7 +57,7 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
   });
   await navigate(page, 'Báo cáo và đánh giá');
   await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(caseId);
-  const cards = page.locator('.student-reports .wr-week-list > .student-report-card');
+  const cards = page.locator('.student-reports .swr-week-list > .student-report-card');
   await expect(cards).toHaveCount(5);
   await expect(cards).toContainText(reviewed.map(() => 'Đã nhận xét'));
   const rows = await cards.evaluateAll(nodes => nodes.map(node => {
@@ -67,12 +67,12 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
   expect(rows.slice(1).every((row, index) => row.top >= rows[index].bottom)).toBe(true);
   await cards.first().click();
   const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
+  await detail.getByRole('tab',{name:'Nhận xét Mentor',exact:true}).click();
   await expect(detail.getByText('Nhận xét đã lưu từ Mentor.', { exact: true })).toBeVisible();
   await expect(detail.getByRole('button', { name: 'Lưu bản nháp', exact: true })).toHaveCount(0);
-  await expect(detail.getByRole('region', { name: 'Nhận xét báo cáo đã lưu', exact: true })).toHaveCount(1);
-  await expect(detail.getByRole('region', { name: 'Minh chứng báo cáo', exact: true })).toBeVisible();
-  await expect(detail.locator('.wr-content-cards .wr-section-card')).toHaveCount(3);
-  await expect(detail.getByLabel('Mã lý do sửa báo cáo', { exact: true })).toBeVisible();
+  await detail.getByRole('tab',{name:/^Minh chứng/}).click();await expect(detail.getByRole('region', { name: 'Minh chứng báo cáo', exact: true })).toBeVisible();
+  await detail.getByRole('tab',{name:'Nội dung',exact:true}).click();await expect(detail.locator('.swr-read-content > section')).toHaveCount(3);
+  await expect(detail.getByRole('button',{name:'Tạo bản sửa',exact:true})).toBeVisible();
   expect(writes).toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: '../target/student-reviewed-t2-reference.png', fullPage: false, animations: 'disabled' });
@@ -80,6 +80,46 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
 async function navigate(page: Page, name: string) {
   await openWorkspacePage(page, name);
 }
+for(const width of [1440,1920])test(`weekly report desktop two-column workspace stays compact at ${width}`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:1000});await session(page);await navigate(page,'Báo cáo và đánh giá');
+  await expect(page.locator('.swr-guide')).not.toHaveAttribute('open','');
+  const list=page.getByLabel('Các tuần báo cáo',{exact:true}),main=page.getByRole('region',{name:'Không gian viết báo cáo',exact:true});
+  await expect(list.locator('button')).toHaveCount(40);await expect(main.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Việc đã hoàn thành từ API');
+  const a=await list.boundingBox(),b=await main.boundingBox();expect(a!.x+a!.width).toBeLessThan(b!.x);expect(b!.width).toBeGreaterThan(500);
+  expect(await list.evaluate(n=>n.scrollHeight>n.clientHeight)).toBe(true);await list.evaluate(n=>n.scrollTop=n.scrollHeight);
+  await expect(page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(`WEEKLY_REPORT_${width}.png`)});
+  await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();await expect(page.getByRole('region',{name:'Chi tiết báo cáo',exact:true})).toHaveCount(0);
+  await expect(main.getByLabel('Thứ Hai bắt đầu tuần',{exact:true})).toBeVisible();
+});
+test('weekly report leaving for results preserves an uncommitted draft when discard is declined',async({page})=>{
+  await session(page);await navigate(page,'Báo cáo và đánh giá');const work=page.getByLabel('Việc đã làm',{exact:true});await work.fill('Unsaved student text');
+  page.once('dialog',d=>d.dismiss());await page.getByRole('tab',{name:/Kết quả đánh giá/}).click();
+  await expect(work).toHaveValue('Unsaved student text');await expect(page.getByRole('tab',{name:/Báo cáo tuần/})).toHaveAttribute('aria-selected','true');
+});
+
+test('student summary refreshes after submission and shows time separately from completion',async({page})=>{
+  await session(page);
+  const task=structuredClone(tasks[0]);task.assignments[0].state='IN_PROGRESS';let submissions:unknown[]=[];
+  await page.route('**/api/v1/t3/tasks?**',r=>r.fulfill({json:pageOf([task])}));
+  await page.route('**/api/v1/t3/tasks/task-0',r=>r.fulfill({json:task}));
+  await page.route('**/api/v1/t3/cases/'+caseId,r=>r.fulfill({json:{caseId,placementId:'placement-1',termId:'term-1',schoolOrgId:schoolId,state:'IN_PROGRESS',version:1}}));
+  await page.route('**/api/v1/terms?**',r=>r.fulfill({json:pageOf([{termId:'term-1',schoolOrgId:schoolId,startDate:'2026-08-20',endDate:'2027-04-07',status:'ACTIVE',version:1}])}));
+  await page.route('**/api/v1/invitations/me?**',r=>r.fulfill({json:pageOf([{placementId:'placement-1',invitationId:'invitation-1',state:'ACCEPTED',title:'Thực tập kiểm tra',enterpriseName:'Doanh nghiệp kiểm tra'}])}));
+  await page.route('**/api/v1/t3/assignments/assignment-0/comments?**',r=>r.fulfill({json:pageOf([])}));
+  await page.route('**/api/v1/t3/assignments/assignment-0/submissions**',r=>{
+    if(r.request().method()==='GET')return r.fulfill({json:pageOf(submissions)});
+    const item={...r.request().postDataJSON(),submissionId:'sub-1',assignmentId:'assignment-0',versionNo:1,submittedAt:new Date().toISOString(),lateFlag:false};submissions=[item];
+    Object.assign(task.assignments[0],{state:'SUBMITTED',version:2,currentSubmissionId:'sub-1'});return r.fulfill({status:201,json:item});
+  });
+  await page.route('**/api/v1/t3/submissions/sub-1/reviews',r=>r.fulfill({status:204}));
+  await navigate(page,'Nhiệm vụ và sản phẩm');
+  const summary=page.getByRole('region',{name:'Thực tập của tôi',exact:true});await expect(summary.locator('.tone-amber b')).toHaveText('00');
+  await page.getByRole('button',{name:'Nhiệm vụ 1',exact:true}).click();await page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/product');await page.getByRole('button',{name:'Gửi bài nộp',exact:true}).click();
+  await expect(page.getByRole('link',{name:'Mở URL bản v1'})).toBeVisible();await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();
+  await expect(summary.locator('.tone-amber b')).toHaveText('01');await summary.getByText('Xem thời gian thực tập',{exact:true}).click();await expect(summary.getByText('Thời gian đã qua',{exact:true})).toBeVisible();
+});
 async function detailIsInView(page: Page, locator: ReturnType<Page['locator']>) {
   await expect.poll(() => locator.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(440);
   const top = (await locator.boundingBox())!.y, bar = (await page.locator('.topbar').boundingBox())!;
@@ -118,34 +158,34 @@ for (const width of [1440, 390, 320]) {
     await expect(date).toBeEnabled();
     await expect(page.locator('.student-tasks-page .vn-date-display', { hasText: 'dd/mm/yyyy' })).toBeVisible();
     await columns.last().getByRole('button', { name: 'Nhiệm vụ 1', exact: true }).click();
-    const detail = page.locator('.student-tasks-page .workflow-surface section.panel').filter({ has: page.getByRole('heading', { name: 'Nhiệm vụ 1', exact: true }) });
-    await detailIsInView(page, detail);
+    const detail = page.getByRole('dialog',{name:'Chi tiết nhiệm vụ: Nhiệm vụ 1',exact:true});
+    await expect(detail).toBeVisible();await expect(detail.getByRole('heading',{name:'Nhiệm vụ 1',exact:true})).toBeVisible();
+    await detail.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();
     await page.getByRole('navigation', { name: 'Cách xem công việc của tôi' }).getByRole('button', { name: 'Lịch công việc', exact: true }).click();
     const month = page.getByLabel('Tháng', { exact: true });
     expect(await month.evaluate(node => node.parentElement!.parentElement!.matches('section.panel'))).toBe(true);
     await month.fill('2026-11');
     await page.getByRole('grid', { name: 'Lịch hạn công việc' }).getByRole('button', { name: 'Mốc công việc trong lịch: Hoàn thành', exact: true }).click();
-    const calendarDetail = page.locator('.student-tasks-page .workflow-surface section.panel').filter({ has: page.getByRole('heading', { name: 'Nhiệm vụ mở từ lịch', exact: true }) });
-    await detailIsInView(page, calendarDetail);
+    const calendarDetail = page.getByRole('dialog',{name:'Chi tiết nhiệm vụ: Nhiệm vụ mở từ lịch',exact:true});
+    await expect(calendarDetail).toBeVisible();
     expect(writes).toEqual([]);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.screenshot({ path: `../target/student-t2-tasks-${width}.png`, fullPage: true, animations: 'disabled' });
+    await page.screenshot({ path: `../target/student-t2-tasks-${width}.png`, fullPage: false, animations: 'disabled' });
   });
 
   test(`Student weekly reports preserve T2 cards and reveal selected or created drafts at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 }); await page.emulateMedia({ reducedMotion: 'reduce' });
     const writes = await session(page); await navigate(page, 'Báo cáo và đánh giá');
     await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(caseId);
-    const cards = page.locator('.student-reports .wr-week-list > .student-report-card');
+    const cards = page.locator('.student-reports .swr-week-list > .student-report-card');
     await expect(cards).toHaveCount(40);
     await expect(page.locator('.student-reports .t3-report-list')).toHaveCount(0);
     await expect(cards.first()).toContainText('Bản nháp');
-    const date = page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true });
-    await expect(date).toBeEnabled();
     await cards.first().click();
     const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
-    await detailIsInView(page, detail);
-    await expect(detail.getByText('Việc đã hoàn thành từ API', { exact: true })).toBeVisible();
+    await expect(detail.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Việc đã hoàn thành từ API');
+    await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();
+    const date = page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true });await expect(date).toBeEnabled();
     const form = page.getByRole('group', { name: 'Tạo báo cáo tuần mới', exact: true });
     await date.fill('2026-11-16');
     await expect(form.locator('.vn-date-display', { hasText: '16/11/2026' })).toBeVisible();
@@ -156,7 +196,7 @@ for (const width of [1440, 390, 320]) {
     await expect.poll(() => writes.length).toBe(1);
     expect(writes[0].body).toEqual({ caseId, weekStart: '2026-11-16', completedWork: 'Công việc tạo mới', difficulties: '', nextPlan: 'Kế hoạch tạo mới', evidenceFileIds: [] });
     expect(writes[0].key).toBeTruthy();
-    await detailIsInView(page, detail);
+    await expect(detail.getByLabel('Việc đã làm',{exact:true})).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `../target/student-t2-reports-${width}.png`, fullPage: true, animations: 'disabled' });
   });
@@ -166,6 +206,6 @@ test('student report choices identify the authorized enterprise and term',async(
  await session(page);
  await page.route('**/api/v1/t3/me/cases?**',r=>r.fulfill({json:pageOf([{caseId,enterpriseName:'Doanh nghiệp Alpha',termCode:'HK1-2027',state:'ACTIVE'},{caseId:'00000000-0000-4000-8000-000000000302',enterpriseName:'Doanh nghiệp Beta',termCode:'HK2-2027',state:'ACTIVE'}])}));
  await navigate(page,'Báo cáo và đánh giá');
- const select=page.getByRole('combobox',{name:'Hồ sơ cho báo cáo',exact:true});
+ const select=page.getByRole('combobox',{name:'Hồ sơ thực tập',exact:true});
  await expect(select.locator('option').filter({hasText:'Doanh nghiệp Alpha · HK1-2027'})).toHaveCount(1);await expect(select.locator('option').filter({hasText:'Doanh nghiệp Beta · HK2-2027'})).toHaveCount(1);
 });

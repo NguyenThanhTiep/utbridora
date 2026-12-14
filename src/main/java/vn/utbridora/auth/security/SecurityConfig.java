@@ -47,6 +47,7 @@ public class SecurityConfig {
            .authorizeHttpRequests(auth->auth
                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/auth/me/navigation-school-scopes").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/public-assistant/chat","/api/v1/public-assistant/feedback").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/assistant/chat","/api/v1/assistant/feedback").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
@@ -82,7 +83,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.PATCH,"/api/v1/t3/school/issues/*").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/t3/schools/*/terms/*/result-visibility","/api/v1/t3/organizations/*/grade-visibility").authenticated()
                // T2-01 own student profile (BC11); the VERIFIED school scope is checked in StudentProfileService.
-               .requestMatchers(HttpMethod.GET,"/api/v1/students/me/profile","/api/v1/students/me/catalogs").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/students/me/profile","/api/v1/students/me/profile/academic-identity","/api/v1/students/me/catalogs").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/students/me/profile").authenticated()
                // T2-07 Preference (BC22); owner, school scope and delegation are checked in StudentPreferenceService.
                .requestMatchers(HttpMethod.GET,"/api/v1/students/me/preferences").authenticated()

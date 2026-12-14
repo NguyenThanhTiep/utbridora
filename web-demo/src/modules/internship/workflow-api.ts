@@ -33,9 +33,9 @@ export async function workflowPages<T>(path: string, contextId: string | undefin
 export type WorkflowAttempt = { path: string; method: string; body: string | FormData; key: string };
 export const newAttempt = (path: string, method: string, payload: unknown) =>
   ({ path, method, body: JSON.stringify(payload), key: newIdempotencyKey() });
-export function executeAttempt<T>(attempt: WorkflowAttempt, contextId: string | undefined, signal: AbortSignal): Promise<T> {
+export function executeAttempt<T>(attempt: WorkflowAttempt, contextId: string | undefined, signal: AbortSignal, headers: Record<string,string> = {}): Promise<T> {
   return api<T>(attempt.path, { method: attempt.method, body: attempt.body,
-    headers: { ...contextHeaders(contextId), 'Idempotency-Key': attempt.key }, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
+    headers: { ...headers, ...contextHeaders(contextId), 'Idempotency-Key': attempt.key }, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
 }
 export const uncertainOutcome = (error: unknown) => !(error instanceof ApiError) || error.status >= 500
   || error.status === 429 || ['REQUEST_IN_PROGRESS', 'CSRF_INVALID'].includes(error.errorCode || '');

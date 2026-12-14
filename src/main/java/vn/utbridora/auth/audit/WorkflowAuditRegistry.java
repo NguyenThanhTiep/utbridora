@@ -7,6 +7,7 @@ import java.util.Set;
 final class WorkflowAuditRegistry {
     record Spec(String resourceType,Set<String> fields) {}
     static final Map<String,Spec> ACTIONS=Map.ofEntries(
+        Map.entry("MENTOR_EVALUATION_TEMPLATE_SAVED",new Spec("evaluation_template",Set.of("groupId","templateVersion"))),
         Map.entry("CAPABILITY_AMENDED",new Spec("capability_assignment",Set.of("assignmentKind","reasonCode","decisionRef","oldVersion","newVersion","before","after"))),
         Map.entry("GROUP_RENAMED",new Spec("internship_group",Set.of())),
         Map.entry("MEETING_SCHEDULED",new Spec("meeting",Set.of("version","scheduleVersion"))),

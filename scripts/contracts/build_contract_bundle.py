@@ -18,7 +18,8 @@ CONTRACT = ROOT / 'docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate
 OUTPUT = ROOT / 'docs/contracts/v1.1'
 SCHEMA_ID = 'urn:utbridora:contracts:1.1'
 RUNTIME_AUDIT_REGISTRIES = ('docs/contracts/extensions/workspace-upgrade-v1.0.1/runtime-audit.json',
-                          'docs/contracts/extensions/permission-management-v1/runtime-audit.json')
+                          'docs/contracts/extensions/permission-management-v1/runtime-audit.json',
+                          'docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json')
 
 
 def digest(path):

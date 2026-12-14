@@ -16,6 +16,10 @@ public class StudentProfileController {
     public SelfProfileView read(Authentication auth,@RequestParam String termId) {
         return profiles.read(auth,termId);
     }
+    @GetMapping("/academic-identity")
+    public StudentProfileService.AcademicIdentityView academicIdentity(Authentication auth,@RequestParam String termId) {
+        return profiles.academicIdentity(auth,termId);
+    }
     /** The body is read raw so that missing and unknown fields can be reported per field (closed schema). */
     @PutMapping
     public SelfProfileView save(Authentication auth,@RequestHeader(name="Idempotency-Key",required=false) String idempotencyKey,

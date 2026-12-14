@@ -14,7 +14,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public class GroupMeetingOwner {
     private final GroupConversationOwner groups;private final WorkspaceAuthority authority;private final JdbcTemplate jdbc;
     public GroupMeetingOwner(GroupConversationOwner groups,WorkspaceAuthority authority,JdbcTemplate jdbc){this.groups=groups;this.authority=authority;this.jdbc=jdbc;}
-    public GroupConversationOwner.Access require(Authentication auth,String type,String id){if(!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT").contains(type==null?"":type))throw failure(400,"SCHEMA_VALIDATION");return groups.require(auth,type,id);}
+    public GroupConversationOwner.Access require(Authentication auth,String type,String id){if(!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT","FREELANCE_APPLICATION").contains(type==null?"":type))throw failure(400,"SCHEMA_VALIDATION");return groups.require(auth,type,id);}
     public void lockBoundary(String type,String id){groups.lockBoundary(type,id);}
     public void opened(Authentication auth,GroupConversationOwner.Access a){if(!a.ownerType().equals("GROUP"))groups.adapter(a.ownerType()).opened(auth,a);}
     public boolean organize(Authentication auth,GroupConversationOwner.Access a){if(!a.ownerType().equals("GROUP"))return groups.adapter(a.ownerType()).organize(auth,a);return authority.assignments(auth).stream().anyMatch(s->s.scope().schoolOrgId().equals(a.schoolOrgId())&&s.scope().enterpriseOrgId().equals(a.enterpriseOrgId())&&s.scope().termId().equals(a.termId())&&s.scope().caseId()==null&&(s.kind().equals("HR")&&s.scope().groupId()==null||s.kind().equals("MENTOR")&&a.groupId().equals(s.scope().groupId())));}

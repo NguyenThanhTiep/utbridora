@@ -47,4 +47,24 @@ class ScreeningInterviewIT {
     @Test void revokingInterviewerAssignmentReconcilesIssuedIdentity()throws Exception{
         open();String admission=s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/admissions",Map.of("scheduleVersion",1)),201).get("id").toString();s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/join",Map.of("admissionId",admission,"scheduleVersion",1)),200);String grant=s.f.jdbc.queryForObject("SELECT id FROM screening_assignments WHERE plan_id=?",String.class,s.plan);s.ok(s.call(s.manager,"POST","/assignments/"+grant+"/revoke",s.reason(s.version("screening_assignments",grant)),key()),200);worker.reconcile();drain();assertEquals(401,call(s.assessor,"GET","/meetings/"+meeting,null).statusCode());s.assessor=s.f.hr=s.f.login("hr@example.test");assertEquals(404,call(s.assessor,"GET","/meetings/"+meeting,null).statusCode());assertEquals(0,s.f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_identities WHERE meeting_id=? AND revoked_at IS NULL",Integer.class,meeting));
     }
+    @Test void interviewThenWrittenAssessmentBelongToSameStudentAndPlan()throws Exception{
+        String written=s.extraTemplate();s.ok(s.call(s.manager,"POST","/plans/"+s.plan+"/rounds",s.roundInput("WRITTEN",written),key()),200);
+        open();end();elapsed();s.ok(s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()),200);
+        String first=s.screenCase;String result=s.grade("PASS");s.publish(result);assertEquals(409,s.acceptT5());
+        s.inviteRound(2);s.confirm();assertNotEquals(first,s.screenCase);assertEquals("WRITTEN",s.f.jdbc.queryForObject("SELECT method FROM screening_cases WHERE id=?",String.class,s.screenCase));
+        assertEquals(404,createDeniedForWritten());String attempt=s.start();s.finalAnswer(attempt,"Manual written evidence after interview");result=s.grade("PASS");s.publish(result);assertEquals(200,s.acceptT5());
+    }
+    int createDeniedForWritten()throws Exception{return call(s.assessor,"POST","/meetings",object("owner",Map.of("ownerType","SCREENING_CASE","ownerId",s.screenCase),"title","Not an interview","startsAt",Instant.now().plusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS),"endsAt",Instant.now().plusSeconds(660).truncatedTo(java.time.temporal.ChronoUnit.SECONDS),"participants",List.of(Map.of("userId",ScreeningIT.id(4),"role","HOST"),Map.of("userId",ScreeningIT.id(6),"role","ATTENDEE")))).statusCode();}
+
+    @Test void writtenThenInterviewKeepsOneStudentAndRequiresBothRealWorkflowResults()throws Exception{
+        s.ok(s.call(s.manager,"POST","/plans/"+s.plan+"/close",s.reason(s.version("screening_plans",s.plan)),key()),200);
+        s.makePlan("WRITTEN","TEXT");s.ok(s.call(s.manager,"POST","/plans/"+s.plan+"/rounds",s.roundInput("INTERVIEW",null),key()),200);
+        s.inviteRound(1);s.confirm();String first=s.screenCase;String attempt=s.start();s.finalAnswer(attempt,"Written practical evidence");String result=s.grade("PASS");s.publish(result);assertEquals(409,s.acceptT5());
+        s.inviteRound(2);s.confirm();assertEquals("INTERVIEW",s.f.jdbc.queryForObject("SELECT method FROM screening_cases WHERE id=?",String.class,s.screenCase));
+        meeting=create();open();end();elapsed();s.ok(s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()),200);
+        result=s.grade("PASS");s.publish(result);assertEquals(200,s.acceptT5());
+        assertEquals(2,s.f.jdbc.queryForObject("SELECT COUNT(*) FROM screening_cases WHERE plan_id=? AND student_user_id=?",Integer.class,s.plan,ScreeningIT.id(6)));
+        assertEquals(200,s.call(s.student,"GET","/cases/"+first+"/result",null,null).statusCode());
+    }
+
 }

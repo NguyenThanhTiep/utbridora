@@ -36,6 +36,13 @@ public class EvaluationAccess {
     public CaseRuntime.CaseRef mentor(Authentication auth, UUID caseId) {
         return workspace(() -> mentorScope(auth,caseId));
     }
+    public record TemplateScope(CaseRuntime.CaseRef internship, UUID groupId, UUID caseLimit) {}
+    public TemplateScope mentorTemplate(Authentication auth,UUID caseId) {
+        var c=mentor(auth,caseId);
+        var a=workspace(()->authority.selected(auth));
+        return new TemplateScope(c,UUID.fromString(a.scope().groupId()),
+                a.scope().caseId()==null?null:UUID.fromString(a.scope().caseId()));
+    }
     private CaseRuntime.CaseRef mentorScope(Authentication auth, UUID caseId) {
         user(auth);
         var c=cases.read(caseId);

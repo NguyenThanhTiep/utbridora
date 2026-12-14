@@ -15,6 +15,8 @@ import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
 import { recordRow } from '../ui/recordRow';
 import { placementStateLabels } from './placementLabels';
 import { useSharedProfile } from './useSharedProfile';
+import { PlacementBatchActions } from './PlacementBatchActions';
+import {canLeaveDemand} from '../navigation';
 
 type Placement = { placementId: string; schoolOrgId: string; enterpriseOrgId: string; cooperationId: string; proposalItemId: string;
   state: string; version: number; effectiveAt: string; startDate: string; endDate: string };
@@ -74,6 +76,14 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
   const [expandedPlacement, setExpandedPlacement] = useState<string | null>(null);
   const pendingRef = useRef(pendingChanged); pendingRef.current = pendingChanged;
   const side = school ? 'school' : 'enterprise';
+  useEffect(()=>{
+    if(!expandedPlacement)return;const item=result?.content.find(p=>p.placementId===expandedPlacement);
+    if(!item||!['APPROVED','ACTIVE','COMPLETED'].includes(item.state))return;
+    const c=new AbortController();void scopedRead<Link>(org,`/${side}/placements/${item.placementId}/internship-link`,c.signal).then(link=>{
+      if(c.signal.aborted)return;if(link.state==='AVAILABLE'&&(!link.route||!/^\/workspace\/cases\/[0-9a-f-]{36}$/i.test(link.route)))throw new Error('Invalid internship route');
+      setLinks(old=>({...old,[item.placementId]:link}));
+    }).catch(e=>{if(!c.signal.aborted)setError(workflowError(e));});return()=>c.abort();
+  },[expandedPlacement,org,side,revision]);
   const notifyProgress = () => window.setTimeout(() => window.dispatchEvent(new Event('placement-updated')), 0);
   const command = useWorkflowCommand<Placement>(org, value => {
     setDecision(null); setSelected(''); setNotice(`Đã ghi nhận: ${states[value.state] || value.state}.`);setRevision(n => n + 1);changed?.();notifyProgress();
@@ -285,6 +295,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
     </>}
     {result && <>
       <div className="placement-filter-bar">
+        {school&&<a className="button secondary" href="/school/internship-cases" aria-disabled={blocked} onClick={e=>{if(blocked||!canLeaveDemand())e.preventDefault();}}>Danh sách hồ sơ thực tập</a>}
         <label>Trạng thái tiếp nhận<select disabled={blocked} value={filter} onChange={e => {setFilter(e.target.value);setPage(0);}}>
           <option value="">Tất cả trạng thái</option>{Object.entries(states).map(([key, text]) => <option value={key} key={key}>{text}</option>)}
         </select></label>
@@ -333,6 +344,7 @@ export function PlacementWorkspace({ org, school, cooperationId, demand, candida
         {!decision && command.retryable && <button disabled={command.busy} onClick={() => void command.retry()}>Thử lại thao tác tiếp nhận đã gửi</button>}
         {renderPlacementCard(modalItem.item, modalItem.seq, true)}
       </WorkflowDetailDialog>}
+      {school && <PlacementBatchActions key={[org,cooperationId,filter,search,revision].join(':')} org={org} cooperationId={cooperationId} demandId={demand.demandId} termId={demand.data.termId} schoolId={demand.data.schoolOrgId} filter={filter} search={search} locked={blocked||!!decision} changed={()=>{setRevision(n=>n+1);changed?.();}}/>}
       {school && <div className="proposal-table school-placement-table"><table><caption>Danh sách hồ sơ tiếp nhận thực tập</caption>
         <thead><tr><th>Hồ sơ tiếp nhận</th><th>Thời gian thực tập</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
         <tbody>{visibleItems.map(({ item, seq }) => {

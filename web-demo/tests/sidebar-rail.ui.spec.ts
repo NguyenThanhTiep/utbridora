@@ -32,6 +32,83 @@ for (const role of ['ENTERPRISE', 'SCHOOL_STAFF'] as const) {
   });
 }
 
+for (const width of [1440, 1920]) {
+  for (const scenario of ['enterprise-artwork', 'school-logo', 'enterprise-no-media'] as const) {
+    test(`cold organization setup contains ${scenario} at desktop ${width}`, async ({ page }, testInfo) => {
+      await page.setViewportSize({ width, height: 1000 });
+      const schoolRole = scenario === 'school-logo', role = schoolRole ? 'SCHOOL_STAFF' : 'ENTERPRISE';
+      const organizationId = schoolRole ? school : enterprise;
+      const name = 'DEMO-C14 — ' + (schoolRole ? 'Trường' : 'Doanh nghiệp') + ' mô phỏng Kỹ thuật xây dựng';
+      const artwork = scenario !== 'enterprise-no-media';
+      const images = await page.evaluate(() => [500, 1600].map(width => {
+        const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = 500;
+        const context = canvas.getContext('2d')!; context.fillStyle = '#087f76'; context.fillRect(0, 0, width, 500);
+        context.fillStyle = '#fff'; context.font = 'bold 60px sans-serif'; context.fillText('DEMO', 24, 100);
+        return canvas.toDataURL('image/png').split(',')[1];
+      }));
+      await mockSession(page, role);
+      await page.route('**/api/v1/**', route => {
+        const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+        if (path === '/organization-mandates') return route.fulfill({ json: pageOf([{
+          id: coopId, organizationId, subjectUserId: `${role.toLowerCase()}-user`,
+          kind: schoolRole ? 'SCHOOL_PRIMARY' : 'ENTERPRISE_PRIMARY', state: 'ACTIVE', effective: true,
+          version: 1, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+          permissionCeiling: [], profileFieldCeiling: [],
+        }]) });
+        if (path === '/onboarding/organizations') return route.fulfill({ json: [{ id: organizationId, name, type: schoolRole ? 'UNIVERSITY' : 'ENTERPRISE', status: 'VERIFIED', version: 1 }] });
+        if (path.endsWith('/readiness')) return route.fulfill({ json: { missing: [] } });
+        if (path.endsWith('/members')) return route.fulfill({ json: pageOf([{ userId: `${role.toLowerCase()}-user`, membershipId: coopId, displayName: 'Đại diện C14', active: true, canRevoke: false }]) });
+        if (path === '/partner-discovery/' + organizationId || path === '/partner-directory/' + organizationId) return route.fulfill({ json: {
+          organizationId, legalName: name, media: artwork ? [
+            { slot: 'LOGO', url: `/api/v1/partner-media/discovery/${organizationId}/1/LOGO` },
+            { slot: 'COVER', url: `/api/v1/partner-media/discovery/${organizationId}/1/COVER` },
+          ] : [],
+        } });
+        if (path.startsWith('/partner-media/')) return artwork
+          ? route.fulfill({ contentType: 'image/png', body: Buffer.from(images[path.endsWith('/COVER') ? 1 : 0], 'base64') })
+          : route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
+        return route.fallback();
+      });
+      const portalLoads: string[] = [], mutations: string[] = [];
+      page.on('request', request => {
+        if (/PortalWorkspace|\/portal\.css/.test(request.url())) portalLoads.push(request.url());
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/api/v1/') && !path.startsWith('/api/v1/auth/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method())) mutations.push(request.method() + ' ' + path);
+      });
+      await page.goto('/school/setup');
+      const members = page.getByRole('heading', { name: 'Thành viên tổ chức', exact: true });
+      await expect(members).toBeVisible();
+      const logo = page.locator('.portal-aux-context .portal-organization-logo');
+      if (artwork) {
+        await expect(logo).toBeVisible();
+        await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(500);
+      } else await expect(logo).toHaveCount(0);
+      if (scenario === 'enterprise-artwork') await expect(page.locator('.portal-header-artwork img')).toBeVisible();
+      else await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
+      await page.screenshot({ path: testInfo.outputPath('organization-setup.png') });
+      const checkLayout = async () => {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        expect((await page.locator('.workspace-topbar').boundingBox())!.height).toBeLessThan(160);
+        expect((await page.locator('.portal-aux-context').boundingBox())!.height).toBeLessThan(180);
+        if (artwork) {
+          const box = (await logo.boundingBox())!;
+          expect(box.width).toBeLessThanOrEqual(68); expect(box.height).toBeLessThanOrEqual(68);
+          await expect(logo).toHaveCSS('object-fit', 'contain');
+        }
+      };
+      await checkLayout();
+      await page.getByLabel('Email người được mời', { exact: true }).fill('candidate@example.test');
+      await expect(page.getByRole('button', { name: 'Gửi lời mời thành viên', exact: true })).toBeEnabled();
+      expect(portalLoads).toEqual([]); expect(mutations).toEqual([]);
+      await page.reload();
+      await expect(members).toBeVisible();
+      if (artwork) await expect(logo).toBeVisible();
+      await checkLayout();
+      expect(portalLoads).toEqual([]);
+    });
+  }
+}
+
 async function mockSession(page: Page, role: 'ADMIN' | 'ENTERPRISE' | 'SCHOOL_STAFF' | 'STUDENT', withUnread = false, customPermissions?: string[]) {
   const organizationId = role === 'ADMIN' ? null : role === 'ENTERPRISE' ? enterprise : school;
   const permissions = customPermissions || (role === 'ADMIN'

@@ -4,6 +4,8 @@ import { api, apiBlob } from '../../../api';
 import { workspaceHeaders, type Profile } from '../../partners/api';
 import type { PortalSide } from './navigation';
 import { loadWorkspaceLogo } from './workspaceLogo';
+import './context-bar.css';
+import './portal-chrome.css';
 
 /** Optional authorized artwork; failure must never block the working portal. */
 export function PortalChrome({

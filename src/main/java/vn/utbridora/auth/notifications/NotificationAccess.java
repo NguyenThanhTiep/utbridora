@@ -35,7 +35,7 @@ public class NotificationAccess {
             String user=self(auth),kind=str(n,"resource_type"),id=str(n,"resource_id");
             if(!user.equals(n.get("recipient_id")))return false;
             return switch(kind){
-                case "GROUP","SCREENING_CASE","FREELANCE_AGREEMENT" -> {owners.require(auth,kind,id);yield true;}
+                case "GROUP","SCREENING_CASE","FREELANCE_AGREEMENT","FREELANCE_APPLICATION" -> {owners.require(auth,kind,id);yield true;}
                 case "MEETING" -> {var m=one("SELECT owner_type,owner_id,schedule_version FROM workspace_meetings WHERE id=?",id);owners.require(auth,str(m,"owner_type"),str(m,"owner_id"));yield jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_participants WHERE meeting_id=? AND schedule_version=? AND user_id=? AND removed_at IS NULL",Integer.class,id,m.get("schedule_version"),user)==1;}
                 case "SELF" -> true;
                 case "CASE" -> canCase(auth,id)&&(!"grades".equals(n.get("category"))||gradeVisible(auth,id));
