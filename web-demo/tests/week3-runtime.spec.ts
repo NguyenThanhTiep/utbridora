@@ -50,6 +50,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     await panel.getByRole('button', {name: 'Nhận lời mời', exact: true}).click();await expect(panel.getByRole('button', {name: 'Rút nhận lời', exact: true})).toBeVisible();
     await hr.page.getByRole('button', {name: 'Tải lại ứng viên', exact: true}).click();await expect(hr.page.getByText('Chưa có hồ sơ được chia sẻ hợp lệ.', {exact: true})).toBeVisible();
     await panel.getByRole('checkbox', {name: 'Kỹ năng', exact: true}).check();
+    await panel.getByRole('checkbox',{name:'Tôi hiểu tác động và chủ động thay quyền chia sẻ hiện tại.',exact:true}).check();
     const granted = student.page.waitForResponse(r => r.url().endsWith('/students/me/consents') && r.request().method() === 'POST');
     await panel.getByRole('button', {name: 'Đồng ý chia sẻ các mục đã chọn', exact: true}).click();
     const grantResponse = await granted;expect(grantResponse.status(), await grantResponse.text()).toBe(201);

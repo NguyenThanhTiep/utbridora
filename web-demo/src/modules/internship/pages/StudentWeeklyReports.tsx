@@ -106,7 +106,8 @@ function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,rev
   },[reportId,listedVersion,caseId,contextId,revision,refresh]);
   const busy=command.busy||command.pending||sharing;
   useEffect(()=>{boundary({dirty:dirty||!!upload,busy});return()=>boundary(clean);},[dirty,upload,busy,boundary]);
-  const blocked=scopeBlocked||loading||busy||!current||!validVersion(current.version)||(listedVersion!==undefined&&current.version<listedVersion);
+  const sourceBlocked=scopeBlocked||loading||command.busy||command.pending||!current||!validVersion(current.version)||(listedVersion!==undefined&&current.version<listedVersion);
+  const blocked=sourceBlocked||sharing;
   const isCurrent=!!view&&!!current&&!revision&&view.revisionNo===current.revisionNo;
   const editable=isCurrent&&view?.state==='DRAFT';
   const uploadValid=!!upload&&upload.size>0&&upload.size<=10*1024*1024&&['application/pdf','image/png','image/jpeg'].includes(upload.type);
@@ -121,7 +122,7 @@ function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,rev
     {loading&&<p role="status">Đang tải phiên bản báo cáo…</p>}{error&&<p role="alert">{error}</p>}<CommandFeedback command={command}/>
     {view&&<>
       <div className="swr-meta"><span>Hạn nộp <strong>{formatDateTimeDMY(view.dueAt)}</strong></span>{view.state!=='DRAFT'&&<span>{view.lateFlag?'Nộp trễ':'Đúng hạn'}</span>}{view.submittedAt&&<span>Đã nộp {formatDateTimeDMY(view.submittedAt)}</span>}</div>
-      {isCurrent&&!loading&&<div className="swr-share"><WeeklyReportShare reportId={reportId} caseId={caseId} weekStart={view.weekStart} contextId={contextId} disabled={blocked||dirty||!!upload} onBusyChange={setSharing} onAccessLost={denied}/></div>}
+      {isCurrent&&!loading&&<div className="swr-share"><WeeklyReportShare reportId={reportId} caseId={caseId} weekStart={view.weekStart} contextId={contextId} disabled={sourceBlocked||dirty||!!upload} onBusyChange={setSharing} onAccessLost={denied}/></div>}
       {!isCurrent&&<div className="swr-historical">Đang xem bản lịch sử, chỉ đọc. <button type="button" className="secondary" disabled={busy} onClick={()=>{setRevision('');setTab('content');}}>Về bản hiện tại</button></div>}
       <div className="swr-tabs" role="tablist" aria-label="Chi tiết tuần báo cáo">{tabs.map(([id,label],i)=><button type="button" role="tab" id={'swr-tab-'+id} aria-controls={'swr-panel-'+id} aria-selected={tab===id} tabIndex={tab===id?0:-1} key={id} onClick={()=>setTab(id)} onKeyDown={e=>{
         if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?3:(i+(e.key==='ArrowRight'?1:3))%4;setTab(tabs[n][0]);document.getElementById('swr-tab-'+tabs[n][0])?.focus();

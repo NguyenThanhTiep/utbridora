@@ -6,11 +6,15 @@ test.skip(!process.env.T3OPS_E2E, 'Requires the isolated T3 operations backend h
 test.use({ actionTimeout: 20000 });
 const env = (name: string) => process.env['T3OPS_' + name]!;
 async function login(page: Page, email: string) {
+  page.on('response',r=>{if(r.status()>=400&&r.url().includes('/api/'))console.log('T3 runtime HTTP',r.status(),new URL(r.url()).pathname);});
   await page.goto('/dang-nhap');await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(env('PASSWORD'));
+  const authenticated=page.waitForResponse(r=>r.url().endsWith('/auth/login')&&r.request().method()==='POST');
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  const response=await authenticated;expect(response.status()).toBe(200);
+  const user=await response.json();expect(user.email).toBe(email);
   await expectSignedIn(page);
-  console.log('T3 runtime: authenticated role navigation available');
+  console.log('T3 runtime: authenticated role navigation available',email,user.memberships);
 }
 async function openCase(page: Page) {
   const list=page.getByRole('region',{name:'Danh sách hồ sơ thực tập',exact:true});
@@ -112,7 +116,9 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
     await school.getByLabel('Người phụ trách', { exact: true }).selectOption(env('HR_ID'));
     await school.getByRole('button', { name: 'Tạo yêu cầu phối hợp', exact: true }).click();
     await school.getByRole('button', { name: 'Bắt đầu xử lý', exact: true }).click();
-    await school.getByRole('button', { name: 'Đánh dấu đã giải quyết', exact: true }).click();
+    const resolve=school.getByRole('button', { name: 'Đánh dấu đã giải quyết', exact: true });
+    await resolve.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));
+    await resolve.click();
     await expect(school.getByRole('heading', { name: 'COMMUNICATION · RESOLVED', exact: true })).toBeVisible();
     await school.getByRole('button',{name:'Tổng kết và kết thúc',exact:true}).click();
     await school.getByRole('combobox', { name: 'Hình thức kết thúc', exact: true }).selectOption('EARLY_TERMINATION');

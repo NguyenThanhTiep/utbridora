@@ -283,7 +283,9 @@ test('T3-09 create draft, save, submit, revise and read old server revision', as
   await editor.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Báo cáo v1 đã lưu'); await expect(editor.getByRole('button', { name: 'Nộp báo cáo tuần' })).toBeDisabled();
   await editor.getByRole('button', { name: 'Lưu bản nháp' }).click(); await expect(editor.getByRole('button', { name: 'Nộp báo cáo tuần' })).toBeEnabled();
   await editor.getByRole('button', { name: 'Nộp báo cáo tuần' }).click(); await editor.getByRole('button',{name:'Tạo bản sửa',exact:true}).click();
-  await page.getByRole('dialog',{name:'Tạo bản sửa báo cáo'}).getByRole('button', { name: 'Tạo bản sửa báo cáo',exact:true }).click(); await editor.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Báo cáo v2');
+  await page.getByRole('dialog',{name:'Tạo bản sửa báo cáo'}).getByRole('button', { name: 'Tạo bản sửa báo cáo',exact:true }).click();
+  await expect(editor.locator(':scope > .swr-report-head')).toContainText('Bản 2');
+  await editor.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Báo cáo v2');
   await editor.getByRole('button', { name: 'Lưu bản nháp' }).click(); await expect(editor.getByRole('button', { name: 'Lưu bản nháp' })).toBeDisabled();
   await editor.getByRole('tab',{name:'Lịch sử',exact:true}).click();await editor.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1'); await expect(editor.getByText('Báo cáo v1 đã lưu', { exact: true })).toBeVisible();
   await expect(editor.getByRole('button', { name: 'Lưu bản nháp' })).toHaveCount(0); expect(server.reports[0].completedWork).toBe('Báo cáo v1 đã lưu');

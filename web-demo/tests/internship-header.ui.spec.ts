@@ -114,9 +114,9 @@ for (const author of [false, true]) for (const width of [1552, 1024, 768, 390, 3
           const records=page.getByRole('region',{name:'Danh sách sinh viên trong nhóm'});
           await expect(records.getByRole('rowheader')).toHaveText('Nguyễn Minh An');
           await expect(records.getByRole('columnheader',{name:'Nhóm',exact:true})).toHaveCount(0);
-          await expect(page.getByLabel('Sinh viên chưa xếp nhóm')).toBeHidden();
+          await expect(page.getByLabel('Sinh viên chưa xếp nhóm',{exact:true})).toBeHidden();
           await page.getByText('Thêm sinh viên vào nhóm',{exact:true}).click();
-          await expect(page.getByLabel('Sinh viên chưa xếp nhóm')).toBeVisible();
+          await expect(page.getByLabel('Sinh viên chưa xếp nhóm',{exact:true})).toBeVisible();
           await checkFrame();
         }
       }

@@ -103,6 +103,7 @@ test('T3-09 real backend: student URL v1, Mentor revision, URL v2, ACCEPT, comme
     await detail(student.page); await student.page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/t309/v1');
     await student.page.getByLabel('Ghi chú bài nộp').fill('Immutable browser v1'); await student.page.getByRole('button', { name: 'Gửi bài nộp', exact: true }).click();
     await expect(student.page.getByRole('link', { name: 'Mở URL bản v1' })).toBeVisible();
+    await student.page.getByRole('navigation',{name:'Chi tiết bài nộp'}).getByRole('button',{name:/^Trao đổi/}).click();
     await student.page.getByLabel('Nội dung trao đổi').fill('Student task comment'); await student.page.getByRole('button', { name: 'Gửi trao đổi', exact: true }).click();
     await expect(student.page.getByText('Student task comment', { exact: true })).toBeVisible();
     await detail(mentor.page); await mentor.page.getByRole('textbox', { name: 'Nhận xét bài nộp', exact: true }).fill('Please add browser tests');
@@ -113,11 +114,11 @@ test('T3-09 real backend: student URL v1, Mentor revision, URL v2, ACCEPT, comme
     await student.page.reload(); await board(student.page, 'student'); await detail(student.page);
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Please add browser tests');
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Yêu cầu sửa');
-    await student.page.getByRole('button', { name: 'Bắt đầu bản làm tiếp theo' }).click();
+    await student.page.getByRole('button', { name: 'Bắt đầu bản sửa',exact:true }).click();
     await student.page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/t309/v2');
     await student.page.getByRole('button', { name: 'Gửi bài nộp', exact: true }).click();
     await expect(student.page.getByRole('link', { name: 'Mở URL bản v2' })).toBeVisible();
-    await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Bản nộp này chưa có nhận xét.');
+    await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Đang chờ Mentor phản hồi.');
     await expect(student.page.getByText('Please add browser tests', { exact: true })).toHaveCount(0);
     await mentor.page.getByRole('button', { name: 'Tải lại bài nộp', exact: true }).click();
     await expect(mentor.page.getByRole('heading', { name: 'Bản nộp v2 · Hiện tại', exact: true })).toBeVisible();
@@ -125,14 +126,17 @@ test('T3-09 real backend: student URL v1, Mentor revision, URL v2, ACCEPT, comme
     await mentor.page.getByRole('textbox', { name: 'Nhận xét bài nộp', exact: true }).fill('Accepted browser v2'); await mentor.page.getByRole('button', { name: 'Gửi nhận xét bài nộp', exact: true }).click();
     await expect(mentor.page.getByRole('region', { name: 'Bài nộp và trao đổi' }).locator('.t3-submission-heading .t3-state')).toHaveText(/Hoàn thành/);
     await student.page.reload(); await board(student.page, 'student'); await detail(student.page);
-    await expect(student.page.getByText(/Trạng thái: COMPLETED/)).toBeVisible();
-    await expect(student.page.getByRole('link', { name: 'Mở URL bản v1' })).toHaveAttribute('href', 'https://example.test/t309/v1');
+    await expect(student.page.locator('.student-submission-header .t3-state')).toHaveText('Hoàn thành');
     await expect(student.page.getByRole('link', { name: 'Mở URL bản v2' })).toHaveAttribute('href', 'https://example.test/t309/v2');
-    await expect(student.page.getByText('Immutable browser v1', { exact: true })).toBeVisible();
+    await student.page.getByRole('navigation',{name:'Chi tiết bài nộp'}).getByRole('button',{name:/^Trao đổi/}).click();
     await expect(student.page.getByText('Mentor task comment', { exact: true })).toBeVisible();
+    await student.page.getByRole('button',{name:'Bài nộp',exact:true}).click();
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Accepted browser v2');
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Chấp nhận');
-    await student.page.getByRole('button', { name: 'Xem nhận xét bản v1', exact: true }).click();
+    await student.page.getByRole('button',{name:'Lịch sử',exact:true}).click();
+    await student.page.getByRole('combobox',{name:'Phiên bản bài nộp',exact:true}).selectOption({label:'Bản v1'});
+    await expect(student.page.getByRole('link', { name: 'Mở URL bản v1' })).toHaveAttribute('href', 'https://example.test/t309/v1');
+    await expect(student.page.getByText('Immutable browser v1', { exact: true })).toBeVisible();
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Please add browser tests');
     await expect(student.page.getByText('Accepted browser v2', { exact: true })).toHaveCount(0);
     await student.page.screenshot({ path: '../target/t3-09-real-submission.png', fullPage: true });
@@ -182,6 +186,7 @@ test('T3-09 real backend: multipart attachment stays PENDING, submit is denied a
     await student.page.getByRole('button', { name: 'Tuần 16/11/2026 Bản nháp Bản 1', exact: true }).click();
     await editor.getByRole('tab',{name:/^Minh chứng/}).click();
     await expect(editor.getByRole('region', { name: 'Minh chứng báo cáo' })).toContainText('Đang chờ quét');
+    await editor.getByRole('tab',{name:'Nội dung',exact:true}).click();
     await expect(editor.getByRole('textbox', { name: 'Việc đã làm', exact: true })).toHaveValue('Browser pending evidence');
     await student.page.screenshot({ path: '../target/t3-09-real-pending-evidence.png', fullPage: true });
   } finally { await student.context.close(); }

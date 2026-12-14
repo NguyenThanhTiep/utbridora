@@ -380,7 +380,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await page.getByLabel('Tìm sinh viên').fill('Nguyen Minh');
   await expect(roster.getByRole('rowheader')).toHaveCount(1);
   await page.getByText('Thêm sinh viên vào nhóm', { exact: true }).click();
-  await page.getByLabel('Sinh viên chưa xếp nhóm').selectOption({ label: 'Trần Ngọc Lan' });
+  await page.getByLabel('Sinh viên chưa xếp nhóm',{exact:true}).selectOption({ label: 'Trần Ngọc Lan' });
   await page.getByRole('button', { name: 'Thêm vào nhóm' }).click();
   await expect.poll(() => writes.length).toBe(1);
   expect(writes[0]).toMatchObject({ caseId: ids.other, expectedCaseVersion: 7, expectedGroupVersion: group.version });
@@ -428,6 +428,7 @@ test('DEV06 School can open internship Case lookup and denied lookup clears prio
   await page.goto('/dang-nhap');
   await openWorkspacePage(page, 'Theo dõi hồ sơ thực tập');
   await expect(page.getByRole('navigation', {name: 'Điều hướng chính'}).getByRole('button', {name: 'Đánh giá thực tập', exact: true})).toBeVisible();
+  await page.getByText('Tra cứu nâng cao bằng mã hồ sơ',{exact:true}).click();
   const field = page.getByLabel('Mã hồ sơ thực tập');
   await field.fill(ids.case);
   await page.getByRole('button', { name: 'Tra cứu hồ sơ', exact: true }).click();
@@ -449,6 +450,7 @@ test('DEV06 School can open internship Case lookup and denied lookup clears prio
   });
   await page.getByRole('button',{name:'Mở quản lý hồ sơ và kỳ thực tập'}).click();
   await expect(page.getByRole('heading',{name:'Hồ sơ …'+ids.case.slice(-6)})).toBeVisible();
+  await page.getByText('Tổng quan toàn kỳ / phân công',{exact:true}).click();
   await page.setViewportSize({width:375,height:812});
   await expect(page.getByRole('button',{name:'Tải lại tiến độ'})).toBeVisible();
   const cohortFilter = page.getByLabel('Mã đợt cần lọc (không bắt buộc)');

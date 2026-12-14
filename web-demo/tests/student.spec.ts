@@ -297,7 +297,7 @@ test('UX UI mock: nhiều học kỳ đang mở thì cho chọn, chưa có hồ 
   await page.route('**/api/v1/terms?**', route => route.fulfill({ json: termsPage([
     term(TERM_ID, 'HK1-DEMO', 'ACTIVE'), term(otherTerm, 'HK2-DEMO', 'ACTIVE'), term('00000000-0000-4000-8000-000000000023', 'HK0-DEMO', 'CLOSED')]) }));
   await page.route('**/api/v1/students/me/profile**', route => {
-    requested.push(new URL(route.request().url()).searchParams.get('termId') || '');
+    if(!new URL(route.request().url()).pathname.endsWith('/academic-identity'))requested.push(new URL(route.request().url()).searchParams.get('termId') || '');
     return route.fulfill({ status: 404, json: { error: 'RESOURCE_NOT_FOUND', message: 'Không tìm thấy.' } });
   });
   await openProfile(page);
@@ -597,7 +597,8 @@ test('UX UI mock: S07 thay Công việc của tôi, hiện vị trí đã chốt
   await expect(mine.getByRole('heading', { name: 'Thực tập Java thử nghiệm', exact: true })).toBeVisible();
   await expect(mine.getByText('Doanh nghiệp thử nghiệm', { exact: true })).toBeVisible();
   await expect(mine.getByText('Đang thực tập', { exact: true })).toBeVisible();
-  await expect(mine.getByRole('progressbar', { name: 'Tiến độ kỳ thực tập' })).toBeVisible();
+  await mine.getByText('Xem thời gian thực tập',{exact:true}).click();
+  await expect(mine.getByRole('progressbar', { name: 'Thời gian đã qua' })).toBeVisible();
   await expect(page.locator('article').getByRole('button', { name: 'Nhiệm vụ thử nghiệm', exact: true })).toBeVisible();
   await expect(page.locator('article').getByRole('button', { name: 'Bắt đầu làm', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true })).toHaveCount(0);

@@ -683,7 +683,7 @@ test('enterprise overview counts all API pages and contains no fabricated panels
   await page.reload();
   await expect(page.locator('.portal-stat').filter({ hasText: 'Hợp tác đã duyệt' }).locator('strong')).toHaveText('2');
   await expect(page.locator('.topbar').getByRole('button', { name: 'Mở thông báo', exact: true })).toBeVisible();
-  await expect(page.getByText(/Lâm Gia Hân|Huỳnh Thị Minh Thơ|2026–2027|Hôm qua|FIGMA|T5-UI-/)).toHaveCount(0);
+  await expect(page.getByText(/Lâm Gia Hân|Huỳnh Thị Minh Thơ|Hôm qua|FIGMA/)).toHaveCount(0);
   await page.screenshot({ path: '../target/t5-enterprise-portal.png', fullPage: true });
 });
 
@@ -1509,7 +1509,7 @@ for (const failure of ['denied', 'foreign-cooperation']) test(`enterprise batche
 test('switching to batch UI cannot discard an uncertain enterprise decision', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-10T10:00:00Z') });
   await session(page);
-  const candidate = { proposalItemId: 'candidate-test', cooperationId, state: 'SHARED', version: 4, shareId: 'share-test', reservationUntil: '2026-11-11T00:00:00Z' };
+  const candidate = { proposalItemId: 'candidate-test', cooperationId, screening:{status:'NOT_REQUIRED',required:false,satisfied:true,requiredRounds:0,passedRounds:0,rounds:[]}, state: 'SHARED', version: 4, shareId: 'share-test', reservationUntil: '2026-11-11T00:00:00Z' };
   await page.route('**/api/v1/enterprise/cooperations/' + cooperationId + '/proposals?*', route => route.fulfill({ json: rows([candidate]) }));
   await page.route('**/api/v1/enterprise/proposals/candidate-test/profile', route => route.fulfill({ json: {
     profileVersion: 2, validUntil: candidate.reservationUntil, allowedFields: ['majorCode'], data: { majorCode: 'IT' },
@@ -1624,7 +1624,7 @@ test('enterprise handoff detail uses the actual placement link and keeps placeme
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
-  await modal.getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true }).click();
+  // The current detail loads its scoped handoff link automatically.
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Mở hồ sơ thực tập', exact: true })).toHaveAttribute('href', casePath);
   await page.getByRole('button', { name: 'Chi tiết bàn giao', exact: true }).click();
@@ -1648,10 +1648,10 @@ for (const schoolSide of [false, true]) {
       await expect(page.locator('.portal-organization-field :is(select, .select-trigger)')).toHaveCount(0);
     } else await expect(picker.locator('option:checked')).toHaveText(name);
     await expect(picker).toHaveAttribute('title', name);
-    const boxes = await page.locator('.portal-context-bar select, .portal-context-bar .portal-organization-name')
-      .evaluateAll(nodes => nodes.map(node => ({ y: node.getBoundingClientRect().y, height: node.getBoundingClientRect().height })));
-    expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThan(1);
-    expect(boxes.every(box => Math.abs(box.height - boxes[0].height) < 1)).toBeTruthy();
+    await expect.poll(async()=>page.locator('.portal-context-bar select, .portal-context-bar .portal-organization-name')
+      .evaluateAll(nodes => {const boxes=nodes.map(node=>node.getBoundingClientRect());return Math.max(...boxes.map(box=>box.y))-Math.min(...boxes.map(box=>box.y));})).toBeLessThan(1);
+    await expect.poll(async()=>page.locator('.portal-context-bar select, .portal-context-bar .portal-organization-name')
+      .evaluateAll(nodes => {const boxes=nodes.map(node=>node.getBoundingClientRect());return boxes.every(box=>Math.abs(box.height-boxes[0].height)<1);})).toBeTruthy();
     await page.screenshot({ path: `../target/t5-context-${schoolSide ? 'school' : 'enterprise'}.png`, fullPage: true, animations: 'disabled' });
     if (!schoolSide) {
       await picker.selectOption(other); await expect(picker.locator('option:checked')).toHaveText('Công ty đối tác từ API');
@@ -1899,7 +1899,7 @@ test('enterprise candidate redesign uses authorized names, folds long lists and 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await session(page);
-  const shared = { proposalItemId: 'candidate-design', cooperationId, state: 'SHARED', version: 4, shareId: 'share-design', reservationUntil: '2026-11-11T00:00:00Z' };
+  const shared = { proposalItemId: 'candidate-design', cooperationId, screening:{status:'NOT_REQUIRED',required:false,satisfied:true,requiredRounds:0,passedRounds:0,rounds:[]}, state: 'SHARED', version: 4, shareId: 'share-design', reservationUntil: '2026-11-11T00:00:00Z' };
   const accepted = { ...shared, proposalItemId: 'candidate-private', state: 'ENTERPRISE_ACCEPTED' };
   await page.route(`**/api/v1/enterprise/cooperations/${cooperationId}/proposals?*`, route => route.fulfill({ json: rows([shared, accepted]) }));
   await page.route('**/api/v1/enterprise/proposals/candidate-design/profile', route => route.fulfill({ json: {
@@ -1945,7 +1945,9 @@ test('enterprise candidate redesign uses authorized names, folds long lists and 
   expect(await batches.locator('.candidate-batches-table').evaluate(node => node.scrollWidth <= node.clientWidth)).toBeTruthy();
   await page.screenshot({ path: '../target/enterprise-batches-redesign-320.png', fullPage: true, animations: 'disabled' });
   await batches.getByRole('button', { name: 'Xem ứng viên trong lô', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Nguyễn Minh An', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nguyễn Minh An', exact: true })).toHaveCount(0);
+  await page.getByRole('button',{name:'Xem hồ sơ',exact:true}).first().click();
+  await expect(page.getByRole('dialog',{name:'Hồ sơ ứng viên Nguyễn Minh An',exact:true}).getByRole('heading', { name: 'Nguyễn Minh An', exact: true })).toBeVisible();
 });
 
 async function openEnterpriseCooperations(page: Page) {

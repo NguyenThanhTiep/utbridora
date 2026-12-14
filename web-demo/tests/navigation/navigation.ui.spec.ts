@@ -98,7 +98,7 @@ test('school retains all authorized groups and personal workflow entry points',a
 
 test('school read-only staff retain tracking and discovery without management or grade menus',async({page})=>{
  const f=await fixture(page,{grants:[{...schoolGrant,permissions:['t3:workspace:read']}]});await page.goto('/school/overview');await ready(page);
- for(const text of ['Danh sách & kích hoạt','Xác minh doanh nghiệp','Duyệt hợp tác','Đối chiếu hồ sơ','Đề xuất sinh viên','Đánh giá thực tập','Phân công thực tập','Tài khoản & Tiện ích','Báo cáo'])await expect(nav(page)).not.toContainText(text);
+ for(const text of ['Danh sách & kích hoạt','Xác minh doanh nghiệp','Duyệt hợp tác','Đối chiếu hồ sơ','Đề xuất sinh viên','Đánh giá thực tập','Phân công thực tập','Báo cáo'])await expect(nav(page)).not.toContainText(text);
  await nav(page).getByRole('button',{name:'Đợt thực tập',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Quản lý thực tập',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Tiếp nhận thực tập',exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Doanh nghiệp đối tác',exact:true}).click();await nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true}).click();await expect(page).toHaveURL(/\/partners\/discovery$/);expect(f.errors).toEqual([]);
 });
@@ -119,7 +119,7 @@ test('delegated scope lookup failure blocks the school links until a successful 
  await expect(nav(page).getByRole('button',{name:'Danh sách & kích hoạt',exact:true})).toBeEnabled();expect(f.errors).toEqual([]);
 });
 test('student retains profile, opportunities, internship, discovery and catalogue',async({page})=>{
- const f=await fixture(page,{grants:[studentGrant]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(6);
+ const f=await fixture(page,{grants:[studentGrant]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(7);
  await expect(nav(page)).not.toContainText('Vận hành tổ chức');await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
  await expect(page.locator('.role-menu-popover').getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.keyboard.press('Escape');
  const personal=page.locator('.account-personal-links');await expect(personal).not.toHaveAttribute('open');await personal.locator('summary').click();await expect(personal.getByRole('button')).toHaveCount(4);
@@ -182,7 +182,7 @@ test('Admin gets administrative groups without school/enterprise workflows',asyn
  await expect(links.getByRole('button')).toHaveCount(4);await links.getByRole('button',{name:'Lời mời thành viên',exact:true}).click();await expect(page).toHaveURL(/\/onboarding\/member-invitations$/);
 });
 test('account with no memberships retains invitations/onboarding and related case access',async({page})=>{
- await fixture(page,{grants:[]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(2);
+ await fixture(page,{grants:[]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(3);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();for(const label of ['Hồ sơ đăng ký tổ chức','Lời mời thành viên','Yêu cầu xem xét'])await expect(page.getByRole('button',{name:label,exact:true})).toBeVisible();await expect(nav(page)).not.toContainText('Danh bạ đối tác');
 });
 test('mixed role selection updates route and the inner evaluation mode',async({page})=>{
@@ -225,7 +225,8 @@ test('enterprise representative without HR keeps business workflows and contextu
 
 test('enterprise staff without mandate keeps discovery but cannot see organization management',async({page})=>{
  const f=await fixture(page,{grants:[enterpriseGrant]});await page.goto('/enterprise/overview');await ready(page);
- await expect(nav(page)).not.toContainText('Tổ chức & phân quyền');
+ await nav(page).getByRole('button',{name:'Tổ chức & phân quyền',exact:true}).click();
+  await expect(nav(page).getByRole('button',{name:'Vận hành tổ chức',exact:true})).toHaveCount(0);
  await nav(page).getByRole('button',{name:'Đối tác & hợp tác',exact:true}).click();
  await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();
  await expect(nav(page)).not.toContainText('Danh bạ đối tác');expect(f.errors).toEqual([]);

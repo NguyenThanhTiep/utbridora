@@ -159,7 +159,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
         <summary><span className="t3-group-management-icon"><Icon name="plus" size={18} /></span>
           <span>Thêm sinh viên vào nhóm</span><Icon name="chevron-down" size={16} /></summary>
         {unassigned.length > 0 ? <form onSubmit={event => void submit('add', event)}>
-          <label>Sinh viên chưa xếp nhóm<select required disabled={busy} value={addChoice?.caseId || ''}
+          <label>Sinh viên chưa xếp nhóm<select aria-label="Sinh viên chưa xếp nhóm" required disabled={busy} value={addChoice?.caseId || ''}
             onChange={event => updateChoice(setAddId, event.target.value)}>
             <option value="">Chọn sinh viên…</option>
             {unassigned.map(student => <option key={student.caseId} value={student.caseId}>{studentName(student)}</option>)}

@@ -75,7 +75,7 @@ test('week 2 skills, cooperation, consent and tasks use real authenticated APIs'
   await mentor.page.getByLabel('Mô tả', { exact: true }).fill('Assigned through the real Mentor API');
   const due = new Date(Date.now() + 86400000); due.setMinutes(due.getMinutes() - due.getTimezoneOffset());
   await mentor.page.getByLabel(/^Hạn hoàn thành/).fill(due.toISOString().slice(0, 16));
-  await mentor.page.getByRole('group', { name: 'Sinh viên được giao', exact: true }).getByRole('checkbox').first().check();
+  await mentor.page.getByRole('group', { name: /^Sinh viên được giao · đã chọn/ }).getByRole('checkbox').first().check();
   await mentor.page.getByRole('button', { name: 'Giao nhiệm vụ', exact: true }).click();
   await mentor.page.getByRole('button', { name: 'Bảng tiến độ', exact: true }).click();
   await expect(mentor.page.getByRole('button', { name: 'W2 browser task', exact: true }).first()).toBeVisible();

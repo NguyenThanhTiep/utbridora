@@ -51,6 +51,9 @@ export async function openWorkspacePage(page: Page, title: string) {
     .filter({ has: page.getByText(caption) });
   // Children are mounted only for the expanded group. Opening a group does not
   // navigate or change the organization, role, delegation or assignment.
+  let personalEntry=false;
+  await expect.poll(async()=>{
+  if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
   const controls = await navigation.locator('.workspace-nav-toggle[aria-controls]')
     .evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-controls')!));
   for (const control of controls) {
@@ -78,11 +81,15 @@ export async function openWorkspacePage(page: Page, title: string) {
       if (await personal.count() === 1) {
         await expect(personal).toBeVisible();
         await expect(personal).toBeEnabled();
-        await personal.click();
-        return;
+        personalEntry=true;
+        return true;
       }
+      if(await account.getAttribute('aria-expanded')==='true')await account.click();
     }
   }
+  return await entry.count()===1;
+  }).toBe(true);
+  if(personalEntry){await page.locator('.role-menu-popover, #account-menu').getByRole('button',{name:title,exact:true}).click();return;}
   await expect(entry).toHaveCount(1);
   await expect(entry).toBeVisible();
   await expect(entry).toBeEnabled();

@@ -71,15 +71,15 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await mentor.page.getByLabel('Mẫu đánh giá áp dụng').selectOption(cfg!.templateId+':1');
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('5');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('3');
     await mentor.page.getByLabel('Nhận xét Quality',{exact:true}).fill('Private mentor feedback');
-    await expect(mentor.page.getByText('Điểm dự kiến: 76.00',{exact:true})).toBeVisible();await mentor.page.getByRole('button',{name:'Tạo bản nháp đánh giá',exact:true}).click();
-    await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100',exact:true})).toBeVisible();
+    await expect(mentor.page.locator('.mew-total strong').filter({hasText:'76.00'})).toBeVisible();const created=mentor.page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/v1/t3/evaluations');await mentor.page.getByRole('button',{name:'Tạo bản nháp đánh giá',exact:true}).click();expect((await created).status()).toBe(201);await expect(mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toBeEnabled();
+    await expect(mentor.page.locator('.mew-total strong').filter({hasText:'76.00'})).toBeVisible();
     for(const width of [1440,768,375]) {
       await mentor.page.setViewportSize({width,height:960});
       expect(await mentor.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       await mentor.page.evaluate(async()=>{document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,0);await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));});
       // Sticky layout may round to a fractional CSS pixel; it must remain at the viewport top.
       if(width===1440)await expect.poll(async()=>Math.abs((await mentor.page.locator('#main-navigation').boundingBox())?.y ?? Infinity)).toBeLessThan(1);
-      if(width===1440)await mentor.page.getByRole('region',{name:'Nội dung đánh giá',exact:true}).scrollIntoViewIfNeeded();
+      if(width===1440)await mentor.page.getByRole('region',{name:'Nội dung đánh giá',exact:true}).evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));
       await mentor.page.screenshot({path:`../target/t3-uiux-rubric-${width}.png`,fullPage:width!==1440,animations:'disabled'});
     }
     await mentor.page.setViewportSize({width:1440,height:960});
@@ -92,14 +92,14 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await hr.page.evaluate(() => window.scrollTo(0, 0));
     await hr.page.screenshot({path:'../target/dev06-hr-visibility-mobile.png',fullPage:true,animations:'disabled'});
     await hr.page.setViewportSize({width:1280,height:720});
-    await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Trạng thái: SUBMITTED/)).toBeVisible();await result(student.page);
+    await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.locator('.mew-overview .mew-status').filter({hasText:'Chờ công bố'})).toBeVisible();await result(student.page);
     await publish(school.page);await result(student.page,'76.00');
     await student.page.reload();await selectCase(student.page,true);await result(student.page,'76.00');
     await student.page.screenshot({path:'../target/t3-12-student-visible.png',fullPage:true});
     await revision(school.page);await mentor.page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();
     await mentor.page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('1');await mentor.page.getByLabel('Điểm Process (0–5)',{exact:true}).fill('1');
-    await mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 20.00 / 100',exact:true})).toBeVisible();await result(student.page,'76.00');
-    await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Trạng thái: SUBMITTED/)).toBeVisible();await result(student.page,'76.00');
+    await mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect(mentor.page.locator('.mew-total strong').filter({hasText:'20.00'})).toBeVisible();await result(student.page,'76.00');
+    await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();await expect(mentor.page.locator('.mew-overview .mew-status').filter({hasText:'Chờ công bố'})).toBeVisible();await result(student.page,'76.00');
     await publish(school.page);await result(student.page,'20.00');
     await hr.page.getByRole('tab', { name: 'Theo từng hồ sơ', exact: true }).click();await selectCase(hr.page);
     // Missing CASE policy reads false/version0; explicitly create false to override ORGANIZATION_TERM=true.
@@ -107,7 +107,7 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
     await student.page.screenshot({path:'../target/t3-12-student-hidden.png',fullPage:true});
     await policy(hr.page,'Quyền xem điểm theo hồ sơ',true);await result(student.page,'20.00');
     await policy(school.page,'Chính sách nhà trường',false);await result(student.page);await policy(school.page,'Chính sách nhà trường',true);await result(student.page,'20.00');
-    await mentor.page.getByLabel('Lịch sử đánh giá').selectOption('1');await expect(mentor.page.getByRole('heading',{name:'Điểm tổng: 76.00 / 100',exact:true})).toBeVisible();
+    await mentor.page.getByRole('tab',{name:'Lịch sử',exact:true}).click();await mentor.page.getByRole('combobox',{name:'Lịch sử đánh giá',exact:true}).selectOption('1');await expect(mentor.page.locator('.mew-history').getByText('Điểm tổng: 76.00 / 100',{exact:true})).toBeVisible();
     await expect(mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toHaveCount(0);
     expect(studentPaths.some(p=>p.includes('/evaluations') || p.includes('/rubric-templates') || p.includes('visibility'))).toBe(false);
   } finally {for(const a of [mentor,school,hr,student])await a.context.close();}
@@ -115,13 +115,13 @@ test('T3-12 real four-role rubric submit, triple gate, revision, publication and
 test('T3-12 real evidence PENDING draft cannot submit or leak into published student result',async({browser})=>{
   test.setTimeout(90000);const school=await actor(browser,'school');await revision(school.page);const mentor=await actor(browser,'mentor'),student=await actor(browser,'student');
   try {
-    await mentor.page.getByLabel('Tệp minh chứng đánh giá').setInputFiles({name:'evidence.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nT312 synthetic evidence\n%%EOF')});
+    await mentor.page.getByRole('tab',{name:/^Minh chứng/}).click();await mentor.page.getByLabel('Tệp minh chứng đánh giá').setInputFiles({name:'evidence.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7\nT312 synthetic evidence\n%%EOF')});
     await mentor.page.getByRole('button',{name:'Tải tệp đánh giá',exact:true}).click();await expect(mentor.page.getByText(/Đang chờ quét/)).toBeVisible();
     await mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect(mentor.page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toBeDisabled();
     const rejected=mentor.page.waitForResponse(r=>r.request().method()==='POST' && /\/t3\/evaluations\/[^/]+\/submit$/.test(new URL(r.url()).pathname));
     await mentor.page.getByRole('button',{name:'Nộp đánh giá',exact:true}).click();
     const response=await rejected;expect(response.status()).toBe(409);expect(await response.json()).toMatchObject({errorCode:'FILE_NOT_CLEAN'});
-    await expect(mentor.page.getByRole('region',{name:'Mentor chấm rubric',exact:true}).getByRole('alert')).toContainText('FILE_NOT_CLEAN');
+    await expect(mentor.page.getByRole('region',{name:'Mentor chấm đánh giá',exact:true}).getByRole('alert')).toContainText('FILE_NOT_CLEAN');
     await result(student.page,'20.00');await expect(student.page.getByText('evidence.pdf',{exact:false})).toHaveCount(0);
     await mentor.page.screenshot({path:'../target/t3-12-mentor-evidence.png',fullPage:true});
   } finally {for(const a of [school,mentor,student])await a.context.close();}

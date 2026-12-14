@@ -63,6 +63,11 @@
   & .portal-term-field {display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:10px;align-items:center}
   & .portal-term-icon {grid-column:1;grid-row:1;display:grid;place-items:center;width:44px;height:44px;border:1px solid #d6ebe3;border-radius:10px;color:var(--brand,#097b69);background:var(--brand-light,#e7f6f0);box-sizing:border-box}
   & .portal-term-field > :not(.portal-term-icon) {grid-column:2}
+  @media (min-width:1000px) {
+    & .portal-workspace > .portal-context-bar, & .notification-scope-fields {align-items:start}
+    & .portal-context-bar .portal-organization-icon:not(.has-logo) {width:44px;height:44px;min-height:44px;flex-basis:44px}
+    & .portal-context-fields:has(.portal-organization-icon.has-logo) .notification-scope {padding-top:12px}
+  }
   @media(max-width:1200px) {
     & .portal-term-icon {display:none}
     & .portal-term-field {grid-template-columns:minmax(0,1fr)}

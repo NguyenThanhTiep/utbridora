@@ -30,8 +30,8 @@ for(const [width,height] of [[1280,800],[1440,900],[1920,1080]]){
   const compose=await page.locator('.chat-composer').evaluate(e=>{
    const frame=e.getBoundingClientRect(),input=e.querySelector('.chat-compose-line')!.getBoundingClientRect(),tools=e.querySelector('.chat-compose-options')!.getBoundingClientRect();
    const history=e.parentElement!.querySelector('.chat-messages')!;
-   const bounds=history.getBoundingClientRect(),padding=getComputedStyle(history);
-   return {left:frame.left-bounds.left,right:bounds.right-frame.right,start:parseFloat(padding.paddingInlineStart),end:parseFloat(padding.paddingInlineEnd),inputBottom:input.bottom,toolsTop:tools.top};
+   const bounds=history.getBoundingClientRect(),padding=getComputedStyle(e);
+   return {left:frame.left-bounds.left,right:bounds.right-frame.right,start:parseFloat(padding.marginInlineStart),end:parseFloat(padding.marginInlineEnd),inputBottom:input.bottom,toolsTop:tools.top};
   });
   expect(compose.left).toBeCloseTo(compose.start);
   expect(compose.right).toBeCloseTo(compose.end);
