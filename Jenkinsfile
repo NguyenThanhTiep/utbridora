@@ -29,7 +29,6 @@ pipeline {
         stage('Unit Test') {
             steps {
                 bat 'mvnw.cmd test'
-                error('TEST: Simulated failure for Jira integration')
             }
         }
 
