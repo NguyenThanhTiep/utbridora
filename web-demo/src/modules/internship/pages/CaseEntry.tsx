@@ -12,7 +12,7 @@ import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 /** Deep link remains a T3 read: the Placement link itself confers no case/task authority. */
 export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; grants: Grant[] }) {
   const focusedReport=useNoticeFocus('case');
-  const [operations, setOperations] = useState(() => ['policy', 'quality', 'close'].includes(new URLSearchParams(location.search).get('followup') || ''));
+  const [operations, setOperations] = useState(true);
   const [value, setValue] = useState<CaseRef | null>(null), [error, setError] = useState(''), [revision, setRevision] = useState(0);
   useEffect(() => {
     const c = new AbortController();setValue(null);setError('');
@@ -27,11 +27,17 @@ export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; gran
   const scope = useMemo<OperationsScope | null>(()=>value && schoolGrant ? {mode:'school',schoolId:value.schoolOrgId,enterpriseId:value.enterpriseOrgId,termId:value.termId,userId:me.userId,permissions:schoolGrant.permissions} : null,[value,schoolGrant,me.userId]);
   const followup = new URLSearchParams(location.search).get('followup');
   const student = me.memberships.every(m => m.role === 'STUDENT');
-  const refresh = <button className="secondary" onClick={() => setRevision(n => n + 1)}>Tải lại hồ sơ thực tập</button>;
+  const refresh = <button type="button" className="secondary t3-case-refresh-btn" onClick={() => setRevision(n => n + 1)}>Tải lại hồ sơ thực tập</button>;
   const status = value?.caseId === caseId && <CaseStatus value={value} />;
-  return <div className={'stack' + (student ? '' : ' t3-case-entry')}><section className="panel">
+  return <div className={'stack' + (student ? '' : ' t3-case-entry')}><section className={student ? 'panel' : 'panel t3-case-summary-card'}>
     {student ? <><h2>Hồ sơ thực tập</h2><Notice message={error} tone="error" />{refresh}</> :
-      <><header className="t3-case-hero"><h2>Hồ sơ thực tập</h2>{status}{refresh}</header><Notice message={error} tone="error" /></>}
+      <><header className="t3-case-hero">
+        <div className="t3-case-hero-main">
+          <h2>Hồ sơ thực tập</h2>
+          <div className="t3-case-hero-meta">{status}</div>
+        </div>
+        <div className="t3-case-hero-actions">{refresh}</div>
+      </header><Notice message={error} tone="error" /></>}
     {!value && !error && <p role="status">Đang kiểm tra quyền truy cập hồ sơ…</p>}
     {student && status}
     </section>{value?.caseId === caseId && scope && (operations
@@ -39,5 +45,5 @@ export function CaseEntry({ caseId, me, grants }: { caseId: string; me: Me; gran
       : <button className="secondary" onClick={()=>setOperations(true)}>Mở vận hành hồ sơ theo quyền nhà trường</button>)}
     {value?.caseId===caseId&&scope&&focusedReport===caseId&&<WeeklyReports caseIds={[caseId]} student={false} mentor={false} denied={()=>{setValue(null);setError('Quyền truy cập hồ sơ đã thay đổi.');}}/>}
     {value?.caseId === caseId && !scope && me.memberships.some(m => m.role === 'ENTERPRISE')
-      && <InternshipWorkspace me={me} grants={grants} initialCase={value} section="groups" />}</div>;
+      && <InternshipWorkspace me={me} grants={grants} initialCase={value} section="groups" topbarTarget={null} />}</div>;
 }

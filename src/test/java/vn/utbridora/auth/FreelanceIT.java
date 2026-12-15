@@ -28,6 +28,48 @@ import static vn.utbridora.auth.freelance.FreelanceStore.object;
  "logging.level.org.springframework.jdbc.core=INFO"})
 @ActiveProfiles("local") @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FreelanceIT {
+ @Test void assignmentMembersSearchAndPagingStayInsideCurrentEnterpriseScope()throws Exception {
+  create(1);String marker="member-paging-"+key().substring(0,8),target=null;
+  for(int i=0;i<105;i++) {
+   String user=key();if(i==104)target=user;
+   f.jdbc.update("INSERT INTO users(id,email,password_hash,display_name,status,created_at,updated_at) VALUES(?,?,'not-a-login-hash',?,'ACTIVE',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",user,marker+String.format("%03d",i)+"@synthetic.test",marker+" Person "+String.format("%03d",i));
+   f.jdbc.update("INSERT INTO memberships(id,user_id,organization_id,role,active,created_at,updated_at) VALUES(?,?,?,'ENTERPRISE',true,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",key(),user,id(12));
+  }
+  String outside=key(),outsideUser=key();
+  f.jdbc.update("INSERT INTO organizations(id,name,type,status,created_at) VALUES(?,'Synthetic outside organization','ENTERPRISE','VERIFIED',UTC_TIMESTAMP(6))",outside);
+  f.jdbc.update("INSERT INTO users(id,email,password_hash,display_name,status,created_at,updated_at) VALUES(?,?,'not-a-login-hash',?,'ACTIVE',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",outsideUser,marker+"outside@synthetic.test",marker+" Outside");
+  f.jdbc.update("INSERT INTO memberships(id,user_id,organization_id,role,active,created_at,updated_at) VALUES(?,?,?,'ENTERPRISE',true,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",key(),outsideUser,outside);
+  var first=ok(call(manager,"GET","/projects/"+project+"/assignments?memberSearch="+marker,null,null),200);
+  assertEquals(105,((Number)first.get("memberTotal")).intValue());assertEquals(100,((List<?>)first.get("members")).size());assertEquals(2,((Number)first.get("memberTotalPages")).intValue());
+  var second=ok(call(manager,"GET","/projects/"+project+"/assignments?memberSearch="+marker+"&memberPage=1",null,null),200);
+  assertEquals(5,((List<?>)second.get("members")).size());assertTrue(second.toString().contains(target));assertFalse(first.toString().contains(outsideUser));assertFalse(second.toString().contains(outsideUser));
+  var byEmail=ok(call(manager,"GET","/projects/"+project+"/assignments?memberSearch="+marker+"104%40synthetic.test",null,null),200);
+  assertEquals(1,((Number)byEmail.get("memberTotal")).intValue());assertTrue(byEmail.toString().contains(target));
+  var byName=ok(call(manager,"GET","/projects/"+project+"/assignments?memberSearch="+marker+"%20Person%20104",null,null),200);
+  assertEquals(1,((Number)byName.get("memberTotal")).intValue());
+  assertEquals(400,call(manager,"GET","/projects/"+project+"/assignments?memberPage=-1",null,null).statusCode());
+  assertEquals(400,call(manager,"GET","/projects/"+project+"/assignments?memberSearch="+"x".repeat(151),null,null).statusCode());
+  assertEquals(404,call(student,"GET","/projects/"+project+"/assignments?memberSearch="+marker,null,null).statusCode());
+  assertTrue(ok(call(manager,"GET","/projects/"+project+"/assignments",null,null),200).containsKey("content"));
+ }
+ @Test void assignmentAmendmentKeepsProjectAndSubjectChecksCeilingAndInvalidatesSession()throws Exception {
+  create(1);String grant=ok(call(manager,"POST","/projects/"+project+"/assignments",object("userId",id(4),"effectiveFrom",now.minusSeconds(1),"effectiveUntil",now.plusSeconds(3600),"decisionRef","Synthetic project assignment"),key()),201).get("id").toString();f.hr=f.login("hr@example.test");
+  var update=object("expectedVersion",1,"effectiveFrom",now.minusSeconds(1),"effectiveUntil",now.plusSeconds(1800),"reasonCode","DUTIES_CHANGED","decisionRef","Synthetic reviewed duration");
+  String original=f.jdbc.queryForObject("SELECT permission_ceiling_json FROM organization_mandates WHERE id=?",String.class,mandate);
+  try {
+   assertEquals(404,call(f.hr,"PUT","/assignments/"+grant,update,key()).statusCode());
+   var expanded=new LinkedHashMap<>(update);expanded.put("effectiveUntil",now.plusSeconds(3*86400));assertEquals(422,call(manager,"PUT","/assignments/"+grant,expanded,key()).statusCode());
+   expanded=new LinkedHashMap<>(update);expanded.put("userId",primary);assertEquals(400,call(manager,"PUT","/assignments/"+grant,expanded,key()).statusCode());
+   long before=f.jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(4));String operation=key();
+   ok(call(manager,"PUT","/assignments/"+grant,update,operation),200);ok(call(manager,"PUT","/assignments/"+grant,update,operation),200);
+   assertEquals(2,v("freelance_project_assignments",grant));assertEquals(before+1,f.jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(4)));
+   assertEquals(401,call(f.hr,"GET","/projects/"+project+"/draft",null,null).statusCode());f.hr=f.login("hr@example.test");assertEquals(200,call(f.hr,"GET","/projects/"+project+"/draft",null,null).statusCode());
+   assertEquals(409,call(manager,"PUT","/assignments/"+grant,update,key()).statusCode());assertEquals(project,f.jdbc.queryForObject("SELECT project_id FROM freelance_project_assignments WHERE id=?",String.class,grant));
+   assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_AMENDED' AND resource_id=?",Integer.class,grant));
+   f.jdbc.update("UPDATE organization_mandates SET permission_ceiling_json=JSON_ARRAY('FREELANCE_PROJECT_MANAGE') WHERE id=?",mandate);
+   assertEquals(404,call(manager,"PUT","/assignments/"+grant,update,operation).statusCode());
+  } finally {f.jdbc.update("UPDATE organization_mandates SET permission_ceiling_json=? WHERE id=?",original,mandate);f.hr=f.login("hr@example.test");}
+ }
  @DynamicPropertySource static void db(DynamicPropertyRegistry p){ScreeningIT.database(p,true);}
  @Autowired ApplicationContext context; @LocalServerPort int port;
  @MockitoBean(name="placementClock") Clock placementClock;
@@ -85,7 +127,16 @@ class FreelanceIT {
  @Test void expiryReleasesExactlyOnceAndNeverAutoAccepts()throws Exception{published(1);String app=applied(),offer=offer(app).get("id").toString();f.jdbc.update("UPDATE freelance_offers SET confirm_by=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE id=?",offer);assertEquals(409,call(student,"POST","/offers/"+offer+"/decision",object("expectedVersion",1,"decision","ACCEPT"),key()).statusCode());expiry.expire();expiry.expire();seats(0,0);assertEquals("OFFER_EXPIRED",f.jdbc.queryForObject("SELECT state FROM freelance_applications WHERE id=?",String.class,app));assertEquals(0,f.jdbc.queryForObject("SELECT COUNT(*) FROM freelance_agreements WHERE application_id=?",Integer.class,app));assertNotEquals(app,applied());}
  EnterpriseProposalIT.Session secondStudent()throws Exception{String user=key(),roster=key(),email=user+"@example.test";f.jdbc.update("INSERT INTO users(id,email,password_hash,display_name,status,created_at,updated_at) SELECT ?,?,password_hash,'Second synthetic student','ACTIVE',UTC_TIMESTAMP(6),UTC_TIMESTAMP(6) FROM users WHERE id=?",user,email,id(6));f.jdbc.update("INSERT INTO memberships(id,user_id,organization_id,role,active,created_at) VALUES(?,?,?,'STUDENT',true,UTC_TIMESTAMP(6))",key(),user,id(11));f.jdbc.update("INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at) SELECT ?,school_org_id,?,?,'Second synthetic student',?,major_code,term_code,UTC_TIMESTAMP(6) FROM student_rosters WHERE user_id=? LIMIT 1",roster,"FL-"+user.substring(0,8),user,email,id(6));f.jdbc.update("INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,school_approved,created_at) SELECT ?,?,term_code,?,?,id,false,UTC_TIMESTAMP(6) FROM terms WHERE id=?",key(),roster,user,id(11),id(21));f.eligibility.decide(f.as(2),key(),new vn.utbridora.auth.modules.student.application.StudentEligibilityService.EligibilityDecision(user,id(21),1L,true,"ELIGIBLE","SYNTHETIC-FREELANCE-STUDENT"));return f.login(email);}
  @Test void concurrentLastSeatNeverOverbooks()throws Exception{published(1);String one=applied(),two=application(secondStudent(),List.of()).get("id").toString();try(var pool=Executors.newFixedThreadPool(2)){var results=pool.invokeAll(List.<Callable<Integer>>of(()->call(manager,"POST","/applications/"+one+"/offer",object("expectedVersion",1,"confirmBy",now.plusSeconds(7200)),key()).statusCode(),()->call(manager,"POST","/applications/"+two+"/offer",object("expectedVersion",1,"confirmBy",now.plusSeconds(7200)),key()).statusCode()));assertEquals(Set.of(201,409),Set.of(results.get(0).get(),results.get(1).get()));}seats(1,0);}
- @Test void delegationAndRootRevocationRemoveAccessImmediately()throws Exception{create(1);assertEquals(403,call(manager,"POST","/projects/"+project+"/assignments",object("userId",primary,"effectiveFrom",now,"effectiveUntil",now.plusSeconds(3600),"decisionRef","self"),key()).statusCode());var grant=ok(call(manager,"POST","/projects/"+project+"/assignments",object("userId",id(4),"effectiveFrom",now.minusSeconds(1),"effectiveUntil",now.plusSeconds(3600),"decisionRef","synthetic-project-assignment"),key()),201);ok(call(f.hr,"GET","/projects/"+project+"/draft",null,null),200);ok(call(manager,"POST","/assignments/"+grant.get("id")+"/revoke",reason(1),key()),200);assertEquals(404,call(f.hr,"GET","/projects/"+project+"/draft",null,null).statusCode());f.jdbc.update("UPDATE organization_mandates SET valid_until=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE id=?",mandate);try{assertEquals(404,call(manager,"GET","/projects/"+project+"/draft",null,null).statusCode());}finally{f.jdbc.update("UPDATE organization_mandates SET valid_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 1 DAY) WHERE id=?",mandate);}}
+ @Test void delegationAndRootRevocationRemoveAccessImmediately()throws Exception{
+  create(1);assertEquals(403,call(manager,"POST","/projects/"+project+"/assignments",object("userId",primary,"effectiveFrom",now,"effectiveUntil",now.plusSeconds(3600),"decisionRef","self"),key()).statusCode());
+  long before=f.jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(4));
+  String operation=key();var input=object("userId",id(4),"effectiveFrom",now.minusSeconds(1),"effectiveUntil",now.plusSeconds(3600),"decisionRef","synthetic-project-assignment");
+  var grant=ok(call(manager,"POST","/projects/"+project+"/assignments",input,operation),201);ok(call(manager,"POST","/projects/"+project+"/assignments",input,operation),201);
+  assertEquals(before+1,f.jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(4)));assertEquals(401,call(f.hr,"GET","/projects/"+project+"/draft",null,null).statusCode());f.hr=f.login("hr@example.test");ok(call(f.hr,"GET","/projects/"+project+"/draft",null,null),200);
+  String revokeKey=key();ok(call(manager,"POST","/assignments/"+grant.get("id")+"/revoke",reason(1),revokeKey),200);ok(call(manager,"POST","/assignments/"+grant.get("id")+"/revoke",reason(1),revokeKey),200);
+  assertEquals(before+2,f.jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(4)));assertEquals(401,call(f.hr,"GET","/projects/"+project+"/draft",null,null).statusCode());f.hr=f.login("hr@example.test");assertEquals(404,call(f.hr,"GET","/projects/"+project+"/draft",null,null).statusCode());
+  f.jdbc.update("UPDATE organization_mandates SET valid_until=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE id=?",mandate);try{assertEquals(404,call(manager,"GET","/projects/"+project+"/draft",null,null).statusCode());}finally{f.jdbc.update("UPDATE organization_mandates SET valid_until=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 1 DAY) WHERE id=?",mandate);}
+ }
  @Test void currentEnrollmentAndSchoolDelegationAreRechecked()throws Exception{published(1);String app=applied();f.jdbc.update("UPDATE student_term_eligibilities SET school_approved=false WHERE user_id=? AND term_id=?",id(6),id(21));try{assertEquals(404,call(manager,"GET","/applications/"+app+"/profile",null,null).statusCode());assertEquals(404,call(manager,"POST","/applications/"+app+"/offer",object("expectedVersion",1,"confirmBy",now.plusSeconds(7200)),key()).statusCode());}finally{f.jdbc.update("UPDATE student_term_eligibilities SET school_approved=true WHERE user_id=? AND term_id=?",id(6),id(21));}}
  String upload(String draft,byte[] bytes){return f.files.upload(f.as(6),key(),new FileContracts.ResourceRef(FileContracts.ResourceType.FREELANCE_APPLICATION,draft),FileContracts.FilePurpose.FREELANCE_APPLICATION_EVIDENCE,new org.springframework.mock.web.MockMultipartFile("file","evidence.pdf","application/pdf",bytes)).fileId();}
  void scan(String file){try(var worker=new FileScanWorker(scans,storage,scanner)){for(int i=0;i<30&&"PENDING".equals(f.jdbc.queryForObject("SELECT scan_status FROM files WHERE id=?",String.class,file));i++)assertTrue(worker.runOne());}}

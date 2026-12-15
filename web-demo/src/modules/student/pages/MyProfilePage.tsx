@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Field, Icon, LoadingState, Notice, useAction } from '../../../components';
 import { askConfirm } from '../../../confirm';
-import { getMyProfile, listMajors, listTerms, newIdempotencyKey, saveMyProfile, toProfileInput, type AcademicCatalogItem } from '../api';
+import { getMyProfile, getMyAcademicIdentity, listMajors, listTerms, newIdempotencyKey, saveMyProfile, toProfileInput, type AcademicCatalogItem, type AcademicIdentity } from '../api';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { SkillsEditor } from '../components/SkillsEditor';
 import { CompletenessChecklist, CompletenessRing, StudentIcon, StudentToast } from '../components/StudentUI';
@@ -47,11 +47,13 @@ const emptyInput = (termId: string): ProfileInput => ({
 const PHONE_FIELDS = ['phone'], AVAILABILITY_FIELDS = ['availabilityDeclared', 'availablePeriods'];
 type Rejected = { fields: string[]; requestId: string | null };
 
-export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
+export function MyProfilePage({ me, schools, onIdentityTermChange }: { me: Me; schools: Grant[]; onIdentityTermChange?: (termId: string) => void }) {
   const [terms, setTerms] = useState<TermReference[] | null>(null);
   const [termsFailed, setTermsFailed] = useState(false);
   const [termsAttempt, setTermsAttempt] = useState(0);
   const [termId, setTermId] = useState('');
+  useEffect(() => { onIdentityTermChange?.(termId); }, [termId, onIdentityTermChange]);
+  const [identity,setIdentity]=useState<AcademicIdentity|null>(null),[identityFailed,setIdentityFailed]=useState(false);
   const [majors, setMajors] = useState<AcademicCatalogItem[] | null>(null);
   const [majorsFailed, setMajorsFailed] = useState(false);
   const [profile, setProfile] = useState<ProfileState>({ status: 'loading' });
@@ -68,6 +70,17 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
   const phoneErrorId = useId();
   const majorInputId = useId();
   const schoolIds = schools.flatMap(school => school.organizationId ? [school.organizationId] : []).join(',');
+  useEffect(()=>{
+    const controller=new AbortController();setIdentity(null);setIdentityFailed(false);
+    if(termId)void getMyAcademicIdentity(termId,controller.signal).then(value=>{
+      if(controller.signal.aborted)return;
+      const selected=terms?.find(t=>t.termId===termId);
+      if(value.studentUserId!==me.userId || value.termId!==termId || value.schoolOrgId!==selected?.schoolOrgId || !value.fullName?.trim() || !value.studentCode?.trim()) {setIdentityFailed(true);return;}
+      setIdentity(value);
+    }).catch(()=>{if(!controller.signal.aborted)setIdentityFailed(true);});
+    return()=>controller.abort();
+  },[termId,profileAttempt,me.userId,terms]);
+  const academicIdentity=identity?.termId===termId && identity.studentUserId===me.userId?identity:null;
 
   useEffect(() => {
     let active = true;
@@ -252,8 +265,13 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
       <div className="student-profile-hero-top">
         <div className="student-profile-hero-text">
           <p className="student-home-kicker">HỒ SƠ SINH VIÊN</p>
-          <h2>{me.displayName}</h2>
+          <h2>{academicIdentity?.fullName || me.displayName}</h2>
           <p className="student-identity-email">{me.email}</p>
+          <section className="student-academic-identity" aria-label="Thông tin định danh sinh viên"><dl>
+            <div><dt>Họ tên theo danh sách trường</dt><dd>{academicIdentity?.fullName || (identityFailed?'Chưa tải được thông tin':termId?'Đang tải…':'Chọn học kỳ để xem')}</dd></div>
+            <div><dt>Mã sinh viên</dt><dd>{academicIdentity?.studentCode || '—'}</dd></div>
+            <div><dt>Tên hiển thị tài khoản</dt><dd>{me.displayName}</dd></div>
+          </dl><p>Họ tên và mã sinh viên thuộc danh sách của trường trong học kỳ đang chọn. Nếu sai thông tin, liên hệ cán bộ trường để được kiểm tra; tên hiển thị tài khoản có thể khác họ tên này.</p></section>
           {(term || shown) && <ul className="student-profile-chips" aria-label="Thông tin đã lưu">
             {term && <li><Icon name="calendar" size={15} /><span>Học kỳ {term.termCode} · {day(term.startDate)} – {day(term.endDate)}</span></li>}
             {shown && <li><Icon name="graduation" size={15} /><span>{major ?? 'Chưa khai ngành'}</span></li>}

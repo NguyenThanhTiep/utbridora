@@ -38,7 +38,7 @@ const schoolGroupTitles:Readonly<Record<string,string>>={
   organization:'Tài khoản & Tiện ích',
 };
 const groupOrder:Record<Audience,readonly string[]>={
-  personal:['opportunities','partners'],student:['overview','profile','opportunities','internship','partners','catalogue'],
+  personal:['opportunities','partners','organization'],student:['overview','profile','opportunities','internship','partners','organization','catalogue'],
   school:['overview','students','opportunities','partners','internship','reports','organization','catalogue'],
   enterprise:['overview','opportunities','partners','internship','reports','organization','catalogue'],
   admin:['overview','accounts','organization','review','opportunities','audit','catalogue','partners'],

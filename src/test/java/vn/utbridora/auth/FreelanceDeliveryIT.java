@@ -123,7 +123,7 @@ class FreelanceDeliveryIT {
   var c=cancel(s.manager);assertEquals(403,s.call(s.manager,"POST","/cancellations/"+c.get("id")+"/decision",object("expectedVersion",1,"decision","ACCEPT_CANCEL","decisionRef","self","comment","Not allowed"),key()).statusCode());decide(s.student,c,"ACCEPT_CANCEL");assertEquals("CANCELLED",state());s.seats(0,1);
  }
  @Test void enterpriseCounterpartyMeansOtherBusinessSideAndResolverSeesOnlyMetadata()throws Exception{
-  s.ok(s.call(s.manager,"POST","/projects/"+s.project+"/assignments",object("userId",id(4),"effectiveFrom",s.now.minusSeconds(1),"effectiveUntil",s.now.plusSeconds(3600),"decisionRef","synthetic-second-manager"),key()),201);
+  s.ok(s.call(s.manager,"POST","/projects/"+s.project+"/assignments",object("userId",id(4),"effectiveFrom",s.now.minusSeconds(1),"effectiveUntil",s.now.plusSeconds(3600),"decisionRef","synthetic-second-manager"),key()),201);s.f.hr=s.f.login("hr@example.test");
   var c=cancel(s.manager);assertEquals(403,s.call(s.f.hr,"POST","/cancellations/"+c.get("id")+"/decision",object("expectedVersion",1,"decision","ACCEPT_CANCEL","decisionRef","same-side","comment","Not allowed"),key()).statusCode());
   assertEquals(404,s.call(s.reviewer,"GET","/agreements/"+agreement,null,null).statusCode());assertEquals(0,((List<?>)s.ok(s.call(s.reviewer,"GET","/cancellation-queue",null,null),200).get("content")).size());
   c=s.ok(s.call(s.student,"POST","/cancellations/"+c.get("id")+"/escalate",s.reason(1),key()),200);var queue=s.ok(s.call(s.reviewer,"GET","/cancellation-queue",null,null),200);assertTrue(queue.toString().contains(c.get("id").toString()));assertFalse(queue.toString().contains("artifact"));

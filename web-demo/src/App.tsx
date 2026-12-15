@@ -1,6 +1,5 @@
 import {lazy,Suspense} from 'react';
 import {AccountOverview as RichAccountOverview,PasswordChangeDialog} from './account/AccountOverview';
-import {SessionRecovery} from './auth/SessionRecovery';
 import {useSessionActivity} from './auth/sessionActivity';
 import {FormDraftRecovery,clearFormDrafts} from './ui/FormDraftRecovery';
 const CommunityReviewModeration=lazy(()=>import('./modules/partners/CommunityReviewModeration').then(module=>({default:module.CommunityReviewModeration})));
@@ -23,6 +22,7 @@ const AdminOverview=lazy(()=>import('./management').then(module=>({default:modul
 const UserManagement=lazy(()=>import('./management').then(module=>({default:module.UserManagement})));
 const OrganizationManagement=lazy(()=>import('./management').then(module=>({default:module.OrganizationManagement})));
 const AuditViewer=lazy(()=>import('./management').then(module=>({default:module.AuditViewer})));
+import { PortalAssistant } from './components/PortalAssistant';
 import { useAdminSpotlight } from './adminEffects';
 import { RotatingHeadline } from './auth/RotatingHeadline';
 import { ConstellationMesh } from './auth/ConstellationMesh';
@@ -40,9 +40,11 @@ const OperationsPage=lazy(()=>import('./modules/internship/pages/OperationsPage'
 const SchoolPreferenceReview=lazy(()=>import('./modules/internship/management/SchoolPreferenceReview').then(module=>({default:module.SchoolPreferenceReview})));
 const SentMentorInvitations=lazy(()=>import('./modules/internship/management/SentMentorInvitations').then(module=>({default:module.SentMentorInvitations})));
 const AssignmentManagementPage=lazy(()=>import('./modules/internship/management/AssignmentManagementPage').then(module=>({default:module.AssignmentManagementPage})));
+const PermissionManagement=lazy(()=>import('./modules/permissions/PermissionManagement').then(module=>({default:module.PermissionManagement})));
 import { canDiscoverWorkspace } from './modules/internship/access';
 
 import { studentGrants } from './modules/student/access';
+import { useStudentDisplayIdentity } from './modules/student/useStudentDisplayIdentity';
 const StudentOverviewPage=lazy(()=>import('./modules/student/pages/StudentOverviewPage').then(module=>({default:module.StudentOverviewPage})));
 const MyProfilePage=lazy(()=>import('./modules/student/pages/MyProfilePage').then(module=>({default:module.MyProfilePage})));
 import { InvitationsPreferencesPage, type StudentResponseTab } from './modules/student/pages/InvitationsPreferencesPage';
@@ -60,22 +62,24 @@ import {canLeaveDemand} from './modules/cooperation/navigation';
 const DemandWorkspace=lazy(()=>import('./modules/cooperation/DemandWorkspace').then(module=>({default:module.DemandWorkspace})));
 const SchoolWorkspace=lazy(()=>import('./modules/cooperation/SchoolWorkspace').then(module=>({default:module.SchoolWorkspace})));
 const SchoolDelegations=lazy(()=>import('./modules/delegations/SchoolDelegations').then(module=>({default:module.SchoolDelegations})));
+import { PortalAuxiliaryChrome } from './modules/cooperation/portal/PortalAuxiliaryChrome';
 import { useSurfaceSpotlight } from './ui/useSurfaceSpotlight';
 import { useSidebarNav } from './ui/useSidebarNav';
 import { internshipSpotlightTargets, studentSpotlightTargets, workspaceFrames } from './ui/workspaceSurfaces';
 import { useOrganizationNames } from './modules/useOrganizationNames';
 import './auth/AuthEffects.css';
-import { BrowserRouting, useBrowserRouting } from './routing/BrowserRouting';
+import { BrowserRouting, useBrowserRouting, WorkspaceRouteContent } from './routing/BrowserRouting';
 import { view, routeHref, type ViewRoute } from './routing/routes';
 import {screens} from './navigation/catalog';
 import {useNavigation} from './navigation/useNavigation';
-import {WorkspaceNavigation,NavigationScopeStatus,ContextualNavigation} from './navigation/WorkspaceNavigation';
+import {WorkspaceNavigation,NavigationScopeStatus,ContextualNavigation,nodeActive} from './navigation/WorkspaceNavigation';
 import {NavigationActions} from './navigation/NavigationActions';
 import type {Source,SchoolCapability} from './navigation/authority';
 import {sessionLanding,availableAudiences,audienceHome} from './navigation/authority';
 import {entryScreens} from './navigation/entryPoints';
 import {screenDestination,portalDestination} from './navigation/transitions';
 import {canAuthorDemands} from './modules/cooperation/access';
+
 
 const internshipSections: { id: HrSection; label: string; icon: string }[] = [
   { id: 'overview', label: 'Tổng quan HR', icon: 'grid' },
@@ -108,19 +112,21 @@ function AppShell() {
   const [memberInvitationVersion] = useState(()=>Number(new URLSearchParams(location.hash.slice(1)).get('version')||'1'));
   const mailAction=route.kind==='auth' && ['reset','activate'].includes(route.auth) && !!token;
   const [sessionMessage, setSessionMessage] = useState('');
-  const [sessionPaused,setSessionPaused]=useState(false);
   const viewerRef=useRef(me);viewerRef.current=me;
-  useSessionActivity(me?.userId,sessionPaused);
+  useSessionActivity(me?.userId);
   const [context, setContext] = useState('0');
   const [organizationForm, setOrganizationForm] = useState<'invite' | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [desktopSidebar, setDesktopSidebar] = useState(() => window.matchMedia('(min-width: 901px)').matches);
+  const sidebarRail = sidebarCollapsed && desktopSidebar;
   const [passwordChangeOpen, setPasswordChangeOpen] = useState(false);
   useEffect(()=>setPasswordChangeOpen(false),[me?.userId]);
   const [railTip, setRailTip] = useState<{ label: string; top: number } | null>(null);
   const [portalUnreadCount, setPortalUnreadCount] = useState(0);
   const commonUnreadActive=useRef(false);
   useEffect(()=>{commonUnreadActive.current=false;setPortalUnreadCount(0);},[me?.userId]);
+  const [portalOrganization, setPortalOrganization] = useState<{ viewer: string; side: 'school' | 'enterprise'; org: string } | null>(null);
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [justSignedOut, setJustSignedOut] = useState(false);
   const [internshipTopbar, setInternshipTopbar] = useState<HTMLDivElement | null>(null);
@@ -137,6 +143,9 @@ function AppShell() {
   const enterpriseInternship = !!me && canDiscoverWorkspace(me);
   const menus = entryScreens(me,grants,destination);
   const navigation = useNavigation(me,grants,destination,router.go);
+  const studentDisplay = useStudentDisplayIdentity(me?.userId || '', schools, !!me && navigation.audience === 'student');
+  const displayIdentity = studentDisplay.identity;
+  const displayName = displayIdentity?.fullName || me?.displayName || '';
   const spaceRole=({school:'SCHOOL_STAFF',enterprise:'ENTERPRISE',student:'STUDENT',admin:'ADMIN',personal:''})[navigation.audience];
   const spaceGrants=grants.filter(g=>g.role===spaceRole);
   const current = screens.find(item => item.id === screen) || {id:'not-found',title:'Không tìm thấy trang',description:'Đường dẫn không tương ứng với một màn hình của hệ thống.',group:undefined};
@@ -148,9 +157,21 @@ function AppShell() {
   const portalScreen = screen === 'demands' || screen === 'school';
   const nativeInternship = ['school-preferences', 'sent-mentor-invitations', 'internship', 'internship-case', 'school-internship-cases', 'internship-operations', 'evaluations', 'mentor-invitations', 'assignment-management'].includes(screen);
   const portalSide = screen === 'demands' ? 'enterprise' : screen === 'school' ? 'school' : rolePortalSide;
+  const organizationSide = navigation.audience === 'school' || navigation.audience === 'enterprise' ? navigation.audience : null;
+  const portalOrganizations = [...new Set(spaceGrants.flatMap(grant => grant.organizationId ? [grant.organizationId] : []))];
+  const explicitOrg = portalOrganizations.find(org => org === destination.orgId);
+  const assignedOrg = navigation.assignments.find(assignment => assignment.id === navigation.selectedAssignmentId)?.scope.enterpriseOrgId;
+  const rememberedOrg = portalOrganization?.viewer === me?.userId && portalOrganization?.side === organizationSide
+    ? portalOrganizations.find(org => org === portalOrganization?.org) : undefined;
+  const auxiliaryOrg = !portalScreen && screen !== 'internship' && route.kind === 'workspace' && organizationSide
+    ? destination.orgId ? explicitOrg : rememberedOrg ?? portalOrganizations.find(org => org === assignedOrg) ?? portalOrganizations[0]
+    : undefined;
+  const auxiliarySide = auxiliaryOrg ? organizationSide : null;
+  const headerSide = auxiliarySide ?? portalSide;
   const adminShell = navigation.audience==='admin';
   const studentShell = navigation.audience==='student';
   const partnerShell = navigation.audience==='personal';
+  const labeledTopbar = !!auxiliarySide || (!nativeInternship && (studentShell || !!portalSide));
   const internshipMotion = nativeInternship && !studentShell && !adminShell;
   const workspaceReady=!!me && !initializing && (route.kind==='workspace' || route.kind==='not-found');
   const adminSurface = useAdminSpotlight(adminShell && workspaceReady);
@@ -170,9 +191,16 @@ function AppShell() {
   const pageKicker = screen === 'account' || screen === 'mentor-invitations' ? 'KHÔNG GIAN CÁ NHÂN'
     : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN LÝ THỰC TẬP';
 
+  useEffect(() => {
+    if (me?.userId && organizationSide && explicitOrg) {
+      setPortalOrganization({ viewer: me.userId, side: organizationSide, org: explicitOrg });
+    }
+  }, [me?.userId, organizationSide, explicitOrg]);
+
+  const activeSidebarEntry = navigation.model.groups.flatMap(group => group.items).find(item => nodeActive(item, destination));
   const { onNavKeyDown } = useSidebarNav(navTrack, {
-    revealKey:routeHref(destination),
-    isRail: sidebarCollapsed,
+    revealKey: [routeHref(destination), activeSidebarEntry?.id, mobileOpen].join('|'),
+    isRail: sidebarRail,
     syncKey: [
       me?.userId || '',
       workspaceReady,
@@ -181,17 +209,17 @@ function AppShell() {
       internshipSection,
       menus.length,
       portalSide || '',
-      sidebarCollapsed,
+      sidebarRail,
       portalUnreadCount,
     ].join('|'),
   });
 
   useEffect(() => {
-    if (!sidebarCollapsed) setRailTip(null);
-  }, [sidebarCollapsed]);
+    if (!sidebarRail) setRailTip(null);
+  }, [sidebarRail]);
 
   const updateRailTipFromTarget = (target: EventTarget | null) => {
-    if (!sidebarCollapsed || !sidebar.current || !window.matchMedia('(min-width: 901px)').matches) {
+    if (!sidebarRail || !sidebar.current) {
       if (railTip) setRailTip(null);
       return;
     }
@@ -275,7 +303,9 @@ function AppShell() {
     })();
     const expired = () => {
       generation.current += 1;
-      if(viewerRef.current){setSessionPaused(true);return;}
+      if (!viewerRef.current) return;
+      requestedDestination.current = destinationRef.current;
+      router.go({kind:'auth',auth:'login'},{replace:true,guard:false});
       setJustSignedIn(false); setJustSignedOut(false); setMe(null); setGrants([]); setMobileOpen(false);
       setSidebarCollapsed(false); setPortalUnreadCount(0);
       setInternshipKind(null);
@@ -312,7 +342,10 @@ function AppShell() {
   useEffect(()=>{setMobileOpen(false);},[route]);
   useEffect(() => {
     const media = window.matchMedia('(min-width: 901px)');
-    const changed = () => { if (media.matches) setMobileOpen(false); };
+    const changed = () => {
+      setDesktopSidebar(media.matches);
+      if (media.matches) setMobileOpen(false);
+    };
     media.addEventListener('change', changed);
     return () => media.removeEventListener('change', changed);
   }, []);
@@ -347,20 +380,20 @@ function AppShell() {
 
 
   const goNavigationRoute = (next:ViewRoute) => {
-    if(router.go(next)){if(next.screen!=='organizations')setOrganizationForm(null);setMobileOpen(false);}
+    if(router.go(next,{preserveMeeting:true})){if(next.screen!=='organizations')setOrganizationForm(null);setMobileOpen(false);}
   };
   const navigate = (next:string) => {
     const target=screenDestination(destination,next);
-    if(target && router.go(target)){
+    if(target && router.go(target,{preserveMeeting:true})){
       if(next!=='organizations')setOrganizationForm(null);setMobileOpen(false);
     }
   };
   const navigatePortal = (next:PortalPage) => {
     const target=portalDestination(destination,portalEntry,next);
-    if(target && router.go(target))setMobileOpen(false);
+    if(target && router.go(target,{preserveMeeting:true}))setMobileOpen(false);
   };
   const navigateInternship=(next:HrSection)=>{
-    if(router.go(view('internship',{section:next}))){setMobileOpen(false);}
+    if(router.go(view('internship',{section:next}),{preserveMeeting:true})){setMobileOpen(false);}
   };
   const setStudentTab=(tab:StudentResponseTab)=>{router.go(view('student-invitations',{studentTab:tab}));};
   useEffect(() => {
@@ -375,7 +408,7 @@ function AppShell() {
   }, [justSignedOut]);
   const signOut = async () => {
     if (!canLeaveDemand()) return;
-    await logout();if(me)clearFormDrafts(me.userId);resumeSession();setSessionPaused(false); generation.current += 1;
+    await logout();resumeSession(); generation.current += 1;
     setJustSignedIn(false); setJustSignedOut(true); setMe(null); setGrants([]); setContext('0'); setMobileOpen(false); setSidebarCollapsed(false); setPortalUnreadCount(0); requestedDestination.current=null;setToken('');
     setInternshipKind(null);
     setSessionMessage(''); router.go({kind:'auth',auth:'login'},{replace:true,guard:false});
@@ -429,17 +462,7 @@ function AppShell() {
     <button className="text-button full" disabled={action.busy} onClick={() => { setToken(''); router.go(view('account'),{replace:true,guard:false}); }}>Về tài khoản của tôi</button>
   </AuthLayout>;
 
-  return <div inert={sessionPaused} aria-hidden={sessionPaused||undefined} className={'workspace navigation-v2' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (portalSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarCollapsed ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
-    {sessionPaused&&<SessionRecovery user={me} restored={async user=>{
-      const effective=await api<Grant[]>('/auth/me/permissions');
-      setMe(old=>JSON.stringify(old)===JSON.stringify(user)?old:user);
-      setGrants(old=>JSON.stringify(old)===JSON.stringify(effective)?old:effective);
-      setSessionPaused(false);setSessionMessage('');resumeSession();
-    }} discard={()=>{
-      clearFormDrafts(me.userId);void logout().catch(()=>{});resumeSession();setSessionPaused(false);
-      setMe(null);setGrants([]);requestedDestination.current=null;
-      router.go({kind:'auth',auth:'login'},{replace:true,guard:false});
-    }}/>}
+  return <div className={'workspace navigation-v2' + (studentShell ? ' workspace-student' : '') + (adminShell ? ' workspace-admin' : '') + (t5Shell ? ' workspace-t5' : '') + (partnerShell ? ' workspace-partner' : '') + (headerSide ? ' workspace-role-portal' : '') + (portalScreen ? ' workspace-t5-portal' : auxiliarySide ? ' workspace-t5-chrome' : '') + (internshipShell ? ' workspace-t5-internship' : '') + (nativeInternship ? ' workspace-native-t3' : '') + ((t5Shell && !portalScreen && !nativeInternship) || partnerShell || internshipMotion ? ' has-workspace-motion' : '') + (sidebarRail ? ' is-rail' : '') + (justSignedIn ? ' is-just-signed-in' : '')}>
     {justSignedIn && <SessionFeedback variant="login" title="Đăng nhập thành công" subtitle={`Chào mừng ${me.displayName}`} />}
     <a className="skip-link" href="#main-content">Bỏ qua điều hướng</a>
     {mobileOpen && <button className="sidebar-backdrop" aria-label="Đóng phần nền menu" onClick={() => setMobileOpen(false)} tabIndex={-1} />}
@@ -457,17 +480,18 @@ function AppShell() {
       <button
         type="button"
         className="u417-rail-toggle"
-        aria-expanded={!sidebarCollapsed}
+        aria-expanded={!sidebarRail}
         aria-controls="main-navigation"
-        aria-label={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
-        title={sidebarCollapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+        aria-label={sidebarRail ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
+        title={sidebarRail ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'}
         onClick={() => setSidebarCollapsed(prev => !prev)}
       >
         <Icon name="chevron-left" size={15} />
       </button>
       <nav aria-label="Điều hướng chính" onKeyDown={onNavKeyDown}>
         <div className="u417-nav-track" ref={navTrack}>
-        <WorkspaceNavigation groups={navigation.model.groups} route={destination} collapsed={sidebarCollapsed}
+        <WorkspaceNavigation groups={navigation.model.groups} route={destination} collapsed={sidebarRail}
+          variant={internshipShell ? 'internship' : navigation.audience}
           expand={()=>setSidebarCollapsed(false)} go={goNavigationRoute}/>
         <span className="u417-ind" aria-hidden="true" />
         </div>
@@ -480,10 +504,10 @@ function AppShell() {
       )}
       <NavigationScopeStatus navigation={navigation}/>
       <div className="sidebar-bottom">
-        <div className="sidebar-user"><span className="avatar" title={me.displayName}>{initials(me.displayName)}</span><div><b>{me.displayName}</b></div></div>
+        <div className="sidebar-user"><span className="avatar" title={displayName}>{initials(displayName)}</span><div><b>{displayName}</b>{displayIdentity && <small>MSSV: {displayIdentity.studentCode}</small>}</div></div>
       </div>
       {!t5Shell && !adminShell && !studentShell && <p className="sidebar-caption">Nhà trường · Doanh nghiệp · Sinh viên</p>}
-      {sidebarCollapsed && railTip && (
+      {sidebarRail && railTip && (
         <div className="u417-rail-tip" aria-hidden="true" style={{ top: railTip.top }}>
           {railTip.label}
         </div>
@@ -491,7 +515,7 @@ function AppShell() {
     </aside>
 
     <div className="workspace-main">
-      <header className={'topbar' + (!nativeInternship && (studentShell || portalSide) ? ' workspace-topbar' : '') + (t5Shell && !nativeInternship ? ` is-portal-topbar is-${portalSide || 'internship'}-topbar` : '')
+      <header className={'topbar' + (labeledTopbar ? ' workspace-topbar' : '') + (t5Shell && (!nativeInternship || auxiliarySide) ? ` is-portal-topbar is-${headerSide || 'internship'}-topbar` : '')
         + (screen === 'internship' ? ' t3-topbar' + (internshipScrolled ? ' is-condensed' : '') : '')}>
         {screen === 'internship' ? <><button className="btn-icon menu-toggle t3-topbar-menu" ref={menuButton}
           aria-label="Mở menu điều hướng" aria-expanded={mobileOpen} aria-controls="main-navigation"
@@ -499,23 +523,28 @@ function AppShell() {
           <div className="t3-topbar-slot" ref={setInternshipTopbar} /></>
         : <div className="topbar-location"><button className="btn-icon menu-toggle" ref={menuButton} aria-label="Mở menu điều hướng"
           aria-expanded={mobileOpen} aria-controls="main-navigation" onClick={() => setMobileOpen(previous => !previous)}><Icon name="menu" /></button>
-          {!nativeInternship && (studentShell || portalSide) ? <div className="topbar-heading"><p className="topbar-kicker">{portalSide ? portalSide === 'school' ? 'KHÔNG GIAN NHÀ TRƯỜNG' : 'KHÔNG GIAN DOANH NGHIỆP' : pageKicker}</p><h1 className="topbar-title" ref={heading} tabIndex={-1}>{screenTitle}</h1></div>
+          {labeledTopbar ? <div className="topbar-heading"><p className="topbar-kicker">{headerSide ? headerSide === 'school' ? 'KHÔNG GIAN NHÀ TRƯỜNG' : 'KHÔNG GIAN DOANH NGHIỆP' : pageKicker}</p><h1 className="topbar-title" ref={heading} tabIndex={-1}>{screenTitle}</h1></div>
             : adminShell ? <div className="admin-location"><small>CỔNG QUẢN TRỊ HỆ THỐNG</small><strong>{screenTitle}</strong></div>
             : internshipShell ? <div className="portal-topbar-identity"><span className="portal-organization-icon"><Icon name="briefcase" size={22} /></span><div><small>KHÔNG GIAN THỰC TẬP · {hrMentorBadge}</small><strong>{screenTitle}</strong></div></div>
             : <><span className="topbar-home"><Icon name="layers" size={17} />Không gian làm việc</span><Icon name="chevron-right" size={14} /><span className="topbar-current">{screenTitle}</span></>}</div>}
-        {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)}
+        {screen !== 'internship' && <div className="topbar-right"><NavigationActions navigation={navigation} me={me} studentIdentity={displayIdentity} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} workflowUnread={portalScreen ? portalUnreadCount : undefined}
           logout={()=>void action.run(signOut)} busy={action.busy}/></div>}
 
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
-        <FormDraftRecovery userId={me.userId} scope={JSON.stringify([destination,navigation.selectedAssignmentId])}/>
-        {screen !== 'internship' && (!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'screening' ? 'TUYỂN CHỌN' : screen === 'freelance' ? 'CÔNG VIỆC FREELANCE'
+        {auxiliarySide && auxiliaryOrg && <PortalAuxiliaryChrome key={me.userId + ':' + auxiliarySide + ':' + auxiliaryOrg}
+          org={auxiliaryOrg} side={auxiliarySide} viewerId={me.userId} termId={destination.termId}
+          fullDirectory={spaceGrants.some(grant => grant.organizationId === auxiliaryOrg && grant.permissions.includes('partner:directory:read'))}
+          organizationOptions={screen === 'partner-discovery' ? portalOrganizations : undefined}
+          onOrganizationChange={org => setPortalOrganization({ viewer: me.userId, side: auxiliarySide, org })} />}
+        {screen !== 'internship' && !auxiliarySide && !(studentShell && screen === 'evaluations') && (!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'screening' ? 'TUYỂN CHỌN' : screen === 'freelance' ? 'CÔNG VIỆC FREELANCE'
               : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
           <h1 ref={heading} tabIndex={-1}>{nativeInternship ? screenTitle : current.title}</h1><p className="page-description">{current.description}</p></div>
           <span className="workspace-label"><span className="live-dot" />UT.Bridora</span></div>}
         <Notice message={action.message} tone={action.error ? 'error' : 'info'} />
         {navigation.audience==='personal'&&navigation.available.length>2&&<Notice message="Bạn có nhiều vai trò. Mở menu tài khoản ở góc trên, chọn vai trò cần làm việc."/>}
         <ContextualNavigation items={navigation.model.contextual} route={destination} go={goNavigationRoute}/>
+        <WorkspaceRouteContent key={me.userId}>
         {portalScreen && menus.some(item => item.id === screen) ? (
           screen === 'demands'
             ? <DemandWorkspace key={me.userId} grants={grants} page={portalPage} onNavigate={navigatePortal} viewerId={me.userId} user={{ displayName: me.displayName, email: me.email }} />
@@ -530,7 +559,7 @@ function AppShell() {
               : screen.startsWith('partner-') ? <PartnerWorkspace key={me.userId+screen+navigation.audience} me={me} navigationManaged audience={navigation.audience}/>
               : screen === 'community-reviews-admin' ? <CommunityReviewModeration/>
               : screen === 'public-articles-admin' ? <PublicArticlesAdmin/>
-              : screen === 'conversation' ? <GroupChat key={me.userId+destination.ownerId} userId={me.userId} groupId={destination.ownerId} ownerType={destination.ownerType}/>
+              : screen === 'conversation' ? <GroupChat key={me.userId+destination.ownerId} userId={me.userId} viewerName={me.displayName} groupId={destination.ownerId} ownerType={destination.ownerType}/>
               : screen === 'freelance' ? <FreelanceWorkspace key={me.userId} userId={me.userId} initialRecordId={destination.recordId} initialResourceType={destination.resourceType}/>
               : screen === 'screening' ? <ScreeningWorkspace key={me.userId} userId={me.userId} initialCaseId={destination.recordId}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
@@ -549,19 +578,20 @@ function AppShell() {
               : screen === 'school-preferences' ? <SchoolPreferenceReview key={me.userId} />
               : screen === 'sent-mentor-invitations' ? <SentMentorInvitations key={me.userId} me={me} grants={grants} />
               : screen === 'assignment-management' ? <AssignmentManagementPage key={me.userId+navigation.audience} audience={navigation.audience} />
+              : screen === 'permission-management' ? <PermissionManagement key={me.userId} area={destination.permissionArea}/>
               : screen === 'internship-case' ? <CaseEntry key={me.userId + caseId + (destination.followup || '')} caseId={caseId} me={me} grants={grants} />
-              : screen === 'school-internship-cases' ? <SchoolCaseLookup key={me.userId} grants={grants} userId={me.userId} />
+              : screen === 'school-internship-cases' ? <SchoolCaseLookup key={me.userId+':'+auxiliaryOrg} grants={grants} userId={me.userId} organizationId={auxiliaryOrg||undefined} />
               : screen === 'evaluations' ? <EvaluationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />
               : screen === 'internship-operations' ? <OperationsPage key={me.userId+navigation.audience} me={me} grants={spaceGrants} />
               : screen === 'internship' ? <InternshipWorkspace key={me.userId} me={me} grants={grants} topbarTarget={internshipTopbar} pageTitle={screenTitle} headingRef={heading}
-                  accountMenu={<NavigationActions navigation={navigation} me={me} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} logout={()=>void action.run(signOut)} busy={action.busy}/>}
+                  accountMenu={<NavigationActions navigation={navigation} me={me} studentIdentity={displayIdentity} go={goNavigationRoute} changePassword={()=>setPasswordChangeOpen(true)} logout={()=>void action.run(signOut)} busy={action.busy}/>}
                   selectedAssignmentId={navigation.selectedAssignmentId} onAssignmentChange={navigation.selectAssignment} onRefreshAssignments={navigation.refresh}
                   section={internshipSection} onKindChange={kind => {
                     setInternshipKind(kind);
                   }} onSectionChange={navigateInternship} />
-              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} openProfile={() => navigate('student-profile')}
+              : screen === 'student-overview' ? <StudentOverviewPage me={me} schools={schools} academicIdentity={displayIdentity} onIdentityTermChange={studentDisplay.selectTerm} openProfile={() => navigate('student-profile')}
                 openInvitations={() => navigate('student-invitations')} openTasks={() => navigate('student-tasks')} openOpportunities={() => navigate('student-opportunities')} />
-              : screen === 'student-profile' ? <MyProfilePage me={me} schools={schools} />
+              : screen === 'student-profile' ? <MyProfilePage me={me} schools={schools} onIdentityTermChange={studentDisplay.selectTerm} />
               : screen === 'student-capability' ? <CapabilityPage key={me.userId} me={me} schools={schools} />
               : screen === 'student-opportunities' ? <OpportunitiesPage schools={schools} openPreferences={() => setStudentTab('preferences')} />
               : screen === 'student-invitations' ? <InvitationsPreferencesPage tab={studentTab} setTab={setStudentTab} />
@@ -580,6 +610,7 @@ function AppShell() {
             </details>}
           </div>
         )}
+        </WorkspaceRouteContent>
       </main>
       {passwordChangeOpen&&<PasswordChangeDialog user={me} onClose={()=>{
         setPasswordChangeOpen(false);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('.topbar .workspace-account-trigger')?.focus());
@@ -593,6 +624,7 @@ function AppShell() {
         </div>
       </footer>
     </div>
+    <PortalAssistant key={me.userId} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
   </div>;
 }
 

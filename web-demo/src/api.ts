@@ -106,8 +106,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
   return withRequestDeadline(init, async bounded=>(await apiResponse(path,bounded)).blob());
 }
-export async function apiGetWithHeaders<T>(path: string): Promise<{ data: T; headers: Headers }> {
-  return withRequestDeadline({},async bounded=>{
+export async function apiGetWithHeaders<T>(path: string, init: RequestInit = {}): Promise<{ data: T; headers: Headers }> {
+  return withRequestDeadline(init,async bounded=>{
     const response = await apiResponse(path,bounded);
     return { data: await response.json() as T, headers: response.headers };
   });

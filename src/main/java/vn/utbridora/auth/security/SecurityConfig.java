@@ -47,8 +47,11 @@ public class SecurityConfig {
            .authorizeHttpRequests(auth->auth
                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/auth/me/navigation-school-scopes").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/public-assistant/chat","/api/v1/public-assistant/feedback").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/assistant/chat","/api/v1/assistant/feedback").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
-               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/covers/*").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/*","/api/v1/public-articles/covers/*").permitAll()
                .requestMatchers("/api/v1/community-reviews/mine").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/integrations/livekit/webhooks").permitAll()
                 .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/notification-center/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()
@@ -72,6 +75,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.HEAD,"/api/v1/files/*/metadata","/api/v1/files/*/content").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/cooperation/organizations").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/terms","/api/v1/terms/*").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/permission-management/overview","/api/v1/permission-management/grants","/api/v1/permission-management/history","/api/v1/permission-management/help").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/t3/**").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/t3/**").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/t3/evaluations/*").authenticated()
@@ -79,7 +83,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.PATCH,"/api/v1/t3/school/issues/*").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/t3/schools/*/terms/*/result-visibility","/api/v1/t3/organizations/*/grade-visibility").authenticated()
                // T2-01 own student profile (BC11); the VERIFIED school scope is checked in StudentProfileService.
-               .requestMatchers(HttpMethod.GET,"/api/v1/students/me/profile","/api/v1/students/me/catalogs").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/students/me/profile","/api/v1/students/me/profile/academic-identity","/api/v1/students/me/catalogs").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/students/me/profile").authenticated()
                // T2-07 Preference (BC22); owner, school scope and delegation are checked in StudentPreferenceService.
                .requestMatchers(HttpMethod.GET,"/api/v1/students/me/preferences").authenticated()
@@ -109,6 +113,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.GET,"/api/v1/school/matching-reports","/api/v1/school/matching-reports/export.csv").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/cooperations/*/submit","/api/v1/enterprise/cooperations/*/reopen","/api/v1/school/cooperations/*/decision").authenticated()
                .requestMatchers(HttpMethod.DELETE,"/api/v1/school/delegations/*","/api/v1/t3/context-assignments/*").authenticated()
+               .requestMatchers(HttpMethod.PUT,"/api/v1/school/delegations/*","/api/v1/t3/context-assignments/*").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/cooperations/*/proposals","/api/v1/enterprise/cooperations/*/proposal-batches","/api/v1/enterprise/proposals/*/profile","/api/v1/opportunities","/api/v1/opportunities/*").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/proposals/*/decision").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/school/cooperations/*/publication").authenticated()

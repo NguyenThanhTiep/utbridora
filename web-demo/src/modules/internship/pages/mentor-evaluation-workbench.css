@@ -1,0 +1,66 @@
+#root#root .mew {gap:16px;min-width:0;color:#173d4b}
+#root#root .mew [hidden] {display:none!important}
+#root#root .mew .t3-card-heading h2 {margin:5px 0 0;font-size:22px}
+#root#root .mew>.t3-card-heading {display:flex;justify-content:space-between;align-items:center;gap:16px}
+#root#root .mew form[aria-label="Nội dung đánh giá"] {border:0;padding:0;margin:0}
+#root#root .mew-eyebrow {font-size:11px;letter-spacing:.1em;font-weight:800;color:#008577}
+#root#root .mew-overview {display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 22px;border:1px solid #cbe5df;border-radius:16px;background:linear-gradient(110deg,#eef9f5,#f3f8ff)}
+#root#root .mew-overview p {margin:10px 0 6px;font-size:13px;color:#526e7c}
+#root#root .mew-overview small {font-size:13px;color:#526e7c}
+#root#root .mew-status {display:inline-flex;padding:6px 12px;border-radius:20px;background:#e1ebff;color:#285bb0;font-size:12px;font-weight:700}
+#root#root .mew-status.state-SUBMITTED {background:#fff1d6;color:#905c08}
+#root#root .mew-status.state-PUBLISHED {background:#d9f4e7;color:#087454}
+#root#root .mew-total {flex-shrink:0;text-align:right;padding-left:24px;border-left:1px solid #d2e3e3}
+#root#root .mew-total>span {display:block;font-size:12px;color:#526e7c;margin-bottom:4px}
+#root#root .mew-total strong {font-size:36px;letter-spacing:-1px;color:#007f72;line-height:1.15}
+#root#root .mew-total strong small {font-size:15px;letter-spacing:0}
+#root#root .mew-progress {display:flex;list-style:none;padding:0;margin:0;gap:20px;align-items:center;font-size:12px;color:#71838e}
+#root#root .mew-progress li {display:flex;align-items:center;gap:8px;white-space:nowrap}
+#root#root .mew-progress li+li:before {content:'';width:28px;height:1px;background:#d9e6e8;margin-right:6px}
+#root#root .mew-progress li>span {display:grid;place-items:center;width:23px;height:23px;background:#edf2f5;border-radius:50%;font-weight:700}
+#root#root .mew-progress li[aria-current] {color:#007f72;font-weight:700}
+#root#root .mew-progress li[aria-current]>span {background:#008b7b;color:white}
+#root#root .mew .mt-catalogue {padding:12px 16px;background:#fafcfc;border-color:#e0e9ec}
+#root#root .mew .mt-catalogue>summary {margin:0;font-size:13px}
+#root#root .mew .mt-catalogue[open]>summary {margin-bottom:14px}
+#root#root .mew-tabs {display:flex;align-items:center;gap:6px;border-bottom:1px solid #dce7eb;padding:0 0 8px}
+#root#root .mew-tabs>button {display:flex;align-items:center;gap:9px;background:transparent;border:0;border-radius:9px;box-shadow:none;color:#647987;padding:11px 19px;font-size:14px;min-height:42px}
+#root#root .mew-tabs>button[aria-selected=true] {background:#e3f4ef;color:#007a6b;font-weight:800}
+#root#root .mew-tabs>button>span {font-size:11px;border-radius:20px;padding:2px 7px;background:#e9eff3;color:#4e6a78}
+#root#root .mew-fields {border:0;padding:0;margin:0;min-width:0}
+#root#root .mew-sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#root#root .mew-section-heading {display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:12px}
+#root#root .mew h3 {font-size:17px;margin:0 0 7px}
+#root#root .mew-section-heading p,.mew-evidence>p,.mew-history>p {font-size:13px;color:#617987;margin:0;line-height:1.6}
+#root#root .mew-section-heading>span {font-size:12px;white-space:nowrap;color:#617987}
+#root#root .mew-criteria {display:flex;flex-direction:column;gap:10px;max-height:clamp(280px,44vh,560px);overflow:auto;padding:2px;scrollbar-gutter:stable;overscroll-behavior:contain}
+#root#root .mew-criterion {display:grid;grid-template-columns:minmax(240px,.9fr) minmax(240px,1.1fr);align-items:start;gap:24px;padding:14px 18px;border:1px solid #dce7eb;border-radius:12px;background:white}
+#root#root .mew .t3-criterion-head {display:grid;grid-template-columns:minmax(0,1fr) 94px;align-items:start;gap:18px;min-width:0}
+#root#root .mew .t3-criterion-head h3 {display:flex;flex-wrap:wrap;align-items:center;gap:9px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+#root#root .mew .t3-weight {font-size:11px;font-weight:600;padding:2px 8px;background:#eff6f5;border-radius:20px;color:#497768}
+#root#root .mew-number {display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#e2f3ef;color:#008675;font-size:12px;flex-shrink:0}
+#root#root .mew .t3-criterion-score {display:flex;flex-direction:column;gap:7px;font-size:12px;color:#526e7c;margin:0;padding:0}
+#root#root .mew .t3-criterion-score input {width:100%;min-width:0;height:44px;border:1px solid #bfded6;border-radius:9px;background:#f7fcfa;font-size:20px;font-weight:700;text-align:center;color:#007d6e;padding:8px;box-sizing:border-box}
+#root#root .mew label.mew-comment {display:flex;flex-direction:column;gap:6px;font-size:12px;color:#526e7c;min-width:0;padding:0;border:0;background:transparent;margin:0}
+#root#root .mew-comment textarea {width:100%;min-height:66px;max-height:180px;resize:vertical;border:1px solid #d4e3e8;border-radius:9px;padding:10px 12px;background:#fbfdfe;font-size:14px;line-height:1.5;box-sizing:border-box}
+#root#root .mew-comment small {text-align:right;font-size:10px;color:#81939c}
+#root#root .mew-evidence {padding:4px 0}
+#root#root .mew-evidence>label {display:flex;flex-direction:column;gap:8px;max-width:520px;margin:20px 0;font-size:13px}
+#root#root .mew .t3-criterion-evidence {padding:20px;border:1px solid #dce8e5;border-radius:12px;background:#f9fcfb;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#root#root .mew .t3-rubric-upload {border-left:1px solid #dce8e5;padding-left:24px;min-width:0}
+#root#root .mew-history {padding:8px 0}
+#root#root .mew-history>label {display:flex;flex-direction:column;gap:8px;max-width:520px;margin:18px 0;font-size:13px}
+#root#root .mew-actions {display:flex;justify-content:space-between;align-items:center;gap:18px;position:sticky;top:100px;z-index:5;margin:0 0 18px;padding:15px 20px;background:#fff;border:1px solid #cde2dd;border-radius:12px;box-shadow:0 5px 22px #174c4a13}
+#root#root .mew-actions>div:first-child {display:flex;flex-direction:column;gap:5px}
+#root#root .mew-actions strong {font-size:13px;color:#2b6059}
+#root#root .mew-actions small {font-size:12px;color:#6c818a}
+#root#root .mew-actions .button-row {display:flex;gap:10px;flex-wrap:wrap}
+#root#root .mew-actions button {white-space:nowrap}
+#root#root .mew-readonly {display:flex;flex-direction:column;gap:12px}
+#root#root .mew-readonly>header {font-size:13px;color:#567381;padding:16px;background:#f1f8f6;border-radius:12px}
+#root#root .mew-readonly>header p {margin:10px 0}
+#root#root .mew-readonly>article,#root#root .mew-readonly-evidence {padding:16px 20px;border:1px solid #dde8ec;border-radius:12px;background:#fbfdfe}
+#root#root .mew-readonly>article h4,#root#root .mew-readonly-evidence h4 {font-size:14px;margin:0 0 10px}
+#root#root .mew-readonly>article p {font-size:14px;line-height:1.7;margin:6px 0}
+@media(max-width:1100px) {#root#root .mew-criterion {grid-template-columns:1fr;gap:10px}#root#root .mew .t3-criterion-head {grid-template-columns:minmax(0,1fr) 94px}}
+@media(max-width:600px) {#root#root .mew-overview {padding:16px;gap:12px;flex-wrap:wrap}#root#root .mew-total {padding-left:0;border:0;text-align:left}#root#root .mew-progress {gap:10px;flex-wrap:wrap}#root#root .mew-progress li+li:before {display:none}#root#root .mew-tabs>button {padding:10px;font-size:12px}#root#root .mew-criterion {padding:14px}#root#root .mew .t3-criterion-evidence {grid-template-columns:1fr;padding:14px}#root#root .mew .t3-rubric-upload {padding:0;border:0}#root#root .mew-actions {flex-wrap:wrap;position:static}#root#root .mew .mt-template-toolbar>label {min-width:0;flex-basis:100%}}

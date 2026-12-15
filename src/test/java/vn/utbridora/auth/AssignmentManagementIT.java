@@ -122,7 +122,13 @@ class AssignmentManagementIT {
         var companies=get(schoolSession,managed("enterprises?schoolOrgId="+school+"&termId="+term));assertEquals(1,companies.body().get("totalElements").asInt());assertEquals(enterprise,companies.body().get("content").get(0).get("enterpriseOrgId").asString());
         var candidates=get(ec,managed("candidates?"+query()+"&search=New&size=1"));assertEquals(200,candidates.status());assertEquals(2,candidates.body().get("totalElements").asInt());assertEquals(1,candidates.body().get("content").size());
         assertTrue(candidates.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
-        var json=candidates.body().toString();assertFalse(json.contains("email"));assertFalse(json.contains("password"));assertFalse(json.contains(outsider.id));
+        var json=candidates.body().toString();assertTrue(json.contains("email"));assertFalse(json.contains("password"));assertFalse(json.contains(outsider.id));assertFalse(json.contains(outsider.email));
+        var byEmail=get(ec,managed("candidates?"+query()+"&search="+URLEncoder.encode(newHr.email,java.nio.charset.StandardCharsets.UTF_8)));
+        assertEquals(200,byEmail.status());assertEquals(1,byEmail.body().get("totalElements").asInt());var person=byEmail.body().get("content").get(0);
+        assertEquals(newHr.id,person.get("userId").asString());assertEquals(newHr.email,person.get("email").asString());assertEquals(enterprise,person.get("organizationId").asString());assertFalse(person.get("organizationName").asString().isBlank());
+        assertEquals(0,get(ec,managed("candidates?"+query()+"&search="+URLEncoder.encode(outsider.email,java.nio.charset.StandardCharsets.UTF_8))).body().get("totalElements").asInt());
+        String otherEnterprise=jdbc.queryForObject("SELECT organization_id FROM memberships WHERE user_id=? AND role='ENTERPRISE'",String.class,outsider.id);
+        assertEquals(404,get(ec,managed("candidates?"+query().replace(enterprise,otherEnterprise)+"&search="+URLEncoder.encode(outsider.email,java.nio.charset.StandardCharsets.UTF_8))).status());
         assertEquals(2,get(ec,managed("assignments?"+query())).body().get("totalElements").asInt());
         assertEquals(400,get(ec,managed("assignments?"+query()+"&size=101")).status());assertEquals(400,get(ec,managed("candidates?"+query()+"&page=-1")).status());
         assertEquals(404,get(login(admin),managed("assignments?"+query())).status());
@@ -149,9 +155,39 @@ class AssignmentManagementIT {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_REVOKED' AND resource_id=?",Integer.class,parent));
         assertFalse(get(staffSession,managed("assignments/"+parent+"?"+query())).body().get("canRevoke").asBoolean());
     }
+    @Test void amendmentIsTimeOnlyCasIdempotentAndInvalidatesDependentMentors() throws Exception {
+        var actor=login(coordinator).context(coordinatorGrant);var oldHr=login(hr);var oldMentor=login(mentor);
+        var update=new LinkedHashMap<String,Object>();update.put("expectedVersion",1);update.put("validFrom",Instant.now().minusSeconds(30).truncatedTo(java.time.temporal.ChronoUnit.MICROS));update.put("validUntil",Instant.now().plusSeconds(5*86400).truncatedTo(java.time.temporal.ChronoUnit.MICROS));update.put("reasonCode","DUTIES_CHANGED");update.put("decisionRef","Synthetic reviewed scope duration");
+        var tooLong=new LinkedHashMap<>(update);tooLong.put("validUntil",Instant.now().plusSeconds(60*86400));assertEquals(422,call(actor,"PUT","/t3/context-assignments/"+hrGrant,tooLong,id(),true).status());
+        assertEquals(403,call(actor,"PUT","/t3/context-assignments/"+hrGrant,update,id(),false).status());
+        assertEquals(404,call(login(hr).context(hrGrant),"PUT","/t3/context-assignments/"+hrGrant,update,id(),true).status());
+        long hrVersion=jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,hr.id),mentorVersion=jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,mentor.id);
+        String operation=id();var changed=call(actor,"PUT","/t3/context-assignments/"+hrGrant,update,operation,true);assertEquals(200,changed.status(),changed.body().toString());assertEquals(2,changed.body().get("version").asInt());
+        assertEquals(200,call(actor,"PUT","/t3/context-assignments/"+hrGrant,update,operation,true).status());assertEquals(409,call(actor,"PUT","/t3/context-assignments/"+hrGrant,update,id(),true).status());
+        assertEquals(hrVersion+1,jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,hr.id));assertEquals(mentorVersion+1,jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,mentor.id));
+        assertEquals(401,get(oldHr,"/t3/context-assignments/me").status());assertEquals(401,get(oldMentor,"/t3/context-assignments/me").status());assertEquals(0,get(login(mentor),"/t3/context-assignments/me").body().size());
+        assertEquals(group,jdbc.queryForObject("SELECT group_id FROM internship_context_assignments WHERE id=?",String.class,mentorGrant));assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_AMENDED' AND resource_id=?",Integer.class,hrGrant));
+        var immutable=new LinkedHashMap<>(update);immutable.put("userId",newHr.id);assertEquals(400,call(actor,"PUT","/t3/context-assignments/"+hrGrant,immutable,id(),true).status());
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",coordinatorGrant);
+        assertEquals(403,call(login(coordinator).context(coordinatorGrant),"PUT","/t3/context-assignments/"+hrGrant,update,operation,true).status());
+    }
+    @Test void mentorAmendmentCannotReplaceOrExpandOwnerConsent() throws Exception {
+        var actor=login(hr).context(hrGrant);
+        var invitation=call(actor,"POST","/t3/mentor-invitations",Map.of("email",mentor.email,"enterpriseOrgId",enterprise,"termId",term,"groupIds",List.of(group),"decisionRef","Synthetic self-acceptance prerequisite"),id(),true);
+        assertEquals(202,invitation.status(),invitation.body().toString());String invite=invitation.body().get("invitationId").asString();
+        var accepted=call(login(mentor),"POST","/t3/mentor-invitations/"+invite+"/accept",Map.of("expectedVersion",1),id(),true);assertEquals(200,accepted.status(),accepted.body().toString());
+        String assignment=jdbc.queryForObject("SELECT id FROM internship_context_assignments WHERE mentor_invitation_id=?",String.class,invite);
+        Instant originalFrom=jdbc.queryForObject("SELECT valid_from FROM internship_context_assignments WHERE id=?",java.time.LocalDateTime.class,assignment).toInstant(ZoneOffset.UTC);
+        var reduced=new LinkedHashMap<String,Object>();reduced.put("expectedVersion",1);reduced.put("validFrom",originalFrom);reduced.put("validUntil",Instant.now().plusSeconds(86400).truncatedTo(java.time.temporal.ChronoUnit.MICROS));reduced.put("reasonCode","DUTIES_CHANGED");reduced.put("decisionRef","Synthetic narrower duration");
+        assertEquals(200,call(actor,"PUT","/t3/context-assignments/"+assignment,reduced,id(),true).status());
+        reduced.put("expectedVersion",2);reduced.put("validUntil",Instant.now().plusSeconds(2*86400).truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        var expanded=call(actor,"PUT","/t3/context-assignments/"+assignment,reduced,id(),true);assertEquals(409,expanded.status(),expanded.body().toString());assertEquals("MENTOR_ACCEPTANCE_REQUIRED",expanded.body().get("errorCode").asString());
+        assertEquals("ACCEPTED",jdbc.queryForObject("SELECT state FROM mentor_invitation_refs WHERE id=?",String.class,invite));assertEquals(group,jdbc.queryForObject("SELECT group_id FROM internship_context_assignments WHERE id=?",String.class,assignment));
+    }
     @Test void handoverUsesCurrentCaseVersionAndOnlyCurrentlyEligibleMentors() throws Exception {
         var actor=login(hr).context(hrGrant);var mentorOld=login(mentor);
         var options=get(actor,managed("cases/"+caseId+"/mentors?"+query()));assertEquals(200,options.status());assertEquals(mentor.id,options.body().get("content").get(0).get("userId").asString());
+        assertEquals(mentor.email,options.body().get("content").get(0).get("email").asString());assertEquals(enterprise,options.body().get("content").get(0).get("organizationId").asString());
         assertEquals(404,get(actor,managed("cases/"+id()+"/mentors?"+query())).status());
         var body=new LinkedHashMap<String,Object>();body.put("caseId",caseId);body.put("newMentorUserId",mentor.id);body.put("expectedCaseVersion",1);body.put("reasonCode","TEAM_CHANGED");
         assertEquals(409,call(actor,"POST","/t3/cases/"+caseId+"/mentor-handover",body,id(),true).status());

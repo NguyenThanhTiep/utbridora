@@ -55,8 +55,9 @@ public class SchoolDelegationAccess {
         if(rows.size()!=1) return false;Grant grant=rows.getFirst();
         if(!school.equals(grant.school()) || term!=null && !term.equals(grant.term())) return false;
         if(grant.parent()==null) {
-            var root=jdbc.queryForMap("SELECT root_kind,root_mandate_id FROM school_delegations WHERE id=?"+lockSuffix(),id);
-            if("MANDATE".equals(root.get("root_kind")))return jdbc.queryForObject("SELECT COUNT(*) FROM organization_mandates d JOIN users u ON u.id=d.subject_user_id JOIN memberships m ON m.user_id=u.id AND m.organization_id=d.organization_id AND m.role='SCHOOL_STAFF' AND m.active=true JOIN organizations o ON o.id=d.organization_id WHERE d.id=? AND d.organization_id=? AND d.subject_user_id=? AND d.state='ACTIVE' AND d.valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<d.valid_until AND u.status='ACTIVE' AND o.status='VERIFIED' AND NOT EXISTS(SELECT 1 FROM network_emergency_restrictions r WHERE r.restriction_state='ACTIVE' AND (r.mandate_id=d.id OR r.account_id=u.id OR r.organization_id=o.id))",Integer.class,root.get("root_mandate_id"),school,grant.grantor())==1;
+            var root=jdbc.queryForMap("SELECT root_kind,root_mandate_id,execution_mandate_id FROM school_delegations WHERE id=?"+lockSuffix(),id);
+            if(root.get("execution_mandate_id")!=null) return jdbc.queryForObject("SELECT COUNT(*) FROM organization_mandates d JOIN users u ON u.id=d.subject_user_id JOIN memberships m ON m.user_id=u.id AND m.organization_id=d.organization_id AND m.role='SCHOOL_STAFF' AND m.active=true JOIN organizations o ON o.id=d.organization_id JOIN terms t ON t.id=? AND t.school_org_id=o.id WHERE d.id=? AND d.organization_id=? AND d.subject_user_id=? AND d.state='ACTIVE' AND d.direct_scope='ACTIVE_TERMS' AND d.valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<d.valid_until AND JSON_CONTAINS(d.direct_permissions_json,JSON_QUOTE(?)) AND u.status='ACTIVE' AND o.status='VERIFIED' AND t.status='ACTIVE' AND UTC_TIMESTAMP(6)<CONVERT_TZ(DATE_ADD(t.end_date,INTERVAL 1 DAY),'+07:00','+00:00') AND NOT EXISTS(SELECT 1 FROM network_emergency_restrictions r WHERE r.restriction_state='ACTIVE' AND (r.mandate_id=d.id OR r.account_id=u.id OR r.organization_id=o.id))",Integer.class,grant.term(),root.get("execution_mandate_id"),school,grant.user(),permission)==1;
+            if("MANDATE".equals(root.get("root_kind")))return jdbc.queryForObject("SELECT COUNT(*) FROM organization_mandates d JOIN users u ON u.id=d.subject_user_id JOIN memberships m ON m.user_id=u.id AND m.organization_id=d.organization_id AND m.role='SCHOOL_STAFF' AND m.active=true JOIN organizations o ON o.id=d.organization_id WHERE d.id=? AND d.organization_id=? AND d.subject_user_id=? AND d.state='ACTIVE' AND d.valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<d.valid_until AND JSON_CONTAINS(d.permission_ceiling_json,JSON_QUOTE(?)) AND d.valid_from<=(SELECT valid_from FROM school_delegations WHERE id=?) AND d.valid_until>=(SELECT valid_until FROM school_delegations WHERE id=?) AND u.status='ACTIVE' AND o.status='VERIFIED' AND NOT EXISTS(SELECT 1 FROM network_emergency_restrictions r WHERE r.restriction_state='ACTIVE' AND (r.mandate_id=d.id OR r.account_id=u.id OR r.organization_id=o.id))",Integer.class,root.get("root_mandate_id"),school,grant.grantor(),permission,id,id)==1;
             if(!"LEGACY".equals(root.get("root_kind")))return false;
             return jdbc.queryForObject("SELECT COUNT(*) FROM memberships WHERE user_id=? AND active=true AND ((role='ADMIN' AND organization_id IS NULL) OR (role='SCHOOL_STAFF' AND organization_id=?))",Integer.class,grant.grantor(),school)>0;
         }
@@ -75,8 +76,25 @@ public class SchoolDelegationAccess {
         var result=new HashSet<String>();
         for(String id:jdbc.queryForList("SELECT id FROM school_delegations WHERE user_id=? AND school_org_id=? AND term_id=?",String.class,user,school,term)) {
             if(currentAssignment(id,user,school,term,"student_profile:school:read")) {
-                String value=jdbc.queryForObject("SELECT profile_read_fields_json FROM school_delegations WHERE id=? FOR SHARE",String.class,id);
-                result.addAll(List.of(vn.utbridora.auth.operations.WorkflowValues.JSON.readValue(value,String[].class)));
+                result.addAll(effectiveProfileFields(id));
+            }
+        }
+        return Set.copyOf(result);
+    }
+    /** A parent's field reduction must immediately narrow every descendant's projection. */
+    public Set<String> effectiveProfileFields(String assignment) {
+        var result=new HashSet<String>();var seen=new HashSet<String>();String id=assignment;boolean first=true;
+        while(id!=null) {
+            if(!seen.add(id)||seen.size()>32)return Set.of();
+            var rows=jdbc.queryForList("SELECT parent_id,root_kind,root_mandate_id,profile_read_fields_json,execution_mandate_id FROM school_delegations WHERE id=?"+lockSuffix(),id);
+            if(rows.size()!=1)return Set.of();var row=rows.getFirst();
+            var fields=new HashSet<>(List.of(vn.utbridora.auth.operations.WorkflowValues.JSON.readValue(row.get("profile_read_fields_json").toString(),String[].class)));
+            if(first){result.addAll(fields);first=false;}else result.retainAll(fields);
+            id=(String)row.get("parent_id");
+            if(id==null&&"MANDATE".equals(row.get("root_kind"))) {
+                var masks=jdbc.queryForList("SELECT "+(row.get("execution_mandate_id")!=null?"direct_profile_fields_json":"profile_field_ceiling_json")+" FROM organization_mandates WHERE id=?"+lockSuffix(),String.class,row.get("root_mandate_id"));
+                if(masks.size()!=1)return Set.of();
+                result.retainAll(List.of(vn.utbridora.auth.operations.WorkflowValues.JSON.readValue(masks.getFirst(),String[].class)));
             }
         }
         return Set.copyOf(result);

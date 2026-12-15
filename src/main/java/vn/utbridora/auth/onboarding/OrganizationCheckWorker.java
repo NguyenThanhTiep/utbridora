@@ -4,8 +4,13 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import vn.utbridora.auth.modules.cooperation.application.TaxAssessmentEngine;
@@ -15,11 +20,20 @@ import static vn.utbridora.auth.onboarding.OrganizationJson.*;
 
 /** Remote I/O occurs outside database transactions; completion is fenced by a finite lease. */
 @Component
+@Import(OrganizationCheckWorker.Scheduling.class)
 public class OrganizationCheckWorker implements AutoCloseable {
+    @EnableScheduling
+    @ConditionalOnProperty(name="app.onboarding.check-worker-enabled", havingValue="true", matchIfMissing=true)
+    static class Scheduling {}
+
+    private static final Logger log = LoggerFactory.getLogger(OrganizationCheckWorker.class);
     private final OrganizationCheckQueue queue;private final TaxAssessmentEngine tax;private final TaxVerificationProperties config;private final JdbcTemplate jdbc;private final boolean enabled;
     private final AtomicBoolean busy=new AtomicBoolean();
     private final ExecutorService executor=Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().name("organization-check-",0).factory());
     public OrganizationCheckWorker(OrganizationCheckQueue queue,TaxAssessmentEngine tax,TaxVerificationProperties config,JdbcTemplate jdbc,@Value("${app.onboarding.check-worker-enabled:true}") boolean enabled) {this.queue=queue;this.tax=tax;this.config=config;this.jdbc=jdbc;this.enabled=enabled;}
+    @jakarta.annotation.PostConstruct void reportWorkerConfiguration() {
+        log.info("Organization check worker enabled={}, taxMode={}", enabled, config.mode());
+    }
     @Scheduled(fixedDelay=2000) public void tick() {
         if(!enabled || !busy.compareAndSet(false,true))return;
         try {executor.execute(()->{try {runOne();}finally {busy.set(false);}});}
@@ -29,8 +43,13 @@ public class OrganizationCheckWorker implements AutoCloseable {
     private void runOne() {
         try {
             var w=queue.claim();if(w==null)return;
-            try {process(w);}catch(RuntimeException unavailable) {queue.finish(w,List.of(),"CHECK_UNAVAILABLE","LEGACY_UNKNOWN");}
-        }catch(RuntimeException unavailable) { /* Durable attempts/leases recover; never log private inputs. */ }
+            try {process(w);}catch(RuntimeException unavailable) {
+                log.warn("Organization check attempt failed: jobId={}, attempt={}, failureType={}", w.job(), w.number(), unavailable.getClass().getSimpleName());
+                queue.finish(w,List.of(),"CHECK_UNAVAILABLE","LEGACY_UNKNOWN");
+            }
+        }catch(RuntimeException unavailable) {
+            log.debug("Organization check queue unavailable: failureType={}", unavailable.getClass().getSimpleName());
+        }
     }
     void process(OrganizationCheckQueue.Work w) {
         var data=stored(w.input());var identity=data.get("identityKey");String code=identity.get("code").asString();

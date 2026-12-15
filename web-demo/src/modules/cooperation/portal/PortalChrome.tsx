@@ -2,7 +2,10 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { api, apiBlob } from '../../../api';
 import { workspaceHeaders, type Mandate, type Profile } from '../../partners/api';
+import type { PortalSide } from './navigation';
 import { loadWorkspaceLogo } from './workspaceLogo';
+import './context-bar.css';
+import './portal-chrome.css';
 
 /** Pick the published profile this viewer can actually read, so members without access skip a request that must fail. */
 async function readableProfile(org: string, fullDirectory: boolean, signal: AbortSignal): Promise<'directory' | 'discovery' | null> {
@@ -17,17 +20,19 @@ async function readableProfile(org: string, fullDirectory: boolean, signal: Abor
 /** Optional authorized artwork; failure must never block the working portal. */
 export function PortalChrome({
   org,
+  side,
   fullDirectory,
   revision,
   notifications,
-  actions,
+  scopeToggle,
   onLogoChange,
 }: {
   org: string;
+  side: PortalSide;
   fullDirectory: boolean;
   revision: number;
-  notifications: ReactNode;
-  actions?: ReactNode;
+  notifications?: ReactNode;
+  scopeToggle?: ReactNode;
   onLogoChange?: (logo: { org: string; name: string; url: string } | null) => void;
 }) {
   const [header, setHeader] = useState<HTMLElement | null>(null);
@@ -78,7 +83,7 @@ export function PortalChrome({
           if (controller.signal.aborted || profile.organizationId !== org) return;
           orgName = (profile.legalName || '').trim();
           const [nextCover, nextLogo] = await Promise.all([
-            fetchSlot(direct, profile.media, 'COVER').catch(() => ''),
+            side === 'enterprise' ? fetchSlot(direct, profile.media, 'COVER').catch(() => '') : '',
             fetchSlot(direct, profile.media, 'LOGO').catch(() => ''),
           ]);
           if (controller.signal.aborted) {
@@ -106,15 +111,15 @@ export function PortalChrome({
       if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
       if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
     };
-  }, [org, fullDirectory, revision, onLogoChange]);
+  }, [org, side, fullDirectory, revision, onLogoChange]);
 
   if (!header) return null;
-  const bellTarget = header.querySelector('.portal-header-notifications');
+  const notificationTarget = header.querySelector('.nav-workflow-notifications');
   return <>
-    {bellTarget && createPortal(notifications, bellTarget)}
-    {cover?.org === org && createPortal(<span className="portal-header-artwork" aria-hidden="true">
+    {notificationTarget && notifications && createPortal(notifications, notificationTarget)}
+    {side === 'enterprise' && cover?.org === org && createPortal(<span className="portal-header-artwork" aria-hidden="true">
       <img src={cover.url} alt="" onError={() => setCover(null)} />
     </span>, header)}
-    {actions && createPortal(<div className="portal-header-actions">{actions}</div>, header)}
+    {scopeToggle && createPortal(scopeToggle, header)}
   </>;
 }

@@ -10,25 +10,41 @@ import { workflowRead } from '../workflow-api';
 import { CaseStatus } from './CaseStatus';
 import { ScopeOperations } from './OperationsPage';
 import type { OperationsScope } from '../operations-types';
+import { CaseDirectory } from './CaseDirectory';
+import { academicTermDisplay, type AcademicTermReference } from '../../../ui/academicTerms';
+import { workflowPages } from '../workflow-api';
+import '../styles.css';
 
 type Lookup = { caseId: string };
 
-export function SchoolCaseLookup({ grants,userId }: { grants: Grant[];userId:string }) {
+export function SchoolCaseLookup({ grants,userId,organizationId }: { grants: Grant[];userId:string;organizationId?:string }) {
   const orgNames = useOrganizationNames();
   const schoolIds = [...new Set(grants.flatMap(grant =>
     grant.role === 'SCHOOL_STAFF' && grant.organizationId && grant.permissions.includes(workspacePermission)
       ? [grant.organizationId] : []))];
   const [selectedSchool, setSelectedSchool] = useState('');
-  const schoolId = schoolIds.includes(selectedSchool) ? selectedSchool : schoolIds[0];
+  const schoolId = organizationId || (schoolIds.includes(selectedSchool) ? selectedSchool : schoolIds[0]);
   if (!schoolId) return null;
+  if (!schoolIds.includes(schoolId)) return <section className="panel"><p role="alert">Chưa có quyền theo dõi hồ sơ ở tổ chức đang chọn. Hãy chọn trường có quyền hiện hành.</p></section>;
 
-  const schoolField = schoolIds.length > 1 && <label>Trường tra cứu<select value={schoolId}
+  const schoolField = !organizationId && schoolIds.length > 1 && <label>Trường tra cứu<select value={schoolId}
       onChange={event => setSelectedSchool(event.target.value)}>
       {schoolIds.map(id => <option key={id} value={id}>{orgNames[id] || 'Trường ' + formatEntityShort(id)}</option>)}
     </select></label>;
   return <div className="stack t3-evaluations t3-pro-surface">
-    <ScopedLookup schoolField={schoolField} key={schoolId} schoolId={schoolId} userId={userId} permissions={grants.find(g=>g.role==='SCHOOL_STAFF' && g.organizationId===schoolId && g.permissions.includes(workspacePermission))!.permissions} />
+    <SchoolDirectory schoolField={schoolField} key={userId+':'+schoolId} schoolId={schoolId} userId={userId} permissions={grants.find(g=>g.role==='SCHOOL_STAFF' && g.organizationId===schoolId && g.permissions.includes(workspacePermission))!.permissions} />
   </div>;
+}
+
+function SchoolDirectory(props:{schoolField:React.ReactNode;schoolId:string;userId:string;permissions:string[]}) {
+  const [terms,setTerms]=useState<(AcademicTermReference&{termId:string;schoolOrgId:string})[]>([]),[term,setTerm]=useState(''),[error,setError]=useState(''),[closed,setClosed]=useState(false);
+  useEffect(()=>{const c=new AbortController();void workflowPages<AcademicTermReference&{termId:string;schoolOrgId:string}>('/terms?schoolOrgId='+props.schoolId,undefined,c.signal).then(v=>{
+    if(c.signal.aborted)return;if(v.some(t=>t.schoolOrgId!==props.schoolId)){setClosed(true);return;}setTerms(v);if(v.length===1)setTerm(v[0].termId);
+  }).catch(e=>{if(!c.signal.aborted)setError(e instanceof Error?e.message:'Không tải được kỳ thực tập.');});return()=>c.abort();},[props.schoolId]);
+  const scope=useMemo<OperationsScope>(()=>({mode:'school',schoolId:props.schoolId,termId:term,userId:props.userId,permissions:props.permissions}),[props.schoolId,term,props.userId,props.permissions]);
+  return <><section className="panel stack"><h2>Theo dõi hồ sơ thực tập</h2><div className="case-directory-toolbar">{props.schoolField}<label>Kỳ theo dõi hồ sơ<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">Chọn kỳ thực tập…</option>{terms.map(t=><option key={t.termId} value={t.termId}>{academicTermDisplay(t).name}</option>)}</select></label></div>{error&&<p role="alert">{error}</p>}</section>
+    {closed?<p role="alert">Quyền truy cập đã thay đổi. Hãy tải lại trang để xác nhận phạm vi.</p>:term&&<CaseDirectory key={props.userId+':'+props.schoolId+':'+term} scope={scope} denied={()=>setClosed(true)}/>}
+    <details><summary>Tra cứu nâng cao bằng mã hồ sơ</summary><ScopedLookup {...props} schoolField={null}/></details></>;
 }
 
 function ScopedLookup({ schoolField,schoolId,userId,permissions }: { schoolField: React.ReactNode;schoolId: string;userId:string;permissions:string[] }) {

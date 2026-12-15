@@ -15,7 +15,7 @@ public class NotificationTargets {
         String resource=str(n,"resource_type"),id=str(n,"resource_id"),user=access.self(auth);UUID.fromString(id);
         return switch(resource){
             case "SELF" -> "/tai-khoan";
-            case "GROUP","FREELANCE_AGREEMENT" -> conversation(resource,id);
+            case "GROUP","FREELANCE_AGREEMENT","FREELANCE_APPLICATION" -> conversation(resource,id);
             case "SCREENING_CASE" -> "/tuyen-chon?recordId="+id;
             case "MEETING" -> {var m=access.one("SELECT owner_type,owner_id FROM workspace_meetings WHERE id=?",id);yield conversation(str(m,"owner_type"),str(m,"owner_id"))+"#meeting="+id;}
             case "TASK_ASSIGNMENT" -> {var a=access.one("SELECT case_id,student_user_id FROM internship_task_assignments WHERE id=?",id);yield (user.equals(a.get("student_user_id"))?"/thuc-tap/nhiem-vu":"/workspace/cases/"+a.get("case_id"))+"#assignment="+id;}
@@ -36,5 +36,5 @@ public class NotificationTargets {
         boolean schoolSide=access.school(auth,school,term,permission);String page=switch(kind){case "VERIFICATION"->"verifications";case "COOPERATION"->"cooperations";case "PROPOSAL"->"proposals";default->"placements";};
         return "/"+(schoolSide?"school":"enterprise")+"/"+page+"?orgId="+(schoolSide?school:enterprise)+(school!=null?"&schoolId="+school:"")+(term!=null?"&termId="+term:"")+"&recordId="+id+proposalScope;
     }
-    private static String conversation(String type,String id){if(!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT").contains(type))throw failure(404,"RESOURCE_NOT_FOUND");UUID.fromString(id);return "/trao-doi?ownerType="+type+"&ownerId="+id;}
+    private static String conversation(String type,String id){if(!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT","FREELANCE_APPLICATION").contains(type))throw failure(404,"RESOURCE_NOT_FOUND");UUID.fromString(id);return "/trao-doi?ownerType="+type+"&ownerId="+id;}
 }

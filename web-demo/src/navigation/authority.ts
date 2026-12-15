@@ -92,6 +92,7 @@ export function navigationFacts(me:Me,grants:Grant[],context:NavigationContext,s
     put(id,'entry','/auth/me/permissions:ENTRY_HINT_ONLY'); // entryScreens remains the candidate boundary.
   for(const id of ['conversation','screening','freelance'])put(id,'entry','SELF_ENTRY_HINT_ONLY:MODULE_STATUS_AND_OWNER_RECHECK');
   put('network-cases','entry','RELATED_PARTICIPANT_DISCOVERY:ENDPOINT_RECHECKS');
+  put('permission-management','entry','/permission-management/overview:SELF_AND_AUTHORIZED_MANAGEMENT_SCOPES');
   put('network-notifications','entry','/network-notifications:SELF_ENTRY');
   put('partner-discovery',status(sources.eligibility,v=>v.eligible),'/partner-discovery/eligibility');
   // Keep an explanatory discovery entry when email proof has not yet been established.

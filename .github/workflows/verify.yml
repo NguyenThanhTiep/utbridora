@@ -164,6 +164,8 @@ jobs:
             target/*browser-results.xml
             target/*browser.xml
             target/*browser.log
+            target/day3-calendar-runtime.xml
+            target/day3-calendar-runtime.log
             target/week3-*.png
             target/*e2e.log
             target/week5-restore-verification.json

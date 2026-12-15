@@ -1,3 +1,218 @@
 /* Keep these component styles above the legacy portal skin; responsive rules retain their order. */
 #root .chat-files,#root .chat-files label{min-width:0}#root .chat-files{display:grid;gap:10px}#root .chat-files>label{display:grid;gap:10px;padding:16px;background:#fff;border:1px dashed #9fbfc1;border-radius:12px;font-size:13px;color:#34545f}#root .chat-files input{box-sizing:border-box;width:100%;min-width:0;font:inherit;font-size:12px}#root .chat-files input::file-selector-button{border:1px solid #abc9c8;border-radius:8px;padding:9px 12px;margin-right:12px;color:#087577;background:#eef8f6;font-weight:650;cursor:pointer}#root .chat-files small{line-height:1.6;color:#526975;font-size:12px}#root .chat-files ul{padding:0;list-style:none;margin:0;display:grid;gap:8px}#root .chat-files li{min-width:0;overflow-wrap:anywhere;margin:0;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid #d6e5e5;border-radius:10px;background:#fff}#root .chat-files li>span{flex:1 1 200px;font-size:13px;line-height:1.6}#root .chat-files button{max-width:100%;overflow-wrap:anywhere;font-size:12px;min-height:38px}#root .chat-attachment{display:grid;gap:7px;margin:8px 0}#root .chat-attachment>button{display:flex;align-items:center;gap:8px;max-width:100%;text-align:left;border:1px solid #c2d9d9;background:#fff}#root .chat-file-size{font-size:11px;color:#59707a;white-space:nowrap}#root .screening-file-list{list-style:none;padding:0}#root .screening-file-list li{border:1px solid #dce7e8;border-radius:10px;padding:12px;margin-top:8px}#root .screening-file-list button{margin:5px 8px 0 0}
 @media(max-width:600px){#root .chat-files>label{padding:13px}#root .chat-files input::file-selector-button{display:block;margin:0 0 8px}#root .chat-files li{padding:12px}#root .chat-files li>span{flex-basis:100%}}
+
+/* Paste & drag-drop overlay + inline image previews */
+#root .chat-main { position: relative; }
+#root .chat-main.is-drag-over { outline: 2px dashed #0b927c; outline-offset: -4px; border-radius: 14px; }
+#root .chat-drop-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgba(235, 250, 246, 0.92);
+  border: 2px dashed #0b927c;
+  pointer-events: none;
+}
+#root .chat-drop-overlay span {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #b8e0d6;
+  color: #087463;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(11, 146, 124, 0.14);
+}
+#root .chat-file-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #d2e4e0;
+  flex-shrink: 0;
+}
+#root .chat-attachment-image-link {
+  display: inline-block;
+  width: fit-content;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d5e5e2;
+  background: #f6fbf9;
+}
+#root .chat-attachment-image {
+  display: block;
+  max-width: min(280px, 100%);
+  max-height: 220px;
+  object-fit: contain;
+}
+
+/* Zalo-style attachment preview tray */
+#root#root .chat-files-tray {
+  order: 2;
+  flex: 1 0 100%;
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #e4efec;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#root#root .chat-files-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#root#root .chat-files-tray-head strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #10322e;
+}
+#root#root .chat-files-tray-head button.chat-files-clear-all {
+  display: inline-flex !important;
+  align-items: center !important;
+  min-height: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 2px 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #5b726e !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#root#root .chat-files-tray-head button.chat-files-clear-all:hover:not(:disabled) {
+  color: #c23b4e !important;
+  background: #fdf0f2 !important;
+}
+#root#root .chat-files-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#root#root .chat-file-tile {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid #d4e4e0;
+  background: #f6fbf9;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+#root#root .chat-file-tile.is-image {
+  width: 78px;
+  height: 78px;
+}
+#root#root .chat-file-tile.is-doc {
+  height: 78px;
+  min-width: 120px;
+  max-width: 170px;
+  padding: 10px 30px 10px 10px;
+  display: flex;
+  align-items: center;
+}
+#root#root .chat-file-tile.is-failed {
+  border-color: #e59ca4;
+}
+#root#root .chat-file-tile-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#root#root .chat-file-tile-doc {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: #16403c;
+}
+#root#root .chat-file-tile-doc span {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+#root#root .chat-file-tile-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(16, 36, 44, 0.72);
+  backdrop-filter: blur(4px);
+}
+#root#root .chat-file-tile-actions button.chat-file-tile-btn {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+#root#root .chat-file-tile-actions button.chat-file-tile-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+#root#root .chat-file-tile-actions button.chat-file-tile-btn.is-delete:hover:not(:disabled) {
+  background: rgba(220, 68, 86, 0.85) !important;
+}
+#root#root .chat-file-tile-status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  background: rgba(15, 41, 58, 0.76);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#root#root button.chat-file-add-tile {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 78px !important;
+  height: 78px !important;
+  min-width: 78px !important;
+  min-height: 78px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1.5px dashed #b4d1ca !important;
+  border-radius: 10px !important;
+  background: #f8fbfa !important;
+  color: #46726a !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+#root#root button.chat-file-add-tile:hover {
+  border-color: #0b927c !important;
+  background: #ebf7f4 !important;
+  color: #0b7a68 !important;
+}

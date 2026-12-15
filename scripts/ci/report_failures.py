@@ -30,8 +30,21 @@ for group, reports in groups:
             counts['tests'] += 1
             for tag, field in [('failure', 'failures'), ('error', 'errors'), ('skipped', 'skipped')]:
                 counts[field] += case.find(tag) is not None
-            if group == 'browser' and (case.find('failure') is not None or case.find('error') is not None):
-                browser_failures.append(f'{path.name}: {case.get("classname")}.{case.get("name")}')
+            if group == 'browser':
+                problem = case.find('failure')
+                if problem is None:
+                    problem = case.find('error')
+                if problem is not None:
+                    # Publish only the repository source location. Assertion text can include fixture data.
+                    source = re.search(r'[\\/]web-demo[\\/](tests[\\/][\w./\\-]+\.ts):(\d+):(\d+)', problem.text or '')
+                    name = f'{path.name}: {case.get("classname")}.{case.get("name")}'
+                    if source:
+                        filename, line, column = source.groups()
+                        filename = filename.replace('\\', '/')
+                        location = f'file=web-demo/{filename},line={line},col={column},'
+                    else:
+                        location = ''
+                    browser_failures.append((location, name))
     summary = dict(group=group, sourceSha=os.environ.get('GITHUB_SHA'), counts=counts,
                    suiteCount=len(reports), reportDigest=hashlib.sha256('\n'.join(digests).encode()).hexdigest())
     if group == 'integration':
@@ -63,5 +76,5 @@ for path in sorted(directory.glob('TEST-*.xml')):
         detail = re.sub(r'jdbc:\S+', '<database>', detail)
         print('::error title=Integration test failed::' + escape(detail[:2000]))
 
-for name in browser_failures:
-    print('::error title=Browser test failed::' + escape(name[:500]))
+for location, name in browser_failures:
+    print(f'::error {location}title=Browser test failed::' + escape(name[:500]))

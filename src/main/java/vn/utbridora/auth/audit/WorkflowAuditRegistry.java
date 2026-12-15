@@ -7,6 +7,9 @@ import java.util.Set;
 final class WorkflowAuditRegistry {
     record Spec(String resourceType,Set<String> fields) {}
     static final Map<String,Spec> ACTIONS=Map.ofEntries(
+        Map.entry("MENTOR_EVALUATION_TEMPLATE_SAVED",new Spec("evaluation_template",Set.of("groupId","templateVersion"))),
+        Map.entry("CAPABILITY_AMENDED",new Spec("capability_assignment",Set.of("assignmentKind","reasonCode","decisionRef","oldVersion","newVersion","before","after"))),
+        Map.entry("GROUP_RENAMED",new Spec("internship_group",Set.of())),
         Map.entry("MEETING_SCHEDULED",new Spec("meeting",Set.of("version","scheduleVersion"))),
         Map.entry("MEETING_RESCHEDULED",new Spec("meeting",Set.of("version","scheduleVersion"))),
         Map.entry("MEETING_CANCELLED",new Spec("meeting",Set.of("version","scheduleVersion"))),
@@ -31,6 +34,9 @@ final class WorkflowAuditRegistry {
         Map.entry("SCREENING_ATTEMPT_CHANGED",new Spec("screening_attempt",Set.of("version","eventType"))),
         Map.entry("SCREENING_REQUIREMENT_CHANGED",new Spec("screening_requirement",Set.of("version","eventType"))),
         Map.entry("COLLABORATION_MESSAGE_CREATED",new Spec("collaboration_message",Set.of("conversationId","sequence","version"))),
+        Map.entry("COLLABORATION_MESSAGE_PINNED",new Spec("collaboration_message",Set.of("conversationId","version"))),
+        Map.entry("COLLABORATION_MESSAGE_UNPINNED",new Spec("collaboration_message",Set.of("conversationId","version"))),
+        Map.entry("COLLABORATION_MESSAGE_RECALLED",new Spec("collaboration_message",Set.of("conversationId","version"))),
         Map.entry("COLLABORATION_CURSOR_ADVANCED",new Spec("conversation_read_cursor",Set.of("throughSequence","version"))),
         Map.entry("COLLABORATION_PREFERENCE_CHANGED",new Spec("notification_preference",Set.of("version"))),
         Map.entry("NETWORK_CONNECTION_CHANGED",new Spec("network_connection",Set.of("version","eventType"))),
@@ -54,7 +60,8 @@ final class WorkflowAuditRegistry {
         Map.entry("ORG_APPLICATION_REVIEWED",new Spec("organization_lifecycle",Set.of("version","submissionNo","policyVersion"))),
         Map.entry("ORG_APPLICATION_DECIDED",new Spec("organization_lifecycle",Set.of("version","submissionNo","policyVersion"))),
         Map.entry("ORG_MANDATE_GRANTED",new Spec("organization_lifecycle",Set.of("version","applicationId","submissionNo"))),
-        Map.entry("ORG_MANDATE_PERMISSIONS_ADDED",new Spec("organization_lifecycle",Set.of("version","decisionId"))),
+        Map.entry("ORG_MANDATE_PERMISSIONS_ADDED",new Spec("organization_lifecycle",Set.of("version","decisionId","addedPermissionCodes","removedPermissionCodes","addedProfileFields","removedProfileFields","directPermissionCodes","directProfileReadFields","directScope"))),
+        Map.entry("ORG_MANDATE_PERMISSIONS_AMENDED",new Spec("organization_lifecycle",Set.of("version","decisionId","addedPermissionCodes","removedPermissionCodes","addedProfileFields","removedProfileFields","directPermissionCodes","directProfileReadFields","directScope"))),
         Map.entry("ORG_MANDATE_REVOKED",new Spec("organization_lifecycle",Set.of("version","reasonCode"))),
         Map.entry("ORG_STATUS_CHANGED",new Spec("organization_lifecycle",Set.of("version","reasonCode"))),
         Map.entry("ORG_TERM_CREATED",new Spec("organization_lifecycle",Set.of("version"))),

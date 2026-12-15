@@ -9,7 +9,9 @@ final class FreelancePreviewData {
   f.jdbc.update("INSERT IGNORE INTO school_delegation_permissions SELECT id,'PROJECT_REVIEW' FROM school_delegations WHERE user_id=? AND parent_id IS NULL",FreelanceIT.id(2));
   f.jdbc.update("INSERT IGNORE INTO school_delegation_permissions SELECT id,'PROJECT_CANCELLATION_RESOLVE' FROM school_delegations WHERE user_id=? AND parent_id IS NULL",FreelanceIT.id(2));
   String root=f.jdbc.queryForObject("SELECT id FROM organization_mandates WHERE subject_user_id=? AND kind='ENTERPRISE_PRIMARY' AND state='ACTIVE' ORDER BY id LIMIT 1",String.class,primary);
-  f.jdbc.update("UPDATE organization_mandates SET permission_ceiling_json=JSON_ARRAY_APPEND(permission_ceiling_json,'$','FREELANCE_PROJECT_MANAGE','$','FREELANCE_PROJECT_DELEGATE') WHERE id=?",root);
+  var ceiling=new TreeSet<>(vn.utbridora.auth.onboarding.OrganizationMandateExecution.values(f.jdbc.queryForObject("SELECT permission_ceiling_json FROM organization_mandates WHERE id=?",String.class,root)));
+  ceiling.addAll(Set.of("FREELANCE_PROJECT_MANAGE","FREELANCE_PROJECT_DELEGATE"));
+  f.jdbc.update("UPDATE organization_mandates SET permission_ceiling_json=? WHERE id=?",vn.utbridora.auth.operations.WorkflowValues.JSON.writeValueAsString(ceiling),root);
   var s=new FreelanceIT();s.f=f;s.port=port;s.primary=primary;s.manager=f.coordinator;s.student=f.student;s.reviewer=f.school;s.now=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
   var a=create(s,"Bộ A · Công cụ đối soát dữ liệu");String projectA=a.get("id").toString();s.ok(s.call(s.manager,"POST","/projects/"+projectA+"/submit",s.reason(s.v("freelance_projects",projectA)),FreelanceIT.key()),200);s.review("APPROVE");s.ok(s.call(s.manager,"POST","/projects/"+projectA+"/publish",s.reason(s.v("freelance_projects",projectA)),FreelanceIT.key()),200);String agreementA=s.decide(s.offer(s.applied()).get("id").toString(),"ACCEPT",FreelanceIT.key()).get("id").toString();
   var b=create(s,"Bộ B · Tài liệu quy trình kiểm thử");String projectB=b.get("id").toString();

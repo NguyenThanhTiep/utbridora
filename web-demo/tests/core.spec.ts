@@ -89,7 +89,7 @@ test('Khóa, mở tài khoản và quản lý membership trên giao diện', asy
   await confirm('Thu hồi vai trò?', 'Thu hồi vai trò');
   await expect(page.getByRole('button', { name: 'Thu hồi', exact: true })).toHaveCount(1);
 });
-test('Phiên bị thu hồi chặn API và khóa trang bằng hộp đăng nhập lại', async ({ page, browser, baseURL }) => {
+test('Phiên bị thu hồi chặn API và chuyển về trang đăng nhập', async ({ page, browser, baseURL }) => {
   const studentContext = await browser.newContext({ baseURL });
   const studentPage = await studentContext.newPage();
   try {
@@ -99,15 +99,13 @@ test('Phiên bị thu hồi chặn API và khóa trang bằng hộp đăng nhậ
     await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
     await page.getByRole('button', { name: 'Thu hồi phiên đăng nhập', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Đã thu hồi các phiên cũ');
-    const destination=studentPage.url();
     await studentPage.evaluate(async()=>{
       const path='/src/api.ts';const client=await import(path);
       try{await client.api('/auth/me/permissions');}catch{}
     });
     expect((await studentPage.request.get('/api/v1/auth/me')).status()).toBe(401);
-    await expect(studentPage).toHaveURL(destination);
-    await expect(studentPage.locator('.workspace')).toHaveAttribute('inert','');
-    await expect(studentPage.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
-    await expect(studentPage.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toContainText('Phiên đã hết hạn hoặc bị thu hồi');
+    await expect(studentPage).toHaveURL('/dang-nhap');
+    await expect(studentPage.locator('.workspace')).toHaveCount(0);
+    await expect(studentPage.getByText(/Phiên đã hết hạn hoặc bị thu hồi/)).toBeVisible();
   } finally { await studentContext.close(); }
 });

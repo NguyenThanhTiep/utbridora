@@ -252,6 +252,14 @@ test('UX UI mock: 400 SCHEMA_VALIDATION có fieldErrors hiện dưới ô, 400 k
 
 test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page }) => {
   const keys: string[] = [];
+  const membership = { role: 'STUDENT', organizationId: SCHOOL_ID };
+  await page.route('**/api/v1/**', route => route.fulfill({ status: 404, json: envelope('RESOURCE_NOT_FOUND', 'Fixture route missing') }));
+  await page.route('**/api/v1/auth/activity', route => route.fulfill({ json: { idleTimeoutSeconds: 1800 } }));
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    userId: profileView(3, null).studentUserId, email: 'student@example.test', displayName: 'Sinh viên kiểm thử', memberships: [membership],
+  } }));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ ...membership, permissions: ['student_profile:self:read'] }] }));
+  await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf' } }));
   const responses = [
     { status: 403, contentType: 'application/json', body: JSON.stringify(envelope('ACCESS_DENIED', 'Thông điệp gốc từ server.')) },
     { status: 429, contentType: 'application/json', body: JSON.stringify(envelope('RESEND_RATE_LIMITED', 'Thông điệp gốc từ server.')) },
@@ -264,7 +272,7 @@ test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page
     keys.push(route.request().headers()['idempotency-key']);
     return route.fulfill(responses[keys.length - 1]);
   });
-  await openProfile(page);
+  await page.goto('/ho-so');
   await page.getByLabel('Số điện thoại', { exact: true }).fill('0901234567');
   const save = page.getByRole('button', { name: 'Lưu thông tin chung', exact: true });
   for (const expected of ['Bạn không có quyền thực hiện thao tác', 'Có quá nhiều yêu cầu', 'Không thể xử lý yêu cầu', 'Không thể xử lý yêu cầu']) {
@@ -274,9 +282,9 @@ test('UX UI mock: lưu gặp 403, 429, HTML, JSON null rồi 401', async ({ page
     await expect(save).toBeEnabled();
   }
   await save.click();
-  await expect(page.getByRole('dialog',{name:'Đăng nhập lại để tiếp tục',exact:true})).toBeVisible();
-  await expect(page.locator('.workspace')).toHaveAttribute('inert','');
-  await expect(page.getByLabel('Số điện thoại',{exact:true})).toHaveValue('0901234567');
+  await expect(page).toHaveURL('/dang-nhap');
+  await expect(page.locator('.workspace')).toHaveCount(0);
+  await expect(page.getByLabel('Số điện thoại',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Phiên đã hết hạn hoặc bị thu hồi', { exact: false })).toBeVisible();
   // Cùng nội dung bản nháp thì thử lại bằng cùng Idempotency-Key (C.0 v1.0 dòng 92-94).
   expect(keys).toHaveLength(5);
@@ -289,7 +297,7 @@ test('UX UI mock: nhiều học kỳ đang mở thì cho chọn, chưa có hồ 
   await page.route('**/api/v1/terms?**', route => route.fulfill({ json: termsPage([
     term(TERM_ID, 'HK1-DEMO', 'ACTIVE'), term(otherTerm, 'HK2-DEMO', 'ACTIVE'), term('00000000-0000-4000-8000-000000000023', 'HK0-DEMO', 'CLOSED')]) }));
   await page.route('**/api/v1/students/me/profile**', route => {
-    requested.push(new URL(route.request().url()).searchParams.get('termId') || '');
+    if(!new URL(route.request().url()).pathname.endsWith('/academic-identity'))requested.push(new URL(route.request().url()).searchParams.get('termId') || '');
     return route.fulfill({ status: 404, json: { error: 'RESOURCE_NOT_FOUND', message: 'Không tìm thấy.' } });
   });
   await openProfile(page);
@@ -589,13 +597,15 @@ test('UX UI mock: S07 thay Công việc của tôi, hiện vị trí đã chốt
   await expect(mine.getByRole('heading', { name: 'Thực tập Java thử nghiệm', exact: true })).toBeVisible();
   await expect(mine.getByText('Doanh nghiệp thử nghiệm', { exact: true })).toBeVisible();
   await expect(mine.getByText('Đang thực tập', { exact: true })).toBeVisible();
-  await expect(mine.getByText(/^Kỳ HK1-DEMO:/)).toBeVisible();
+  await mine.getByText('Xem thời gian thực tập',{exact:true}).click();
+  await expect(mine.getByRole('progressbar', { name: 'Thời gian đã qua' })).toBeVisible();
   await expect(page.locator('article').getByRole('button', { name: 'Nhiệm vụ thử nghiệm', exact: true })).toBeVisible();
   await expect(page.locator('article').getByRole('button', { name: 'Bắt đầu làm', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true })).toHaveCount(0);
   await navigate(page, 'Báo cáo và đánh giá');
   await expect(page.getByRole('tab', { name: 'Báo cáo tuần', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).locator('option[value="'+CASE_ID+'"]', { hasText: 'Doanh nghiệp thử nghiệm · HK1-DEMO · Đang thực tập' })).toHaveCount(1);
+  const reportCase = page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true });
+  await expect(reportCase.locator(`option[value="${CASE_ID}"]`)).toHaveCount(1);
 });
 
 test('UX UI mock: chưa có nhiệm vụ thì không đoán caseId và không gọi API kết quả', async ({ page }) => {

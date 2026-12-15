@@ -6,7 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import vn.utbridora.auth.operations.OperationErrors.Error;
 import vn.utbridora.auth.modules.internship.domain.WorkspaceRuleException;
 
-@RestControllerAdvice(assignableTypes={InternshipOperationsController.class,PlacementIntakeController.class,CaseClosureController.class})
+@RestControllerAdvice(assignableTypes={InternshipOperationsController.class,PlacementIntakeController.class,CaseClosureController.class,CaseDirectoryController.class})
 public class OperationsHttpErrors {
     @ExceptionHandler(WorkspaceRuleException.class) public ResponseEntity<WorkspaceErrorMapping.Envelope> workspace(WorkspaceRuleException failure,HttpServletRequest request) {
         var mapped=WorkspaceErrorMapping.map(failure,java.util.UUID.fromString(id(request)));return ResponseEntity.status(mapped.status()).body(mapped.body());

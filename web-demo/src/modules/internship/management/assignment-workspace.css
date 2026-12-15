@@ -1,5 +1,5 @@
 #root #main-content:has(.assignment-workspace),
-#root #main-content:has(.assignment-workspace) > .app-page-stage {
+#root #main-content:has(.assignment-workspace) > .workspace-route-content > .app-page-stage {
   align-content: start;
   justify-items: stretch;
 }
@@ -30,6 +30,22 @@
   align-items: end;
   gap: 12px;
 }
+
+.assignment-selected-person {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #cce8dd;
+  border-radius: 10px;
+  background: #f3faf7;
+}
+.assignment-selected-person > strong { color: #087b68; font-size: 13px; }
+.assignment-selected-person dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.assignment-selected-person dl > div { display: grid; gap: 4px; min-width: 0; }
+.assignment-selected-person dt { color: #64748b; font-size: 12px; font-weight: 600; }
+.assignment-selected-person dd { color: #142f40; margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .assignment-selected-person dl { grid-template-columns: minmax(0, 1fr); } }
 
 .assignment-scope-panel .assignment-toolbar:has(> label + label) {
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;

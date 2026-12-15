@@ -1,5 +1,5 @@
 #root #main-content:has(.school-preference-review),
-#root #main-content:has(.school-preference-review) > .app-page-stage {
+#root #main-content:has(.school-preference-review) > .workspace-route-content > .app-page-stage {
   align-content: start;
   justify-items: stretch;
 }

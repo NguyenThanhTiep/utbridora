@@ -341,7 +341,7 @@ test('reset validates Unicode characters, UTF-8 bytes and confirmation before se
   expect(requests).toEqual([{ token: 'browser-test-token', newPassword: '界'.repeat(24) }]);
 });
 
-test('a successful login restores its account and session expiry locks the current page for reauthentication', async ({ page }) => {
+test('session expiry opens the standard login and signing in returns to the account', async ({ page }) => {
   await anonymous(page);
   await page.route('**/api/v1/auth/login', route => route.fulfill({ json: {
     userId: 'browser-test-user', email: 'login@example.test', displayName: 'Người dùng từ API', memberships: [],
@@ -353,11 +353,13 @@ test('a successful login restores its account and session expiry locks the curre
   await expect(page.getByRole('heading', { name: 'Tài khoản của tôi', exact: true })).toBeVisible();
   const destination = page.url();
   await page.evaluate(() => window.dispatchEvent(new Event('session-expired')));
-  const dialog = page.getByRole('dialog', { name: 'Đăng nhập lại để tiếp tục', exact: true });
-  await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Phiên đã hết hạn hoặc bị thu hồi.');
-  await expect(dialog).toContainText('login@example.test');
-  await expect(page.locator('.workspace')).toHaveAttribute('inert', '');
+  await expect(page).toHaveURL(loginPath);
+  await expect(page.getByText(sessionExpired)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Đăng nhập lại để tiếp tục' })).toHaveCount(0);
+  await expect(page.locator('.workspace')).toHaveCount(0);
+  await page.getByLabel('Email', { exact: true }).fill('login@example.test');
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(destination);
 });
 
@@ -381,20 +383,22 @@ for (const width of [320, 390]) test(`phone access form keeps touch targets and 
 });
 
 test('all four access screens fit desktop, tablet and small phones without horizontal scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await anonymous(page);
-  for (const width of [1440, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
-      await page.goto(path === '/forgot' ? loginPath : path);
-      if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
-      await expect(page.locator('.auth-form')).toBeVisible();
-      await expect(page.locator('.auth-submit')).toBeVisible();
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
-      const card = await page.locator('.auth-card').boundingBox();
-      expect(card!.x).toBeGreaterThanOrEqual(0);
-      expect(card!.x + card!.width).toBeLessThanOrEqual(width);
+  for (const path of [loginPath, '/forgot', '/reset-password#token=layout-test', '/accept-invitation#token=layout-test']) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    if (path !== loginPath) await page.goto(path === '/forgot' ? loginPath : path);
+    if (path === '/forgot') await page.getByRole('button', { name: 'Quên mật khẩu?', exact: true }).click();
+    await expect(page.locator('.auth-form')).toBeVisible();
+    await expect(page.locator('.auth-submit')).toBeVisible();
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
       if (width < 701) await expect(page.locator('.auth-story')).toBeHidden();
       else await expect(page.locator('.auth-story')).toBeVisible();
+      await expect.poll(() => page.locator('.auth-card').evaluate(card => {
+        const bounds = card.getBoundingClientRect();
+        return Math.max(-bounds.left, bounds.right - innerWidth, document.documentElement.scrollWidth - innerWidth);
+      }), { message: `Expected ${path.split('#')[0]} to fit at ${width}px` }).toBeLessThanOrEqual(1);
       if (width === 390 && path === loginPath) await page.screenshot({ path: 'test-results/auth-mobile.png', fullPage: true });
       if (width === 1440 && path !== loginPath) await page.screenshot({ path: `test-results/auth-${path.split('/')[1].split('#')[0]}-desktop.png`, fullPage: true });
     }

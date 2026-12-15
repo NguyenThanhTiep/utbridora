@@ -22,6 +22,7 @@ export const groupTitles:Record<string,string>={
   "account": "Tài khoản của tôi"
 };
 export const placements:Record<ScreenId,Placement>={
+  "permission-management":{"group":"organization","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Thông tin tự xem và phạm vi quản lý được máy chủ kiểm tra riêng."},
   "conversation":{"group":"internship","audiences":["personal","student","school","enterprise","admin"],"surface":"detail","note":"Owner access is checked by the existing conversation API."},
   "screening":{"group":"opportunities","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Case visibility is checked by the existing screening API."},
   "freelance":{"group":"opportunities","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Project and Agreement commands retain their owner guards."},

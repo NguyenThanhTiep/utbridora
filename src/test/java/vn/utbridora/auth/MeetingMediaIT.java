@@ -56,15 +56,102 @@ class MeetingMediaIT {
     }
     @Test void hostPolicyStillCreatesAndConsumesOwnAdmission()throws Exception{open();String aid=request(hr);String body=f.ok(hr.call("POST",path("/join"),join(aid),c.id(),true),200);assertTrue(body.contains("participantIdentity"));assertEquals("CONSUMED",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_admissions WHERE id=?",String.class,aid));}
     @Test void invitedParticipantCanRespondAfterHostOpenedWithoutBypassingAdmission()throws Exception{open();assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());long current=version();f.ok(student.call("POST",path("/rsvp"),c.rsvp(current,"ACCEPT"),c.id(),true),200);String admission=request(student);assertEquals("WAITING",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_admissions WHERE id=?",String.class,admission));notificationProjection.project();assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND title='Có người xin vào phòng chờ'",Integer.class,f.hr.id,meeting));assertEquals(409,student.call("POST",path("/join"),join(admission),c.id(),true).statusCode());approve(admission);f.ok(student.call("POST",path("/join"),join(admission),c.id(),true),200);}
+    @Test void onlyJoinedSessionCanReadRoomDisplayNames() throws Exception {
+        f.jdbc.update("UPDATE users SET display_name=? WHERE id=?", "Sinh vien Thu", f.student.id);
+        accept();
+        open();
+        String hostAdmission = request(hr);
+        f.ok(hr.call("POST", path("/join"), join(hostAdmission), c.id(), true), 200);
+        assertEquals(404, student.call("GET", path("/media-participants"), null, null, false).statusCode());
+        String admission = request(student);
+        approve(admission);
+        String credential = f.ok(student.call("POST", path("/join"), join(admission), c.id(), true), 200);
+        String identity = f.field(credential, "participantIdentity");
+        String labels = f.ok(hr.call("GET", path("/media-participants"), null, null, false), 200);
+        assertFalse(labels.contains("Sinh vien Thu")); // The joined-session fence does not replace profile sharing.
+        assertFalse(labels.contains(identity));
+        assertFalse(labels.contains(f.student.id));
+        var otherSession = f.login(f.student, null);
+        assertEquals(404, otherSession.call("GET", path("/media-participants"), null, null, false).statusCode());
+    }
+    @Test void onlyJoinedHostCanPinForTheRoomAndClosedConnectionsStopBeingPinned() throws Exception {
+        accept();
+        open();
+        String guestAdmission = request(student);
+        approve(guestAdmission);
+        String guest = f.field(f.ok(student.call("POST", path("/join"), join(guestAdmission), c.id(), true), 200), "participantIdentity");
+        String pin = path("/presentation-pin/" + guest);
+        assertEquals(404, hr.call("PUT", pin, null, null, true).statusCode());
+        String hostAdmission = request(hr);
+        f.ok(hr.call("POST", path("/join"), join(hostAdmission), c.id(), true), 200);
+        assertEquals(404, student.call("PUT", pin, null, null, true).statusCode());
+        assertEquals(204, hr.call("PUT", pin, null, null, true).statusCode());
+        assertEquals(guest, f.field(f.ok(student.call("GET", path(""), null, null, false), 200), "presentationPinIdentity"));
+        assertEquals(204, hr.call("DELETE", path("/presentation-pin"), null, null, true).statusCode());
+        assertFalse(f.ok(student.call("GET", path(""), null, null, false), 200).contains(guest));
+        assertEquals(204, hr.call("PUT", pin, null, null, true).statusCode());
+        f.ok(student.call("POST", path("/leave"), Map.of(), c.id(), true), 202);
+        assertFalse(f.ok(hr.call("GET", path(""), null, null, false), 200).contains(guest));
+    }
     @Test void noResponseDeclineWindowAndOutsiderNeverGetTokens()throws Exception{open();assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());assertEquals(404,f.login(f.otherStudent,null).call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());assertEquals(404,student.call("GET",path("/admissions"),null,null,false).statusCode());assertEquals(0,provider.issues);}
+    @Test void anInvitedStudentCanConfirmAttendanceAfterTheGroupRoomOpens() throws Exception {
+        open();
+        var before = f.ok(student.call("GET", path(""), null, null, false), 200);
+        assertTrue(before.contains("CONFIRM_ATTENDANCE"));
+        var confirmed = f.ok(student.call("POST", path("/rsvp"), c.rsvp(version(), "ACCEPT"), c.id(), true), 200);
+        assertFalse(confirmed.contains("CONFIRM_ATTENDANCE"));
+        assertTrue(confirmed.contains("MEDIA_ACTIVE"));
+        String admission = request(student);
+        var queue = f.ok(hr.call("GET", path("/admissions"), null, null, false), 200);
+        assertTrue(queue.contains(admission));
+        assertEquals(409, student.call("POST", path("/join"), join(admission), c.id(), true).statusCode());
+        assertEquals(0, provider.issues);
+    }
     @Test void expiredAdmissionAndGenerationCannotJoin()throws Exception{accept();open();String aid=request(student);approve(aid);f.jdbc.update("UPDATE workspace_meeting_admissions SET expires_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE id=?",aid);assertEquals(409,student.call("POST",path("/join"),join(aid),c.id(),true).statusCode());assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",2),c.id(),true).statusCode());assertEquals(0,provider.issues);}
-    @Test void rejoinAfterReloadNeedsOldIdentityRevokedAndFreshApproval()throws Exception{accept();open();String a=request(student);approve(a);f.ok(student.call("POST",path("/join"),join(a),c.id(),true),200);f.ok(student.call("POST",path("/leave"),Map.of(),c.id(),true),202);String next=request(student);approve(next);assertEquals(409,student.call("POST",path("/join"),join(next),c.id(),true).statusCode());drain();f.ok(student.call("POST",path("/join"),join(next),c.id(),true),200);assertEquals(2,provider.issues);assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_identities WHERE meeting_id=? AND revoked_at IS NULL",Integer.class,meeting));}
+    @Test void returningStudentKeepsApprovalAfterOldConnectionCloses() throws Exception {
+        accept();
+        open();
+        assertFalse(f.ok(student.call("GET", path(""), null, null, false), 200).contains("MEDIA_REJOIN"));
+        String first = request(student);
+        approve(first);
+        f.ok(student.call("POST", path("/join"), join(first), c.id(), true), 200);
+        var returning = f.login(f.student, null);
+        assertTrue(f.ok(returning.call("GET", path(""), null, null, false), 200).contains("MEDIA_REJOIN"));
+        f.ok(returning.call("POST", path("/leave"), Map.of(), c.id(), true), 202);
+        String approval = f.ok(returning.call("POST", path("/admissions"), Map.of("scheduleVersion", 1), c.id(), true), 201);
+        assertEquals("APPROVED", f.field(approval, "state"));
+        String next = f.field(approval, "id");
+        assertNotEquals(first, next);
+        assertEquals(409, returning.call("POST", path("/join"), join(next), c.id(), true).statusCode());
+        drain();
+        f.ok(returning.call("POST", path("/join"), join(next), c.id(), true), 200);
+        assertEquals(2, provider.issues);
+    }
+
+    @Test void hostCanReturnToTheSameOpenRoomWithoutDisturbingAnAttendee() throws Exception {
+        accept();
+        open();
+        String guest = request(student);
+        approve(guest);
+        String guestIdentity = f.field(f.ok(student.call("POST", path("/join"), join(guest), c.id(), true), 200), "participantIdentity");
+        String first = request(hr);
+        f.ok(hr.call("POST", path("/join"), join(first), c.id(), true), 200);
+        assertTrue(f.ok(hr.call("GET", path(""), null, null, false), 200).contains("MEDIA_REJOIN"));
+        f.ok(hr.call("POST", path("/leave"), Map.of(), c.id(), true), 202);
+        drain();
+        String next = request(hr);
+        assertNotEquals(first, next);
+        f.ok(hr.call("POST", path("/join"), join(next), c.id(), true), 200);
+        assertFalse(provider.revoked.contains(guestIdentity));
+        assertEquals("OPEN", f.field(f.ok(hr.call("GET", path(""), null, null, false), 200), "state"));
+        assertEquals(1, provider.rooms.size());
+    }
     @Test void removeBlocksImmediatelyAndMustRevokeBeforeConfirmed()throws Exception{accept();open();String aid=request(student);approve(aid);String key=c.id(),joined=f.ok(student.call("POST",path("/join"),join(aid),key,true),200);String identity=f.field(joined,"participantIdentity");var input=reason();String removeKey=c.id();String op=f.ok(hr.call("POST",path("/participants/"+f.student.id+"/remove"),input,removeKey,true),202);assertEquals(op,f.ok(hr.call("POST",path("/participants/"+f.student.id+"/remove"),input,removeKey,true),202));assertFalse(provider.revoked.contains(identity));assertEquals(404,student.call("POST",path("/join"),join(aid),key,true).statusCode());provider.failRemove=true;drain();assertFalse(provider.revoked.contains(identity));assertTrue(f.ok(hr.call("GET",path("/media-operations/"+f.field(op,"id")),null,null,false),200).contains("FAILED"));provider.failRemove=false;drain();assertTrue(provider.revoked.contains(identity));}
     @Test void endingPersistedBeforeProviderFailureAndAllIssuedIdentitiesRevoked()throws Exception{accept();open();String a=request(student);approve(a);f.ok(student.call("POST",path("/join"),join(a),c.id(),true),200);String h=request(hr);f.ok(hr.call("POST",path("/join"),join(h),c.id(),true),200);String op=f.ok(hr.call("POST",path("/end"),reason(),c.id(),true),202);assertEquals("ENDING",f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));assertEquals(409,hr.call("POST",path("/admissions"),Map.of("scheduleVersion",1),c.id(),true).statusCode());provider.failDelete=true;drain();assertEquals("DEGRADED",f.jdbc.queryForObject("SELECT media_enforcement FROM workspace_meetings WHERE id=?",String.class,meeting));assertEquals(2,provider.revoked.size());provider.failDelete=false;drain();assertEquals("ENDED",f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));assertTrue(provider.rooms.isEmpty());assertTrue(f.ok(hr.call("GET",path("/media-operations/"+f.field(op,"id")),null,null,false),200).contains("CONFIRMED"));}
     @Test void providerOpenFailureDoesNotReportOpenAndBlocksReschedule()throws Exception{provider.failCreate=true;assertEquals(503,hr.call("POST",path("/open"),expected(),c.id(),true).statusCode());assertEquals("SCHEDULED",f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));assertEquals(409,hr.call("PUT",path("/schedule"),c.schedule(version()),c.id(),true).statusCode());f.ok(hr.call("POST",path("/cancel"),c.cancel(version()),c.id(),true),200);drain();assertTrue(provider.rooms.isEmpty());assertEquals("CANCELLED",f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));}
     @Test void lateProviderCreateAfterCancellationCannotReopenAndIsCleaned()throws Exception{provider.onCreate=()->{try{f.ok(hr.call("POST",path("/cancel"),c.cancel(version()),c.id(),true),200);}catch(Exception e){throw new RuntimeException(e);}};assertEquals(503,hr.call("POST",path("/open"),expected(),c.id(),true).statusCode());provider.onCreate=null;drain();assertTrue(provider.rooms.isEmpty());assertEquals("CANCELLED",f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));}
     @Test void rescheduleExpiresWaitingAndForcesCurrentRsvp()throws Exception{accept();String aid=request(student);f.ok(hr.call("PUT",path("/schedule"),c.schedule(version()),c.id(),true),200);assertEquals("EXPIRED",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_admissions WHERE id=?",String.class,aid));assertEquals(409,student.call("POST",path("/admissions"),Map.of("scheduleVersion",2),c.id(),true).statusCode());}
-    @Test void invitationsAndReminderAreDurableDeduplicatedAndSafe()throws Exception{assertEquals(2,f.jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notifications WHERE resource_id=?",Integer.class,meeting));String body=f.ok(student.call("GET","/notifications",null,null,false),200);assertTrue(body.contains("MEETING_CHANGED"));assertFalse(body.contains("Synthetic group meeting"));notifications.deliverDue();notifications.deliverDue();assertEquals(4,f.jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notifications WHERE resource_id=?",Integer.class,meeting));assertEquals("DONE",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_reminders WHERE meeting_id=?",String.class,meeting));}
+    @Test void invitationsAndReminderAreDurableDeduplicatedAndSafe()throws Exception{assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notifications WHERE resource_id=?",Integer.class,meeting));String body=f.ok(student.call("GET","/notifications",null,null,false),200);assertTrue(body.contains("MEETING_CHANGED"));assertFalse(body.contains("Synthetic group meeting"));notifications.deliverDue();notifications.deliverDue();assertEquals(3,f.jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notifications WHERE resource_id=?",Integer.class,meeting));assertEquals("DONE",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_reminders WHERE meeting_id=?",String.class,meeting));}
     @Test void oldReminderGenerationAndCancelledSchedulesAreSuppressed()throws Exception{f.ok(hr.call("PUT",path("/schedule"),c.schedule(version()),c.id(),true),200);assertEquals("SUPPRESSED",f.jdbc.queryForObject("SELECT state FROM workspace_meeting_reminders WHERE meeting_id=? AND schedule_version=1",String.class,meeting));f.ok(hr.call("POST",path("/cancel"),c.cancel(version()),c.id(),true),200);f.jdbc.update("UPDATE workspace_meeting_reminders SET due_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 SECOND) WHERE meeting_id=?",meeting);notifications.deliverDue();assertEquals(0,f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_reminders WHERE meeting_id=? AND state='DONE'",Integer.class,meeting));}
     @Test void logoutAndOwnerRevocationCleanActiveMedia()throws Exception{accept();open();String aid=request(student);approve(aid);f.ok(student.call("POST",path("/join"),join(aid),c.id(),true),200);f.jdbc.update("DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME=?",f.student.email);worker.reconcile();drain();assertEquals(1,provider.revoked.size());f.jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",f.hrGrant);worker.reconcile();drain();assertEquals("ENDED",f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));}
     @Test void parallelJoinsConsumeOnceAndChangedIntentOrSessionCannotReplay()throws Exception{accept();open();String aid=request(student);approve(aid);String key=c.id();var other=f.login(f.student,null);try(var pool=Executors.newFixedThreadPool(2)){var results=pool.invokeAll(List.<Callable<Integer>>of(()->student.call("POST",path("/join"),join(aid),key,true).statusCode(),()->other.call("POST",path("/join"),join(aid),c.id(),true).statusCode()));assertEquals(List.of(200,409),results.stream().map(x->{try{return x.get();}catch(Exception e){throw new RuntimeException(e);}}).sorted().toList());}assertEquals(1,provider.issues);}

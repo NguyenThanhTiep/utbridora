@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { ApiError, api, type Grant, type Me } from '../../../api';
 import { Icon, Notice } from '../../../components';
 import type { TaskAssignment } from '../../internship/workflow';
-import { getMyProfile, listMyInvitations } from '../api';
+import { getMyProfile, listMyInvitations, type AcademicIdentity } from '../api';
 import { StudentIcon, StudentNote, StudentStat, orgInitials, termProgress } from '../components/StudentUI';
 import { useMyCaseIds } from '../internship';
 import { useStudentTerm } from '../preferences';
@@ -38,6 +38,8 @@ const calendarDate = (value: Date) => formatDateDMY(value.toISOString());
 export function StudentOverviewPage({
   me,
   schools,
+  academicIdentity,
+  onIdentityTermChange,
   openProfile,
   openInvitations,
   openTasks,
@@ -45,6 +47,8 @@ export function StudentOverviewPage({
 }: {
   me: Me;
   schools: Grant[];
+  academicIdentity?: AcademicIdentity | null;
+  onIdentityTermChange?: (termId: string) => void;
   openProfile: () => void;
   openInvitations?: () => void;
   openTasks?: () => void;
@@ -64,6 +68,8 @@ export function StudentOverviewPage({
 
   // Chỉ đọc hồ sơ khi đã xác định đúng một học kỳ đang mở; chưa có học kỳ thì không gọi API hồ sơ.
   const profileTerm = useStudentTerm(schools);
+  useEffect(() => { onIdentityTermChange?.(profileTerm.termId); }, [profileTerm.termId, onIdentityTermChange]);
+  const identity = academicIdentity?.studentUserId === me.userId && academicIdentity.termId === profileTerm.termId ? academicIdentity : null;
   const [profile, setProfile] = useState<Loaded<SelfProfileView | 'missing'> | null>(null);
   const [pendingInvitations, setPendingInvitations] = useState<Loaded<number>>('loading');
   const { assignments, tasks, error: taskError } = useMyCaseIds(me.userId);
@@ -155,9 +161,10 @@ export function StudentOverviewPage({
     <section className="student-dash-hero" aria-labelledby={heroId}>
       <div className="student-dash-hero-text">
         <p className="student-dash-kicker"><StudentIcon name={now.getHours() < 18 ? 'sun' : 'moon'} size={16} />{greetingOf(now.getHours())} · {WEEKDAYS[now.getDay()]}, {calendarDate(now)}</p>
-        <h2 id={heroId}>Xin chào, {me.displayName}!</h2>
+        <h2 id={heroId}>{identity ? `Xin chào, ${identity.fullName}!` : 'Xin chào bạn!'}</h2>
         <p>Theo dõi hồ sơ, khám phá cơ hội thực tập và quản lý tiến độ học tập của bạn tại một nơi.</p>
         <ul className="student-dash-chips" aria-label="Thông tin nhanh">
+          {identity && <li><Icon name="user" size={14} />MSSV: {identity.studentCode}</li>}
           {term && <li><Icon name="calendar" size={14} />Kỳ {term.termCode} · {day(term.startDate)} – {day(term.endDate)}</li>}
           {view && <li className={view.completeness.complete ? 'is-ok' : 'is-warn'}><Icon name="check-circle" size={14} />{view.completeness.complete ? 'Hồ sơ đã đủ thông tin' : 'Hồ sơ cần cập nhật'}</li>}
           <li title={schools.map(school => school.organizationId).join(', ')}><Icon name="university" size={14} />Phạm vi nhà trường · {schools.map(school => school.organizationId?.slice(0, 8)).join(', ')}</li>

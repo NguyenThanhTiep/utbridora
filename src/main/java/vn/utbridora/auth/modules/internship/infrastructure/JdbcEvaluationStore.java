@@ -10,7 +10,7 @@ import vn.utbridora.auth.modules.internship.domain.EvaluationPolicy;
 import vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.Page;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 
-/** Writes immutable snapshots and CAS pointers inside the caller's transaction. No template writer. */
+/** Writes immutable snapshots and CAS pointers inside the caller's transaction. */
 @Repository
 public class JdbcEvaluationStore {
     public record Root(UUID id, UUID caseId, Long currentVersion, Long publishedVersion) {}
@@ -66,7 +66,7 @@ public class JdbcEvaluationStore {
     }
     public Page<RubricTemplate> templates(UUID school, UUID term, int page, int size) {
         page(page,size);
-        String where = " FROM internship_rubric_templates t WHERE school_org_id=? AND term_id=? AND template_version=(SELECT MAX(x.template_version) FROM internship_rubric_templates x WHERE x.id=t.id AND x.school_org_id=t.school_org_id AND x.term_id=t.term_id)";
+        String where = " FROM internship_rubric_templates t WHERE school_org_id=? AND term_id=? AND NOT EXISTS(SELECT 1 FROM internship_mentor_template_scopes m WHERE m.template_id=t.id) AND template_version=(SELECT MAX(x.template_version) FROM internship_rubric_templates x WHERE x.id=t.id AND x.school_org_id=t.school_org_id AND x.term_id=t.term_id)";
         long count = jdbc.queryForObject("SELECT COUNT(*)"+where,Long.class,school.toString(),term.toString());
         var rows = jdbc.queryForList("SELECT template_json"+where+" ORDER BY id ASC LIMIT ? OFFSET ?",String.class,
                 school.toString(),term.toString(),size,(long)page*size).stream().map(s -> JSON.readValue(s,RubricTemplate.class)).toList();

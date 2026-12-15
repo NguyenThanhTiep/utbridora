@@ -35,6 +35,8 @@ class ConversationIdentityIT {
     @AfterEach void cleanup(){f.cleanup();}
 
     @Test void liveDisplayNameConsentAndDenialDoesNotPoisonCallerTransaction()throws Exception{
+        String alias=f.jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,id(6));
+        f.jdbc.update("UPDATE users SET display_name='STUDENT_ACCOUNT_ALIAS' WHERE id=?",id(6));
         try{
             var response=f.http(f.school,"PUT","/school/terms/"+id(21)+"/profile-sharing-policy",JSON.writeValueAsString(new SchoolSharingPolicyService.Update(0L,List.of("displayName"))),id(11),key(),true);assertEquals(200,response.statusCode(),response.body());
             var invitation=f.proposals.invite(f.as(2),f.f.proposalId(),key(),new ProposalService.Invite(1L,null));
@@ -43,13 +45,15 @@ class ConversationIdentityIT {
             var consent=f.consents.grant(f.as(6),key(),new StudentConsentService.GrantConsent(invitation.invitationId(),"INTERNSHIP_SELECTION",List.of("displayName"),Instant.now().plusSeconds(3600),"demo-consent-v1",1L,lineage));
             var share=f.shares.grant(f.as(2),f.f.proposalId(),key(),new ProfileShareService.GrantProfileShare(f.f.proposalId(),consent.consentId(),consent.consentVersion(),3L,List.of("displayName"),consent.expiresAt()));
             var viewer=f.as(4);var tx=new TransactionTemplate(f.transactions);
-            assertEquals(f.jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,id(6)),tx.execute(status->identity.read(viewer,id(12),id(6),id(21),share.shareId())));
+            String academicName=f.jdbc.queryForObject("SELECT full_name FROM student_rosters WHERE user_id=? AND school_org_id=?",String.class,id(6),id(11));
+            assertNotEquals("STUDENT_ACCOUNT_ALIAS",academicName);
+            assertEquals(academicName,tx.execute(status->identity.read(viewer,id(12),id(6),id(21),share.shareId())));
             f.consents.revoke(f.as(6),consent.consentId(),key(),new StudentConsentService.Revoke(consent.lineageVersion(),"STUDENT_REVOKED"));
             tx.executeWithoutResult(status->{
                 assertEquals(403,assertThrows(OperationFailure.class,()->identity.read(viewer,id(12),id(6),id(21),share.shareId())).status);
                 f.jdbc.update("INSERT INTO collaboration_notification_preferences(user_id,important_email,chat_digest,version) VALUES(?,true,false,1)",id(4));
             });
             assertEquals(1,f.jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notification_preferences WHERE user_id=?",Integer.class,id(4)));
-        }finally{f.jdbc.update("DELETE FROM school_sharing_policies WHERE school_org_id=? AND term_id=?",id(11),id(21));f.jdbc.update("DELETE FROM collaboration_notification_preferences WHERE user_id=?",id(4));}
+        }finally{f.jdbc.update("UPDATE users SET display_name=? WHERE id=?",alias,id(6));f.jdbc.update("DELETE FROM school_sharing_policies WHERE school_org_id=? AND term_id=?",id(11),id(21));f.jdbc.update("DELETE FROM collaboration_notification_preferences WHERE user_id=?",id(4));}
     }
 }

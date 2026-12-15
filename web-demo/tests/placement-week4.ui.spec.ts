@@ -29,12 +29,12 @@ for (const school of [false, true]) test(`${school ? 'school' : 'enterprise'} pl
   await expect(page.getByRole('dialog').getByText(title, { exact: true })).toBeVisible();
   await page.keyboard.press('Escape');await row.focus();await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog').getByText(title, { exact: true })).toBeVisible();
-  expect(handoffs).toBe(0);await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog').getByRole('link',{name:'Mở hồ sơ thực tập',exact:true})).toBeVisible();await expect.poll(()=>handoffs).toBe(2);await page.keyboard.press('Escape');
   if (!school) {
     await row.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Kiểm tra bàn giao sang không gian thực tập', exact: true }).click();
+    await expect.poll(()=>handoffs).toBe(3);await page.getByRole('dialog').getByRole('button', { name: 'Chi tiết bàn giao', exact: true }).click();
     await expect(page.getByRole('dialog').getByRole('link', { name: 'Mở hồ sơ thực tập', exact: true })).toBeVisible();
-    expect(handoffs).toBe(1);
+    expect(handoffs).toBe(3);
   }
 });
 

@@ -62,6 +62,10 @@ export function WeeklyReportShare({ reportId, caseId, weekStart, contextId, disa
       .finally(() => { if (!controller.signal.aborted && current(generation)) setRoomBusy(false); });
     return () => controller.abort();
   }, [open, selected, roomGeneration]);
+  function selectGroup(groupId: string) {
+    if (groupId === selected) return;
+    setRoom(null); setSelected(groupId); setError('');
+  }
   async function share() {
     if (!room || disabled || groupBusy || roomBusy || sendingRef.current || !pending && (!room.capabilities.includes('SEND_TEXT') || !text.trim() || [...text].length > 4000)) return;
     const generation = epoch.current; sendingRef.current = true; setSending(true); setError(''); setNotice('');
@@ -94,7 +98,7 @@ export function WeeklyReportShare({ reportId, caseId, weekStart, contextId, disa
     {open && <form onSubmit={event => { event.preventDefault(); void share(); }}>
       <p>Chia sẻ liên kết đến bản báo cáo hiện tại. Nội dung và minh chứng vẫn được kiểm quyền khi người nhận mở.</p>
       <fieldset disabled={disabled || sending || !!pending}>
-        <label>Nhóm nhận báo cáo<select aria-label="Nhóm nhận báo cáo" value={selected} onChange={event => { setRoom(null); setSelected(event.target.value); setError(''); }}>{groups.map(group => <option key={group.id} value={group.id}>Nhóm {formatGroupCode(group.label)}</option>)}</select></label>
+        <label>Nhóm nhận báo cáo<select aria-label="Nhóm nhận báo cáo" value={selected} onChange={event => selectGroup(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>Nhóm {formatGroupCode(group.label)}</option>)}</select></label>
         <button type="button" className="secondary" disabled={groupBusy} onClick={() => void loadGroups()}>Tải lại nhóm nhận báo cáo</button>
         {cursor && <button type="button" className="secondary" disabled={groupBusy} onClick={() => void loadGroups(cursor)}>Xem thêm nhóm nhận báo cáo</button>}
         {!groupBusy && !groups.length && !cursor && <p>Bạn chưa có nhóm trao đổi có quyền truy cập.</p>}

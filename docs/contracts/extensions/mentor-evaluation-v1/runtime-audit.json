@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "status": "IMPLEMENTATION_REGISTRY_NOT_USER_OR_DEPLOYMENT_ACCEPTANCE",
+  "scope": "Mentor evaluation template versions within a current assignment; no grants or template seeds.",
+  "actions": [
+    {"action":"MENTOR_EVALUATION_TEMPLATE_SAVED","resourceType":"evaluation_template","metadata":["groupId","templateVersion"]}
+  ]
+}

@@ -30,6 +30,7 @@ class SchoolDelegationManagementIT {
     @DynamicPropertySource static void database(DynamicPropertyRegistry r) {r.add("spring.datasource.url",MYSQL::getJdbcUrl);r.add("spring.datasource.username",MYSQL::getUsername);r.add("spring.datasource.password",MYSQL::getPassword);}
     @Autowired JdbcTemplate jdbc;@Autowired AuthorizationPolicy core;@Autowired CooperationService cooperations;
     @Autowired UserRepository users;@Autowired MembershipService memberships;
+    @Autowired SchoolDelegationAccess delegationAccess;
     @Autowired vn.utbridora.auth.organization.OrganizationRepository organizations;
     @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords;
     @org.springframework.boot.test.web.server.LocalServerPort int port;
@@ -126,6 +127,53 @@ class SchoolDelegationManagementIT {
         var inactive=get(admin,"/admin/school-delegations/"+childId).body();assertTrue(inactive.get("delegation").get("active").asBoolean());assertEquals(0,inactive.get("effectivePermissionCodes").size());
         assertEquals(0,get(login("school@example.test"),"/school/school-delegations/scopes").body().get("totalElements").asInt());
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_REVOKED' AND resource_id=?",Integer.class,rootId));
+    }
+    @Test @Order(3) void amendmentKeepsScopeEnforcesCurrentCeilingAndNarrowsDescendantFields() throws Exception {
+        String adminId=jdbc.queryForObject("SELECT id FROM users WHERE email='admin@example.test'",String.class);
+        SecurityContextHolder.getContext().setAuthentication(core.currentSubject(adminId).orElseThrow());
+        for(int i:List.of(202,203)) {
+            var u=new UserAccount();u.id=id(i);u.email="amend-"+i+"@example.test";u.displayName="Synthetic amendment "+i;
+            u.passwordHash=passwords.encode("Synthetic-delegation-user-password-123");u.status=AccountStatus.ACTIVE;users.saveAndFlush(u);memberships.grant(adminId,u.id,Role.SCHOOL_STAFF,id(11));
+        }
+        var admin=login("admin@example.test");
+        var root=grant(id(2),List.of("school:delegation:manage","student_profile:school:read","cooperation:school:review"),"DEMO-AMENDMENT-ROOT",true);
+        root.put("profileReadFields",List.of("displayName","email"));root.put("validUntil",Instant.now().plusSeconds(10800).toString());
+        var rootCreated=call(admin,"POST","/admin/school-delegations",root,key(),true);assertEquals(201,rootCreated.status());String rootId=rootCreated.body().get("id").asString();
+        var school=login("school@example.test");
+        var body=grant(id(202),List.of("school:delegation:manage","student_profile:school:read","cooperation:school:review"),"SCHOOL-AMENDMENT-CHILD",false);
+        body.put("profileReadFields",List.of("displayName","email"));body.put("validUntil",Instant.now().plusSeconds(7200).toString());
+        var created=call(school,"POST","/school/terms/"+id(21)+"/delegations",body,key(),true);assertEquals(201,created.status(),created.body().toString());String child=created.body().get("id").asString();
+        var delegate=login("amend-202@example.test");var grand=grant(id(203),List.of("student_profile:school:read"),"SCHOOL-AMENDMENT-GRANDCHILD",false);
+        grand.put("profileReadFields",List.of("displayName","email"));grand.put("validFrom",Instant.now().toString());
+        String grandOperation=key();var gr=call(delegate,"POST","/school/terms/"+id(21)+"/delegations",grand,grandOperation,true);assertEquals(201,gr.status(),gr.body().toString());String grandId=gr.body().get("id").asString();
+        var rootReduction=new LinkedHashMap<String,Object>();rootReduction.put("expectedVersion",1);rootReduction.put("permissionCodes",List.of("school:delegation:manage","student_profile:school:read"));rootReduction.put("profileReadFields",List.of("displayName"));rootReduction.put("validFrom",rootCreated.body().get("validFrom").asString());rootReduction.put("validUntil",rootCreated.body().get("validUntil").asString());rootReduction.put("reasonCode","DUTIES_CHANGED");rootReduction.put("decisionRef","Reduce ancestor permissions and fields");
+        var reduced=call(admin,"PUT","/school/delegations/"+rootId,rootReduction,key(),true);assertEquals(200,reduced.status(),reduced.body().toString());
+        assertEquals(401,get(school,"/auth/me").status());school=login("school@example.test");
+        delegate=login("amend-202@example.test");
+        assertEquals(403,call(delegate,"POST","/school/terms/"+id(21)+"/delegations",grand,key(),true).status());
+        assertEquals(403,call(delegate,"POST","/school/terms/"+id(21)+"/delegations",grand,grandOperation,true).status());
+        var removedCapability=grant(id(203),List.of("cooperation:school:review"),"REMOVED-ANCESTOR-PERMISSION",false);removedCapability.put("validFrom",grand.get("validFrom"));
+        assertEquals(403,call(delegate,"POST","/school/terms/"+id(21)+"/delegations",removedCapability,key(),true).status());
+        var currentOptions=get(delegate,"/school/school-delegations/options?termId="+id(21)).body().get("authorities").get(0);
+        assertEquals(List.of("displayName"),JSON.readValue(currentOptions.get("profileReadFields").toString(),List.class));
+        assertFalse(currentOptions.get("permissionCodes").toString().contains("cooperation:school:review"));
+        var oldGrand=login("amend-203@example.test");
+        var amendment=new LinkedHashMap<String,Object>();amendment.put("expectedVersion",1);amendment.put("permissionCodes",List.of("school:delegation:manage","student_profile:school:read"));amendment.put("profileReadFields",List.of("displayName"));amendment.put("validFrom",body.get("validFrom"));amendment.put("validUntil",body.get("validUntil"));amendment.put("reasonCode","DUTIES_CHANGED");amendment.put("decisionRef","Reviewed field reduction");
+        assertEquals(403,call(admin,"PUT","/school/delegations/"+child,amendment,key(),true).status());
+        var escalation=new LinkedHashMap<>(amendment);escalation.put("permissionCodes",List.of("placement:school:write"));escalation.put("profileReadFields",List.of());assertEquals(422,call(school,"PUT","/school/delegations/"+child,escalation,key(),true).status());
+        var wrongVersion=new LinkedHashMap<>(amendment);wrongVersion.put("expectedVersion",99);assertEquals(409,call(school,"PUT","/school/delegations/"+child,wrongVersion,key(),true).status());
+        long before=jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(203));String operation=key();
+        var applied=call(school,"PUT","/school/delegations/"+child,amendment,operation,true);assertEquals(200,applied.status(),applied.body().toString());assertEquals(2,applied.body().get("version").asInt());
+        assertEquals(200,call(school,"PUT","/school/delegations/"+child,amendment,operation,true).status());
+        assertEquals(before+1,jdbc.queryForObject("SELECT security_version FROM users WHERE id=?",Long.class,id(203)));
+        assertEquals(401,get(oldGrand,"/auth/me").status());
+        assertEquals(Set.of("displayName"),delegationAccess.profileFields(core.currentSubject(id(203)).orElseThrow(),id(11),id(21)));
+        assertTrue(jdbc.queryForObject("SELECT active FROM school_delegations WHERE id=?",Boolean.class,grandId));
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_AMENDED' AND resource_id=?",Integer.class,child));
+        assertEquals(409,call(school,"PUT","/school/delegations/"+child,amendment,key(),true).status());
+        var frozen=new LinkedHashMap<>(amendment);frozen.put("userId",id(203));assertEquals(400,call(school,"PUT","/school/delegations/"+child,frozen,key(),true).status());
+        jdbc.update("UPDATE school_delegations SET active=false WHERE id=(SELECT parent_id FROM (SELECT parent_id FROM school_delegations WHERE id=?) x)",child);
+        assertEquals(404,call(login("school@example.test"),"PUT","/school/delegations/"+child,amendment,operation,true).status());
     }
     @Test @Order(2) void browserUsesRealGrantReadAndRevokeApis() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("frontend.e2e"),"Enable frontend.e2e for Chromium verification");

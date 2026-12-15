@@ -35,7 +35,10 @@ public class ProposalService implements InternshipInvitationPort {
     public record NominationResult(String batchId,long batchVersion,List<Reserved> items,int quantity,int placedCount,int activeReservations,int openForNomination) {}
     public record Invite(Long expectedVersion,Instant expiresAt) {}
     public record EnterpriseDecision(Long expectedVersion,String decision,String reasonCode) {}
-    public record EnterpriseItem(String proposalItemId,String cooperationId,String state,long version,String shareId,Instant reservationUntil) {}
+    public record EnterpriseItem(String proposalItemId,String cooperationId,String state,long version,String shareId,Instant reservationUntil,
+                                 vn.utbridora.auth.modules.cooperation.port.ScreeningDecisionPort.Summary screening) {
+        public EnterpriseItem(String proposalItemId,String cooperationId,String state,long version,String shareId,Instant reservationUntil){this(proposalItemId,cooperationId,state,version,shareId,reservationUntil,null);}
+    }
     public record EnterpriseBatch(String batchId,String cooperationId,int visibleProposalCount) {}
     public record ProfileTarget(Item item,String termId) {}
     private static final Set<String> ENTERPRISE_VISIBLE=Set.of("SHARED","ENTERPRISE_ACCEPTED","PLACED","DECLINED");
@@ -185,7 +188,7 @@ public class ProposalService implements InternshipInvitationPort {
         validateState(state);
         var visible=visibleEnterpriseItems(auth,c,state);
         int from=Math.min(page*size,visible.size());
-        return new Page<>(visible.subList(from,Math.min(from+size,visible.size())).stream().map(ProposalService::enterpriseView).toList(),page,size,visible.size(),(visible.size()+size-1)/size);
+        return new Page<>(visible.subList(from,Math.min(from+size,visible.size())).stream().map(i->enterpriseView(auth,i)).toList(),page,size,visible.size(),(visible.size()+size-1)/size);
     }
     @Transactional public Page<EnterpriseBatch> enterpriseBatches(Authentication auth,String org,String coopId,int page,int size) {
         org=uuid(org);coopId=uuid(coopId);page(page,size);enterprise(auth,org,false);
@@ -232,7 +235,7 @@ public class ProposalService implements InternshipInvitationPort {
             metadata.put("fromStatus",current.state());metadata.put("toStatus",next);
             if(request.reasonCode()!=null) metadata.put("reasonCode",request.reasonCode());
             audit.workflow(actor(auth),"PROPOSAL_ITEM_DECIDED",id,org,metadata);
-            return enterpriseView(item(id));
+            return enterpriseView(auth,item(id));
         },EnterpriseItem::proposalItemId);
     }
     private void enterprise(Authentication auth,String org,boolean decide) {
@@ -249,7 +252,10 @@ public class ProposalService implements InternshipInvitationPort {
             .stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
         return cooperations.read(cooperation);
     }
-    private static EnterpriseItem enterpriseView(Item i) {return new EnterpriseItem(i.proposalItemId(),i.cooperationId(),i.state(),i.version(),i.shareId(),i.reservationUntil());}
+    private EnterpriseItem enterpriseView(Authentication auth,Item i) {
+        var summary="SHARED".equals(i.state())&&screening!=null?screening.summary(auth,i.proposalItemId(),i.version()):null;
+        return new EnterpriseItem(i.proposalItemId(),i.cooperationId(),i.state(),i.version(),i.shareId(),i.reservationUntil(),summary);
+    }
     private static void validateState(String state) {if(state!=null && !ITEM_STATES.contains(state)) throw failure(400,"SCHEMA_VALIDATION");}
     @Transactional public InternshipInvitation invite(Authentication auth,String id,String key,Invite request) {
         version(request.expectedVersion());uuid(id);var c=cooperationForItem(id);scope.require(auth,c.schoolOrgId(),c.termId(),"t5:proposal:manage");
