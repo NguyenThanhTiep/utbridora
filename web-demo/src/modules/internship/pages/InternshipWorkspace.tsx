@@ -1,5 +1,5 @@
 import {CohortCandidateIntake} from './CohortCandidateIntake';
-import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkspacePageVisible } from '../../../routing/BrowserRouting';
 import { api, ApiError, type Grant, type Me } from '../../../api';
@@ -21,7 +21,7 @@ import {GroupWorkspaceDetail} from './GroupWorkspaceDetail';
 import { readAll } from '../../cooperation/portal/data';
 import { readMeetingResume } from '../../collaboration/meetingResume';
 import { useWorkspaceLogo } from '../../cooperation/portal/workspaceLogo';
-import { ContextBarToggle } from '../../cooperation/portal/ContextBarToggle';
+import { useContextBarCollapsed } from '../../cooperation/portal/useContextBarCollapsed';
 import '../../cooperation/portal/context-bar.css';
 
 type ReadState<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; error: unknown };
@@ -80,8 +80,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
 }) {
   const [attempt, setAttempt] = useState(0);
   const pageVisible = useWorkspacePageVisible();
-  const [barCollapsed, setBarCollapsed] = useState(false);
-  const contextId = useId();
+  const barCollapsed = useContextBarCollapsed();
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
   const [selectedId, setSelectedId] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -206,10 +205,9 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
         <div className="portal-context-actions t3-context-actions">
           {accountMenu || <span className="portal-role"><span>{selected?.kind === 'HR' ? 'HR' : selected?.kind === 'MENTOR' ? 'MT' : 'T3'}</span>
             {selected?.kind === 'HR' ? 'Nhân sự' : selected?.kind === 'MENTOR' ? 'Người hướng dẫn' : 'Thực tập'}</span>}
-          <ContextBarToggle collapsed={barCollapsed} controls={contextId} onToggle={() => setBarCollapsed(previous => !previous)} />
         </div>
       </div>
-      <div id={contextId} className="t3-chrome-body" hidden={barCollapsed}>
+      <div className="t3-chrome-body" aria-hidden={barCollapsed} inert={barCollapsed}>
         <div className="portal-organization-field"><span className={'portal-organization-icon' + (organizationLogo ? ' has-logo' : '')}>
           {organizationLogo ? <img className="portal-organization-logo" src={organizationLogo} alt="" /> : <Icon name="briefcase" size={22} />}
         </span>
@@ -336,9 +334,11 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
       : <div className="internship-context"><label htmlFor="internship-cohort">Đợt thực tập</label>
         <select id="internship-cohort" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
           <option value="">Chọn đợt thực tập…</option>
-          {state.value.map(item => <option key={item.cohortId} value={item.cohortId}>
-            {section === 'overview' || section === 'groups' || assignment.kind === 'MENTOR' ? cohortTitle(item) : `${item.code} — ${item.name}`}
-          </option>)}
+          {state.value.map(item => {
+            const title = cohortTitle(item);
+            const duplicate = state.value.some(other => other.cohortId !== item.cohortId && cohortTitle(other) === title);
+            return <option key={item.cohortId} value={item.cohortId}>{duplicate ? `${title} · ${item.code}` : title}</option>;
+          })}
         </select></div>}
       {section !== 'cohorts' && state.status === 'ready' && state.value.length > 0 && !cohort && <span className="t3-scope-summary">
         {`${state.value.length} đợt khả dụng`}
@@ -384,7 +384,7 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
       {state.value.length > 0 && <div className="t3-table-scroll t3-cohort-scroll"><table><thead><tr>
         <th>Tên đợt</th><th>Mã đợt</th><th>Trạng thái</th><th>Thao tác</th>
       </tr></thead><tbody>{visibleCohorts.map(item => <tr key={item.cohortId} className={item.cohortId === cohortId ? 'is-active-row' : undefined}>
-        <th scope="row">{item.name}</th><td><span className="t3-code-pill">{item.code}</span></td>
+        <th scope="row">{cohortTitle(item)}</th><td><span className="t3-code-pill">{item.code}</span></td>
         <td><span className="t3-status-pill" data-tone={item.cohortId === cohortId ? 'teal' : 'neutral'}>{item.cohortId === cohortId ? 'Đang xem' : 'Chưa chọn'}</span></td>
         <td><button className="secondary" disabled={intakeLocked} aria-pressed={item.cohortId === cohortId} onClick={() => selectCohort(item.cohortId)}>{item.cohortId === cohortId ? 'Đang xem' : 'Xem chi tiết'}</button></td>
       </tr>)}</tbody></table>{visibleCohorts.length === 0 && <p>Không tìm thấy đợt phù hợp.</p>}</div>}
@@ -469,6 +469,7 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
   const viewStorageKey = gateway === liveWorkspaceGateway ? `t3:groupView:${assignment.id}:${cohort.cohortId}:${section}` : undefined;
   const [groupId, setGroupId] = useState(() => (groupStorageKey ? readSelection(groupStorageKey) || '' : ''));
   const [reload, setReload] = useState(0);
+  const [mentorNames, setMentorNames] = useState<Record<string, string>>({});
   const [detailView, setDetailView] = useState(() => (viewStorageKey ? readSelection(viewStorageKey) || 'overview' : 'overview'));
   useEffect(() => { rememberSelection(groupStorageKey, groupId); }, [groupStorageKey, groupId]);
   useEffect(() => { rememberSelection(viewStorageKey, detailView); }, [viewStorageKey, detailView]);
@@ -511,6 +512,33 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
     return () => window.removeEventListener('utbridora:open-meetings', openMeetings);
   }, [state]);
   const selected = state.status === 'ready' ? state.value.find(item => item.groupId === groupId) : undefined;
+  const mentorGroupIdsKey = section === 'mentors' && gateway === liveWorkspaceGateway && state.status === 'ready'
+    ? state.value.filter(g => g.mentorUserIds.length > 0).map(g => g.groupId).join(',')
+    : '';
+  useEffect(() => {
+    if (!mentorGroupIdsKey) { setMentorNames({}); return; }
+    const ids = mentorGroupIdsKey.split(',').filter(Boolean);
+    const controller = new AbortController();
+    void Promise.allSettled(
+      ids.map(id =>
+        api<{ userNames?: Record<string, string> }>('/t3/groups/' + encodeURIComponent(id) + '/members', {
+          headers: { 'X-Context-Assignment-Id': assignment.id },
+          signal: controller.signal,
+        }),
+      ),
+    ).then(results => {
+      if (controller.signal.aborted) return;
+      const next: Record<string, string> = {};
+      for (const res of results) {
+        if (res.status !== 'fulfilled') continue;
+        for (const [uid, name] of Object.entries(res.value.userNames || {})) {
+          if (name?.trim()) next[uid] = name.trim();
+        }
+      }
+      setMentorNames(next);
+    });
+    return () => controller.abort();
+  }, [assignment.id, mentorGroupIdsKey]);
   useEffect(() => { onDetailChange?.(Boolean(selected)); return () => onDetailChange?.(false); }, [selected, onDetailChange]);
   if (section === 'overview' && cohortCount !== undefined) {
     return <><HrOverviewMetrics navigate={navigate} cohortCount={cohortCount} groups={state.status === 'ready' ? state.value : undefined} />
@@ -540,7 +568,7 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
         {groupActions}
       </section>}
     {state.status === 'ready' && assignment.kind === 'HR' && (section === 'overview' || section === 'all') && <section className="panel stack hr-overview-metrics">
-      <h3>Tổng quan đợt {cohort.code}</h3>
+      <h3>Tổng quan đợt</h3><p>{cohortTitle(cohort)}</p>
       <dl className="internship-facts">
         <div><dt>Nhóm hiện có</dt><dd>{state.value.length}</dd></div>
         <div><dt>Hồ sơ đã xếp nhóm</dt><dd>{new Set(state.value.flatMap(group => group.caseIds)).size}</dd></div>
@@ -581,15 +609,25 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
 
       : <>{section !== 'groups' && <p className="internship-group-count" aria-live="polite">{groupCount}</p>}
         {visibleGroups.length === 0 && <p>Không tìm thấy nhóm phù hợp.</p>}
-        {section === 'mentors' ? <div className="t3-table-scroll"><table><thead><tr>
+        {section === 'mentors' ? <div className="t3-table-scroll t3-mentor-table"><table><thead><tr>
           <th>Nhóm</th><th>Hồ sơ</th><th>Mentor phụ trách</th><th>Trạng thái</th><th>Thao tác</th>
-        </tr></thead><tbody>{visibleGroups.map(group => <tr key={group.groupId}>
-          <th scope="row">{groupLabels.get(group.groupId)}</th><td>{group.caseIds.length}</td>
-          <td>{[...new Set(group.mentorUserIds)].map(id => <span className="t3-code-pill" key={id} title={id}>{formatEntityShort(id, 'Mentor #')}</span>)}{!group.mentorUserIds.length && <span className="muted">Chưa gán</span>}</td>
-          <td><span className="t3-status-pill" data-tone={group.mentorUserIds.length ? 'teal' : 'amber'}>{group.mentorUserIds.length ? 'Đã phân công' : 'Chờ phân công'}</span></td>
-          <td><button className="secondary" aria-label={'Xem nhóm ' + (groupLabels.get(group.groupId) || formatGroupTitle(group)).replace(/^nhóm\s+/iu, '')}
-            onClick={() => setGroupId(group.groupId)}>Xem nhóm →</button></td>
-        </tr>)}</tbody></table></div> : <div className={section === 'groups' ? 't3-group-rows' : 'internship-group-grid'}>{visibleGroups.map(group => {
+        </tr></thead><tbody>{visibleGroups.map(group => {
+          const openGroup = () => { setDetailView('overview'); setGroupId(group.groupId); };
+          return <tr key={group.groupId} className="is-clickable" onClick={event => {
+            if ((event.target as HTMLElement).closest('button, a, input, select')) return;
+            openGroup();
+          }}>
+            <th scope="row">{groupLabels.get(group.groupId)}</th><td>{group.caseIds.length}</td>
+            <td>{[...new Set(group.mentorUserIds)].map(id => (
+              mentorNames[id]
+                ? <span className="t3-status-pill" data-tone="blue" key={id}>{mentorNames[id]}</span>
+                : <span className="t3-code-pill" key={id} title={id}>{formatEntityShort(id, 'Mentor #')}</span>
+            ))}{!group.mentorUserIds.length && <span className="muted">Chưa gán</span>}</td>
+            <td><span className="t3-status-pill" data-tone={group.mentorUserIds.length ? 'teal' : 'amber'}>{group.mentorUserIds.length ? 'Đã phân công' : 'Chờ phân công'}</span></td>
+            <td><button type="button" className="secondary" aria-label={'Xem nhóm ' + (groupLabels.get(group.groupId) || formatGroupTitle(group)).replace(/^nhóm\s+/iu, '')}
+              onClick={openGroup}>Xem nhóm</button></td>
+          </tr>;
+        })}</tbody></table></div> : <div className={section === 'groups' ? 't3-group-rows' : 'internship-group-grid'}>{visibleGroups.map(group => {
           const heading = groupLabels.get(group.groupId) || formatGroupTitle(group);
           const opener = {
             id: 't3-open-group-' + group.groupId,
@@ -640,7 +678,7 @@ function GroupMembers({ assignment, group, live = false }: { assignment: Workspa
         <ul className="gd-members-scroll">
           {group.caseIds.map(id => (
             <li key={id} className="gd-member-item" title={names[id] || id}>
-              <span className="gd-member-name">{names[id] || ('Sinh viên #' + id.slice(-6).toUpperCase())}</span>
+              <span className="gd-member-name">{names[id] || ('Hồ sơ ' + formatEntityShort(id))}</span>
             </li>
           ))}
         </ul>

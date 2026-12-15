@@ -56,7 +56,7 @@ test('week 3 school, student and enterprise use real share, decision, Placement 
     const grantResponse = await granted;expect(grantResponse.status(), await grantResponse.text()).toBe(201);
     const consent = await grantResponse.json();expect(consent.invitationId).toBe(invitation.invitationId);
     const expiryLabel = await student.page.evaluate(value => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(value)) + ' · ' + new Date(value).toLocaleTimeString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }), consent.expiresAt);
-    const consentSection = student.page.locator('section.panel').filter({has: student.page.getByRole('heading', {name: 'Quyền chia sẻ đã cấp', exact: true})});
+    const consentSection = student.page.locator('section.panel').filter({has: student.page.getByRole('heading', {name: 'Quyền chia sẻ hồ sơ tuyển chọn', exact: true})});
     // The seven-day expiry identifies this new grant among the earlier synthetic one-hour grants.
     // A global active label can belong to an old lineage while the new POST is still pending.
     const consentArticle = consentSection.locator('article').filter({hasText: 'hết hạn ' + expiryLabel});

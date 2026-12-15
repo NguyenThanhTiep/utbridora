@@ -307,24 +307,12 @@
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-term-icon {
     display: none;
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-head {
-    padding: 10px 14px 10px 58px;
-    border-bottom: 0;
+  #root .workspace-native-t3:not(.workspace-student) .t3-topbar .t3-chrome-bar.is-collapsed .t3-chrome-head {
+    flex-wrap: nowrap;
+    padding-block: 10px;
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-eyebrow,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-body,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-details,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions > button:not(.context-collapse-orb),
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-label,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-caret {
-    display: none;
-  }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions {
+  #root .workspace-native-t3:not(.workspace-student) .t3-topbar .t3-chrome-bar.is-collapsed .t3-context-actions {
     width: auto;
-  }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions button.role-menu-trigger {
-    width: 42px;
-    padding: 0;
   }
 }
 

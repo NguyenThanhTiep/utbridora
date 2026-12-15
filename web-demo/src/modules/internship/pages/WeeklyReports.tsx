@@ -111,7 +111,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     return () => c.abort();
   }, [lookupId, attempt, student]);
 
-  const studentLabel = (id: string) => caseLabels[id] || caseNames[id] || (guided ? `Sinh viên ${choices.indexOf(id) + 1}` : 'Sinh viên #' + id.slice(-6).toUpperCase());
+  const studentLabel = (id: string) => caseLabels[id] || caseNames[id] || (guided ? `Sinh viên ${choices.indexOf(id) + 1}` : 'Hồ sơ #' + id.slice(-6).toUpperCase());
   const reviewerLabel = (id: string) => userNames[id] || ('Mentor #' + id.slice(-6).toUpperCase());
   const usePills = !guided && !student && choices.length > 0 && choices.length <= 8;
   const activeCase = choices.includes(caseId) ? caseId : '';

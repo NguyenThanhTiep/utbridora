@@ -130,7 +130,6 @@ function AppShell() {
   const [justSignedIn, setJustSignedIn] = useState(false);
   const [justSignedOut, setJustSignedOut] = useState(false);
   const [internshipTopbar, setInternshipTopbar] = useState<HTMLDivElement | null>(null);
-  const [internshipScrolled, setInternshipScrolled] = useState(false);
   const [internshipKind, setInternshipKind] = useState<'HR' | 'MENTOR' | null>(null);
   const generation = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -189,7 +188,11 @@ function AppShell() {
     : screen === 'internship' ? visibleInternshipSections.find(item => item.id === internshipSection)?.label || current.title
     : current.title;
   const pageKicker = screen === 'account' || screen === 'mentor-invitations' ? 'KHÔNG GIAN CÁ NHÂN'
-    : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN LÝ THỰC TẬP';
+    : navigation.audience === 'student' || current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN'
+    : navigation.audience === 'school' ? 'KHÔNG GIAN NHÀ TRƯỜNG'
+    : navigation.audience === 'enterprise' ? 'KHÔNG GIAN DOANH NGHIỆP'
+    : current.group === 'partners' ? 'MẠNG LƯỚI ĐỐI TÁC'
+    : 'QUẢN LÝ THỰC TẬP';
 
   useEffect(() => {
     if (me?.userId && organizationSide && explicitOrg) {
@@ -350,13 +353,6 @@ function AppShell() {
     return () => media.removeEventListener('change', changed);
   }, []);
   useEffect(() => {
-    if (screen !== 'internship') return;
-    const update = () => setInternshipScrolled(previous => window.scrollY > 120 ? true : window.scrollY < 16 ? false : previous);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, [screen]);
-  useEffect(() => {
     if (!mobileOpen) return;
     const oldOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -516,7 +512,7 @@ function AppShell() {
 
     <div className="workspace-main">
       <header className={'topbar' + (labeledTopbar ? ' workspace-topbar' : '') + (t5Shell && (!nativeInternship || auxiliarySide) ? ` is-portal-topbar is-${headerSide || 'internship'}-topbar` : '')
-        + (screen === 'internship' ? ' t3-topbar' + (internshipScrolled ? ' is-condensed' : '') : '')}>
+        + (screen === 'internship' ? ' t3-topbar' : '')}>
         {screen === 'internship' ? <><button className="btn-icon menu-toggle t3-topbar-menu" ref={menuButton}
           aria-label="Mở menu điều hướng" aria-expanded={mobileOpen} aria-controls="main-navigation"
           onClick={() => setMobileOpen(previous => !previous)}><Icon name="menu" /></button>

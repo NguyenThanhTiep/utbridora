@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { readAll } from '../portal/data';
-import { academicTermLabel, type AcademicTermReference } from '../../../ui/academicTerms';
+import { academicTermDisplay, academicTermLabel, type AcademicTermReference } from '../../../ui/academicTerms';
 
 export function useEnterpriseTermNames(org: string, schoolIds: string[], enabled: boolean) {
   const key = enabled ? org + ':' + [...new Set(schoolIds.filter(Boolean))].sort().join(',') : '';
@@ -9,7 +9,7 @@ export function useEnterpriseTermNames(org: string, schoolIds: string[], enabled
     const ids = [...new Set(schoolIds.filter(Boolean))].sort();
     if (!enabled || !ids.length) return;
     const controller = new AbortController();
-    void Promise.allSettled(ids.map(schoolOrgId => readAll<{ termId: string; termCode: string }>(org,
+    void Promise.allSettled(ids.map(schoolOrgId => readAll<AcademicTermReference & { termId: string }>(org,
       '/enterprise/demand-references/terms?' + new URLSearchParams({ schoolOrgId }), controller.signal)))
       .then(settled => {
         if (controller.signal.aborted) return;
@@ -17,7 +17,7 @@ export function useEnterpriseTermNames(org: string, schoolIds: string[], enabled
         for (const item of settled) {
           if (item.status === 'fulfilled') {
             for (const row of item.value) {
-              if (row.termId && row.termCode) entries.push([row.termId, row.termCode]);
+              if (row.termId && row.termCode) entries.push([row.termId, academicTermDisplay(row).name]);
             }
           }
         }

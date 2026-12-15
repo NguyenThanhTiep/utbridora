@@ -37,19 +37,16 @@ export function InternshipTasksPage({ me }: { me: Me }) {
     return () => window.removeEventListener('utbridora:open-meetings', openMeetings);
   }, []);
   const communication = view === 'chat' || view === 'meetings';
-  return <div className={`student-tasks-page enterprise-workspace ux7-lumen-scope ${communication ? 'is-communication-view' : 'student-page'}`}>
-    {communication ? <header className="gd-compact-header student-communication-header">
-      <div className="gd-compact-header__title"><h2>Nhóm thực tập</h2></div>
-      <a className="gd-back-btn" href="/thuc-tap/bao-cao-danh-gia">Báo cáo tuần và kết quả</a>
-    </header> : <WorkspaceHeader eyebrow="Thực tập" title="Công việc của tôi" description="Theo dõi tiến độ, xem hạn nộp và phản hồi của người hướng dẫn.">
+  return <div className={`student-tasks-page student-page enterprise-workspace ux7-lumen-scope${communication ? ' is-communication-view' : ''}`}>
+    <WorkspaceHeader eyebrow="Thực tập" title="Công việc của tôi" description="Theo dõi tiến độ, xem hạn nộp và trao đổi cùng nhóm.">
       <a href="/thuc-tap/bao-cao-danh-gia">Báo cáo tuần và kết quả</a>
-    </WorkspaceHeader>}
+    </WorkspaceHeader>
     <WorkspaceViews label="Không gian thực tập của sinh viên" value={view} onChange={setView} items={[
       {id:'tasks',label:'Nhiệm vụ và tiến độ',content:<div className="student-task-content">
         <MyInternship userId={me.userId} refreshKey={taskRevision} compact />
         <TaskBoard student viewerUserId={me.userId} onTaskChange={taskChanged} showReports={false} initialView="board"/>
       </div>},
-      {id:'chat',label:'Trao đổi nhóm',content:null},{id:'meetings',label:'Lịch họp',content:null},{id:'notifications',label:'Thông báo',content:null}]} shared={{ids:['chat','meetings','notifications'],content:<GroupChat embedded visible={view==='chat'} userId={me.userId} viewerName={me.displayName} view={view==='notifications'?'notifications':view === 'meetings'?'meetings':'chat'} reportsHref="/thuc-tap/bao-cao-danh-gia"/>}}/>
+      {id:'chat',label:'Trao đổi nhóm',content:null},{id:'meetings',label:'Lịch họp',content:null}]} shared={{ids:['chat','meetings'],content:<GroupChat embedded visible={view==='chat'} userId={me.userId} viewerName={me.displayName} view={view === 'meetings'?'meetings':'chat'} reportsHref="/thuc-tap/bao-cao-danh-gia"/>}}/>
 
   </div>;
 }

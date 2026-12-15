@@ -5,6 +5,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import vn.utbridora.auth.authorization.*;
+import vn.utbridora.auth.modules.internship.domain.WorkspaceRuleException;
+import vn.utbridora.auth.operations.OperationFailure;
 import vn.utbridora.auth.student.port.TermReferencePort;
 import vn.utbridora.auth.user.Role;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
@@ -49,10 +51,25 @@ public class OperationsAccess {
         if(!selected && core.hasOrganization(auth,c.schoolOrgId().toString(),Role.SCHOOL_STAFF,"t3:workspace:read")) {
             school(auth,c.termId(),"t3:workspace:read");return c;
         }
+        requireEnterpriseCase(auth,c);
+        return c;
+    }
+    boolean canReadEnterpriseCase(Authentication auth,CaseRuntime.CaseRef c) {
+        try {requireEnterpriseCase(auth,c);return true;}
+        catch(WorkspaceRuleException denied) {
+            if(denied.kind()!=WorkspaceRuleException.Kind.DENIED)throw denied;
+            return false;
+        }
+        catch(OperationFailure denied) {
+            if(denied.status!=404)throw denied;
+            return false;
+        }
+    }
+    private void requireEnterpriseCase(Authentication auth,CaseRuntime.CaseRef c) {
+        var id=c.caseId();
         var a=authority.selectedGradeHr(auth);
         if(!Set.of("HR","MENTOR").contains(a.kind()) || !same(c,a.scope()) || a.scope().caseId()!=null && !id.toString().equals(a.scope().caseId())
             || a.scope().groupId()!=null && jdbc.queryForObject("SELECT COUNT(*) FROM internship_cohort_cases WHERE case_id=? AND group_id=?",Integer.class,id.toString(),a.scope().groupId())!=1) throw failure(404,"RESOURCE_NOT_FOUND");
-        return c;
     }
     public void schoolCase(Authentication auth,CaseRuntime.CaseRef c,String permission) {
         if(!school(auth,c.termId(),permission).equals(c.schoolOrgId().toString())) throw failure(404,"RESOURCE_NOT_FOUND");

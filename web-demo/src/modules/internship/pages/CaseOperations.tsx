@@ -12,20 +12,30 @@ import { readinessText, reportProgressText, type CloseReadiness } from './CaseDi
 import {useOperationDraft} from '../useOperationDraft';
 
 const lost=(e:unknown)=>e instanceof ApiError && [401,403,404].includes(e.status) && e.errorCode!=='CSRF_INVALID';
-export function CaseOperations({scope,initialCaseId='',onDenied}:{scope:OperationsScope;initialCaseId?:string;onDenied?:()=>void}) {
+export function CaseOperations({scope,initialCaseId='',schoolStudentLabel,onDenied}:{scope:OperationsScope;initialCaseId?:string;schoolStudentLabel?:string;onDenied?:()=>void}) {
   const [tab,setTab]=useState(new URLSearchParams(location.search).get('followup')==='close'?'close':'issues');
   const [input,setInput]=useState(initialCaseId),[id,setId]=useState(initialCaseId),[value,setValue]=useState<CaseRef|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0),[message,setMessage]=useState('');
+  const [sharedStudentLabel,setSharedStudentLabel]=useState('');
   const denied=()=>{setValue(null);setId('');setMessage('');setError('Không còn đọc được hồ sơ trong phạm vi này.');onDenied?.();};
   useEffect(()=>{
+    setSharedStudentLabel('');
     if(!id)return;const c=new AbortController();setError('');
     void workflowRead<CaseRef>('/t3/cases/'+id,scope.contextId,c.signal).then(v=>{
       if(c.signal.aborted)return;
       if(v.caseId!==id || v.schoolOrgId!==scope.schoolId || v.termId!==scope.termId || scope.enterpriseId && v.enterpriseOrgId!==scope.enterpriseId){denied();return;}setValue(v);
     }).catch(e=>{if(!c.signal.aborted){setValue(null);if(lost(e))denied();else setError(workflowError(e));}});
+    if(scope.mode!=='school') void workflowRead<{caseId:string;displayName:string|null;studentCode:string|null}[]>(
+      '/t3/case-labels?' + new URLSearchParams({caseIds:id}),scope.contextId,c.signal,
+    ).then(rows=>{
+      if(c.signal.aborted || !Array.isArray(rows))return;
+      const match=rows.find(row=>row.caseId===id);
+      setSharedStudentLabel(match?.displayName?.trim() || match?.studentCode?.trim() || '');
+    }).catch(()=>undefined);
     return ()=>c.abort();
   },[id,revision,scope]);
   useEffect(()=>{const check=()=>{if(!document.hidden)setRevision(n=>n+1);};window.addEventListener('focus',check);document.addEventListener('visibilitychange',check);
     return ()=>{window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};},[]);
+  const studentLabel=scope.mode==='school' ? schoolStudentLabel : sharedStudentLabel;
   return <section className="panel stack t3-case-operations operations-case-panel enterprise-workspace">
     <header className="operations-panel-heading"><h2>Quản lý hồ sơ thực tập</h2></header>
     {!initialCaseId && <form className="operations-case-picker" onSubmit={e=>{e.preventDefault();setValue(null);setMessage('');setError('');if(uuidPattern.test(input.trim())){setId(input.trim().toLowerCase());setRevision(n=>n+1);}}}>
@@ -34,7 +44,7 @@ export function CaseOperations({scope,initialCaseId='',onDenied}:{scope:Operatio
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {id && !value && !error && <p role="status">Đang xác nhận hồ sơ…</p>}
     {value && <div key={value.caseId+':'+value.version} className="stack"><div className="t3-case-header operations-case-header">
-      <div className="operations-case-identity"><h3 title={value.caseId}>Hồ sơ …{value.caseId.slice(-6)}</h3><span className="t3-case-state" data-state={value.state}>{caseStateLabel(value.state)}</span></div>
+      <div className="operations-case-identity"><h3 title={value.caseId}>{studentLabel || 'Hồ sơ …'+value.caseId.slice(-6)}</h3><span className="t3-case-state" data-state={value.state}>{caseStateLabel(value.state)}</span></div>
       <p className="operations-case-reference" title={value.placementId}>Mã tiếp nhận {formatEntityShort(value.placementId)}</p><button type="button" className="secondary" onClick={()=>setRevision(n=>n+1)}><Icon name="refresh" size={16} />Tải lại hồ sơ vận hành</button></div>
       <nav className="case-operations-tabs" aria-label="Nội dung hồ sơ">{[['issues','Phối hợp'],...(scope.mode==='school'?[['calendar','Lịch hạn nhiệm vụ']]:[]),...(scope.mode!=='mentor'?[['interest','Quan tâm tuyển dụng']]:[]),...(scope.mode==='school'&&scope.permissions.includes('t3:cases:close')?[['close','Tổng kết và kết thúc']]:[])].map(([id,label])=><button type="button" className="secondary" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
       <div className="t3-operations-cards" style={{display:'block'}}><div hidden={tab!=='issues'}><IssuePanel scope={scope} value={value} denied={denied}/></div>

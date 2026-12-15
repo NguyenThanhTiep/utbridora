@@ -245,3 +245,46 @@
   #root#root .student-task-workbench .ws-summary-item { gap: 5px; padding: 8px; }
   .student-task-workbench .student-board-icon { width: 24px; height: 24px; }
 }
+
+/* Unified, non-jumping tab bar across all Student InternshipTasksPage views */
+#root#root .student-tasks-page .ws-view-tabs {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 6px !important;
+  border: 1px solid #d9e9e5 !important;
+  border-radius: 14px !important;
+  background: #f2f8f6 !important;
+  box-shadow: none !important;
+}
+#root#root .student-tasks-page .ws-view-tabs > [role="tab"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 18px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #365651 !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+#root#root .student-tasks-page .ws-view-tabs > [role="tab"]:hover:not([aria-selected="true"]) {
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #0b6d5e !important;
+}
+#root#root .student-tasks-page .ws-view-tabs > [role="tab"][aria-selected="true"] {
+  background: #ffffff !important;
+  border-color: #cde3dd !important;
+  color: #0a7463 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(15, 45, 42, 0.08) !important;
+}

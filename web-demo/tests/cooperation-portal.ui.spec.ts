@@ -1955,6 +1955,20 @@ async function openEnterpriseCooperations(page: Page) {
   await expect(page.locator('.enterprise-cooperation-workspace')).toBeVisible();
 }
 
+test('enterprise cooperation shows the readable term in the list and detail', async ({ page }) => {
+  await session(page);
+  await page.route('**/api/v1/enterprise/demand-references/terms?*', route => route.fulfill({ json: rows([{
+    termId: term, termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07',
+  }]) }));
+  await openEnterpriseCooperations(page);
+  const table = page.getByRole('table', { name: 'Đề nghị hợp tác của doanh nghiệp' });
+  await expect(table.locator('.enterprise-coop-term').first()).toHaveText('Kỳ thực tập 2026–2027');
+  await expect(table).not.toContainText('utb-synth-');
+  await table.getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
+  const context = page.getByRole('dialog').locator('.enterprise-coop-detail-context');
+  await expect(context.getByText('Kỳ thực tập 2026–2027', { exact: true })).toBeVisible();
+});
+
 test('enterprise cooperation searches real demand and school names and labels page-only counts', async ({ page }) => {
   await session(page);
   const nextSchool = '66666666-6666-4666-8666-666666666666';

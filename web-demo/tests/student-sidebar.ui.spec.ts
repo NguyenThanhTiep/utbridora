@@ -104,6 +104,10 @@ for (const width of [1440, 390, 320]) test(`student sharing choices keep compact
   const form = page.locator('.student-consent-form'), choices = form.getByRole('checkbox');
   await expect(choices).toHaveCount(fields.length);
   const submit = form.getByRole('button', { name: 'Đồng ý chia sẻ các mục đã chọn', exact: true });
+  const duration = form.getByLabel('Số ngày hiệu lực');
+  await expect(duration).toHaveValue('7');
+  await expect(duration.getByRole('option')).toHaveCount(30);
+  await expect(duration.getByRole('option', { name: '0 ngày', exact: true })).toHaveCount(0);
   await expect(submit).toBeDisabled();
   for (const box of await choices.all()) {
     await expect(box).not.toBeChecked();

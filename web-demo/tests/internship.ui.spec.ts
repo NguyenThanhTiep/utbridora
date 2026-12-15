@@ -298,12 +298,19 @@ test('DEV05 HR creates cohort, intakes Placement and confirms a versioned groupi
   await page.setViewportSize({ width: 1440, height: 320 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(120);
+  const scope = page.locator('.t3-chrome-body');
+  await expect(scope).toHaveAttribute('inert', '');
+  await expect(scope).toHaveCSS('height', '0px');
   await expect.poll(() => page.locator('.t3-topbar').evaluate(node =>
     Math.round(node.getBoundingClientRect().top - parseFloat(getComputedStyle(node).top)))).toBe(0);
   await page.setViewportSize({ width: 390, height: 500 });
-  await expect(page.locator('.t3-topbar')).toHaveClass(/is-condensed/);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(scope).toHaveCSS('height', '0px');
   await expect.poll(() => page.locator('.t3-topbar').evaluate(node => node.getBoundingClientRect().height)).toBeLessThan(100);
   await expect.poll(() => page.locator('.t3-topbar').evaluate(node => Math.round(node.getBoundingClientRect().top))).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(scope).not.toHaveAttribute('inert', '');
+  await expect(scope.getByLabel('Phân công đang làm việc', { exact: true })).toBeInViewport();
 });
 
 test('DEV05 HR adds and moves a Case using current Case and group versions', async ({ page }) => {
@@ -480,8 +487,20 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: grants }));
   await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [hr] }));
   const pageOf = (content: (typeof cohort | typeof group)[]) => ({ content, page: 0, totalPages: 1, totalElements: content.length });
-  await page.route('**/api/v1/t3/cohorts?*', route => route.fulfill({ json: pageOf([cohort]) }));
-  await page.route('**/api/v1/t3/cohorts/*/groups?*', route => route.fulfill({ json: pageOf([group]) }));
+  const code = 'utb-synth-20261128-v1-BIO';
+  await page.route('**/api/v1/t3/cohorts?*', route => route.fulfill({ json: pageOf([
+    { ...cohort, code, name: 'Đợt thực hành tổng hợp ' + code },
+  ]) }));
+  await page.route('**/api/v1/t3/cohorts/*/groups?*', route => route.fulfill({ json: pageOf([
+    { ...group, caseIds: [ids.case, ids.other] },
+  ]) }));
+  await page.route('**/api/v1/t3/groups/*/members', route => {
+    expect(route.request().headers()['x-context-assignment-id']).toBe(ids.hr);
+    return route.fulfill({ json: { members: [
+      { caseId: ids.case, studentName: 'Trần Hải Linh', studentCode: 'SYN12001', state: 'WAITING_START' },
+      { caseId: ids.other, studentName: null, studentCode: null, state: 'IN_PROGRESS' },
+    ] } });
+  });
   let permitted = true;
   const contexts: (string | undefined)[] = [];
   await page.route('**/api/v1/t3/cases/' + ids.case, route => {
@@ -493,9 +512,17 @@ test('DEV06 HR tracks grouped Case with assignment context and clears details af
   await page.goto('/dang-nhap');
   await openWorkspacePage(page, "Không gian thực tập");
   await openWorkspacePage(page, "Theo dõi Case");
-  await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(ids.cohort);
+  await page.getByLabel('Đợt thực tập', { exact: true }).selectOption({ label: 'Đợt thực hành tổng hợp' });
+  await expect(page.getByRole('rowheader', { name: 'Trần Hải Linh' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Hồ sơ #000010' })).toBeVisible();
+  await expect(page.getByText(/Sinh viên có thể cấp quyền xem họ tên tại Lời mời/)).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Tìm theo tên sinh viên' }).fill('SYN12001');
+  await expect(page.getByRole('rowheader', { name: 'Trần Hải Linh' })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Hồ sơ #000010' })).toHaveCount(0);
+  await page.getByRole('searchbox', { name: 'Tìm theo tên sinh viên' }).fill('Hải Linh');
   await page.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
   const detail = page.getByRole('region', { name: 'Chi tiết hồ sơ thực tập', exact: true });
+  await expect(detail.getByRole('heading', { name: 'Trần Hải Linh' })).toBeVisible();
   await expect(detail.locator('.ct-state-pill')).toHaveText('Chờ bắt đầu');
   permitted = false;
   await detail.getByRole('button', { name: 'Tải lại', exact: true }).click();

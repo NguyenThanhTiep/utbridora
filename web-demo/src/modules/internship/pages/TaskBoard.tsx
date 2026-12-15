@@ -195,7 +195,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     {showReports && <button className="secondary" onClick={() => setReports(value => !value)}>{reports ? 'Đóng báo cáo tuần' : 'Mở báo cáo tuần'}</button>}
     {showReports && reports && <WeeklyReports contextId={assignment?.id} groupId={group?.groupId} caseIds={group?.caseIds} student={student} mentor={assignment?.kind === 'MENTOR'} denied={denied} />}
     <div className="button-row student-board-filters"><label>Trạng thái<select value={state} onChange={e => { setState(e.target.value); setPage(0); }}><option value="">Tất cả</option>{states.map(s => <option value={s} key={s}>{names[s]}</option>)}</select></label>
-      <label>Hồ sơ được giao<select value={person} onChange={e => setPerson(e.target.value)}><option value="">Tất cả</option>{people.map(p => <option key={p} value={p}>Hồ sơ {student ? '…' + p.slice(-6) : formatEntityShort(p)}</option>)}</select></label>
+      <label>Hồ sơ được giao<select value={person} onChange={e => setPerson(e.target.value)}><option value="">Tất cả</option>{people.map(p => <option key={p} value={p}>{student && people.length === 1 ? 'Hồ sơ của tôi' : caseLabel(p)}</option>)}</select></label>
       <label>Hạn đến ngày<DateInput aria-label="Hạn đến ngày" type="date" value={until} onChange={e => { setUntil(e.target.value); setPage(0); }} /></label>
       <button className="secondary" disabled={busy} onClick={() => {setRefresh(n => n + 1);onTaskChange?.();}}>Tải lại bảng việc</button></div>
     <div className="student-task-columns">{columns.map(({status, cards}) => <section className="panel" data-state={status} key={status}>

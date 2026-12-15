@@ -105,7 +105,7 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
         </div>
       )}
       {fixedCase ? (
-        <p className="ev-fixed-case">Hồ sơ được phân công: <strong>{studentNames[fixedCase] || `Hồ sơ ${formatEntityShort(fixedCase)}`}</strong></p>
+        <p className="ev-fixed-case">Hồ sơ được phân công: <strong>{studentNames[fixedCase] || studentCodes[fixedCase] || `Hồ sơ ${formatEntityShort(fixedCase)}`}</strong></p>
       ) : choices.length > 0 ? (
         <details className="ev-manual-case">
           <summary>Hoặc nhập mã hồ sơ thủ công</summary>

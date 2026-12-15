@@ -5,6 +5,7 @@
 
 #root .workspace:is(.workspace-t5-portal, .workspace-t5-chrome) {
   --workspace-gutter:20px;
+  overflow-anchor:none;
   & > .workspace-main > .content {max-width:none;padding:12px var(--workspace-gutter) 24px}
   & > .workspace-main:has(.portal-workspace > .portal-context-bar, .portal-aux-context) > .content {padding-top:0;align-content:start}
   & .app-footer-inner {max-width:none;padding-inline:var(--workspace-gutter)}
@@ -90,13 +91,6 @@
   }
   @media(max-height:540px) {
     & :is(.portal-workspace > .portal-context-bar, .portal-aux-context):not(.is-collapsed) {position:relative;top:auto}
-  }
-  & :is(.portal-workspace > .portal-context-bar, .portal-aux-context).is-collapsed {
-    height:0;
-    margin:0;
-    padding:0;
-    border:0;
-    box-shadow:none;
   }
 }
 

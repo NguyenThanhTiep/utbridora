@@ -128,7 +128,7 @@ test('UX UI mock: S02 lưu đủ 14 trường, giữ kỹ năng, dự án, chứ
     return route.fulfill({ json: profileView(4, '0901234567') });
   });
   await openProfile(page);
-  await expect(page.getByText('Học kỳ HK1-DEMO', { exact: false })).toBeVisible();
+  await expect(page.getByText('HK1-DEMO · 01/09/2026 – 15/01/2027', { exact: true })).toBeVisible();
   const save = page.getByRole('button', { name: 'Lưu thông tin chung', exact: true });
   await expect(save).toBeDisabled();
   await page.getByLabel('Số điện thoại', { exact: true }).fill('0901234567');
@@ -303,7 +303,7 @@ test('UX UI mock: nhiều học kỳ đang mở thì cho chọn, chưa có hồ 
   await openProfile(page);
   await expect(page.getByRole('heading', { name: 'Chọn học kỳ', exact: true })).toBeVisible();
   const select = page.getByRole('combobox', { name: 'Học kỳ', exact: true });
-  await expect(select.locator('option')).toHaveText(['Chọn học kỳ', 'HK1-DEMO', 'HK2-DEMO']);
+  await expect(select.locator('option')).toHaveText(['Chọn học kỳ', 'HK1-DEMO · 01/09/2026 – 15/01/2027', 'HK2-DEMO · 01/09/2026 – 15/01/2027']);
   expect(requested).toEqual([]);
   await select.selectOption(otherTerm);
   await expect(page.getByRole('heading', { name: 'Chưa thể đọc hồ sơ trong học kỳ này', exact: true })).toBeVisible();

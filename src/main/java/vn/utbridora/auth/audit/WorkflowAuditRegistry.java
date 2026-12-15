@@ -113,6 +113,8 @@ final class WorkflowAuditRegistry {
         Map.entry("CAPABILITY_REVOKED",new Spec("capability_assignment",Set.of("permissionCode","scopeKind","scopeId","termId","assignmentKind","securityVersion","reasonCode"))),
         Map.entry("CONSENT_GRANTED",new Spec("student_consent",Set.of("recipientOrgId","schoolOrgId","termId","purpose","fieldCodes","consentVersion","expiresAt"))),
         Map.entry("CONSENT_REVOKED",new Spec("student_consent",Set.of("consentVersion","reasonCode"))),
+        Map.entry("INTERNSHIP_NAME_SHARE_GRANTED",new Spec("internship_case",Set.of("recipientOrgId","version"))),
+        Map.entry("INTERNSHIP_NAME_SHARE_REVOKED",new Spec("internship_case",Set.of("recipientOrgId","version"))),
         Map.entry("PREFERENCE_SUBMITTED",new Spec("student_preference",Set.of("opportunityId","termId","version"))),
         Map.entry("PREFERENCE_WITHDRAWN",new Spec("student_preference",Set.of("version","reasonCode"))),
         Map.entry("PREFERENCE_REVIEWED",new Spec("student_preference",Set.of("version","decision","decisionRef"))),

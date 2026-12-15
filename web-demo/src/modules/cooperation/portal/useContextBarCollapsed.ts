@@ -20,16 +20,15 @@ export function useContextBarCollapsed() {
       const y = readScrollOffset();
       setCollapsed(previous => previous ? y > EXPAND_AT : y > COLLAPSE_AT);
     };
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      if (event.target !== window && event.target !== document
+        && !(event.target instanceof HTMLElement && event.target.classList.contains('workspace-main'))) return;
       if (!frame) frame = window.requestAnimationFrame(update);
     };
-    const main = document.querySelector<HTMLElement>('.workspace-main');
-    window.addEventListener('scroll', onScroll, { passive: true });
-    main?.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     update();
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      main?.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onScroll, true);
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, []);

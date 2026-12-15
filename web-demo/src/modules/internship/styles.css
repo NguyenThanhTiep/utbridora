@@ -76,15 +76,6 @@ button.internship-group-card.t3-group-row { display: grid; text-align: start; wh
   .t3-topbar-slot .t3-context-bar { padding: 64px 16px 16px; }
 }
 @media (max-width: 600px) {
-  .t3-topbar.is-condensed .t3-context-bar { padding: 10px 12px 10px 58px; }
-  .t3-topbar.is-condensed .t3-topbar-menu { top: 12px; left: 12px; }
-  .t3-topbar.is-condensed .portal-organization-icon,
-  .t3-topbar.is-condensed .portal-context-select label,
-  .t3-topbar.is-condensed .t3-context-scope,
-  .t3-topbar.is-condensed .t3-context-actions,
-  .t3-topbar.is-condensed .t3-context-details,
-  .t3-topbar.is-condensed .t3-context-feedback { display: none; }
-  .t3-topbar.is-condensed .portal-context-select select { height: 44px; }
   .t3-context-actions > button { width: 100%; }
   .t3-context-bar .portal-role { justify-self: end; }
   .internship-workspace .panel { padding: 18px; }
@@ -379,4 +370,18 @@ button.internship-group-card.t3-group-row { display: grid; text-align: start; wh
   font-size: 14px;
   font-weight: 500;
   text-align: center;
+}
+
+/* Clickable rows in Người hướng dẫn table */
+#root#root .t3-mentor-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+#root#root .t3-mentor-table tbody tr.is-clickable:hover {
+  background-color: #f1faf7;
+}
+#root#root .t3-mentor-table tbody tr.is-clickable:hover button.secondary {
+  border-color: #0b927c;
+  background: #e6f6f1;
+  color: #087463;
 }

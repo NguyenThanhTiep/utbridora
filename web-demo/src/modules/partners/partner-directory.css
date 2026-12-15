@@ -448,6 +448,84 @@
   }
 }
 
+/* Polished partner profile detail layout */
+#root#root .partner-page {
+  padding-bottom: 40px;
+}
+#root#root .partner-page .partner-profile-section > h3 {
+  gap: 8px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f293a;
+}
+#root#root .partner-page .partner-profile-section > h3 .icon {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #0b927c;
+}
+#root#root .partner-page .partner-profile-section .partner-facts {
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f5faf8;
+  border: 1px solid #e1eeea;
+}
+#root#root .partner-page .partner-profile-section .partner-facts > div {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e4efec;
+}
+#root#root .partner-page .partner-profile-section .partner-facts dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: #5a746f;
+  margin-bottom: 5px;
+}
+#root#root .partner-page .partner-profile-section .partner-facts dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #102e3e;
+  line-height: 1.45;
+}
+#root#root .partner-page .is-published-profile .partner-profile-columns > aside {
+  padding-bottom: 24px;
+}
+#root#root .partner-page .partner-profile-aside .partner-link-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.35;
+}
+#root#root .partner-page .partner-profile-aside a:not(.partner-link-button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #c8e2db;
+  background: #ffffff;
+  color: #0b7262;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+#root#root .partner-page .partner-profile-aside a:not(.partner-link-button):hover {
+  background: #eaf7f3;
+  border-color: #8bcbb9;
+}
+
 @media (max-width: 480px) {
   .partner-page .is-published-profile .partner-profile-identity {
     align-items: flex-start;

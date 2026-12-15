@@ -62,6 +62,15 @@ for (const width of [1440, 390]) test(`school utility headers align with connect
     expect(frame.x).toBeGreaterThanOrEqual(0);
     expect(frame.x + frame.width).toBeLessThanOrEqual(width);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Empty API fixtures still need enough page height to exercise the sticky header.
+    await page.locator('#main-content').evaluate(content => { content.style.minHeight = '1200px'; });
+    await page.evaluate(() => window.scrollTo(0, 180));
+    const scopeBar = page.locator('.portal-aux-context');
+    await expect(scopeBar).toHaveCSS('height', '0px');
+    await expect(header.getByRole('heading', { level: 1, name: title, exact: true })).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(scopeBar).not.toHaveClass(/is-collapsed/);
+    await expect(scope).toBeInViewport();
   }
 });
 

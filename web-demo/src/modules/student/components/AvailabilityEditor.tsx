@@ -8,8 +8,15 @@ export function AvailabilityEditor({ declared, periods, errors, groupError, disa
   setDeclared: (value: boolean) => void; setPeriods: (value: DateRange[]) => void;
 }) {
   const id = useId();
-  // Persisted ranges are identified by their original values; editing/removing another row never reassigns their draft.
-  const rows=useRef(periods.map(period=>'availability:'+JSON.stringify([period.startDate,period.endDate])));
+  // Row IDs stay stable when a sibling is edited or removed, even for identical date ranges.
+  const occurrences = new Map<string, number>();
+  const rows = useRef(periods.map(period => {
+    const key = 'availability:' + JSON.stringify([period.startDate, period.endDate]);
+    const occurrence = occurrences.get(key) ?? 0;
+    occurrences.set(key, occurrence + 1);
+    return occurrence ? key + ':' + occurrence : key;
+  }));
+  const nextRow = useRef(periods.length);
   const update = (index: number, key: keyof DateRange, value: string) =>
     setPeriods(periods.map((period, at) => at === index ? { ...period, [key]: value } : period));
   return <fieldset className="student-fieldset student-form-block tone-amber" disabled={disabled}>
@@ -51,7 +58,7 @@ export function AvailabilityEditor({ declared, periods, errors, groupError, disa
           <button type="button" className="text-button" onClick={() => {rows.current.splice(index,1);setPeriods(periods.filter((_, at) => at !== index));}}><Icon name="close" size={15} />Xóa<span className="student-sr-only"> khoảng {index + 1}</span></button>
         </fieldset>;
       })}
-      <button type="button" className="secondary student-add-period" onClick={() => {rows.current.push('new:'+crypto.randomUUID());setPeriods([...periods, { startDate: '', endDate: '' }]);}}><Icon name="plus" size={16} />Thêm khoảng thời gian</button>
+      <button type="button" className="secondary student-add-period" onClick={() => {rows.current.push('new:' + nextRow.current++);setPeriods([...periods, { startDate: '', endDate: '' }]);}}><Icon name="plus" size={16} />Thêm khoảng thời gian</button>
     </>}
   </fieldset>;
 }
