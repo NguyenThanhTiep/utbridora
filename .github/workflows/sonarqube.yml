@@ -38,8 +38,14 @@ jobs:
 
       - name: Build backend, generate JaCoCo report, and export dependencies
         run: |
-          mvn -B -Pcoverage -DskipITs verify dependency:copy-dependencies -DoutputDirectory=target/sonar-libs
+          mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums \
+            org.jacoco:jacoco-maven-plugin:0.8.13:prepare-agent \
+            test \
+            org.jacoco:jacoco-maven-plugin:0.8.13:report
           test -s target/site/jacoco/jacoco.xml
+          mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums \
+            org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies \
+            -DoutputDirectory=target/sonar-libs
 
       - name: Check SonarQube Cloud token availability
         id: sonar_config
