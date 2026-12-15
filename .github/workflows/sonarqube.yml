@@ -1,0 +1,73 @@
+name: SonarQube Cloud Analysis
+
+on:
+  push:
+    branches:
+      - main
+      - 'chore/sonarqube*'
+      - 'feature/**'
+      - 'fix/**'
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || 'latest' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  sonarqube:
+    name: SonarQube Cloud Scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository with full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build backend, generate JaCoCo report, and export dependencies
+        run: |
+          mvn -B -Pcoverage -DskipITs verify dependency:copy-dependencies -DoutputDirectory=target/sonar-libs
+          test -s target/site/jacoco/jacoco.xml
+
+      - name: Check SonarQube Cloud token availability
+        id: sonar_config
+        env:
+          SONAR_TOKEN_SET: ${{ secrets.SONAR_TOKEN != '' }}
+        run: |
+          if [ "$SONAR_TOKEN_SET" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=SonarQube Cloud skipped::Configure repository secret SONAR_TOKEN to upload analysis to SonarQube Cloud. Java build and JaCoCo report succeeded."
+          fi
+
+      - name: Set up Node.js 24 for TypeScript analysis
+        if: steps.sonar_config.outputs.configured == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web-demo/package-lock.json
+
+      - name: Install frontend dependencies for TypeScript type resolution
+        if: steps.sonar_config.outputs.configured == 'true'
+        working-directory: web-demo
+        run: npm ci
+
+      - name: Run SonarQube Cloud scan (observation mode)
+        if: steps.sonar_config.outputs.configured == 'true'
+        uses: SonarSource/sonarqube-scan-action@v6
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

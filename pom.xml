@@ -40,4 +40,32 @@
       <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
     </plugin>
   </plugins></build>
+  <profiles>
+    <profile>
+      <id>coverage</id>
+      <build><plugins>
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>0.8.13</version>
+          <configuration>
+            <!-- Keep exec file in ASCII-safe temp path so Windows non-ASCII workspaces work cleanly too. -->
+            <destFile>${java.io.tmpdir}/utbridora-jacoco.exec</destFile>
+            <dataFile>${java.io.tmpdir}/utbridora-jacoco.exec</dataFile>
+          </configuration>
+          <executions>
+            <execution>
+              <id>prepare-agent</id>
+              <goals><goal>prepare-agent</goal></goals>
+            </execution>
+            <execution>
+              <id>report</id>
+              <phase>verify</phase>
+              <goals><goal>report</goal></goals>
+            </execution>
+          </executions>
+        </plugin>
+      </plugins></build>
+    </profile>
+  </profiles>
 </project>
