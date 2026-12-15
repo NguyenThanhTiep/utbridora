@@ -128,7 +128,7 @@ test('UX UI mock: S02 lưu đủ 14 trường, giữ kỹ năng, dự án, chứ
     return route.fulfill({ json: profileView(4, '0901234567') });
   });
   await openProfile(page);
-  await expect(page.getByText('HK1-DEMO · 01/09/2026 – 15/01/2027', { exact: true })).toBeVisible();
+  await expect(page.locator(`option[value="${TERM_ID}"]`)).toHaveText('HK1-DEMO · 01/09/2026 – 15/01/2027');
   const save = page.getByRole('button', { name: 'Lưu thông tin chung', exact: true });
   await expect(save).toBeDisabled();
   await page.getByLabel('Số điện thoại', { exact: true }).fill('0901234567');
@@ -428,10 +428,11 @@ test('UX UI mock: tải lỗi thì báo và cho tải lại; quyền chia sẻ h
   const panel = invitationPanel(page, 'Thực tập Java thử nghiệm');
   await expect(panel.getByText(/ · Đã nhận lời$/)).toBeVisible();
   await expect(page.getByText('Không tải được lời mời hoặc quyền chia sẻ.', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Doanh nghiệp thử nghiệm: Kỹ năng, Điểm trung bình', { exact: false })).toBeVisible();
-  await expect(page.getByText('Đang có hiệu lực', { exact: true })).toBeVisible();
+  const consentRow = page.locator('.student-consent-ledger').getByRole('article').filter({ hasText: 'Doanh nghiệp thử nghiệm' });
+  await expect(consentRow).toContainText('Kỹ năng, Điểm trung bình');
+  await expect(consentRow.getByText('Đang có hiệu lực', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
-  await expect(panel.getByText('Chưa có Placement', { exact: true })).toBeVisible();
+  await expect(panel.locator('.student-invitation-detail dd').getByText('Chưa tạo', { exact: true })).toBeVisible();
 });
 
 // T2-07/T2-08: cơ hội và nguyện vọng tổng hợp theo BC22, chỉ dùng trong test cô lập.

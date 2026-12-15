@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../../../components';
 import type { CatalogSkill } from './skillCatalog';
 
@@ -8,21 +8,39 @@ export function SkillCodeInput({ label, value, skills, change }: {
   label: string; value: string; skills: CatalogSkill[]; change: (code: string) => void;
 }) {
   const id = useId(), input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false), [active, setActive] = useState(-1);
   const [placement, setPlacement] = useState({ above: false, height: 220 });
   const query = searchText(value.trim());
   const suggestions = skills.filter(skill => searchText(skill.skillCode + ' ' + skill.name).includes(query));
   const optionId = (index: number) => id + '-option-' + index;
 
-  function show() {
-    const bounds = input.current?.getBoundingClientRect();
-    if (bounds) {
-      const below = window.innerHeight - bounds.bottom - 12, above = bounds.top - 12;
-      const placeAbove = below < 230 && above > below;
-      setPlacement({ above: placeAbove, height: Math.max(80, Math.min(220, (placeAbove ? above : below) - 78)) });
-    }
-    setActive(-1); setOpen(true);
-  }
+  useLayoutEffect(() => {
+    const anchor = input.current?.parentElement, panel = popup.current, options = list.current;
+    if (!open || !anchor || !panel || !options) return;
+    const updatePlacement = () => {
+      const bounds = anchor.getBoundingClientRect();
+      const chromeHeight = panel.offsetHeight - options.offsetHeight;
+      const below = window.innerHeight - bounds.bottom - 14, above = bounds.top - 14;
+      const preferredHeight = chromeHeight + Math.min(220, options.scrollHeight);
+      const placeAbove = below < preferredHeight && above > below;
+      const height = Math.max(0, Math.min(220, Math.floor((placeAbove ? above : below) - chromeHeight)));
+      setPlacement(previous => previous.above === placeAbove && previous.height === height ? previous : { above: placeAbove, height });
+    };
+    const observer = new ResizeObserver(updatePlacement);
+    observer.observe(anchor);
+    observer.observe(panel);
+    window.addEventListener('scroll', updatePlacement, true);
+    window.addEventListener('resize', updatePlacement);
+    updatePlacement();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', updatePlacement, true);
+      window.removeEventListener('resize', updatePlacement);
+    };
+  }, [open, suggestions.length]);
+
+  function show() { setActive(-1); setOpen(true); }
   function pick(skill: CatalogSkill) {
     change(skill.skillCode); input.current?.focus({ preventScroll: true }); setOpen(false); setActive(-1);
   }
@@ -65,7 +83,7 @@ export function SkillCodeInput({ label, value, skills, change }: {
         onMouseDown={event => event.preventDefault()} onClick={() => { input.current?.focus(); if (open) setOpen(false); else show(); }}>
         <Icon name="chevron-down" size={16} />
       </button>
-    {open && <div className={'demand-skill-suggestions' + (placement.above ? ' is-above' : '')}>
+    {open && <div ref={popup} className={'demand-skill-suggestions' + (placement.above ? ' is-above' : '')}>
       <div className="demand-skill-suggestions-heading"><strong>Gợi ý kỹ năng</strong><span>{suggestions.length}</span></div>
       <div ref={list} id={id + '-list'} role="listbox" aria-label={'Gợi ý cho ' + label.toLocaleLowerCase('vi')}
         className="demand-skill-options" style={{ maxHeight: placement.height }}>
