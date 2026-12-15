@@ -240,19 +240,21 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
                 {record.validationState !== 'VALID' && <p className="field-hint">Tiêu chí cần kiểm tra</p>}</td>
               <td data-label="Thời gian thực tập"><div className="demand-period"><span><Icon name="calendar" size={15} />{formatDateDMY(record.data.required.dateRange.startDate)}</span><span>đến {formatDateDMY(record.data.required.dateRange.endDate)}</span></div></td>
               <td data-label="Chỉ tiêu"><span className="demand-quantity"><b>{record.data.quantity}</b> vị trí</span></td>
-              <td data-label="Thao tác"><div className="button-row demand-row-actions">
+              <td data-label="Thao tác" className="demand-actions-cell"><div className="demand-row-actions-stack">
+                <div className="button-row demand-row-actions">
+                  <button className="secondary demand-icon-btn" id={prefix + '-view-' + record.demandId} aria-expanded={previewId === record.demandId}
+                    aria-controls={prefix + '-preview'} aria-label={'Xem chi tiết ' + record.data.title} title="Xem chi tiết"
+                    disabled={blocked} onClick={event => openPreview(record, event.currentTarget, true)}><Icon name="eye" size={15} /></button>
+                  {record.softDeletedAt ? lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Khôi phục nhu cầu ' + record.data.title} title="Khôi phục nhu cầu" disabled={blocked} onClick={() => void lifecycle(record, 'restore')}><Icon name="refresh" size={15} /></button>
+                    : record.state === 'READY' && lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Mở lại bản nháp ' + record.data.title} title="Mở lại bản nháp" disabled={blocked} onClick={() => void lifecycle(record, 'reopen')}><Icon name="refresh" size={15} /></button>}
+                  {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary demand-icon-btn" aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
+                    onClick={() => open(record)}><Icon name="edit" size={15} /></button>}
+                  {!record.softDeletedAt && lifecycleAllowed(record) && <button className="danger demand-icon-btn" aria-label={'Xóa nhu cầu ' + record.data.title} title="Xóa nhu cầu" disabled={blocked}
+                    onClick={() => void lifecycle(record, 'soft-delete')}><Icon name="trash" size={15} /></button>}
+                </div>
                 {!record.cooperationId && record.state === 'DRAFT' && !record.softDeletedAt && <button className="t5-btn-teal demand-action-send" disabled={blocked}
                   aria-label={'Gửi yêu cầu hợp tác ' + record.data.title} title="Gửi yêu cầu hợp tác"
-                  onClick={() => void submitCooperation(record)}><Icon name="arrow-right" size={14} />Gửi hợp tác</button>}
-                <button className="secondary demand-icon-btn" id={prefix + '-view-' + record.demandId} aria-expanded={previewId === record.demandId}
-                  aria-controls={prefix + '-preview'} aria-label={'Xem chi tiết ' + record.data.title} title="Xem chi tiết"
-                  disabled={blocked} onClick={event => openPreview(record, event.currentTarget, true)}><Icon name="eye" size={15} /></button>
-                {record.softDeletedAt ? lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Khôi phục nhu cầu ' + record.data.title} title="Khôi phục nhu cầu" disabled={blocked} onClick={() => void lifecycle(record, 'restore')}><Icon name="refresh" size={15} /></button>
-                  : record.state === 'READY' && lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Mở lại bản nháp ' + record.data.title} title="Mở lại bản nháp" disabled={blocked} onClick={() => void lifecycle(record, 'reopen')}><Icon name="refresh" size={15} /></button>}
-                {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary demand-icon-btn" aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
-                  onClick={() => open(record)}><Icon name="edit" size={15} /></button>}
-                {!record.softDeletedAt && lifecycleAllowed(record) && <button className="danger demand-icon-btn" aria-label={'Xóa nhu cầu ' + record.data.title} title="Xóa nhu cầu" disabled={blocked}
-                  onClick={() => void lifecycle(record, 'soft-delete')}><Icon name="trash" size={15} /></button>}
+                  onClick={() => void submitCooperation(record)}>Gửi hợp tác</button>}
               </div></td>
             </tr>)}</tbody>
           </table>

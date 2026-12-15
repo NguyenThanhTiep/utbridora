@@ -47,7 +47,7 @@ public class MeetingMediaService {
             }
             var users = new HashSet<String>();
             identities.forEach(identity -> users.add(identity.get("user_id").toString()));
-            var labels = names.labels(auth, access, users);
+            var labels = names.meetingLabels(auth, access, users);
             var result = new HashMap<String, String>();
             for (var identity : identities) {
                 var label = labels.get(identity.get("user_id").toString());

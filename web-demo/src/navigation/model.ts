@@ -35,7 +35,7 @@ const personalScreens=new Set<ScreenId>(['account','onboarding','organization-no
 const schoolGroupTitles:Readonly<Record<string,string>>={
   partners:'Doanh nghiệp đối tác',
   internship:'Đợt thực tập',
-  organization:'Tài khoản & Tiện ích',
+  organization:'Tài khoản và tiện ích',
 };
 const groupOrder:Record<Audience,readonly string[]>={
   personal:['opportunities','partners','organization'],student:['overview','profile','opportunities','internship','partners','organization','catalogue'],

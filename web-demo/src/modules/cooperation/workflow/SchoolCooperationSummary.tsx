@@ -45,7 +45,7 @@ export function SchoolCooperationSummary({ detail, termName, close, busy = false
       {wideCriteria ? timeCard : requiredCard}
       {wideCriteria ? requiredCard : timeCard}
       {data.preferred.length > 0 && <CooperationSkillCriteria label="Tiêu chí ưu tiên" skills={data.preferred} majorNames={majorNames} skillNames={skillNames} wide />}
-      {benefits && <section className="school-coop-fact school-coop-benefits is-wide"><span className="school-coop-fact-icon" aria-hidden="true"><Icon name="check-circle" size={18} /></span><h4>Quyền lợi &amp; hỗ trợ</h4>
+      {benefits && <section className="school-coop-fact school-coop-benefits is-wide"><span className="school-coop-fact-icon" aria-hidden="true"><Icon name="check-circle" size={18} /></span><h4>Quyền lợi và hỗ trợ</h4>
         <p>{benefits}</p></section>}
     </div>
     {feedback && <section className="school-coop-feedback" aria-label="Kết quả xét duyệt">

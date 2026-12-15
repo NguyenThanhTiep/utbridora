@@ -36,6 +36,7 @@ const INVITATION_STATES: Record<string, string> = {
   ACCEPTED: 'Đã chấp thuận',
   REVIEW_REQUIRED: 'Cần rà soát',
   REVOKED: 'Đã thu hồi',
+  EXPIRED: 'Đã hết hạn',
 };
 
 const EVALUATION_STATES: Record<string, string> = {

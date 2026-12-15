@@ -231,7 +231,7 @@ export function OrganizationRegistration({ verify, token, clearToken, me }: { ve
           <rect x="1" y="1" width="1378" height="858" rx="22" ry="22" pathLength={1000} stroke="#39c9af" strokeDasharray="85 915" strokeWidth="2.5" />
         </svg>
         <aside className="org-registration-story" aria-label="Giới thiệu đăng ký tổ chức">
-          <p className="org-registration-kicker">NHÀ TRƯỜNG &amp; DOANH NGHIỆP</p>
+          <p className="org-registration-kicker">NHÀ TRƯỜNG VÀ DOANH NGHIỆP</p>
           <h2 className="reg-cinematic-title">
             <span className="reg-reveal-line reg-reveal-first">Kết nối hôm nay.</span>
             <br />
@@ -1267,7 +1267,7 @@ function ApplicationEditor({ me, id, historyOnly }: { me: Me; id: string; histor
               </div>
 
               <div className="org-onb-group">
-                <h3 className="org-onb-group-title">Thông tin liên hệ & Quyền đại diện</h3>
+                <h3 className="org-onb-group-title">Thông tin liên hệ và quyền đại diện</h3>
                 <div className="org-onb-grid-2">
                   <label>
                     Người liên hệ

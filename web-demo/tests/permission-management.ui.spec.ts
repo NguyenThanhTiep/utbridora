@@ -65,7 +65,7 @@ const tab = (page: Page, name: string) => page.getByRole('navigation', { name: '
 async function issuedDetail(page: Page) {
   await tab(page, 'Phân công tôi quản lý').click();
   await expect(page.getByText('minhanh@permission-ui.example.test', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Chi tiết & điều chỉnh', exact: true }).click();
+  await page.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true }).click();
   return page.getByRole('dialog', { name: 'Chi tiết phân quyền' });
 }
 async function prepareAmendment(page: Page) {
@@ -83,7 +83,7 @@ test('desktop hub shows identities, source, real status and all received permiss
   await fixtures(page);
   await expect(page.getByText('manager@permission-ui.example.test', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Trường Đại học kiểm thử', { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Chi tiết & điều chỉnh', exact: true }).click();
+  await page.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Chi tiết phân quyền' });
   await expect(dialog.getByText('Xem đúng trường, kỳ và phần thông tin được giao.', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Bổ sung / giảm quyền / thời hạn', exact: true })).toHaveCount(0);
@@ -167,7 +167,7 @@ test('new account can discover missing-authority guidance without displaying gra
 test('unavailable authority source is an error and locks management rather than rendering empty success', async ({ page }) => {
   await fixtures(page, { overviewError: true });
   await expect(page.getByText('Chưa xác minh được quyền hiện hành. Hãy tải lại; các thao tác quản lý đang tạm khóa.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Chi tiết & điều chỉnh', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Thử tải lại', exact: true })).toBeVisible();
 });
 
@@ -187,7 +187,7 @@ test('desktop overview and detail have a readable density and preserve keyboard 
   if (process.env.PERMISSION_SCREENSHOT_DIR) await dialog.screenshot({ path: process.env.PERMISSION_SCREENSHOT_DIR + '/permission-management-detail-desktop.png' });
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Chi tiết & điều chỉnh', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true })).toBeFocused();
   const review = await prepareAmendment(page);
   if (process.env.PERMISSION_SCREENSHOT_DIR) await review.locator('.permission-change-review').screenshot({ path: process.env.PERMISSION_SCREENSHOT_DIR + '/permission-management-review-desktop.png' });
   await review.getByRole('button', { name: 'Đóng chi tiết', exact: true }).click();

@@ -80,7 +80,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
 }) {
   const [attempt, setAttempt] = useState(0);
   const pageVisible = useWorkspacePageVisible();
-  const barCollapsed = useContextBarCollapsed();
+  const { collapsed: barCollapsed, scopeRef } = useContextBarCollapsed();
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
   const [selectedId, setSelectedId] = useState('');
   const [now, setNow] = useState(Date.now);
@@ -207,7 +207,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
             {selected?.kind === 'HR' ? 'Nhân sự' : selected?.kind === 'MENTOR' ? 'Người hướng dẫn' : 'Thực tập'}</span>}
         </div>
       </div>
-      <div className="t3-chrome-body" aria-hidden={barCollapsed} inert={barCollapsed}>
+      <div ref={scopeRef} className="t3-chrome-body" aria-hidden={barCollapsed} inert={barCollapsed}>
         <div className="portal-organization-field"><span className={'portal-organization-icon' + (organizationLogo ? ' has-logo' : '')}>
           {organizationLogo ? <img className="portal-organization-logo" src={organizationLogo} alt="" /> : <Icon name="briefcase" size={22} />}
         </span>
@@ -440,10 +440,15 @@ function HrOverviewMetrics({ cohortCount, groups, navigate }: {
     ...(groups ? [['Xem hồ sơ và phương án chia nhóm', `${groups.length} nhóm trong đợt đang chọn`, 'groups'] as [string, string, HrSection]] : []),
     ...(unassigned ? [[unassigned + ' nhóm cần người hướng dẫn', 'Mời người phụ trách cho các nhóm chưa phân công', 'mentors'] as [string, string, HrSection]] : []),
   ];
-  return <><dl className="hr-kpi-grid">{metrics.map(metric => <div key={metric.label} className="hr-kpi-card">
+  return <><dl className="hr-kpi-grid">{metrics.map(metric => <div key={metric.label} className={'hr-kpi-card' + (navigate ? ' is-clickable' : '')}
+    role={navigate ? 'button' : undefined}
+    tabIndex={navigate ? 0 : undefined}
+    aria-label={navigate ? `${metric.label}: ${metric.count ?? '—'} — ${metric.link}` : undefined}
+    onClick={navigate ? () => navigate(metric.target) : undefined}
+    onKeyDown={navigate ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(metric.target); } } : undefined}>
     <dt><span>{metric.label}</span></dt>
     <dd className="t3-kpi-value">{metric.count ?? '—'}</dd>
-    <div className="t3-kpi-footer"><small>{metric.sub}</small>{navigate && <button className="text-button" onClick={() => navigate(metric.target)}>{metric.link} →</button>}</div>
+    <div className="t3-kpi-footer"><small>{metric.sub}</small>{navigate && <span className="hr-kpi-link">{metric.link}</span>}</div>
   </div>)}</dl>
   {navigate && <div className="t3-overview-columns"><section className="panel stack">
     <div className="t3-card-heading"><h3>Công việc cần theo dõi</h3></div>

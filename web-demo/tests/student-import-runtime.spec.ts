@@ -8,7 +8,7 @@ test('school imports one valid row, resends mail, and student activates the same
   await page.goto('/dang-nhap');await page.getByLabel('Email', { exact: true }).fill(process.env.IMPORT_STAFF_EMAIL!);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.IMPORT_PASSWORD!);await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('heading', { name: 'Tổng quan Nhà trường', exact: true }).waitFor({ state: 'visible' });
-  await openWorkspacePage(page, 'Danh sách & kích hoạt');
+  await openWorkspacePage(page, 'Danh sách và kích hoạt');
   const panel = page.getByRole('region', { name: 'Nhập danh sách và Kích hoạt sinh viên', exact: true });await expect(panel).toBeVisible();
   await panel.getByLabel('Kỳ nhập danh sách', { exact: true }).selectOption(process.env.IMPORT_TERM!);
   const csv = 'studentCode,email,fullName,majorCode,termCode\n000UI,' + process.env.IMPORT_STUDENT_EMAIL + ',Synthetic UI Student,IT,' + process.env.IMPORT_TERM_CODE + '\n,bad,Invalid Name,IT,WRONG\n';

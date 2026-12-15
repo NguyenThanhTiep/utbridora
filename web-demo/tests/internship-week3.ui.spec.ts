@@ -180,6 +180,25 @@ test('student drawer preserves drafts across tabs, protects close, restores focu
   const server=await setup(page);await openTask(page);
   const drawer=page.getByRole('dialog',{name:'Chi tiết nhiệm vụ: Nhiệm vụ tuần 3',exact:true});
   await expect(drawer).toBeVisible();await expect(drawer).not.toContainText('Phiên bản phân công');
+  const originalViewport = page.viewportSize()!;
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect.poll(() => drawer.evaluate(dialog => {
+      const rect = dialog.getBoundingClientRect();
+      // A reserved page scrollbar can shift the usable horizontal center by half its width.
+      return Math.abs(rect.x + rect.width / 2 - innerWidth / 2) <= 8
+        && Math.abs(rect.y + rect.height / 2 - innerHeight / 2) < 2;
+    })).toBe(true);
+    await expect.poll(() => drawer.locator('.student-submit-fields').evaluate(fields => {
+      const [mode, url, note] = Array.from(fields.querySelectorAll(':scope > label'), label => label.getBoundingClientRect());
+      return {
+        sameWidth: Math.abs(mode.width - url.width) < 1,
+        sameRow: Math.abs(mode.top - url.top) < 1,
+        noteSpansRow: Math.abs(note.left - mode.left) < 1 && Math.abs(note.right - url.right) < 1,
+      };
+    })).toEqual({ sameWidth: true, sameRow: width >= 640, noteSpansRow: true });
+  }
+  await page.setViewportSize(originalViewport);
   await page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/draft');
   await drawer.getByRole('button',{name:'Trao đổi',exact:true}).click();
   await page.getByLabel('Nội dung trao đổi').fill('Nháp trao đổi');

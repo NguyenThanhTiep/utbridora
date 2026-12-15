@@ -41,7 +41,7 @@ export function SchoolSharingPolicyPanel({ org, termId, termLabel }: { org: stri
       if (c.signal.aborted) return;
       setPolicy(null);
       setError(e instanceof ApiError && [403, 404].includes(e.status)
-        ? 'Bạn chưa có quyền Quản lý chia sẻ hồ sơ sinh viên trong trường/kỳ này, hoặc phạm vi đã hết hiệu lực. Mở Quản lý quyền & phân công → Thiếu quyền: tìm nơi cấp.' : workflowError(e));
+        ? 'Bạn chưa có quyền Quản lý chia sẻ hồ sơ sinh viên trong trường/kỳ này, hoặc phạm vi đã hết hiệu lực. Mở Quản lý quyền và phân công → Thiếu quyền: tìm nơi cấp.' : workflowError(e));
     }).finally(() => { if (!c.signal.aborted) setLoading(false); });
     return () => c.abort();
   }, [org, termId, open, revision]);
@@ -63,7 +63,7 @@ export function SchoolSharingPolicyPanel({ org, termId, termLabel }: { org: stri
       <ol className="sharing-policy-steps"><li><b>1</b> Trường mở phạm vi</li><li><b>2</b> Sinh viên tự đồng ý</li><li><b>3</b> Trường cấp bản chia sẻ</li></ol>
       <p className="sharing-policy-scope"><strong>Kỳ đang cấu hình:</strong> {termLabel || termId}{policy && <span>{policy.version === 0 ? 'Mặc định · chưa thiết lập riêng' : 'Phiên bản ' + policy.version}</span>}</p>
       {loading && <p role="status">Đang tải chính sách…</p>}
-      {(error || command.message) && <div className="sharing-policy-warning" role="alert"><p>{error || command.message}</p><a href="/workspace/permissions">Mở Quản lý quyền & phân công</a></div>}
+      {(error || command.message) && <div className="sharing-policy-warning" role="alert"><p>{error || command.message}</p><a href="/workspace/permissions">Mở Quản lý quyền và phân công</a></div>}
       {saved && <p className="sharing-policy-success" role="status">{saved}</p>}
       <button type="button" className="secondary" disabled={loading || command.blocked} onClick={() => { if (!dirty || window.confirm('Tải chính sách mới và bỏ thay đổi chưa lưu?')) setRevision(v => v + 1); }}>Tải lại chính sách</button>
       {policy && !loading && <form onSubmit={e => { e.preventDefault(); if (review && ack && dirty && !command.blocked) void command.submit('/school/terms/' + termId + '/profile-sharing-policy', 'PUT', { expectedVersion: policy.version, allowedFields: selected }); }}>

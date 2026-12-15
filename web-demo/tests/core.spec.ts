@@ -13,7 +13,7 @@ async function signIn(page: Page, email: string, password = env('E2E_PASSWORD'))
 test('Quản trị viên đăng nhập, tra cứu tài khoản, audit và đăng xuất', async ({ page }) => {
   await signIn(page, env('E2E_ADMIN_EMAIL'));
   await page.screenshot({ path: 'test-results/dashboard.png', fullPage: true });
-  await openWorkspacePage(page, "Tài khoản & phân quyền");
+  await openWorkspacePage(page, "Tài khoản và phân quyền");
   await page.getByLabel('Tìm tên hoặc email').fill(env('E2E_STUDENT_EMAIL'));
   await expect(page.getByRole('cell', { name: new RegExp(env('E2E_STUDENT_EMAIL').replaceAll('.', '\\.')) })).toBeVisible();
   await openWorkspacePage(page, "Nhật ký hệ thống");
@@ -70,7 +70,7 @@ test('Sinh viên bị chặn API quản trị và giao diện vừa màn hình d
   const cookies = await page.context().cookies(); expect(cookies.find(cookie => cookie.name === 'SESSION')?.httpOnly).toBe(true);
 });
 test('Khóa, mở tài khoản và quản lý membership trên giao diện', async ({ page }) => {
-  await signIn(page, env('E2E_ADMIN_EMAIL')); await openWorkspacePage(page, "Tài khoản & phân quyền");
+  await signIn(page, env('E2E_ADMIN_EMAIL')); await openWorkspacePage(page, "Tài khoản và phân quyền");
   await page.getByLabel('Tìm tên hoặc email').fill(env('E2E_ENTERPRISE_EMAIL'));
   await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
   // Hộp xác nhận của giao diện (confirm.tsx) thay cho window.confirm.
@@ -94,7 +94,7 @@ test('Phiên bị thu hồi chặn API và chuyển về trang đăng nhập', a
   const studentPage = await studentContext.newPage();
   try {
     await signIn(studentPage, env('E2E_STUDENT_EMAIL')); await signIn(page, env('E2E_ADMIN_EMAIL'));
-    await openWorkspacePage(page, "Tài khoản & phân quyền");
+    await openWorkspacePage(page, "Tài khoản và phân quyền");
     await page.getByLabel('Tìm tên hoặc email').fill(env('E2E_STUDENT_EMAIL'));
     await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
     await page.getByRole('button', { name: 'Thu hồi phiên đăng nhập', exact: true }).click();

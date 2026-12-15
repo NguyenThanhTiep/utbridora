@@ -102,7 +102,7 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
   onLogoChange: (logo: { org: string; name: string; url: string } | null) => void;
 }) {
   const school = side === 'school';
-  const barCollapsed = useContextBarCollapsed();
+  const { collapsed: barCollapsed, scopeRef } = useContextBarCollapsed();
   const routing=useViewRouting(side==='school'?'school':'demands');
   const [localScope, setScope] = useState({ schoolOrgId: side === 'school' ? org : '', termId: '' });
   const requestedScope=routing?{schoolOrgId:school?org:routing.route.schoolId || '',termId:routing.route.termId || ''}:localScope;
@@ -210,7 +210,7 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
       notifications={<OverviewNotifications title="Thông báo nghiệp vụ" store={notifications} open={openNotification} viewAll={() => navigate('notifications')} />}
       onLogoChange={onLogoChange}
     />
-    <div className={'portal-context-bar is-' + side + (barCollapsed ? ' is-collapsed' : '')} aria-hidden={barCollapsed}>
+    <div ref={scopeRef} className={'portal-context-bar is-' + side + (barCollapsed ? ' is-collapsed' : '')} aria-hidden={barCollapsed}>
       <div className="portal-context-fields" inert={barCollapsed}>
         {organizationPicker}
         <NotificationScopeFields org={org} side={side} {...scope} relatedSchools={relatedSchools}

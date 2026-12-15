@@ -714,7 +714,7 @@ function AccountOverview({me,grants,context,setContext,signedOut,schoolCapabilit
        <details><summary>Phạm vi cán bộ do trường xác nhận</summary><ul>{delegated.map((cap,index)=><li key={index}>{permissionNames[cap.permissionCode]||cap.permissionCode} · {cap.termCode||'Kỳ được phân công'} · {new Date(cap.validUntil).toLocaleString('vi-VN')}</li>)}</ul></details></>
      :<p>Chưa có ủy nhiệm nghiệp vụ còn hiệu lực tại trường đang xem.</p>}
    {schoolCapabilities.state==='ready'&&!delegatedCodes.includes('schoolRosterImport:manage')&&<p className="notice" role="note">
-     Chức năng Danh sách &amp; kích hoạt cần quyền “Nhập danh sách sinh viên” được ủy nhiệm theo kỳ.
+     Chức năng Danh sách và kích hoạt cần quyền “Nhập danh sách sinh viên” được ủy nhiệm theo kỳ.
      Tài khoản này chưa có quyền đó. Người quản lý ủy nhiệm của trường cần cấp phạm vi trước khi chức năng được mở.
    </p>}
  </section>}

@@ -307,7 +307,17 @@ test('network pages, campaign and organization forms remain readable at desktop 
   const routes=[['connections','/partners/connections?workspace='+org,'.partner-record-card'],['cases','/partners/review-cases','.partner-record-card'],['notifications','/partners/notifications','.partner-notification'],['campaign','/admin/partner-publication-campaigns/'+record,'.partner-candidate'],['onboarding','/onboarding/applications/new','.org-form'],['operations','/organizations/'+org+'/members','.org-page']];
   for(const [name,url,selector]of routes){
     await page.goto(url);await expect(page.locator(selector).first()).toBeVisible();
-    for(const [width,height]of [[1440,900],[390,844],[320,844]]){await page.setViewportSize({width,height});await noOverflow(page);await page.screenshot({path:`test-results/partner-${name}-${width}.png`,fullPage:true,animations:'disabled'});}
+    for (const [width, height] of [[1440, 900], [390, 844], [320, 844]]) {
+      await page.setViewportSize({ width, height });
+      if (name === 'connections') {
+        await expect(page.locator('.partner-connections-banner')).toHaveCSS('display', 'flex');
+        await expect(page.locator('.partner-connection-row').first()).toHaveCSS('display', width > 780 ? 'table-row' : 'grid');
+        await expect(page.locator('.partner-date-stack').first()).toHaveCSS('display', 'grid');
+        await expect(page.getByRole('button', { name: 'Tất cả đề nghị', pressed: true })).toBeVisible();
+      }
+      await noOverflow(page);
+      await page.screenshot({ path: `test-results/partner-${name}-${width}.png`, fullPage: true, animations: 'disabled' });
+    }
   }
   await expect(page.getByRole('heading',{name:'Thiết lập kỳ thực tập',exact:true})).toBeVisible();
   await expect(page.locator('.org-operations-readiness')).toHaveCount(0);

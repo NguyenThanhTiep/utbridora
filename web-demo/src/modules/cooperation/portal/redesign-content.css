@@ -1206,8 +1206,10 @@
   & .demand-preview-meta dd { margin: 4px 0 0; overflow-wrap: anywhere; font-size: 14px; }
   & .demand-preview-copy { display: grid; gap: 16px; min-width: 0; }
   & .bm01-two-col-grid > div { min-width: 0; }
-  & .demand-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  & .demand-row-actions-stack { display: inline-flex; flex-direction: column; align-items: stretch; gap: 7px; }
+  & .demand-row-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 7px; }
   & .demand-row-actions > button { width: auto; max-width: 100%; }
+  & .demand-row-actions-stack > button.demand-action-send { width: 100%; }
   & .placement-filter-bar:has(input[type="search"]) { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(0, 2fr) auto; align-items: end; gap: 12px; }
   & .placement-filter-bar:has(input[type="search"]) > label { min-width: 0; margin: 0; }
   & :is(.workflow-tabs, .portal-tabbed-view .portal-tabs) [role="tab"]:not(:where(.notification-center *)) { border-radius: 0; }

@@ -74,7 +74,7 @@ test('Sinh viên thấy nhóm Sinh viên, mở Tổng quan và Thông tin chung'
   await navigate(page, 'Tổng quan');
   await expect(page.getByText('KHÔNG GIAN SINH VIÊN', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mở thông tin chung', exact: true }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Thông tin & kỹ năng');
+  await expect(page.locator('.topbar-title')).toHaveText('Thông tin và kỹ năng');
   await expect(page.getByRole('heading', { name: 'Chưa xác định học kỳ', exact: true })).toBeVisible();
   await expect(page.locator('main')).toContainText(fixture('E2E_STUDENT_EMAIL'));
   expect(profileRequests).toEqual([]);
@@ -103,7 +103,7 @@ test('Các màn sinh viên vừa màn hình 320px và 390px', async ({ page }) =
     await expectNoPageOverflow(page);
     await page.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expectNoPageOverflow(page);
-    await page.getByRole('tab', { name: 'Lời mời & chia sẻ hồ sơ', exact: true }).click();
+    await page.getByRole('tab', { name: 'Lời mời và chia sẻ hồ sơ', exact: true }).click();
   }
 });
 
@@ -490,7 +490,7 @@ test('UX UI mock: cơ hội lọc theo kỳ và ngành, xem chi tiết, gửi ng
   expect(posts[0].body).toEqual({ action: 'SUBMIT', opportunityId: OPPORTUNITY_ID, message: 'Em mong muốn vị trí này', expectedIntentVersion: 0 });
   expect(posts[0].key).toMatch(UUID_V4);
   await page.getByRole('button', { name: 'Xem hoặc rút nguyện vọng', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lời mời & nguyện vọng', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lời mời và nguyện vọng', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(preferenceItem(page, 'Thực tập Java thử nghiệm').getByText('Đã gửi, chờ nhà trường xét', { exact: true })).toBeVisible();
 });
@@ -535,7 +535,7 @@ test('UX UI mock: nguyện vọng hiện trạng thái và lịch sử, chỉ r�
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
   await navigate(page, 'Lời mời và nguyện vọng');
   // Mặc định mở tab Lời mời; mũi tên phải chuyển sang tab Nguyện vọng và giữ focus trên tab.
-  await page.getByRole('tab', { name: 'Lời mời & chia sẻ hồ sơ', exact: true }).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Lời mời và chia sẻ hồ sơ', exact: true }).press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toBeFocused();
   const submitted = preferenceItem(page, 'Thực tập Java thử nghiệm'), reviewed = preferenceItem(page, 'Cơ hội đã đóng hoặc không còn hiển thị');

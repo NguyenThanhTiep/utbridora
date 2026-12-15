@@ -7,18 +7,14 @@
   --workspace-gutter:20px;
   overflow-anchor:none;
   & > .workspace-main > .content {max-width:none;padding:12px var(--workspace-gutter) 24px}
-  & > .workspace-main:has(.portal-workspace > .portal-context-bar, .portal-aux-context) > .content {padding-top:0;align-content:start}
+  & > .workspace-main:has(.portal-workspace > .portal-context-bar, .portal-aux-context) > .content {padding-top:8px;align-content:start}
   & .app-footer-inner {max-width:none;padding-inline:var(--workspace-gutter)}
   & #main-content .portal-workspace {gap:12px}
   & #main-content .portal-page-stage {gap:12px}
   & > .workspace-main > .workspace-topbar {
     position:sticky;top:12px;z-index:30;margin:12px var(--workspace-gutter) 0;
-    border-color:var(--line,#e3eaf2);background:#fff;
+    border-color:var(--line,#e3eaf2);border-radius:var(--workspace-header-radius);background:#fff;
     box-shadow:0 3px 14px #142f4009,0 -13px 0 6px #f3f6fb;
-  }
-  & > .workspace-main:has(:is(.portal-workspace > .portal-context-bar, .portal-aux-context):not(.is-collapsed)) > .workspace-topbar {
-    border-bottom-color:#edf2f7;border-radius:14px 14px 0 0;
-    box-shadow:0 -13px 0 6px #f3f6fb;
   }
   & .workspace-topbar > :is(.topbar-location,.topbar-right) {position:relative;z-index:1}
   & .workspace-topbar .topbar-heading {padding-left:12px;border-left:3px solid var(--brand,#097b69)}
@@ -28,15 +24,16 @@
   & .workspace-topbar > .topbar-location {order:0}
   & .workspace-topbar > .topbar-right {order:2}
   & :is(.portal-workspace > .portal-context-bar, .portal-aux-context) {
-    position:sticky;top:var(--portal-header-bottom,76px);z-index:25;
+    z-index:25;
     grid-template-columns:minmax(0,1.35fr) minmax(385px,.92fr);
     align-items:center;
-    padding:8px 16px;gap:14px;border:1px solid var(--line,#e3eaf2);border-top:0;
-    border-radius:0 0 14px 14px;background:#fff;
+    padding:8px 16px;gap:14px;border:1px solid var(--line,#e3eaf2);
+    border-radius:var(--workspace-header-radius);background:#fff;
     box-shadow:0 4px 14px #142f400a;
   }
+  & .portal-workspace > .portal-context-bar {position:sticky;top:calc(var(--portal-header-bottom,76px) + 8px)}
   & .portal-context-fields {display:contents}
-  & .portal-aux-context {display:block;margin:0 0 12px;min-width:0}
+  & .portal-aux-context {position:relative;top:auto;display:block;margin:0 0 12px;min-width:0}
   & .portal-aux-context > .portal-context-fields {display:flex;flex-wrap:wrap;align-items:center;gap:inherit}
   & .portal-aux-context .portal-organization-field {display:flex;flex:1 1 240px;min-width:0}
   & .portal-aux-term {display:flex;align-items:center;gap:10px;min-width:0}
@@ -77,13 +74,8 @@
   @media(max-width:900px) {
     --workspace-gutter:12px;
     & > .workspace-main > .content {padding-top:8px}
-    & > .workspace-main > .workspace-topbar {top:0;margin:0;box-shadow:0 3px 12px #142f4009}
+    & > .workspace-main > .workspace-topbar {top:0;margin:0 var(--workspace-gutter);box-shadow:0 3px 12px #142f4009}
     & :is(.portal-workspace > .portal-context-bar, .portal-aux-context) {grid-template-columns:minmax(0,1fr);padding:12px;gap:10px}
-    & .portal-workspace > .portal-context-bar {top:calc(var(--portal-header-bottom,64px) + 8px);box-shadow:0 3px 14px #142f4008,0 -8px 0 #f3f6fb}
-    &.workspace-t5-chrome > .workspace-main:has(> .content > .portal-aux-context) > .workspace-topbar {
-      margin-inline:var(--workspace-gutter);
-      border-width:1px;
-    }
     & .portal-context-bar .portal-context-actions {padding-left:0}
   }
   @media(max-width:600px) {

@@ -15,13 +15,13 @@ export function PortalAuxiliaryChrome({ org, side, viewerId, termId, fullDirecto
   const scopedTerm = school ? termId : undefined;
   const { names, loading } = usePortalOrganizations(viewerId, side, organizationOptions ?? [org]);
   const termNames = useSchoolTermNames(org, !!scopedTerm);
-  const collapsed = useContextBarCollapsed();
+  const { collapsed, scopeRef } = useContextBarCollapsed();
   const [logo, setLogo] = useState<{ org: string; name: string; url: string } | null>(null);
   const name = names[org] || logo?.name || (loading ? 'Đang tải tên tổ chức…' : school ? 'Nhà trường hiện tại' : 'Doanh nghiệp hiện tại');
 
   return <>
     <PortalChrome org={org} side={side} revision={0} fullDirectory={fullDirectory} onLogoChange={setLogo} />
-    <div className={'portal-context-bar portal-aux-context is-' + side + (collapsed ? ' is-collapsed' : '')} aria-hidden={collapsed}>
+    <div ref={scopeRef} className={'portal-context-bar portal-aux-context is-' + side + (collapsed ? ' is-collapsed' : '')} aria-hidden={collapsed}>
       <section className="portal-context-fields" aria-label="Phạm vi tổ chức" inert={collapsed}>
         <div className="portal-organization-field">
           <span className={'portal-organization-icon' + (logo ? ' has-logo' : '')}>

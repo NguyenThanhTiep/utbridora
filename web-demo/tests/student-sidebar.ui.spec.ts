@@ -27,7 +27,7 @@ for (const width of [1440, 390, 320]) test(`student keeps T2 pages and uses the 
   await expect(page.locator('.workspace-student .topbar-title')).toHaveText('Tổng quan');
   const sidebar = page.locator('.sidebar'), navigation = page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true });
   expect(await sidebar.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('linear-gradient');
-  const titles = ['Tổng quan', 'Thông tin & kỹ năng', 'Năng lực', 'Cơ hội thực tập', 'Lời mời & nguyện vọng', 'Nhiệm vụ & sản phẩm', 'Báo cáo & đánh giá'];
+  const titles = ['Tổng quan', 'Thông tin và kỹ năng', 'Năng lực', 'Cơ hội thực tập', 'Lời mời và nguyện vọng', 'Nhiệm vụ và sản phẩm', 'Báo cáo và đánh giá'];
   for (const title of titles) {
     await openWorkspacePage(page, title);
     await expect(page.locator('.topbar-title')).toHaveText(title);
@@ -100,7 +100,7 @@ for (const width of [1440, 390, 320]) test(`student sharing choices keep compact
   await page.route('**/api/v1/school/terms/*/profile-sharing-policy', route => route.fulfill({ json: {
     schoolOrgId: record.schoolOrgId, termId: record.termId, version: 3, allowedFields: fields, updatedAt: null, updatedByUserId: null,
   } }));
-  await openWorkspacePage(page, 'Lời mời & nguyện vọng');
+  await openWorkspacePage(page, 'Lời mời và nguyện vọng');
   const form = page.locator('.student-consent-form'), choices = form.getByRole('checkbox');
   await expect(choices).toHaveCount(fields.length);
   const submit = form.getByRole('button', { name: 'Đồng ý chia sẻ các mục đã chọn', exact: true });
@@ -144,7 +144,7 @@ test('student overview todos and KPI cards navigate directly to their target pag
   await studentSession(page, true, [pendingInvite]);
 
   await page.getByRole('button', { name: /Kiểm tra lời mời đang chờ phản hồi/ }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Lời mời & nguyện vọng');
+  await expect(page.locator('.topbar-title')).toHaveText('Lời mời và nguyện vọng');
   await expect(page).toHaveURL(/\/loi-moi$/);
 
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
@@ -154,10 +154,49 @@ test('student overview todos and KPI cards navigate directly to their target pag
 
   await nav.getByRole('button', { name: 'Tổng quan', exact: true }).click();
   await page.getByRole('button', { name: 'Mở lời mời và nguyện vọng', exact: true }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Lời mời & nguyện vọng');
+  await expect(page.locator('.topbar-title')).toHaveText('Lời mời và nguyện vọng');
   await expect(page).toHaveURL(/\/loi-moi$/);
 
   await nav.getByRole('button', { name: 'Tổng quan', exact: true }).click();
   await page.getByRole('button', { name: 'Mở nhiệm vụ và sản phẩm', exact: true }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Nhiệm vụ & sản phẩm');
+  await expect(page.locator('.topbar-title')).toHaveText('Nhiệm vụ và sản phẩm');
+});
+
+test('student overview displays school, term and opportunity major names', async ({ page }) => {
+  await studentSession(page);
+  const termId = '00000000-0000-4000-8000-000000000021';
+  const schoolOrgId = '00000000-0000-4000-8000-000000000011';
+  const rows = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: 1 });
+  await page.route('**/api/v1/onboarding/organizations', route => route.fulfill({ json: [
+    { id: schoolOrgId, name: 'Đại học Cần Thơ', type: 'UNIVERSITY' },
+    { id: '00000000-0000-4000-8000-000000000012', name: 'Trường khác', type: 'UNIVERSITY' },
+  ] }));
+  await page.route('**/api/v1/terms?*', route => route.fulfill({ json: rows([{
+    termId, schoolOrgId, termCode: 'utb-synth-20261128-v1-2026-2027', status: 'ACTIVE', startDate: '2026-08-20', endDate: '2027-04-07',
+  }]) }));
+  await page.route('**/api/v1/students/me/catalogs?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get('termId')).toBe(termId);
+    expect(params.get('kind')).toBe('MAJOR');
+    return route.fulfill({ json: { catalogVersion: 'test', entries: rows([{ code: '7520103', name: 'Kỹ thuật cơ khí', status: 'ACTIVE' }]) } });
+  });
+  await page.route('**/api/v1/opportunities?*', route => route.fulfill({ json: rows([{
+    opportunityId: 'test-opportunity', schoolOrgId, termId, title: 'Thực tập băng tải đóng thùng', enterpriseName: 'Doanh nghiệp thử nghiệm',
+    majorCodes: ['7520103', 'UNKNOWN_MAJOR'], dateRange: { startDate: '2026-09-07', endDate: '2026-10-02' }, closedAt: '2026-12-31T00:00:00Z',
+  }]) }));
+  await page.reload();
+  const termName = 'Kỳ thực tập 2026–2027';
+  const termLabel = `${termName} · 20/08/2026 – 07/04/2027`;
+  const hero = page.locator('.student-dash-hero');
+  await expect(hero.getByText('Đại học Cần Thơ', { exact: true })).toBeVisible();
+  await expect(hero).not.toContainText(/00000000|Trường khác/);
+  await expect(hero.getByText(termLabel, { exact: true })).toBeVisible();
+  await expect(hero.getByText(termName, { exact: true })).toBeVisible();
+  await expect(hero.getByRole('progressbar', { name: `Tiến độ · ${termName}` })).toBeVisible();
+  await expect(page.locator(`option[value="${termId}"]`)).toHaveText(termLabel);
+  await expect(hero).not.toContainText('utb-synth-20261128');
+  const card = page.locator('.student-opp-card').filter({ hasText: 'Thực tập băng tải đóng thùng' });
+  await expect(card.getByText('Ngành: Kỹ thuật cơ khí', { exact: true })).toBeVisible();
+  await expect(card.getByText('Chưa có tên ngành trong danh mục', { exact: true })).toBeVisible();
+  await expect(card).not.toContainText(/7520103|UNKNOWN_MAJOR/);
 });

@@ -73,6 +73,29 @@ class MeetingMediaIT {
         assertFalse(labels.contains(f.student.id));
         var otherSession = f.login(f.student, null);
         assertEquals(404, otherSession.call("GET", path("/media-participants"), null, null, false).statusCode());
+
+        String roster = c.id();
+        String academicName = "Sinh vien da chia se ho ten";
+        String termCode = f.jdbc.queryForObject("SELECT term_code FROM terms WHERE id=?", String.class, f.term);
+        f.jdbc.update("""
+            INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at)
+            VALUES (?,?,'MEETING01',?,?,?,'IT',?,UTC_TIMESTAMP(6))
+            """, roster, f.school, f.student.id, academicName, f.student.email, termCode);
+        f.jdbc.update("""
+            INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,created_at)
+            VALUES (?,?,?,?,?,?,UTC_TIMESTAMP(6))
+            """, c.id(), roster, termCode, f.student.id, f.school, f.term);
+        f.jdbc.update("INSERT INTO school_sharing_policies VALUES (?,?,1,JSON_ARRAY('displayName'),UTC_TIMESTAMP(6),?)",
+            f.school, f.term, f.staff.id);
+        f.jdbc.update("""
+            INSERT INTO internship_name_shares(student_user_id,school_org_id,enterprise_org_id,sharing_enabled,version,updated_at)
+            VALUES (?,?,?,TRUE,1,UTC_TIMESTAMP(6))
+            """, f.student.id, f.school, f.enterprise);
+        labels = f.ok(hr.call("GET", path("/media-participants"), null, null, false), 200);
+        assertEquals(academicName, f.json.readTree(labels).path(identity).asString());
+        f.jdbc.update("UPDATE internship_name_shares SET sharing_enabled=FALSE WHERE student_user_id=?", f.student.id);
+        labels = f.ok(hr.call("GET", path("/media-participants"), null, null, false), 200);
+        assertFalse(f.json.readTree(labels).has(identity));
     }
     @Test void onlyJoinedHostCanPinForTheRoomAndClosedConnectionsStopBeingPinned() throws Exception {
         accept();

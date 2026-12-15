@@ -6,15 +6,15 @@ export type Placement={group:string;audiences:readonly Audience[];surface:Surfac
 export const groupTitles:Record<string,string>={
   "overview": "Tổng quan",
   "profile": "Hồ sơ của tôi",
-  "opportunities": "Cơ hội & ứng tuyển",
+  "opportunities": "Cơ hội và ứng tuyển",
   "students": "Sinh viên",
-  "partners": "Đối tác & hợp tác",
+  "partners": "Đối tác và hợp tác",
   "internship": "Thực tập",
   "reports": "Báo cáo",
-  "organization": "Tổ chức & phân quyền",
+  "organization": "Tổ chức và phân quyền",
   "accounts": "Tài khoản hệ thống",
   "review": "Xét duyệt",
-  "audit": "Nhật ký & thống kê",
+  "audit": "Nhật ký và thống kê",
   "catalogue": "Danh mục kỹ năng",
   "network": "Mạng lưới",
   "invitations": "Lời mời của tôi",
@@ -73,7 +73,7 @@ export const placements:Record<ScreenId,Placement>={
 };
 export const childDestinations:readonly {id:string;screen:ScreenId;title:string;href:string;placement:Placement}[]=[
   {"id":"school:overview","screen":"school","title":"Tổng quan","href":"/school/overview","placement":{"group":"overview","audiences":["school"],"surface":"sidebar"}},
-  {"id":"school:students","screen":"school","title":"Danh sách & kích hoạt","href":"/school/students","placement":{"group":"students","audiences":["school"],"surface":"sidebar"}},
+  {"id":"school:students","screen":"school","title":"Danh sách và kích hoạt","href":"/school/students","placement":{"group":"students","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:verifications","screen":"school","title":"Xác minh doanh nghiệp","href":"/school/verifications","placement":{"group":"partners","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:cooperations","screen":"school","title":"Duyệt hợp tác","href":"/school/cooperations","placement":{"group":"partners","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:matching","screen":"school","title":"Đối chiếu hồ sơ","href":"/school/matching","placement":{"group":"internship","audiences":["school"],"surface":"sidebar"}},

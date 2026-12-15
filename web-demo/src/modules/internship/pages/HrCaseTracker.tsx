@@ -90,7 +90,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
 
       {rosterFailed && <p className="ct-privacy-note is-warn" role="status">Chưa tải được thông tin sinh viên của một số nhóm. Hãy tải lại trang để thử lại.</p>}
       {allItems.some(item => rosterMap[item.id] && !rosterMap[item.id].name) && (
-        <p className="ct-privacy-note">Tên sinh viên hiển thị khi có lượt chia sẻ còn hiệu lực cho doanh nghiệp. Sinh viên có thể cấp quyền xem họ tên tại Lời mời &amp; nguyện vọng.</p>
+        <p className="ct-privacy-note">Tên sinh viên hiển thị khi có lượt chia sẻ còn hiệu lực cho doanh nghiệp. Sinh viên có thể cấp quyền xem họ tên tại Lời mời và nguyện vọng.</p>
       )}
 
       {activeItem && createPortal(

@@ -699,7 +699,7 @@ test('school overview keeps four scoped KPIs and student import is available onl
   await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await nav.getByRole('button', { name: 'Sinh viên', exact: true }).click();
-  await openWorkspacePage(page, "Danh sách & kích hoạt");
+  await openWorkspacePage(page, "Danh sách và kích hoạt");
   await expect(panel).toBeVisible();
   await expect(panel.getByText('Hướng dẫn cấu trúc cột và lưu ý nhập file', { exact: true })).toBeVisible();
   await expect(panel.getByLabel('Kỳ nhập danh sách', { exact: true })).toHaveValue('');
@@ -2155,7 +2155,15 @@ for (const width of [1440, 390, 320]) test(`enterprise final review keeps verifi
   await task.getByRole('button', { name: 'Xem hồ sơ', exact: false }).click();
   const workspace = page.locator('.enterprise-verifications-workspace');
   await expect(workspace.locator('.verification-contact').getByRole('link', { name: verification.data.contactEmail, exact: true })).toHaveAttribute('href', 'mailto:' + verification.data.contactEmail);
-  await page.getByRole('dialog').getByRole('button', { name: 'Đóng chi tiết', exact: true }).click();
+  const detailHeader = page.getByRole('dialog').locator('.verification-detail-header');
+  const closeDetail = detailHeader.getByRole('button', { name: 'Đóng chi tiết', exact: true });
+  const headerBox = (await detailHeader.boundingBox())!;
+  const closeBox = (await closeDetail.boundingBox())!;
+  const titleBox = (await detailHeader.getByRole('heading').boundingBox())!;
+  expect(closeBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+  expect(Math.abs(headerBox.x + headerBox.width - closeBox.x - closeBox.width)).toBeLessThan(2);
+  expect(Math.abs(titleBox.y - closeBox.y)).toBeLessThan(4);
+  await closeDetail.click();
   await expect(workspace.getByRole('rowheader').first()).toContainText('Trường Đại học Giao thông vận tải TP.HCM');
   const hint = workspace.locator('.verification-submit-hint');
   await expect(hint).toHaveText('Chọn Bổ sung hồ sơ để thêm tài liệu minh chứng trước khi gửi.');

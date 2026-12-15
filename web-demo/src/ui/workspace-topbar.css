@@ -1,4 +1,6 @@
 /* Shared header geometry and account presentation for Student, School and Enterprise. */
+#root .workspace { --workspace-header-radius: 14px; }
+
 #root .workspace .workspace-topbar {
   --topbar-gutter: 34px;
   position: sticky;
@@ -14,7 +16,7 @@
   margin: 16px max(var(--topbar-gutter), calc((100% - 1570px) / 2 + var(--topbar-gutter))) 0;
   padding: 0 16px 0 22px;
   border: 1px solid #e3eaf2;
-  border-radius: 14px;
+  border-radius: var(--workspace-header-radius);
   background: #fff;
   box-shadow: 0 3px 12px #102c390d, 0 -17px 0 6px #f3f6fb;
 }
@@ -68,7 +70,7 @@
   #root .workspace-topbar .workspace-account-trigger .workspace-account-label { max-width: 150px; }
 }
 @media (max-width: 900px) {
-  #root .workspace .workspace-topbar { top: 0; height: auto; min-height: 64px; margin: 0; padding: 8px 16px; gap: 10px; border-width: 0 0 1px; border-radius: 0; box-shadow: 0 3px 12px #102c3908; }
+  #root .workspace .workspace-topbar { top: 0; height: auto; min-height: 64px; margin: 0 12px; padding: 8px 12px; gap: 10px; box-shadow: 0 3px 12px #102c3908; }
   #root .workspace-topbar .topbar-kicker { font-size: 10px; letter-spacing: .5px; }
   #root .workspace-topbar .topbar-title { font-size: 15px; line-height: 22px; }
   #root .workspace-topbar .workspace-account-trigger { min-height: 44px; height: 44px; }

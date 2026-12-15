@@ -93,8 +93,6 @@
 
 #root#root .workspace .portal-context-bar:not(.t3-chrome-bar) {
   max-height: 180px;
-  opacity: 1;
-  transform: translateY(0);
   overflow: hidden;
   transition:
     max-height 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -104,13 +102,15 @@
     margin 260ms cubic-bezier(0.22, 1, 0.36, 1),
     border-width 260ms ease,
     box-shadow 200ms ease;
-  will-change: max-height, opacity, transform;
+}
+
+#root#root .workspace .portal-context-bar:not(.t3-chrome-bar, .portal-aux-context) {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 #root#root .workspace .portal-context-bar.is-collapsed:not(.t3-chrome-bar) {
   max-height: 0 !important;
-  opacity: 0 !important;
-  transform: translateY(-8px);
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   margin-top: 0 !important;
@@ -119,6 +119,11 @@
   border-bottom-width: 0 !important;
   box-shadow: none !important;
   pointer-events: none;
+}
+
+#root#root .workspace .portal-context-bar.is-collapsed:not(.t3-chrome-bar, .portal-aux-context) {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 
 @media (max-width: 900px) {
