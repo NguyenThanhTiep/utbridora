@@ -127,7 +127,14 @@ management:
   endpoints:
     web:
       exposure:
+        # compose.monitoring.yaml thêm "prometheus" qua MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE; mặc định chỉ có health.
         include: health
+  metrics:
+    tags:
+      application: utbridora
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true # Cho Grafana tính thời gian phản hồi p95 theo từng API.
   endpoint:
     health:
       show-details: never

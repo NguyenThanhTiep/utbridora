@@ -1,0 +1,184 @@
+# Cảnh báo phần Hệ thống, gửi email tới GRAFANA_ALERT_EMAIL (cấu hình SMTP ở compose.monitoring.yaml).
+# Ngưỡng là đề xuất ban đầu; đổi ngưỡng thì sửa file này rồi khởi động lại Grafana.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: Email admin
+    receivers:
+      - uid: utbridora-email
+        type: email
+        settings:
+          addresses: ${GRAFANA_ALERT_EMAIL}
+          singleEmail: true
+        disableResolveMessage: false
+
+policies:
+  - orgId: 1
+    receiver: Email admin
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: UTBridora – Hệ thống
+    folder: UTBridora
+    interval: 1m
+    rules:
+      - uid: utb-backend-down
+        title: Backend không phản hồi
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, expr: 'up{job="backend"}', instant: true}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: lt, params: [1]}}]}
+        for: 1m
+        noDataState: Alerting
+        execErrState: Alerting
+        labels: {severity: critical}
+        annotations:
+          summary: Backend UTBridora không phản hồi
+          description: Prometheus không lấy được số liệu từ backend quá 1 phút. Kiểm tra container backend, log và database.
+
+      - uid: utb-5xx-rate
+        title: Lỗi 5xx cao
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              # Chỉ tính khi có trên 0,05 request/giây để vài lỗi lẻ lúc vắng người không báo nhầm.
+              expr: '((sum(rate(http_server_requests_seconds_count{application="utbridora",uri!~"/actuator.*",status=~"5.."}[5m])) or vector(0)) / clamp_min(sum(rate(http_server_requests_seconds_count{application="utbridora",uri!~"/actuator.*"}[5m])), 1e-9)) and on() (sum(rate(http_server_requests_seconds_count{application="utbridora",uri!~"/actuator.*"}[5m])) > 0.05)'
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.05]}}]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Tỉ lệ lỗi 5xx vượt 5%
+          description: Tỉ lệ lỗi 5xx hiện tại {{ humanizePercentage $values.A.Value }} (ngưỡng 5%). Hơn 5% request API bị lỗi phía server trong 5 phút. Xem bảng "API lỗi 5xx nhiều nhất" trên dashboard và log backend.
+
+      - uid: utb-slow-p95
+        title: Phản hồi chậm
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="utbridora",uri!~"/actuator.*"}[5m])))'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [2]}}]}
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Thời gian phản hồi p95 trên 2 giây
+          description: Thời gian phản hồi p95 hiện tại {{ humanizeDuration $values.A.Value }} (ngưỡng 2 giây), kéo dài 10 phút. Xem biểu đồ "Phản hồi p95 theo API" để biết API nào chậm.
+
+      - uid: utb-db-pending
+        title: Database phải chờ kết nối
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'sum(hikaricp_connections_pending{application="utbridora"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0]}}]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: Request đang phải chờ kết nối database
+          description: Đang có {{ printf "%.0f" $values.A.Value }} request chờ kết nối database. Pool kết nối đã hết chỗ trong 5 phút. Kiểm tra truy vấn chậm hoặc tăng số kết nối tối đa.
+
+      - uid: utb-heap-high
+        title: Bộ nhớ Java gần đầy
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'sum(jvm_memory_used_bytes{application="utbridora",area="heap"}) / sum(jvm_memory_max_bytes{application="utbridora",area="heap"} > 0)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.9]}}]}
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Bộ nhớ heap của backend trên 90%
+          description: Heap đang dùng {{ humanizePercentage $values.A.Value }} (ngưỡng 90%) kéo dài 10 phút, có thể sắp lỗi hết bộ nhớ. Xem biểu đồ "Bộ nhớ heap" và "Thời gian dừng GC".
+
+      - uid: utb-disk-high
+        title: Ổ đĩa sắp đầy
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max((1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"}) and node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"} > 1e9)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.9]}}]}
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical}
+        annotations:
+          summary: Ổ đĩa máy chủ đã dùng trên 90%
+          description: Ổ đĩa đã dùng {{ humanizePercentage $values.A.Value }} (ngưỡng 90%). Database và tệp tải lên có thể không ghi được. Dọn log/ảnh Docker cũ hoặc mở rộng ổ đĩa.
+
+      - uid: utb-ram-high
+        title: RAM máy chủ cao
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: '1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.9]}}]}
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: RAM máy chủ đã dùng trên 90%
+          description: RAM máy chủ đã dùng {{ humanizePercentage $values.A.Value }} (ngưỡng 90%) trong 10 phút. Kiểm tra container nào dùng nhiều bộ nhớ.
+
+      - uid: utb-cpu-high
+        title: CPU máy chủ cao
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: '1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.9]}}]}
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: CPU máy chủ bận trên 90%
+          description: CPU máy chủ đang bận {{ humanizePercentage $values.A.Value }} (ngưỡng 90%) kéo dài 15 phút. Xem container hoặc API nào đang tải nặng.
