@@ -259,7 +259,7 @@ test('full directory/profile preserve workspace media headers, action routes and
   const profile=page.locator('.is-published-profile');
   await expect(profile).toHaveCSS('border-top-width','1px');
   await expect(profile.locator('.partner-card')).toHaveCount(0);
-  await expect(profile.locator('.partner-facts > div').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(profile.locator('.partner-facts > div').first()).toHaveCSS('background-color','rgb(255, 255, 255)');
   await expect(identity.getByRole('heading')).toBeVisible();
   await expect(logo).toHaveCSS('width','88px');
   await expect(profile.locator('.partner-profile-availability')).toHaveAttribute('data-availability','ACCEPTING');

@@ -213,16 +213,15 @@ test('student drawer preserves drafts across tabs, protects close, restores focu
   expect(server.comments).toHaveLength(1);
 });
 
-for(const width of [1440,1920])test('student drawer latest submission and version history at '+width,async({page})=>{
+for(const width of [1440,1920])test('student drawer latest submission and version history at '+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});const server=await setup(page,'SUBMITTED');addV2(server);server.submissionReviews.set('sub-1',reviewedV1());await openTask(page);
   const drawer=page.getByRole('dialog');await expect(drawer.getByRole('link',{name:'Mở URL bản v2'})).toBeVisible();await expect(drawer.getByRole('link',{name:'Mở URL bản v1'})).toHaveCount(0);
   await expect(drawer).toContainText('Đang chờ Mentor phản hồi.');
   const box=await drawer.boundingBox();expect(box!.width).toBeLessThanOrEqual(745);
-  // The shared modal intentionally retains the native stable scrollbar gutter.
-  expect(box!.x+box!.width).toBeGreaterThanOrEqual(width-20);expect(box!.x+box!.width).toBeLessThanOrEqual(width);
+  expect(Math.abs(box!.x+box!.width/2-width/2)).toBeLessThanOrEqual(10);
   await drawer.getByRole('button',{name:'Lịch sử',exact:true}).click();await page.getByLabel('Phiên bản bài nộp',{exact:true}).selectOption('sub-1');
   await expect(drawer).toContainText('Nhận xét v1 đã lưu');await expect(drawer.getByRole('link',{name:'Mở URL bản v1'})).toBeVisible();
-  expect(server.mutations).toHaveLength(0);await page.screenshot({path:'D:/HKDN-TTTV-UTH/outputs/student-task-desktop-20261214/DRAWER_'+width+'.png',fullPage:false});
+  expect(server.mutations).toHaveLength(0);await page.screenshot({path:testInfo.outputPath(`drawer-${width}.png`),fullPage:false});
 });
 
 test('T3-09 comments append through API and unsafe submission URLs never become links', async ({ page }) => {

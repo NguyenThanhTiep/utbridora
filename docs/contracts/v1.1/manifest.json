@@ -5729,7 +5729,8 @@
     "docs/contracts/extensions/T3_HIRING_INTEREST_APPROVAL.md": "2f1b41468bab798c914fd960ee9c4e1015343687241f1cdd87669227702e798f",
     "docs/contracts/extensions/workspace-upgrade-v1.0.1/runtime-audit.json": "565c406f0e3a9a887625c622c19e92df0ee664e75889673c5c6221af56773be0",
     "docs/contracts/extensions/permission-management-v1/runtime-audit.json": "a12996f2083c846c4dff6072083f0ae19eb606613d7fd3545c5b3827d5a58eb2",
-    "docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json": "5cdcbbb6a7bc4f1f0c9dbb3cf8d76e4e75c8b0bddcf116ac15d9773bc54eb625"
+    "docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json": "5cdcbbb6a7bc4f1f0c9dbb3cf8d76e4e75c8b0bddcf116ac15d9773bc54eb625",
+    "docs/contracts/extensions/internship-name-sharing-v1/runtime-audit.json": "1829b373866b316581574c5589801a3a2e9d7456e5b06091ecba227f860ce3d8"
   },
   "currentContractHash": "746a8537dca95c1c722f5ce33e4044ecd9414bb072bf9e204632f9a9ad1bea03",
   "approvedExtensions": [
@@ -5752,6 +5753,10 @@
     {
       "path": "docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json",
       "sha256": "5cdcbbb6a7bc4f1f0c9dbb3cf8d76e4e75c8b0bddcf116ac15d9773bc54eb625"
+    },
+    {
+      "path": "docs/contracts/extensions/internship-name-sharing-v1/runtime-audit.json",
+      "sha256": "1829b373866b316581574c5589801a3a2e9d7456e5b06091ecba227f860ce3d8"
     }
   ]
 }
