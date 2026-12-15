@@ -1,4 +1,4 @@
-# Cảnh báo phần Hệ thống, gửi email tới GRAFANA_ALERT_EMAIL (cấu hình SMTP ở compose.monitoring.yaml).
+# Cảnh báo phần Hệ thống và Nghiệp vụ, gửi email tới GRAFANA_ALERT_EMAIL (cấu hình SMTP ở compose.monitoring.yaml).
 # Ngưỡng là đề xuất ban đầu; đổi ngưỡng thì sửa file này rồi khởi động lại Grafana.
 apiVersion: 1
 
@@ -20,6 +20,10 @@ policies:
     group_wait: 30s
     group_interval: 5m
     repeat_interval: 4h
+    routes:
+      - receiver: Email admin
+        object_matchers: [[repeat, '=', daily]]
+        repeat_interval: 24h
 
 groups:
   - orgId: 1
@@ -183,6 +187,25 @@ groups:
           summary: CPU máy chủ bận trên 90%
           description: CPU máy chủ đang bận {{ humanizePercentage $values.A.Value }} (ngưỡng 90%) kéo dài 15 phút. Xem container hoặc API nào đang tải nặng.
 
+      - uid: utb-java-cpu
+        title: CPU backend Java cao
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max(process_cpu_usage{application="utbridora"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [0.9]}}]}
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Backend Java dùng trên 90% CPU
+          description: Backend Java đang dùng {{ humanizePercentage $values.A.Value }} CPU (ngưỡng 90%) kéo dài 15 phút. Xem biểu đồ "Phản hồi p95 theo API" để tìm API nặng, và "Thời gian dừng GC" nếu bộ nhớ gần đầy.
+
       - uid: utb-login-failures
         title: Đăng nhập sai hoặc bị chặn tăng vọt
         condition: C
@@ -315,3 +338,117 @@ groups:
         annotations:
           summary: Hàng đợi {{ $labels.queue }} có việc chờ quá 30 phút
           description: Việc chờ lâu nhất trong hàng đợi {{ $labels.queue }} đã {{ humanizeDuration $values.A.Value }} (ngưỡng 30 phút). Kiểm tra worker xử lý hàng đợi có đang bật và chạy không.
+
+  - orgId: 1
+    name: UTBridora – Nghiệp vụ
+    folder: UTBridora
+    interval: 1m
+    rules:
+      - uid: utb-review-waiting
+        title: Hồ sơ chờ duyệt quá lâu
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'max by (kind) (utbridora_review_oldest_pending_seconds{application="utbridora",kind=~"org_application|enterprise_verification"})'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [259200]}}]}
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        # Hồ sơ chờ lâu không đổi từng giờ, nên chỉ nhắc lại mỗi ngày (xem policies ở đầu file).
+        labels: {severity: warning, repeat: daily}
+        annotations:
+          summary: Hồ sơ {{ if eq $labels.kind "org_application" }}đăng ký tổ chức{{ else }}xác minh doanh nghiệp{{ end }} chờ duyệt quá 3 ngày
+          description: Hồ sơ {{ if eq $labels.kind "org_application" }}đăng ký tổ chức{{ else }}xác minh doanh nghiệp{{ end }} chờ duyệt lâu nhất đã {{ humanizeDuration $values.A.Value }} (ngưỡng 3 ngày). Nhắc người duyệt xử lý; số hồ sơ đang chờ xem ở dashboard "UTBridora – Nghiệp vụ".
+
+      - uid: utb-signature-invalid
+        title: Chữ ký số không hợp lệ tăng bất thường
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 2400, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'sum(increase(utbridora_signature_checks_total{application="utbridora",result="INVALID"}[30m]))'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [5]}}]}
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Nhiều lượt kiểm chữ ký số không hợp lệ
+          description: Có {{ printf "%.0f" $values.A.Value }} lượt kiểm chữ ký số ra kết quả không hợp lệ trong 30 phút (ngưỡng 5). Có thể có người nộp phiếu giả hoặc sửa phiếu sau khi ký; mỗi lần mở trang kiểm là một lượt, nên xem thêm hồ sơ nào bị lặp lại.
+
+      - uid: utb-tax-check
+        title: Nguồn tra MST lỗi hoặc chậm
+        condition: D
+        data:
+          - refId: A
+            relativeTimeRange: {from: 2400, to: 0}
+            datasourceUid: prometheus
+            # "or ... * 0" giữ số 0 trong 30 phút đầu, khi chưa có số liệu cũ để so.
+            model: {refId: A, instant: true, expr: '(sum by (check) (utbridora_checks{application="utbridora",state="FAILED"}) - sum by (check) (utbridora_checks{application="utbridora",state="FAILED"} offset 30m)) or sum by (check) (utbridora_checks{application="utbridora",state="FAILED"}) * 0'}
+          - refId: B
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: B, instant: true, expr: 'max by (check) (utbridora_checks_retrying{application="utbridora"})'}
+          - refId: C
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: C, instant: true, expr: 'max by (check) (utbridora_checks_overdue_seconds{application="utbridora"})'}
+          - refId: D
+            datasourceUid: __expr__
+            model: {refId: D, type: math, expression: '$A > 0 || $B > 0 || $C > 300'}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Tra MST cho {{ if eq $labels.check "organization_registration" }}đăng ký tổ chức{{ else }}xác minh doanh nghiệp{{ end }} đang lỗi hoặc chậm
+          description: 'Tra MST cho {{ if eq $labels.check "organization_registration" }}đăng ký tổ chức{{ else }}xác minh doanh nghiệp{{ end }}: {{ printf "%.0f" $values.A.Value }} lượt lỗi hẳn trong 30 phút, {{ printf "%.0f" $values.B.Value }} lượt đang thử lại vì nguồn tra không phản hồi, lượt đến hạn chờ lâu nhất {{ humanizeDuration $values.C.Value }} (ngưỡng 5 phút). Kiểm tra nguồn tra MST (TAX_LIVE_*) và worker tra cứu có đang bật không.'
+
+      - uid: utb-matching-slow
+        title: Đối chiếu chạy quá chậm
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application="utbridora",uri=~"/api/v1/(school/)?matching/evaluate"}[10m]))) or vector(0)'}
+          - refId: B
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model: {refId: B, instant: true, expr: 'max(utbridora_matching_advisory_waiting_seconds{application="utbridora"}) or vector(0)'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: math, expression: '$A > 5 || $B > 600'}
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Đối chiếu hồ sơ chạy quá chậm
+          description: 'Đối chiếu: 95% lượt chạy xong trong {{ printf "%.1f" $values.A.Value }} giây (ngưỡng 5 giây), yêu cầu trợ lý đối chiếu chờ lâu nhất {{ humanizeDuration $values.B.Value }} (ngưỡng 10 phút). Xem CPU, kết nối database và worker trợ lý đối chiếu.'
+
+      - uid: utb-chat-limit
+        title: Kết nối chat vượt giới hạn
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 900, to: 0}
+            datasourceUid: prometheus
+            model: {refId: A, instant: true, expr: 'sum(increase(http_server_requests_seconds_count{application="utbridora",status="429",uri=~"/api/v1/realtime/events|/api/v1/collaboration/conversations/.+/messages"}[10m]))'}
+          - refId: C
+            datasourceUid: __expr__
+            model: {refId: C, type: threshold, expression: A, conditions: [{evaluator: {type: gt, params: [1000]}}]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning}
+        annotations:
+          summary: Nhiều kết nối chat bị từ chối vì vượt giới hạn
+          description: 'Có {{ printf "%.0f" $values.A.Value }} lượt chat bị từ chối (429) trong 10 phút (ngưỡng 1000). Giới hạn: 128 kết nối realtime toàn hệ thống, 2 kết nối mỗi người, 30 tin mỗi phút mỗi cuộc trò chuyện. Giao diện tự kết nối lại sau 3 giây, nên một tab thừa đã tạo khoảng 200 lượt mỗi 10 phút; vượt ngưỡng nghĩa là nhiều người cùng bị chặn.'

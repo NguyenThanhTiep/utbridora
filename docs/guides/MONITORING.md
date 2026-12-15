@@ -1,6 +1,9 @@
 # Giám sát hệ thống bằng Prometheus và Grafana
 
-Gồm phần **Hệ thống** (API, Java, kết nối database, máy chủ), **Đăng nhập và bảo mật**, **Tải tệp và quét virus**, **Email và hàng đợi nền**, và **cảnh báo qua email**. Chưa có số liệu nghiệp vụ.
+Gồm 2 dashboard và **cảnh báo qua email**:
+
+- **UTBridora – Hệ thống**: API, Java, kết nối database, máy chủ, đăng nhập và bảo mật, tải tệp và quét virus, email và hàng đợi nền.
+- **UTBridora – Nghiệp vụ**: đăng ký và xác minh doanh nghiệp, nhu cầu, hợp tác, đối chiếu, tiếp nhận, không gian thực tập. Chỉ có con số tổng, không có tên, email hay dữ liệu cá nhân.
 
 ## Thành phần
 
@@ -8,7 +11,7 @@ Gồm phần **Hệ thống** (API, Java, kết nối database, máy chủ), **�
 |---|---|---|
 | Backend (`/actuator/prometheus`) | Xuất số liệu (Micrometer) | Chỉ trong mạng Docker |
 | Prometheus | Lấy số liệu mỗi 15 giây, lưu 15 ngày (`PROMETHEUS_RETENTION`) | `http://127.0.0.1:9090` |
-| Grafana | Dashboard "UTBridora – Hệ thống" | `http://127.0.0.1:3000` |
+| Grafana | Dashboard "UTBridora – Hệ thống" và "UTBridora – Nghiệp vụ" | `http://127.0.0.1:3000` |
 | node-exporter | CPU, RAM, ổ đĩa của máy chủ | Chỉ trong mạng Docker |
 
 Cấu hình nằm ở `compose.monitoring.yaml` và thư mục `monitoring/`.
@@ -74,7 +77,23 @@ Số phiên, tệp và hàng đợi dùng số liệu `utbridora_sessions_active
 
 Số liệu API bỏ qua đường dẫn `/actuator`. Trên Docker Desktop, nhóm "Máy chủ" đo máy ảo của Docker, không phải Windows.
 
-Dashboard nạp từ `monitoring/grafana/dashboards/utbridora-system.json` và không sửa được trên giao diện. Muốn đổi thì sửa file JSON trong repo rồi khởi động lại Grafana.
+## Dashboard "UTBridora – Nghiệp vụ"
+
+Mở bằng nút **UTBridora – Nghiệp vụ** ở góc trên dashboard Hệ thống (hoặc `http://127.0.0.1:3000/d/utbridora-business`).
+
+| Nhóm | Biểu đồ |
+|---|---|
+| Đăng ký và xác minh doanh nghiệp | Hồ sơ đăng ký tổ chức và hồ sơ xác minh doanh nghiệp chờ duyệt, hồ sơ chờ duyệt lâu nhất, số hồ sơ theo trạng thái; lượt kiểm chữ ký số theo kết quả (hợp lệ, không hợp lệ, chưa nộp phiếu ký); tra MST (đang chờ, đang thử lại, lỗi hẳn, lượt đến hạn chờ lâu nhất) |
+| Nhu cầu, hợp tác, đối chiếu, tiếp nhận | Nhu cầu, hợp tác, tiếp nhận thực tập theo trạng thái; hợp tác chờ duyệt lâu nhất; thời gian và số lượt chạy đối chiếu; yêu cầu trợ lý đối chiếu chờ lâu nhất |
+| Không gian thực tập | Thực tập đang diễn ra; nhiệm vụ và báo cáo tuần quá hạn chưa nộp; đánh giá chưa công bố sau khi hết kỳ; nhiệm vụ và báo cáo tuần nộp trễ; chat bị từ chối vì vượt giới hạn và lỗi API họp |
+
+Số liệu do `BusinessMetrics` (backend) đọc từ database: chỉ đọc, 30 giây một lần, khi Prometheus hỏi. Danh sách trạng thái lấy theo ràng buộc `CHECK` của từng bảng. Riêng chữ ký số được đếm ngay lúc kiểm (`utbridora_signature_checks_total`), nên mỗi lần mở trang kiểm là một lượt. Thời gian đối chiếu và số lượt chat bị từ chối lấy từ số liệu HTTP có sẵn.
+
+Cách tính "trễ hạn": nhiệm vụ quá hạn là nhiệm vụ đã qua `due_at` mà sinh viên chưa nộp (hoặc chưa nộp lại sau khi bị yêu cầu sửa); báo cáo tuần quá hạn là báo cáo đã qua hạn mà chưa có bản nộp. Hệ thống không lưu hạn đánh giá, nên "đánh giá chưa công bố" là sinh viên đã qua ngày kết thúc thực tập mà doanh nghiệp chưa công bố đánh giá.
+
+Grafana chỉ admin xem được, nên dashboard này dùng để admin theo dõi tổng thể. Nhà trường xem tiến độ của trường mình trong ứng dụng, không qua Grafana.
+
+Dashboard nạp từ thư mục `monitoring/grafana/dashboards/` và không sửa được trên giao diện. Muốn đổi thì sửa file JSON trong repo rồi khởi động lại Grafana.
 
 ## Cảnh báo qua email
 
@@ -97,8 +116,16 @@ Grafana kiểm các luật mỗi phút. Luật bị vi phạm đủ lâu thì g�
 | Email gửi lỗi | Có thêm email lỗi trong 15 phút (báo riêng từng hàng đợi) | critical |
 | Việc nền vào hàng lỗi (DLQ) | Có thêm việc vào DLQ trong 15 phút (báo riêng từng hàng đợi) | warning |
 | Hàng đợi tồn đọng | Có việc chờ quá 30 phút (báo riêng từng hàng đợi) | warning |
+| CPU backend Java cao | Backend Java dùng trên 90% CPU trong 15 phút | warning |
+| Hồ sơ chờ duyệt quá lâu | Hồ sơ đăng ký tổ chức hoặc xác minh doanh nghiệp chờ duyệt quá 3 ngày. Nhắc lại mỗi ngày, không phải 4 giờ | warning |
+| Chữ ký số không hợp lệ tăng bất thường | Trên 5 lượt kiểm ra "không hợp lệ" trong 30 phút | warning |
+| Nguồn tra MST lỗi hoặc chậm | Có lượt tra lỗi hẳn mới trong 30 phút, hoặc có lượt đang thử lại, hoặc lượt đến hạn chờ quá 5 phút, kéo dài 5 phút (báo riêng xác minh doanh nghiệp và đăng ký tổ chức) | warning |
+| Đối chiếu chạy quá chậm | p95 thời gian đối chiếu trên 5 giây, hoặc yêu cầu trợ lý đối chiếu chờ quá 10 phút, kéo dài 10 phút | warning |
+| Kết nối chat vượt giới hạn | Trên 1000 lượt chat bị từ chối (429) trong 10 phút | warning |
 
-Trên bộ demo local, các worker gửi thư đang tắt, nên cảnh báo "Hàng đợi tồn đọng" (ví dụ hàng `org_notification`) bật là đúng: thư thật sự không được gửi.
+Về cảnh báo chat: giới hạn là 128 kết nối realtime toàn hệ thống, 2 kết nối mỗi người, 30 tin mỗi phút mỗi cuộc trò chuyện. Giao diện tự kết nối lại sau 3 giây, nên một tab thừa đã tạo khoảng 200 lượt 429 mỗi 10 phút; ngưỡng 1000 nghĩa là nhiều người cùng bị chặn. Muốn đếm đúng số kết nối realtime đang mở thì `CollaborationStreamController` cần xuất số đó (cần nhóm phụ trách chat đồng ý). Phần họp chưa có giới hạn số người trong code; lỗi dịch vụ họp nằm trong cảnh báo "Lỗi 5xx cao".
+
+Trên bộ demo local, các worker gửi thư và worker tra MST cho đăng ký tổ chức (`APP_ONBOARDING_CHECK_WORKER_ENABLED=false`) đang tắt, và dữ liệu demo có hồ sơ nộp từ nhiều ngày trước. Vì vậy các cảnh báo "Hàng đợi tồn đọng" (hàng `org_notification`), "Nguồn tra MST lỗi hoặc chậm" (đăng ký tổ chức) và "Hồ sơ chờ duyệt quá lâu" bật là đúng.
 
 Ngưỡng là đề xuất ban đầu. Sau một thời gian chạy trên server, xem số liệu thật rồi chỉnh trong file luật. Mô tả trong email ghi luôn con số đo được, ví dụ "Ổ đĩa đã dùng 93% (ngưỡng 90%)". Sửa file luật xong phải chạy `docker restart <dự án>-grafana-1`, vì `up -d` không nạp lại file luật.
 
@@ -126,6 +153,7 @@ Thử nhanh: Grafana → **Alerting → Contact points** → `Email admin` → *
 3. Chạy lại Grafana: lệnh `up -d` ở trên, chỉ ghi `grafana` sau `--no-deps`.
 4. Thử bằng nút **Test** ở Contact points. Thư phải tới hộp Gmail nhận.
 
-## Giai đoạn sau
+## Còn thiếu
 
-- Số liệu nghiệp vụ: đăng ký tổ chức và xác minh doanh nghiệp, chữ ký số, tra MST, nhu cầu/hợp tác/đối chiếu, không gian thực tập.
+- Số kết nối chat realtime đang mở (xem phần cảnh báo chat ở trên).
+- Ngưỡng nghiệp vụ (3 ngày chờ duyệt, 5 lượt chữ ký sai, 5 giây đối chiếu) là đề xuất ban đầu; chỉnh lại theo số liệu thật trên server.
