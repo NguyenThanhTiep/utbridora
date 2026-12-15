@@ -1,6 +1,6 @@
 # Giám sát hệ thống bằng Prometheus và Grafana
 
-Gồm phần **Hệ thống** (API, Java, kết nối database, máy chủ) và **cảnh báo qua email**. Chưa có số liệu nghiệp vụ.
+Gồm phần **Hệ thống** (API, Java, kết nối database, máy chủ), **Đăng nhập và bảo mật**, **Tải tệp và quét virus**, **Email và hàng đợi nền**, và **cảnh báo qua email**. Chưa có số liệu nghiệp vụ.
 
 ## Thành phần
 
@@ -66,6 +66,11 @@ docker compose --env-file .env.staging -f compose.staging.yaml -f compose.monito
 | Java (JVM) | Bộ nhớ heap, CPU backend và toàn máy, thời gian dừng GC, số thread |
 | Cơ sở dữ liệu | Kết nối Hikari (đang dùng, rảnh, chờ, tối đa), thời gian chờ lấy kết nối |
 | Máy chủ | CPU, RAM, phần trăm dùng của từng ổ đĩa thật (bỏ ổ dưới 1 GB) |
+| Đăng nhập và bảo mật | Phiên đã đăng nhập còn hạn (đếm trong bảng `SPRING_SESSION`, vì phiên không lưu trong Tomcat); đăng nhập mỗi phút (thành công, sai mật khẩu, bị chặn 429); bị từ chối quyền 401/403 (không tính `/auth/me`, `/auth/login`, `/auth/csrf`) |
+| Tải tệp và quét virus | Tệp chờ quét, tệp bị từ chối, tệp chờ quét lâu nhất, dung lượng tệp đã lưu |
+| Email và hàng đợi nền | Email đang chờ gửi, email gửi lỗi, việc nền lỗi (DLQ), việc chờ lâu nhất theo từng hàng đợi |
+
+Số phiên, tệp và hàng đợi dùng số liệu `utbridora_sessions_active`, `utbridora_files*` và `utbridora_queue_*` do `OperationalMetrics` (backend) đọc từ database (chỉ đọc, 30 giây một lần, khi Prometheus hỏi). Các hàng đợi: `activation_mail`, `org_notification`, `workspace_mail`, `notification_center_mail` (email) và `placement`, `internship_case_closed`, `student_activation` (việc nền).
 
 Số liệu API bỏ qua đường dẫn `/actuator`. Trên Docker Desktop, nhóm "Máy chủ" đo máy ảo của Docker, không phải Windows.
 
@@ -85,6 +90,15 @@ Grafana kiểm các luật mỗi phút. Luật bị vi phạm đủ lâu thì g�
 | Ổ đĩa sắp đầy | Trên 90% trong 10 phút | critical |
 | RAM máy chủ cao | Trên 90% trong 10 phút | warning |
 | CPU máy chủ cao | Trên 90% trong 15 phút | warning |
+| Đăng nhập sai hoặc bị chặn tăng vọt | Trên 30 lần đăng nhập sai/bị chặn trong 10 phút | warning |
+| Bị từ chối quyền tăng vọt | Trên 100 request 401/403 trong 10 phút | warning |
+| Tệp kẹt chờ quét virus | Có tệp chờ quét quá 15 phút (bộ quét trong backend không chạy) | critical |
+| Tệp bị từ chối | Có thêm tệp bị từ chối trong 15 phút. Máy quét virus tắt thì backend thử lại 4 lần rồi từ chối tệp sau khoảng 3 phút | warning |
+| Email gửi lỗi | Có thêm email lỗi trong 15 phút (báo riêng từng hàng đợi) | critical |
+| Việc nền vào hàng lỗi (DLQ) | Có thêm việc vào DLQ trong 15 phút (báo riêng từng hàng đợi) | warning |
+| Hàng đợi tồn đọng | Có việc chờ quá 30 phút (báo riêng từng hàng đợi) | warning |
+
+Trên bộ demo local, các worker gửi thư đang tắt, nên cảnh báo "Hàng đợi tồn đọng" (ví dụ hàng `org_notification`) bật là đúng: thư thật sự không được gửi.
 
 Ngưỡng là đề xuất ban đầu. Sau một thời gian chạy trên server, xem số liệu thật rồi chỉnh trong file luật. Mô tả trong email ghi luôn con số đo được, ví dụ "Ổ đĩa đã dùng 93% (ngưỡng 90%)". Sửa file luật xong phải chạy `docker restart <dự án>-grafana-1`, vì `up -d` không nạp lại file luật.
 
@@ -114,5 +128,4 @@ Thử nhanh: Grafana → **Alerting → Contact points** → `Email admin` → *
 
 ## Giai đoạn sau
 
-- Cảnh báo cho ClamAV (tệp kẹt chờ quét) và hàng đợi email: cần thêm số liệu từ backend.
-- Số liệu nghiệp vụ: đăng ký tổ chức, chữ ký số, tra MST, quét tệp, hàng đợi email.
+- Số liệu nghiệp vụ: đăng ký tổ chức và xác minh doanh nghiệp, chữ ký số, tra MST, nhu cầu/hợp tác/đối chiếu, không gian thực tập.
