@@ -21,7 +21,7 @@ class ScreeningInterviewIT {
     @Autowired ApplicationContext context;@LocalServerPort int port;@MockitoBean(name="placementClock") Clock clock;@Autowired MeetingMediaIT.FakeMedia provider;@Autowired MeetingMediaWorker worker;
     ScreeningIT s;String meeting;
     @BeforeAll void setup()throws Exception{s=new ScreeningIT();context.getAutowireCapableBeanFactory().autowireBean(s);s.context=context;s.port=port;s.placementClock=clock;s.setup();}
-    @BeforeEach void fixture()throws Exception{s.fixture();provider.reset();s.makePlan("INTERVIEW",null);s.invite();s.confirm();meeting=create();}
+    @BeforeEach void fixture(TestInfo info)throws Exception{s.fixture();provider.reset();if(info.getTags().contains("shared-screening-identity"))s.chatShareName();s.makePlan("INTERVIEW",null);s.invite();s.confirm();meeting=create();}
     @AfterEach void cleanup(){s.cleanup();}
     String key(){return ScreeningIT.key();}
     HttpResponse<String> call(EnterpriseProposalIT.Session who,String method,String path,Object body)throws Exception{return s.f.http(who,method,path,body==null?null:JSON.writeValueAsString(body),null,method.equals("GET")?null:key(),true);}
@@ -34,6 +34,44 @@ class ScreeningInterviewIT {
     void end()throws Exception{var r=call(s.assessor,"POST","/meetings/"+meeting+"/end",object("expectedVersion",version(),"reasonCode","HOST_DECISION","decisionRef","synthetic interview completed"));s.ok(r,202);drain();assertEquals("ENDED",s.f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));}
     Map<String,Object> attendance(String outcome){return object("expectedVersion",s.version("screening_cases",s.screenCase),"outcome",outcome,"note","Human observation fixture; provider presence is not attendance","meetingId",meeting,"scheduleVersion",1);}
     void elapsed(){s.f.jdbc.update("UPDATE workspace_meetings SET starts_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 11 MINUTE),ends_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 MINUTE) WHERE id=?",meeting);}
+    String joinHost()throws Exception{
+        String admission=s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/admissions",Map.of("scheduleVersion",1)),201).get("id").toString();
+        return s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/join",Map.of("admissionId",admission,"scheduleVersion",1)),200).get("participantIdentity").toString();
+    }
+    @Test @Tag("shared-screening-identity") void joinedInterviewNamesUseCurrentSharedIdentityAndExactSession()throws Exception{
+        open();String path="/meetings/"+meeting+"/media-participants";
+        assertEquals(404,call(s.assessor,"GET",path,null).statusCode());
+        String hostIdentity=joinHost();
+        assertEquals(404,call(s.student,"GET",path,null).statusCode());
+        joinStudent();
+        String studentIdentity=s.f.jdbc.queryForObject("SELECT identity_ref FROM workspace_meeting_identities WHERE meeting_id=? AND user_id=? AND disabled_at IS NULL AND revoked_at IS NULL",String.class,meeting,ScreeningIT.id(6));
+        var response=call(s.assessor,"GET",path,null);var labels=s.ok(response,200);
+        assertEquals("no-store",response.headers().firstValue("Cache-Control").orElseThrow());
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),labels.get(hostIdentity));
+        assertEquals(s.academicName(),labels.get(studentIdentity));
+        assertFalse(labels.containsKey(ScreeningIT.id(6)));
+        assertFalse(labels.containsValue(s.fixtureName(ScreeningIT.id(6))));
+        var studentLabels=s.ok(call(s.student,"GET",path,null),200);
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),studentLabels.get(hostIdentity));
+        assertEquals(404,call(s.manager,"GET",path,null).statusCode());
+        var differentSession=s.f.login("hr@example.test");
+        assertEquals(404,call(differentSession,"GET",path,null).statusCode());
+        var policies=context.getBean(vn.utbridora.auth.modules.cooperation.application.SchoolSharingPolicyService.class);
+        var before=policies.get(s.f.as(2),ScreeningIT.id(21));
+        policies.update(s.f.as(2),ScreeningIT.id(21),key(),new vn.utbridora.auth.modules.cooperation.application.SchoolSharingPolicyService.Update(before.version(),List.of("majorCode","skills","projects")));
+        labels=s.ok(call(s.assessor,"GET",path,null),200);
+        assertFalse(labels.containsKey(studentIdentity));
+        assertFalse(labels.containsValue(s.academicName()));
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),labels.get(hostIdentity));
+    }
+    @Test void interviewMembershipDoesNotReleaseAnUnsharedStudentName()throws Exception{
+        open();String hostIdentity=joinHost();joinStudent();
+        var labels=s.ok(call(s.assessor,"GET","/meetings/"+meeting+"/media-participants",null),200);
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),labels.get(hostIdentity));
+        assertEquals(1,labels.size());
+        assertFalse(labels.containsValue(s.academicName()));
+        assertFalse(labels.containsValue(s.fixtureName(ScreeningIT.id(6))));
+    }
     @Test void interviewUsesTrueOwnerWaitingRoomHeldAndManualResult()throws Exception{
         assertEquals(404,call(s.student,"GET","/meetings/"+meeting+"/admissions",null).statusCode());assertEquals(404,call(s.manager,"GET","/meetings/"+meeting+"/participants",null).statusCode());open();assertEquals("IN_PROGRESS",s.f.jdbc.queryForObject("SELECT state FROM screening_cases WHERE id=?",String.class,s.screenCase));assertNotNull(joinStudent());assertEquals(409,s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()).statusCode());end();elapsed();s.ok(s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()),200);assertEquals("SUBMITTED",s.f.jdbc.queryForObject("SELECT state FROM screening_cases WHERE id=?",String.class,s.screenCase));String result=s.grade("PASS");s.publish(result);assertEquals(200,s.acceptT5());assertEquals("SCREENING_CASE",s.f.jdbc.queryForObject("SELECT owner_type FROM workspace_meetings WHERE id=?",String.class,meeting));assertFalse(s.call(s.student,"GET","/cases/"+s.screenCase+"/result",null,null).body().contains("PRIVATE-ASSESSOR-NOTE"));
     }

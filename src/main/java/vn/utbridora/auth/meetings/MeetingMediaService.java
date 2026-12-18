@@ -33,7 +33,7 @@ public class MeetingMediaService {
             var meeting = row(id);
             var access = access(auth, meeting);
             eligible(auth, access, meeting);
-            if (!"GROUP".equals(access.ownerType()) || !"OPEN".equals(meeting.get("state"))) {
+            if (!Set.of("GROUP", "SCREENING_CASE").contains(access.ownerType()) || !"OPEN".equals(meeting.get("state"))) {
                 throw failure(404, "RESOURCE_NOT_FOUND");
             }
             var identities = jdbc.queryForList("""

@@ -734,7 +734,7 @@ export function GroupMeetings({ userId, groupId, groupTitle, contextId, ownerTyp
                     initial={selected}
                     title={selected.title}
                     visible={visible}
-                    showParticipantNames={ownerType === 'GROUP'}
+                    showParticipantNames={ownerType === 'GROUP' || ownerType === 'SCREENING_CASE'}
                     groupId={ownerType === 'GROUP' ? groupId : undefined}
                     autoResume={selected.id === resumeMeetingId}
                     userId={userId}

@@ -73,7 +73,7 @@ export function MeetingRoom({ initial, title, visible, showParticipantNames, gro
       const activeRoom = room.current;
       if (activeRoom && showParticipantNames && value.capabilities?.includes('MEDIA_ACTIVE')) {
         const names = await api<Record<string, string>>('/meetings/' + initial.id + '/media-participants').catch(() => null);
-        if (names && live.current && generation === epoch.current && request === reads.current && activeRoom === room.current) setParticipantNames(names);
+        if (live.current && generation === epoch.current && request === reads.current && activeRoom === room.current) setParticipantNames(names || {});
       }
       if (live.current && generation === epoch.current && request === reads.current) setSyncing(false);
     } catch (e) { if (live.current && generation === epoch.current && request === reads.current && !denied(e)) setSyncing(true); }
