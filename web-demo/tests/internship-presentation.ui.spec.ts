@@ -223,7 +223,8 @@ for (const width of [1280, 1440, 1920, 768, 320]) test(`HR expanded cohort and m
   await check('group-management');
   await navigate('Người hướng dẫn');
   const openGroup = page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true });
-  if (await openGroup.isVisible()) await openGroup.click();
+  // The mentor page loads its own group list; click waits for that response.
+  await openGroup.click();
   await expect(page.getByRole('heading', { name: 'Mời Mentor cho Nhóm ' + group.code, exact: true })).toBeVisible();
   await check('mentor-invitation');
   expect(requests.filter(request => request.method !== 'GET')).toEqual([]);
