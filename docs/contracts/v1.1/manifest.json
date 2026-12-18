@@ -5171,7 +5171,7 @@
     "src/main/java/vn/utbridora/auth/meetings/MeetingInputs.java": "fc3ac73d4100599bba024e1c8b6370f827416d40deb3c6c620ba0cf8452515bc",
     "src/main/java/vn/utbridora/auth/meetings/MeetingMediaController.java": "48e5efbc40e993e51b8f38cd34dd427667099a0df85af133094a6372152066ee",
     "src/main/java/vn/utbridora/auth/meetings/MeetingMediaInputs.java": "1af1758f7bf9b06548e1f74db3407b2a183be01c064a92f9706188f242f714a8",
-    "src/main/java/vn/utbridora/auth/meetings/MeetingMediaService.java": "75abb8fad33ef831f1a511a48b78f8118102b64aab5264dca98ec8c3f58e8c04",
+    "src/main/java/vn/utbridora/auth/meetings/MeetingMediaService.java": "825959cc1f424dfdc207fd8ea969496d23a9e027174c37e02820f7dfb4b0d07c",
     "src/main/java/vn/utbridora/auth/meetings/MeetingMediaWorker.java": "bc724cae449b43d9d12a1abf20ec77c22b1b1f1808fae13b7c8b1e67de9957e5",
     "src/main/java/vn/utbridora/auth/meetings/MeetingNotifications.java": "666806d9ba298a8341699a4e88f2ad941e91f930ec8b42088366857a92f6c233",
     "src/main/java/vn/utbridora/auth/meetings/MeetingProvider.java": "05ad4b111dfebfca4ba92fb793ab74018ab512e34fd40574fdb34fc50ea585a5",
