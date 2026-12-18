@@ -1,0 +1,14 @@
+.signature-attestation { display: grid; gap: 12px; }
+.signature-attestation ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.signature-attestation .button-row { flex-wrap: wrap; }
+.signature-code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-weight: 600; letter-spacing: .04em; }
+.signature-demo-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: #fff4e5; color: #8a4b00; border: 1px solid #f3c58b; vertical-align: middle; }
+.signature-facts { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 6px 16px; margin: 4px 0 0; }
+.signature-facts dt { color: #4b5b6b; }
+.signature-facts dd { margin: 0; overflow-wrap: anywhere; }
+.signature-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.signature-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.signature-checks .is-pass { color: #1d7448; }
+.signature-checks .is-fail { color: #b3261e; }
+@media (max-width: 560px) { .signature-facts { grid-template-columns: minmax(0, 1fr); } .signature-facts dt { font-weight: 600; } }

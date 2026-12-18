@@ -1,46 +1,227 @@
+import '../../workspace-ui/enterprise-workspace.css';
+import './task-workbench.css';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ApiError } from '../../../api';
-import { Notice } from '../../../components';
+import { Icon, Notice } from '../../../components';
 import type { CaseRef } from '../cases';
 import type { InternshipGroup, WorkspaceAssignment } from '../types';
-import { formatEntityShort, formatGroupCode } from '../displayLabels';
+import { caseStateLabel, formatGroupTitle } from '../displayLabels';
 import { uuidPattern, validVersion } from '../workflow';
 import { workflowRead } from '../workflow-api';
-import { CaseStatus } from './CaseStatus';
+
+type RosterMember = { caseId: string; studentName?: string; studentCode?: string; state?: string };
 
 export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAssignment; groups: InternshipGroup[] }) {
   const [caseId, setCaseId] = useState('');
   const [groupId, setGroupId] = useState('');
-  const choices = groups.map(group => ({ ...group, caseIds: group.caseIds.filter(id => uuidPattern.test(id)) }))
-    .filter(group => group.caseIds.length > 0 && (!groupId || group.groupId === groupId));
-  const selected = choices.some(group => group.caseIds.includes(caseId)) ? caseId : '';
+  const [query, setQuery] = useState('');
+  const [rosterMap, setRosterMap] = useState<Record<string, { name: string; state?: string }>>({});
 
-  return <section className="panel stack t3-case-tracker" aria-label="Theo dõi Case cho HR">
-    <h3>Trạng thái hồ sơ thực tập</h3>
-    <p>Danh sách gồm các hồ sơ đã được xếp vào nhóm trong đợt thực tập đang chọn.</p>
-    <div className="t3-filter-pair">{groups.length > 1 && <label>Nhóm thực tập<select value={groupId} onChange={event => {
-      setGroupId(event.target.value); setCaseId('');
-    }}><option value="">Tất cả nhóm</option>{groups.map(group =>
-      <option key={group.groupId} value={group.groupId}>{formatGroupCode(group.code)}</option>)}</select></label>}
-    {choices.length === 0 ? <p>{groupId ? 'Nhóm đang chọn chưa có hồ sơ.' : 'Chưa có hồ sơ đã xếp nhóm trong đợt này.'}</p> : <label>Hồ sơ theo dõi<select
-      value={selected} onChange={event => setCaseId(event.target.value)}>
-      <option value="">Chọn hồ sơ…</option>
-      {choices.map(group => <optgroup key={group.groupId} label={'Nhóm ' + formatGroupCode(group.code)}>
-        {group.caseIds.map(id => <option key={id} value={id}>Hồ sơ {formatEntityShort(id)}</option>)}
-      </optgroup>)}
-    </select></label>}</div>
-    {choices.length > 0 && <div className="t3-table-scroll"><table><thead><tr><th>Hồ sơ thực tập</th><th>Nhóm phụ trách</th><th>Thao tác</th></tr></thead>
-      <tbody>{choices.flatMap(group=>group.caseIds.map(id=><tr key={group.groupId + id}><th scope="row" title={id}><span className="t3-code-pill">Hồ sơ {formatEntityShort(id)}</span></th>
-        <td title={group.code}>{formatGroupCode(group.code)}</td><td><button className="secondary" aria-pressed={selected===id} onClick={()=>setCaseId(id)}>Xem hồ sơ</button></td></tr>))}</tbody></table></div>}
-    {selected && <CaseRead key={selected} caseId={selected} assignment={assignment} />}
-  </section>;
+  const groupLabels = new Map(groups.map((g, idx) => [g.groupId, formatGroupTitle(g, idx + 1)]));
+  const groupIdsKey = groups.map(g => g.groupId).join(',');
+
+  useEffect(() => {
+    if (!groups.length) { setRosterMap({}); return; }
+    const controller = new AbortController();
+    void Promise.allSettled(
+      groups.map(g =>
+        workflowRead<{ members?: RosterMember[] }>('/t3/groups/' + encodeURIComponent(g.groupId) + '/members', assignment.id, controller.signal),
+      ),
+    ).then(results => {
+      if (controller.signal.aborted) return;
+      const next: Record<string, { name: string; state?: string }> = {};
+      for (const res of results) {
+        if (res.status !== 'fulfilled') continue;
+        for (const m of res.value.members || []) {
+          if (m.caseId) next[m.caseId] = { name: m.studentName?.trim() || m.studentCode?.trim() || '', state: m.state };
+        }
+      }
+      setRosterMap(next);
+    });
+    return () => controller.abort();
+  }, [assignment.id, groupIdsKey]);
+
+  const allItems = groups.flatMap((group, gIdx) =>
+    group.caseIds
+      .filter(id => uuidPattern.test(id))
+      .map(id => ({
+        id,
+        group,
+        groupLabel: groupLabels.get(group.groupId) || formatGroupTitle(group, gIdx + 1),
+        studentName: rosterMap[id]?.name || `Sinh viên #${id.slice(-6).toUpperCase()}`,
+        state: rosterMap[id]?.state || '',
+      })),
+  );
+
+  const normalizedQuery = query.trim().toLocaleLowerCase('vi');
+  const visibleItems = allItems.filter(item => {
+    if (groupId && item.group.groupId !== groupId) return false;
+    if (normalizedQuery) {
+      return item.studentName.toLocaleLowerCase('vi').includes(normalizedQuery)
+        || item.groupLabel.toLocaleLowerCase('vi').includes(normalizedQuery);
+    }
+    return true;
+  });
+
+  const activeItem = allItems.find(item => item.id === caseId);
+  const useGroupPills = groups.length > 1 && groups.length <= 6;
+
+  return (
+    <section className="panel stack t3-case-tracker enterprise-workspace ct-shell" aria-label="Theo dõi hồ sơ thực tập">
+      <header className="ct-header">
+        <div className="ct-header__title">
+          <h3>Trạng thái hồ sơ thực tập</h3>
+          <p>Theo dõi trực tiếp trạng thái sinh viên đã được xếp nhóm trong đợt thực tập.</p>
+        </div>
+        <span className="ct-total-badge">{visibleItems.length} sinh viên</span>
+        <a className="button secondary" href="/workspace/operations">Danh sách đầy đủ và xử lý nhiều hồ sơ</a>
+      </header>
+
+      {activeItem && createPortal(
+        <div
+          className="ct-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={'Chi tiết hồ sơ ' + activeItem.studentName}
+          onClick={e => { if (e.target === e.currentTarget) setCaseId(''); }}
+        >
+          <div className="ct-modal-card">
+            <CaseRead
+              key={activeItem.id}
+              caseId={activeItem.id}
+              studentName={activeItem.studentName}
+              groupLabel={activeItem.groupLabel}
+              assignment={assignment}
+              onClose={() => setCaseId('')}
+            />
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {allItems.length > 0 && (
+        <div className="ct-toolbar">
+          {useGroupPills ? (
+            <div className="ct-group-pills" role="tablist" aria-label="Lọc theo nhóm thực tập">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!groupId}
+                className="ct-pill"
+                data-active={!groupId ? 'true' : 'false'}
+                onClick={() => setGroupId('')}
+              >
+                Tất cả nhóm <span className="ct-pill-count">{allItems.length}</span>
+              </button>
+              {groups.map((g, idx) => {
+                const count = g.caseIds.filter(id => uuidPattern.test(id)).length;
+                const active = groupId === g.groupId;
+                return (
+                  <button
+                    key={g.groupId}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    className="ct-pill"
+                    data-active={active ? 'true' : 'false'}
+                    onClick={() => setGroupId(g.groupId)}
+                  >
+                    {groupLabels.get(g.groupId) || formatGroupTitle(g, idx + 1)}
+                    <span className="ct-pill-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : groups.length > 1 ? (
+            <select
+              aria-label="Lọc theo nhóm"
+              className="ct-group-select"
+              value={groupId}
+              onChange={e => setGroupId(e.target.value)}
+            >
+              <option value="">Tất cả nhóm</option>
+              {groups.map((g, idx) => (
+                <option key={g.groupId} value={g.groupId}>{groupLabels.get(g.groupId) || formatGroupTitle(g, idx + 1)}</option>
+              ))}
+            </select>
+          ) : null}
+
+          <input
+            type="search"
+            className="ct-search"
+            aria-label="Tìm theo tên sinh viên"
+            placeholder="Tìm theo tên sinh viên…"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+          />
+        </div>
+      )}
+
+      {visibleItems.length === 0 ? (
+        <div className="ct-empty">
+          <p>{allItems.length === 0 ? 'Chưa có hồ sơ đã xếp nhóm trong đợt này.' : 'Không tìm thấy sinh viên phù hợp.'}</p>
+        </div>
+      ) : (
+        <div className="ct-table-wrap">
+          <table className="ct-table">
+            <thead>
+              <tr>
+                <th>Sinh viên</th>
+                <th>Nhóm phụ trách</th>
+                <th>Trạng thái</th>
+                <th className="ct-col-action">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleItems.map(item => {
+                const isSelected = activeItem?.id === item.id;
+                return (
+                  <tr key={item.group.groupId + item.id} className={isSelected ? 'is-selected' : undefined}>
+                    <th scope="row" className="ct-student-cell">
+                      <strong>{item.studentName}</strong>
+                    </th>
+                    <td>
+                      <span className="ct-group-pill">{item.groupLabel}</span>
+                    </td>
+                    <td>
+                      {item.state ? (
+                        <span className="ct-state-pill" data-state={item.state}>
+                          {caseStateLabel(item.state)}
+                        </span>
+                      ) : (
+                        <span className="ct-state-muted">—</span>
+                      )}
+                    </td>
+                    <td className="ct-col-action">
+                      <button
+                        type="button"
+                        className={isSelected ? 'ct-view-btn is-active' : 'secondary ct-view-btn'}
+                        aria-pressed={isSelected}
+                        onClick={() => setCaseId(isSelected ? '' : item.id)}
+                      >
+                        {isSelected ? 'Đang xem' : 'Xem chi tiết'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
 }
 
-function CaseRead({ caseId, assignment }: { caseId: string; assignment: WorkspaceAssignment }) {
+function CaseRead({ caseId, studentName, groupLabel, assignment, onClose }: {
+  caseId: string; studentName: string; groupLabel: string; assignment: WorkspaceAssignment; onClose: () => void;
+}) {
   const [revision, setRevision] = useState(0);
   const [value, setValue] = useState<CaseRef | null>(null);
   const [error, setError] = useState('');
   const { schoolOrgId, termId, enterpriseOrgId } = assignment.scope;
+
   useEffect(() => {
     const controller = new AbortController();
     void workflowRead<CaseRef>('/t3/cases/' + caseId, assignment.id, controller.signal).then(result => {
@@ -51,29 +232,81 @@ function CaseRead({ caseId, assignment }: { caseId: string; assignment: Workspac
         return;
       }
       setValue(result);
-    }).catch(error => {
+    }).catch(err => {
       if (controller.signal.aborted) return;
-      const denied = error instanceof ApiError && [401, 403, 404].includes(error.status);
+      const denied = err instanceof ApiError && [401, 403, 404].includes(err.status);
       setError(denied ? 'Bạn không còn quyền xem hồ sơ này. Hãy kiểm tra lại phân công.'
         : 'Không tải được hồ sơ thực tập. Vui lòng thử lại.');
     });
     return () => controller.abort();
   }, [caseId, assignment.id, schoolOrgId, termId, enterpriseOrgId, revision]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   const loading = !value && !error;
-  return <div className="stack">
-    {loading && <p role="status">Đang tải trạng thái hồ sơ…</p>}
-    {error && <Notice message={error} tone="error" />}
-    {value && <section className="panel stack" aria-label="Chi tiết Case">
-      <CaseStatus value={value} />
-      <details><summary>Mã tiếp nhận và phiên bản</summary>
-        <p>Mã Placement <code>{value.placementId}</code></p>
-        <p>Phiên bản {value.version}</p>
-      </details>
-      <a className="t3-case-link" href={'/workspace/cases/' + encodeURIComponent(value.caseId)}>Mở hồ sơ thực tập</a>
-    </section>}
-    <button type="button" className="secondary" disabled={loading} onClick={() => {
-      setValue(null); setError(''); setRevision(n => n + 1);
-    }}>Tải lại trạng thái</button>
-  </div>;
+
+  return (
+    <section className="ct-detail stack" aria-label="Chi tiết hồ sơ thực tập">
+      <header className="ct-detail-head">
+        <div className="ct-detail-head__left">
+          <span className="ct-detail-eyebrow">HỒ SƠ THỰC TẬP</span>
+          <h4>{studentName}</h4>
+          <p className="ct-detail-head__sub">{groupLabel}</p>
+        </div>
+        <div className="ct-detail-head__actions">
+          {value && <span className="ct-state-pill" data-state={value.state}>{caseStateLabel(value.state)}</span>}
+          <button
+            type="button"
+            className="secondary ct-action-btn"
+            disabled={loading}
+            onClick={() => { setValue(null); setError(''); setRevision(n => n + 1); }}
+          >
+            <Icon name="refresh" size={14} />Tải lại
+          </button>
+          <button type="button" className="secondary ct-back-btn" onClick={onClose}>
+            × Đóng chi tiết
+          </button>
+        </div>
+      </header>
+
+      {loading && <p className="ct-muted" role="status">Đang tải trạng thái hồ sơ…</p>}
+      {error && <Notice message={error} tone="error" />}
+
+      {value && (
+        <>
+          <div className="ct-status-banner" data-state={value.state}>
+            {value.state === 'WAITING_START'
+              ? 'Hồ sơ đang chờ kích hoạt thực tập. Sinh viên chưa thể nhận hoặc nộp nhiệm vụ trước khi kích hoạt.'
+              : value.state === 'IN_PROGRESS'
+                ? 'Hồ sơ đã được kích hoạt và đang trong quá trình thực tập theo dõi cùng nhóm phụ trách.'
+                : `Trạng thái hiện tại: ${caseStateLabel(value.state)}.`}
+          </div>
+          <div className="ct-info-grid">
+            <div className="ct-info-card" data-tone="teal">
+              <span className="ct-info-label">Trạng thái thực tập</span>
+              <strong className="ct-info-value">{caseStateLabel(value.state)}</strong>
+            </div>
+            <div className="ct-info-card" data-tone="sky">
+              <span className="ct-info-label">Nhóm phụ trách</span>
+              <strong className="ct-info-value">{groupLabel}</strong>
+            </div>
+            <div className="ct-info-card" data-tone="indigo">
+              <span className="ct-info-label">Tình trạng tiếp nhận</span>
+              <strong className="ct-info-value">
+                {value.state === 'WAITING_START'
+                  ? 'Chờ kích hoạt thực tập'
+                  : value.state === 'IN_PROGRESS'
+                    ? 'Đã kích hoạt và đang theo dõi'
+                    : caseStateLabel(value.state)}
+              </strong>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
 }

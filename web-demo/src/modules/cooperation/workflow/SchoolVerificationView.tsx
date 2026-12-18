@@ -1,6 +1,12 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { Icon, Notice } from '../../../components';
+import { PagerNav } from '../../../ui/PagerNav';
 import { fieldLabels, states, type Verification } from './types';
+import { TaxAssessmentPanel } from './TaxAssessmentPanel';
+import { SignaturePanel } from './SignaturePanel';
+import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
+import { recordRow } from '../ui/recordRow';
+import { BoundDownload } from '../../files/BoundFiles';
 
 const schoolStateLabels: Record<string, string> = {
   SUBMITTED: 'Chờ duyệt',
@@ -19,10 +25,10 @@ const verificationFields = [
   'evidenceFileIds',
 ] as const;
 
-function formatSubmittedDate(iso?: string | null, version = 1) {
-  if (!iso) return `v${version}`;
+function formatSubmittedDate(iso?: string | null) {
+  if (!iso) return '—';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return `v${version}`;
+  if (Number.isNaN(d.getTime())) return '—';
   const day = String(d.getUTCDate()).padStart(2, '0');
   const month = String(d.getUTCMonth() + 1).padStart(2, '0');
   const year = d.getUTCFullYear();
@@ -34,6 +40,7 @@ function formatDossierCode(index: number) {
 }
 
 export function SchoolVerificationView({
+  org,
   items,
   loading,
   error,
@@ -51,6 +58,7 @@ export function SchoolVerificationView({
   total,
   onPageChange,
 }: {
+  org: string;
   items: Verification[];
   loading: boolean;
   error: string;
@@ -232,7 +240,7 @@ export function SchoolVerificationView({
             <span className="kpi-card-bottom">
               <strong className="kpi-card-value">{card.count}</strong>
               <span className="kpi-card-hint" aria-hidden="true">
-                {stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : 'Nhấn để lọc →'}
+                {stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : 'Xem danh sách →'}
               </span>
             </span>
           </button>
@@ -254,21 +262,21 @@ export function SchoolVerificationView({
           )}
         </div>
 
-        <Notice message={error || actionMessage || validationHint} tone="error" />
-        {retryable && (
+        <Notice message={error || (!activeRecord ? actionMessage || validationHint : '')} tone="error" />
+        {!activeRecord && retryable && (
           <button disabled={retrying} onClick={onRetry}>
             Thử lại yêu cầu đã gửi
           </button>
         )}
 
-        {/* 4-Column Figma Filter Bar */}
+        {/* Filter Bar */}
         <div className="school-verification-filter-bar" role="search" aria-label="Bộ lọc hồ sơ xác minh">
           <label className="school-vfilter-field">
             <span className="cooperation-sr-only">Tìm kiếm hồ sơ xác minh</span>
             <input
               type="search"
               aria-label="Tìm kiếm hồ sơ xác minh"
-              placeholder="Tìm kiếm / mã hồ sơ..."
+              placeholder="Tìm theo tên doanh nghiệp, mã hồ sơ, MST..."
               value={searchText}
               onChange={e => setSearchText(e.target.value)}
             />
@@ -276,7 +284,7 @@ export function SchoolVerificationView({
           <label className="school-vfilter-field">
             <span className="cooperation-sr-only">Lọc trạng thái xác minh</span>
             <select aria-label="Lọc trạng thái xác minh" value={stateFilter} onChange={e => setStateFilter(e.target.value)}>
-              <option value="">Bộ lọc trạng thái</option>
+              <option value="">Tất cả trạng thái</option>
               {Object.entries(schoolStateLabels).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
@@ -285,21 +293,22 @@ export function SchoolVerificationView({
             </select>
           </label>
           <label className="school-vfilter-field">
-            <span className="cooperation-sr-only">Kỳ thực tập / Trường</span>
-            <select aria-label="Kỳ thực tập / Trường" value={scopeFilter} onChange={e => setScopeFilter(e.target.value)}>
-              <option value="ALL">Kỳ thực tập / Trường</option>
-              <option value="WITH_EVIDENCE">Có đính kèm minh chứng ĐKKD</option>
-              <option value="MISSING_EVIDENCE">Cần bổ sung minh chứng</option>
+            <span className="cooperation-sr-only">Lọc theo minh chứng</span>
+            <select aria-label="Lọc theo minh chứng" value={scopeFilter} onChange={e => setScopeFilter(e.target.value)}>
+              <option value="ALL">Tất cả minh chứng</option>
+              <option value="WITH_EVIDENCE">Đã đính kèm ĐKKD</option>
+              <option value="MISSING_EVIDENCE">Thiếu minh chứng</option>
             </select>
           </label>
           <div className="school-vfilter-actions">
             <button type="button" className="t5-btn-teal school-vfilter-submit" disabled={busy} onClick={onReload}>
-              Lọc
+              <Icon name="refresh" size={14} />
+              <span>Làm mới</span>
             </button>
             {(stateFilter || searchText || scopeFilter !== 'ALL') && (
               <button
                 type="button"
-                className="secondary"
+                className="secondary school-vfilter-clear"
                 onClick={() => {
                   setStateFilter('');
                   setSearchText('');
@@ -336,16 +345,21 @@ export function SchoolVerificationView({
                     key={v.verificationId}
                     className={isSelected ? 'table-row-selected' : undefined}
                     aria-selected={isSelected}
-                    onClick={() => toggleRow(v.verificationId)}
+                    {...recordRow(() => toggleRow(v.verificationId), busy)}
                   >
                     <td>
-                      <strong className="bm03-company-name">{v.data.registeredName}</strong>
+                      <div className="bm03-company-cell">
+                        <strong className="bm03-company-name">{v.data.registeredName}</strong>
+                        {v.data.registrationCode && (
+                          <span className="bm03-company-sub">MST: {v.data.registrationCode}</span>
+                        )}
+                      </div>
                     </td>
                     <td>
-                      <span className="bm03-code-text">{dossierCode}</span>
+                      <span className="bm03-code-pill">{dossierCode}</span>
                     </td>
                     <td>
-                      <span className="bm03-date-text">{formatSubmittedDate(v.submittedAt, v.version)}</span>
+                      <span className="bm03-date-text">{formatSubmittedDate(v.submittedAt)}</span>
                     </td>
                     <td>
                       <span className="bm03-status-cell">
@@ -375,33 +389,21 @@ export function SchoolVerificationView({
           </table>
         </div>
 
-        {!loading && !error && filteredItems.length > 0 && !activeRecord && (
-          <p className="bm03-select-hint">Nhấn vào một doanh nghiệp trong bảng để xem chi tiết hồ sơ và xét duyệt.</p>
-        )}
-
-        {total > 1 && (
-          <div className="button-row">
-            <button className="secondary" disabled={page === 0} onClick={() => onPageChange(page - 1)}>
-              Trước
-            </button>
-            <span>
-              Trang {page + 1}/{Math.max(1, total)}
-            </span>
-            <button className="secondary" disabled={page + 1 >= total} onClick={() => onPageChange(page + 1)}>
-              Sau
-            </button>
-          </div>
-        )}
+        {total > 1 && <PagerNav page={page} totalPages={total} onChange={onPageChange} ariaLabel="Phân trang xác minh" />}
       </div>
 
       {/* Natural Administrative Dossier Detail Panel (opens on row click or task focus) */}
       {activeRecord && (() => {
         const activeIdx = orderedItems.findIndex(v => v.verificationId === activeRecord.verificationId);
         const activeCode = activeIdx >= 0 ? formatDossierCode(page * 25 + activeIdx) : 'BM-03';
-        const submittedDate = formatSubmittedDate(activeRecord.submittedAt, activeRecord.version);
+        const submittedDate = formatSubmittedDate(activeRecord.submittedAt);
         const statusLabel = schoolStateLabels[activeRecord.state] || states[activeRecord.state] || activeRecord.state;
 
         return (
+          <WorkflowDetailDialog key={activeRecord.verificationId} label="Chi tiết hồ sơ xác minh BM-03" blocked={busy}
+            onClose={() => setSelectedId('__NONE__')}>
+          <Notice message={actionMessage} tone="error" />
+          {retryable && <button type="button" disabled={retrying} onClick={onRetry}>Thử lại yêu cầu đã gửi</button>}
           <article
             key={activeRecord.verificationId}
             id="school-bm03-detail"
@@ -413,17 +415,22 @@ export function SchoolVerificationView({
             <div className="bm03-detail-header">
               <div className="bm03-header-text">
                 <div className="bm03-title-row">
-                  <h3>Hồ sơ BM-03 · {activeRecord.data.registeredName}</h3>
+                  <h3>Hồ sơ · {activeRecord.data.registeredName}</h3>
                   <span className={`status-pill pill-${activeRecord.state.toLowerCase()}`}>{statusLabel}</span>
                 </div>
                 <p className="bm03-meta-line">
-                  Mã hồ sơ {activeCode} · MST {activeRecord.data.registrationCode || '—'} · Ngày gửi {submittedDate} (Bản v{activeRecord.version})
+                  <span>Mã hồ sơ: <strong>{activeCode}</strong></span>
+                  <span className="bm03-meta-sep" aria-hidden="true">·</span>
+                  <span className="bm03-tax-code">MST: <strong>{activeRecord.data.registrationCode || '—'}</strong></span>
+                  <span className="bm03-meta-sep" aria-hidden="true">·</span>
+                  <span>Ngày gửi: {submittedDate}</span>
                 </p>
               </div>
               <button
                 type="button"
                 className="bm03-close-btn"
                 aria-label="Đóng chi tiết hồ sơ"
+                disabled={busy}
                 onClick={() => setSelectedId('__NONE__')}
               >
                 <Icon name="close" size={14} />
@@ -432,6 +439,10 @@ export function SchoolVerificationView({
             </div>
 
             <div className="bm03-detail-body">
+              <TaxAssessmentPanel org={org} record={activeRecord} busy={busy} requestInfo={fields => {
+                setMissingFields(fields); setDecisionMode('REQUEST_INFO'); setValidationHint('');
+              }} />
+              <SignaturePanel org={org} record={activeRecord} />
               {activeRecord.missingFields.length > 0 && (
                 <div className="bm03-missing-callout" role="note">
                   <Icon name="alert" size={15} />
@@ -443,7 +454,7 @@ export function SchoolVerificationView({
 
               <div className="bm03-expanded-section">
                 <div>
-                  <p className="bm03-section-label">Thông tin pháp nhân &amp; liên hệ</p>
+                  <p className="bm03-section-label">Thông tin pháp nhân và liên hệ</p>
                   <dl className="bm03-dl-grid">
                     <div className="bm03-dl-row">
                       <dt>Tên đăng ký doanh nghiệp</dt>
@@ -452,7 +463,7 @@ export function SchoolVerificationView({
                     <div className="bm03-dl-row">
                       <dt>Mã số thuế / ĐKKD</dt>
                       <dd>
-                        <code className="bm03-code-plain bm03-mono">{activeRecord.data.registrationCode || '—'}</code>
+                        <strong className="bm03-tax-code">{activeRecord.data.registrationCode || '—'}</strong>
                       </dd>
                     </div>
                     <div className="bm03-dl-row">
@@ -480,9 +491,9 @@ export function SchoolVerificationView({
                       </dd>
                     </div>
                     <div className="bm03-dl-row">
-                      <dt>Ngày gửi &amp; Phiên bản</dt>
+                      <dt>Ngày gửi</dt>
                       <dd>
-                        {submittedDate} · Phiên bản v{activeRecord.version}
+                        {submittedDate}
                       </dd>
                     </div>
                     <div className="bm03-dl-row is-full">
@@ -505,7 +516,7 @@ export function SchoolVerificationView({
                               <Icon name="file" size={15} />
                               <span>Giấy phép ĐKKD / Minh chứng #{index + 1}</span>
                             </span>
-                            <code className="bm03-file-id bm03-mono">…{fileId.slice(-8)}</code>
+                            <BoundDownload id={fileId} workspace={org} label={'Tải minh chứng '+(index+1)} onDenied={()=>{setSelectedId(null);onReload();}} />
                           </li>
                         ))}
                       </ul>
@@ -533,7 +544,7 @@ export function SchoolVerificationView({
                         <div className="bm03-decision-row">
                           <span className="bm03-decision-label">Ngày xét duyệt</span>
                           <span className="bm03-decision-value">
-                            {formatSubmittedDate(activeRecord.decidedAt, activeRecord.version)}
+                            {formatSubmittedDate(activeRecord.decidedAt)}
                           </span>
                         </div>
                       )}
@@ -591,6 +602,7 @@ export function SchoolVerificationView({
               )}
 
               {/* Bottom Action Footer — only for SUBMITTED */}
+              <Notice message={validationHint} tone="error" />
               {activeRecord.state === 'SUBMITTED' && (
                 <div className="bm03-action-footer">
                   <p className="bm03-action-note">
@@ -638,7 +650,7 @@ export function SchoolVerificationView({
                 </div>
               )}
             </div>
-          </article>
+          </article></WorkflowDetailDialog>
         );
       })()}
     </section>

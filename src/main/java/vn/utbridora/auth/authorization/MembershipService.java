@@ -10,6 +10,7 @@ import vn.utbridora.auth.user.*;
 
 @Service
 public class MembershipService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private OrganizationMutationBoundary lifecycleBoundary;
     private final MembershipRepository memberships;private final OrganizationRepository organizations;
     private final UserRepository users;private final AuditService audit;
     private final AdministrationGuard administration;
@@ -21,6 +22,7 @@ public class MembershipService {
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
     public void grant(String actorId,String userId,Role role,String organizationId) {
         administration.lockAndCheckActor(actorId,"membership:admin:write");
+        if(lifecycleBoundary!=null)lifecycleBoundary.membership(userId,organizationId,false);
         assertValidScope(role,organizationId);
         UserAccount subject=users.findByIdForUpdate(userId).orElseThrow(()->new IllegalArgumentException("User not found"));
         if(subject.status==AccountStatus.DEACTIVATED) throw new IllegalArgumentException("Deactivated account cannot receive roles");
@@ -38,6 +40,7 @@ public class MembershipService {
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
     public void revoke(String actorId,String userId,Role role,String organizationId) {
         administration.lockAndCheckActor(actorId,"membership:admin:write");
+        if(lifecycleBoundary!=null)lifecycleBoundary.membership(userId,organizationId,true);
         assertValidScope(role,organizationId);
         if(actorId.equals(userId) && role==Role.ADMIN) throw new IllegalArgumentException("Cannot revoke your own administrator membership");
         UserAccount subject=users.findByIdForUpdate(userId).orElseThrow(()->new IllegalArgumentException("User not found"));

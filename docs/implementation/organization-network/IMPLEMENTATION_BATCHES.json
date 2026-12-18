@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-29",
+  "plan": "FOUR_IMPLEMENTATION_BATCHES",
+  "authority": "User requested approximately 3 to 4 batches; choose 4 groups preserving approved SRS scope and stage ordering.",
+  "branch": "feature/organization-onboarding-partners",
+  "stopAfterEachBatch": true,
+  "priorInventoryIsPreparation": true,
+  "preparationReceipt": "BATCH_01_INVENTORY.json",
+  "batches": [
+    {
+      "id": 1,
+      "name": "Đăng ký và gửi hồ sơ",
+      "stages": [
+        1,
+        2,
+        3
+      ],
+      "status": "IMPLEMENTED_AND_AUTOMATED_CHECKS_PASSED",
+      "runtimeEvidence": [
+        "BATCH_01_RESULT.json",
+        "BATCH_01_IMPLEMENTATION.md"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Duyệt và vận hành tổ chức",
+      "stages": [
+        4,
+        5,
+        6
+      ],
+      "status": "IMPLEMENTED_AND_AUTOMATED_CHECKS_PASSED",
+      "runtimeEvidence": [
+        "BATCH_02_RESULT.json",
+        "BATCH_02_IMPLEMENTATION.md"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Tệp nhiệm vụ và danh bạ",
+      "stages": [
+        7,
+        8
+      ],
+      "status": "IMPLEMENTED_AND_AUTOMATED_CHECKS_PASSED",
+      "runtimeEvidence": [
+        "BATCH_03_RESULT.json",
+        "BATCH_03_IMPLEMENTATION.md"
+      ],
+      "plannedWorkPackages": [
+        "B3-00",
+        "B3-01",
+        "B3-02",
+        "B3-03",
+        "B3-04",
+        "B3-05",
+        "B3-06",
+        "B3-07",
+        "B3-08",
+        "B3-09",
+        "B3-10"
+      ],
+      "contractVersion": "1.1.0",
+      "contractManifestSha256": "b63ee16a46ea5bc1fe8688240a3a2a9e7f83a420addcda3444885607621f0590",
+      "approvalReceipt": "CONTRACT_1_1_0_APPROVAL.json",
+      "approvedTechnicalOverlay": "1.1.1",
+      "overlayManifestSha256": "e13c27d0e13fd2d0018784b5ac5290933bd26e8128ed39020ff7e147908cb263"
+    },
+    {
+      "id": 4,
+      "name": "Kết nối và kiểm tổng thể",
+      "stages": [
+        9,
+        10
+      ],
+      "status": "IMPLEMENTED_AND_AUTOMATED_CHECKS_PASSED",
+      "runtimeEvidence": [
+        "BATCH_04_RESULT.json",
+        "BATCH_04_IMPLEMENTATION.md",
+        "BATCH_04_METRICS.md",
+        "BATCH_04_COVERAGE.md"
+      ],
+      "plannedWorkPackages": [
+        "B4-01",
+        "B4-02",
+        "B4-03",
+        "B4-04",
+        "B4-05",
+        "B4-06"
+      ],
+      "authorization": "User: triển khai luôn, six approved work packages, stop before deploy",
+      "technicalReadOverlay": "1.0.1"
+    }
+  ],
+  "applicationImplementationStarted": true,
+  "qaAccepted": false,
+  "notes": "Build/DTO/migration/API/UI/tests are tasks inside a batch. Report unverified runtime work honestly; batch numbering is not proof of completion. Do not proceed automatically into the next batch after reporting.",
+  "integratedSpec": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.1_REVIEW_03.md",
+  "integratedSpecStatus": "QD01_07_APPROVED_SEALED_CONTRACT_1_1_0_CONTROLS_IMPLEMENTATION",
+  "deliveryScope": "docs/srs/extensions/partner-directory-design-v0.2/FOUR_BATCH_DELIVERY_SPEC.md",
+  "requirementAllocation": "docs/srs/extensions/partner-directory-design-v0.2/FOUR_BATCH_TRACEABILITY.json",
+  "previousIntegratedSpec": "docs/srs/extensions/ORGANIZATION_NETWORK_SRS_v1.1_DRAFT.md",
+  "integratedContract": "docs/contracts/extensions/partner-directory-v1.1-delta-final/MANIFEST.json",
+  "integratedContractStatus": "USER_APPROVED_BATCH03_AND_BATCH04_IMPLEMENTATION"
+}

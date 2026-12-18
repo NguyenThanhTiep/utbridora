@@ -9,12 +9,17 @@ import vn.utbridora.auth.modules.internship.infrastructure.PlacementIntakeServic
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @RestController
-@RequestMapping("/api/v1/t3/cohorts/{cohortId}/placements/preview")
+@RequestMapping("/api/v1/t3/cohorts/{cohortId}/placements")
 public class PlacementIntakeController {
     private final PlacementIntakeService service;private final RosterImportQuarantine quarantine;
     public PlacementIntakeController(PlacementIntakeService service,RosterImportQuarantine quarantine) {this.service=service;this.quarantine=quarantine;}
     @ModelAttribute void privateResponse(jakarta.servlet.http.HttpServletResponse response) {response.setHeader("Cache-Control","private, no-store");response.setHeader("X-Content-Type-Options","nosniff");}
-    @PostMapping(consumes="multipart/form-data") public PlacementIntakeService.PlacementPreview preview(Authentication actor,@PathVariable UUID cohortId,
+    @GetMapping("/candidates") public PlacementIntakeService.CandidatePage candidates(Authentication actor,@PathVariable UUID cohortId,
+        @RequestParam long expectedCohortVersion,@RequestParam(defaultValue="") String search,
+        @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size) {
+        return service.candidates(actor,cohortId,expectedCohortVersion,search,page,size);
+    }
+    @PostMapping(path="/preview",consumes="multipart/form-data") public PlacementIntakeService.PlacementPreview preview(Authentication actor,@PathVariable UUID cohortId,
         @RequestHeader("Idempotency-Key") String key,@RequestPart MultipartFile file,@RequestParam long expectedCohortVersion,jakarta.servlet.http.HttpServletRequest request) {
         uuid(key);version(expectedCohortVersion);service.authorize(actor,cohortId,expectedCohortVersion);
         if(request.getParameterMap().keySet().stream().anyMatch(k->!k.equals("expectedCohortVersion"))) throw failure(400,"SCHEMA_VALIDATION");

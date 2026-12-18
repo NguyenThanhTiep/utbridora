@@ -5,6 +5,8 @@ import { WeeklyReports } from '../../internship/pages/WeeklyReports';
 import { EvaluationResults } from '../components/EvaluationResults';
 import { StudentTabs } from '../components/StudentTabs';
 import { StudentIcon } from '../components/StudentUI';
+import {useNoticeFocus} from '../../notifications/useNoticeFocus';
+import {canLeaveDemand} from '../../cooperation/navigation';
 
 // S08 (SRS 14.1) "Báo cáo & đánh giá" gồm 2 tab: báo cáo tuần dùng nguyên màn T3 (F26, API T3 thật);
 // kết quả đánh giá chỉ đọc StudentResultDto CP-WS4 (F27), không tự tính hay dựng điểm.
@@ -15,8 +17,10 @@ const tabs: { id: StudentReportTab; label: string; icon: ReactNode; meta: string
   { id: 'results', label: 'Kết quả đánh giá', icon: <StudentIcon name="chart" size={19} />, meta: 'Kết quả đã được công bố' }];
 
 export function ReportsResultsPage({ me }: { me: Me }) {
-  const [tab, setTab] = useState<StudentReportTab>('reports');
-  return <StudentTabs label="Báo cáo và đánh giá" idPrefix="student-report" tabs={tabs} tab={tab} setTab={setTab} variant="segmented"
+  const focusedResult=useNoticeFocus('result'),focusedCase=useNoticeFocus('case');
+  const [tab, setTab] = useState<StudentReportTab>(focusedResult?'results':'reports');
+  useEffect(()=>{if(focusedResult)setTab('results');else if(focusedCase)setTab('reports');},[focusedResult,focusedCase]);
+  return <StudentTabs label="Báo cáo và đánh giá" idPrefix="student-report" tabs={tabs} tab={tab} setTab={next=>{if(next===tab||canLeaveDemand())setTab(next);}} variant="segmented"
     render={id => id === 'reports' ? <ScopedReports /> : <EvaluationResults userId={me.userId} />} />;
 }
 
@@ -41,14 +45,14 @@ const flow: { code: string; label: string; title: string; text: string; tone: st
   { code: 'REVIEWED', label: 'Đã nhận xét', title: 'Mentor nhận xét', tone: 'green', icon: <Icon name="check-circle" size={18} />,
     text: 'Nhận xét của mentor hiện trong phần chi tiết của báo cáo.' },
   { code: 'Khi cần', label: 'Bản sửa', title: 'Tạo bản sửa', tone: 'purple', icon: <Icon name="refresh" size={18} />,
-    text: 'Cần chỉnh nội dung đã nộp: nhập mã lý do (ví dụ UPDATE_PROGRESS) để tạo bản sửa.' }];
+    text: 'Cần chỉnh nội dung đã nộp: bấm Tạo bản sửa, chọn lý do phù hợp để viết bản nháp mới. Bản cũ được giữ trong Lịch sử.' }];
 function ReportFlow() {
-  return <section className="panel student-report-flow" aria-label="Quy trình báo cáo tuần">
+  return <details className="panel student-report-flow swr-guide" aria-label="Quy trình báo cáo tuần"><summary>Hướng dẫn viết báo cáo</summary>
     <div className="student-report-flow-head"><h2>Quy trình báo cáo tuần</h2>
       <p>Mã trạng thái trong danh sách: <b>DRAFT</b> nháp · <b>SUBMITTED</b> đã nộp · <b>REVIEWED</b> đã nhận xét.</p></div>
     <ol className="student-flow">{flow.map((step, index) => <li key={step.title} className={'tone-' + step.tone}>
       <span className="student-flow-icon" aria-hidden="true">{step.icon}<b>{index + 1}</b></span>
       <div><h3>{step.title}</h3><span className="student-flow-code">{step.code} · {step.label}</span><p>{step.text}</p></div>
     </li>)}</ol>
-  </section>;
+  </details>;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api, send, type Audit, type History, type Me, type Organization, type Page, type User } from './api';
 import { askConfirm } from './confirm';
 import {
@@ -163,22 +163,21 @@ export function AdminOverview({ permissions, navigate }: { permissions: Set<stri
   const audit = useRemotePage<Audit>(permissions.has('audit:global:read') ? '/admin/audit-logs?page=0&size=5' : null, revision);
   const metrics = [
     { title: 'Tổng tài khoản', description: 'Tài khoản trong hệ thống', icon: 'ND', screen: 'users', read: users, allowed: permissions.has('account:admin:status') },
-    { title: 'Tổng tổ chức', description: 'Trường & doanh nghiệp', icon: 'TC', screen: 'organizations', read: organizations, allowed: permissions.has('membership:admin:write') },
+    { title: 'Tổng tổ chức', description: 'Trường và doanh nghiệp', icon: 'TC', screen: 'organizations', read: organizations, allowed: permissions.has('membership:admin:write') },
     { title: 'Tài khoản tạm ngưng', description: 'Đang bị tạm ngưng', icon: 'TN', screen: 'users', read: suspended, allowed: permissions.has('account:admin:status') },
     { title: 'Hoạt động hệ thống', description: 'Sự kiện đã ghi nhận', icon: 'HĐ', screen: 'audit', read: audit, allowed: permissions.has('audit:global:read') }
   ];
   const shortcuts = [
     { title: 'Quản lý người dùng', screen: 'users', icon: 'ND', permission: 'account:admin:status' },
     { title: 'Quản lý tổ chức', screen: 'organizations', icon: 'TC', permission: 'membership:admin:write' },
-    { title: 'Danh mục kỹ năng', screen: 'taxonomy', icon: 'KN', permission: 'taxonomy:skills:read' },
     { title: 'Phân công quyền cán bộ', screen: 'delegations', icon: 'PQ', permission: 'membership:admin:write' }
   ];
   return <div className="admin-overview stack">
     <section className="admin-welcome"><div>
-      <h2>Tổng quan Quản trị hệ thống</h2><p>Theo dõi tài khoản, tổ chức, danh mục và hoạt động trên nền tảng UT.Bridora.</p></div><span className="admin-welcome-icon"><Icon name="shield" size={44} /></span></section>
+      <h2>Tổng quan Quản trị hệ thống</h2><p>Theo dõi tài khoản, tổ chức và hoạt động trên nền tảng UT.Bridora.</p></div><span className="admin-welcome-icon"><Icon name="shield" size={44} /></span></section>
     <div className="section-heading"><h2 className="admin-section-title">TÌNH HÌNH TỔNG QUAN</h2><button className="secondary" onClick={() => setRevision(value => value + 1)} disabled={metrics.some(item => item.read.loading)}><Icon name="refresh" size={16} />Tải lại dữ liệu</button></div>
-    <div className="admin-metrics">{metrics.map((item, index) => <button key={item.title} className={'admin-metric metric-' + index} disabled={!item.allowed} onClick={() => navigate(item.screen)}>
-      <span className="admin-metric-heading"><b>{item.title}</b></span><span className="admin-metric-value"><strong>{!item.read.loading && !item.read.error && item.read.data ? item.read.data.totalElements.toLocaleString('vi-VN') : '—'}</strong><span>{item.icon}</span></span>
+    <div className="admin-metrics">{metrics.map((item, index) => <button key={item.title} className={'admin-metric metric-' + index + (item.read.loading ? ' is-sk-loading' : '')} style={{ '--d': `${index * 65}ms` } as CSSProperties} disabled={!item.allowed} onClick={() => navigate(item.screen)}>
+      <span className="admin-metric-heading"><b>{item.title}</b></span><span className="admin-metric-value"><div className="u-sk-slot"><strong className="u-sk-real">{!item.read.loading && !item.read.error && item.read.data ? item.read.data.totalElements.toLocaleString('vi-VN') : '—'}</strong><i className="u-sk-ph u-sk-bar is-metric" aria-hidden="true" /></div><span>{item.icon}</span></span>
       <small className="admin-metric-description">{item.description}</small>
       <small>{!item.allowed ? 'Chưa có quyền xem' : item.read.error ? 'Chưa tải được dữ liệu' : item.read.loading ? 'Đang tải…' : 'Xem chi tiết →'}</small></button>)}</div>
     {metrics.some(item => item.read.error) && <Notice message="Một số số liệu chưa tải được. Bạn có thể tải lại hoặc mở màn chi tiết." tone="info" />}
@@ -417,12 +416,13 @@ export function OrganizationManagement({ permissions, initialForm = null }: { pe
         : listing.data?.content.length === 0 ? <EmptyState icon="building" title="Chưa có tổ chức"
           description={permissions.has('organization:admin:create') ? 'Tạo tổ chức đầu tiên bằng biểu mẫu bên dưới để bắt đầu kết nối thành viên.' : 'Các tổ chức sẽ xuất hiện sau khi được quản trị viên thêm vào hệ thống.'} />
         : <div className="table-wrap"><table className="data-table">
-          <thead><tr><th>Tổ chức</th><th>Loại</th><th>Định danh</th><th>Phạm vi</th><th>Trạng thái</th></tr></thead><tbody>{visibleOrganizations.map(item => <tr key={item.id}>
+          <thead><tr><th>Tổ chức</th><th>Loại</th><th>Định danh</th><th>Phạm vi</th><th>Trạng thái</th>{permissions.has('organization:admin:review') && <th>Thao tác</th>}</tr></thead><tbody>{visibleOrganizations.map(item => <tr key={item.id}>
             <td><div className="table-person"><span className="table-avatar organization-avatar" aria-hidden="true"><Icon name="building" size={21} /></span>
               <div className="table-person-copy"><b>{item.name}</b></div></div></td>
             <td><span className="role-chip">{item.type === 'ENTERPRISE' ? 'Doanh nghiệp' : 'Nhà trường'}</span></td>
             <td><code className="subtle-code">{item.id}</code></td><td>{item.name}</td>
             <td><StatusBadge status={item.status} /></td>
+            {permissions.has('organization:admin:review') && <td><a href={'/admin/organizations/' + encodeURIComponent(item.id) + '/lifecycle'}>Vòng đời tổ chức</a></td>}
           </tr>)}</tbody>
         </table>{visibleOrganizations.length === 0 && <p className="taxonomy-empty">Không có tổ chức phù hợp trong trang này.</p>}</div>}
       {!listing.error && <Pagination page={listing.data} busy={listing.loading} change={next => { setPage(next); setOrg(''); }} />}

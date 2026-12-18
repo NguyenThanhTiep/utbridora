@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { Field, Icon } from '../../../components';
 import type { DateRange } from '../types';
 
@@ -8,6 +8,8 @@ export function AvailabilityEditor({ declared, periods, errors, groupError, disa
   setDeclared: (value: boolean) => void; setPeriods: (value: DateRange[]) => void;
 }) {
   const id = useId();
+  // Persisted ranges are identified by their original values; editing/removing another row never reassigns their draft.
+  const rows=useRef(periods.map(period=>'availability:'+JSON.stringify([period.startDate,period.endDate])));
   const update = (index: number, key: keyof DateRange, value: string) =>
     setPeriods(periods.map((period, at) => at === index ? { ...period, [key]: value } : period));
   return <fieldset className="student-fieldset student-form-block tone-amber" disabled={disabled}>
@@ -23,17 +25,33 @@ export function AvailabilityEditor({ declared, periods, errors, groupError, disa
       {periods.map((period, index) => {
         const errorId = id + '-period-' + index;
         const invalid = errors[index] ? { 'aria-invalid': true, 'aria-describedby': errorId } : {};
-        return <fieldset className="student-period" key={index}>
+        return <fieldset className="student-period" key={rows.current[index]} data-draft-row={rows.current[index]}>
           <legend>Khoảng thời gian {index + 1}</legend>
           <div className="student-period-fields">
-            <Field label="Từ ngày" type="date" value={period.startDate} onChange={value => update(index, 'startDate', value)} {...invalid} />
-            <Field label="Đến ngày" type="date" value={period.endDate} min={period.startDate || undefined} onChange={value => update(index, 'endDate', value)} {...invalid} />
+            <Field label="Từ ngày" type="date" value={period.startDate} onChange={value => update(index, 'startDate', value)} {...invalid}
+              dateRange={{
+                startValue: period.startDate,
+                endValue: period.endDate,
+                activeEndpoint: 'start',
+                startLabel: 'Từ ngày',
+                endLabel: 'Đến ngày',
+                onApplyRange: (startDate, endDate) => setPeriods(periods.map((item, at) => at === index ? { startDate, endDate } : item)),
+              }} />
+            <Field label="Đến ngày" type="date" value={period.endDate} min={period.startDate || undefined} onChange={value => update(index, 'endDate', value)} {...invalid}
+              dateRange={{
+                startValue: period.startDate,
+                endValue: period.endDate,
+                activeEndpoint: 'end',
+                startLabel: 'Từ ngày',
+                endLabel: 'Đến ngày',
+                onApplyRange: (startDate, endDate) => setPeriods(periods.map((item, at) => at === index ? { startDate, endDate } : item)),
+              }} />
           </div>
           {errors[index] && <p className="student-field-error" id={errorId}>{errors[index]}</p>}
-          <button type="button" className="text-button" onClick={() => setPeriods(periods.filter((_, at) => at !== index))}><Icon name="close" size={15} />Xóa<span className="student-sr-only"> khoảng {index + 1}</span></button>
+          <button type="button" className="text-button" onClick={() => {rows.current.splice(index,1);setPeriods(periods.filter((_, at) => at !== index));}}><Icon name="close" size={15} />Xóa<span className="student-sr-only"> khoảng {index + 1}</span></button>
         </fieldset>;
       })}
-      <button type="button" className="secondary student-add-period" onClick={() => setPeriods([...periods, { startDate: '', endDate: '' }])}><Icon name="plus" size={16} />Thêm khoảng thời gian</button>
+      <button type="button" className="secondary student-add-period" onClick={() => {rows.current.push('new:'+crypto.randomUUID());setPeriods([...periods, { startDate: '', endDate: '' }]);}}><Icon name="plus" size={16} />Thêm khoảng thời gian</button>
     </>}
   </fieldset>;
 }

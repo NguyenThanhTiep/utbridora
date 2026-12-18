@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openWorkspacePage } from './helpers/workspace';
 
 // Isolated browser fixtures; no production accounts or database writes.
 const school = '22222222-2222-4222-8222-222222222222';
@@ -28,7 +29,10 @@ async function session(page: Page, options: { beforeRead?: (path: string, term: 
     await options.beforeRead?.(path, termId);
     let json: unknown;
     if (path === '/auth/me') json = { userId: 'school-user', email: 'scope@example.test', displayName: 'School Scope', memberships: [{ role: 'SCHOOL_STAFF', organizationId: school }] };
-    else if (path.endsWith('/permissions')) json = [{ role: 'SCHOOL_STAFF', organizationId: school, permissions: ['cooperation:school:review', 'matching:school:read'] }];
+    else if (path.endsWith('/permissions')) json = [{ role: 'SCHOOL_STAFF', organizationId: school, permissions: ['cooperation:school:review', 'matching:run:execute'] }];
+    else if (path === '/auth/me/navigation-school-scopes') json = terms.flatMap(row => ['cooperation:school:review', 'matching:run:execute'].map(permissionCode => ({
+      schoolOrgId: school, termId: row.termId, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+    })));
     else if (path === '/cooperation/organizations') json = [{ id: school, name: 'Trường kiểm thử', type: 'UNIVERSITY' }];
     else if (path === '/terms') json = rows(terms);
     else if (path === '/school/placements') json = rows(placements.filter(row => !termId || row.termId === termId));
@@ -51,7 +55,7 @@ async function session(page: Page, options: { beforeRead?: (path: string, term: 
       : json === undefined ? { status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } } : { json })
       .catch(() => { /* Switching scope may abort this response. */ }).finally(() => { read.finished = true; });
   });
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await expect(page.locator('.school-overview-stat .school-stat-metric strong')).toHaveText(['3', '2', '3', '1']);
   await expect(page.getByLabel('Kỳ theo dõi', { exact: true }).locator('option')).toHaveCount(4);
   return reads;
@@ -71,6 +75,8 @@ test('school term selection updates KPIs, task list and term details and clearin
   await expect(page.getByRole('region', { name: 'Danh sách đợt thực tập' }).getByRole('rowheader')).toHaveText(['Kỳ trước']);
   await selector.selectOption(next);
   await expect(values).toHaveText(['0', '0', '1', '1']);
+  await expect(page.getByRole('region', { name: 'Danh sách đợt thực tập' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Đợt thực tập: 1', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Danh sách đợt thực tập' }).getByRole('rowheader')).toHaveText(['Kỳ tiếp theo']);
   await expect(page.locator('.school-overview-stat').last()).toContainText('Chờ xác minh của toàn trường');
   await selector.selectOption('');
@@ -110,13 +116,13 @@ test('school navigation keeps the term in cooperation, placement and matching re
   await expect(page.locator('.school-overview-stat .school-stat-metric strong')).toHaveText(['2', '1', '1', '1']);
   await page.getByRole('button', { name: 'Doanh nghiệp đối tác: 1', exact: true }).click();
   await expect.poll(() => reads.some(read => read.path === '/school/cooperations' && read.size === '25' && read.termId === current)).toBe(true);
-  await page.getByRole('button', { name: 'Tổng quan', exact: true }).click();
+  await openWorkspacePage(page, "Tổng quan");
   await page.getByRole('button', { name: 'Theo dõi tiếp nhận thực tập', exact: true }).click();
   await expect(page.getByRole('combobox', { name: 'Kỳ tiếp nhận', exact: true })).toHaveValue(current);
   await expect.poll(() => reads.some(read => read.path === '/school/placements/progress' && read.termId === current)).toBe(true);
   await page.getByRole('combobox', { name: 'Kỳ tiếp nhận', exact: true }).selectOption(past);
   await expect(page.getByLabel('Kỳ theo dõi', { exact: true })).toHaveValue(past);
   await expect.poll(() => reads.some(read => read.path === '/school/placements/progress' && read.termId === past)).toBe(true);
-  await page.getByRole('button', { name: 'Đối chiếu hồ sơ', exact: true }).click();
+  await openWorkspacePage(page, 'Đối chiếu hồ sơ');
   await expect.poll(() => reads.some(read => read.path === '/school/cooperations' && read.state === 'APPROVED' && read.termId === past)).toBe(true);
 });

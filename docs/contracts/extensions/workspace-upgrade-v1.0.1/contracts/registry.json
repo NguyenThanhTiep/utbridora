@@ -1,0 +1,121 @@
+{
+  "status": "DESIGN_REGISTRY_NOT_RUNTIME_ENABLED",
+  "schemaVersion": 1,
+  "capabilities": [
+    "SCREENING_MANAGE",
+    "SCREENING_DELEGATE",
+    "SCREENING_TEMPLATE_MANAGE",
+    "SCREENING_INTERVIEW",
+    "SCREENING_ASSESS",
+    "FREELANCE_PROJECT_MANAGE",
+    "FREELANCE_PROJECT_DELEGATE",
+    "PROJECT_REVIEW",
+    "PROJECT_CANCELLATION_RESOLVE",
+    "NOTIFICATION_DELIVERY_OPERATE"
+  ],
+  "filePolicies": [
+    {
+      "resourceType": "CONVERSATION",
+      "purpose": "CHAT_ATTACHMENT",
+      "maxFiles": 5,
+      "maxBytes": 10485760,
+      "mime": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg"
+      ],
+      "ownerPort": "PORT05"
+    },
+    {
+      "resourceType": "ASSESSMENT_ATTEMPT",
+      "purpose": "ASSESSMENT_ANSWER",
+      "maxFiles": 5,
+      "maxBytes": 20971520,
+      "mime": [
+        "application/pdf",
+        "application/zip"
+      ],
+      "ownerPort": "SCREEN_STUDENT/ANSWER_READ"
+    },
+    {
+      "resourceType": "FREELANCE_APPLICATION",
+      "purpose": "FREELANCE_APPLICATION_EVIDENCE",
+      "maxFiles": 5,
+      "maxBytes": 10485760,
+      "mime": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg"
+      ],
+      "ownerPort": "APPLICATION_SELF/APPLICATION_PARTY"
+    },
+    {
+      "resourceType": "FREELANCE_AGREEMENT",
+      "purpose": "FREELANCE_DELIVERY",
+      "maxFiles": 5,
+      "maxBytes": 20971520,
+      "mime": [
+        "application/pdf",
+        "application/zip"
+      ],
+      "ownerPort": "AGREEMENT_STUDENT/AGREEMENT_READ"
+    }
+  ],
+  "eventEnvelope": [
+    "eventId",
+    "schemaVersion",
+    "aggregateType",
+    "aggregateId",
+    "aggregateVersion",
+    "ownerRef",
+    "occurredAt",
+    "requestId",
+    "eventType"
+  ],
+  "domainEvents": [
+    "MessageCreated",
+    "ReadCursorAdvanced",
+    "NotificationRead",
+    "NotificationPreferenceChanged",
+    "MeetingScheduled",
+    "MeetingRescheduled",
+    "MeetingCancelled",
+    "MeetingEndRequested",
+    "MediaEnforcementChanged",
+    "ScreeningRequirementAttached",
+    "ScreeningInvited",
+    "ScreeningSubmitted",
+    "AssessmentSupplementRequested",
+    "ScreeningResultPublished",
+    "ProjectSubmitted",
+    "ProjectReviewed",
+    "ProjectPublished",
+    "OfferCreated",
+    "OfferExpired",
+    "OfferRevoked",
+    "OfferReplaced",
+    "OfferDecided",
+    "AgreementCreated",
+    "DeliverySubmitted",
+    "DeliveryReviewed",
+    "AgreementClosed",
+    "AgreementCancelled",
+    "OwnerAccessChanged",
+    "ScreeningResultCorrectionRequested"
+  ],
+  "eventRules": "Versioned payload IDs/source versions only. Consumer dedup(eventId,consumer); recipient projection from current owner; no private text/answer/internalNote/JWT. Unknown schema version to metadata DLQ, never permissive dispatch.",
+  "errorMappings": {
+    "INVALID_REQUEST": "SCHEMA_VALIDATION",
+    "UNAUTHENTICATED": "SESSION_EXPIRED",
+    "ACCESS_DENIED": "FORBIDDEN",
+    "VALIDATION_FAILED": "BUSINESS_VALIDATION",
+    "FILE_NOT_READY": "DEPENDENCY_UNAVAILABLE"
+  },
+  "newErrorCodes": {
+    "SOURCE_EXPIRED": 410,
+    "CURSOR_EXPIRED": 410,
+    "DELIVERY_RETRY_EXHAUSTED": 409,
+    "SCREENING_REQUIRED": 409
+  },
+  "gates": "New names are proposed registry entries. Add backend enum/validators/owner file policies+atomic binding+download/cleanup before enable. Map error envelope to existing C.0 handler; logical Error schema is not an instruction to replace runtime baseline. No global role or broad demo grant."
+}

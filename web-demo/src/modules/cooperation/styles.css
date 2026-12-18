@@ -318,6 +318,7 @@
 .t5-badge-warning { background: #FFF2DB; color: #B76E00; }
 .t5-badge-danger { background: #FFF0F0; color: #D32F2F; }
 .t5-badge-info { background: #E5F6ED; color: #11AA91; }
+.t5-badge-neutral { background: #EEF3F6; color: #52687A; }
 
 .p30-sidebar-subnav {
   display: flex;

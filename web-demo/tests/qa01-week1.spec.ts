@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('T1-004 - Bo trong email', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
 
   const email = page.getByLabel('Email', { exact: true });
   const password = page.getByLabel('Mật khẩu', { exact: true });
@@ -40,7 +40,7 @@ test('T1-004 - Bo trong email', async ({ page }) => {
 });
 
 test('T1-005 - Bo trong mat khau', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/dang-nhap');
 
   const email = page.getByLabel('Email', { exact: true });
   const password = page.getByLabel('Mật khẩu', { exact: true });
@@ -86,7 +86,7 @@ test('T1-008 - Giu phien sau khi tai lai trang', async ({ page }) => {
     throw new Error('Thieu E2E_ADMIN_EMAIL hoac E2E_PASSWORD');
   }
 
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', {

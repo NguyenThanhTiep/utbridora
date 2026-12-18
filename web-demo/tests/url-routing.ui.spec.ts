@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {openWorkspacePage} from './helpers/workspace';
 import {cohort,grants as hrGrants,group,hr,ids,me as hrMe,mentor} from './fixtures/internship';
+import {routeHref,view} from '../src/routing/routes';
 
 const org='00000000-0000-4000-8000-000000000011',other='00000000-0000-4000-8000-000000000012',term='00000000-0000-4000-8000-000000000021';
 const rows=(content:unknown[]=[])=>({content,page:0,size:25,totalElements:content.length,totalPages:content.length?1:0});
@@ -8,7 +9,7 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
   let authenticated=signedIn;const calls:{path:string;method:string;organization:string|undefined}[]=[];
   const user={userId:'routing-user',email:'routing@example.test',displayName:'Routing tester',memberships:[{role,organizationId:role==='ADMIN'?null:org}]};
   const permissions=role==='ADMIN'?['audit:global:read','account:admin:status','membership:admin:write','taxonomy:skills:read']:
-    role==='SCHOOL_STAFF'?['cooperation:school:review','t3:workspace:read','school:delegation:manage']:
+    role==='SCHOOL_STAFF'?['cooperation:school:review','t3:workspace:read','school:delegation:manage','t5:proposal:manage']:
     role==='STUDENT'?['student_profile:self:read','student_profile:self:write']:['cooperation:enterprise:create'];
   await page.route('**/api/v1/**',route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname.replace('/api/v1','');
@@ -17,6 +18,7 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
     if(path==='/auth/login'){authenticated=true;return route.fulfill({json:user});}
     if(path==='/auth/logout'){authenticated=false;return route.fulfill({status:204});}
     if(path==='/auth/me/permissions')return route.fulfill({json:[{role,organizationId:role==='ADMIN'?null:org,permissions}]});
+    if(path==='/auth/me/navigation-school-scopes')return route.fulfill({json:role==='SCHOOL_STAFF'?permissions.map(permissionCode=>({schoolOrgId:org,termId:term,permissionCode,validFrom:'2026-01-01T00:00:00Z',validUntil:'2030-01-01T00:00:00Z'})):[]});
     if(path==='/auth/csrf')return route.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'synthetic-routing-csrf'}});
     if(path==='/cooperation/organizations')return route.fulfill({json:[{id:org,name:'Synthetic organization',type:role==='SCHOOL_STAFF'?'UNIVERSITY':'ENTERPRISE'}]});
     if(path==='/terms')return route.fulfill({json:rows([{termId:term,schoolOrgId:org,termCode:'Synthetic term',status:'ACTIVE',startDate:'2020-01-01',endDate:'2099-01-01',version:1}])});
@@ -28,29 +30,30 @@ async function session(page:Page,role='ENTERPRISE',signedIn=true){
 }
 for(const width of [1440,390])test(`enterprise routes follow menus, Reload, Back and Forward at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await session(page);
-  await page.goto('/');await expect(page).toHaveURL(/\/enterprise\/overview$/);
+  await page.goto('/dang-nhap');await expect(page).toHaveURL(/\/enterprise\/overview$/);
   if(width>=901){const length=await page.evaluate(()=>history.length);await page.getByRole('link',{name:'UT.Bridora trang chủ',exact:true}).click();expect(await page.evaluate(()=>history.length)).toBe(length);}
   await openWorkspacePage(page,'Nhu cầu thực tập');await expect(page).toHaveURL(/\/enterprise\/demands$/);
-  await openWorkspacePage(page,'Hợp tác');await expect(page).toHaveURL(/\/enterprise\/cooperations$/);
-  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/demands$/);await expect(page.getByRole('heading',{level:1,name:'Nhu cầu thực tập',exact:true})).toBeVisible();
+  const before=await page.evaluate(()=>history.length);await openWorkspacePage(page,'Nhu cầu thực tập');expect(await page.evaluate(()=>history.length)).toBe(before);
+  await openWorkspacePage(page,'Tổng quan');
+  await page.getByRole('button',{name:'Gửi yêu cầu hợp tác',exact:true}).click();await expect(page).toHaveURL(/\/enterprise\/cooperations$/);
+  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/overview$/);await expect(page.getByRole('heading',{level:1,name:'Tổng quan',exact:true})).toBeVisible();
   await page.goForward();await expect(page).toHaveURL(/\/enterprise\/cooperations$/);await expect(page.getByRole('heading',{level:1,name:'Hợp tác',exact:true})).toBeVisible();
   await page.reload();await expect(page).toHaveURL(/\/enterprise\/cooperations$/);await expect(page.getByRole('heading',{level:1,name:'Hợp tác',exact:true})).toBeVisible();
-  const before=await page.evaluate(()=>history.length);await openWorkspacePage(page,'Hợp tác');expect(await page.evaluate(()=>history.length)).toBe(before);
 });
 test('school menu and term keep the same URL scope after Reload and Back',async({page})=>{
   await session(page,'SCHOOL_STAFF');await page.goto('/school/cooperations');await expect(page.getByRole('heading',{level:1,name:'Duyệt hợp tác',exact:true})).toBeVisible();
-  await page.getByLabel('Kỳ theo dõi',{exact:true}).selectOption(term);await expect(page).toHaveURL(new RegExp('/school/cooperations\\?orgId='+org+'&termId='+term+'$'));
-  await openWorkspacePage(page,'Đề xuất sinh viên');await expect(page).toHaveURL(new RegExp('/school/proposals\\?orgId='+org+'&termId='+term+'$'));
+  await page.getByLabel('Kỳ theo dõi',{exact:true}).selectOption(term);await expect(page).toHaveURL(routeHref(view('school',{portalPage:'cooperations',orgId:org,termId:term})));
+  await openWorkspacePage(page,'Đề xuất sinh viên');await expect(page).toHaveURL(routeHref(view('school',{portalPage:'proposals',orgId:org,termId:term})));
   await page.reload();await expect(page.getByLabel('Kỳ theo dõi',{exact:true})).toHaveValue(term);
   await page.goBack();await expect(page.getByRole('heading',{level:1,name:'Duyệt hợp tác',exact:true})).toBeVisible();await expect(page.getByLabel('Kỳ theo dõi',{exact:true})).toHaveValue(term);
 });
 test('student SRS pages and capability/response tabs restore their destination',async({page})=>{
-  await session(page,'STUDENT');await page.goto('/');await expect(page).toHaveURL(/\/tong-quan$/);
+  await session(page,'STUDENT');await page.goto('/dang-nhap');await expect(page).toHaveURL(/\/tong-quan$/);
   await openWorkspacePage(page,'Năng lực');await expect(page).toHaveURL(/\/ho-so\/nang-luc\?tab=du-an$/);
   await page.getByRole('tab',{name:/Chứng chỉ/}).click();await expect(page).toHaveURL(/\?tab=chung-chi$/);
   await page.getByRole('tab',{name:/Chứng chỉ/}).press('ArrowRight');await expect(page.getByRole('tab',{name:'CV',exact:true})).toBeFocused();await expect(page).toHaveURL(/\?tab=cv$/);
   await page.getByRole('tab',{name:'CV',exact:true}).press('ArrowLeft');await expect(page.getByRole('tab',{name:/Chứng chỉ/})).toBeFocused();await page.reload();await expect(page.getByRole('tab',{name:/Chứng chỉ/})).toHaveAttribute('aria-selected','true');
-  await openWorkspacePage(page,'Lời mời & nguyện vọng');await expect(page).toHaveURL(/\/loi-moi$/);
+  await openWorkspacePage(page,'Lời mời và nguyện vọng');await expect(page).toHaveURL(/\/loi-moi$/);
   await page.getByRole('tab',{name:/Lời mời/}).press('ArrowRight');await expect(page.getByRole('tab',{name:/Nguyện vọng/})).toBeFocused();await expect(page).toHaveURL(/\/nguyen-vong$/);await page.reload();await expect(page.getByRole('tab',{name:/Nguyện vọng/})).toHaveAttribute('aria-selected','true');
   await page.goBack();await expect(page).toHaveURL(/\/loi-moi$/);await expect(page.getByRole('tab',{name:/Lời mời/})).toHaveAttribute('aria-selected','true');
 });
@@ -96,3 +99,22 @@ test('canceled popstate keeps the mounted editor, URL and Forward entries intact
   await page.goBack();await expect(page).toHaveURL('/enterprise/demands');await expect(page.locator('#routing-dirty-value')).toHaveValue('unsaved value');
   await page.evaluate(()=>{(window as any).__routingBlocked=false;});await page.goBack();await expect(page).toHaveURL('/enterprise/overview');await page.goForward();await expect(page).toHaveURL('/enterprise/demands');
 });
+
+for (const [role, expectedPath, expectedHeading] of [
+  ['ENTERPRISE', '/enterprise/overview', 'Tổng quan doanh nghiệp'],
+  ['SCHOOL_STAFF', '/school/overview', 'Tổng quan Nhà trường'],
+  ['STUDENT', '/tong-quan', 'Tổng quan'],
+] as const) {
+  test(`signing in from /dang-nhap opens ${role} overview first even with an active primary mandate`, async ({ page }) => {
+    await session(page, role, false);
+    await page.route('**/api/v1/organization-mandates?*', route =>
+      route.fulfill({ json: rows([{ id: 'mandate-1', organizationId: org, subjectUserId: 'routing-user', kind: role === 'SCHOOL_STAFF' ? 'SCHOOL_PRIMARY' : 'ENTERPRISE_PRIMARY', effective: true }]) }),
+    );
+    await page.goto('/dang-nhap');
+    await page.getByLabel('Email', { exact: true }).fill('routing@example.test');
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('Synthetic-password-123!');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page).toHaveURL(expectedPath);
+    await expect(page.getByRole('heading', { name: expectedHeading, exact: true }).first()).toBeVisible();
+  });
+}

@@ -1,3 +1,5 @@
+import { draftSubmission } from './ui/FormDraftRecovery';
+import { withRequestDeadline } from './requestDeadline';
 import { clearOperationFeedback, mutationFailed, mutationFeedback, mutationSucceeded } from './ui/operationFeedback';
 
 export type Membership = { role: string; organizationId: string | null };
@@ -11,6 +13,10 @@ export type Audit = { id: string; actorId: string | null; action: string; result
 export type History = { id: string; actorId: string; fromStatus: string; toStatus: string; reasonCode: string; changedAt: string };
 type Csrf = { headerName: string; token: string };
 let csrf: Csrf | null = null;
+let sessionPaused=false;
+export class SessionPausedError extends Error {constructor(){super('Đăng nhập lại để tiếp tục; nội dung đang nhập được giữ.');}}
+export function pauseSession(){if(!sessionPaused){sessionPaused=true;window.dispatchEvent(new Event('session-expired'));}}
+export function resumeSession(){sessionPaused=false;window.dispatchEvent(new Event('session-restored'));}
 export type FieldError = { field: string; code: string; message: string };
 export type ApiFieldError = FieldError;
 export class ApiError extends Error {
@@ -18,6 +24,11 @@ export class ApiError extends Error {
     public errorCode: string | null = null, public fieldErrors: FieldError[] = [], public retryAfterSeconds: number | null = null) { super(message); }
 }
 const messages: Record<string, string> = {
+  EMAIL_VERIFICATION_REQUIRED:'Cần xác nhận qua email trước khi đổi mật khẩu.',
+  PASSWORD_EMAIL_RATE_LIMIT:'Vừa gửi email xác nhận. Hãy chờ một phút trước khi gửi lại.',
+  MAIL_DELIVERY_UNAVAILABLE:'Chưa gửi được email xác nhận. Mật khẩu chưa thay đổi; vui lòng thử lại sau.',
+  SCREENING_PASS_REQUIRED: 'Hồ sơ cần kết quả tuyển chọn Đạt đã công bố và còn hiệu lực. Mở mục Tuyển chọn để hoàn tất trước khi quyết định tiếp nhận.',
+  SCREENING_SOURCE_INVALID: 'Quyền chia sẻ hoặc thời hạn của hồ sơ tuyển chọn đã thay đổi. Tải lại hồ sơ để xem trạng thái hiện tại.',
   NO_GROUPABLE_CASES: 'Không còn hồ sơ chưa được phân nhóm trong đợt này. Hãy xem các nhóm đã có hoặc tiếp nhận thêm hồ sơ.',
   GROUPING_PLAN_EXPIRED: 'Bản xem trước chia nhóm đã hết hạn. Bấm “Xem trước nhóm” để tạo bản mới trước khi xác nhận.',
   INVALID_CREDENTIALS: 'Email, mật khẩu không đúng hoặc tài khoản chưa sẵn sàng.',
@@ -32,8 +43,8 @@ const isFieldError = (value: unknown): value is FieldError => typeof value === '
 async function errorOf(response: Response): Promise<ApiError> {
   const parsed: unknown = await response.json().catch(() => null);
   const body = (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? parsed : {}) as
-    { error?: unknown; errorCode?: unknown; requestId?: unknown; fieldErrors?: unknown };
-  const code = reasonOf(body.errorCode) || reasonOf(body.error);
+    { code?: unknown; traceId?: unknown; error?: unknown; errorCode?: unknown; requestId?: unknown; fieldErrors?: unknown };
+  const code = reasonOf(body.code) || reasonOf(body.errorCode) || reasonOf(body.error);
   const message = response.status === 401 ? messages[code || 'SESSION_EXPIRED'] || messages.SESSION_EXPIRED
     : response.status === 403 ? code === 'CSRF_INVALID'
       ? 'Mã bảo vệ đã hết hạn. Thử lưu lại để lấy mã mới; nội dung nhập vẫn được giữ.'
@@ -45,17 +56,20 @@ async function errorOf(response: Response): Promise<ApiError> {
   const fields: ApiFieldError[] = Array.isArray(body.fieldErrors) ? body.fieldErrors.filter((field): field is ApiFieldError =>
     field != null && typeof field.field === 'string' && typeof field.code === 'string' && typeof field.message === 'string') : [];
   const wait = Number(response.headers.get('Retry-After'));
-  return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), response.headers.has('Retry-After') && Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
+  return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.traceId === 'string' ? body.traceId : typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), response.headers.has('Retry-After') && Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
 }
-export async function getCsrf(): Promise<Csrf> {
-  const response = await fetch('/api/v1/auth/csrf', { credentials: 'include', cache: 'no-store' });
+export async function getCsrf(signal?: AbortSignal | null): Promise<Csrf> {
+  return withRequestDeadline({signal}, async init => {
+  const response = await fetch('/api/v1/auth/csrf', { ...init, credentials: 'include', cache: 'no-store' });
   if (!response.ok) throw await errorOf(response);
   csrf = await response.json() as Csrf;
   return csrf;
+  });
 }
 async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
+  if(sessionPaused&&!path.startsWith('/auth/'))throw new SessionPausedError();
   const mutation = !['GET', 'HEAD', 'OPTIONS'].includes((init.method || 'GET').toUpperCase());
-  if (mutation && !csrf) await getCsrf();
+  if (mutation && !csrf) await getCsrf(init.signal);
   const headers = new Headers(init.headers);
   // Multipart needs the browser-generated boundary; JSON callers retain their existing behavior.
   if (init.body instanceof FormData) headers.delete('Content-Type');
@@ -63,20 +77,26 @@ async function apiResponse(path: string, init: RequestInit = {}): Promise<Respon
   if (mutation && csrf) headers.set(csrf.headerName, csrf.token);
   let response: Response;
   try { response = await fetch('/api/v1' + path, { ...init, credentials: 'include', cache: 'no-store', headers }); }
-  catch { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và thử lại.'); }
+  catch (error) { if(init.signal?.aborted)throw error;throw new Error('Không kết nối được máy chủ. Kiểm tra mạng và thử lại.'); }
   if (!response.ok) {
     if ([401, 403].includes(response.status)) csrf = null;
-    if (response.status === 401 && !['/auth/login', '/auth/me'].includes(path)) window.dispatchEvent(new Event('session-expired'));
+    if (response.status === 401 && !['/auth/login', '/auth/me'].includes(path)) {pauseSession();throw new SessionPausedError();}
     throw await errorOf(response);
   }
   return response;
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const operation = mutationFeedback(path, init);
+  const snapshot=operation?draftSubmission():null;
   try {
-    const response = await apiResponse(path, init);
-    const value = response.status === 204 ? undefined as T : await response.json() as T;
-    if (operation && !init.signal?.aborted) mutationSucceeded(operation, response.status);
+    const {response,value} = await withRequestDeadline(init, async bounded => {
+      const response=await apiResponse(path,bounded);
+      return {response,value:response.status===204?undefined as T:await response.json() as T};
+    });
+    if (operation && !init.signal?.aborted) {
+      mutationSucceeded(operation, response.status);
+      if(snapshot)window.dispatchEvent(new CustomEvent('bridora:form-saved',{detail:snapshot}));
+    }
     return value;
   } catch (error) {
     if (operation && !init.signal?.aborted) mutationFailed(operation, error);
@@ -84,7 +104,13 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 }
 export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
-  return (await apiResponse(path, init)).blob();
+  return withRequestDeadline(init, async bounded=>(await apiResponse(path,bounded)).blob());
+}
+export async function apiGetWithHeaders<T>(path: string, init: RequestInit = {}): Promise<{ data: T; headers: Headers }> {
+  return withRequestDeadline(init,async bounded=>{
+    const response = await apiResponse(path,bounded);
+    return { data: await response.json() as T, headers: response.headers };
+  });
 }
 export const send = <T = { message: string }>(path: string, method: string, body?: unknown) =>
   api<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -92,6 +118,7 @@ export async function login(email: string, password: string): Promise<Me> {
   const me = await send<Me>('/auth/login', 'POST', { email, password });
   csrf = null;
   await getCsrf();
+  resumeSession();
   return me;
 }
 export async function logout(): Promise<void> {

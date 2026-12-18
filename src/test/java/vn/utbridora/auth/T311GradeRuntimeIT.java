@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
     "app.bootstrap.admin.email=","app.bootstrap.admin.password=","app.demo.local.enabled=false","app.t5.placement-delivery.enabled=false",
-    "logging.level.org.springframework.jdbc.core=INFO"})
+    "logging.level.org.springframework.jdbc.core=INFO","app.notification-center.enabled=true","app.notification-center.worker-enabled=false","app.notification-center.mail-enabled=true"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class T311GradeRuntimeIT {
     // Only this disposable container permits fault-injection triggers under binary logging.
@@ -48,6 +48,7 @@ class T311GradeRuntimeIT {
     @Autowired JdbcTemplate jdbc;@Autowired PasswordEncoder encoder;
     @Autowired UserRepository users;@Autowired OrganizationRepository organizations;@Autowired MembershipRepository memberships;
     @Autowired vn.utbridora.auth.authorization.AuthorizationPolicy core;
+    @Autowired vn.utbridora.auth.notifications.NotificationProjection notificationProjection;
     @Autowired vn.utbridora.auth.authorization.SchoolDelegationAccess delegationAccess;
     @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
     final JsonMapper json=JsonMapper.builder().build();final String password="Synthetic-T311-"+UUID.randomUUID();String hash;
@@ -142,6 +143,25 @@ class T311GradeRuntimeIT {
     private String submitted() throws Exception {var m=login(mentor,mentorGrant);String id=create(m);node(m.call("POST",path(id)+"/submit",Map.of("expectedVersion",1),id(),true),200);return id;}
     private void enable(Browser s,Browser h) throws Exception {node(s.call("PUT",schoolPath(),toggle(0,true),id(),true),200);node(h.call("PUT",hrPath(false),toggle(0,true),id(),true),200);}
     private void hidden(HttpResponse<String> response){var value=node(response,200);assertEquals("HIDDEN",value.get("visibility").asString());assertTrue(value.get("evaluation").isNull());assertEquals("NOT_AVAILABLE",value.get("reasonCode").asString());assertFalse(response.body().contains("total100"));assertFalse(response.body().contains("Quality feedback"));}
+    @Test void notificationsRespectRealGradePublicationAndBothVisibilityPolicies()throws Exception{
+        String evaluation=submitted();var s=login(staff,null);var h=login(hr,hrGrant);
+        node(s.call("POST",path(evaluation)+"/publish",publication(2),id(),true),200);notificationProjection.project();
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Integer.class,student.id,caseId));
+        enable(s,h);notificationProjection.project();
+        assertTrue(jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Integer.class,student.id,caseId)>0);
+        var b=login(student,null);String notice=jdbc.queryForList("SELECT id FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades' ORDER BY sequence DESC",String.class,student.id,caseId).getFirst();
+        assertTrue(node(b.call("POST","/api/v1/notification-center/"+notice+"/open",Map.of(),id(),true),200).get("href").asString().contains("#result="+caseId));
+        node(s.call("PUT",schoolPath(),toggle(1,false),id(),true),200);node(b.call("POST","/api/v1/notification-center/"+notice+"/open",Map.of(),id(),true),404);
+        assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=?",Integer.class,outsider.id,caseId));
+    }
+    @Test void studentIsNotNotifiedAboutAnUnpublishedGradeCorrection()throws Exception{
+        var s=login(staff,null);var h=login(hr,hrGrant);var m=login(mentor,mentorGrant);String evaluation=submitted();enable(s,h);
+        node(s.call("POST",path(evaluation)+"/publish",publication(2),id(),true),200);notificationProjection.project();
+        long before=jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId);
+        node(s.call("POST",path(evaluation)+"/revisions",revision(3),id(),true),201);node(m.call("PUT",path(evaluation),Map.of("expectedVersion",4,"scores",scores("1","1",List.of())),id(),true),200);node(m.call("POST",path(evaluation)+"/submit",Map.of("expectedVersion",5),id(),true),200);notificationProjection.project();
+        assertEquals(before,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId));
+        node(s.call("POST",path(evaluation)+"/publish",publication(6),id(),true),200);notificationProjection.project();assertEquals(before+1,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId));
+    }
 
     @ParameterizedTest @CsvSource({"false,false,false","false,false,true","false,true,false","false,true,true","true,false,false","true,false,true","true,true,false","true,true,true"})
     void allEightVisibilityCombinations(boolean published,boolean schoolEnabled,boolean hrEnabled) throws Exception {
@@ -201,6 +221,30 @@ class T311GradeRuntimeIT {
         jdbc.update("INSERT INTO internship_cases(id,placement_id,student_user_id,school_org_id,enterprise_org_id,term_id,state,version,last_applied_version) VALUES (?,?,?,?,?,?,'IN_PROGRESS',2,2)",foreign,id(),outsider.id,foreignSchool,enterprise,foreignTerm);
         var denied=s.call("GET",list+"&caseId="+foreign,null,null,true);node(denied,404);assertFalse(denied.body().contains("total100"));
         node(s.call("GET",list+"&caseId=invalid",null,null,true),400);
+    }
+    @Test void schoolEvaluationListShowsStudentNameOnlyWithNameReadPermission() throws Exception {
+        String evaluation = submitted();
+        var reviewer = login(staff, null);
+        String list = "/api/v1/t3/school/evaluations?termId=" + term;
+        String delegation = jdbc.queryForObject("SELECT id FROM school_delegations WHERE user_id=? AND term_id=?", String.class, staff.id, term);
+        String roster = id();
+        String termCode = jdbc.queryForObject("SELECT term_code FROM terms WHERE id=?", String.class, term);
+        jdbc.update("INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at) VALUES (?,?,'SV01',?,'Academic Name',?,'IT',?,UTC_TIMESTAMP(6))",
+            roster, school, student.id, student.email, termCode);
+        jdbc.update("INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,school_approved,approved_by,approved_at,created_at) VALUES (?,?,?,?,?,?,true,?,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
+            id(), roster, termCode, student.id, school, term, staff.id);
+        assertFalse(node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0).has("studentName"));
+
+        jdbc.update("INSERT INTO school_delegation_permissions(assignment_id,permission_code) VALUES (?,'student_profile:school:read')", delegation);
+        jdbc.update("UPDATE school_delegations SET profile_read_fields_json=JSON_ARRAY('studentCode') WHERE id=?", delegation);
+        assertFalse(node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0).has("studentName"));
+        jdbc.update("UPDATE school_delegations SET profile_read_fields_json=JSON_ARRAY('displayName') WHERE id=?", delegation);
+        var item = node(reviewer.call("GET", list, null, null, true), 200).get("content").get(0);
+        assertEquals("Academic Name", item.get("studentName").asString());
+        assertEquals(evaluation, item.get("evaluationId").asString());
+        assertFalse(item.has("studentUserId"));
+        assertFalse(item.has("studentCode"));
+        assertFalse(node(reviewer.call("POST", path(evaluation) + "/publish", publication(2), id(), true), 200).has("studentName"));
     }
     @Test void revokedDelegationBlocksCachedPublicationAndSchoolPolicy() throws Exception {
         String evaluation=submitted();var s=login(staff,null);String key=id();

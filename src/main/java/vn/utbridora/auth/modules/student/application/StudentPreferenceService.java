@@ -1,11 +1,13 @@
 package vn.utbridora.auth.modules.student.application;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import vn.utbridora.auth.modules.cooperation.domain.DemandModels.Page;
 import vn.utbridora.auth.modules.student.port.StudentOpportunityPort;
 import vn.utbridora.auth.organization.MembershipRepository;
 import vn.utbridora.auth.operations.OperationLedger;
+import vn.utbridora.auth.student.SchoolRosterVisibilityAdapter;
 import vn.utbridora.auth.user.Role;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 
@@ -24,7 +27,10 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public class StudentPreferenceService {
     public record PreferenceView(String preferenceId, String studentUserId, String schoolOrgId, String termId,
             String opportunityId, int intentVersion, long version, String status, String message,
-            Instant createdAt, Instant withdrawnAt, Instant reviewedAt, String reviewedByUserId) {}
+            Instant createdAt, Instant withdrawnAt, Instant reviewedAt, String reviewedByUserId,
+            @JsonInclude(JsonInclude.Include.NON_NULL) SchoolDisplay display) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SchoolDisplay(String fullName, String studentCode, String opportunityTitle) {}
     public record SubmitPreference(String action, String opportunityId, String message, Integer expectedIntentVersion) {}
     public record WithdrawPreference(String action, String preferenceId, Long expectedVersion, String reasonCode) {}
     public record ReviewPreference(Long expectedVersion, String reasonCode) {}
@@ -34,8 +40,11 @@ public class StudentPreferenceService {
             String opportunityId, int intentVersion, long version, String status, String message,
             Instant createdAt, Instant withdrawnAt, Instant reviewedAt, String reviewedByUserId) {
         PreferenceView view() {
+            return view(null);
+        }
+        PreferenceView view(SchoolDisplay display) {
             return new PreferenceView(preferenceId, studentUserId, schoolOrgId, termId, opportunityId,
-                intentVersion, version, status, message, createdAt, withdrawnAt, reviewedAt, reviewedByUserId);
+                intentVersion, version, status, message, createdAt, withdrawnAt, reviewedAt, reviewedByUserId, display);
         }
     }
 
@@ -46,18 +55,20 @@ public class StudentPreferenceService {
     private final AuthorizationPolicy authorization;
     private final StudentTermScopePort studentTerms;
     private final SchoolDelegationAccess schoolAccess;
+    private final SchoolRosterVisibilityAdapter roster;
     private final OperationLedger operations;
     private final AuditService audit;
 
     public StudentPreferenceService(JdbcTemplate jdbc, StudentOpportunityPort opportunities,
             MembershipRepository memberships, AuthorizationPolicy authorization, StudentTermScopePort studentTerms,
-            SchoolDelegationAccess schoolAccess, OperationLedger operations, AuditService audit) {
+            SchoolDelegationAccess schoolAccess, SchoolRosterVisibilityAdapter roster, OperationLedger operations, AuditService audit) {
         this.jdbc = jdbc;
         this.opportunities = opportunities;
         this.memberships = memberships;
         this.authorization = authorization;
         this.studentTerms = studentTerms;
         this.schoolAccess = schoolAccess;
+        this.roster = roster;
         this.operations = operations;
         this.audit = audit;
     }
@@ -86,7 +97,7 @@ public class StudentPreferenceService {
         int start=Math.min(page*size,rows.size());
         return new Page<>(List.copyOf(rows.subList(start,Math.min(start+size,rows.size()))),page,size,rows.size(),(rows.size()+size-1)/size);
     }
-    @Transactional(readOnly=true)
+    @Transactional
     public Page<PreferenceView> schoolList(Authentication auth,String schoolId,String termId,String status,int page,int size) {
         page(page,size);String school=uuid(schoolId),term=uuid(termId);
         schoolAccess.require(auth,school,term,"student:preference:school:review");
@@ -94,15 +105,28 @@ public class StudentPreferenceService {
         String where=" WHERE school_org_id=? AND term_id=? AND (? IS NULL OR status=?)";
         long total=jdbc.queryForObject("SELECT COUNT(*) FROM student_preferences"+where,Long.class,school,term,status,status);
         var rows=jdbc.query("SELECT * FROM student_preferences"+where+" ORDER BY updated_at DESC,preference_id LIMIT ? OFFSET ?",
-            (r,n)->map(r,n).view(),school,term,status,status,size,(long)page*size);
-        return new Page<>(rows,page,size,total,(int)((total+size-1)/size));
+            StudentPreferenceService::map,school,term,status,status,size,(long)page*size);
+        return new Page<>(schoolViews(auth, school, term, rows),page,size,total,(int)((total+size-1)/size));
     }
-    @Transactional(readOnly=true)
+    @Transactional
     public PreferenceView schoolDetail(Authentication auth,String preferenceId) {
         var row=jdbc.query("SELECT * FROM student_preferences WHERE preference_id=?",StudentPreferenceService::map,uuid(preferenceId))
             .stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
         schoolAccess.require(auth,row.schoolOrgId(),row.termId(),"student:preference:school:review");
-        return row.view();
+        return schoolViews(auth, row.schoolOrgId(), row.termId(), List.of(row)).getFirst();
+    }
+
+    private List<PreferenceView> schoolViews(Authentication auth, String school, String term, List<Stored> rows) {
+        var identities = roster.identities(auth, school, term, rows.stream().map(Stored::studentUserId).collect(Collectors.toSet()));
+        var titles = opportunities.titlesForSchoolReview(auth, school, term,
+            rows.stream().map(Stored::opportunityId).collect(Collectors.toSet()));
+        return rows.stream().map(row -> {
+            var identity = identities.get(row.studentUserId());
+            String name = identity == null ? null : identity.fullName();
+            String code = identity == null ? null : identity.studentCode();
+            String title = titles.get(row.opportunityId());
+            return row.view(name == null && code == null && title == null ? null : new SchoolDisplay(name, code, title));
+        }).toList();
     }
 
     @Transactional

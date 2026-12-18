@@ -1,0 +1,174 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Scoped current organization labels technical overlay",
+    "version": "1.0.1"
+  },
+  "paths": {
+    "/api/v1/admin/review-cases/{caseId}/parties": {
+      "get": {
+        "operationId": "networkAdminCaseParties",
+        "description": "Current assigned independent reviewer; exact canonical case context; no user PII; no workspace header/query",
+        "parameters": [
+          {
+            "name": "caseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most two current organization labels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/CaseParties"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-capability": "organization:concern:review",
+        "x-assignment": "Current assigned independent reviewer only"
+      }
+    },
+    "/api/v1/connections/{connectionId}/parties": {
+      "get": {
+        "operationId": "networkConnectionParties",
+        "description": "Current connection-history authority and exact participant workspace; two current legal labels only; no publication contents",
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "At most two current organization labels",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "schemas.json#/$defs/CaseParties"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FORBIDDEN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "../organization-network-v1/schemas.json#/$defs/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-capability": "partner:connection:manage",
+        "x-guard": "Current connection-history authority; participant organization; no directory authority inferred"
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SESSION"
+      }
+    }
+  },
+  "security": [
+    {
+      "sessionCookie": []
+    }
+  ]
+}

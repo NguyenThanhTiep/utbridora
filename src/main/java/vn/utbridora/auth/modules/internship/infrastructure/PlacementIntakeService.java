@@ -19,6 +19,10 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public class PlacementIntakeService {
     public record PlacementPreviewRow(int rowNo,UUID placementId,String status,String errorCode) {}
     public record PlacementPreview(UUID previewId,long cohortVersion,String fileHash,Instant expiresAt,List<PlacementPreviewRow> rows) {}
+    public record Candidate(UUID placementId,UUID studentUserId,String studentName,String state,LocalDate startDate,
+        LocalDate endDate,boolean alreadyPresent,boolean canIntake) {}
+    public record CandidatePage(UUID cohortId,long cohortVersion,List<Candidate> content,int page,int size,long totalElements,int totalPages) {}
+    private record CandidateRef(String placementId,String studentId,String name,boolean present) {}
     private final JdbcTemplate jdbc;private final JdbcWorkspaceSession session;private final WorkspaceAuthority authority;
     private final PlacementReadPort source;private final OperationLedger ledger;
     public PlacementIntakeService(JdbcTemplate jdbc,JdbcWorkspaceSession session,WorkspaceAuthority authority,PlacementReadPort source,OperationLedger ledger) {
@@ -28,6 +32,35 @@ public class PlacementIntakeService {
         version(expected);var cohort=session.cohort(id);if(cohort==null) throw failure(404,"RESOURCE_NOT_FOUND");
         authority.requireHr(actor,cohort.scope(),null);
         if(cohort.version()!=expected) throw failure(409,"VERSION_CONFLICT");return cohort;
+    }
+    /** The same full-scope HR authority as intake; no T5 portal permission or caller-supplied student scope. */
+    public CandidatePage candidates(Authentication actor,UUID id,long expected,String search,int page,int size) {
+        var cohort=authorize(actor,id,expected);
+        if(page<0 || page>10000 || size<1 || size>100 || search==null || search.length()>120) throw failure(400,"SCHEMA_VALIDATION");
+        String pattern="%"+search.trim().replace("!","!!").replace("%","!%").replace("_","!_")+"%";
+        String from="""
+            FROM internship_cases i JOIN users u ON u.id=i.student_user_id
+            WHERE i.school_org_id=? AND i.enterprise_org_id=? AND i.term_id=?
+              AND i.state IN ('WAITING_START','IN_PROGRESS') AND u.display_name LIKE ? ESCAPE '!'
+              AND NOT EXISTS(SELECT 1 FROM internship_cohort_cases b WHERE b.case_id=i.id AND b.cohort_id<>?)
+            """;
+        Object[] scope={cohort.scope().schoolOrgId().toString(),cohort.scope().enterpriseOrgId().toString(),cohort.scope().termId().toString(),pattern,id.toString()};
+        long total=jdbc.queryForObject("SELECT COUNT(*) "+from,Long.class,scope);
+        var args=new ArrayList<Object>();args.add(id.toString());args.addAll(Arrays.asList(scope));args.add(size);args.add((long)page*size);
+        var rows=jdbc.query("SELECT i.placement_id,i.student_user_id,u.display_name,EXISTS(SELECT 1 FROM internship_cohort_cases b WHERE b.case_id=i.id AND b.cohort_id=?) present "+from+" ORDER BY u.display_name,i.id LIMIT ? OFFSET ?",
+            (r,n)->new CandidateRef(r.getString(1),r.getString(2),r.getString(3),r.getBoolean(4)),args.toArray());
+        // Lock authoritative sources in the same deterministic order as direct-ID intake.
+        Map<String,PlacementReadPort.PlacementView> current=new HashMap<>();
+        rows.stream().map(CandidateRef::placementId).distinct().sorted().forEach(value->source.readCurrentForGuard(value).ifPresent(p->current.put(value,p)));
+        var content=rows.stream().map(row->{
+            var p=current.get(row.placementId());
+            boolean scoped=p!=null && row.studentId().equals(p.studentUserId()) && cohort.scope().schoolOrgId().toString().equals(p.schoolOrgId())
+                && cohort.scope().enterpriseOrgId().toString().equals(p.enterpriseOrgId()) && cohort.scope().termId().toString().equals(p.termId());
+            boolean valid=scoped && Set.of("APPROVED","ACTIVE").contains(p.state()) && p.approvedAt()!=null;
+            return new Candidate(UUID.fromString(row.placementId()),UUID.fromString(row.studentId()),row.name(),scoped?p.state():null,
+                scoped?p.startDate():null,scoped?p.endDate():null,row.present(),valid&&!row.present());
+        }).toList();
+        return new CandidatePage(id,cohort.version(),content,page,size,total,(int)((total+size-1)/size));
     }
     public PlacementPreview preview(Authentication actor,UUID id,String key,long expected,ScannedRosterFile file) {
         var cohort=authorize(actor,id,expected);

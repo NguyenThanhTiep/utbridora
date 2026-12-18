@@ -1,0 +1,1112 @@
+{
+  "status": "PLANNED_NOT_RUN",
+  "version": "1.1.0",
+  "source": "acceptance.json",
+  "cases": [
+    {
+      "id": "DP-AC-01",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-02",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-03",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-04",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-05",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-06",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-07",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-10"
+      ]
+    },
+    {
+      "id": "DP-AC-08",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-10"
+      ]
+    },
+    {
+      "id": "DP-AC-09",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-02",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-10",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-02",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-11",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-02",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-12",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-02",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-13",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-08",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "DP-AC-14",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-08",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "DP-AC-15",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-08",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "DP-AC-16",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-08",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "DP-AC-17",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-08",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "DP-AC-18",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-07"
+      ]
+    },
+    {
+      "id": "DP-AC-19",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-07"
+      ]
+    },
+    {
+      "id": "DP-AC-20",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-07"
+      ]
+    },
+    {
+      "id": "DP-AC-21",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-22",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-23",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-24",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-25",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-26",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-27",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-28",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-29",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-30",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "NET-PRF-04",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-31",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "NET-PRF-04",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-32",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "NET-PRF-08",
+        "DPR-11"
+      ]
+    },
+    {
+      "id": "DP-AC-33",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-34",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-35",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-36",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-37",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-38",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-39",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-40",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-41",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-42",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ]
+    },
+    {
+      "id": "DP-AC-43",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "NET-UX-02",
+        "NET-UX-08"
+      ]
+    },
+    {
+      "id": "DP-AC-44",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "NET-UX-02",
+        "NET-UX-08"
+      ]
+    },
+    {
+      "id": "DP-AC-46",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "DP-AC-47",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-48",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01"
+      ]
+    },
+    {
+      "id": "DP-AC-49",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04"
+      ]
+    },
+    {
+      "id": "DP-AC-50",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-51",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "DP-AC-52",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03"
+      ]
+    },
+    {
+      "id": "DP-AC-53",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03"
+      ]
+    },
+    {
+      "id": "DP-AC-54",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03"
+      ]
+    },
+    {
+      "id": "DP-AC-55",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03"
+      ]
+    },
+    {
+      "id": "DP-AC-56",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-57",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-58",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-59",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-60",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-61",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-62",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-63",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "DP-AC-64",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-11"
+      ]
+    },
+    {
+      "id": "CD-AC-01",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-01",
+        "DPR-02",
+        "DPR-08"
+      ]
+    },
+    {
+      "id": "CD-AC-02",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-03",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-04",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-05",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-06",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-07",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-08",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "CD-AC-09",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "CD-AC-10",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "DPR-09"
+      ]
+    },
+    {
+      "id": "CD-AC-11",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-12",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-17",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "CD-AC-18",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "CD-AC-19",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "CD-AC-20",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "CD-AC-21",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "CD-AC-22",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ]
+    },
+    {
+      "id": "CD-AC-23",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "CD-AC-24",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-10",
+        "DPR-12"
+      ]
+    },
+    {
+      "id": "FR-AC-01",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "FR-AC-02",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-03",
+        "NET-CON-01"
+      ]
+    },
+    {
+      "id": "FR-AC-03",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-07"
+      ]
+    },
+    {
+      "id": "FR-AC-04",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-07"
+      ]
+    },
+    {
+      "id": "FR-AC-05",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ]
+    },
+    {
+      "id": "FR-AC-06",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ]
+    },
+    {
+      "id": "FR-AC-07",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ]
+    },
+    {
+      "id": "FR-AC-08",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ]
+    },
+    {
+      "id": "FR-AC-09",
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "requirements": [
+        "DPR-06",
+        "DPR-11"
+      ]
+    }
+  ],
+  "inheritedEvidenceAndTaskFileCasesRequired": true,
+  "qaCasesExecuted": false
+}

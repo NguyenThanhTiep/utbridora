@@ -1,4 +1,4 @@
-import { signOutFromAccountMenu } from './helpers/workspace';
+import { openWorkspacePage, signOutFromAccountMenu } from './helpers/workspace';
 import { test, expect } from '@playwright/test';
 
 // Real server/assignment/owner data from InternshipRuntimeIT. No intercepted API responses.
@@ -6,19 +6,22 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
   test.skip(!process.env.E2E_T3_HR_EMAIL, 'Requires isolated InternshipRuntimeIT server');
   for (const [email, assignment] of [[process.env.E2E_T3_HR_EMAIL!, process.env.E2E_T3_HR_ASSIGNMENT!],
     [process.env.E2E_T3_MENTOR_EMAIL!, process.env.E2E_T3_MENTOR_ASSIGNMENT!]]) {
-    await page.goto('/');
+    await page.goto('/dang-nhap');
     await page.getByLabel('Email', { exact: true }).fill(email);
     await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.E2E_PASSWORD!);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     // ENTERPRISE accounts may land on their portal overview; enter T3 through its menu.
-    const workspace = page.getByRole('button', { name: 'Không gian thực tập', exact: true });
-    await expect(workspace).toBeVisible();
-    await workspace.click();
+    await openWorkspacePage(page, 'Không gian thực tập');
     await page.getByLabel('Phân công đang làm việc').selectOption(assignment);
     await page.getByRole('button', { name: email === process.env.E2E_T3_HR_EMAIL ? 'Nhóm thực tập' : 'Nhóm được giao', exact: true }).click();
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(process.env.E2E_T3_COHORT!);
-    await page.getByRole('button', { name: 'Xem nhóm G-' + process.env.E2E_T3_GROUP! }).click();
-    await expect(page.getByRole('heading', { name: 'Nhóm G-' + process.env.E2E_T3_GROUP!, exact: true })).toBeVisible();
+    const groupCard = page.locator('#t3-open-group-' + process.env.E2E_T3_GROUP!);
+    await expect(groupCard).toBeVisible();
+    const groupTitle = await groupCard.locator('.t3-group-card-copy strong').innerText();
+    await groupCard.click();
+    const detail=page.locator('.internship-group-detail');
+    await expect(detail.getByRole('heading',{name:groupTitle,exact:true})).toBeVisible();
+    await expect(detail.getByRole('tab',{name:'Tổng quan',exact:true})).toBeVisible();
     await signOutFromAccountMenu(page);
     await expect(page.getByRole('heading', { name: 'Đăng nhập', exact: true })).toBeVisible();
   }

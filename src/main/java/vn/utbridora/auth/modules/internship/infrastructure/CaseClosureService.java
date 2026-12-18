@@ -2,6 +2,7 @@ package vn.utbridora.auth.modules.internship.infrastructure;
 
 import java.time.*;
 import java.time.temporal.TemporalAdjusters;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
@@ -47,15 +48,29 @@ public class CaseClosureService implements InternshipCaseReadPort {
             return cases.read(id);
         },r->r.caseId().toString());
     }
-    private record Gates(boolean endDateReached,boolean allTasksCompleted,boolean allReportsReviewed,boolean evaluationPublished) {}
+    public record Readiness(UUID caseId,long version,boolean active,boolean endDateReached,boolean allTasksCompleted,boolean allReportsReviewed,boolean evaluationPublished,boolean ready,LocalDate endDate,long requiredReportWeeks,long reviewedReportWeeks) {}
+    @Transactional(readOnly=true)
+    public Readiness readiness(Authentication auth,UUID id) {
+        var c=cases.read(id);access.schoolCase(auth,c,"t3:cases:close");
+        var p=source.readCurrentForGuard(c.placementId().toString()).orElseThrow(()->failure(503,"DEPENDENCY_UNAVAILABLE"));
+        var g=gates(c,p);
+        boolean active=c.state().equals("IN_PROGRESS") && p.state().equals("ACTIVE") && p.approvedAt()!=null
+            && !p.approvedAt().isAfter(clock.instant()) && !p.effectiveAt().isAfter(clock.instant());
+        return new Readiness(id,c.version(),active,g.endDateReached(),g.allTasksCompleted(),g.allReportsReviewed(),g.evaluationPublished(),
+            active && g.endDateReached() && g.allTasksCompleted() && g.allReportsReviewed() && g.evaluationPublished(),p.endDate(),g.requiredReportWeeks(),g.reviewedReportWeeks());
+    }
+    private record Gates(boolean endDateReached,boolean allTasksCompleted,boolean allReportsReviewed,boolean evaluationPublished,long requiredReportWeeks,long reviewedReportWeeks) {}
     private Gates gates(CaseRuntime.CaseRef c,PlacementReadPort.PlacementView p) {
         boolean date=!LocalDate.now(clock.withZone(WeeklyReportPolicy.ZONE)).isBefore(p.endDate());
         boolean tasks=jdbc.queryForObject("SELECT COUNT(*) FROM internship_task_assignments WHERE case_id=? AND state<>'COMPLETED'",Long.class,c.caseId().toString())==0;
         Set<LocalDate> reviewed=new HashSet<>(jdbc.query("SELECT r.week_start FROM internship_weekly_reports r JOIN internship_weekly_report_revisions v ON v.report_id=r.id AND v.revision_no=r.current_revision_no WHERE r.case_id=? AND v.state='REVIEWED'",(r,n)->r.getObject(1,LocalDate.class),c.caseId().toString()));
-        var week=p.startDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));boolean reports=true;int visited=0;
+        var firstWeek=p.startDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        long requiredWeeks=Math.max(0,ChronoUnit.WEEKS.between(firstWeek,p.endDate())+1);
+        long reviewedWeeks=reviewed.stream().filter(w->!w.isBefore(firstWeek) && !w.isAfter(p.endDate()) && w.getDayOfWeek()==DayOfWeek.MONDAY).count();
+        var week=firstWeek;boolean reports=true;int visited=0;
         while(!week.isAfter(p.endDate())) {if(++visited>10000 || !reviewed.contains(week)) {reports=false;break;}week=week.plusWeeks(1);}
         boolean published=jdbc.queryForObject("SELECT COUNT(*) FROM internship_evaluations e JOIN internship_evaluation_versions v ON v.evaluation_id=e.id AND v.version=e.current_version WHERE e.case_id=? AND v.state='PUBLISHED'",Long.class,c.caseId().toString())==1;
-        return new Gates(date,tasks,reports,published);
+        return new Gates(date,tasks,reports,published,requiredWeeks,reviewedWeeks);
     }
     @Override public CaseClosureProof readClosureProof(ActorContext actor,UUID id) {
         var c=cases.read(id);access.schoolCase(actor.authentication(),c,"t3:cases:close");return proof(id);

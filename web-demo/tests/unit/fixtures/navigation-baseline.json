@@ -1,0 +1,733 @@
+{
+  "provenance": "Stage-1 independent source evaluation at dbe625aa; synthetic inputs, not runtime or authority proof",
+  "scenarios": [
+    {
+      "name": "ACTIVE_NO_MEMBERSHIP",
+      "grants": [],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "onboarding",
+          "account",
+          "mentor-invitations"
+        ],
+        "portalSide": null,
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "partner-discovery"
+        }
+      }
+    },
+    {
+      "name": "STUDENT_MINIMAL_HINT",
+      "grants": [
+        {
+          "role": "STUDENT",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "student_profile:self:read"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "evaluations",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "student-overview",
+          "student-profile",
+          "student-capability",
+          "student-opportunities",
+          "student-invitations",
+          "student-tasks",
+          "student-reports"
+        ],
+        "portalSide": null,
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "student-overview"
+        }
+      }
+    },
+    {
+      "name": "SCHOOL_EMPTY_PERMISSION_HINT",
+      "grants": [
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": []
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "evaluations",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations"
+        ],
+        "portalSide": "school",
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "school",
+          "portalPage": "overview"
+        }
+      }
+    },
+    {
+      "name": "SCHOOL_SYNTHETIC_SUPERSET",
+      "grants": [
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "school-preferences",
+          "assignment-management",
+          "evaluations",
+          "internship-operations",
+          "school-internship-cases",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "delegations",
+          "taxonomy"
+        ],
+        "portalSide": "school",
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "school",
+          "portalPage": "overview"
+        }
+      }
+    },
+    {
+      "name": "ENTERPRISE_WITHOUT_AUTHORING_HINT",
+      "grants": [
+        {
+          "role": "ENTERPRISE",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "t3:workspace:read"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "evaluations",
+          "internship-operations",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "internship"
+        ],
+        "portalSide": null,
+        "internshipShell": true,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "internship",
+          "section": "overview"
+        }
+      }
+    },
+    {
+      "name": "ENTERPRISE_SYNTHETIC_SUPERSET",
+      "grants": [
+        {
+          "role": "ENTERPRISE",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "sent-mentor-invitations",
+          "assignment-management",
+          "evaluations",
+          "internship-operations",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "internship",
+          "demands",
+          "taxonomy"
+        ],
+        "portalSide": "enterprise",
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "demands",
+          "portalPage": "overview"
+        }
+      }
+    },
+    {
+      "name": "ADMIN_SYNTHETIC_SUPERSET",
+      "grants": [
+        {
+          "role": "ADMIN",
+          "organizationId": null,
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "network-case-admin",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "partner-campaigns",
+          "organization-review",
+          "organization-governance",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "matching-statistics",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "admin-overview",
+          "users",
+          "delegations",
+          "organizations",
+          "audit",
+          "taxonomy"
+        ],
+        "portalSide": null,
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "account"
+        }
+      }
+    },
+    {
+      "name": "STUDENT_AND_SCHOOL",
+      "grants": [
+        {
+          "role": "STUDENT",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "student_profile:self:read"
+          ]
+        },
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "33333333-3333-4333-8333-333333333333",
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "school-preferences",
+          "assignment-management",
+          "evaluations",
+          "internship-operations",
+          "school-internship-cases",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "student-overview",
+          "student-profile",
+          "student-capability",
+          "student-opportunities",
+          "student-invitations",
+          "student-tasks",
+          "student-reports",
+          "delegations",
+          "taxonomy"
+        ],
+        "portalSide": null,
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "student-overview"
+        }
+      }
+    },
+    {
+      "name": "SCHOOL_AND_ENTERPRISE",
+      "grants": [
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        },
+        {
+          "role": "ENTERPRISE",
+          "organizationId": "33333333-3333-4333-8333-333333333333",
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "school-preferences",
+          "sent-mentor-invitations",
+          "assignment-management",
+          "evaluations",
+          "internship-operations",
+          "school-internship-cases",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "internship",
+          "demands",
+          "delegations",
+          "taxonomy"
+        ],
+        "portalSide": null,
+        "internshipShell": true,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "internship",
+          "section": "overview"
+        }
+      }
+    },
+    {
+      "name": "ADMIN_AND_SCHOOL",
+      "grants": [
+        {
+          "role": "ADMIN",
+          "organizationId": null,
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        },
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "organization:concern:review",
+            "organization:admin:review",
+            "organization:sensitive:confirm",
+            "audit:global:read",
+            "student_profile:self:read",
+            "cooperation:enterprise:create",
+            "account:admin:status",
+            "membership:admin:write",
+            "taxonomy:skills:read",
+            "t3:grades:publish",
+            "t3:result_policy:manage",
+            "t3:workspace:read",
+            "student:preference:school:review",
+            "t3:mentor:invite",
+            "t3:coordinator:confirm",
+            "t3:hr:manage",
+            "t3:mentors:manage",
+            "school:delegation:manage",
+            "t3:grade_visibility:manage",
+            "internship:enterprise:evaluate",
+            "t3:task:create",
+            "t3:report:review",
+            "bridora:navigate",
+            "bridora:logout"
+          ]
+        }
+      ],
+      "destination": null,
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "network-case-admin",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "partner-campaigns",
+          "organization-review",
+          "organization-governance",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "matching-statistics",
+          "school-preferences",
+          "assignment-management",
+          "evaluations",
+          "internship-operations",
+          "school-internship-cases",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations",
+          "admin-overview",
+          "users",
+          "delegations",
+          "organizations",
+          "audit",
+          "taxonomy"
+        ],
+        "portalSide": null,
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "account"
+        }
+      }
+    },
+    {
+      "name": "SCHOOL_TWO_ORGS_VIEW_A",
+      "grants": [
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "t3:workspace:read"
+          ]
+        },
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "33333333-3333-4333-8333-333333333333",
+          "permissions": []
+        }
+      ],
+      "destination": {
+        "screen": "school",
+        "orgId": "22222222-2222-4222-8222-222222222222"
+      },
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "evaluations",
+          "internship-operations",
+          "school-internship-cases",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations"
+        ],
+        "portalSide": "school",
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "school",
+          "portalPage": "overview"
+        }
+      }
+    },
+    {
+      "name": "SCHOOL_TWO_ORGS_VIEW_B",
+      "grants": [
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "22222222-2222-4222-8222-222222222222",
+          "permissions": [
+            "t3:workspace:read"
+          ]
+        },
+        {
+          "role": "SCHOOL_STAFF",
+          "organizationId": "33333333-3333-4333-8333-333333333333",
+          "permissions": []
+        }
+      ],
+      "destination": {
+        "screen": "school",
+        "orgId": "33333333-3333-4333-8333-333333333333"
+      },
+      "expected": {
+        "menuIds": [
+          "network-connections",
+          "network-cases",
+          "network-notifications",
+          "partner-discovery",
+          "partner-full",
+          "partner-manage",
+          "organization-operations",
+          "organization-nominations",
+          "organization-invitations",
+          "evaluations",
+          "internship-operations",
+          "school-internship-cases",
+          "school",
+          "onboarding",
+          "account",
+          "mentor-invitations"
+        ],
+        "portalSide": "school",
+        "internshipShell": false,
+        "defaultDestination": {
+          "kind": "workspace",
+          "screen": "school",
+          "portalPage": "overview"
+        }
+      }
+    }
+  ]
+}

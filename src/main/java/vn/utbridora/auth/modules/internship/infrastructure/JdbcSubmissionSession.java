@@ -110,8 +110,10 @@ public final class JdbcSubmissionSession implements Session {
     }
 
     private SubmissionDto artifact(ResultSet r, int index) throws SQLException {
-        if (r.getString("url") == null) throw unavailable(); // File refs require the real CP-FILE integration.
-        return new SubmissionDto(uuid(r, "id"), uuid(r, "assignment_id"), r.getInt("version_no"), List.of(),
+        var refs=jdbc.query("SELECT file_id,ordinal FROM internship_submission_files WHERE submission_id=? ORDER BY ordinal",(f,n)->Map.entry(UUID.fromString(f.getString("file_id")),f.getInt("ordinal")),r.getString("id"));
+        if ((r.getString("url")==null)==refs.isEmpty() || refs.size()>20 || new HashSet<>(refs.stream().map(Map.Entry::getKey).toList()).size()!=refs.size()) throw unavailable();
+        for(int i=0;i<refs.size();i++) if(refs.get(i).getValue()!=i+1) throw unavailable();
+        return new SubmissionDto(uuid(r, "id"), uuid(r, "assignment_id"), r.getInt("version_no"), refs.stream().map(Map.Entry::getKey).toList(),
                 r.getString("url"), r.getString("note"), r.getObject("submitted_at", LocalDateTime.class).toInstant(ZoneOffset.UTC), r.getBoolean("late_flag"));
     }
 
@@ -128,13 +130,14 @@ public final class JdbcSubmissionSession implements Session {
     @Override public void appendFirst(AssignmentDto expected, SubmissionDto value) {
         transaction();
         if (!value.assignmentId().equals(expected.assignmentId()) || value.versionNo() != 1
-                || value.url() == null || !value.fileIds().isEmpty()) throw unavailable();
+                || !validArtifact(value)) throw unavailable();
         SubmissionPolicy.requireSubmission(expected.state(), expected.version(), expected.version());
         if (expected.currentSubmissionId() != null || hasHistory(expected.assignmentId())) throw failure(409, "STATE_CONFLICT");
         try {
             jdbc.update("INSERT INTO internship_submissions(id,assignment_id,version_no,url,note,submitted_at,late_flag) VALUES (?,?,?,?,?,?,?)",
                     value.submissionId().toString(), value.assignmentId().toString(), value.versionNo(), value.url(), value.note(),
                     LocalDateTime.ofInstant(value.submittedAt(), ZoneOffset.UTC), value.lateFlag());
+            appendFiles(value);
         } catch (DuplicateKeyException duplicate) {
             throw failure(409, "STATE_CONFLICT");
         }
@@ -204,16 +207,21 @@ public final class JdbcSubmissionSession implements Session {
         SubmissionPolicy.requireSubmission(expected.state(),expected.version(),expected.version());
         if (!previous.assignmentId().equals(expected.assignmentId()) || !previous.submissionId().equals(expected.currentSubmissionId())
                 || !next.assignmentId().equals(expected.assignmentId()) || previous.versionNo()==Integer.MAX_VALUE
-                || next.versionNo()!=previous.versionNo()+1 || next.url()==null || !next.fileIds().isEmpty()) throw unavailable();
+                || next.versionNo()!=previous.versionNo()+1 || !validArtifact(next)) throw unavailable();
         try {
             jdbc.update("INSERT INTO internship_submissions(id,assignment_id,version_no,url,note,submitted_at,late_flag) VALUES (?,?,?,?,?,?,?)",
                     next.submissionId().toString(),next.assignmentId().toString(),next.versionNo(),next.url(),next.note(),LocalDateTime.ofInstant(next.submittedAt(),ZoneOffset.UTC),next.lateFlag());
+            appendFiles(next);
         } catch (DuplicateKeyException duplicate) { throw failure(409,"VERSION_CONFLICT"); }
         if (jdbc.update("UPDATE internship_task_assignments SET state='SUBMITTED',version=version+1,current_submission_id=? WHERE id=? AND version=? AND state='IN_PROGRESS' AND current_submission_id=? AND version<9007199254740991",
                 next.submissionId().toString(),expected.assignmentId().toString(),expected.version(),previous.submissionId().toString())!=1) throw failure(409,"VERSION_CONFLICT");
     }
 
     private static UUID uuid(ResultSet r, String field) throws SQLException { return UUID.fromString(r.getString(field)); }
+    private static boolean validArtifact(SubmissionDto value) {return value.url()!=null?value.fileIds().isEmpty():!value.fileIds().isEmpty()&&value.fileIds().size()<=20&&new HashSet<>(value.fileIds()).size()==value.fileIds().size();}
+    private void appendFiles(SubmissionDto value) {
+        for(int i=0;i<value.fileIds().size();i++)jdbc.update("INSERT INTO internship_submission_files(submission_id,file_id,ordinal) VALUES(?,?,?)",value.submissionId().toString(),value.fileIds().get(i).toString(),i+1);
+    }
     private static UUID nullableUuid(ResultSet r, String field) throws SQLException {
         String value = r.getString(field);return value == null ? null : UUID.fromString(value);
     }

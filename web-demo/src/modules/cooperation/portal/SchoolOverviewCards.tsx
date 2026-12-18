@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { Icon } from '../../../components';
+import { academicTermDisplay } from '../../../ui/academicTerms';
 import { formatDateDMY } from '../../../ui/dateFormat';
 import type { CooperationRecord, VerificationRecord } from '../WorkflowViews';
 import { readAll, type Resource } from './data';
@@ -57,7 +58,8 @@ export function SchoolOverviewCards({ organizationId, revision, cooperations, ve
   ];
   return <>
     <div className="portal-stat-grid school-overview-grid" aria-label="Tình hình tổng quan nhà trường">
-      {cards.map((card, index) => <button key={card.badge} type="button" className={'portal-stat school-overview-stat tone-' + card.tone}
+      {cards.map((card, index) => <button key={card.badge} type="button" className={'portal-stat school-overview-stat tone-' + card.tone + (card.loading ? ' is-sk-loading' : '')}
+        style={{ '--d': `${index * 65}ms` } as CSSProperties}
         aria-label={`${card.title}: ${card.value ?? 'Chưa có số liệu'}`} aria-busy={card.loading}
         aria-expanded={card.badge === 'ĐT' ? showTerms : undefined} aria-controls={card.badge === 'ĐT' ? termsId : undefined}
         disabled={card.badge === 'ĐT' && references.terms === null} onClick={card.open}>
@@ -69,7 +71,7 @@ export function SchoolOverviewCards({ organizationId, revision, cooperations, ve
           </span>
         </span>
         <span className="school-stat-metric">
-          <strong>{card.value ?? '—'}</strong>
+          <div className="u-sk-slot"><strong className="u-sk-real">{card.value ?? '—'}</strong><i className="u-sk-ph u-sk-bar is-metric" aria-hidden="true" /></div>
           <span className="portal-stat-icon school-stat-icon-tile" aria-hidden="true">
             <Icon name={card.icon} size={20} />
           </span>
@@ -81,7 +83,7 @@ export function SchoolOverviewCards({ organizationId, revision, cooperations, ve
     {showTerms && references.terms && <section className="panel school-term-details" id={termsId} aria-label="Danh sách đợt thực tập">
       <div className="section-heading"><h2>Đợt thực tập của nhà trường</h2><button type="button" className="secondary" onClick={() => setShowTerms(false)}>Đóng danh sách đợt</button></div>
       {references.terms.length ? <div className="proposal-table"><table><thead><tr><th>Kỳ thực tập</th><th>Ngày bắt đầu</th><th>Ngày kết thúc</th></tr></thead>
-        <tbody>{references.terms.map(term => <tr key={term.termId}><th scope="row">{term.termCode}</th><td>{formatDateDMY(term.startDate)}</td><td>{formatDateDMY(term.endDate)}</td></tr>)}</tbody>
+        <tbody>{references.terms.map(term => <tr key={term.termId}><th scope="row" title={term.termCode}>{academicTermDisplay(term).name}</th><td>{formatDateDMY(term.startDate)}</td><td>{formatDateDMY(term.endDate)}</td></tr>)}</tbody>
       </table></div> : <p>Chưa có kỳ thực tập trong phạm vi nhà trường.</p>}
     </section>}
   </>;

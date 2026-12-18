@@ -341,7 +341,26 @@ class SubmissionServiceTest {
     @Test void fileBranchIsBlockedWithoutPretendingPendingFilesAreClean() {
         error(503, "DEPENDENCY_UNAVAILABLE", () -> service.submitUrlV1(auth, ASSIGNMENT, KEY,
                 new SubmissionInput(2L, List.of(id(44)), null, null)));
-        assertTrue(memory.commands.isEmpty());verifyNoInteractions(cases);
+        assertTrue(memory.rows.isEmpty());assertTrue(memory.audits.isEmpty());
+    }
+
+    @Test void fileSubmissionRequiresTheWholeBoundCleanSetInsideTheEffectAndKeepsOrder(){
+        var fileChecks=mock(Files.class);service=new SubmissionService(memory,access,cases,Clock.fixed(NOW,ZoneOffset.UTC),()->SUBMISSION,fileChecks);
+        var ids=java.util.stream.LongStream.rangeClosed(200,219).mapToObj(SubmissionServiceTest::id).toList();
+        var input=new SubmissionInput(2L,ids,null,"Files only");var first=service.submitUrl(auth,ASSIGNMENT,KEY,input);
+        assertNull(first.url());assertEquals(ids,first.fileIds());assertEquals(first,service.submitUrl(auth,ASSIGNMENT,KEY,input));
+        verify(fileChecks,times(1)).requireCleanBound(auth,ASSIGNMENT,ids);assertEquals(1,memory.rows.size());
+    }
+    @Test void anyUncleanOrWrongBindingRejectsTheWholeSubmissionWithoutAssignmentAdvance(){
+        var fileChecks=mock(Files.class);service=new SubmissionService(memory,access,cases,Clock.fixed(NOW,ZoneOffset.UTC),()->SUBMISSION,fileChecks);
+        doThrow(failure(422,"FILE_NOT_CLEAN")).when(fileChecks).requireCleanBound(any(),any(),any());
+        error(422,"FILE_NOT_CLEAN",()->service.submitUrl(auth,ASSIGNMENT,KEY,new SubmissionInput(2L,List.of(id(200),id(201)),null,null)));
+        assertTrue(memory.rows.isEmpty());assertTrue(memory.audits.isEmpty());assertEquals(2L,memory.target.assignment().version());
+    }
+    @Test void revisionCanSwitchFromUrlToFilesWithoutChangingEarlierArtifact(){
+        var first=revisionReady();var fileChecks=mock(Files.class);service=new SubmissionService(memory,access,cases,Clock.fixed(NOW,ZoneOffset.UTC),()->id(400),fileChecks);
+        var ids=List.of(id(200),id(201));var second=service.submitUrl(auth,ASSIGNMENT,id(302).toString(),new SubmissionInput(5L,ids,null,null));
+        assertEquals(2,second.versionNo());assertEquals(ids,second.fileIds());assertEquals(first,memory.rows.getFirst());assertEquals("https://example.test/v1",first.url());
     }
 
     @Test void deadlineBoundaryIsInclusiveAndLateAllowedIsReadFromStoredTask() {

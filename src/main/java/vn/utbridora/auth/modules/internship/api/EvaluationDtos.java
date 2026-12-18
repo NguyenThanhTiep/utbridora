@@ -1,5 +1,6 @@
 package vn.utbridora.auth.modules.internship.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
@@ -49,7 +50,19 @@ public final class EvaluationDtos {
     }
     public record EvaluationDto(UUID evaluationId, UUID caseId, RubricTemplate template, List<Score> scores,
             BigDecimal total100, EvaluationState state, Integer revisionNo, Long version,
-            Instant publishedAt, String decisionRef) {
+            Instant publishedAt, String decisionRef,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String studentName) {
+        public EvaluationDto(UUID evaluationId, UUID caseId, RubricTemplate template, List<Score> scores,
+                BigDecimal total100, EvaluationState state, Integer revisionNo, Long version,
+                Instant publishedAt, String decisionRef) {
+            this(evaluationId, caseId, template, scores, total100, state, revisionNo, version, publishedAt, decisionRef, null);
+        }
+
+        public EvaluationDto withStudentName(String name) {
+            return new EvaluationDto(evaluationId, caseId, template, scores, total100, state, revisionNo, version,
+                publishedAt, decisionRef, name);
+        }
+
         public EvaluationDto {
             required(evaluationId, "evaluationId"); required(caseId, "caseId"); required(template, "template");
             scores = bounded(scores); total100 = decimal(total100, BigDecimal.ZERO, new BigDecimal("100"));

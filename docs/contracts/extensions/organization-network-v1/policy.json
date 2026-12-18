@@ -1,0 +1,186 @@
+{
+  "version": "1.0",
+  "status": "SPECIFIED",
+  "immutable": true,
+  "connection": {
+    "id": "NET-CONNECTION-1",
+    "expirySeconds": 2592000,
+    "declinedCooldownSeconds": 604800,
+    "newPerSenderRolling86400Seconds": 10,
+    "reminderOffsetsSeconds": [
+      604800,
+      1814400
+    ],
+    "openStates": [
+      "PENDING",
+      "NEEDS_INFORMATION",
+      "ACCEPTED"
+    ],
+    "expiryAppliesTo": [
+      "PENDING",
+      "NEEDS_INFORMATION"
+    ],
+    "reminderState": "PENDING",
+    "reminderRecipient": "Current receiver capable representatives; do not remind NEEDS_INFORMATION or already accepted",
+    "repeatPolicy": "Terminal reopen keeps previousRequestId; DECLINED cooldown pair-wide whichever side sends; fresh request consumes sender quota. Idempotent replay/existing pair does not consume quota."
+  },
+  "applications": {
+    "newPolicyIds": [
+      "ORG-DEMO-2",
+      "ORG-OPERATIONAL-2"
+    ],
+    "immutablePriorIds": [
+      "ORG-DEMO-1",
+      "ORG-OPERATIONAL-1"
+    ],
+    "automaticLegalLookup": true,
+    "requiredEvidence": [
+      "REGISTRATION",
+      "REPRESENTATIVE_AUTHORITY"
+    ],
+    "requiredChecks": [
+      "IDENTITY_MATCH",
+      "REPRESENTATIVE_AUTHORITY",
+      "CONTACT_CONFIRMED",
+      "EVIDENCE_CLEAN",
+      "DUPLICATE_RESOLVED"
+    ],
+    "autoChecksDoNotApprove": true,
+    "sourceUnavailable": "Manual independent evidence or NEEDS_REVIEW; never auto-fail organization",
+    "manualCheckFreshnessSeconds": 2592000,
+    "mandateMaxSeconds": 31536000
+  },
+  "checks": {
+    "attemptsPerGeneration": 4,
+    "retryDelaysSeconds": [
+      30,
+      120,
+      600
+    ],
+    "leaseSeconds": 120,
+    "recheckCooldownSeconds": 30,
+    "sourceModes": [
+      "LIVE",
+      "MOCK",
+      "MANUAL",
+      "LEGACY_UNKNOWN"
+    ],
+    "liveMissingConfig": "UNAVAILABLE_CONFIG_NOT_MOCK",
+    "providerTimeoutDefaultMs": 2500,
+    "providerTimeoutMaxMs": 10000,
+    "cacheMaxSeconds": 86400,
+    "cacheKey": [
+      "sourceMode",
+      "provider",
+      "normalizedCode",
+      "adapterSchemaVersion"
+    ],
+    "appDraftInput": "Read current owned application data, no arbitrary lookup code in HTTP body",
+    "requestLimitPerActorPerMinute": 30,
+    "requestLimitPerApplicationPerMinute": 30,
+    "providerSharedRequestsPerMinute": 30
+  },
+  "sensitive": {
+    "proposalTtlSeconds": 86400,
+    "reviewDueSeconds": 86400,
+    "reviewDueComparison": "reviewedAt <= reviewDueAt is timely; overdue worker requires now > reviewDueAt and no timely review",
+    "actions": [
+      "APPLICATION_DECISION",
+      "SUSPEND_ORGANIZATION",
+      "REVOKE_PRIMARY_MANDATE",
+      "LIFT_EMERGENCY_RESTRICTION"
+    ],
+    "mandatoryDualApplicationPurposes": [
+      "CHANGE_REPRESENTATIVE",
+      "RESTORE"
+    ],
+    "ordinaryFirstActivationReviewers": 1,
+    "emergencyTargets": [
+      "ACCOUNT",
+      "MANDATE",
+      "ORGANIZATION"
+    ],
+    "emergencyEffect": "Deny-only restriction checked by existing T1 authoritative guards; never writes a second organization lifecycle status",
+    "overdueAutoLift": false,
+    "emergencyMayGrant": false,
+    "emergencyMayReplacePrimary": false
+  },
+  "files": {
+    "application": {
+      "types": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg"
+      ],
+      "maxBytes": 10485760,
+      "maxCount": 20
+    },
+    "profile": {
+      "types": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "maxBytes": 2097152,
+      "maxCount": 2
+    },
+    "concern": {
+      "types": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg"
+      ],
+      "maxBytes": 10485760,
+      "maxCount": 10
+    },
+    "submission": {
+      "types": [
+        "application/pdf",
+        "application/zip"
+      ],
+      "maxBytes": 20971520,
+      "maxCount": 20
+    },
+    "serverMustDetectType": true,
+    "allRequireClean": true,
+    "metadataStripProfile": true,
+    "requestTransportMaxBytes": 22020096,
+    "uploadPerRequest": 1
+  },
+  "concern": {
+    "createPerActorPerRolling86400": 5,
+    "draftInactiveExpirySeconds": 7776000
+  },
+  "lists": {
+    "pageDefault": 0,
+    "sizeDefault": 25,
+    "sizeMax": 100,
+    "sort": "createdAt DESC,id ASC; directory legalName ASC,organizationId ASC; history sequence ASC"
+  },
+  "notifications": {
+    "outboxLeaseSeconds": 60,
+    "attempts": 4,
+    "backoffSeconds": [
+      60,
+      300,
+      1800
+    ],
+    "emailExactlyOnce": false
+  },
+  "concurrency": {
+    "maxDeadlockRetries": 3,
+    "authorizationBeforeReplay": true,
+    "replayPayloadCacheSeconds": 86400,
+    "effectIdentityPermanent": true
+  },
+  "retention": {
+    "productionPurge": "DRY_RUN_UNTIL_APPROVED_RETENTION_POLICY",
+    "holdsOverridePurge": true,
+    "referencedFilesPurge": false,
+    "noAutomaticHistoryDelete": true
+  },
+  "release": {
+    "applicationFeatureFlagsDefault": "OFF_UNTIL_SCHEMA_PORTS_SCANNER_READY",
+    "realProviderCallsByGenerator": false,
+    "oldSchemasMutable": false
+  }
+}

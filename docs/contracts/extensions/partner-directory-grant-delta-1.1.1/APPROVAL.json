@@ -1,0 +1,30 @@
+{
+  "version": "1.1.1",
+  "status": "USER_APPROVED_TECHNICAL_DELTA",
+  "baseVersion": "1.1.0",
+  "baseManifestSha256": "b63ee16a46ea5bc1fe8688240a3a2a9e7f83a420addcda3444885607621f0590",
+  "approvalSource": "USER_ASYNC_REPLY",
+  "approvalText": "Chấp thuận delta cấp quyền tường minh",
+  "approvedAtDate": "2026-11-29",
+  "decisionsPreserved": "QD-01–07",
+  "operationOverlays": [
+    "decideApplication",
+    "networkProposeSensitive",
+    "networkReadSensitive",
+    "networkConfirmSensitive"
+  ],
+  "changes": {
+    "schema": "MandatePlan.properties.partnerPermissionCeiling",
+    "optional": true,
+    "default": [],
+    "allowed": [
+      "partner:profile:manage",
+      "partner:directory:read",
+      "partner:connection:manage"
+    ],
+    "semantics": "Explicit union only in newly issued mandate. Existing mandates unchanged. School business ceiling cannot carry partner codes."
+  },
+  "sourceEditAuthorized": true,
+  "deploymentAuthorized": false,
+  "qaAcceptance": false
+}

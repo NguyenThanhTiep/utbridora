@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { EmptyState, Icon, LoadingState, Notice } from '../../../components';
+import { PagerNav } from '../../../ui/PagerNav';
 import { askConfirm } from '../../../confirm';
 import { formatDateDMY } from '../../../ui/dateFormat';
 import { listDemands } from '../api';
@@ -8,17 +9,28 @@ import { canLeaveDemand } from '../navigation';
 import { DemandEditor } from './DemandEditor';
 import { failureMessage } from './errors';
 import { DemandSummary } from './DemandSummary';
+import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
+import { recordRow } from '../ui/recordRow';
 import { DemandSkillSummary } from './DemandSkillSummary';
 import { useSchoolNames } from '../portal/useSchoolNames';
 import { api } from '../../../api';
 import { newIdempotencyKey } from '../../student/api';
-import { DemandStatus, demandStatus } from './DemandStatus';
+import { DemandStatus, demandStatus, demandStatusLabels } from './DemandStatus';
 import type { Resource } from '../portal/data';
 import type { CooperationRecord } from '../workflow/types';
+import { demandInScope } from '../portal/scope';
 import './demands.css';
 
-export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
-  organizationId: string; cooperations: Resource<CooperationRecord>; onLoaded?: (items: Demand[]) => void;
+const demandStatusCards = [
+  { key: 'DRAFT', label: 'Bản nháp', tone: 'kpi-draft' },
+  { key: 'SENT', label: 'Đã gửi', tone: 'kpi-pending' },
+  { key: 'NEEDS_CHANGES', label: 'Cần bổ sung', tone: 'kpi-warning' },
+  { key: 'APPROVED', label: 'Đã duyệt', tone: 'kpi-approved' },
+  { key: 'REJECTED', label: 'Từ chối', tone: 'kpi-rejected' },
+] as const;
+
+export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOrgId = '', termId = '' }: {
+  organizationId: string; cooperations: Resource<CooperationRecord>; onLoaded?: (items: Demand[]) => void; schoolOrgId?: string; termId?: string;
 }) {
   const [pageIndex, setPageIndex] = useState(0), [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState<DemandPage | null>(null), [loading, setLoading] = useState(true);
@@ -26,6 +38,9 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
   const [editor, setEditor] = useState<{ record: Demand | null; key: number } | null>(null);
   const [saving, setSaving] = useState(false), [unconfirmed, setUnconfirmed] = useState(false);
   const [includeDeleted, setIncludeDeleted] = useState(false);
+  const [deletedTotal, setDeletedTotal] = useState<{ scope: string; count: number } | null>(null);
+  const scopeKey = `${organizationId}:${schoolOrgId}:${termId}`;
+  const deletedCount = deletedTotal?.scope === scopeKey ? deletedTotal.count : 0;
   const [search, setSearch] = useState(''), [status, setStatus] = useState(''), [previewId, setPreviewId] = useState('');
   const prefix = useId();
   const nextEditor = useRef(0);
@@ -34,14 +49,14 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
   const loadedRef = useRef(onLoaded);
   loadedRef.current = onLoaded;
   const submitKeys = useRef(new Map<string, string>());
+  const cooperationState = (record: Demand) => cooperations.items.find(item => item.cooperationId === record.cooperationId
+      && item.demandId === record.demandId && item.termId === record.data.termId
+      && (!item.enterpriseOrgId || item.enterpriseOrgId === organizationId)
+      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId))?.state;
   const permits = (record: Demand, allowedStates: string[]) => {
     if (!record.cooperationId) return true;
     if (cooperations.loading || cooperations.error) return false;
-    const cooperation = cooperations.items.find(item => item.cooperationId === record.cooperationId
-      && item.demandId === record.demandId && item.termId === record.data.termId
-      && (!item.enterpriseOrgId || item.enterpriseOrgId === organizationId)
-      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId));
-    return Boolean(cooperation && allowedStates.includes(cooperation.state));
+    return allowedStates.includes(cooperationState(record) || '');
   };
   const lifecycleConfig = {
     reopen: {
@@ -50,7 +65,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
       success: 'Đã mở lại bản nháp.',
     },
     'soft-delete': {
-      confirm: 'Xóa mềm nhu cầu này? Bạn có thể bật “Hiển thị cả nhu cầu đã xóa” để khôi phục lại sau.',
+      confirm: 'Nhu cầu này sẽ rời danh sách chính. Bạn có thể bật “Xem cả nhu cầu đã xóa” để khôi phục.',
       reasonCode: 'ENTERPRISE_DELETED',
       success: 'Đã xóa nhu cầu.',
     },
@@ -87,6 +102,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
   const submitCooperation = async (record: Demand) => {
     const ref = record.demandId + ':' + record.version;
     if (!submitKeys.current.has(ref)) submitKeys.current.set(ref, newIdempotencyKey()); setSaving(true); setListError('');
+    setSuccess('');
     try { await api('/enterprise/demands/submit-with-cooperation', { method: 'POST', headers: { 'X-Organization-Id': organizationId, 'Idempotency-Key': submitKeys.current.get(ref)! }, body: JSON.stringify({ demandId: record.demandId, expectedDemandVersion: record.version }) }); submitKeys.current.delete(ref); setSuccess('Đã gửi đề nghị hợp tác.'); setRefresh(n => n + 1); window.dispatchEvent(new Event('cooperation-updated')); }
     catch (error) { setListError(failureMessage(error)); } finally { setSaving(false); }
   };
@@ -94,16 +110,26 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
     let active = true;
     const controller = new AbortController();
     setLoading(true); setListError(''); setPage(null); setPreviewId('');
-    void listDemands(organizationId, pageIndex, controller.signal, includeDeleted).then(result => {
+    const scope = { schoolOrgId, termId };
+    const list = listDemands(organizationId, pageIndex, controller.signal, includeDeleted, scope).then(result => {
       if (active) {
+        if (result.content.some(row => row.enterpriseOrgId !== organizationId || !demandInScope(row, { schoolOrgId, termId }))) throw new Error('Nhu cầu không thuộc phạm vi đang chọn.');
         setPage(result);
         loadedRef.current?.(result.content);
       }
-    }).catch(error => {
+      return result;
+    });
+    void list.catch(error => {
       if (active) setListError(failureMessage(error));
     }).finally(() => { if (active) setLoading(false); });
+    void Promise.all([list, listDemands(organizationId, 0, controller.signal, !includeDeleted, scope, 1)]).then(([current, comparison]) => {
+      if (!active) return;
+      const count = Math.max(0, includeDeleted ? current.totalElements - comparison.totalElements : comparison.totalElements - current.totalElements);
+      setDeletedTotal({ scope: scopeKey, count });
+      if (includeDeleted && count === 0) { setIncludeDeleted(false); setPageIndex(0); }
+    }).catch(() => {});
     return () => { active = false; controller.abort(); };
-  }, [organizationId, pageIndex, refresh, includeDeleted]);
+  }, [organizationId, schoolOrgId, termId, scopeKey, pageIndex, refresh, includeDeleted]);
 
   const open = (record: Demand | null) => {
     if (!canLeaveDemand()) return;
@@ -120,15 +146,38 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
   };
   const schools = useSchoolNames(organizationId, true);
   const query = search.trim().toLocaleLowerCase('vi');
-  const visible = (page?.content || []).filter(record => (!status || demandStatus(record) === status)
+  const rows = page?.content || [];
+  const rowStatus = (record: Demand) => demandStatus(record, cooperationState(record));
+  const counts = new Map<keyof typeof demandStatusLabels, number>();
+  rows.forEach(record => {
+    if (record.softDeletedAt) return;
+    const key = rowStatus(record);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  const countsUnavailable = rows.some(record => !record.softDeletedAt && record.cooperationId)
+    && (cooperations.loading || !!cooperations.error);
+  const visible = rows.filter(record => (!status || (!record.softDeletedAt && rowStatus(record) === status))
     && (!query || [record.data.title, schools[record.data.schoolOrgId], record.data.location].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query)));
   const preview = visible.find(record => record.demandId === previewId);
   return <>
+    {editor && <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
+      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
+        setEditor(null); setUnconfirmed(false);
+        setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}. Bước tiếp theo: kiểm tra lại nội dung rồi bấm «Gửi yêu cầu hợp tác» trên dòng nhu cầu để gửi sang nhà trường.`);
+        setPageIndex(0); setRefresh(value => value + 1);
+        window.dispatchEvent(new Event('cooperation-data-updated'));
+      }} />}
     <section className="panel demand-list-panel">
-      <div className="section-heading cooperation-heading"><div className="workflow-section-heading">
-        <h3 className="workflow-subtoolbar-title">Danh sách nhu cầu</h3>
-        {page && page.totalElements > 0 && <span className="workflow-count-pill">{page.totalElements} nhu cầu</span>}
+      <div className="section-heading cooperation-heading"><div>
+        <div className="workflow-section-heading">
+          <h3 className="workflow-subtoolbar-title">Danh sách nhu cầu</h3>
+          {page && page.totalElements > 0 && <span className="workflow-count-pill">{page.totalElements} nhu cầu</span>}
         </div>
+        <p className="demand-scope-note">
+          <strong>{schoolOrgId ? schools[schoolOrgId] || 'Trường đang chọn' : 'Tất cả trường'}</strong>
+          <span>Lưu bản nháp trước, sau đó gửi yêu cầu hợp tác sang nhà trường.</span>
+        </p>
+      </div>
         <div className="button-row demand-list-actions">
           <button className="secondary" disabled={loading || blocked} onClick={() => {
             setRefresh(value => value + 1); window.dispatchEvent(new Event('cooperation-data-updated'));
@@ -138,24 +187,36 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
       </div>
       <Notice message={success} tone="success" />
       <Notice message={listError} tone="error" />
+      {!loading && page && <div className="workflow-kpi-grid demand-status-cards" role="group" aria-label="Thống kê trạng thái nhu cầu">
+        {demandStatusCards.map(item => <button key={item.key} type="button"
+          className={`kpi-card ${item.tone}${status === item.key ? ' is-active' : ''}`}
+          disabled={blocked || countsUnavailable} aria-pressed={status === item.key}
+          onClick={() => { setStatus(current => current === item.key ? '' : item.key); setPreviewId(''); }}>
+          <span className="kpi-card-label">{item.label}</span>
+          <strong className="kpi-card-value">{countsUnavailable ? '—' : counts.get(item.key) || 0}</strong>
+          <span className="kpi-card-hint">Trong trang hiện tại</span>
+        </button>)}
+      </div>}
       <div className="demand-filter-toolbar">
-      <label className="demand-deleted-filter" htmlFor={prefix + '-include-deleted'}>
-        <input id={prefix + '-include-deleted'} type="checkbox" checked={includeDeleted} disabled={blocked}
-          onChange={event => { if (canLeaveDemand()) {setIncludeDeleted(event.target.checked);setPageIndex(0);} }} />
-        <span>Hiển thị cả nhu cầu đã xóa</span>
-      </label>
-      {!loading && page && page.content.length > 0 && <div className="demand-list-filters">
-          <label className="demand-search" htmlFor={prefix + '-search'}>Tìm trong trang
-            <span><Icon name="search" size={18} /><input id={prefix + '-search'} type="search" value={search}
-              placeholder="Tên nhu cầu, trường hoặc địa điểm…" onChange={event => {setSearch(event.target.value);setPreviewId('');}} /></span>
-          </label>
-          <div className="demand-filter-status"><label htmlFor={prefix + '-status'}>Trạng thái nhu cầu</label><select id={prefix + '-status'} value={status}
-            onChange={event => {setStatus(event.target.value);setPreviewId('');}}>
-            <option value="">Tất cả trạng thái</option><option value="DRAFT">Bản nháp</option>
-            <option value="READY">Đã sẵn sàng</option><option value="SENT">Đã gửi hợp tác</option>
-          </select></div>
-          {(search || status) && <button type="button" className="secondary" onClick={() => {setSearch('');setStatus('');setPreviewId('');}}>Xóa bộ lọc nhu cầu</button>}
+        {!loading && page && page.content.length > 0 && <div className="demand-list-filters">
+          <div className="demand-search">
+            <label className="cooperation-sr-only" htmlFor={prefix + '-search'}>Tìm trong trang</label>
+            <span><Icon name="search" size={16} /><input id={prefix + '-search'} type="search" value={search}
+              placeholder="Tìm tên nhu cầu, trường hoặc địa điểm…" onChange={event => {setSearch(event.target.value);setPreviewId('');}} /></span>
+          </div>
+          <div className="demand-filter-status">
+            <label className="cooperation-sr-only" htmlFor={prefix + '-status'}>Trạng thái nhu cầu</label>
+            <select id={prefix + '-status'} value={status} onChange={event => {setStatus(event.target.value);setPreviewId('');}}>
+              <option value="">Tất cả trạng thái</option>{Object.entries(demandStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </select>
+          </div>
+          {(search || status) && <button type="button" className="secondary" onClick={() => {setSearch('');setStatus('');setPreviewId('');}}>Xóa bộ lọc</button>}
         </div>}
+        {(deletedCount > 0 || includeDeleted) && <label className="demand-deleted-filter" htmlFor={prefix + '-include-deleted'}>
+          <input id={prefix + '-include-deleted'} type="checkbox" checked={includeDeleted} disabled={blocked}
+            onChange={event => { if (canLeaveDemand()) {setIncludeDeleted(event.target.checked);setPageIndex(0);} }} />
+          <span>Xem cả nhu cầu đã xóa</span>{deletedCount > 0 && <span className="demand-deleted-count" aria-hidden="true">{deletedCount}</span>}
+        </label>}
       </div>
       {loading ? <LoadingState /> : page && page.content.length === 0 ? <EmptyState icon="briefcase" title="Chưa có nhu cầu"
         description="Tạo bản nháp đầu tiên cho doanh nghiệp này." /> : page && <>
@@ -168,60 +229,43 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded }: {
             <thead><tr><th>Vị trí / nhu cầu</th><th>Trạng thái</th><th>Thời gian thực tập</th><th>Chỉ tiêu</th><th>Thao tác</th></tr></thead>
             <tbody>{visible.map(record => <tr key={record.demandId}
               className={'demand-clickable-row' + (previewId === record.demandId ? ' table-row-selected' : '')}
-              tabIndex={blocked ? -1 : 0} aria-expanded={previewId === record.demandId} aria-disabled={blocked || undefined}
+              {...recordRow(row => openPreview(record, row), blocked)} aria-expanded={previewId === record.demandId}
               aria-controls={previewId === record.demandId ? prefix + '-preview' : undefined}
-              onClick={event => {
-                if (event.target instanceof Element && event.target.closest('button, a, input, select, textarea, label, [role="button"]')) return;
-                const selection = window.getSelection();
-                if (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) return;
-                openPreview(record, event.currentTarget);
-              }}
-              onKeyDown={event => {
-                if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return;
-                event.preventDefault(); openPreview(record, event.currentTarget);
-              }}>
+              >
               <th scope="row" data-label="Vị trí / nhu cầu"><div className="demand-list-identity"><span className="demand-position-icon"><Icon name="briefcase" size={19} /></span><div>
                 <h3>{record.data.title}</h3><p className="demand-school-name">{schools[record.data.schoolOrgId] || 'Trường đối tác'}</p>
                 <DemandSkillSummary required={record.data.required.skills.length} preferred={record.data.preferred.length} />
               </div></div></th>
-              <td data-label="Trạng thái"><DemandStatus demand={record} />
+              <td data-label="Trạng thái"><DemandStatus demand={record} cooperationState={cooperationState(record)} />
                 {record.validationState !== 'VALID' && <p className="field-hint">Tiêu chí cần kiểm tra</p>}</td>
               <td data-label="Thời gian thực tập"><div className="demand-period"><span><Icon name="calendar" size={15} />{formatDateDMY(record.data.required.dateRange.startDate)}</span><span>đến {formatDateDMY(record.data.required.dateRange.endDate)}</span></div></td>
               <td data-label="Chỉ tiêu"><span className="demand-quantity"><b>{record.data.quantity}</b> vị trí</span></td>
               <td data-label="Thao tác"><div className="button-row demand-row-actions">
-                <button className="secondary" id={prefix + '-view-' + record.demandId} aria-expanded={previewId === record.demandId}
-                  aria-controls={prefix + '-preview'} disabled={blocked} onClick={event => openPreview(record, event.currentTarget, true)}><Icon name="eye" size={14} />Xem chi tiết<span className="cooperation-sr-only"> {record.data.title}</span></button>
-                {record.softDeletedAt ? lifecycleAllowed(record) && <button className="secondary" disabled={blocked} onClick={() => void lifecycle(record, 'restore')}><Icon name="refresh" size={14} />Khôi phục nhu cầu<span className="cooperation-sr-only"> {record.data.title}</span></button>
-                  : record.state === 'READY' && lifecycleAllowed(record) && <button className="secondary" disabled={blocked} onClick={() => void lifecycle(record, 'reopen')}><Icon name="refresh" size={14} />Mở lại bản nháp<span className="cooperation-sr-only"> {record.data.title}</span></button>}
-                {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary" disabled={blocked}
-                  onClick={() => open(record)}><Icon name="edit" size={14} />Sửa bản nháp<span className="cooperation-sr-only"> {record.data.title}</span></button>}
-                {!record.cooperationId && record.state === 'DRAFT' && !record.softDeletedAt && <button className="t5-btn-teal" disabled={blocked}
-                  onClick={() => void submitCooperation(record)}><Icon name="arrow-right" size={14} />Gửi yêu cầu hợp tác<span className="cooperation-sr-only"> {record.data.title}</span></button>}
-                {!record.softDeletedAt && lifecycleAllowed(record) && <button className="danger" disabled={blocked}
-                  onClick={() => void lifecycle(record, 'soft-delete')}><Icon name="trash" size={14} />Xóa nhu cầu<span className="cooperation-sr-only"> {record.data.title}</span></button>}
+                {!record.cooperationId && record.state === 'DRAFT' && !record.softDeletedAt && <button className="t5-btn-teal demand-action-send" disabled={blocked}
+                  aria-label={'Gửi yêu cầu hợp tác ' + record.data.title} title="Gửi yêu cầu hợp tác"
+                  onClick={() => void submitCooperation(record)}><Icon name="arrow-right" size={14} />Gửi hợp tác</button>}
+                <button className="secondary demand-icon-btn" id={prefix + '-view-' + record.demandId} aria-expanded={previewId === record.demandId}
+                  aria-controls={prefix + '-preview'} aria-label={'Xem chi tiết ' + record.data.title} title="Xem chi tiết"
+                  disabled={blocked} onClick={event => openPreview(record, event.currentTarget, true)}><Icon name="eye" size={15} /></button>
+                {record.softDeletedAt ? lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Khôi phục nhu cầu ' + record.data.title} title="Khôi phục nhu cầu" disabled={blocked} onClick={() => void lifecycle(record, 'restore')}><Icon name="refresh" size={15} /></button>
+                  : record.state === 'READY' && lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Mở lại bản nháp ' + record.data.title} title="Mở lại bản nháp" disabled={blocked} onClick={() => void lifecycle(record, 'reopen')}><Icon name="refresh" size={15} /></button>}
+                {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary demand-icon-btn" aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
+                  onClick={() => open(record)}><Icon name="edit" size={15} /></button>}
+                {!record.softDeletedAt && lifecycleAllowed(record) && <button className="danger demand-icon-btn" aria-label={'Xóa nhu cầu ' + record.data.title} title="Xóa nhu cầu" disabled={blocked}
+                  onClick={() => void lifecycle(record, 'soft-delete')}><Icon name="trash" size={15} /></button>}
               </div></td>
             </tr>)}</tbody>
           </table>
         </div>}
-        {page.totalPages > 1 && <div className="pagination"><span className="pagination-summary">{page.totalElements} kết quả · Trang {page.page + 1}/{Math.max(1, page.totalPages)}</span>
-          <div className="pagination-buttons">
-            <button className="secondary" disabled={blocked || page.page === 0} onClick={() => setPageIndex(page.page - 1)}>Trước</button>
-            <button className="secondary" disabled={blocked || page.page + 1 >= page.totalPages} onClick={() => setPageIndex(page.page + 1)}>Sau</button>
-          </div>
-        </div>}
+        {page.totalPages > 1 && <PagerNav page={page.page} totalPages={page.totalPages} totalElements={page.totalElements} busy={blocked} onChange={setPageIndex} ariaLabel="Phân trang nhu cầu" />}
       </>}
     </section>
-    {preview && <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} schoolName={schools[preview.data.schoolOrgId]}
+    {preview && <WorkflowDetailDialog key={preview.demandId} className="demand-view-dialog" label="Chi tiết nhu cầu thực tập" onClose={() => setPreviewId('')}>
+      <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} cooperationState={cooperationState(preview)} schoolName={schools[preview.data.schoolOrgId]}
       onClose={() => {
         setPreviewId('');
         if (previewOpener.current?.isConnected) previewOpener.current.focus();
         else document.getElementById(prefix + '-view-' + preview.demandId)?.focus();
-      }} />}
-    {editor && <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record}
-      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
-        setEditor(null); setUnconfirmed(false); setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}.`);
-        setPageIndex(0); setRefresh(value => value + 1);
-        window.dispatchEvent(new Event('cooperation-data-updated'));
-      }} />}
+      }} /></WorkflowDetailDialog>}
   </>;
 }

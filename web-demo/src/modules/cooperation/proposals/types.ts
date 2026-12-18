@@ -1,6 +1,11 @@
+export type ScreeningDecisionSummary = {
+  status: 'NOT_REQUIRED' | 'PENDING' | 'PASSED' | 'FAILED' | 'REVIEWING' | 'INVALID' | 'UNAVAILABLE' | 'RESTRICTED';
+  required: boolean; satisfied: boolean; reasonCode: string | null; requiredRounds: number; passedRounds: number;
+  rounds: { roundNo: number; method: 'INTERVIEW' | 'WRITTEN'; state: string; outcome: 'PASS' | 'FAIL' | null; publishedAt: string | null }[];
+};
 export type EnterpriseProposal = {
   proposalItemId: string; cooperationId: string; state: string; version: number;
-  shareId: string; reservationUntil: string;
+  shareId: string; reservationUntil: string; screening?: ScreeningDecisionSummary | null;
 };
 export type EnterpriseProposalBatch = { batchId: string; cooperationId: string; visibleProposalCount: number };
 export type SchoolProposal = Omit<EnterpriseProposal, 'shareId'> & {

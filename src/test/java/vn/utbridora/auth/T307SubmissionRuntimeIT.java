@@ -199,7 +199,7 @@ class T307SubmissionRuntimeIT {
     @Test void fileModeStaysClosedAndInvalidUrlsCannotCreateArtifacts() throws Exception {
         var owner=login(student,null);
         var fileRequest=new LinkedHashMap<>(input(2,"https://example.test/unused"));fileRequest.put("url",null);fileRequest.put("fileIds",List.of(id()));
-        assertEquals("DEPENDENCY_UNAVAILABLE",node(owner.call("POST",submissions(),fileRequest,id(),true),503).get("errorCode").asString());
+        assertEquals("RESOURCE_NOT_FOUND",node(owner.call("POST",submissions(),fileRequest,id(),true),404).get("errorCode").asString());
         for(String url:List.of("http://example.test/plain","https://user@example.test/private")) {
             assertEquals("SCHEMA_VALIDATION",node(owner.call("POST",submissions(),input(2,url),id(),true),400).get("errorCode").asString());
         }

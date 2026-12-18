@@ -1,0 +1,1972 @@
+{
+  "status": "ALL_NOT_RUN",
+  "qaCasesExecuted": false,
+  "inheritedCurrentCases": 63,
+  "newContractCases": 24,
+  "excludedFutureCase": "DP-AC-45",
+  "cases": [
+    {
+      "id": "DP-AC-01",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "ACTIVE, email proof đúng email, không role/membership/application",
+      "when": "Mở discovery",
+      "then": "Đọc đúng projection opt-in; không yêu cầu tạo application",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-02",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "ACTIVE chưa proof",
+      "when": "Mở list/detail/media",
+      "then": "Bị chặn; có CTA xác thực email; không trả target DTO",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-03",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Chỉ challenge/token email chưa dùng hoặc claimpending",
+      "when": "Gọi discovery",
+      "then": "Không coi là proof",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-04",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "User đổi email sau proof",
+      "when": "Dùng session/URL cũ",
+      "then": "Proof cũ không đủ; tái xác thực đúng email",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-05",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Account bị khóa/emergency ACCOUNT/session stale",
+      "when": "Gọi list/detail/Range",
+      "then": "Deny theo nền, cache bị bỏ",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-06",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Application REJECTED/WITHDRAWN, account và proof vẫn hợp lệ",
+      "when": "Chủ động dùng discovery",
+      "then": "Chính sách SELF kiểm độc lập; không tạo business grant",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-07",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Internal PUBLISHED nhưng chưa release sớm",
+      "when": "Search tên chính xác, detail hoặc assetID biết trước",
+      "then": "Không lộ nội dung/count/media cho audience sớm",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-08",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Profile cũ được migration",
+      "when": "Nâng cấp",
+      "then": "DISCOVERY=false; giữ snapshot/opt-in nội bộ cũ",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-09",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Target có publication/release và nhóm field hợp lệ",
+      "when": "Discovery trả DTO",
+      "then": "Giới thiệu đầy đủ/nhu cầu đủ đánh giá; website/số dự kiến/activity chỉ nhóm được chọn và có source/privacy; không EMAIL/PHONE/private IDs nguồn",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01",
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-10",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Client sửa audience/header/orgId",
+      "when": "Gọi full API bằng proof-only",
+      "then": "Không lấy full projection hoặc business permission",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01",
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-11",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Full reader xuống chế độ giới hạn",
+      "when": "Đổi chế độ/workspace",
+      "then": "Không full data trong DOM/cache/objectURL; không fallback âm thầm",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01",
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-12",
+      "requirementIds": [
+        "DPR-02",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Nhiều membership/application",
+      "when": "Mở full mode hoặc CTA hoàn tất",
+      "then": "Chọn workspace/hồ sơ rõ, không lấy phần tử đầu",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01",
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-13",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Chưa application",
+      "when": "Bấm Hoàn tất xác minh",
+      "then": "Mở chọn loại/bắt đầu có chủ đích, chưa tạo application từ hành động xem",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-14",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Có SUBMITTED",
+      "when": "Bấm CTA từ discovery",
+      "then": "Đến đúng trạng thái theo dõi, không submit lại",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-15",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Proof-only biết receiverId và API connection",
+      "when": "POST lệnh trực tiếp",
+      "then": "Deny, không request/quota/outbox/audit business giả",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-16",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Full directory chưa profile của mình",
+      "when": "Xem đối tác rồi gửi",
+      "then": "Xem được; cần publish trước gửi theo NET-CON",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-17",
+      "requirementIds": [
+        "DPR-08",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Target tắt tiếp nhận",
+      "when": "Mở profile/gửi mới",
+      "then": "Xem theo publication scope; chặn gửi mới; request cũ không tự xóa",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-18",
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Target không publish/ngoài scope",
+      "when": "Search/filter facets/count/paging",
+      "then": "Lọc trước count; không suy tổng ẩn qua facets",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-19",
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Nhiều profile trùng tên/Unicode",
+      "when": "Phân trang",
+      "then": "Sort tên chuẩn hóa+ID ổn định trong dữ liệu hiện hành, không mất quyền do filter",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-20",
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Cùng account nhiều instance/session",
+      "when": "Vượt sharedquota",
+      "then": "429 có Retry-After, không rate limit chỉ RAM một instance",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-21",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Owner sửa nháp",
+      "when": "Preview hai audience",
+      "then": "Đúng field từng projection; current publication không thay; không publishedAt giả",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-22",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Publication mới + xác nhận release",
+      "when": "Publish đồng thời hoặc retry",
+      "then": "Một snapshot/release hiệu lực, CAS/idempotency, không ghi nửa chừng",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-23",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Owner công bố bản mới không xác nhận audience sớm",
+      "when": "Xác nhận dialog",
+      "then": "Bản mới nội bộ; earlyvisibility dừng đúng lời giải thích",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-24",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Release sớm bị tắt",
+      "when": "Fetch list/detail/media/Range sau commit",
+      "then": "Không phục vụ sớm; full audience hợp lệ vẫn đọc được",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-25",
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Gỡ toàn bộ publication",
+      "when": "Dùng URL/cache cũ gọi tiếp",
+      "then": "Không phục vụ ngoài owner/reviewer purpose, history vẫn giữ",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-02",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-26",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Primary owner mất mandate, không current manager/receiver nhưng publication/release hợp lệ",
+      "when": "Gọi profile, quản lý và gửi mới",
+      "then": "Profile vẫn đọc theo audience; người cũ không quản lý; tạm ngừng nhận mới, không tự ẩn/tự cấp người thay",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-27",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Một thành viên thường rời, primary vẫn hợp lệ",
+      "when": "Xem publication",
+      "then": "Không tự ẩn cả organization",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-28",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Đại diện mới tiếp nhận bản chưa từng unpublish/withdraw",
+      "when": "Đăng nhập quản lý",
+      "then": "Quyền theo grants mới, không buộc republish chỉ để bản hợp lệ tiếp tục hiện; release đã rút vẫn không tự phục hồi",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-29",
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Target SUSPENDED/emergency org",
+      "when": "List/detail/media và CTA từ tab cũ",
+      "then": "Kiểm hiện hành, chặn phục vụ/mutation theo scope; không tiết lộ privatecause",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-30",
+      "requirementIds": [
+        "NET-PRF-04",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Ảnh SVG/HTML, quá2MiB, sai root hoặc PENDING/REJECTED",
+      "when": "Upload/publish/read",
+      "then": "Không thay current ảnh; chưa CLEAN không ra directory",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-31",
+      "requirementIds": [
+        "NET-PRF-04",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "JPEG có EXIF/GPS",
+      "when": "Pipeline media",
+      "then": "Bytes sanitize được scan; final hash/size khớp bytes phục vụ",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-32",
+      "requirementIds": [
+        "NET-PRF-08",
+        "DPR-11"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Tổ chức không logo/cover, chưa lịch sử",
+      "when": "Card/detail",
+      "then": "Placeholder cùng chất lượng; không sao/score hoặc tự hạ sort",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-05",
+        "QD-06",
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-33",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Source đủ coverage, thực sự rỗng",
+      "when": "Chiếu activity",
+      "then": "NO_RECORDED_ACTIVITY đúng phạm vi, không khẳng định lịch sử ngoài nền tảng",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-34",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Legacy thiếu nguồn hoặc chưa adapter",
+      "when": "Chiếu activity",
+      "then": "SOURCE_INCOMPLETE, value=null; không0 hoặc dữ liệu mẫu",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-35",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Hoạt động private/không đồng ý công bố",
+      "when": "Chiếu ra ngoài",
+      "then": "Không số lượng bị ẩn/partnername/hasHistory làm sidechannel",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-36",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Source timeout hoặc stale",
+      "when": "Refresh activity",
+      "then": "asOf không giả làm mới; trạng thái lỗi/cũ theo policy; profile còn dùng được",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-37",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Ba Cooperation cùng một partner",
+      "when": "Tính distinct theo definition đủ quyền",
+      "then": "Dedup counterpart, không đếm ba partner; mọi count còn phải privacy gate",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-38",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Request ACCEPTED, verification APPROVED, Cooperation APPROVED",
+      "when": "Đếm completedActivities",
+      "then": "Không coi các state này là completion source",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-39",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Source event trùng/trễ/correction/cancel",
+      "when": "Replay/rebuild",
+      "then": "Xác định theo source watermark và definition; không tăng mù",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-40",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Consent/timeline release bị rút",
+      "when": "Read/cache lần sau",
+      "then": "Không phát hành số/tên/snapshot metric cũ; business history vẫn đúng quyền",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-41",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Source chỉ có chấp thuận của Trường A",
+      "when": "Trường B xem",
+      "then": "Không nhãn B đã chấp thuận hoặc bảo lãnh toàn mạng",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-42",
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07",
+        "NET-PRF-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "MOCK/DEMO",
+      "when": "Render badge/metric",
+      "then": "Nhãn mô phỏng gần dữ liệu; không gán xác minh pháp lý thật",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07",
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-43",
+      "requirementIds": [
+        "NET-UX-02",
+        "NET-UX-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Có input chưa lưu, validation/409/503",
+      "when": "Chuyển route/back/workspace hoặc lưu lỗi",
+      "then": "Dirty guard; input giữ phù hợp, không PII localStorage, không merge quyền tự động",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-44",
+      "requirementIds": [
+        "NET-UX-02",
+        "NET-UX-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Width320/390/1366 và keyboard/reducedmotion",
+      "when": "Search/detail/editor/dialog",
+      "then": "Không tràn/cheCTA; labels/focus/aria-live và đóng/mở dialog dùng được",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04",
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-46",
+      "requirementIds": [
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Publication/release thu hồi giữa list và media",
+      "when": "Fetch detail/Range",
+      "then": "Recheck từng request, deny; không hứa xóa nội dung đã tải trên thiết bị",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-47",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Cá nhân chưa application/affiliation, chọn/bỏ qua mục đích Nhà trường/Doanh nghiệp",
+      "when": "Khám phá",
+      "then": "Mục đích chỉ cá nhân hóa filter; không cấp role hoặc thay eligibility",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-48",
+      "requirementIds": [
+        "DPR-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Tài khoản sinh viên/nhân sự ACTIVE+proof, publisher cân nhắc chia sẻ",
+      "when": "Eligibility và consent",
+      "then": "Phạm vi đọc đúng như mọi cá nhân đáp ứng; copy không hứa chỉ trường/DN xem",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-01"
+      ]
+    },
+    {
+      "id": "DP-AC-49",
+      "requirementIds": [
+        "DPR-04"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Tổ chức cũ chỉ published nội bộ",
+      "when": "Mở lời mời/confirm audience",
+      "then": "Checkbox không chọn sẵn; nói rõ người chưa affiliation và nhóm field; không tự mở rộng release",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-02"
+      ]
+    },
+    {
+      "id": "DP-AC-50",
+      "requirementIds": [
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Có mô tả/điều kiện/lịch/mentor đã công bố sớm; website/số dự kiến chưa chọn",
+      "when": "Xem detail sớm",
+      "then": "Đọc đủ thông tin chọn đối tác; không khóa teaser; không lộ hai nhóm chưa đồng ý",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-51",
+      "requirementIds": [
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Owner rút riêng nhóm website hoặc số dự kiến hoặc hoạt động",
+      "when": "Read lần sau",
+      "then": "Chỉ nhóm tương ứng bị ẩn; profile cơ bản còn, không giữ field cũ qua cache",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-03"
+      ]
+    },
+    {
+      "id": "DP-AC-52",
+      "requirementIds": [
+        "DPR-03"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Người từng publish mất mandate, người quản lý khác còn đủ quyền",
+      "when": "GET/profile và mutation",
+      "then": "Bản hợp lệ vẫn hiện; người cũ bị chặn, người mới theo grants, không cần republish để hiện",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-53",
+      "requirementIds": [
+        "DPR-03"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Không current receiver, stored acceptingConnections=true",
+      "when": "Xem card/detail và POST mới",
+      "then": "“Tạm ngừng nhận đề nghị mới”; snapshot còn; chặn trực tiếp server, không chỉ disabledbutton",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-54",
+      "requirementIds": [
+        "DPR-03"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "ACCOUNT/MANDATE restriction một actor, không org/content restriction",
+      "when": "Read publication/notify request",
+      "then": "Chặn đúng actor, tính lại receiver; không tự ẩn tổ chức hoặc gửi người cũ",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-55",
+      "requirementIds": [
+        "DPR-03"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Quyết định gỡ nội dung/ORG suspension đúng scope",
+      "when": "GET/list/media",
+      "then": "Ẩn theo quyết định hiện hành; không lấy visibility độc lập để bypass restriction",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-04"
+      ]
+    },
+    {
+      "id": "DP-AC-56",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Admin có purpose chọn tổ chức để mời",
+      "when": "Tạo/gửi/read lời mời",
+      "then": "Không publication/release/membership được tạo; chỉ notice đúng scope, chưa đồng ý",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-57",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Tổ chức không current manager hoặc link mở bởi người đã mất quyền",
+      "when": "Gửi/mở invitation",
+      "then": "Recovery theo nền hoặc deny; không dùng legacy contact làm authority",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-58",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Publisher từ chối, để sau, không phản hồi hoặc invitation hết hạn",
+      "when": "Worker/reader chạy",
+      "then": "Không opt-in, không auto công bố; bản nội bộ không đổi",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-59",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Retry/campaign trùng/nhiều instance hoặc người nhận vừa mất authority",
+      "when": "Dispatch/reminder",
+      "then": "Dedup campaign+org+audience, quota/retry nền; không gửi trùng hoặc giữ người cũ",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-60",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Publication/fieldset/policy thay đổi sau preview lời mời",
+      "when": "Confirm opt-in từ tab cũ",
+      "then": "CAS/projection/policy mismatch yêu cầu xem lại; không áp đồng ý cũ lên nội dung mới",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-61",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Không hồ sơ nào release sớm",
+      "when": "Mở danh bạ khi ra mắt",
+      "then": "Empty thật với hướng dẫn; không lộ tổng tổ chức ẩn, không tự publish hoặc sample cards",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-62",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Có trang hướng dẫn/mẫu DEMO riêng",
+      "when": "Search/count/sort danh bạ thật",
+      "then": "DEMO không vào kết quả/metric thật; nhãn tách biệt và không được dùng làm launch coverage",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-63",
+      "requirementIds": [
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Tổ chức đã tự opt-in, invitation cũ sau đó hết hạn/từ chối campaign",
+      "when": "Xử lý trạng thái mời",
+      "then": "Không vô hiệu release độc lập; invite state không thay publication authority",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-07"
+      ]
+    },
+    {
+      "id": "DP-AC-64",
+      "requirementIds": [
+        "DPR-11"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Chưa chốt contract bookmark/AI",
+      "when": "Triển khai/review lượt3/4",
+      "then": "Không API/storage/provider/nút thật cho hai backlog; luồng khám phá/công bố không phụ thuộc chúng",
+      "source": "REVIEW02_UNEXECUTED_CASE",
+      "decisions": [
+        "QD-05",
+        "QD-06",
+        "QD-07"
+      ]
+    },
+    {
+      "id": "CD-AC-01",
+      "decisions": [
+        "QD-01"
+      ],
+      "requirementIds": [
+        "DPR-01",
+        "DPR-02",
+        "DPR-08"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Proof-only/student identity",
+      "when": "GET discovery vs full and direct connection",
+      "then": "Only opted-in early projection, no full/action/write/quota/outbox business effect",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-02",
+      "decisions": [
+        "QD-02"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Same preview, two actors or tabs",
+      "when": "Concurrent publish/release CAS",
+      "then": "Only one current effect, wrong key/payload409; no orphan publication",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-03",
+      "decisions": [
+        "QD-02"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Receipt expired or actor lost authority",
+      "when": "Confirm/replay",
+      "then": "PREVIEW_EXPIRED or FORBIDDEN; receipt never grants authority",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-04",
+      "decisions": [
+        "QD-02"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Legal/source/file/selection version changed",
+      "when": "Confirm old preview",
+      "then": "PREVIEW_STALE; exact audience preview again",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-05",
+      "decisions": [
+        "QD-02"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Legacy full-only publish after early release",
+      "when": "Call old publish DTO",
+      "then": "New version full only; old early release not carried forward",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-06",
+      "decisions": [
+        "QD-02"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "CORE/website/places/activity chosen differently for audiences",
+      "when": "Preview and commit",
+      "then": "Exact per-audience allowlist; groups absent by default",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-07",
+      "decisions": [
+        "QD-02"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Early group/CORE withdrawn or full unpublished",
+      "when": "GET new/legacy detail and media Range",
+      "then": "Current scope denied including legacy paths, historical root guard unchanged",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-08",
+      "decisions": [
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Publisher mandate revoked, publication valid",
+      "when": "Read and manage",
+      "then": "Visible under audience, actor denied; no receiver pause alone hides publication",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-09",
+      "decisions": [
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Receiver mandate revokes concurrently with send",
+      "when": "Pair/quota/source-fenced create",
+      "then": "No new request commits using stale receiver readiness; existing relations unchanged",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-10",
+      "decisions": [
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-03",
+        "DPR-09"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Account-only restriction vs org/content restriction",
+      "when": "Directory read and actor operations",
+      "then": "No implied organization takedown; explicit org/content scope still enforced",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-11",
+      "decisions": [
+        "QD-03"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Full contact WEBSITE present, WEBSITE group off",
+      "when": "Project both audiences",
+      "then": "No website bypass via contacts; early never EMAIL/PHONE",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-12",
+      "decisions": [
+        "QD-03"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Invisible target with known org/file IDs",
+      "when": "Count/facet/detail/Range",
+      "then": "No source IDs/hidden totals/private reason, same404 missing/out-of-scope",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-13",
+      "decisions": [
+        "QD-06"
+      ],
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07"
+      ],
+      "appliesInBatches": [
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Proven activation vs legacy-only created_at",
+      "when": "Capture activation metric",
+      "then": "Only authoritative original decision date; legacy SOURCE_INCOMPLETE/null",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-14",
+      "decisions": [
+        "QD-06"
+      ],
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07"
+      ],
+      "appliesInBatches": [
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Same activation proof recertified; then corrected",
+      "when": "Read current source",
+      "then": "asOf only source-certified cutoff; correction suppresses until new preview/release",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-15",
+      "decisions": [
+        "QD-06"
+      ],
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07"
+      ],
+      "appliesInBatches": [
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "APPROVED cooperation, ACCEPTED connection, completed Case",
+      "when": "Read deferred metrics",
+      "then": "No completion counts or history inference; numeric schema rejected",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-16",
+      "decisions": [
+        "QD-06"
+      ],
+      "requirementIds": [
+        "DPR-11",
+        "NET-GOV-07"
+      ],
+      "appliesInBatches": [
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Source unavailable/stale or activity privacy withdrawn",
+      "when": "Read/cache",
+      "then": "null and correct state, no hasHistory/hidden count; profile introduction still available",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-17",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Repeated queue across instances/campaign duplicates",
+      "when": "Queue/dispatch",
+      "then": "Unique campaign/org/audience and shared budget, one logical invitation",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-18",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "No current manager or manager changed before dispatch",
+      "when": "Worker/login/deep link",
+      "then": "Resolve current authority or cancel/recovery, no legacy recipient grant",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-19",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "GET invitation then VIEW/LATER/DECLINE command",
+      "when": "Observe state/release",
+      "then": "GET side-effect-free; commands audit/CAS, no release; no automatic reminders",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-20",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Declined/expired campaign but independent voluntary release valid",
+      "when": "Process invitation",
+      "then": "No invalidation of lawful release; campaign state not authorization",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-21",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "No released organizations or filtered miss or source error",
+      "when": "Read list",
+      "then": "Distinct truthful empty/filter-empty/error; no sample/old private profile injection",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-22",
+      "decisions": [
+        "QD-05"
+      ],
+      "requirementIds": [
+        "DPR-04",
+        "DPR-05",
+        "DPR-06"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "School/enterprise new/established at320/390/1366",
+      "when": "Keyboard, dialogs, editor, detail",
+      "then": "Same quality/layout, no overflow or tenure/reputation rank; missing source not0",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-23",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Clean/base/converged migration with old snapshots",
+      "when": "Future upgrade/rollback",
+      "then": "No old SQL/checksum change; early defaultoff; withdrawals not bypassed by rollback",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "CD-AC-24",
+      "decisions": [
+        "QD-07"
+      ],
+      "requirementIds": [
+        "DPR-10",
+        "DPR-12"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "No approved bookmark/AI contract",
+      "when": "Review routes/UI/schema/batch gates",
+      "then": "No storage/provider/button/dependency for backlog",
+      "source": "CONTRACT_RC2_PLANNED"
+    },
+    {
+      "id": "FR-AC-01",
+      "reviewItem": 1,
+      "decisions": [
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-03",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Stored preference true; no current receiver",
+      "when": "Read card/detail and receiving=true filter",
+      "then": "PAUSED, no true result, no SEND_CONNECTION; publication remains visible",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-02",
+      "reviewItem": 1,
+      "decisions": [
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-03",
+        "NET-CON-01"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Current receiver source unavailable or B4 connection feature off",
+      "when": "Read without filter, then with receiving filter",
+      "then": "Unfiltered profile remains usable with UNAVAILABLE; filtered query503, no false count",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-03",
+      "reviewItem": 2,
+      "decisions": [
+        "QD-01",
+        "QD-03"
+      ],
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Same identity across modes/workspaces/legacy aliases",
+      "when": "Read61 JSON/metadata requests within60s",
+      "then": "One shared rolling budget,429 Retry-After; binary bytes not counted as JSON",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-04",
+      "reviewItem": 2,
+      "decisions": [
+        "QD-01",
+        "QD-03"
+      ],
+      "requirementIds": [
+        "DPR-07"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Unknown/repeated query, size101, malformed date, reversed interval, invalid sector pair",
+      "when": "Parse query",
+      "then": "400 with common error envelope; keep default25/max100 and source scope before count",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-05",
+      "reviewItem": 3,
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "New or legacy mutation uses arbitrary idempotency string",
+      "when": "Parse before effect",
+      "then": "Reject noncanonical UUID; common Error fields kept, no new traceId envelope",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-06",
+      "reviewItem": 3,
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Error503 after bounded deadlock retries",
+      "when": "Serialize error",
+      "then": "RETRYABLE_CONFLICT appears in registry and common Error; no DB partial effect",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-07",
+      "reviewItem": 3,
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Migration bootstrap and legacy full publication",
+      "when": "Check plan/constraints/catalog metadata",
+      "then": "Nullable pointer bootstrap, no early import; legacy unknown grant time staysnull; explicit campaign grant required",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-08",
+      "reviewItem": 3,
+      "decisions": [
+        "QD-02",
+        "QD-04"
+      ],
+      "requirementIds": [
+        "DPR-05",
+        "DPR-09",
+        "DPR-10"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Outer hidden activity or duplicate audiences or metricKeys without ACTIVITY",
+      "when": "Validate declared response/request",
+      "then": "Schema rejects hidden value/timeline and contradictory selections",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    },
+    {
+      "id": "FR-AC-09",
+      "reviewItem": 4,
+      "decisions": [
+        "QD-03",
+        "QD-05",
+        "QD-06"
+      ],
+      "requirementIds": [
+        "DPR-06",
+        "DPR-11"
+      ],
+      "appliesInBatches": [
+        3,
+        4
+      ],
+      "status": "NOT_RUN",
+      "given": "Early/full preview of same draft; selections differ",
+      "when": "Compare every CORE and optional field",
+      "then": "Place/sector/mentor/placeholder present in both; contacts only full, optional groups exact; pending file prevents simulated confirm",
+      "source": "RC2_FINAL_REVIEW_PLANNED"
+    }
+  ],
+  "newFinalReviewCases": 9
+}

@@ -29,7 +29,7 @@ public class InvitationClaims {
         return jdbc.query("SELECT * FROM invitation_claims WHERE "+column+"=?"+(lock?" FOR UPDATE":""),(r,n)->new Claim(r.getString("id"),r.getString("email_canonical"),r.getString("context_kind"),r.getString("school_org_id"),r.getString("roster_id"),r.getString("invitation_ref_id"),r.getString("expected_user_id"),r.getString("user_id"),r.getString("claim_state"),r.getLong("version"),r.getLong("generation"),r.getString("current_token_id"),instant(r,"last_issued_at")),value).stream().findFirst();
     }
     public boolean permitsRoster(Claim c,String school,String roster) {
-        return c.generation()==0 && c.token()==null && c.state().equals("PENDING")
+        return c.context().equals("LEGACY") && c.generation()==0 && c.token()==null && c.state().equals("PENDING")
             || c.context().equals("ROSTER") && c.state().equals("PENDING") && Objects.equals(c.school(),school) && Objects.equals(c.roster(),roster);
     }
     public Claim attachRoster(Claim c,String school,String roster,String expectedUser) {
@@ -55,12 +55,13 @@ public class InvitationClaims {
     }
     public void forbidPendingRosterTakeover(String email) {
         var c=lockEmail(email);
-        if(c.context().equals("ROSTER") && c.state().equals("PENDING")) throw failure(409,"ACTIVATION_NOT_PENDING");
+        if(Set.of("ROSTER","ORG_REG","ORG_MEMBER").contains(c.context()) && c.state().equals("PENDING")) throw failure(409,"ACTIVATION_NOT_PENDING");
     }
     public void registerNonRoster(OneTimeToken token,String context,String invitation,String school) {
         if(!Set.of("LEGACY","MENTOR").contains(context)) throw new IllegalArgumentException();
         var c=lockEmail(token.email);
-        if(c.context().equals("ROSTER") && c.state().equals("PENDING")) throw failure(409,"ACTIVATION_NOT_PENDING");
+        if(jdbc.queryForObject("SELECT COUNT(*) FROM one_time_tokens WHERE claim_id=? AND purpose IN ('ORG_EMAIL_VERIFY','ORG_MEMBER_INVITE') AND consumed_at IS NULL AND revoked_at IS NULL",Long.class,c.id())>0)throw failure(409,"ACTIVATION_NOT_PENDING");
+        if(Set.of("ROSTER","ORG_REG","ORG_MEMBER").contains(c.context()) && c.state().equals("PENDING")) throw failure(409,"ACTIVATION_NOT_PENDING");
         if(c.state().equals("REVIEW_REQUIRED")) throw failure(409,"ACTIVATION_NOT_PENDING");
         if(c.generation()>0 && c.state().equals("PENDING") && !c.context().equals(context)) throw failure(409,"ACTIVATION_NOT_PENDING");
         long generation=c.generation()+1;

@@ -1,0 +1,48 @@
+NGÀY 5 — FREELANCE TUYỂN DỰ ÁN VÀ XÁC NHẬN — 08/12/2026
+
+Phạm vi: API38–53, API73–78, API80, API83, API90 và các truy vấn UI bổ trợ.
+Luồng: doanh nghiệp tạo bản nháp → gửi trường → duyệt → doanh nghiệp công bố
+→ sinh viên ứng tuyển/chọn dữ liệu chia sẻ → doanh nghiệp gửi offer giữ chỗ
+→ chính sinh viên xác nhận phiên bản offer → agreement ACTIVE bất biến.
+Chưa bao gồm bàn giao/nghiệm thu/hủy agreement, chat/họp owner agreement,
+digest và hồi quy tổng thể. Các phần đó vẫn thuộc ngày 6–7.
+
+Ánh xạ kỹ thuật bổ sung, không thay các tệp contract/Word đã đóng băng:
+1. ProjectInput cho thêm cooperationId tùy chọn. Nếu thiếu và có nhiều hợp tác
+   hiện hành cùng doanh nghiệp/trường thì trả 409 PROJECT_SCOPE_AMBIGUOUS.
+   UI chọn chính xác hợp tác/term; không suy quyền từ Placement.
+2. API83 dùng expectedVersion của offer cũ, confirmBy, reasonCode, decisionRef.
+   Hai trường lý do thực thi PD03 đã được duyệt; OfferInput cũ trong catalog
+   chưa mô tả hai trường này. API49 vẫn dùng expectedVersion application.
+3. Thêm GET /freelance/status, /scopes, /me/projects, /projects/{id}/revisions,
+   /projects/{id}/application-options, /applications/{id}/profile,
+   /applications/{id}/offer, /projects/{id}/assignments, /notifications và
+   POST /notifications/{id}/read. Tất cả đều kiểm lại self/chuỗi quyền hiện hành.
+4. POST /projects/{id}/application-drafts {projectRevision} tạo ngữ cảnh tải tệp
+   riêng của sinh viên, hạn tối đa một giờ và không quá hạn nhận đơn. resourceId
+   là UUID bản soạn, resourceType FREELANCE_APPLICATION, purpose
+   FREELANCE_APPLICATION_EVIDENCE. Khi gửi đơn có tệp, UUID này trở thành
+   applicationId. Tất cả tệp phải đúng ngữ cảnh và CLEAN; một tệp không đạt
+   thì rollback cả bộ. Không dùng tệp CV/quyền chia sẻ T5 hiện hữu.
+5. GET /freelance/mail-deliveries và POST /{id}/retry dành DELIVERY_OPERATE;
+   chỉ trả metadata, không nội dung/địa chỉ email/hồ sơ. Retry dùng ReasonCommand,
+   CAS/idempotency, giữ nguyên số lượt SMTP đã bắt đầu, tối đa năm.
+6. Scope picker chỉ trả tên tổ chức và học kỳ thuộc chuỗi quyền. Phân công mới
+   không được cấp cho chính người cấp, không vượt thời hạn/ceiling của mandate.
+
+Bất biến: project lock → application → offer; pending+accepted<=capacity;
+offer thay thế giữ một chỗ và giới hạn 48 giờ từ offer đầu trong application;
+đóng tuyển chặn offer mới/thay thế, giữ offer đã gửi đến hạn; ACCEPT chỉ tự sinh
+viên, đúng version, còn nguồn/enrollment và còn hạn; tạo đúng một agreement.
+Các revision, application và offer cũ được giữ; không tự purge theo retention.
+
+Cờ mặc định OFF: app.freelance.enabled, app.freelance.worker-enabled,
+app.workspace-mail.worker-enabled. Migration V56 chỉ thêm schema/role ceiling,
+không tạo mandate/delegation thật và không kích hoạt worker.
+Email outbox cùng transaction nghiệp vụ, event+recipient dedup, lease/fence,
+kiểm lại security_version/nguồn/quyền/preferences ngay trước SMTP. SENT chỉ là
+SMTP tiếp nhận; timeout có thể đã được SMTP tiếp nhận nên không hứa exactly-once
+delivery. Message-ID cố định theo delivery; không gửi CV/tin nhắn/bài làm trong thư.
+
+Bằng chứng kiểm được ghi ở outputs/workspace-day5-20261208/RESULT.json khi
+kiểm xong. Không suy full QA, nghiệm thu người dùng hoặc đã deploy từ các test.

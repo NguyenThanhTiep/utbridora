@@ -33,6 +33,7 @@ class AdvisorySecurityTest {
         @Bean UserRepository users(){return mock(UserRepository.class);}
         @Bean UserDetailsService userDetails(){return mock(UserDetailsService.class);}
         @Bean AuditService audit(){return mock(AuditService.class);}
+        @Bean vn.utbridora.auth.authorization.EmergencyAuthority emergency(){return mock(vn.utbridora.auth.authorization.EmergencyAuthority.class);}
         @Bean AdvisoryService advisory(){return mock(AdvisoryService.class);}
     }
     AnnotationConfigWebApplicationContext context;MockMvc mvc;AdvisoryService service;UserAccount current;Authentication actor;
@@ -52,4 +53,5 @@ class AdvisorySecurityTest {
     @Test void authenticatedNewRouteReachesBusinessGateNotDefaultDeny() throws Exception {when(service.metadata(any(),eq(id))).thenThrow(WorkflowValues.failure(503,"AI_ADVISORY_DISABLED"));mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.errorCode").value("AI_ADVISORY_DISABLED"));verify(service).metadata(any(),eq(id));}
     @Test void revokedAccountSecurityVersionStopsBeforeController() throws Exception {current.securityVersion=2;mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.errorCode").value("SESSION_EXPIRED"));verifyNoInteractions(service);}
     @Test void unsupportedMethodDoesNotGainAccess() throws Exception {mvc.perform(delete(meta()).servletPath(meta()).with(authentication(actor)).with(csrf())).andExpect(status().isForbidden());verifyNoInteractions(service);}
+    @Test void emergencyDenyStopsCurrentSessionBeforeController()throws Exception {when(context.getBean(vn.utbridora.auth.authorization.EmergencyAuthority.class).denied(id,null,null)).thenReturn(true);mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isUnauthorized());verifyNoInteractions(service);}
 }

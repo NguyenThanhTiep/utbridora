@@ -1,0 +1,941 @@
+{
+  "version": "0.1",
+  "date": "2026-11-29",
+  "status": "DRAFT_FOR_USER_REVIEW",
+  "userApproved": false,
+  "baseBranch": "feature/t5-tax-code-verification",
+  "baseCommit": "86c029285d1364bdf444f1edff2c0547ad6c8300",
+  "baselineHashes": {
+    "docs/srs/UTBridora_SRS_Tong_The_v1.2.4.docx": "92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4",
+    "docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md": "805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012"
+  },
+  "inheritedLifecycleRequirementIds": [
+    "ORG-01",
+    "ORG-02",
+    "ORG-03",
+    "ORG-04",
+    "ORG-05",
+    "ORG-06",
+    "ORG-07",
+    "ORG-08",
+    "ORG-09",
+    "ORG-10",
+    "ORG-11",
+    "ORG-12",
+    "ORG-13",
+    "ORG-14",
+    "ORG-15",
+    "ORG-16",
+    "ORG-17",
+    "ORG-18",
+    "ORG-19",
+    "ORG-20",
+    "ORG-21",
+    "ORG-22",
+    "ORG-23",
+    "ORG-24",
+    "ORG-25",
+    "ORG-26",
+    "ORG-27",
+    "ORG-28",
+    "ORG-29",
+    "ORG-30",
+    "ORG-31",
+    "ORG-32",
+    "ORG-33",
+    "ORG-34",
+    "ORG-35",
+    "ORG-36"
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "proposal": "Danh bạ đầy đủ chỉ mở cho workspace tổ chức VERIFIED có membership và authority hiện hành; Admin cần mục đích quản trị riêng",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-02",
+      "proposal": "Tổ chức tự chọn công bố hồ sơ; kích hoạt tổ chức không tự công khai logo, mô tả hoặc tên cán bộ",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-03",
+      "proposal": "Admin quyết định kích hoạt và quyền đại diện; không tự approve bằng MST, OCR, email hoặc điểm tương đồng",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-04",
+      "proposal": "Chấp nhận kết nối là tùy chọn trước T5; đối tác đã quen biết đi thẳng vào quy trình T5 hợp lệ",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-05",
+      "proposal": "Một đề nghị đang mở cho mỗi cặp school–enterprise; thời hạn 30 ngày kể từ lần gửi đầu; bổ sung không tự kéo dài",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-06",
+      "proposal": "Sau DECLINED, mở đề nghị mới cho cùng cặp sau 7 ngày; tối đa 10 đề nghị mới/tổ chức trong rolling 24 giờ, dùng bộ đếm dùng chung",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-07",
+      "proposal": "Nhắc đề nghị chưa phản hồi vào ngày 7 và 21, tối đa một sự kiện/mốc; quá hạn không tự đồng ý",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-08",
+      "proposal": "LIVE thiếu cấu hình hoặc provider lỗi trả chưa xác minh được; không rơi ngầm về MOCK. MOCK có kết quả mô phỏng và cách trình bày riêng",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-09",
+      "proposal": "Logo/ảnh bìa PNG hoặc JPEG, tối đa 2 MiB/ảnh; ảnh được kiểm và phục vụ qua API theo phạm vi partner profile",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-10",
+      "proposal": "Chưa mở bảng sao hay điểm uy tín. Tổ chức mới hiển thị chưa có lịch sử, không bị gán chất lượng thấp",
+      "status": "PROPOSED"
+    },
+    {
+      "id": "DEC-11",
+      "proposal": "Quyết định nhạy cảm như thu hồi quyền đại diện chính, đình chỉ, khôi phục hoặc tranh chấp chiếm quyền cần người xét độc lập thứ hai",
+      "status": "PROPOSED"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "NET-ONB-01",
+      "requirement": "Thực hiện trọn ORG-01..ORG-36 từ identity chưa có role đến vận hành, gồm recovery, thay đại diện, đình chỉ/khôi phục và các nhánh lỗi. Không seed organization VERIFIED, term hoặc root delegation để đi tắt E2E.",
+      "owner": "T1",
+      "basis": "ORG-01..ORG-36",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-ONB-01-P",
+        "AT-NET-ONB-01-N"
+      ]
+    },
+    {
+      "id": "NET-ONB-02",
+      "requirement": "Dùng chung identity, email claim và invitation hiện có. Email đã ACTIVE không bị đổi mật khẩu; pending roster/Mentor không bị takeover. Một người có nhiều tổ chức phải chọn workspace từ quyền server.",
+      "owner": "T1",
+      "basis": "ORG-01..04, ORG-29..30, ORG-35",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-ONB-02-P",
+        "AT-NET-ONB-02-N"
+      ]
+    },
+    {
+      "id": "NET-ONB-03",
+      "requirement": "Application có DRAFT, snapshot từng lần gửi, policy version và mục đích rõ. Trùng tổ chức được reviewer resolve hoặc chuyển đúng luồng tham gia/khôi phục; không lộ danh sách thành viên cho người ngoài.",
+      "owner": "T1",
+      "basis": "ORG-04..08, ORG-33",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-ONB-03-P",
+        "AT-NET-ONB-03-N"
+      ]
+    },
+    {
+      "id": "NET-ONB-04",
+      "requirement": "Quyền đại diện có đối tượng, căn cứ, phạm vi và thời hạn; approval cấp đúng role/membership/mandate nguyên tử. Thay người cần nominee consent; không cấp HR/Mentor từ chức danh.",
+      "owner": "T1",
+      "basis": "ORG-11..12, ORG-18, ORG-34",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-ONB-04-P",
+        "AT-NET-ONB-04-N"
+      ]
+    },
+    {
+      "id": "NET-ONB-05",
+      "requirement": "Trường mới tạo kỳ/danh mục và phân công cán bộ khác từ UI; root không tự cấp PII, không self grant. Doanh nghiệp mới có màn readiness trước T5.",
+      "owner": "T1/T5",
+      "basis": "ORG-13..17, ORG-36",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-ONB-05-P",
+        "AT-NET-ONB-05-N"
+      ]
+    },
+    {
+      "id": "NET-ONB-06",
+      "requirement": "Sau approve hoặc thay đổi quyền, UI tải lại current grants/readiness; phiên cũ không được giữ quyền hoặc cache riêng của workspace trước. Restore không gia hạn quyền đã hết hạn và không mở lại terminal Case.",
+      "owner": "T1",
+      "basis": "ORG-20..21, ORG-29..30",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-ONB-06-P",
+        "AT-NET-ONB-06-N"
+      ]
+    },
+    {
+      "id": "NET-VER-01",
+      "requirement": "Dùng lại validator/normalizer/adapter MST qua cổng dùng chung; tách quyền application T1 với school verification T5. Applicant chỉ tra cứu phục vụ hồ sơ mình trong scope; không cấp role doanh nghiệp trước duyệt.",
+      "owner": "T1/T5",
+      "basis": "Nhánh MST, ORG-08",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-01-P",
+        "AT-NET-VER-01-N"
+      ]
+    },
+    {
+      "id": "NET-VER-02",
+      "requirement": "Mọi kết quả nêu sourceMode, provider, checkedAt, trạng thái nguồn và ngữ cảnh snapshot. LIVE không đủ cấu hình hoặc provider lỗi trả chưa xác minh được; không fallback MOCK. MOCK không nhận badge hoặc nhãn diễn đạt xác minh thật.",
+      "owner": "T1/T5",
+      "basis": "DEC-08, FR-TAX-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-02-P",
+        "AT-NET-VER-02-N"
+      ]
+    },
+    {
+      "id": "NET-VER-03",
+      "requirement": "Chuẩn hóa và checksum chỉ kiểm cấu trúc; mã 12 số hoặc dạng chưa hỗ trợ có đường đối chiếu thủ công theo policy. Không kết luận tổ chức không tồn tại chỉ từ checksum, NotFound hoặc timeout.",
+      "owner": "T5",
+      "basis": "FR-TAX-01, BR-05",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-03-P",
+        "AT-NET-VER-03-N"
+      ]
+    },
+    {
+      "id": "NET-VER-04",
+      "requirement": "Lưu riêng phép kiểm định danh/trạng thái, tên/địa chỉ, liên hệ, tệp và quyền đại diện; kết quả gồm PASS, MISMATCH, NEEDS_REVIEW, UNAVAILABLE hoặc NOT_APPLICABLE theo ý nghĩa từng phép kiểm. Không suy từ PASS của một mục sang các mục khác.",
+      "owner": "T1/T5",
+      "basis": "ORG-09, UC-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-04-P",
+        "AT-NET-VER-04-N"
+      ]
+    },
+    {
+      "id": "NET-VER-05",
+      "requirement": "Chỉ điền ô tên/địa chỉ còn trống hoặc người dùng chủ động áp dụng; đổi mã/org/snapshot phải bỏ kết quả cũ. So sánh gần đúng và điểm hiện có chỉ hỗ trợ rà khác biệt; không dùng để tự merge identity, auto approve hoặc xếp hạng uy tín.",
+      "owner": "T5",
+      "basis": "FR-TAX-02, DEC-03",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-05-P",
+        "AT-NET-VER-05-N"
+      ]
+    },
+    {
+      "id": "NET-VER-06",
+      "requirement": "Công việc đối chiếu gắn context type, context id, submission number và policy/input version. Application và T5 có root/authorization riêng; kết quả lần cũ không được trình bày như kết quả lần hiện tại.",
+      "owner": "T1/T5",
+      "basis": "FR-TAX-03, BR-09",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-06-P",
+        "AT-NET-VER-06-N"
+      ]
+    },
+    {
+      "id": "NET-VER-07",
+      "requirement": "Lưu công việc bền vững, lease và retry hữu hạn; gửi rollback không để job chạy. Recheck không tạo job đang mở trùng, giữ được lịch sử nguồn/thời điểm/kết quả trước thay vì xóa mất chứng cứ đã dùng xét duyệt.",
+      "owner": "T1/T5",
+      "basis": "FR-TAX-03..04, UC-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-07-P",
+        "AT-NET-VER-07-N"
+      ]
+    },
+    {
+      "id": "NET-VER-08",
+      "requirement": "Người xét duyệt đúng scope mở được metadata và nội dung minh chứng đúng snapshot qua API private; mọi GET/Range kiểm quyền hiện hành, trạng thái CLEAN và binding. Không tạo URL storage công khai hoặc dùng quyền Admin để đọc PII ngoài mục đích.",
+      "owner": "T1/T5",
+      "basis": "FR-FILE-01..02, ORG-23, ORG-26",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-08-P",
+        "AT-NET-VER-08-N"
+      ]
+    },
+    {
+      "id": "NET-VER-09",
+      "requirement": "Admin duyệt application và cán bộ trường duyệt T5 phải có căn cứ các mục bắt buộc. Email proof, MST khớp, CLEAN và giấy tờ OCR đọc được không tự chứng minh quyền đại diện. REQUEST_INFO chỉ rõ missing fields và lý do; REJECT có lý do.",
+      "owner": "T1/T5",
+      "basis": "ORG-09..11, DEC-03",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-09-P",
+        "AT-NET-VER-09-N"
+      ]
+    },
+    {
+      "id": "NET-VER-10",
+      "requirement": "Kiểm tra lại có thể được khởi tạo do hồ sơ đổi, đến hạn policy hoặc tín hiệu nguồn. Chỉ kết quả đủ căn cứ mới tạo việc rà; gián đoạn nguồn không tự revoke/suspend. Tín hiệu không tự ghi đè quyết định đã có.",
+      "owner": "T1",
+      "basis": "ORG-19..21, UC-08",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-VER-10-P",
+        "AT-NET-VER-10-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-01",
+      "requirement": "Mỗi tổ chức có một partner profile và lịch sử draft/published snapshots; org VERIFIED không tự công bố. Đại diện có mandate hiện hành mới sửa/công bố theo quyền.",
+      "owner": "T5/FE",
+      "basis": "DEC-01..02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-01-P",
+        "AT-NET-PRF-01-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-02",
+      "requirement": "Trường khai ngành, kỳ/thời gian quan tâm, địa phương, yêu cầu doanh nghiệp và người hướng dẫn; doanh nghiệp khai công việc, ngành/lĩnh vực, địa điểm, lịch, số chỗ dự kiến và khả năng hướng dẫn. Thông tin không có phải ghi chưa cung cấp, không dựng dữ liệu.",
+      "owner": "T5",
+      "basis": "UC-04",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-02-P",
+        "AT-NET-PRF-02-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-03",
+      "requirement": "Trang chi tiết có ảnh bìa/logo, giới thiệu, nhu cầu, điều kiện, thông tin xác minh và hành động theo quan hệ. Nội dung tự khai có nhãn; thông tin pháp danh/mandate không sửa bằng form giới thiệu.",
+      "owner": "T5/FE",
+      "basis": "UC-04, DEC-03",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-03-P",
+        "AT-NET-PRF-03-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-04",
+      "requirement": "Logo/ảnh bìa đúng profile root, PNG/JPEG không quá 2 MiB và CLEAN; loại metadata nhạy cảm trước công bố theo contract File Service. Không nạp HTML/SVG hoặc tài liệu định danh làm ảnh giới thiệu.",
+      "owner": "T1/FE",
+      "basis": "DEC-09",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-04-P",
+        "AT-NET-PRF-04-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-05",
+      "requirement": "Có preview đúng projection người xem; công bố tạo snapshot nguyên tử. Draft mới không lộ; phiên bản lỗi hoặc file không đạt không thay bản đã công bố.",
+      "owner": "T5",
+      "basis": "UC-04",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-05-P",
+        "AT-NET-PRF-05-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-06",
+      "requirement": "Gỡ công bố ẩn khỏi list, search, direct link và asset endpoints ở request tiếp theo theo scope. Lịch sử hợp tác không tự bị hủy; không cung cấp danh bạ ẩn qua cache hoặc export.",
+      "owner": "T5/T1",
+      "basis": "DEC-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-06-P",
+        "AT-NET-PRF-06-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-07",
+      "requirement": "Chỉ công bố kênh liên hệ do tổ chức chủ động chọn và có quyền; không tự lấy email/điện thoại cá nhân, giấy ủy quyền, danh sách nhân sự hoặc dữ liệu sinh viên.",
+      "owner": "T5/T1",
+      "basis": "ORG-26, DEC-01",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-07-P",
+        "AT-NET-PRF-07-N"
+      ]
+    },
+    {
+      "id": "NET-PRF-08",
+      "requirement": "Hiển thị trạng thái sẵn sàng, thông tin xác minh còn hiệu lực và lịch sử được phép có nguồn. Tổ chức mới ghi chưa có lịch sử; không có sao, điểm uy tín, tuyên bố bảo lãnh hoặc suy diễn từ quy mô.",
+      "owner": "T5",
+      "basis": "DEC-10",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-PRF-08-P",
+        "AT-NET-PRF-08-N"
+      ]
+    },
+    {
+      "id": "NET-DIR-01",
+      "requirement": "Mỗi request danh bạ kiểm account, membership, org và authority. Chỉ trả published profiles trong scope; người chưa đăng nhập, applicant chưa kích hoạt và workspace không đủ điều kiện không lấy được projection qua API hoặc deep link.",
+      "owner": "T5/T1",
+      "basis": "DEC-01",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-DIR-01-P",
+        "AT-NET-DIR-01-N"
+      ]
+    },
+    {
+      "id": "NET-DIR-02",
+      "requirement": "Tìm theo tên và lọc loại đối tác, địa phương, ngành/lĩnh vực có mapping, khoảng thời gian và trạng thái tiếp nhận. Không dùng nhãn tự do để giả mapping ngành học giữa các trường.",
+      "owner": "T5",
+      "basis": "UC-05",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-DIR-02-P",
+        "AT-NET-DIR-02-N"
+      ]
+    },
+    {
+      "id": "NET-DIR-03",
+      "requirement": "Áp scope/visibility trước count và phân trang. Page mặc định 25, tối đa 100; thứ tự ổn định có khóa ID. Không tự xếp theo số sinh viên, điểm AI hoặc mức uy tín chưa có policy.",
+      "owner": "T5",
+      "basis": "DEC-10, NFR-03",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-DIR-03-P",
+        "AT-NET-DIR-03-N"
+      ]
+    },
+    {
+      "id": "NET-DIR-04",
+      "requirement": "Thẻ cho biết tên, loại, địa phương, giới thiệu ngắn, nhu cầu, phạm vi xác minh và CTA phù hợp. Trạng thái rỗng/lỗi tải có hướng dẫn; không hiển thị ID nội bộ để người dùng tự nhập.",
+      "owner": "FE",
+      "basis": "UC-05, UX-04",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-DIR-04-P",
+        "AT-NET-DIR-04-N"
+      ]
+    },
+    {
+      "id": "NET-DIR-05",
+      "requirement": "Kết quả tìm kiếm không chứa số liệu sinh viên/nhóm nhỏ, hồ sơ PII, thu nhập, phản ánh riêng hoặc số liệu protected matching. Trang chủ công khai chỉ có thông tin nền tảng; công khai đối tác ngoài mạng lưới cần amendment và opt-in riêng.",
+      "owner": "T5/T4",
+      "basis": "DEC-01..02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-DIR-05-P",
+        "AT-NET-DIR-05-N"
+      ]
+    },
+    {
+      "id": "NET-CON-01",
+      "requirement": "Trường hoặc doanh nghiệp đều có thể khởi tạo đề nghị tới loại đối tác còn lại khi hai org VERIFIED, cả hai profile đã công bố và bên nhận đang tiếp nhận. Actor có mandate/capability của workspace từ current grants; client không tự chọn sender tùy ý.",
+      "owner": "T5/T1",
+      "basis": "UC-05",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-01-P",
+        "AT-NET-CON-01-N"
+      ]
+    },
+    {
+      "id": "NET-CON-02",
+      "requirement": "Nội dung có mục đích, ngành/công việc, quy mô, thời gian, địa điểm và mô tả; DTO không nhận studentIds/private file refs/attachment. Form hướng dẫn không nhập PII hoặc bí mật; không cam kết tự phát hiện mọi PII trong văn bản tự do. Mỗi lần bổ sung có version/snapshot.",
+      "owner": "T5",
+      "basis": "UC-05",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-02-P",
+        "AT-NET-CON-02-N"
+      ]
+    },
+    {
+      "id": "NET-CON-03",
+      "requirement": "Một cặp school–enterprise có tối đa một đề nghị đang mở. Đồng thời gửi hai chiều trả về bản hiện có cho người có quyền; không tự ACCEPTED thay người nhận. Các hợp tác T5 khác nhau không bị gộp theo khóa kết nối này.",
+      "owner": "T5",
+      "basis": "DEC-05",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-03-P",
+        "AT-NET-CON-03-N"
+      ]
+    },
+    {
+      "id": "NET-CON-04",
+      "requirement": "Chỉ bên nhận ACCEPT/REQUEST_INFO khi PENDING, hoặc DECLINE khi PENDING/NEEDS_INFORMATION; chỉ bên gửi bổ sung khi NEEDS_INFORMATION hoặc WITHDRAW trước chấp nhận. Kiểm current quyền/version; lệnh lặp không tạo quyết định mới.",
+      "owner": "T5",
+      "basis": "UC-05, NFR-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-04-P",
+        "AT-NET-CON-04-N"
+      ]
+    },
+    {
+      "id": "NET-CON-05",
+      "requirement": "Hết hạn, quota, cooldown và nhắc việc theo policy version DEC-05..07, dùng server clock và store dùng chung. Hết hạn hoặc không phản hồi không tự approve. Đổi policy không sửa deadline của đề nghị đã gửi.",
+      "owner": "T5",
+      "basis": "DEC-05..07",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-05-P",
+        "AT-NET-CON-05-N"
+      ]
+    },
+    {
+      "id": "NET-CON-06",
+      "requirement": "ACCEPTED chỉ xác nhận đồng ý trao đổi; trang quan hệ đưa đúng CTA vào T5 theo cặp tổ chức. Hai bên đã quen biết không bị buộc tạo ConnectionRequest để được dùng T5.",
+      "owner": "T5/FE",
+      "basis": "DEC-04",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-06-P",
+        "AT-NET-CON-06-N"
+      ]
+    },
+    {
+      "id": "NET-CON-07",
+      "requirement": "Lịch sử chỉ cho bên gửi/nhận đủ quyền và Admin có mục đích xử lý; chuyển workspace hoặc mất quyền xóa cache. CLOSED của trao đổi không tự revoke school verification, hủy Cooperation hay Placement.",
+      "owner": "T5/T1",
+      "basis": "UC-08",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-07-P",
+        "AT-NET-CON-07-N"
+      ]
+    },
+    {
+      "id": "NET-CON-08",
+      "requirement": "Mỗi transition sinh thông báo trong ứng dụng cho đúng scope và outbox email theo policy. Gửi thư lỗi vẫn giữ kết quả nghiệp vụ; nhắc việc chống trùng. Link chỉ mở dữ liệu sau kiểm quyền, không mang token cấp quyền hoặc PII.",
+      "owner": "T1/T5",
+      "basis": "ORG-24, DEC-07",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-CON-08-P",
+        "AT-NET-CON-08-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-01",
+      "requirement": "Trang thông tin nền tảng có đơn vị vận hành, kênh hỗ trợ, quy trình xác minh, phạm vi dấu xác minh và lối phản ánh. Dữ liệu vận hành do chủ sở hữu xác nhận; không tự bịa pháp nhân, hotline hoặc cam kết bảo lãnh.",
+      "owner": "Vận hành/FE",
+      "basis": "UC-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-01-P",
+        "AT-NET-GOV-01-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-02",
+      "requirement": "Admin/nhân sự xử lý có authority, phạm vi và dấu vết; hồ sơ do chính họ nộp/được đề nghị quyền phải chuyển người độc lập. Quyết định nhạy cảm có hai người khác nhau và cùng snapshot; đổi nội dung làm mất hiệu lực chấp thuận trước.",
+      "owner": "T1",
+      "basis": "DEC-11, ORG-30",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-02-P",
+        "AT-NET-GOV-02-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-03",
+      "requirement": "Mỗi quyết định lưu actor, căn cứ, policy, snapshot, thời điểm, kết quả và liên kết audit. Nội dung private/reviewer note tách khỏi projection người nộp và danh bạ; không ghi secret hoặc giấy tờ vào audit.",
+      "owner": "T1",
+      "basis": "ORG-26, ORG-33",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-03-P",
+        "AT-NET-GOV-03-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-04",
+      "requirement": "Người có quan hệ bị ảnh hưởng hoặc applicant có thể gửi phản ánh/đề nghị xem xét quyết định của mình. Có mã theo dõi, nội dung, căn cứ và trạng thái; chống spam và kiểm quyền tệp. Không tạo quyền tìm kiếm hồ sơ người khác.",
+      "owner": "T1/T5",
+      "basis": "UC-08",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-04-P",
+        "AT-NET-GOV-04-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-05",
+      "requirement": "Người được phân công độc lập tiếp nhận, yêu cầu bổ sung, ghi kết luận hoặc chuyển bước xử lý vòng đời. Bên liên quan được trả lời trong phạm vi; chưa có kết luận không công khai cáo buộc hoặc danh tính người phản ánh.",
+      "owner": "T1",
+      "basis": "DEC-11, UC-08",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-05-P",
+        "AT-NET-GOV-05-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-06",
+      "requirement": "Suspend/restore và hết hạn mandate được kiểm ở request tiếp theo; tài sản/danh bạ và CTA phản ánh điều kiện hiện hành. Có người đủ authority xử lý Placement bị ảnh hưởng; không tự mở terminal Case hoặc gia hạn consent/token.",
+      "owner": "T1/T5/T3",
+      "basis": "ORG-20..22, ORG-34",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-06-P",
+        "AT-NET-GOV-06-N"
+      ]
+    },
+    {
+      "id": "NET-GOV-07",
+      "requirement": "Hiển thị lịch sử hợp tác chỉ từ sự kiện đã được xác minh và projection cho phép. Không công khai đánh giá sao, tỷ lệ tốt/xấu hoặc gán điểm thấp cho tổ chức mới. Tố cáo và số sinh viên tiếp nhận không tự thành điểm uy tín.",
+      "owner": "T5/T4",
+      "basis": "DEC-10",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-GOV-07-P",
+        "AT-NET-GOV-07-N"
+      ]
+    },
+    {
+      "id": "NET-UX-01",
+      "requirement": "Mỗi việc cần làm có hành động vào đúng bản ghi và tab; kiểm lại quyền/trạng thái khi mở. Nếu bản ghi mất quyền hoặc đã đổi, hiển thị lý do và tải lại, không mở một bản ghi khác.",
+      "owner": "FE/T1–T5",
+      "basis": "UX-01 trong trao đổi",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-01-P",
+        "AT-NET-UX-01-N"
+      ]
+    },
+    {
+      "id": "NET-UX-02",
+      "requirement": "Biểu mẫu hồ sơ sinh viên, application, partner profile, đề nghị kết nối và nhu cầu nhận biết dữ liệu chưa lưu khi đổi route/tab/workspace, back hoặc reload. Chọn tiếp tục sửa/bỏ thay đổi; lưu thất bại giữ dữ liệu. Không lưu PII vào localStorage làm autosave.",
+      "owner": "FE",
+      "basis": "UX-02 trong trao đổi",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-02-P",
+        "AT-NET-UX-02-N"
+      ]
+    },
+    {
+      "id": "NET-UX-03",
+      "requirement": "Mỗi giai đoạn cho biết trạng thái, người/bên cần xử lý, nguyên nhân bị chặn và hành động tiếp. Phân biệt chưa gửi, đang chờ, đã duyệt, đã công bố và thực tập đang hoạt động; không hiển thị QUEUED như đã gửi thư thành công.",
+      "owner": "FE",
+      "basis": "UC-01..08",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-03-P",
+        "AT-NET-UX-03-N"
+      ]
+    },
+    {
+      "id": "NET-UX-04",
+      "requirement": "Chọn hồ sơ thực tập từ nguồn có quyền kể cả chưa có nhiệm vụ; nhãn dùng doanh nghiệp/kỳ, không yêu cầu sinh viên tìm UUID. Người phản hồi và trạng thái có tên/nhãn phù hợp projection, không mở PII vượt quyền để lấy tên.",
+      "owner": "T2/T3/FE",
+      "basis": "UX-04, UX-06 trong trao đổi",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-04-P",
+        "AT-NET-UX-04-N"
+      ]
+    },
+    {
+      "id": "NET-UX-05",
+      "requirement": "Trang tổng quan và cơ hội dùng cùng cách giải thích nguyện vọng. Gửi nguyện vọng không tự là đề cử, lời mời, consent, được nhận hay Placement; CTA chỉ xuất hiện khi guard cho phép.",
+      "owner": "T2/T5/FE",
+      "basis": "UX-05 trong trao đổi",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-05-P",
+        "AT-NET-UX-05-N"
+      ]
+    },
+    {
+      "id": "NET-UX-06",
+      "requirement": "Menu chỉ dẫn đến màn có hành vi hữu ích. Giữ báo cáo theo trường đã có trong nhánh nền và đúng scope; màn chưa khả dụng ghi rõ điều kiện hoặc chưa triển khai, không giả số liệu.",
+      "owner": "T5/FE",
+      "basis": "Nhánh MST và báo cáo",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-06-P",
+        "AT-NET-UX-06-N"
+      ]
+    },
+    {
+      "id": "NET-UX-07",
+      "requirement": "Tuần, ngày hạn và ngày hiệu lực dùng quy tắc nghiệp vụ Asia/Ho_Chi_Minh; timestamp truyền/lưu UTC. Máy ở múi giờ khác không làm đổi tuần/hạn của backend; lấy ranh giới từ nguồn có thẩm quyền.",
+      "owner": "T2/T3/T5/FE",
+      "basis": "UX-08 trong trao đổi",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-07-P",
+        "AT-NET-UX-07-N"
+      ]
+    },
+    {
+      "id": "NET-UX-08",
+      "requirement": "Màn hình dùng được ở desktop 1366×768, mobile 390×844 và 320px; tên dài không che thao tác, hỗ trợ bàn phím, focus, lỗi có nhãn, reduced motion và độ tương phản rõ. Không dựng phần trăm upload khi transport không cung cấp tiến độ.",
+      "owner": "FE",
+      "basis": "FR-UPLOAD-01..02, FR-UI-01",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-UX-08-P",
+        "AT-NET-UX-08-N"
+      ]
+    },
+    {
+      "id": "NET-SUB-01",
+      "requirement": "Một bài nộp dùng đúng một dạng: URL HTTPS với fileIds rỗng, hoặc 1–20 fileIds UUID phân biệt với url null. Không chấp nhận cả hai/rỗng; chọn lại dạng có xác nhận nếu bỏ dữ liệu chưa gửi.",
+      "owner": "T3/FE",
+      "basis": "FR-15, CP-WS2",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-SUB-01-P",
+        "AT-NET-SUB-01-N"
+      ]
+    },
+    {
+      "id": "NET-SUB-02",
+      "requirement": "Bộ tệp chỉ PDF/ZIP, tối đa 20 MiB/tệp. UI cho chọn nhiều tệp vào hàng chờ nhưng từng resource được upload riêng với TASK_ASSIGNMENT/assignmentId/SUBMISSION; không gộp thành request vượt transport.",
+      "owner": "T1/T3/FE",
+      "basis": "R15/G15, CP-WS2",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-SUB-02-P",
+        "AT-NET-SUB-02-N"
+      ]
+    },
+    {
+      "id": "NET-SUB-03",
+      "requirement": "Backend kiểm mọi tệp còn tồn tại, CLEAN, đúng owner/phạm vi, assignment, purpose, MIME và giới hạn. Một tệp không đạt thì reject toàn bộ bài nộp, không chuyển assignment hoặc tăng version một phần; không tin metadata từ frontend.",
+      "owner": "T1/T3",
+      "basis": "CP-WS2, fail-closed",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-SUB-03-P",
+        "AT-NET-SUB-03-N"
+      ]
+    },
+    {
+      "id": "NET-SUB-04",
+      "requirement": "Nộp lại chỉ theo state/guard hiện hành, tăng version và giữ nguyên bộ URL/tệp, history và review của bản trước. Idempotency, version và transaction ngăn hai bản nộp do double click hoặc replay.",
+      "owner": "T3",
+      "basis": "FR-15/FR-16, CP-WS2",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-SUB-04-P",
+        "AT-NET-SUB-04-N"
+      ]
+    },
+    {
+      "id": "NET-SUB-05",
+      "requirement": "Sinh viên và người review được phép mở đúng sản phẩm/phiên bản qua backend kiểm quyền hiện hành; tệp chưa CLEAN hoặc đã mất quyền không lấy bytes kể cả Range/link cũ. Có xác nhận kết quả và lối xem lịch sử; không public volume.",
+      "owner": "T1/T3/FE",
+      "basis": "CP-WS2, ORG-26",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-SUB-05-P",
+        "AT-NET-SUB-05-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-01",
+      "requirement": "Mọi request kiểm account, scope và authority hiện hành; mutation giữ CSRF, ownership và field filtering. Unknown fields, dữ liệu sai kiểu và vượt giới hạn bị từ chối ở server; Admin không là business superuser.",
+      "owner": "T1–T5",
+      "basis": "Contract nền và ORG-26..27",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-01-P",
+        "AT-NET-NFR-01-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-02",
+      "requirement": "Mutation không chứa secret dùng idempotency và expectedVersion theo contract; token/password dùng cơ chế riêng của T1. Ghi nghiệp vụ, audit và outbox nguyên tử; replay không gửi thư/tạo effect lần hai, xung đột không ghi đè.",
+      "owner": "T1/T5",
+      "basis": "ORG-25, Contract C.0",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-02-P",
+        "AT-NET-NFR-02-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-03",
+      "requirement": "List và bộ lọc áp scope trước count/paging; giới hạn body/page/query theo contract. Quota đề nghị dùng store chung; provider có timeout/cache/quota và secret chỉ ở backend. Không gọi nguồn từ trình duyệt hoặc giữ khóa DB khi chờ mạng.",
+      "owner": "T1/T5",
+      "basis": "DEC-06, FR-TAX-02",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-03-P",
+        "AT-NET-NFR-03-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-04",
+      "requirement": "Job bền vững có lease, retry hữu hạn, lịch sử attempt và lỗi được lọc; restart không mất việc, stale worker không ghi đè. Worker đối chiếu tách khỏi Placement/mail/scan; không tự chạy installer, reset dataset hay mở cổng để khắc phục lỗi nguồn.",
+      "owner": "T1/T5",
+      "basis": "FR-TAX-03..04",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-04-P",
+        "AT-NET-NFR-04-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-05",
+      "requirement": "Dữ liệu DEMO, nguồn tự khai, kết quả đối chiếu và quyết định con người có provenance riêng. Secret không xuất hiện trong source, bundle, log, audit hoặc tài liệu; retention/legal hold theo policy đã duyệt, không xóa tệp còn history tham chiếu.",
+      "owner": "T1/Vận hành",
+      "basis": "ORG-28, ORG-33",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-05-P",
+        "AT-NET-NFR-05-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-06",
+      "requirement": "Giữ ID, liên kết, credential, consent/share và quyền lịch sử khi nâng cấp; additive migration theo lineage, không reset DB. V45 của nhánh MST đã chiếm số migration đó; migration mới phải chọn sau inventory thực tế và có rehearsal trên clone.",
+      "owner": "T1–T5",
+      "basis": "ORG-31, migration V45",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-06-P",
+        "AT-NET-NFR-06-N"
+      ]
+    },
+    {
+      "id": "NET-NFR-07",
+      "requirement": "Bàn giao có ma trận yêu cầu, ca thuận/nghịch/race và bằng chứng môi trường. Kiểm tài liệu/unit/fixture không thay E2E DB–scan–mail–browser hoặc kiểm chứng provider LIVE; không tự gán QA/R31/nghiệm thu hệ thống.",
+      "owner": "DEV/QA",
+      "basis": "ORG-32",
+      "priority": "MUST_IN_PROPOSED_SCOPE",
+      "status": "DRAFT_FOR_USER_REVIEW",
+      "implementationStatus": "NOT_VERIFIED_AGAINST_THIS_DRAFT",
+      "acceptanceIds": [
+        "AT-NET-NFR-07-P",
+        "AT-NET-NFR-07-N"
+      ]
+    }
+  ]
+}

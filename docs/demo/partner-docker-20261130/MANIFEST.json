@@ -1,0 +1,102 @@
+{
+  "version": "1.0.2",
+  "note": "Current guide updated for localhost:8080 and Docker-specific private login file. Connection links use organization-scoped lists, not machine-specific request IDs. Historical evidence remains unchanged.",
+  "files": [
+    {
+      "file": "BROWSER_8088_CHECK.json",
+      "bytes": 747,
+      "sha256": "c20c05747a5814f3c7cacba7aba7764d1500fe268dd406614186f7a3b88b1195"
+    },
+    {
+      "file": "BROWSER_CHECK.json",
+      "bytes": 747,
+      "sha256": "5b25b554e63b6ab30f328925e5e90fd0654e1aad772aea68b55edc4742dc1ac9"
+    },
+    {
+      "file": "CHECKLIST.json",
+      "bytes": 7845,
+      "sha256": "bab0a6f6e36a7d2e3f29029de6d6af957823a9293167ab453b7435e390d5bbf7"
+    },
+    {
+      "file": "HUONG_DAN_DEMO.html",
+      "bytes": 53716,
+      "sha256": "f4a15df8227338b484f8f8625884efc4f50bf29f25973b9b820e096a64e105ec"
+    },
+    {
+      "file": "PORT_8088_CHANGE.json",
+      "bytes": 923,
+      "sha256": "fe94026f07efcbd84af23d87f776caca83fa4cec9981208671f0290fe286f534"
+    },
+    {
+      "file": "READ_ONLY_OBSERVATIONS.json",
+      "bytes": 3199,
+      "sha256": "ed563c9e81a1f194c1cd1d0229e30849f9ac7a67bdd9529b0fbec937b7b8dcd9"
+    },
+    {
+      "file": "REPLAY_CHECK.json",
+      "bytes": 1231,
+      "sha256": "3b5fdb16f78b909d67cc7959787df113c04e38cecb3f636ff6d0f7326ad4985f"
+    },
+    {
+      "file": "RESULT.json",
+      "bytes": 1636,
+      "sha256": "d97386f17cda77b9a73111be24c59b8c7d12c2b4e373434b16be65e01df23d42"
+    },
+    {
+      "file": "RUNTIME_final.json",
+      "bytes": 4508,
+      "sha256": "de19769a13d742e5bc7ccce8239738396e69ad9d1e1b3fb954404f5aa5927d8a"
+    },
+    {
+      "file": "SOURCE_MAP.json",
+      "bytes": 3380,
+      "sha256": "8de1f98129dcb3d9b4898872da13e79a68341c7be1798d4e88aed41d1266ea13"
+    },
+    {
+      "file": "gallery.html",
+      "bytes": 2461,
+      "sha256": "424e45d09349c32f6dc09a8d1aa67139f8b9c48caa83b33f9a2aa8297f4fa85f"
+    },
+    {
+      "file": "screenshots/01-guest.png",
+      "bytes": 200419,
+      "sha256": "ad871b647e28efd219118b3ef7e8369e6f217cac6d415fc7423823161ac1e9fb"
+    },
+    {
+      "file": "screenshots/02-pending-desktop.png",
+      "bytes": 882664,
+      "sha256": "80e34595171cb95ba8fc5ed18e63ae262de5f84c275e499fee604df3ef5e0ab0"
+    },
+    {
+      "file": "screenshots/02-school-desktop.png",
+      "bytes": 1250551,
+      "sha256": "8093042c8c9e1c5d6b74709e74c95b8217f979e7713dd256083527a96d8e4817"
+    },
+    {
+      "file": "screenshots/02-student-desktop.png",
+      "bytes": 1014251,
+      "sha256": "efc8fdb0cfa219e3a6d70d708dd7efccac65a4134d360bba3d7947a95b8bde98"
+    },
+    {
+      "file": "screenshots/03-pending-390.png",
+      "bytes": 903482,
+      "sha256": "f75c7e88054210862e8e9dba99ea34b497113f355856fbbb9c61e87240f87073"
+    },
+    {
+      "file": "screenshots/03-school-390.png",
+      "bytes": 1199350,
+      "sha256": "423f5c9a66e693775ccd4f80ae8ecf9f5963dcd7d49a08c3eb8cebf670191b4a"
+    },
+    {
+      "file": "screenshots/03-student-390.png",
+      "bytes": 898770,
+      "sha256": "3b97b32ec21a70a90b12e8e6e70f016001e6e2880e5f01ed5aea4a383bc9dc5b"
+    },
+    {
+      "file": "screenshots/04-school-connections.png",
+      "bytes": 54916,
+      "sha256": "f9e823502821a247cbd647c5b5fe362179f7c3e6a459b3e3de65add1028d3d16"
+    }
+  ],
+  "updatedAt": "2026-11-30T05:04:53.844Z"
+}

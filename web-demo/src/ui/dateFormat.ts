@@ -8,6 +8,13 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
+/** Display a timestamp in local time, with the same day-first order as date fields. */
+export function formatDateTimeDMY(value: string | number): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '—';
+  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} · ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+}
+
 /**
  * Formats an ISO date (`YYYY-MM-DD`) or timestamp to day-first `DD/MM/YYYY`.
  * Pure date strings avoid timezone conversion so dates never shift by UTC offset.

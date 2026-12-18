@@ -1,0 +1,872 @@
+{
+  "errors": [
+    {
+      "code": "INVALID_REQUEST",
+      "httpStatus": 400,
+      "condition": "Schema, unknown/duplicate field or invalid scalar"
+    },
+    {
+      "code": "UNAUTHENTICATED",
+      "httpStatus": 401,
+      "condition": "No active session"
+    },
+    {
+      "code": "FORBIDDEN",
+      "httpStatus": 403,
+      "condition": "Authenticated actor has no capability; do not disclose target"
+    },
+    {
+      "code": "RESOURCE_NOT_FOUND",
+      "httpStatus": 404,
+      "condition": "Missing or outside visible resource scope"
+    },
+    {
+      "code": "VERSION_CONFLICT",
+      "httpStatus": 409,
+      "condition": "Expected version stale; no effect"
+    },
+    {
+      "code": "STATE_CONFLICT",
+      "httpStatus": 409,
+      "condition": "Invalid transition"
+    },
+    {
+      "code": "POLICY_VERSION_CONFLICT",
+      "httpStatus": 409,
+      "condition": "Immutable policy mismatch"
+    },
+    {
+      "code": "IDEMPOTENCY_KEY_REUSED",
+      "httpStatus": 409,
+      "condition": "Same key different canonical payload"
+    },
+    {
+      "code": "SECOND_APPROVAL_REQUIRED",
+      "httpStatus": 409,
+      "condition": "Sensitive command not backed by matching applied receipt"
+    },
+    {
+      "code": "REVIEW_CONFLICT_OF_INTEREST",
+      "httpStatus": 409,
+      "condition": "Maker/checker/beneficiary conflict"
+    },
+    {
+      "code": "REVIEW_SNAPSHOT_STALE",
+      "httpStatus": 409,
+      "condition": "Input, authority or underlying target version changed"
+    },
+    {
+      "code": "CONNECTION_EXISTS",
+      "httpStatus": 409,
+      "condition": "Open pair already exists; disclose existing ID only to authorized counterpart"
+    },
+    {
+      "code": "CONNECTION_EXPIRED",
+      "httpStatus": 409,
+      "condition": "Server now at or after deadline"
+    },
+    {
+      "code": "PROFILE_NOT_PUBLISHED",
+      "httpStatus": 409,
+      "condition": "New send requires current published profiles"
+    },
+    {
+      "code": "SUBMISSION_ARTIFACT_INVALID",
+      "httpStatus": 422,
+      "condition": "Exactly one artifact mode; duplicates/count invalid"
+    },
+    {
+      "code": "SUBMISSION_LATE",
+      "httpStatus": 422,
+      "condition": "Late submit forbidden by task"
+    },
+    {
+      "code": "FILE_NOT_CLEAN",
+      "httpStatus": 422,
+      "condition": "At least one file not CLEAN"
+    },
+    {
+      "code": "FILE_BINDING_INVALID",
+      "httpStatus": 422,
+      "condition": "Wrong root/purpose/attachment; no partial success"
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "httpStatus": 422,
+      "condition": "Cross-field or bound not satisfied"
+    },
+    {
+      "code": "RATE_LIMITED",
+      "httpStatus": 429,
+      "condition": "Shared rate/cooldown; Retry-After seconds required"
+    },
+    {
+      "code": "DEPENDENCY_UNAVAILABLE",
+      "httpStatus": 503,
+      "condition": "Missing authoritative port/schema/provider configuration; no success fallback"
+    },
+    {
+      "code": "RETRYABLE_CONFLICT",
+      "httpStatus": 503,
+      "condition": "Bounded transaction retries exhausted"
+    }
+  ],
+  "events": [
+    {
+      "action": "PARTNER_PROFILE_CREATED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "PARTNER_PROFILE_DRAFT_SAVED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "PARTNER_PROFILE_PUBLISHED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "PARTNER_PROFILE_UNPUBLISHED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_SENT",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_SUPPLEMENTED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_ACCEPTED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_INFO_REQUESTED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_DECLINED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_WITHDRAWN",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_EXPIRED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_CLOSED",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "CONNECTION_REMINDER_DUE",
+      "owner": "T5",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "VERIFICATION_CHECK_QUEUED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "VERIFICATION_CHECK_COMPLETED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "REVIEW_CASE_SUBMITTED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "REVIEW_CASE_UPDATED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "REVIEW_CASE_RESOLVED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SENSITIVE_DECISION_PROPOSED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SENSITIVE_DECISION_APPLIED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SENSITIVE_DECISION_DECLINED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SENSITIVE_DECISION_CANCELLED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SENSITIVE_DECISION_STALE",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "EMERGENCY_RESTRICTION_APPLIED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "EMERGENCY_REVIEW_RECORDED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "EMERGENCY_REVIEW_OVERDUE",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "EMERGENCY_RESTRICTION_LIFTED",
+      "owner": "T1",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SUBMISSION_CREATED",
+      "owner": "T3",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    },
+    {
+      "action": "SUBMISSION_REVISED",
+      "owner": "T3",
+      "metadataAllowlist": [
+        "targetId",
+        "version",
+        "policyVersion",
+        "scopeOrganizationId",
+        "relatedTargetId",
+        "submissionNo",
+        "decisionId",
+        "reasonCode"
+      ],
+      "forbidden": [
+        "message",
+        "internalNote",
+        "contactEmail",
+        "contactPhone",
+        "providerBody",
+        "token",
+        "secret",
+        "fileStorageKey",
+        "evidenceBytes"
+      ],
+      "semantics": "Append audit with business mutation. Notifications use event UUID and scope-specific projection; SMTP may duplicate after ACK/crash."
+    }
+  ],
+  "errorShape": "Inherited Error schema; errorCode and error equal; fieldErrors contain field/code/safe message, never rejected secret values",
+  "compatibility": "Existing runtime adapters retain their baseline error envelope/code where already contracted; map semantic errors at new endpoints, never rename established codes silently."
+}

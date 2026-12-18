@@ -1,0 +1,160 @@
+{
+  "status": "IMPLEMENTED_AND_AUTOMATED_CHECKS_PASSED",
+  "batch": 4,
+  "recordedAt": "2026-11-29T15:24:19.434Z",
+  "scope": "DEVELOPMENT_VERIFICATION_ISOLATED_RUNTIME_NOT_QA_ACCEPTANCE",
+  "productDecisions": "QD-01–07 unchanged",
+  "contracts": {
+    "directory": "1.1.0",
+    "grantOverlay": "1.1.1",
+    "network": "1.0.0",
+    "technicalReadOverlay": "1.0.1",
+    "technicalManifestSha256": "2f7834eed57561a47d40e313c986d7f759b9d495fbcf40cf2afe397363dad2aa"
+  },
+  "backendUnit": {
+    "tests": 1613,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "passed": 1612
+  },
+  "integration": {
+    "tests": 128,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "groups": [
+      {
+        "suite": "vn.utbridora.auth.BusinessModulesIT",
+        "tests": 20,
+        "passed": 20
+      },
+      {
+        "suite": "vn.utbridora.auth.CleanTaskSubmissionBrowserIT",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "suite": "vn.utbridora.auth.MigrationUpgradeIT",
+        "tests": 5,
+        "passed": 5
+      },
+      {
+        "suite": "vn.utbridora.auth.OrganizationOnboardingIT",
+        "tests": 26,
+        "passed": 26
+      },
+      {
+        "suite": "vn.utbridora.auth.OrganizationOnboardingMigrationIT",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "suite": "vn.utbridora.auth.PartnerDirectoryIT",
+        "tests": 9,
+        "passed": 9
+      },
+      {
+        "suite": "vn.utbridora.auth.PartnerNetworkIT",
+        "tests": 20,
+        "passed": 20
+      },
+      {
+        "suite": "vn.utbridora.auth.PrivateFileServiceIT",
+        "tests": 10,
+        "passed": 10
+      },
+      {
+        "suite": "vn.utbridora.auth.StudentImportIT",
+        "tests": 10,
+        "passed": 10
+      },
+      {
+        "suite": "vn.utbridora.auth.T307SubmissionRuntimeIT",
+        "tests": 20,
+        "passed": 20
+      },
+      {
+        "suite": "vn.utbridora.auth.T309WorkflowBrowserIT",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "suite": "vn.utbridora.auth.Week4ConvergenceIT",
+        "tests": 5,
+        "passed": 5
+      }
+    ],
+    "composition": "Latest result per named method across full-regression and clean-verification. Failed original runs retained. This is not one all-pass invocation; nested browser cases are not added again."
+  },
+  "browser": {
+    "cases": 14,
+    "passed": 14,
+    "mockedApi": false,
+    "images": [
+      "network-compose-desktop.png",
+      "network-request-info-390.png",
+      "network-accepted-390.png",
+      "network-history-desktop.png",
+      "network-case-draft-desktop.png",
+      "network-case-review-desktop.png",
+      "network-case-affected-390.png",
+      "network-case-resolved-desktop.png",
+      "network-activity-desktop.png",
+      "network-activity-320.png",
+      "network-notifications-desktop.png",
+      "clean-task-files-390.png",
+      "clean-task-mentor-desktop.png"
+    ],
+    "viewports": [
+      1366,
+      390,
+      320
+    ]
+  },
+  "frontend": {
+    "unitTests": 32,
+    "build": "PASS",
+    "warnings": [
+      "Existing bundle warning: JavaScript about 1.28 MB and CSS about 964 KB before gzip.",
+      "Existing static/dynamic import overlap warnings."
+    ]
+  },
+  "environment": {
+    "os": "Windows",
+    "java": 21,
+    "maven": "Offline cache",
+    "database": "Isolated MySQL 8.4.10 Testcontainers",
+    "smtp": "Isolated Mailpit",
+    "scanner": "Isolated ClamAV with harmless fixture signatures; not exhaustive antivirus acceptance",
+    "productionDatabaseAccessed": false,
+    "realInvitationsSent": false,
+    "realSecretsUsed": false,
+    "testLoggingAdjustment": "evidence/diagnostics/LOGGING_ADJUSTMENT.json"
+  },
+  "metrics": {
+    "sourceGatedImplemented": [
+      "platformActivatedSince",
+      "recordedActivityTimeline:PLATFORM_ACTIVATED only"
+    ],
+    "deferred": [
+      "distinctApprovedCooperationPartners:privacy release protocol",
+      "activeActivities:authoritative definition",
+      "completedActivities:authoritative definition"
+    ]
+  },
+  "limits": [
+    "One symlink unit case skipped on Windows.",
+    "Concurrency uses multiple transactions/threads, not separate production application nodes.",
+    "Directory population and import integrity are isolated fixture checks, not production R31/p95/throughput acceptance.",
+    "LIVE provider and operational source data were not called or accepted.",
+    "Independent QA and full accessibility/usability acceptance remain separate."
+  ],
+  "deployment": {
+    "deployed": false,
+    "sharedDatabaseModified": false,
+    "featureFlagsDefaultFalse": true
+  },
+  "qaAccepted": false,
+  "automaticBatch5": false
+}

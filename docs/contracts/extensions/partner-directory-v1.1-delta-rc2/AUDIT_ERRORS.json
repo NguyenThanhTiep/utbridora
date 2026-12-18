@@ -1,0 +1,120 @@
+{
+  "errors": [
+    {
+      "code": "INVALID_REQUEST",
+      "httpStatus": 400
+    },
+    {
+      "code": "UNAUTHENTICATED",
+      "httpStatus": 401
+    },
+    {
+      "code": "FORBIDDEN",
+      "httpStatus": 403
+    },
+    {
+      "code": "EMAIL_PROOF_REQUIRED",
+      "httpStatus": 403
+    },
+    {
+      "code": "RESOURCE_NOT_FOUND",
+      "httpStatus": 404
+    },
+    {
+      "code": "VERSION_CONFLICT",
+      "httpStatus": 409
+    },
+    {
+      "code": "PREVIEW_STALE",
+      "httpStatus": 409
+    },
+    {
+      "code": "PREVIEW_EXPIRED",
+      "httpStatus": 409
+    },
+    {
+      "code": "POLICY_VERSION_CONFLICT",
+      "httpStatus": 409
+    },
+    {
+      "code": "IDEMPOTENCY_KEY_REUSED",
+      "httpStatus": 409
+    },
+    {
+      "code": "STATE_CONFLICT",
+      "httpStatus": 409
+    },
+    {
+      "code": "RECEIVER_UNAVAILABLE",
+      "httpStatus": 409
+    },
+    {
+      "code": "PROFILE_INCOMPLETE",
+      "httpStatus": 422
+    },
+    {
+      "code": "FILE_NOT_CLEAN",
+      "httpStatus": 422
+    },
+    {
+      "code": "RELEASE_SELECTION_INVALID",
+      "httpStatus": 422
+    },
+    {
+      "code": "RATE_LIMITED",
+      "httpStatus": 429
+    },
+    {
+      "code": "DEPENDENCY_UNAVAILABLE",
+      "httpStatus": 503
+    },
+    {
+      "code": "RETRYABLE_CONFLICT",
+      "httpStatus": 503
+    }
+  ],
+  "auditEvents": [
+    "PROFILE_DRAFT_SAVED",
+    "PROFILE_PUBLICATION_CREATED",
+    "PROFILE_RELEASE_REPLACED",
+    "PROFILE_GROUPS_WITHDRAWN",
+    "PROFILE_UNPUBLISHED",
+    "PUBLICATION_CAMPAIGN_CREATED",
+    "PUBLICATION_CAMPAIGN_STATE_CHANGED",
+    "PUBLICATION_INVITATION_QUEUED",
+    "PUBLICATION_INVITATION_VIEWED",
+    "PUBLICATION_INVITATION_DEFERRED",
+    "PUBLICATION_INVITATION_DECLINED",
+    "PUBLICATION_INVITATION_COMPLETED",
+    "PUBLICATION_INVITATION_EXPIRED",
+    "PUBLICATION_INVITATION_CANCELLED",
+    "PUBLICATION_INVITATION_INVITED"
+  ],
+  "auditFields": [
+    "eventId",
+    "eventType",
+    "actorId",
+    "organizationId",
+    "profileId",
+    "publicationVersion",
+    "releaseVersion",
+    "audience",
+    "groupCodes",
+    "policyVersion",
+    "previewSha256",
+    "authorityStampHash",
+    "occurredAt",
+    "result",
+    "correlationId"
+  ],
+  "excluded": [
+    "fullText",
+    "contacts",
+    "privateDocuments",
+    "sessionOrCsrf",
+    "mailAddress",
+    "providerBody",
+    "studentIdentifiers"
+  ],
+  "envelope": "INHERITED_COMMON_ERROR"
+}

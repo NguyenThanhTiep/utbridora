@@ -1,0 +1,268 @@
+{
+  "scope": "SYNTHETIC_SCHEMA_EXAMPLES_NOT_RUNTIME_FIXTURES",
+  "examples": [
+    {
+      "id": "preview-draft",
+      "schema": "PreviewInput",
+      "valid": true,
+      "value": {
+        "source": "DRAFT",
+        "expectedDraftVersion": 1,
+        "expectedPublicationVersion": null,
+        "expectedReleaseVersion": 1,
+        "expectedOrganizationVersion": 1,
+        "selections": [
+          {
+            "audience": "VERIFIED_PARTNER",
+            "groups": [
+              "CORE"
+            ],
+            "metricKeys": []
+          },
+          {
+            "audience": "EMAIL_VERIFIED_DISCOVERY",
+            "groups": [
+              "CORE",
+              "WEBSITE"
+            ],
+            "metricKeys": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "confirm",
+      "schema": "PublishInput",
+      "valid": true,
+      "value": {
+        "expectedVersion": 1,
+        "expectedPublicationVersion": null,
+        "expectedReleaseVersion": 1,
+        "expectedOrganizationVersion": 1,
+        "previewId": "11111111-1111-4111-8111-111111111111",
+        "previewSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "confirmContentRights": true,
+        "confirmAudienceNotice": true
+      }
+    },
+    {
+      "id": "unavailable-no-number",
+      "schema": "MetricView",
+      "valid": true,
+      "value": {
+        "metricKey": "completedActivities",
+        "definitionVersion": "COMPLETED-ACTIVITIES-UNAVAILABLE",
+        "state": "SOURCE_INCOMPLETE",
+        "value": null,
+        "asOf": null,
+        "sourceLabel": null,
+        "coverage": null
+      }
+    },
+    {
+      "id": "no-completed-count",
+      "schema": "MetricView",
+      "valid": false,
+      "value": {
+        "metricKey": "completedActivities",
+        "definitionVersion": "COMPLETED-ACTIVITIES-UNAVAILABLE",
+        "state": "AVAILABLE",
+        "value": 8,
+        "asOf": null,
+        "sourceLabel": null,
+        "coverage": null
+      }
+    },
+    {
+      "id": "cannot-affirm-false",
+      "schema": "PublishInput",
+      "valid": false,
+      "value": {
+        "expectedVersion": 1,
+        "expectedPublicationVersion": null,
+        "expectedReleaseVersion": 1,
+        "expectedOrganizationVersion": 1,
+        "previewId": "11111111-1111-4111-8111-111111111111",
+        "previewSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "confirmContentRights": false,
+        "confirmAudienceNotice": true
+      }
+    },
+    {
+      "id": "invitation-not-grant",
+      "schema": "InvitationResponse",
+      "valid": false,
+      "value": {
+        "expectedVersion": 1,
+        "action": "PUBLISH"
+      }
+    },
+    {
+      "id": "source-date",
+      "schema": "MetricView",
+      "valid": true,
+      "value": {
+        "metricKey": "platformActivatedSince",
+        "definitionVersion": "ACTIVATION-DATE-1",
+        "state": "AVAILABLE",
+        "value": "2026-11-01",
+        "asOf": "2026-11-29T00:00:00Z",
+        "sourceLabel": "Quyết định kích hoạt UT.Bridora",
+        "coverage": "FIRST_ACTIVATION_PROVEN",
+        "dataMode": "OPERATIONAL",
+        "sourceMode": "MANUAL"
+      }
+    },
+    {
+      "id": "core-required",
+      "schema": "AudienceSelection",
+      "valid": false,
+      "value": {
+        "audience": "VERIFIED_PARTNER",
+        "groups": [],
+        "metricKeys": []
+      }
+    },
+    {
+      "id": "activity-key-requires-group",
+      "schema": "AudienceSelection",
+      "valid": false,
+      "value": {
+        "audience": "VERIFIED_PARTNER",
+        "groups": [
+          "CORE"
+        ],
+        "metricKeys": [
+          "platformActivatedSince"
+        ]
+      }
+    },
+    {
+      "id": "full-selection-required",
+      "schema": "SelectionSet",
+      "valid": false,
+      "value": [
+        {
+          "audience": "EMAIL_VERIFIED_DISCOVERY",
+          "groups": [
+            "CORE"
+          ],
+          "metricKeys": []
+        }
+      ]
+    },
+    {
+      "id": "duplicate-audience-denied",
+      "schema": "SelectionSet",
+      "valid": false,
+      "value": [
+        {
+          "audience": "VERIFIED_PARTNER",
+          "groups": [
+            "CORE"
+          ],
+          "metricKeys": []
+        },
+        {
+          "audience": "VERIFIED_PARTNER",
+          "groups": [
+            "CORE",
+            "WEBSITE"
+          ],
+          "metricKeys": []
+        }
+      ]
+    },
+    {
+      "id": "hidden-activity-cannot-carry-value",
+      "schema": "Activity",
+      "valid": false,
+      "value": {
+        "state": "WITHHELD",
+        "metrics": [
+          {
+            "metricKey": "platformActivatedSince",
+            "definitionVersion": "ACTIVATION-DATE-1",
+            "state": "AVAILABLE",
+            "value": "2026-11-01",
+            "asOf": "2026-11-29T00:00:00Z",
+            "sourceLabel": "Quyết định kích hoạt UT.Bridora",
+            "coverage": "FIRST_ACTIVATION_PROVEN",
+            "dataMode": "OPERATIONAL",
+            "sourceMode": "MANUAL"
+          }
+        ],
+        "timeline": []
+      }
+    },
+    {
+      "id": "not-published-empty",
+      "schema": "Activity",
+      "valid": true,
+      "value": {
+        "state": "NOT_PUBLISHED",
+        "metrics": [],
+        "timeline": []
+      }
+    },
+    {
+      "id": "available-needs-source-value",
+      "schema": "Activity",
+      "valid": false,
+      "value": {
+        "state": "AVAILABLE",
+        "metrics": [],
+        "timeline": []
+      }
+    },
+    {
+      "id": "no-zero-definition",
+      "schema": "Activity",
+      "valid": false,
+      "value": {
+        "state": "NO_RECORDED_ACTIVITY",
+        "metrics": [],
+        "timeline": []
+      }
+    },
+    {
+      "id": "real-date-check",
+      "schema": "MetricView",
+      "valid": false,
+      "value": {
+        "metricKey": "platformActivatedSince",
+        "definitionVersion": "ACTIVATION-DATE-1",
+        "state": "AVAILABLE",
+        "value": "2026-02-30",
+        "asOf": "2026-11-29T00:00:00Z",
+        "sourceLabel": "Quyết định kích hoạt UT.Bridora",
+        "coverage": "FIRST_ACTIVATION_PROVEN",
+        "dataMode": "OPERATIONAL",
+        "sourceMode": "MANUAL"
+      }
+    },
+    {
+      "id": "common-error-envelope",
+      "schema": "Error",
+      "valid": true,
+      "value": {
+        "errorCode": "RETRYABLE_CONFLICT",
+        "error": "RETRYABLE_CONFLICT",
+        "message": "Nguồn chưa sẵn sàng",
+        "requestId": "11111111-1111-4111-8111-111111111111",
+        "fieldErrors": [],
+        "retryAfterSeconds": null
+      }
+    },
+    {
+      "id": "rc1-envelope-rejected",
+      "schema": "Error",
+      "valid": false,
+      "value": {
+        "code": "FORBIDDEN",
+        "message": "No permission",
+        "traceId": "trace"
+      }
+    }
+  ]
+}

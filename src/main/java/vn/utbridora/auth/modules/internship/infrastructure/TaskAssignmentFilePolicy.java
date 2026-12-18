@@ -18,6 +18,8 @@ public class TaskAssignmentFilePolicy implements FileResourcePolicy {
     private record Assignment(String task,String caseId,String state,long version) {}
     private final JdbcTemplate jdbc;private final AuthorizationPolicy core;
     private final WorkspaceRuntime runtime;private final CaseRuntime cases;private final JdbcWorkspaceSession session;
+    @org.springframework.beans.factory.annotation.Autowired private JdbcSubmissionSession submissions;
+    @org.springframework.beans.factory.annotation.Autowired private WorkspaceAuthority authority;
     public TaskAssignmentFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceRuntime runtime,CaseRuntime cases,JdbcWorkspaceSession session) {
         this.jdbc=jdbc;this.core=core;this.runtime=runtime;this.cases=cases;this.session=session;
     }
@@ -26,7 +28,13 @@ public class TaskAssignmentFilePolicy implements FileResourcePolicy {
         if(purpose!=FilePurpose.SUBMISSION) return Grant.deny();
         var row=jdbc.query("SELECT task_id,case_id,state,version FROM internship_task_assignments WHERE id=? AND student_user_id=?",
             (r,n)->new Assignment(r.getString(1),r.getString(2),r.getString(3),r.getLong(4)),resource.resourceId(),actor.actorId()).stream().findFirst().orElse(null);
-        if(row==null) return Grant.deny();
+        if(row==null) {
+            if(action==Action.UPLOAD||submissions==null||authority==null)return Grant.deny();
+            var context=submissions.assignment(UUID.fromString(resource.resourceId()));
+            if(context==null)return Grant.deny();
+            new CoreSubmissionAccess(core,new CoreWorkspaceAccess(core,authority),authority).requireRead(actor.authentication(),context);
+            return Grant.owner(context.assignment().version(),context.cohort().scope().schoolOrgId().toString(),true);
+        }
         try {
             var task=runtime.readTask(actor.authentication(),UUID.fromString(row.task()));var caseId=UUID.fromString(row.caseId());var c=cases.read(caseId);
             if(!core.holdOrganization(actor.authentication(),c.schoolOrgId().toString(),Role.STUDENT,"internship:student:submission_write")) return Grant.deny();
@@ -45,5 +53,9 @@ public class TaskAssignmentFilePolicy implements FileResourcePolicy {
             if(denied.kind()==WorkspaceRuleException.Kind.UNAVAILABLE) throw failure(503,"DEPENDENCY_UNAVAILABLE");
             return Grant.deny();
         }
+    }
+    @Override public boolean mayReadFile(ActorContext actor,String fileId,String uploadedBy,ResourceRef resource,FilePurpose purpose) {
+        if(actor.actorId().equals(uploadedBy))return true;
+        return jdbc.queryForObject("SELECT COUNT(*) FROM internship_submission_files f JOIN internship_submissions s ON s.id=f.submission_id JOIN files x ON x.id=f.file_id WHERE f.file_id=? AND s.assignment_id=? AND x.scan_status='CLEAN' AND x.deleted_at IS NULL",Long.class,fileId,resource.resourceId())>0;
     }
 }

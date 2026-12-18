@@ -55,9 +55,17 @@ jobs:
         with: {distribution: temurin, java-version: '21', cache: maven}
       - uses: actions/setup-node@v4
         with: {node-version: '24', cache: npm, cache-dependency-path: web-demo/package-lock.json}
+      - name: Verify isolated MST demo seeder with mocked HTTP
+        run: node --test scripts/tax-demo/seed.test.cjs
+      - name: Verify MST launcher guards with mocked Docker
+        shell: pwsh
+        run: ./scripts/tax-demo/wrapper.test.ps1
       - run: npm ci && npm run build
         working-directory: web-demo
-      - run: mvn -B -DskipITs verify
+      - name: Verify every Core browser case is scheduled exactly once
+        run: node scripts/verify-core-ui-inventory.cjs
+        working-directory: web-demo
+      - run: mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums -DskipITs verify
       - name: Verify advisory extension against production DTOs
         run: python scripts/contracts/verify_ai_advisory_runtime.py --output target/ai-advisory-contract.json
       - name: Verify advisory component with mocked HTTP
@@ -87,6 +95,7 @@ jobs:
           name: test-results
           path: |
             target/surefire-reports/
+            target/core-ui-inventory.json
             target/ci-result-summary.json
             target/ai-python-results.xml
             target/ai-advisory-contract.json
@@ -98,12 +107,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v6
         with: {python-version: '3.12'}
-      - run: python scripts/ci/integration_shards.py plan --shard ${{ matrix.shard }} --shards 3
+      - run: python scripts/ci/integration_shards.py plan --shard ${{ matrix.shard }} --shards 5
       - run: python -m pip install -r scripts/ops/requirements.txt
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21', cache: maven}
@@ -132,7 +141,8 @@ jobs:
       - name: Run integration tests
         timeout-minutes: 27
         run: >-
-          mvn -B test-compile failsafe:integration-test failsafe:verify
+          mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums
+          test-compile failsafe:integration-test failsafe:verify
           -Dfailsafe.includesFile=target/ci-includes.txt
           -Dfrontend.e2e=true -Dt5.week3.browser=true
       - name: Verify official scanner deployment on isolated runner
@@ -154,6 +164,8 @@ jobs:
             target/*browser-results.xml
             target/*browser.xml
             target/*browser.log
+            target/day3-calendar-runtime.xml
+            target/day3-calendar-runtime.log
             target/week3-*.png
             target/*e2e.log
             target/week5-restore-verification.json
@@ -161,6 +173,8 @@ jobs:
             target/scanner-deployment.json
             target/scanner-deployment.log
             target/student-browser.log
+            target/new-account-authority/BROWSER.log
+            target/new-account-authority/BROWSER_RESULT.json
             web-demo/test-results/
   # Keep the existing required-check name, and fail if any dependency is skipped/failed.
   verify:

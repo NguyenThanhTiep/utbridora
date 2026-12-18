@@ -9,6 +9,14 @@ import static vn.utbridora.auth.operations.WorkflowValues.failure;
 
 final class FileUploadPolicy {
     static final Set<String> DOCUMENTS=Set.of("application/pdf","image/png","image/jpeg");
+    static final Set<String> CHAT_DOCUMENTS=Set.of(
+        "application/pdf","image/png","image/jpeg",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/msword",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "text/plain","text/csv","application/zip"
+    );
     record Policy(long maximumBytes,Set<String> contentTypes) {}
     static Policy forResource(ResourceRef resource,FilePurpose purpose) {
         if(resource==null || resource.resourceType()==null || purpose==null) throw failure(400,"SCHEMA_VALIDATION");
@@ -17,13 +25,21 @@ final class FileUploadPolicy {
             case TASK_ASSIGNMENT -> purpose==FilePurpose.SUBMISSION;
             case WEEKLY_REPORT -> purpose==FilePurpose.WEEKLY_REPORT;
             case EVALUATION -> purpose==FilePurpose.EVIDENCE;
-            case ENTERPRISE_VERIFICATION -> purpose==FilePurpose.VERIFICATION;
+            case ENTERPRISE_VERIFICATION, ORGANIZATION_APPLICATION -> purpose==FilePurpose.VERIFICATION;
             case IMPORT_JOB -> purpose==FilePurpose.ROSTER_IMPORT;
             case COHORT -> purpose==FilePurpose.PLACEMENT_IMPORT;
+            case PARTNER_PROFILE -> purpose==FilePurpose.PARTNER_MEDIA;
+            case REVIEW_CASE -> purpose==FilePurpose.CONCERN_EVIDENCE;
+            case CONVERSATION -> purpose==FilePurpose.CHAT_ATTACHMENT;
+            case ASSESSMENT_ATTEMPT -> purpose==FilePurpose.ASSESSMENT_ANSWER;
+            case FREELANCE_APPLICATION -> purpose==FilePurpose.FREELANCE_APPLICATION_EVIDENCE;
+            case FREELANCE_AGREEMENT -> purpose==FilePurpose.FREELANCE_DELIVERY;
         };
         if(!supported) throw failure(422,"BUSINESS_VALIDATION");
         return switch(purpose) {
-            case SUBMISSION -> new Policy(20L*1024*1024,Set.of("application/pdf","application/zip"));
+            case SUBMISSION, ASSESSMENT_ANSWER, FREELANCE_DELIVERY -> new Policy(20L*1024*1024,Set.of("application/pdf","application/zip"));
+            case CHAT_ATTACHMENT -> new Policy(20L*1024*1024,CHAT_DOCUMENTS);
+            case PARTNER_MEDIA -> new Policy(2L*1024*1024,Set.of("image/png","image/jpeg"));
             case ROSTER_IMPORT,PLACEMENT_IMPORT -> new Policy(5L*1024*1024,Set.of("text/csv","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
             default -> new Policy(10L*1024*1024,DOCUMENTS);
         };
@@ -56,5 +72,5 @@ final class FileUploadPolicy {
             if(!valid) throw failure(422,"BUSINESS_VALIDATION");
         } catch(IOException error) {throw failure(503,"FILE_STORAGE_UNAVAILABLE");}
     }
-    static String extension(String type) {return switch(type) {case "application/pdf"->"pdf";case "image/png"->"png";case "image/jpeg"->"jpg";case "application/zip"->"zip";case "text/csv"->"csv";case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"->"xlsx";default->"bin";};}
+    static String extension(String type) {return switch(type) {case "application/pdf"->"pdf";case "image/png"->"png";case "image/jpeg"->"jpg";case "application/zip"->"zip";case "text/csv"->"csv";case "text/plain"->"txt";case "application/msword"->"doc";case "application/vnd.openxmlformats-officedocument.wordprocessingml.document"->"docx";case "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"->"xlsx";case "application/vnd.openxmlformats-officedocument.presentationml.presentation"->"pptx";default->"bin";};}
 }

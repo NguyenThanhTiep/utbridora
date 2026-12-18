@@ -36,9 +36,9 @@ public class SecurityConfig {
             new ChangeSessionIdAuthenticationStrategy(), new CsrfAuthenticationStrategy(csrfTokens)));
     }
     @Bean SecurityFilterChain filterChain(HttpSecurity http, UserRepository users,
-            SecurityContextRepository contexts, CsrfTokenRepository csrfRepository, AuditService audit) throws Exception {
+            SecurityContextRepository contexts, CsrfTokenRepository csrfRepository, AuditService audit,vn.utbridora.auth.authorization.EmergencyAuthority restrictions) throws Exception {
         http
-           .csrf(csrf->csrf.csrfTokenRepository(csrfRepository))
+           .csrf(csrf->csrf.csrfTokenRepository(csrfRepository).ignoringRequestMatchers("/api/v1/integrations/livekit/webhooks"))
            .securityContext(ctx->ctx.securityContextRepository(contexts))
            .requestCache(cache->cache.disable())
            .formLogin(form->form.disable())
@@ -47,19 +47,35 @@ public class SecurityConfig {
            .authorizeHttpRequests(auth->auth
                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                .requestMatchers(HttpMethod.GET,"/api/v1/auth/csrf").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/auth/me/navigation-school-scopes").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/public-assistant/chat","/api/v1/public-assistant/feedback").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/assistant/chat","/api/v1/assistant/feedback").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/community-reviews").permitAll()
+               .requestMatchers(HttpMethod.GET,"/api/v1/public-articles","/api/v1/public-articles/*","/api/v1/public-articles/covers/*").permitAll()
+               .requestMatchers("/api/v1/community-reviews/mine").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/integrations/livekit/webhooks").permitAll()
+                .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/notification-center/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/onboarding/registrations","/api/v1/onboarding/email-verifications/resend","/api/v1/onboarding/email-verifications/accept").permitAll()
+               .requestMatchers(HttpMethod.POST,"/api/v1/organization-member-invitations/*/accept","/api/v1/organization-member-invitations/*/decline").permitAll()
+               .requestMatchers("/api/v1/organization-mandates","/api/v1/organization-nominations/me","/api/v1/organization-member-invitations/me","/api/v1/organizations/*/members","/api/v1/organizations/*/members/*/revoke","/api/v1/organizations/*/member-invitations","/api/v1/organizations/*/member-invitations/*/resend","/api/v1/organizations/*/member-invitations/*/revoke","/api/v1/school/terms","/api/v1/school/terms/*/activate","/api/v1/school/terms/*/close","/api/v1/school/terms/*/academic-catalog","/api/v1/school/terms/*/root-delegations").authenticated()
+               .requestMatchers(HttpMethod.PATCH,"/api/v1/school/terms/*").authenticated()
+               .requestMatchers("/api/v1/onboarding/**","/api/v1/organization-applications","/api/v1/organization-applications/**").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/taxonomy/**").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/taxonomy/categories","/api/v1/taxonomy/skills","/api/v1/taxonomy/skills/resolve","/api/v1/taxonomy/skills/*/aliases").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/taxonomy/categories/*","/api/v1/taxonomy/skills/*").authenticated()
                .requestMatchers(HttpMethod.DELETE,"/api/v1/taxonomy/skills/*/aliases/*").authenticated()
                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+               .requestMatchers("/api/v1/connections","/api/v1/connections/**","/api/v1/organization-relations/**","/api/v1/review-cases","/api/v1/review-cases/**","/api/v1/network-notifications","/api/v1/network-notifications/**","/api/v1/partner-discovery/**","/api/v1/partner-directory/**","/api/v1/partner-media/**","/api/v1/partners/**","/api/v1/partner-references","/api/v1/organizations/*/partner-profile","/api/v1/organizations/*/partner-profile/**","/api/v1/organizations/*/partner-publication-invitations","/api/v1/organizations/*/partner-publication-invitations/**").authenticated()
                .requestMatchers("/api/v1/auth/**", "/api/v1/demo/**").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/files").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/files/*/metadata","/api/v1/files/*/content").authenticated()
+               .requestMatchers(HttpMethod.HEAD,"/api/v1/files/*/metadata","/api/v1/files/*/content").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/cooperation/organizations").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/terms","/api/v1/terms/*").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/permission-management/overview","/api/v1/permission-management/grants","/api/v1/permission-management/history","/api/v1/permission-management/help").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/t3/**").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/t3/**").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/t3/evaluations/*").authenticated()
@@ -67,14 +83,14 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.PATCH,"/api/v1/t3/school/issues/*").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/t3/schools/*/terms/*/result-visibility","/api/v1/t3/organizations/*/grade-visibility").authenticated()
                // T2-01 own student profile (BC11); the VERIFIED school scope is checked in StudentProfileService.
-               .requestMatchers(HttpMethod.GET,"/api/v1/students/me/profile","/api/v1/students/me/catalogs").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/students/me/profile","/api/v1/students/me/profile/academic-identity","/api/v1/students/me/catalogs").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/students/me/profile").authenticated()
                // T2-07 Preference (BC22); owner, school scope and delegation are checked in StudentPreferenceService.
                .requestMatchers(HttpMethod.GET,"/api/v1/students/me/preferences").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/school/preferences","/api/v1/school/preferences/*").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/students/me/preferences","/api/v1/school/preferences/*/review").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demands").authenticated()
-               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demand-references/schools","/api/v1/enterprise/demand-references/terms","/api/v1/enterprise/demand-references/academic-catalog").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demand-references/schools","/api/v1/enterprise/demand-references/terms","/api/v1/enterprise/demand-references/academic-catalog","/api/v1/enterprise/demand-references/majors").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/enterprise/demands").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/demands/{id}").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/demands/*/reopen","/api/v1/enterprise/demands/*/soft-delete","/api/v1/enterprise/demands/*/restore").authenticated()
@@ -87,14 +103,17 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.POST,"/api/v1/invitations/*/decision","/api/v1/invitations/*/withdraw","/api/v1/students/me/consents","/api/v1/students/me/consents/*/revoke","/api/v1/school/proposals/*/shares","/api/v1/school/profile-shares/*/revoke","/api/v1/school/student-eligibilities/decisions").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/school/terms/*/profile-sharing-policy").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/cooperations/*").authenticated()
-               .requestMatchers(HttpMethod.POST,"/api/v1/matching/evaluate","/api/v1/matching/runs/*/nominate","/api/v1/enterprise/cooperations","/api/v1/enterprise/demands/submit-with-cooperation","/api/v1/school/proposals/*/invite").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/school/matching/runs/*/candidates","/api/v1/school/student-eligibilities/*","/api/v1/school/cooperations/*/nomination-candidates").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/school/matching/evaluate","/api/v1/matching/evaluate","/api/v1/matching/runs/*/nominate","/api/v1/enterprise/cooperations","/api/v1/enterprise/demands/submit-with-cooperation","/api/v1/school/proposals/*/invite").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/matching/runs/*/advisories").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/matching/advisories/*","/api/v1/matching/advisories/*/items").authenticated()
-               .requestMatchers(HttpMethod.GET,"/api/v1/matching/runs/*/details","/api/v1/enterprise/cooperations","/api/v1/school/cooperations","/api/v1/school/cooperations/*","/api/v1/school/cooperations/*/submission-history","/api/v1/school/cooperations/*/capacity","/api/v1/school/cooperations/*/proposals").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/matching/runs/*/details","/api/v1/enterprise/cooperations","/api/v1/school/cooperations","/api/v1/school/cooperations/*","/api/v1/school/cooperations/*/submission-history","/api/v1/school/cooperations/*/capacity","/api/v1/school/cooperations/*/proposals","/api/v1/school/terms/*/majors").authenticated()
                // DEV08 bổ sung: yêu cầu đăng nhập cho các route JSON, CSV và biểu đồ của release matching; MatchingService tiếp tục kiểm tra phạm vi tổ chức.
                .requestMatchers(HttpMethod.GET,"/api/v1/matching/runs/*/summary","/api/v1/matching/runs/*/summary.csv","/api/v1/matching/runs/*/summary.chart").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/school/matching-reports","/api/v1/school/matching-reports/export.csv").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/cooperations/*/submit","/api/v1/enterprise/cooperations/*/reopen","/api/v1/school/cooperations/*/decision").authenticated()
                .requestMatchers(HttpMethod.DELETE,"/api/v1/school/delegations/*","/api/v1/t3/context-assignments/*").authenticated()
+               .requestMatchers(HttpMethod.PUT,"/api/v1/school/delegations/*","/api/v1/t3/context-assignments/*").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/cooperations/*/proposals","/api/v1/enterprise/cooperations/*/proposal-batches","/api/v1/enterprise/proposals/*/profile","/api/v1/opportunities","/api/v1/opportunities/*").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/proposals/*/decision").authenticated()
                .requestMatchers(HttpMethod.PUT,"/api/v1/school/cooperations/*/publication").authenticated()
@@ -111,6 +130,11 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.PATCH,"/api/v1/t3/assignments/*/status","/api/v1/t3/reports/*").authenticated()
                .requestMatchers(HttpMethod.POST,"/api/v1/school/student-imports/preview","/api/v1/school/student-imports/*/confirm","/api/v1/school/student-imports/*/resume","/api/v1/school/student-imports/*/rows/*/resend").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/school/student-imports","/api/v1/school/student-imports/*","/api/v1/school/student-imports/*/rows","/api/v1/school/student-rosters").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/verifications/tax-lookup","/api/v1/school/verifications/*/tax-assessment","/api/v1/school/verifications/*/tax-check").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/school/verifications/*/tax-check").authenticated()
+               .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/verifications/*/attestation","/api/v1/enterprise/verifications/*/attestation/demo-signed",
+                   "/api/v1/enterprise/verifications/*/signature-check","/api/v1/school/verifications/*/signature-check").authenticated()
+               .requestMatchers("/api/v1/freelance/**").authenticated()
                .anyRequest().denyAll())
            .exceptionHandling(ex->ex
                .authenticationEntryPoint((req,res,error)->{
@@ -137,7 +161,7 @@ public class SecurityConfig {
                    res.setContentType("application/json");
                    res.getWriter().write("{\"error\":\"ACCESS_DENIED\",\"message\":\"Access denied or invalid CSRF token\"}");
                }))
-           .addFilterAfter(new AccountGuardFilter(users), SecurityContextHolderFilter.class);
+           .addFilterAfter(new AccountGuardFilter(users,restrictions), SecurityContextHolderFilter.class);
         return http.build();
     }
 }

@@ -1,0 +1,1067 @@
+{
+  "srsSha256": "f7a6cb886f49c8c18cb6510164b535f9d5a7fdc5b1fe7f25960f239b5fadef0b",
+  "requirements": [
+    {
+      "id": "NET-ONB-01",
+      "owner": "T1",
+      "operations": [],
+      "inheritedOperations": [
+        "registerApplicant",
+        "verifyApplicantEmail",
+        "createApplication",
+        "submitApplication",
+        "decideApplication",
+        "createSchoolTerm"
+      ],
+      "section": "CONTRACT.md#3-onboarding-và-đối-chiếu",
+      "acceptanceIds": [
+        "AT-NET-ONB-01-P",
+        "AT-NET-ONB-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-ONB-02",
+      "owner": "T1",
+      "operations": [],
+      "inheritedOperations": [
+        "getOnboardingStatus",
+        "startOwnEmailProof",
+        "acceptMemberInvitation"
+      ],
+      "section": "CONTRACT.md#3-onboarding-và-đối-chiếu",
+      "acceptanceIds": [
+        "AT-NET-ONB-02-P",
+        "AT-NET-ONB-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-ONB-03",
+      "owner": "T1",
+      "operations": [],
+      "inheritedOperations": [
+        "createApplication",
+        "updateApplication",
+        "submitApplication",
+        "listOwnSubmissions"
+      ],
+      "section": "CONTRACT.md#3-onboarding-và-đối-chiếu",
+      "acceptanceIds": [
+        "AT-NET-ONB-03-P",
+        "AT-NET-ONB-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-ONB-04",
+      "owner": "T1",
+      "operations": [
+        "networkProposeSensitive"
+      ],
+      "inheritedOperations": [
+        "decideApplication",
+        "consentNomination"
+      ],
+      "section": "CONTRACT.md#7-quyết-định-hai-người",
+      "acceptanceIds": [
+        "AT-NET-ONB-04-P",
+        "AT-NET-ONB-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-ONB-05",
+      "owner": "T1/T5",
+      "operations": [
+        "networkReadiness"
+      ],
+      "inheritedOperations": [
+        "getOrganizationReadiness",
+        "createSchoolTerm"
+      ],
+      "section": "UI_CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-ONB-05-P",
+        "AT-NET-ONB-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-ONB-06",
+      "owner": "T1",
+      "operations": [
+        "networkReadiness"
+      ],
+      "inheritedOperations": [
+        "getOnboardingStatus",
+        "getOrganizationReadiness"
+      ],
+      "section": "UI_CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-ONB-06-P",
+        "AT-NET-ONB-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-01",
+      "owner": "T1/T5",
+      "operations": [
+        "networkApplicationLookup"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-01-P",
+        "AT-NET-VER-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-02",
+      "owner": "T1/T5",
+      "operations": [
+        "networkApplicationCheck",
+        "networkReviewerCheck"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-02-P",
+        "AT-NET-VER-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-03",
+      "owner": "T5",
+      "operations": [
+        "networkApplicationLookup"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-03-P",
+        "AT-NET-VER-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-04",
+      "owner": "T1/T5",
+      "operations": [
+        "networkApplicationCheck",
+        "networkReviewerCheck"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-04-P",
+        "AT-NET-VER-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-05",
+      "owner": "T5",
+      "operations": [
+        "networkApplicationLookup"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-05-P",
+        "AT-NET-VER-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-06",
+      "owner": "T1/T5",
+      "operations": [
+        "networkApplicationCheck",
+        "networkReviewerCheck",
+        "networkSchoolCheckHistory",
+        "networkEnterpriseCheckHistory"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-06-P",
+        "AT-NET-VER-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-07",
+      "owner": "T1/T5",
+      "operations": [
+        "networkApplicantAttempts",
+        "networkReviewerRecheck",
+        "networkSchoolCheckHistory",
+        "networkEnterpriseCheckHistory"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-07-P",
+        "AT-NET-VER-07-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-08",
+      "owner": "T1/T5",
+      "operations": [
+        "networkUploadFile",
+        "networkFileMetadata",
+        "networkFileContent"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-08-P",
+        "AT-NET-VER-08-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-09",
+      "owner": "T1/T5",
+      "operations": [],
+      "inheritedOperations": [
+        "saveReviewChecks",
+        "decideApplication"
+      ],
+      "section": "CONTRACT.md#3-onboarding-và-đối-chiếu",
+      "acceptanceIds": [
+        "AT-NET-VER-09-P",
+        "AT-NET-VER-09-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-VER-10",
+      "owner": "T1",
+      "operations": [
+        "networkReviewerRecheck"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-VER-10-P",
+        "AT-NET-VER-10-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-01",
+      "owner": "T5/FE",
+      "operations": [
+        "networkCreateProfile",
+        "networkOwnProfile",
+        "networkPublishProfile"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-01-P",
+        "AT-NET-PRF-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-02",
+      "owner": "T5",
+      "operations": [
+        "networkSaveProfile"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-02-P",
+        "AT-NET-PRF-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-03",
+      "owner": "T5/FE",
+      "operations": [
+        "networkSaveProfile",
+        "networkPartnerDetail"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-03-P",
+        "AT-NET-PRF-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-04",
+      "owner": "T1/FE",
+      "operations": [
+        "networkSaveProfile",
+        "networkPublishProfile",
+        "networkUploadFile",
+        "networkFileContent"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-04-P",
+        "AT-NET-PRF-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-05",
+      "owner": "T5",
+      "operations": [
+        "networkOwnProfile",
+        "networkPreviewProfile",
+        "networkPublishProfile"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-05-P",
+        "AT-NET-PRF-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-06",
+      "owner": "T5/T1",
+      "operations": [
+        "networkUnpublishProfile",
+        "networkPartnerDetail",
+        "networkFileContent"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-06-P",
+        "AT-NET-PRF-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-07",
+      "owner": "T5/T1",
+      "operations": [
+        "networkSaveProfile",
+        "networkPartnerDetail"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-07-P",
+        "AT-NET-PRF-07-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-PRF-08",
+      "owner": "T5",
+      "operations": [
+        "networkListPartners"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-PRF-08-P",
+        "AT-NET-PRF-08-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-DIR-01",
+      "owner": "T5/T1",
+      "operations": [
+        "networkListPartners",
+        "networkPartnerDetail"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-DIR-01-P",
+        "AT-NET-DIR-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-DIR-02",
+      "owner": "T5",
+      "operations": [
+        "networkListPartners",
+        "networkReferences"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-DIR-02-P",
+        "AT-NET-DIR-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-DIR-03",
+      "owner": "T5",
+      "operations": [
+        "networkListPartners"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-DIR-03-P",
+        "AT-NET-DIR-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-DIR-04",
+      "owner": "FE",
+      "operations": [
+        "networkListPartners"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-DIR-04-P",
+        "AT-NET-DIR-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-DIR-05",
+      "owner": "T5/T4",
+      "operations": [
+        "networkListPartners"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-DIR-05-P",
+        "AT-NET-DIR-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-01",
+      "owner": "T5/T1",
+      "operations": [
+        "networkSendConnection"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-01-P",
+        "AT-NET-CON-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-02",
+      "owner": "T5",
+      "operations": [
+        "networkSendConnection",
+        "networkConnectionHistory",
+        "networkSupplementConnection"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-02-P",
+        "AT-NET-CON-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-03",
+      "owner": "T5",
+      "operations": [
+        "networkSendConnection"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-03-P",
+        "AT-NET-CON-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-04",
+      "owner": "T5",
+      "operations": [
+        "networkReadConnection",
+        "networkRespondConnection",
+        "networkSupplementConnection",
+        "networkWithdrawConnection"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-04-P",
+        "AT-NET-CON-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-05",
+      "owner": "T5",
+      "operations": [
+        "networkSendConnection"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-05-P",
+        "AT-NET-CON-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-06",
+      "owner": "T5/FE",
+      "operations": [
+        "networkCloseConnection",
+        "networkReadRelation"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-06-P",
+        "AT-NET-CON-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-07",
+      "owner": "T5/T1",
+      "operations": [
+        "networkListConnections",
+        "networkReadConnection",
+        "networkConnectionHistory",
+        "networkCloseConnection"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-07-P",
+        "AT-NET-CON-07-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-CON-08",
+      "owner": "T1/T5",
+      "operations": [
+        "networkRespondConnection",
+        "networkNotifications"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-CON-08-P",
+        "AT-NET-CON-08-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-01",
+      "owner": "Vận hành/FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "PublicPlatformInformation: configured operator/support/verification explanation, no invented facts"
+      ],
+      "acceptanceIds": [
+        "AT-NET-GOV-01-P",
+        "AT-NET-GOV-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-02",
+      "owner": "T1",
+      "operations": [
+        "networkProposeSensitive",
+        "networkReadSensitive",
+        "networkConfirmSensitive",
+        "networkCancelSensitive"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-02-P",
+        "AT-NET-GOV-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-03",
+      "owner": "T1",
+      "operations": [
+        "networkDecideConcern",
+        "networkReadSensitive"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-03-P",
+        "AT-NET-GOV-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-04",
+      "owner": "T1/T5",
+      "operations": [
+        "networkCreateConcernDraft",
+        "networkSaveConcernDraft",
+        "networkSubmitConcern",
+        "networkReadConcern",
+        "networkListConcerns",
+        "networkUploadFile"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-04-P",
+        "AT-NET-GOV-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-05",
+      "owner": "T1",
+      "operations": [
+        "networkReadConcern",
+        "networkConcernSupplement",
+        "networkAdminConcerns",
+        "networkAdminConcern",
+        "networkConcernEntries",
+        "networkAdminConcernEntries",
+        "networkDecideConcern",
+        "networkAssignConcern"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-05-P",
+        "AT-NET-GOV-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-06",
+      "owner": "T1/T5/T3",
+      "operations": [
+        "networkConfirmSensitive",
+        "networkRestrictEmergency"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-06-P",
+        "AT-NET-GOV-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-07",
+      "owner": "T5/T4",
+      "operations": [
+        "networkPartnerDetail"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-07-P",
+        "AT-NET-GOV-07-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-GOV-08",
+      "owner": "T1",
+      "operations": [
+        "networkRestrictEmergency",
+        "networkReadEmergency",
+        "networkReviewEmergency",
+        "networkOverdueEmergencies"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-GOV-08-P",
+        "AT-NET-GOV-08-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-01",
+      "owner": "FE/T1–T5",
+      "operations": [
+        "networkNotifications",
+        "networkMarkNotification"
+      ],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "ActionTargetResolver: typed target and current grants; no fallback to first row"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-01-P",
+        "AT-NET-UX-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-02",
+      "owner": "FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "DirtyFormGuard: route/tab/workspace/back/reload; preserve failed input, no PII localStorage"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-02-P",
+        "AT-NET-UX-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-03",
+      "owner": "FE",
+      "operations": [
+        "networkReadiness"
+      ],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "StatusPresenter: current source state, responsible actor, blocker and next CTA"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-03-P",
+        "AT-NET-UX-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-04",
+      "owner": "T2/T3/FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "Existing T3 authorized Case/Placement selector independent of task existence; no UUID input"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-04-P",
+        "AT-NET-UX-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-05",
+      "owner": "T2/T5/FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "Student preference dashboard/opportunity explanation; no new nomination/consent mutation"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-05-P",
+        "AT-NET-UX-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-06",
+      "owner": "T5/FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "School matching report existing scoped API/menu; no fixture metrics"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-06-P",
+        "AT-NET-UX-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-07",
+      "owner": "T2/T3/T5/FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "Asia/Ho_Chi_Minh formatter and business-week boundaries; API instants UTC"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-07-P",
+        "AT-NET-UX-07-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-UX-08",
+      "owner": "FE",
+      "operations": [],
+      "section": "UI_CONTRACT.md",
+      "surfaces": [
+        "Responsive forms/upload/keyboard/focus/reduced motion at 320px,390x844,1366x768"
+      ],
+      "acceptanceIds": [
+        "AT-NET-UX-08-P",
+        "AT-NET-UX-08-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-SUB-01",
+      "owner": "T3/FE",
+      "operations": [
+        "networkSubmitTaskArtifact"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-SUB-01-P",
+        "AT-NET-SUB-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-SUB-02",
+      "owner": "T1/T3/FE",
+      "operations": [
+        "networkSubmitTaskArtifact",
+        "networkUploadFile"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-SUB-02-P",
+        "AT-NET-SUB-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-SUB-03",
+      "owner": "T1/T3",
+      "operations": [
+        "networkSubmitTaskArtifact"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-SUB-03-P",
+        "AT-NET-SUB-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-SUB-04",
+      "owner": "T3",
+      "operations": [
+        "networkSubmitTaskArtifact",
+        "networkTaskArtifactHistory"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-SUB-04-P",
+        "AT-NET-SUB-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-SUB-05",
+      "owner": "T1/T3/FE",
+      "operations": [
+        "networkTaskArtifactHistory",
+        "networkFileMetadata",
+        "networkFileContent"
+      ],
+      "section": "CONTRACT.md",
+      "acceptanceIds": [
+        "AT-NET-SUB-05-P",
+        "AT-NET-SUB-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-01",
+      "owner": "T1–T5",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-01-P",
+        "AT-NET-NFR-01-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-02",
+      "owner": "T1/T5",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-02-P",
+        "AT-NET-NFR-02-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-03",
+      "owner": "T1/T5",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-03-P",
+        "AT-NET-NFR-03-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-04",
+      "owner": "T1/T5",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-04-P",
+        "AT-NET-NFR-04-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-05",
+      "owner": "T1/Vận hành",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-05-P",
+        "AT-NET-NFR-05-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-06",
+      "owner": "T1–T5",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-06-P",
+        "AT-NET-NFR-06-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    },
+    {
+      "id": "NET-NFR-07",
+      "owner": "DEV/QA",
+      "operations": [],
+      "section": "CONTRACT.md#2-transport-và-tính-nhất-quán",
+      "surfaces": [
+        "policy.json",
+        "IMPLEMENTATION.md"
+      ],
+      "acceptanceIds": [
+        "AT-NET-NFR-07-P",
+        "AT-NET-NFR-07-N"
+      ],
+      "implementationStatus": "NOT_IMPLEMENTED_BY_THIS_CONTRACT",
+      "runtimeStatus": "NOT_RUN"
+    }
+  ],
+  "inheritedRequirements": [
+    "ORG-01",
+    "ORG-02",
+    "ORG-03",
+    "ORG-04",
+    "ORG-05",
+    "ORG-06",
+    "ORG-07",
+    "ORG-08",
+    "ORG-09",
+    "ORG-10",
+    "ORG-11",
+    "ORG-12",
+    "ORG-13",
+    "ORG-14",
+    "ORG-15",
+    "ORG-16",
+    "ORG-17",
+    "ORG-18",
+    "ORG-19",
+    "ORG-20",
+    "ORG-21",
+    "ORG-22",
+    "ORG-23",
+    "ORG-24",
+    "ORG-25",
+    "ORG-26",
+    "ORG-27",
+    "ORG-28",
+    "ORG-29",
+    "ORG-30",
+    "ORG-31",
+    "ORG-32",
+    "ORG-33",
+    "ORG-34",
+    "ORG-35",
+    "ORG-36"
+  ],
+  "srsAcceptance": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.json",
+  "status": "SPECIFIED_TECHNICAL_CONTRACT"
+}

@@ -1,0 +1,118 @@
+/* School cooperation list: six desktop rows, independent scroll, opaque fixed header. */
+#root .workspace.workspace-t5-portal #main-content .portal-workspace.is-school {
+  & .school-page-cooperations {padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  & .school-page-cooperations > .workflow-surface {gap:16px;min-width:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  & .school-page-cooperations .workflow-kpi-grid {margin:0;gap:12px}
+  & .school-page-cooperations .school-section-card {
+    display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:0;padding:0;
+    border:0;border-radius:0;background:transparent;box-shadow:none;
+  }
+  & .school-page-cooperations .workflow-section-header {margin:0;gap:10px}
+  & .school-page-cooperations .workflow-section-header .button-row {margin:0}
+  & .school-page-cooperations .placement-filter-bar {margin:0;padding:12px 14px;gap:10px 12px}
+  & .school-page-cooperations .placement-filter-bar label {margin:0}
+  & .school-cooperation-table {
+    --cooperation-row-height:66px;--cooperation-heading-height:40px;
+    max-height:calc(var(--cooperation-heading-height) + 6 * var(--cooperation-row-height));
+    min-width:0;margin:0;padding:0;border:1px solid #e3eaf2;border-radius:12px;background:#fff;
+    overflow:auto;overscroll-behavior-x:contain;overscroll-behavior-y:auto;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#b1cfc5 transparent;isolation:isolate;
+  }
+  & .school-cooperation-table:focus-visible {outline:2px solid var(--brand,#0b927c);outline-offset:3px}
+  & .school-cooperation-table table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;border:0;border-radius:0}
+  & .school-cooperation-table thead {position:sticky;top:0;z-index:2;background:#f8fafc}
+  & .school-cooperation-table thead th {position:static;height:var(--cooperation-heading-height);padding:8px 16px;background:#f8fafc;border-radius:0;font-size:12px;line-height:20px;text-transform:none;letter-spacing:0}
+  & .school-cooperation-table thead th:nth-child(1) {width:47%}
+  & .school-cooperation-table thead th:nth-child(2) {width:33%}
+  & .school-cooperation-table thead th:nth-child(3) {width:14%}
+  & .school-cooperation-table thead th:nth-child(4) {width:48px;text-align:right}
+  & .school-cooperation-table tbody tr {height:var(--cooperation-row-height);transform:none}
+  & .school-cooperation-table tbody td {height:var(--cooperation-row-height);padding:10px 16px;border-radius:0;vertical-align:middle;font-size:14px;line-height:20px}
+  & .school-coop-person {gap:11px}
+  & .school-cooperation-table .workflow-table-title {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0;font-size:14px;line-height:20px;font-weight:600}
+  & .school-coop-person small {font-size:12px;line-height:16px}
+  & .school-coop-term > span:last-child {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;font-size:13px;line-height:20px;font-weight:400}
+  & .school-coop-document {width:34px;height:34px;flex-basis:34px;border-radius:9px}
+  & .school-cooperation-table button.school-coop-open {width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;color:#94a3b8;box-shadow:none}
+  @media(max-width:640px) {
+    & .school-page-cooperations .school-section-card {gap:14px}
+    & .school-page-cooperations .workflow-kpi-grid {gap:8px}
+    & .school-page-cooperations .placement-filter-bar {padding:12px;gap:10px}
+    & .school-cooperation-table {max-height:65dvh;padding:0 4px 0 0;border:0;background:transparent}
+    & .school-cooperation-table table {display:block}
+    & .school-cooperation-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    & .school-cooperation-table tbody {display:grid;gap:8px}
+    & .school-cooperation-table tbody tr {display:grid;grid-template-columns:minmax(0,1fr) auto;height:auto;gap:8px;padding:12px;border:1px solid #e3eaf2;border-radius:12px;background:#fff}
+    & .school-cooperation-table tbody tr > td {height:auto;padding:0;border:0;min-width:0}
+    & .school-cooperation-table .school-coop-identity,& .school-cooperation-table .school-coop-term {grid-column:1 / -1}
+    & .school-coop-cell-label {display:none}
+    & .school-cooperation-table button.school-coop-open {min-height:44px;font-size:14px}
+    & .school-coop-term > span:last-child {padding-left:44px}
+  }
+}
+
+/* Only this record dialog changes; API, shared viewers and other portals stay intact. */
+#root .workspace.workspace-t5-portal #main-content .school-cooperation-dialog {
+  --t5-dialog-padding:20px;
+  width:min(1040px,calc(100% - 40px));--t5-dialog-radius:16px;border-color:#d5e9e2;
+  & .school-cooperation-detail {font-size:15px;line-height:1.6}
+  & .school-coop-summary-header {gap:12px;align-items:center;padding-block:4px 14px}
+  & .school-coop-summary-heading h3 {font-size:19px;line-height:26px;font-weight:700}
+  & .school-coop-eyebrow {font-size:11px;line-height:16px;letter-spacing:.4px;color:#087b68}
+  & .school-coop-summary-context {font-size:13px;line-height:20px;column-gap:8px;row-gap:2px}
+  & .school-coop-summary-actions {flex:0 0 auto;gap:8px}
+  & .school-coop-summary .school-coop-close {font-size:13px;min-height:36px;padding:6px 12px;border-radius:9px}
+  & .school-coop-summary .status-pill {font-size:12px;line-height:18px}
+  & .school-coop-status-note {margin:14px 0;padding:10px 14px;border:1px solid var(--review-line);border-radius:10px;background:var(--review-bg);font-size:13.5px;line-height:20px}
+  & .school-coop-description {margin:14px 0;padding:14px 16px;border:1px solid #e6edf4;border-radius:12px;background:#fbfdff}
+  & .school-coop-description > h4 {font-size:13.5px;line-height:20px;font-weight:700;color:#0f172a}
+  & .school-coop-description > p {font-size:14.5px;line-height:1.65;margin-top:6px;color:#1e293b}
+  & .school-coop-description button.school-coop-expand {min-height:34px;margin-top:10px;padding:5px 11px;border-radius:8px;font-size:12.5px}
+  & .school-coop-facts {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  & .school-coop-facts.has-wide-criteria {grid-template-columns:repeat(2,minmax(0,1fr))}
+  & .school-coop-fact {padding:14px 16px;border-color:#e3eaf2;border-radius:12px;background:#f8fafc}
+  & .school-coop-fact.is-wide {grid-column:1 / -1}
+  & .school-coop-fact h4 {font-size:13px;line-height:20px;font-weight:700;color:#334155}
+  & .school-coop-fact p {font-size:14px;line-height:1.55;margin-top:6px;color:#1e293b}
+  & .school-coop-fact .school-coop-quantity {font-size:15.5px;font-weight:700;color:#0f172a}
+  & .school-coop-fact .school-coop-deadline {margin-top:8px;font-size:13px;color:#475569;font-variant-numeric:tabular-nums}
+  & .school-coop-fact .school-coop-deadline span {font-weight:600;color:#334155}
+  & .school-coop-benefits p {white-space:pre-wrap}
+  & .school-coop-fact-icon {top:14px;right:14px}
+  & .school-coop-period {display:flex;flex-wrap:wrap;gap:4px 8px}
+  & .school-coop-period time {white-space:nowrap}
+  & .cooperation-submission-history.is-compact {display:grid;gap:12px;margin-top:18px;padding:12px 0;border:0;border-block:1px solid #e3eaf2;border-radius:0;background:transparent}
+  & .submission-history-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  & .submission-history-heading h3 {margin:0;font-size:15px;line-height:22px}
+  & .submission-history-heading > button {width:auto;min-height:38px;margin:0;padding:8px 12px;font-size:13px;line-height:20px}
+  & .workflow-review-form {margin-top:16px;padding:16px;border:1px solid #cde6dc;border-radius:12px;background:#f4faf7}
+  & .workflow-review-form > fieldset {min-width:0;margin:0;padding:0;border:0;background:transparent}
+  & .workflow-review-form > fieldset > legend {width:100%;margin:0 0 12px;padding:0;font-size:16px;line-height:24px;font-weight:650;color:#142f40}
+  & .workflow-review-form .cooperation-form-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:0}
+  & .workflow-review-form label {display:grid;gap:6px;min-width:0;margin:0;font-size:14px;line-height:22px;color:#314d5e}
+  & .workflow-review-form :is(input:not([type="checkbox"]),select,.select-trigger) {width:100%;min-height:44px;margin:0;font-size:14px}
+  & .workflow-review-actions {justify-content:flex-end;margin:14px 0 0}
+  & .workflow-review-actions button {min-height:44px;margin:0;font-size:14px;padding:10px 16px}
+  & .workflow-missing-fields {min-width:0;margin:14px 0 0;padding:12px;border:1px solid #dce9e3;border-radius:10px;background:transparent}
+  & .workflow-missing-fields > legend {padding:0 4px;font-size:14px;font-weight:600}
+  & .workflow-checkbox-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  & .workflow-review-form .workflow-checkbox-item {display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:9px 10px;border:1px solid #e3eaf2;border-radius:8px;background:#fff;font-size:14px;line-height:20px;font-weight:400}
+  & .workflow-checkbox-item:has(input:checked) {border-color:#93cdbd;background:#eaf7f1;color:#087b68}
+  & .workflow-checkbox-item input {flex:0 0 17px;width:17px;height:17px;margin:0;accent-color:#0b927c}
+  & .review-reference-options {margin-top:10px;color:#526978;font-size:13px;line-height:20px}
+  & .review-reference-options > summary {width:fit-content;cursor:pointer;padding:4px 0}
+  & .review-reference-options .quick-ref-row {flex-wrap:wrap;margin-top:8px}
+  & .review-reference-options .quick-ref-label {display:none}
+  @media(max-width:700px) {
+    --t5-dialog-padding:14px;
+    width:calc(100% - 24px);
+    & .school-coop-summary-header {flex-wrap:wrap}
+    & .school-coop-summary-actions {flex-basis:100%;justify-content:space-between}
+    & .school-coop-summary-heading h3 {font-size:19px;line-height:26px}
+    & .school-coop-facts,& .school-coop-facts.has-wide-criteria {grid-template-columns:minmax(0,1fr)}
+    & .workflow-review-form .cooperation-form-grid {grid-template-columns:minmax(0,1fr)}
+    & .workflow-checkbox-grid {grid-template-columns:minmax(0,1fr)}
+    & .workflow-review-form {padding:14px}
+    & .workflow-review-actions button {width:100%}
+    & .submission-history-heading > button {max-width:100%;white-space:normal}
+  }
+}

@@ -1,0 +1,266 @@
+[
+  [
+    "Organization",
+    "BASELINE",
+    "id UUID PK; type; status; verification; version",
+    "School hoặc enterprise; membership/mandate là nguồn quyền, không tự thêm quyền từ email."
+  ],
+  [
+    "User/StudentProfile/Enrollment",
+    "BASELINE",
+    "userId UUID PK; schoolId; studentCode; enrollmentState; profileVersion",
+    "Nguồn danh tính T2; field projection qua consent/share/policy; studentCode không phải user UUID."
+  ],
+  [
+    "Demand/Cooperation",
+    "BASELINE",
+    "id UUID PK; schoolId; enterpriseId; termId; quota; deadline; version",
+    "Giữ quy tắc phê duyệt/công bố và reservation T5 hiện tại."
+  ],
+  [
+    "ProposalItem/Share/Consent",
+    "BASELINE",
+    "id; cooperationId; studentId; state; reservationUntil; fields; purpose; expiresAt; version",
+    "Screening tham chiếu, không kéo dài hiệu lực hoặc sao chép profile ngoài quyền."
+  ],
+  [
+    "Placement/InternshipCase",
+    "BASELINE",
+    "placementId; caseId; ownerScope; state; effectiveAt; dates; version",
+    "Hai UUID khác nhau; event/proof T5↔T3; không tự tạo Case bằng input HR."
+  ],
+  [
+    "Cohort/Group/Assignment",
+    "BASELINE",
+    "id; enterpriseId; schoolId; termId; parentId; scope; validUntil; version",
+    "HR/Mentor chain; một Case một cohort, một group hiện hành trong cohort."
+  ],
+  [
+    "Task/Submission/WeeklyReport/Evaluation",
+    "BASELINE",
+    "id; caseId; revision/versionNo; state; fileRefs; publishedRevision",
+    "Lịch sử bất biến; grading visibility hai policy; không dùng cho Freelance."
+  ],
+  [
+    "Conversation",
+    "NEW",
+    "id UUID PK; ownerType varchar32; ownerId UUID; state; latestSequence bigint; version bigint; createdAt UTC",
+    "UNIQUE(ownerType,ownerId); no owner freeform. Index(ownerType,ownerId)."
+  ],
+  [
+    "ConversationRead",
+    "NEW",
+    "conversationId FK; userId FK; lastReadSequence bigint; version bigint; updatedAt UTC",
+    "PK(conversationId,userId); monotonic sequence; not a grant of membership."
+  ],
+  [
+    "Message",
+    "NEW",
+    "id UUID PK; conversationId FK; sequence bigint; clientMessageId UUID; senderId FK; text varchar4000 nullable; createdAt UTC",
+    "UNIQUE(conversationId,sequence); UNIQUE(conversationId,senderId,clientMessageId); append-only; index conversation/sequence DESC."
+  ],
+  [
+    "MessageFile/ResourceLink",
+    "NEW",
+    "messageId FK; fileId UUID; ownerType; ownerId; ordinal smallint",
+    "File bytes stay T1; UNIQUE(messageId,fileId); resource link is reference not embedded private snapshot."
+  ],
+  [
+    "RecipientEvent",
+    "NEW",
+    "id ULID PK; recipientId FK; resourceType; resourceId; eventType; version; createdAt UTC",
+    "Index(recipientId,id); 7-day replay, metadata-only. Domain event separate from recipient event."
+  ],
+  [
+    "Meeting",
+    "NEW",
+    "id UUID PK; ownerType; ownerId; title; hostUserId; startsAt/endsAt UTC; state; version; scheduleVersion",
+    "Index(ownerType,ownerId,startsAt); endsAt>startsAt. ProviderRoomRef opaque unique, not title/email."
+  ],
+  [
+    "MeetingParticipant",
+    "NEW",
+    "meetingId FK; userId FK; role; RSVP; scheduleVersion; removedAt nullable",
+    "PK(meetingId,userId,scheduleVersion); exactly one HOST current version; recheck owner, not cached authority."
+  ],
+  [
+    "MeetingAdmission",
+    "NEW",
+    "id UUID PK; meetingId FK; userId FK; state; scheduleVersion; approvedBy; expiresAt; version",
+    "Index(meetingId,userId,state); one live admission, consume CAS; host admission records separately."
+  ],
+  [
+    "MediaOperation/ProviderEvent",
+    "NEW",
+    "id/eventId unique; meetingId; kind; desiredVersion; lease; fence; attempts; state; timestamps",
+    "Dedup webhook id; revoke/remove issued outside DB TX; stale schedule events cannot reopen room."
+  ],
+  [
+    "ScreeningAssignment",
+    "NEW",
+    "id UUID PK; planId FK; userId; capability; from/until UTC; grantor; decisionRef; revokedAt; version",
+    "UNIQUE(planId,userId,capability,activeGeneration); chain validated; no global role addition."
+  ],
+  [
+    "ScreeningPlan",
+    "NEW",
+    "id UUID PK; cooperationId FK; version; method; opensAt; closesAt; state; templateId; rubricSnapshot",
+    "One published active plan/cooperation; immutable after publish; no MCQ enum."
+  ],
+  [
+    "ScreeningCase",
+    "NEW",
+    "id UUID PK; planId FK; proposalItemId FK; studentId; roundNo; state; latestAllowedAt; version",
+    "UNIQUE(proposalItemId,roundNo); one nonterminal round/proposal via activeSlot nullable unique; latestAllowedAt must be revalidated."
+  ],
+  [
+    "AssessmentTemplate",
+    "NEW",
+    "id UUID PK; version; title; instructions text; mode; durationMinutes; criteria JSON; state",
+    "Published immutable; ScreeningCase pins id+version. No hidden answer key."
+  ],
+  [
+    "AssessmentAttempt",
+    "NEW",
+    "id UUID PK; screeningCaseId FK unique; templateId/version; state; startedAt; submitBy; draftVersion; finalAnswerId nullable",
+    "One attempt/round; server times; no extra time from restart; index(state,submitBy)."
+  ],
+  [
+    "AssessmentAnswer",
+    "NEW",
+    "id UUID PK; attemptId FK; kind; text/url/fileRefs; state DRAFT/FINAL; submittedAt",
+    "Final immutable; draft access only student; T1 resource/purpose per attempt; rejected files no partial binding."
+  ],
+  [
+    "ScreeningResult",
+    "NEW",
+    "id UUID PK; screeningCaseId FK; revision; outcome; feedback; internalNote; state; publishedAt; version",
+    "UNIQUE(caseId,revision); internalNote restricted column/projection; snapshot when publish."
+  ],
+  [
+    "ProjectAssignment",
+    "NEW",
+    "id UUID PK; projectId nullable; organizationId; userId; capability; validity; grantor; decisionRef; revokedAt",
+    "PROJECT_MANAGE organization mandate may bootstrap manager; school review uses separate delegation."
+  ],
+  [
+    "FreelanceProject",
+    "NEW",
+    "id UUID PK; enterpriseId FK; schoolId; currentRevision; publishedRevision nullable; capacity; pendingCount; acceptedCount; version",
+    "Counters locked with project. pending+accepted<=capacity. School change after application requires separate project v1."
+  ],
+  [
+    "ProjectRevision",
+    "NEW",
+    "projectId FK; revisionNo; terms JSON schema; state; createdBy; submittedAt; reviewedAt; reviewedBy; decisionRef; version",
+    "PK(projectId,revisionNo); original terms immutable after submit, successor new revision. ReferenceFee DECIMAL(18,2) VND."
+  ],
+  [
+    "FreelanceApplication",
+    "NEW",
+    "id UUID PK; projectId FK; projectRevision; studentId; state; message; shareSnapshotId; version",
+    "UNIQUE(projectId,studentId,activeSlot); accepted is terminal selection. Index(projectId,state,id)."
+  ],
+  [
+    "ApplicationShareSnapshot",
+    "NEW",
+    "id UUID PK; applicationId FK; selectedFields JSON; fileRefs; purpose FREELANCE_SELECTION; confirmedAt; revokedAt",
+    "No inheritance T5 consent. Revocation closes pre-accept application/offer; post-accept sharing of extra profile stops, agreement evidence retained by owner policy."
+  ],
+  [
+    "FreelanceOffer",
+    "NEW",
+    "id UUID PK; applicationId FK; version; immutableTerms; state; confirmBy; reservedSeat; createdAt",
+    "One live offer/application. Offer change must invalidate previous version/hold transactionally; index(state,confirmBy)."
+  ],
+  [
+    "FreelanceAgreement",
+    "NEW",
+    "id UUID PK; applicationId FK UNIQUE; projectId FK; studentId FK; termsSnapshot; state; version; latestDeliveryVersion; acceptedAt; closedAt",
+    "Exactly one agreement per accepted application; no placementId/evaluationId/paymentStatus columns."
+  ],
+  [
+    "FreelanceDelivery/DeliveryFile",
+    "NEW",
+    "id UUID PK; agreementId FK; versionNo; kind URL/FILES; artifact; submittedAt; authorId",
+    "UNIQUE(agreementId,versionNo); append-only; 1..5 PDFZIP files20MiB each; no overwritten bytes."
+  ],
+  [
+    "DeliveryReview",
+    "NEW",
+    "id UUID PK; deliveryId FK; agreementVersion; decision; comment; reviewer; createdAt",
+    "Latest delivery only; acceptance cannot mutate previous delivery. Never inferred from chat message."
+  ],
+  [
+    "CancellationRequest",
+    "NEW",
+    "id UUID PK; agreementId FK; priorState; requestedBy; reason; state; respondedBy; decisionRef; version",
+    "One PENDING request/agreement; lock writes during pending; reject restores saved priorState."
+  ],
+  [
+    "DomainOutbox",
+    "NEW",
+    "eventId UUID PK; aggregateType/id; aggregateVersion; eventType; occurredAt; minimalPayload; state; leaseUntil; fence",
+    "Write same TX as business; UNIQUE(aggregateType,id,version,eventType); no provider call within TX."
+  ],
+  [
+    "Notification",
+    "NEW",
+    "id UUID PK; eventId; recipientId; resourceType/id; safeTitle; readAt; version",
+    "UNIQUE(eventId,recipientId); no private preview/body; index(recipientId,readAt,createdAt)."
+  ],
+  [
+    "NotificationDelivery",
+    "NEW",
+    "id UUID PK; eventId; recipientId; channel; state; attemptCount; nextAttemptAt; leaseUntil; fence; errorCode; acceptedAt",
+    "UNIQUE(eventId,recipientId,channel); provider message key deterministic; no claim exactly-once SMTP."
+  ],
+  [
+    "NotificationPreference",
+    "NEW",
+    "userId PK; importantEmail bool; chatDigest bool; digestMinutes15; version",
+    "Transactional/security mail policy unaffected; digest dedup by recipient/timeBucket."
+  ],
+  [
+    "AuditEvent",
+    "BASELINE_EXTENSION",
+    "eventId; actor; resource; action; scope; versionBefore/After; requestId; occurredAt; outcome",
+    "Metadata append-only; no raw JWT/secret/full answer/private chat body. New action registry logical, not auto runtime seed."
+  ],
+  [
+    "TemplateOwnership",
+    "NEW",
+    "templateId; enterpriseOrgId; schoolOrgId; createdBy; version",
+    "Template publish/use checks immutable owner scope; plan same scope. No student answers or cooperation grant copied into template."
+  ],
+  [
+    "ScreeningRequirement",
+    "NEW",
+    "proposalItemId UNIQUE; originPlanId/version; currentCaseId; version; attachedAt; sourceVersion",
+    "Append requirement lineage/supersession, never delete on plan close. ACCEPT cannot look only at current active plan. No result mutation after T5 ENTERPRISE_ACCEPTED/PLACED."
+  ],
+  [
+    "MessageReplyMention",
+    "NEW",
+    "message.replyToMessageId FK nullable; message_mentions(messageId,userId) UNIQUE",
+    "Reply same conversation; no copied source text; references checked inside send TX. Mention set bounded20/current members; no contact discovery or access grant."
+  ],
+  [
+    "AssessmentSupplement",
+    "NEW",
+    "id; attemptId; submissionId; requestedBy; comment; dueAt; state; version",
+    "One pending supplement/attempt; latest final immutable. Attempt final FK replaced by submission history + latest pointer; grade pins latest submission. Prior finals not overwritten."
+  ],
+  [
+    "ResultCorrection",
+    "NEW",
+    "resultId; screeningCaseId; revision; supersedesResultId; reason; createdBy; publishedAt; state; version",
+    "Published immutable; current draft/effective result pointers separate. Pending correction invalidates T5 PASS gate; publishing new revision and supersession atomic. No corrections after T5 accepted/placed."
+  ],
+  [
+    "OfferHoldBudget",
+    "NEW",
+    "applicationId; firstOfferedAt; currentOfferId; pendingSeat; version",
+    "Replacement cannot reset firstOfferedAt; all confirmBy<=firstOfferedAt+48h/workStart. Close recruitment blocks new/replace offers; existing pending offers retain original confirmBy."
+  ]
+]

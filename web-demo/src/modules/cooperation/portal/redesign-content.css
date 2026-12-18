@@ -777,8 +777,7 @@
 /* ---------- Filter Toolbars & Demands Preview Fix ---------- */
 #root .workspace-t5.workspace-role-portal:not(:where(.workspace-native-t3, .workspace-student)):not(:has(.student-nav-group)) .portal-page-stage .demand-filter-toolbar,
 #root .workspace-t5.workspace-role-portal:not(:where(.workspace-native-t3, .workspace-student)):not(:has(.student-nav-group)) .portal-page-stage .placement-filter-bar,
-#root .workspace-t5.workspace-role-portal:not(:where(.workspace-native-t3, .workspace-student)):not(:has(.student-nav-group)) .portal-page-stage .placement-overview-filters,
-#root .workspace-t5.workspace-role-portal:not(:where(.workspace-native-t3, .workspace-student)):not(:has(.student-nav-group)) .portal-page-stage .notification-filters {
+#root .workspace-t5.workspace-role-portal:not(:where(.workspace-native-t3, .workspace-student)):not(:has(.student-nav-group)) .portal-page-stage .placement-overview-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1211,7 +1210,7 @@
   & .demand-row-actions > button { width: auto; max-width: 100%; }
   & .placement-filter-bar:has(input[type="search"]) { display: grid; grid-template-columns: minmax(180px, .7fr) minmax(0, 2fr) auto; align-items: end; gap: 12px; }
   & .placement-filter-bar:has(input[type="search"]) > label { min-width: 0; margin: 0; }
-  & :is(.workflow-tabs, .portal-tabbed-view .portal-tabs) [role="tab"] { border-radius: 0; }
+  & :is(.workflow-tabs, .portal-tabbed-view .portal-tabs) [role="tab"]:not(:where(.notification-center *)) { border-radius: 0; }
   & :is(.workflow-tabs, .portal-tabbed-view .portal-tabs) [role="tab"]:hover:not(:disabled) { background-color: rgb(244, 251, 248); }
   & :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select, textarea, .select-trigger) { min-width: 0; max-width: 100%; font-size: var(--saas-control-size); border-radius: 10px; }
   & :is(input[type="checkbox"], input[type="radio"]) { width: 17px; height: 17px; min-width: 17px; min-height: 17px; flex: 0 0 17px; margin: 0; accent-color: var(--saas-teal); }
@@ -1234,7 +1233,11 @@
   & .portal-subpage-sheet > .cooperation-editor, & .portal-subpage-sheet > .demand-preview { margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--saas-border); border-radius: 0; background: transparent; box-shadow: none; }
   & .approved-coop-header { margin: 0 0 16px; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--saas-border); border-radius: 0; background: transparent; box-shadow: none; }
   & .portal-detail > :is(.proposal-workspace, .proposal-placement) { margin-top: 16px; padding-top: 0; border-top: 0; }
-  & :is(.proposal-nomination, .proposal-publication) { margin: 20px 0 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--saas-border); border-radius: 0; background: transparent; box-shadow: none; }
+  & .proposal-nomination { margin: 20px 0 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--saas-border); border-radius: 0; background: transparent; box-shadow: none; }
+  & .proposal-publication { margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--saas-border); border-radius: 12px; background: var(--saas-surface-subtle); box-shadow: none; }
+  & .proposal-publication.is-active { border-color: var(--saas-teal-border); background: var(--saas-surface-hover); }
+  & .proposal-publication.is-scheduled { border-color: #f1dfbf; background: #fffaf2; }
+  & .proposal-publication.is-unpublished { border-color: #f1dfbf; border-left: 3px solid #b76e00; background: #fffcf6; }
   & .nomination-header { padding-bottom: 0; border: 0; }
   & .proposal-table { margin-block: 16px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   & .proposal-table > table { width: 100%; margin: 0; border: 1px solid var(--saas-border); border-spacing: 0; border-radius: 12px; background: var(--saas-surface); }
@@ -1280,3 +1283,41 @@
   @media (prefers-reduced-motion: no-preference) { & .rc-loading-state::before { animation: rc-finish-spin .8s linear infinite; } }
 }
 @keyframes rc-finish-spin { to { transform: rotate(360deg); } }
+
+/* The workspace topbar already displays the title; retain a screen-reader heading. */
+#root .portal-workspace:is(.is-school,.is-enterprise) .portal-page-intro > .portal-page-title {
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+  border:0;
+}
+
+/* Keep the overview queue bounded without dropping any pending records. */
+#root .workspace-t5.workspace-role-portal:not(:where(.workspace-native-t3,.workspace-student)):not(:has(.student-nav-group)) #main-content .portal-page-stage :is(.school-dashboard-grid,.enterprise-dashboard-grid) {
+  align-items:stretch;
+  & > :is(.portal-dashboard-tasks,.portal-dashboard-shortcuts) {display:flex;flex-direction:column;justify-content:flex-start;gap:16px;height:auto;min-height:0;margin:0;align-self:stretch}
+  & > .panel > .school-section-head {flex:none;min-height:32px;margin:0}
+  & .portal-dashboard-tasks > .portal-task-scroll {flex:0 1 auto;min-height:0;max-height:396px;padding:0;overflow:auto;isolation:isolate;border:1px solid var(--saas-border,#e3eaf2);border-radius:12px;background:var(--saas-surface,#fff);overscroll-behavior-y:auto;scrollbar-width:thin;scrollbar-color:#a4c9bf transparent;scrollbar-gutter:stable}
+  & .portal-task-scroll:focus-visible {outline:2px solid var(--brand,#0b927c);outline-offset:3px}
+  & .portal-task-scroll > table {width:100%;margin:0;border:0;border-radius:0;border-collapse:separate;border-spacing:0}
+  & .portal-task-scroll > table thead {position:sticky;top:0;z-index:3;background:var(--saas-soft,#f8fafc)}
+  & .portal-task-scroll > table thead th {position:static;border-radius:0;background:var(--saas-soft,#f8fafc)}
+  & .portal-task-scroll > table tbody tr {height:88px;transform:none}
+  & .portal-task-scroll > table tbody tr > td {padding:12px 14px;vertical-align:middle}
+  & .portal-task-scroll .portal-task-title {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:20px;margin:0}
+  & .portal-task-scroll .portal-task-description {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;font-size:12px;line-height:18px;margin-top:4px}
+  & .portal-dashboard-shortcuts > .portal-shortcuts {flex:1;display:grid;grid-template-rows:repeat(3,minmax(64px,1fr));gap:12px;align-content:start}
+  & .portal-dashboard-shortcuts .portal-shortcut {height:100%;min-height:64px;margin:0}
+  @media(max-width:699px) {
+    & .portal-dashboard-tasks > .portal-task-scroll {max-height:480px}
+    & .portal-task-scroll > table tbody tr {height:auto}
+    & .portal-task-scroll > table tbody tr > td {padding:0}
+    & .portal-dashboard-shortcuts > .portal-shortcuts {flex:none;grid-template-rows:none}
+    & .portal-dashboard-shortcuts .portal-shortcut {height:auto}
+  }
+}

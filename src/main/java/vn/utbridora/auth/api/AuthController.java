@@ -58,6 +58,7 @@ public class AuthController {
             SecurityContext context=SecurityContextHolder.createEmptyContext();context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
             contexts.saveContext(context,request,response); // mandatory for manually-authenticated requests
+            vn.utbridora.auth.security.SessionActivity.mark(request.getSession(),java.time.Instant.now());
             return ResponseEntity.ok(meView(principal.userId()));
         } catch(AuthenticationException error) {
             accounts.failedLogin(body.email());
@@ -76,6 +77,16 @@ public class AuthController {
     }
     @GetMapping("/me")
     public Me me(Authentication auth){ return meView(principal(auth).userId()); }
+    @RequestMapping(value="/activity",method={RequestMethod.GET,RequestMethod.POST})
+    public Map<String,Object> activity(Authentication auth,HttpServletRequest request) {
+        principal(auth);
+        HttpSession session=request.getSession(false);
+        if(session==null)throw new org.springframework.security.authentication.CredentialsExpiredException("Session expired");
+        var now=java.time.Instant.now();
+        if("POST".equals(request.getMethod()))vn.utbridora.auth.security.SessionActivity.mark(session,now);
+        return Map.of("idleTimeoutSeconds",session.getMaxInactiveInterval(),"lastActivityAt",
+            java.time.Instant.ofEpochMilli(vn.utbridora.auth.security.SessionActivity.last(session,now)).toString());
+    }
     @GetMapping("/me/permissions")
     public List<EffectivePermissionService.PermissionGrant> permissions(Authentication auth){
         return effectivePermissions.forUser(principal(auth).userId());
@@ -83,10 +94,19 @@ public class AuthController {
     @PostMapping("/password/change")
     public Message changePassword(Authentication auth,@Valid @RequestBody ChangePassword body,HttpServletRequest request) {
         AppPrincipal p=principal(auth);
-        accounts.changePassword(p.userId(),p.securityVersion(),body.currentPassword(),body.newPassword());
+        tokens.changePassword(p.userId(),p.securityVersion(),body.currentPassword(),body.newPassword(),body.emailToken());
         HttpSession session=request.getSession(false);if(session!=null)session.invalidate();
         SecurityContextHolder.clearContext();
         return new Message("Password changed; please sign in again");
+    }
+    @PostMapping("/password/change/request")
+    public Message requestPasswordChange(Authentication auth,@Valid @RequestBody PasswordChangeRequest body) {
+        AppPrincipal p=principal(auth);
+        try {tokens.requestPasswordChange(p.userId(),p.securityVersion(),body.currentPassword());}
+        catch(org.springframework.mail.MailException deliveryFailure) {
+            throw vn.utbridora.auth.operations.WorkflowValues.failure(503,"MAIL_DELIVERY_UNAVAILABLE");
+        }
+        return new Message("Check your email to confirm and set your new password");
     }
     @PostMapping("/password/forgot")
     public Message forgot(@Valid @RequestBody ForgotPassword body) {

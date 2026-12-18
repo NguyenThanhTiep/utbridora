@@ -1,0 +1,2 @@
+import {defineConfig} from '@playwright/test';
+export default defineConfig({testDir:'./tests',testMatch:'partner-demo-dataset.spec.ts',workers:1,timeout:180000,expect:{timeout:15000},outputDir:'test-results/partner-demo-20261130',reporter:[['list'],['junit',{outputFile:'../target/partner-demo-browser.xml'}]],use:{baseURL:'http://127.0.0.1:15179',viewport:{width:1366,height:900},trace:'off',screenshot:'only-on-failure'}});

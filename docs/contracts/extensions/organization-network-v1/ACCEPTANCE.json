@@ -1,0 +1,216 @@
+{
+  "status": "DESIGNED_NOT_RUN",
+  "inheritedSrsCases": "docs/srs/extensions/organization-network-v1.0/ACCEPTANCE.json",
+  "cases": [
+    {
+      "id": "CT-NET-CTX01",
+      "requirement": "NET-VER-01",
+      "scenario": "Roleless applicant checks own draft; changing applicationId to another owner denies before provider call",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CTX02",
+      "requirement": "NET-VER-06",
+      "scenario": "Draft lookup completes after new draft version/submission: stale result never shown as current",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CTX03",
+      "requirement": "NET-VER-02",
+      "scenario": "LIVE configuration absent while matching mock exists: UNAVAILABLE, sourceMode LIVE; no mock adapter selection",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CTX04",
+      "requirement": "NET-VER-07",
+      "scenario": "Recheck generation increments; old results retained, stale lease cannot append accepted assessment",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CTX05",
+      "requirement": "NET-VER-08",
+      "scenario": "School reviewer with current delegation reads submitted CLEAN evidence; uploader-only default does not block authorized reviewer",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CTX06",
+      "requirement": "NET-VER-08",
+      "scenario": "Revoke delegation before metadata/content/Range: every request denies bytes",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-PRF01",
+      "requirement": "NET-PRF-05",
+      "scenario": "Draft save and publish race on same version: one winner; published snapshot remains immutable",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-PRF02",
+      "requirement": "NET-PRF-06",
+      "scenario": "Unpublish between list and image request: direct API and image request deny; no public CDN cache",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-PRF03",
+      "requirement": "NET-PRF-04",
+      "scenario": "Image extension/magic mismatch, EXIF metadata and decompression limit: reject or sanitized CLEAN output; never publish original metadata",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CON01",
+      "requirement": "NET-CON-03",
+      "scenario": "Simultaneous opposite sends: one open pair, existing record response only to authorized party, no auto-accept",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CON02",
+      "requirement": "NET-CON-05",
+      "scenario": "Concurrent 11th send on two nodes with 9 prior unique sends: exactly one extra request commits",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CON03",
+      "requirement": "NET-CON-05",
+      "scenario": "Declined pair: t < declinedAt+7 days denied, t = boundary allowed with quota; switching sender cannot evade",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CON04",
+      "requirement": "NET-CON-04",
+      "scenario": "Accept/withdraw and accept/expiry races: one valid transition; server now>=expiresAt never accepts",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CON05",
+      "requirement": "NET-CON-05",
+      "scenario": "Supplement at day29 preserves initial expiresAt; policy update does not rewrite old deadlines",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-CON06",
+      "requirement": "NET-CON-08",
+      "scenario": "Reminder worker retry/crash and state change: one outbox event per request/day7/day21, no reminder after accept",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV01",
+      "requirement": "NET-GOV-02",
+      "scenario": "Maker confirms own decision with second session: denied by userId, not session identifier",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV02",
+      "requirement": "NET-GOV-02",
+      "scenario": "Maker loses authority or target/snapshot changes before checker confirms: STALE/no domain effect",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV03",
+      "requirement": "NET-GOV-02",
+      "scenario": "Direct legacy suspend/revoke/RESTORE/CHANGE_REPRESENTATIVE call without dual receipt: no bypass",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV04",
+      "requirement": "NET-GOV-02",
+      "scenario": "Two checkers confirm same proposal: one applied effect, one terminal result/conflict, one audit/outbox effect",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV05",
+      "requirement": "NET-GOV-08",
+      "scenario": "Emergency restriction only denies target; FILE/AUDIT/entry proof must be current and scoped. Unrelated audit or student-private file cannot become proof; no new role, primary or read permission",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV06",
+      "requirement": "NET-GOV-08",
+      "scenario": "Review at 24h boundary, worker restart and delayed delivery: overdue escalation deduped; never auto-lift",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV07",
+      "requirement": "NET-GOV-08",
+      "scenario": "Independent emergency review REQUEST_LIFT does not lift; dual lift still respects expired mandate/other restrictions",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-GOV08",
+      "requirement": "NET-GOV-05",
+      "scenario": "Requester cannot read reviewer note/reporter identity; RESOLVED concern cannot suspend or grant rights itself",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-SUB01",
+      "requirement": "NET-SUB-03",
+      "scenario": "One of 20 files wrong binding or not CLEAN: no artifact, pointer, version, audit or history committed",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-SUB02",
+      "requirement": "NET-SUB-04",
+      "scenario": "Revision writes v2 ordered refs while v1 remains exact, immutable and readable under current access",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-SUB03",
+      "requirement": "NET-SUB-05",
+      "scenario": "Old URL artifact still reconstructs with empty fileIds; corrupt mixed artifact fails closed, never silently drops refs",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-NFR01",
+      "requirement": "NET-NFR-02",
+      "scenario": "Current authorization checked before idempotent replay, including after unpublish/revoke/emergency restriction",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-NFR02",
+      "requirement": "NET-NFR-06",
+      "scenario": "Clean and upgrade supported lineages: V45 retained, no existing submission_files/table checksum changes",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-NFR03",
+      "requirement": "NET-NFR-04",
+      "scenario": "Provider/SMTP/scanner unavailable: finite workers, no lock across I/O, no unrelated Placement dispatcher starvation",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    },
+    {
+      "id": "CT-NET-NFR04",
+      "requirement": "NET-NFR-05",
+      "scenario": "Production cleanup defaults dry-run; referenced submission/publication/evidence/history files never purged",
+      "runtimeStatus": "NOT_RUN",
+      "evidence": null
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { formatDateDMY } from '../../../ui/dateFormat';
 import { states, fieldLabels, type Detail } from './types';
 import { CooperationDescription } from './CooperationDescription';
 import { CooperationSkillCriteria } from './CooperationSkillCriteria';
+import { useMajorNames, useTaxonomySkillNames } from '../referenceNames';
 import './cooperation-review.css';
 
 const messages: Record<string, string> = {
@@ -17,26 +18,34 @@ const reasons: Record<string, string> = {
   ADDITIONAL_INFO_REQUIRED: 'Yêu cầu bổ sung thông tin', REVIEW_REJECTED: 'Nhà trường từ chối đề nghị',
 };
 
-export function EnterpriseCooperationSummary({ detail, schoolName, busy, close }: {
-  detail: Detail; schoolName?: string; busy: boolean; close: () => void;
+export function EnterpriseCooperationSummary({ detail, schoolName, termName, busy, close }: {
+  detail: Detail; schoolName?: string; termName?: string; busy: boolean; close: () => void;
 }) {
   const { demand, cooperation, feedback } = detail;
   const data = demand.data;
+  const skillNames = useTaxonomySkillNames();
+  const { majorNames } = useMajorNames({ side: 'enterprise', org: cooperation.enterpriseOrgId, schoolOrgId: data.schoolOrgId, termId: data.termId });
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
+    if (heading.current?.closest('dialog')) return;
     heading.current?.closest('article')?.scrollIntoView({ block: 'start',
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, []);
   return <div className={'enterprise-coop-summary review-' + cooperation.state.toLowerCase()}>
     <header className="enterprise-coop-detail-header"><span className="enterprise-coop-icon" aria-hidden="true"><Icon name="briefcase" size={24} /></span>
       <div className="enterprise-coop-detail-title"><p className="enterprise-coop-eyebrow">Đề nghị hợp tác</p><h3 ref={heading} tabIndex={-1}>{data.title}</h3>
-        <p className="enterprise-coop-detail-context">{schoolName || 'Trường đối tác'}<span aria-hidden="true">·</span>{cooperation.submissionNo > 0 ? `Lần gửi ${cooperation.submissionNo}` : 'Chưa gửi hồ sơ'}</p>
+        <p className="enterprise-coop-detail-context">
+          <span>{schoolName || 'Trường đối tác'}</span>
+          {termName && <><span aria-hidden="true">·</span><span>Kỳ {termName}</span></>}
+          <span aria-hidden="true">·</span>
+          <span>{cooperation.submissionNo > 0 ? `Lần gửi ${cooperation.submissionNo}` : 'Chưa gửi hồ sơ'}</span>
+        </p>
       </div><div className="enterprise-coop-detail-actions"><span className={'status-pill pill-' + cooperation.state.toLowerCase()}><span className="pill-dot" />{states[cooperation.state] || cooperation.state}</span>
         <button type="button" className="secondary" disabled={busy} onClick={close}><Icon name="close" size={16} />Đóng chi tiết</button>
       </div>
     </header>
-    <p className="enterprise-coop-status-note" role="note"><Icon name={cooperation.state === 'APPROVED' ? 'check-circle' : 'info'} size={18} /><span>{messages[cooperation.state] || states[cooperation.state] || cooperation.state}</span></p>
+    <p className="enterprise-coop-status-note" role="note"><Icon name={cooperation.state === 'APPROVED' ? 'check-circle' : cooperation.state === 'NEEDS_CHANGES' || cooperation.state === 'REJECTED' ? 'alert' : 'info'} size={18} /><span>{messages[cooperation.state] || states[cooperation.state] || cooperation.state}</span></p>
     {feedback && <section className="enterprise-coop-feedback" aria-label="Phản hồi nhà trường"><h4><Icon name="shield" size={18} />Phản hồi nhà trường</h4>
       <dl><div><dt>Kết quả</dt><dd>{feedback.reasonCode ? reasons[feedback.reasonCode] || feedback.reasonCode : states[cooperation.state] || cooperation.state}</dd></div>
         <div><dt>Căn cứ xét duyệt</dt><dd>{feedback.decisionRef || 'Chưa có căn cứ xét duyệt'}</dd></div>
@@ -48,8 +57,8 @@ export function EnterpriseCooperationSummary({ detail, schoolName, busy, close }
       <div><dt><Icon name="building" size={16} />Địa điểm</dt><dd>{data.location || 'Chưa ghi nhận địa điểm'}</dd></div>
     </dl>
     <CooperationDescription text={data.description} />
-    <div className="enterprise-coop-criteria"><CooperationSkillCriteria label="Tiêu chí bắt buộc" skills={data.required.skills} majorCodes={data.required.majorCodes} />
-      {data.preferred.length > 0 && <CooperationSkillCriteria label="Tiêu chí ưu tiên" skills={data.preferred} />}
+    <div className="enterprise-coop-criteria"><CooperationSkillCriteria label="Tiêu chí bắt buộc" skills={data.required.skills} majorCodes={data.required.majorCodes} majorNames={majorNames} skillNames={skillNames} />
+      {data.preferred.length > 0 && <CooperationSkillCriteria label="Tiêu chí ưu tiên" skills={data.preferred} majorNames={majorNames} skillNames={skillNames} />}
     </div>
     {data.benefits && <section className="enterprise-coop-benefits"><h4>Quyền lợi</h4><p>{data.benefits}</p></section>}
   </div>;

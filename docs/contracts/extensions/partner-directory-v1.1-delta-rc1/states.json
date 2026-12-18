@@ -1,0 +1,89 @@
+{
+  "publication": [
+    "UNPUBLISHED",
+    "PUBLISHED"
+  ],
+  "release": [
+    "GRANTED",
+    "REVOKED"
+  ],
+  "campaign": [
+    "DRAFT",
+    "ACTIVE",
+    "CLOSED"
+  ],
+  "invitation": [
+    "QUEUED",
+    "INVITED",
+    "VIEWED",
+    "DEFERRED",
+    "DECLINED",
+    "EXPIRED",
+    "COMPLETED",
+    "CANCELLED"
+  ],
+  "activity": [
+    "AVAILABLE",
+    "NO_RECORDED_ACTIVITY",
+    "NOT_PUBLISHED",
+    "SOURCE_INCOMPLETE",
+    "TEMPORARILY_UNAVAILABLE",
+    "WITHHELD",
+    "STALE"
+  ],
+  "invitationTransitions": [
+    [
+      "QUEUED",
+      "DISPATCH_ELIGIBLE",
+      "INVITED"
+    ],
+    [
+      "QUEUED",
+      "NO_CURRENT_MANAGER_OR_CLOSED",
+      "CANCELLED"
+    ],
+    [
+      "QUEUED|INVITED|DEFERRED",
+      "EXPLICIT_VIEW_COMMAND",
+      "VIEWED"
+    ],
+    [
+      "INVITED|VIEWED|DEFERRED",
+      "LATER",
+      "DEFERRED"
+    ],
+    [
+      "QUEUED|INVITED|VIEWED|DEFERRED",
+      "DECLINE_CAMPAIGN",
+      "DECLINED"
+    ],
+    [
+      "QUEUED|INVITED|VIEWED|DEFERRED",
+      "SERVER_EXPIRY",
+      "EXPIRED"
+    ],
+    [
+      "QUEUED|INVITED|VIEWED|DEFERRED",
+      "SEPARATE_VALID_RELEASE_COMMIT",
+      "COMPLETED"
+    ]
+  ],
+  "note": "COMPLETED reflects voluntary grant, never grants it. GET is side-effect-free; viewing is recorded only by explicit command. Closed/expired/declined invite never revokes independently valid release. Repeated VIEW is an idempotent no-op under current authority; already viewed/completed invitations suppress unneeded queued invitation email.",
+  "campaignTransitions": [
+    [
+      "DRAFT",
+      "ACTIVATE",
+      "ACTIVE"
+    ],
+    [
+      "DRAFT|ACTIVE",
+      "CLOSE",
+      "CLOSED"
+    ],
+    [
+      "DRAFT|ACTIVE",
+      "SERVER_EXPIRY",
+      "CLOSED"
+    ]
+  ]
+}

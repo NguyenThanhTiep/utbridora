@@ -1,0 +1,165 @@
+{
+  "importedFiles": [
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/acceptance.json",
+      "sha256": "cfd4e1f6672b4bbaafec96546e4a6c30dcb473c39addad2ad755024e4c2d7bae",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/audit.csv",
+      "sha256": "d3aa5f659223aab900a9a8841a7c4301940bfe1e95db0065d79bd62e4daca212",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/authority_matrix.csv",
+      "sha256": "5ef3b3501fa2e348ca1b9b1668e1134ee99a77759799e7c84998cd91963e0cbc",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/CONTRACT.md",
+      "sha256": "1109de5d5b579c22e87888d6bdf25887b60e6be01d5bb5bbd2a90f445f91c9e1",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/errors.csv",
+      "sha256": "325a276c4dc9d70fc220441146a06dae0a56bc53c5d5e1a7533885f1ae25c11b",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/examples.json",
+      "sha256": "ec08e2ad1bb74ff9dd418004f85eee47de4608bf437d4ef37655cae83d9c3401",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/IMPLEMENTATION.md",
+      "sha256": "dff597d66eaf580a56f68690fce6a7a490466e715803fa7329356bd6b10da95f",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/manifest.json",
+      "sha256": "670baee40b223b0622b413ddc7eb494344db025b02d9f306596ef106c68736b5",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/openapi.json",
+      "sha256": "ae687c37c38086df39c7cdcc09999585a7391056c32b3743d1a3562f1cd4fabe",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/operations.json",
+      "sha256": "c606e8ab30aaaa7d034ed72df9aafd2ea1140ba4a888ddd4b47cd44b3e02499c",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/permissions.csv",
+      "sha256": "d53f79639d43edb382532d9f1bce63c21960fb19338bc6c2345a0900bca9507a",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/policy.json",
+      "sha256": "1e912f3e5dc193a689664f7d5b30cb061e1afa5ba61cd1f61c0874ca45f296be",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/ports.json",
+      "sha256": "ae7e8be4c30577aee7ae0d56f275fc2c7aaa85e80f771ce92a79a4f4af5bc49a",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/README.md",
+      "sha256": "43e9c84a5cd8aecf771a00ce9b4a6c3efd32efd71017e87dae7fee52d838aa23",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/requirements.json",
+      "sha256": "7a323d809ebfddf3e80ad5d5e2ae7ffa363b470313dad32539c208b73dcf63e8",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/schema.contract.sql",
+      "sha256": "2cfe2bc97cc982915aacc4ef4e2b5b140ad84403b107e72534097301701534b2",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/schemas.json",
+      "sha256": "de2894214b72102b6e50f106c1ec3a8f869393b2d6e44c780bf218c141e27b2f",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/source-map.json",
+      "sha256": "41aa4a0594c143e3fa51bc2fc8521ca7bd7e55753a5b01f46e75603b94ec9c30",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/states.json",
+      "sha256": "6f4774e0d3aa0a85b786759b8b5dbd370fc132f15d992832e63696e5dbcd60f3",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/traceability.csv",
+      "sha256": "56209bc953969bd19c4cebb3ea7056615de3c7a902e0843b5680278c2fc04a56",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/UI_ROUTES.md",
+      "sha256": "a2664393ea38f8c164ce007ee60b31a222c648e3e0fd5f0eaa6fc2c3d758375d",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/VALIDATION.json",
+      "sha256": "9fa979b553c036fdd6fbaf5992d9b55c80bbfbd054a9380f2045bfe7077f71c9",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/contracts/extensions/organization-lifecycle-v1/verify_bundle.py",
+      "sha256": "78013009e0ccda1405aaf559160115ea83e69c39b5ee14264a0670ac0ef4b242",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/srs/extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md",
+      "sha256": "c16679851914994c6eb08ab1f9ec42d120ffc8660d1fa5cf83880341e7bf2e81",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "docs/guides/ORGANIZATION_ONBOARDING_FULL_FLOW.md",
+      "sha256": "e2b2b0e65dac22c8026bc637e642c76167c8f1e88387a27ae7d7684f50fae492",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    },
+    {
+      "path": "scripts/contracts/build_org_lifecycle_spec.py",
+      "sha256": "25a5fef399e53ca08ce9779c30f9a55fc6337d85bb89ca8d1ffe57ee46ee85d0",
+      "source": "Existing local organization lifecycle specification 2026-11-28",
+      "status": "IMPORTED_UNCHANGED_NOT_RUNTIME_EVIDENCE"
+    }
+  ],
+  "existingValidationReceipts": "Historical source receipts, not a new execution or runtime acceptance",
+  "envFilesCopied": false,
+  "integrationBaseCommit": "86c029285d1364bdf444f1edff2c0547ad6c8300",
+  "integrationBaseBranch": "feature/t5-tax-code-verification",
+  "importSource": "Local organization lifecycle design in the original workspace; these untracked source documents have no asserted source git commit."
+}

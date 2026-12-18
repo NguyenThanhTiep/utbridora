@@ -1,0 +1,42 @@
+[
+  {
+    "id": "PD01",
+    "issues": [
+      "CT125-06"
+    ],
+    "status": "USER_CONFIRMED",
+    "proposal": "NO_SHOW chỉ ghi nhận vắng, không tự FAIL; MANAGE hẹn lại, ứng viên RSVP lại; không giới hạn số lần trong cửa sổ nguồn hiện hành, không gia hạn quota/reservation. Hết cửa sổ -> EXPIRED, không tự REJECT T5.",
+    "alternative": "Chỉ cho phép một lần hẹn lại; sau đó người phụ trách đóng case có lý do.",
+    "approvalReceiptSha256": "76832abb0c252de54bc8d0b40c45e73e307d17c942bf6086feefd6911446b425"
+  },
+  {
+    "id": "PD02",
+    "issues": [
+      "CT125-08"
+    ],
+    "status": "USER_CONFIRMED",
+    "proposal": "Sửa kết quả đã công bố bằng revision mới có lý do/thông báo; khóa ACCEPT trong lúc chấm lại; giữ kết quả cũ. Chỉ trước T5 ENTERPRISE_ACCEPTED/PLACED; sau đó chuyển quy trình xử lý riêng, không sửa ngầm.",
+    "alternative": "Không sửa/chấm lại trong v1; giữ kết quả công bố và dùng quy trình ngoại lệ riêng.",
+    "approvalReceiptSha256": "76832abb0c252de54bc8d0b40c45e73e307d17c942bf6086feefd6911446b425"
+  },
+  {
+    "id": "PD03",
+    "issues": [
+      "CT125-09"
+    ],
+    "status": "USER_CONFIRMED",
+    "proposal": "Được ứng tuyển lại sau từ chối offer khi dự án còn tuyển và đủ điều kiện; đóng tuyển chặn offer mới, offer đã gửi vẫn được phản hồi tới hạn. Thu hồi offer PENDING có lý do -> application REJECTED, giải phóng chỗ; đổi offer phải sinh bản mới và sinh viên xem/xác nhận lại, tổng giữ chỗ tối đa48h từ offer đầu và trước workStart. Agreement đã nhận chỉ thay qua thỏa thuận riêng, không đơn phương sửa.",
+    "alternative": "Một lần ứng tuyển/dự án; đóng tuyển thu hồi mọi offer chưa nhận.",
+    "approvalReceiptSha256": "76832abb0c252de54bc8d0b40c45e73e307d17c942bf6086feefd6911446b425"
+  },
+  {
+    "id": "PD04",
+    "issues": [
+      "CT125-12"
+    ],
+    "status": "USER_CONFIRMED",
+    "proposal": "Chưa bật tự xóa nội dung chat/hồ sơ mới khi chưa duyệt retention; 180/365 ngày vẫn là DESIGN_DEFAULT. SSE replay7 ngày là cửa sổ đồng bộ kỹ thuật; cursor hết hạn buộc REST resync. Trước dữ liệu thật phải chốt chính sách lưu/xóa.",
+    "alternative": "Chốt riêng thời hạn và phạm vi lưu/xóa trước khi bật module mới với dữ liệu thật.",
+    "approvalReceiptSha256": "76832abb0c252de54bc8d0b40c45e73e307d17c942bf6086feefd6911446b425"
+  }
+]

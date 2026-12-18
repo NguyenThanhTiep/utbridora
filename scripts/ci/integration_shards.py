@@ -36,7 +36,14 @@ def partition(classes, weights, count):
 
 def make_plan(root, shard, count):
     weights = json.loads((root / 'scripts/ci/integration-timings.json').read_text(encoding='utf-8'))
-    groups = partition(discover(root), weights, count)
+    classes = discover(root)
+    # CorePlatformIT includes the complete sequential Chromium inventory. Reserve
+    # its runner so other Java suites cannot consume that inventory's deadline.
+    browser_suite = 'vn.utbridora.auth.CorePlatformIT'
+    if count > 1 and browser_suite in classes and len(classes) >= count:
+        groups = [[browser_suite]] + partition([c for c in classes if c != browser_suite], weights, count - 1)
+    else:
+        groups = partition(classes, weights, count)
     if not 1 <= shard <= count:
         raise ValueError('Invalid shard number')
     return {'shard': shard, 'shards': count, 'classes': groups[shard - 1]}

@@ -1,0 +1,10 @@
+package vn.utbridora.auth.freelance;
+import java.net.URI;import java.util.UUID;import org.springframework.stereotype.Component;import org.springframework.mail.javamail.JavaMailSender;import org.springframework.beans.factory.annotation.Value;
+@Component public class WorkspaceSmtpAdapter implements WorkspaceMailTransport {
+ final JavaMailSender mail;final String base,from;
+ public WorkspaceSmtpAdapter(JavaMailSender mail,@Value("${app.public-url}")String base,@Value("${app.mail-from}")String from){this.mail=mail;this.base=base.replaceAll("/+$","");this.from=from;}
+ public void send(String to,String messageId,String resource,String id){URI uri=URI.create(base);if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null||uri.getQuery()!=null||uri.getFragment()!=null||!java.util.Set.of("PROJECT","APPLICATION","OFFER","AGREEMENT","ASSIGNMENT","SCREENING_CASE","GROUP").contains(resource))throw new org.springframework.mail.MailParseException("Workspace mail requires configured HTTPS application URL");UUID.fromString(id);UUID.fromString(messageId);
+  String link=switch(resource){case"SCREENING_CASE"->"/tuyen-chon?recordId="+id;case"GROUP"->"/trao-doi?ownerType=GROUP&ownerId="+id;default->"/freelance?resourceType="+resource+"&recordId="+id;};
+  try{var message=new jakarta.mail.internet.MimeMessage((jakarta.mail.Session)null){@Override protected void updateMessageID()throws jakarta.mail.MessagingException{setHeader("Message-ID","<"+messageId+"@workspace.utbridora>");}};message.setFrom(from);message.setRecipients(jakarta.mail.Message.RecipientType.TO,to);message.setSubject("UT.Bridora - Không gian làm việc có cập nhật","UTF-8");message.setText("Không gian làm việc có cập nhật. Hãy đăng nhập để xem theo quyền hiện hành. Liên kết này không xác nhận quyết định nghiệp vụ và không cấp quyền truy cập:\n"+base+link,"UTF-8");mail.send(message);}catch(jakarta.mail.MessagingException e){throw new org.springframework.mail.MailParseException("Could not construct workspace notice");}
+ }
+}

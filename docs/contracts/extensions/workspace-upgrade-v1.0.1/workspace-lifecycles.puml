@@ -1,0 +1,56 @@
+@startuml
+title UTBridora - business stages, days 1-6 (not an API enum catalogue)
+hide empty description
+state "Internship workspace" as Internship {
+  [*] --> WAITING_START
+  WAITING_START --> IN_PROGRESS : authoritative Placement activation
+  IN_PROGRESS --> COMPLETED : authorized normal closure
+  IN_PROGRESS --> TERMINATED : authorized early closure
+  note right of IN_PROGRESS
+    Current owner governs chat, reports, files and meetings.
+    A chat message never confirms a business transition.
+  end note
+}
+state "Screening" as Screening {
+  [*] --> INVITED
+  INVITED --> CONFIRMED : candidate RSVP
+  CONFIRMED --> IN_PROGRESS_SCREENING : start within source window
+  IN_PROGRESS_SCREENING --> SUBMITTED : text / CLEAN files
+  SUBMITTED --> PUBLISHED : authorized review and publish
+  CONFIRMED --> INTERVIEW : interview schedule + fresh RSVP
+  INTERVIEW --> PUBLISHED : authorized result
+  PUBLISHED --> REVISION : reason + current source, before T5 acceptance/Placement
+  REVISION --> PUBLISHED : new result revision
+  note right of REVISION : ACCEPT locked during regrading
+}
+state "Freelance" as Freelance {
+  [*] --> DRAFT
+  DRAFT --> UNDER_REVIEW
+  UNDER_REVIEW --> APPROVED
+  APPROVED --> PUBLISHED_PROJECT : enterprise publishes
+  PUBLISHED_PROJECT --> APPLIED : student selects shared fields
+  APPLIED --> OFFERED : capacity hold, max48h from first offer
+  OFFERED --> ACTIVE : student accepts
+  ACTIVE --> DELIVERED : HTTPS / CLEAN files, immutable version
+  DELIVERED --> REVISION_REQUIRED : exact-latest review
+  REVISION_REQUIRED --> ACTIVE : explicit student resume
+  DELIVERED --> ACCEPTED : exact-latest acceptance
+  ACCEPTED --> CLOSED_AGREEMENT : authorized close
+  ACTIVE --> CANCELLATION_PENDING : party request saves priorState
+  DELIVERED --> CANCELLATION_PENDING
+  REVISION_REQUIRED --> CANCELLATION_PENDING
+  ACCEPTED --> CANCELLATION_PENDING
+  CANCELLATION_PENDING --> PRIOR_STATE : counterparty rejects
+  CANCELLATION_PENDING --> CANCELLED : counterparty accepts / scoped school resolves
+  note right of CANCELLATION_PENDING
+    Pending blocks new writes.
+    Resolver sees cancellation metadata only.
+    Terminal agreement retains current-party read access.
+    Occupied capacity is not silently released.
+  end note
+}
+note bottom
+  Overview only. Current authority, time/source, CAS and idempotency guards apply.
+  Business source code is authoritative; no automatic NO_SHOW failure or reservation extension.
+end note
+@enduml

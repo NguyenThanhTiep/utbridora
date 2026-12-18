@@ -1,0 +1,23 @@
+{
+  "status": "DESIGN_ONLY_NO_SQL_EXECUTED",
+  "flywaySourceHead": "V49 in source; runtime must be checked before choosing a new version",
+  "stages": [
+    "Add tables/unique constraints and typed capability/event/file/error registry with all new module/worker flags OFF.",
+    "Wire owner membership and existing assignment/mandate chains; no automatic capability grant to existing global HR/Admin.",
+    "Backfill only valid owners idempotently with source generation. No historical email fanout/import delivery.",
+    "Test fresh+upgrade DB, concurrent uniqueness, rollback flags and restore on isolated environment. Preserve old migration bytes.",
+    "Enable only after runtime adapters and gate tests pass. PD01..04 user-approved design rules must be implemented and tested; approval is not implementation.",
+    "Rollback disables new routes/worker flags first; do not down-migrate/drop tables/history or reset user data."
+  ],
+  "retention": {
+    "businessContent": "UNDECIDED_NO_AUTOMATIC_PURGE",
+    "designDefaultsDays": [
+      180,
+      365
+    ],
+    "sseReplayDays": 7,
+    "sseExpired": "REST_RESYNC_REQUIRED",
+    "decision": "PD04 USER_CONFIRMED: do not enable automatic purge until retention policy separately approved"
+  },
+  "ai": "Existing AI code/data ports remain; model/renderer/flags unchanged; human labels/quality/pilot acceptance still pending. No AI scoring rule added by this delta."
+}

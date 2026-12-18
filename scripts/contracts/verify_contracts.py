@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker, validators
-from build_contract_bundle import ROOT, OUTPUT, CONTRACT, digest
+from build_contract_bundle import ROOT, OUTPUT, CONTRACT, digest, RUNTIME_AUDIT_REGISTRIES
 from contract_cases import cases
 
 FORMATS = FormatChecker()
@@ -162,15 +162,35 @@ def validate_value(bundle, name, value, semantic=True):
     return errors
 
 
-def check_audit_enum(enum_values, audit):
+def check_audit_enum(enum_values, audit, runtime_actions=()):
     legacy = {a['action'] for a in audit if a['enumImplemented']}
-    canonical = {a['action'] for a in audit}
+    canonical = {a['action'] for a in audit} | set(runtime_actions)
     problems = []
     if len(legacy) != 30 or not legacy <= enum_values:
         problems.append('legacy audit actions missing from Java enum')
     if enum_values - canonical:
         problems.append('unregistered Java audit actions: ' + ', '.join(sorted(enum_values - canonical)))
     return problems
+
+
+def check_runtime_audits(manifest, source, root=ROOT):
+    """Allow only explicit registered names whose metadata exactly matches the runtime."""
+    expected = [{'path':p,'sha256':digest(root/p)} for p in RUNTIME_AUDIT_REGISTRIES]
+    if manifest.get('runtimeAuditExtensions') != expected:
+        return set(), ['runtime audit registry missing or hash changed']
+    entries = re.findall(r'Map\.entry\("([A-Z_]+)",new Spec\("([a-z_]+)",Set\.of\(([^)]*)\)\)\)', source)
+    actual = {name:(kind,set(re.findall(r'"([\w]+)"',fields))) for name,kind,fields in entries}
+    actions = set(); problems = []
+    for descriptor in expected:
+        registry = json.loads((root/descriptor['path']).read_text(encoding='utf-8'))
+        for row in registry['actions']:
+            name,kind,fields=row['action'],row['resourceType'],row['metadata']
+            if name in actions or not re.fullmatch(r'[A-Z][A-Z_]+',name) or len(fields)!=len(set(fields)):
+                problems.append('invalid/duplicate runtime audit action: '+name)
+            actions.add(name)
+            if actual.get(name)!=(kind,set(fields)):
+                problems.append('runtime audit resource/metadata mismatch: '+name)
+    return actions, problems
 
 
 def check_registries(manifest):
@@ -185,7 +205,9 @@ def check_registries(manifest):
     enum=(ROOT/'src/main/java/vn/utbridora/auth/audit/AuditAction.java').read_text(encoding='utf-8').split('public enum AuditAction {',1)[1].split('}',1)[0]
     enum=re.sub(r'/\*.*?\*/|//[^\n]*', '', enum, flags=re.S)
     enum_values=set(re.findall(r'\b[A-Z][A-Z_]+\b',enum))
-    problems.extend(check_audit_enum(enum_values,audit))
+    runtime_actions,runtime_problems=check_runtime_audits(manifest,(ROOT/'src/main/java/vn/utbridora/auth/audit/WorkflowAuditRegistry.java').read_text(encoding='utf-8'))
+    problems.extend(runtime_problems)
+    problems.extend(check_audit_enum(enum_values,audit,runtime_actions))
     if len(perms)!=52 or len({p['code'] for p in perms})!=len(perms) or 't3:hiring_interest:manage' not in {p['code'] for p in perms}:
         problems.append('duplicate/missing permission')
     if len(audit)!=94 or len({a['action'] for a in audit})!=len(audit) or 'HIRING_INTEREST_CHANGED' not in {a['action'] for a in audit}:

@@ -1,0 +1,160 @@
+{
+  "status": "IMPLEMENTED_AND_AUTOMATED_CHECKS_PASSED",
+  "batch": 3,
+  "date": "2026-11-29",
+  "recordedAt": "2026-11-29T12:24:56.776Z",
+  "scope": "DEVELOPMENT_VERIFICATION_ISOLATED_RUNTIME_NOT_QA_ACCEPTANCE",
+  "contract": {
+    "version": "1.1.0",
+    "manifestSha256": "b63ee16a46ea5bc1fe8688240a3a2a9e7f83a420addcda3444885607621f0590",
+    "sealedFilesPreserved": 29,
+    "approval": "CONTRACT_APPROVAL.json",
+    "technicalOverlay": "1.1.1",
+    "overlayManifestSha256": "e13c27d0e13fd2d0018784b5ac5290933bd26e8128ed39020ff7e147908cb263",
+    "overlayApproval": "GRANT_DELTA_APPROVAL.json"
+  },
+  "backendUnit": {
+    "tests": 1586,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "passed": 1585,
+    "skips": [
+      {
+        "suite": "TEST-vn.utbridora.auth.files.PrivateFileStorageTest.xml",
+        "name": "rejectsSymlinkObjectAndRoot",
+        "classname": "vn.utbridora.auth.files.PrivateFileStorageTest",
+        "time": "0.0",
+        "reason": "Windows cannot create the symlink required by this case; skipped, not passed."
+      }
+    ],
+    "evidence": "evidence/unit/",
+    "log": "evidence/backend-final.log"
+  },
+  "integration": {
+    "tests": 45,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "groups": [
+      {
+        "name": "vn.utbridora.auth.MigrationUpgradeIT",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.utbridora.auth.OrganizationOnboardingMigrationIT",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.utbridora.auth.PrivateFileServiceIT",
+        "tests": 10,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.utbridora.auth.T307SubmissionRuntimeIT",
+        "tests": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "vn.utbridora.auth.PartnerDirectoryIT",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "composition": "Latest successful result per named group, executed across separate commands; not one 45-case invocation.",
+    "evidence": "evidence/*.xml"
+  },
+  "browser": {
+    "tests": 1,
+    "passed": 1,
+    "integrationWrapper": "Included in PartnerDirectoryIT.partner05; do not add again to integration total.",
+    "mockedApi": false,
+    "viewports": [
+      1366,
+      390,
+      320
+    ],
+    "images": [
+      "partner-grant-desktop.png",
+      "partner-manager-desktop.png",
+      "partner-manager-390.png",
+      "partner-preview-desktop.png",
+      "partner-preview-390.png",
+      "partner-discovery-enterprise-desktop.png",
+      "partner-discovery-enterprise-390.png",
+      "partner-discovery-enterprise-320.png",
+      "partner-discovery-school-desktop.png",
+      "partner-discovery-school-390.png",
+      "partner-discovery-school-320.png",
+      "partner-full-desktop.png",
+      "partner-full-390.png",
+      "partner-empty-desktop.png"
+    ],
+    "evidence": "evidence/partner-directory-browser.xml"
+  },
+  "frontend": {
+    "unitTests": 30,
+    "failures": 0,
+    "build": "PASS",
+    "warnings": [
+      "Existing large bundle warning: JavaScript about 1.24 MB and CSS about 964 KB before gzip.",
+      "Existing static/dynamic import overlap warnings."
+    ],
+    "evidence": [
+      "evidence/frontend-unit.log",
+      "evidence/frontend-build.log"
+    ]
+  },
+  "environment": {
+    "os": "Windows",
+    "database": "Isolated MySQL 8.4.10 Testcontainers",
+    "smtp": "Isolated Mailpit",
+    "scanner": "Isolated ClamAV with harmless test signatures; some service tests use explicit CLEAN fixtures, not antivirus claims",
+    "maven": "Offline local cache, Java 21",
+    "productionDatabaseAccessed": false,
+    "realInvitationsSent": false,
+    "realSecretsUsed": false
+  },
+  "priorBatches": {
+    "redoRequired": false,
+    "receiptArtifactsPreserved": 10,
+    "regression": "Current proof and explicit grant integration, nominee staleness, two-admin representative replacement and restore covered in partner01/03/07."
+  },
+  "notPerformed": [
+    "Deployment",
+    "Production migration or feature flag activation",
+    "QA signoff",
+    "User usability study",
+    "Load/performance acceptance",
+    "Batch 4 connections, relations and activity source adapters",
+    "Real SMTP delivery/campaign",
+    "Live tax provider verification"
+  ],
+  "limitations": [
+    "Connection availability is UNAVAILABLE in Batch 3; acceptingConnections filter fails closed with 503, not fake empty or ACCEPTING.",
+    "No activity values are generated in Batch 3; SOURCE_INCOMPLETE/NOT_PUBLISHED remain valid states.",
+    "Reference catalog and operator grants have no automatic seed; require legitimate managed sources.",
+    "Directory filtering/paging currently occurs in service memory after visibility; no large-dataset performance claim.",
+    "No runtime AVAILABLE history screenshot exists yet; future activity UI is implemented but source adapter is Batch 4.",
+    "Old mandates are not backfilled; any future existing-mandate ceiling edit needs its own contract."
+  ],
+  "qaAccepted": false,
+  "deployed": false,
+  "batch4Status": "NOT_STARTED",
+  "stoppedBeforeBatch4": true,
+  "validationHistory": "COVERAGE.md; failed prior browser receipt retained as evidence/PartnerDirectoryIT.previous-browser-attempt.*. Earlier integration command had other failures; only the separately copied clean class XMLs are counted.",
+  "evidenceRoot": "../../../../../../outputs/organization-onboarding-batch-03-20261129",
+  "note": "Paths in RESULT are relative to the output evidenceRoot, not this repository document."
+}

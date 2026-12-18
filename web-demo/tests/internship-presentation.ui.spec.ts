@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { cohort, grants, group, hr, ids, me, mentor, mockContextLabels } from './fixtures/internship';
 import { openWorkspacePage } from './helpers/workspace';
+import {isSessionActivity} from './helpers/session-activity';
 
 test.use({ locale: 'en-US' });
 const rows = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
@@ -14,14 +15,23 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.route('**/api/v1/**', route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '');
+    if(isSessionActivity(request))return route.fulfill({json:{idleTimeoutSeconds:1800,lastActivityAt:new Date().toISOString()}});
     requests.push({ path: path + url.search, method: request.method(), context: request.headers()['x-context-assignment-id'], body: request.method() === 'GET' ? null : request.postDataJSON() });
     if (path === '/auth/me') return route.fulfill({ json: school ? { ...me, memberships: [{ role: 'SCHOOL_STAFF', organizationId: ids.school }] } : me });
     if (path.endsWith('/permissions')) return route.fulfill({ json: [school ? { role: 'SCHOOL_STAFF', organizationId: ids.school, permissions: schoolPermissions }
       : { ...grants[0], permissions: [...grants[0].permissions, schoolRole === 'HR' ? 't3:mentor:invite' : 't3:task:create', ...(withContent ? ['internship:enterprise:evaluate', 't3:grade_visibility:manage', 't3:coordination:manage', 't3:hiring_interest:manage'] : [])] }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-csrf' } });
+    if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: school ? schoolPermissions.map(permissionCode => ({
+      schoolOrgId: ids.school, termId: ids.term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
+    })) : [] });
     if (path === '/t3/context-assignments/me') return route.fulfill({ json: [assignment] });
+    if (path === '/t3/case-directory') return route.fulfill({json:rows([{caseId:ids.case,schoolOrgId:ids.school,termId:ids.term,enterpriseOrgId:ids.enterprise,displayName:'Sinh viên thử nghiệm',studentCode:'SV001',enterpriseName:'Doanh nghiệp thử',state:'IN_PROGRESS',version:2,startDate:'2026-08-20',endDate:'2027-04-07'}])});
+    if (path === '/t3/case-directory/'+ids.case+'/coordination-owners') return route.fulfill({json:[{userId:ids.user,displayName:'Cán bộ thử nghiệm'}]});
+    if (path === '/t3/cases/'+ids.case) return route.fulfill({json:{caseId:ids.case,placementId:ids.other,studentUserId:ids.user,schoolOrgId:ids.school,enterpriseOrgId:ids.enterprise,termId:ids.term,state:'IN_PROGRESS',version:2}});
+    if (path === '/t3/cases/'+ids.case+'/close/readiness') return route.fulfill({json:{caseId:ids.case,version:2,active:true,endDateReached:false,allTasksCompleted:false,allReportsReviewed:false,evaluationPublished:false,ready:false,endDate:'2027-04-07',requiredReportWeeks:33,reviewedReportWeeks:0}});
     if (path === '/t3/cohorts') return route.fulfill({ json: rows([cohort]) });
-    if (path === '/terms') return route.fulfill({ json: rows([{ termId: ids.term, schoolOrgId: ids.school, termCode: 'Học kỳ kiểm tra bố cục' }]) });
+    if (path === '/terms') return route.fulfill({ json: rows([{ termId: ids.term, schoolOrgId: ids.school,
+      termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07' }]) });
     if (path.endsWith('/groups')) return route.fulfill({ json: rows([group]) });
     if (withContent && path === '/t3/tasks') return route.fulfill({ json: rows([{
       taskId: ids.other, groupId: ids.group, title: 'Kiểm thử giao diện với tên nhiệm vụ dài và nhiều nội dung cần theo dõi',
@@ -35,14 +45,14 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
       lateAssignmentCount: 2, pendingReviewCount: 3
     } });
     if (withContent && path === '/t3/evaluations') return route.fulfill({ status: 204 });
-    if (withContent && path === '/t3/rubric-templates') return route.fulfill({ json: rows([{
-      templateId: ids.other, templateVersion: 1, criteria: [{ criterionCode: 'QUALITY', label: 'Chất lượng sản phẩm và khả năng phối hợp trong nhóm thực tập', weight: 100 }]
+    if (withContent && path === '/t3/mentor-evaluation-templates') return route.fulfill({ json: rows([{
+      name: 'Quality',groupId:null,caseId:null,managed:false,template:{templateId: ids.other, templateVersion: 1, criteria: [{ criterionCode: 'QUALITY', label: 'Chất lượng sản phẩm và khả năng phối hợp trong nhóm thực tập', weight: 100 }]}
     }]) });
     if (path.endsWith('/groups:auto')) return route.fulfill({ status: 422, json: { errorCode: 'NO_GROUPABLE_CASES', requestId: 'test-grouping-request', fieldErrors: [] } });
     return route.fulfill({ json: rows([]) });
   });
   await mockContextLabels(page);
-  await page.goto('/');
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, school ? 'Quản lý thực tập' : 'Không gian thực tập');
   if (!school) {
     await page.getByLabel('Phân công đang làm việc', { exact: true }).selectOption(assignment.id);
@@ -51,10 +61,23 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
   return requests;
 }
 
+test('school operations hides empty quality evaluation and keeps student grades in their own page', async ({ page }) => {
+  const requests = await workspace(page, 'SCHOOL_STAFF', true);
+  const term = page.getByRole('combobox', { name: 'Kỳ quản lý thực tập' });
+  await expect(term.locator('option', { hasText: 'Kỳ thực tập 2026–2027 · 20/08/2026 – 07/04/2027' })).toHaveCount(1);
+  await term.selectOption(ids.term);
+  await expect.poll(()=>requests.some(r=>r.path.startsWith('/t3/enterprise-quality/templates?'))).toBe(true);
+  await expect(page.getByLabel('Phân bố tiến độ nhiệm vụ')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Đánh giá chất lượng doanh nghiệp' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Đánh giá sinh viên trong kỳ' })).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Đánh giá thực tập' })).toBeVisible();
+  expect(requests.some(request => request.path.startsWith('/t3/school/evaluations'))).toBe(false);
+});
+
 for (const width of [1440, 390, 320]) test(`Mentor presentation keeps selected tabs and a Vietnamese calendar month at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   const requests = await workspace(page, 'MENTOR');
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   const calendar = page.getByRole('button', { name: 'Lịch công việc', exact: true });
   await calendar.click();
   await calendar.hover();
@@ -85,7 +108,7 @@ test('HR grouping explains an empty candidate list while retaining the T3 DTO an
   const requests = await workspace(page, 'HR');
   const menu = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Nhóm thực tập', exact: true }).click();
+  await openWorkspacePage(page, "Nhóm thực tập");
   await page.getByRole('button', { name: 'Xem trước nhóm', exact: true }).click();
   await expect(page.getByText(/Không còn hồ sơ chưa được phân nhóm trong đợt này/)).toBeVisible();
   const writes = requests.filter(request => request.method !== 'GET');
@@ -143,57 +166,49 @@ async function layoutIssues(page: Page) {
   });
 }
 
-for (const width of [1440, 1024, 768, 390, 320]) test(`T3 cards and controls do not overlap across workbench views at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and controls do not overlap across workbench views at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
   const requests = await workspace(page, 'MENTOR', true);
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   const issues: string[] = [];
   const check = async (stage: string) => {
     await page.evaluate(() => window.scrollTo(0, 0));
     issues.push(...(await layoutIssues(page)).map(issue => stage + ': ' + issue));
     await page.screenshot({ path: testInfo.outputPath(stage + '.png'), fullPage: true, animations: 'disabled' });
   };
-  for (const [stage, label] of [['board', 'Bảng Kanban'], ['list', 'Danh sách nhiệm vụ'], ['create', 'Giao nhiệm vụ mới'], ['calendar', 'Lịch công việc']] as const) {
+  for (const [stage, label] of [['board', 'Bảng tiến độ'], ['list', 'Danh sách nhiệm vụ'], ['create', 'Giao nhiệm vụ mới'], ['calendar', 'Lịch công việc']] as const) {
     await page.getByRole('button', { name: label, exact: true }).click();
     await check(stage);
   }
-  await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();
-  await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
+  await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
+  await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();
   await check('reports');
-  const navigate = async (label: string) => {
-    const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-    if (await toggle.isVisible()) await toggle.click();
-    await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: label, exact: true }).click();
-  };
+  const navigate = (label: string) => openWorkspacePage(page, label);
   await navigate('Quản lý thực tập');
   await page.getByRole('combobox', { name: 'Phân công quản lý thực tập', exact: true }).selectOption(ids.mentor);
   await expect(page.getByLabel('Phân bố tiến độ nhiệm vụ', { exact: true })).toBeVisible();
   await check('operations');
-  const caseForm = page.locator('.t3-case-operations');
-  const openCase = caseForm.getByRole('button', { name: 'Mở hồ sơ vận hành', exact: true });
-  await expect(openCase).toBeDisabled();
-  await caseForm.getByRole('textbox', { name: 'Mã Case được cấp', exact: true }).fill(ids.case);
+  const caseForm = page.getByRole('region',{name:'Danh sách hồ sơ thực tập',exact:true});
+  const openCase = caseForm.getByRole('button', { name: 'Mở hồ sơ', exact: true });
+  const search=caseForm.getByRole('textbox',{name:'Tìm sinh viên, MSSV hoặc doanh nghiệp',exact:true});
+  await search.fill('không có hồ sơ này');await expect(openCase).toHaveCount(0);
+  await search.fill(ids.case);
   await expect(openCase).toBeEnabled();
   await caseForm.screenshot({ path: testInfo.outputPath('case-form-spacing.png'), animations: 'disabled' });
   await navigate('Đánh giá thực tập');
   await page.getByRole('combobox', { name: 'Phân công đánh giá', exact: true }).selectOption(ids.mentor);
-  await page.getByRole('combobox', { name: 'Hồ sơ trong nhóm', exact: true }).selectOption(ids.case);
-  await page.getByRole('combobox', { name: 'Rubric áp dụng', exact: true }).selectOption(ids.other + ':1');
+  await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(ids.case.slice(-6), 'i') }).click();
+  await page.getByRole('combobox', { name: 'Mẫu đánh giá áp dụng', exact: true }).selectOption(ids.other + ':1');
   await check('evaluation');
   expect(requests.filter(request => request.method !== 'GET')).toEqual([]);
   expect(issues).toEqual([]);
 });
 
-for (const width of [1440, 768, 320]) test(`HR expanded cohort and mentor forms stay within their cards at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [1280, 1440, 1920, 768, 320]) test(`HR expanded cohort and mentor forms stay within their cards at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
   const requests = await workspace(page, 'HR', true);
   const issues: string[] = [];
-  const navigate = async (label: string) => {
-    const toggle = page.getByRole('button', { name: 'Mở menu điều hướng', exact: true });
-    if (await toggle.isVisible()) await toggle.click();
-    await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: label, exact: true }).click();
-  };
+  const navigate = (label: string) => openWorkspacePage(page, label);
   const check = async (stage: string) => {
     await page.evaluate(() => window.scrollTo(0, 0));
     issues.push(...(await layoutIssues(page)).map(issue => stage + ': ' + issue));
@@ -204,12 +219,12 @@ for (const width of [1440, 768, 320]) test(`HR expanded cohort and mentor forms 
   await expect(page.getByRole('heading', { name: 'Tạo đợt thực tập', exact: true })).toBeVisible();
   await check('cohort-create-and-intake');
   await navigate('Nhóm thực tập');
-  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
   await check('group-management');
   await navigate('Người hướng dẫn');
   const openGroup = page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true });
   if (await openGroup.isVisible()) await openGroup.click();
-  await expect(page.getByRole('heading', { name: 'Mời Mentor cho nhóm ' + group.code, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mời Mentor cho Nhóm ' + group.code, exact: true })).toBeVisible();
   await check('mentor-invitation');
   expect(requests.filter(request => request.method !== 'GET')).toEqual([]);
   expect(issues).toEqual([]);
@@ -234,7 +249,8 @@ async function expandedRecords(page: Page) {
     const url = new URL(route.request().url()), path = url.pathname.replace('/api/v1', '');
     if (path === '/t3/tasks') return route.fulfill({ json: rows([task]) });
     if (path === '/t3/tasks/' + ids.other) return route.fulfill({ json: task });
-    if (path.endsWith('/submissions')) return route.fulfill({ json: rows([{ submissionId: 'submission', assignmentId: ids.other, versionNo: 1, fileIds: [],
+    if (path === '/t3/calendar') return route.fulfill({ json: rows([{ taskId: task.taskId, assignmentId: ids.other, title, dueAt: task.dueAt, state: 'SUBMITTED' }]) });
+    if (path.endsWith('/submissions')) return route.fulfill({ json: rows([{ submissionId: 'submission', assignmentId: ids.other, versionNo: 1, fileIds: [fileId],
       url: 'https://example.test/deliverable', note: 'Nội dung bài nộp cần kiểm tra.', submittedAt: '2026-11-18T10:00:00Z', lateFlag: false }]) });
     if (path.startsWith('/t3/submissions/') && path.endsWith('/reviews')) return route.fulfill({ status: 204 });
     if (path.endsWith('/comments')) return route.fulfill({ json: rows([{ commentId: ids.other, assignmentId: ids.other, authorUserId: ids.user,
@@ -263,11 +279,11 @@ async function expandedRecords(page: Page) {
   return { title };
 }
 
-for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width of [1440, 390, 320]) {
+for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width of [1280, 1440, 1920, 390, 320]) {
   test(`${role} expanded workflows have comfortable form spacing at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const writes: string[] = [];
-    page.on('request', request => { if (request.url().includes('/api/') && request.method() !== 'GET') writes.push(request.url()); });
+    page.on('request', request => { if (request.url().includes('/api/') && request.method() !== 'GET' && !isSessionActivity(request)) writes.push(request.url()); });
     await workspace(page, role, true);
     const { title } = await expandedRecords(page);
     const issues: string[] = [];
@@ -277,40 +293,68 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
       await page.screenshot({ path: testInfo.outputPath(stage + '.png'), fullPage: true, animations: 'disabled' });
     };
     if (role === 'MENTOR') {
-      await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
-      await page.getByRole('button', { name: 'Bảng Kanban', exact: true }).click();
+      await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
+      await page.getByRole('button', { name: 'Bảng tiến độ', exact: true }).click();
       await page.locator('.t3-kanban').getByRole('button', { name: title, exact: true }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét bài nộp', exact: true })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Bài nộp và trao đổi' })).not.toContainText('SUBMITTED');
       await check('submission-review-and-comments');
-      await page.getByRole('button', { name: 'Đóng chi tiết', exact: true }).click();
-      await page.getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();
-      await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
-      await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(ids.case);
-      await page.getByRole('button', { name: /Tuần 2026-11-16/ }).click();
+      const detail = page.getByRole('region', { name: 'Chi tiết nhiệm vụ', exact: true });
+      const history = detail.locator('.t3-submission-record');
+      const feedback = history.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' });
+      await expect(feedback).toHaveText('Bản nộp này chưa có nhận xét.');
+      await expect(history.getByRole('button', { name: 'Xem nhận xét bản v1' })).toHaveCount(0);
+      await expect.poll(() => history.evaluate(record => {
+        const files = record.querySelector('.t3-submission-files')!.getBoundingClientRect();
+        const feedback = record.querySelector(':scope > section')!.getBoundingClientRect();
+        return feedback.top - files.bottom;
+      })).toBeGreaterThanOrEqual(12);
+      await page.getByRole('button', { name: 'Lịch công việc', exact: true }).click();
+      await expect(detail).toHaveCount(0);
+      await page.getByLabel('Tháng', { exact: true }).fill('2026-11');
+      await page.getByRole('grid', { name: 'Lịch hạn công việc' }).getByRole('button', { name: new RegExp(title) }).click();
+      await expect(detail).toBeVisible();
+      await page.getByRole('button', { name: 'Danh sách nhiệm vụ', exact: true }).click();
+      const search = page.getByRole('searchbox', { name: 'Tìm nhiệm vụ trên trang' });
+      await search.fill('đang chờ nhận xét');
+      const list = page.getByRole('region', { name: 'Danh sách nhiệm vụ' });
+      const taskButton = list.getByRole('button', { name: title, exact: true });
+      await taskButton.click();
+      await expect(detail).toBeVisible();
+      await expect(list).toBeHidden();
+      await expect(search).toBeHidden();
+      await detail.getByRole('button', { name: 'Về danh sách', exact: true }).click();
+      await expect(search).toHaveValue('đang chờ nhận xét');
+      await expect(taskButton).toBeFocused();
+      await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
+      await expect(detail).toBeHidden();
+      await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();
+      await page.getByRole('button', { name: /Tuần 16\/11\/2026/ }).click();
       await expect(page.getByRole('textbox', { name: 'Nhận xét báo cáo', exact: true })).toBeVisible();
       await check('report-review-and-evidence');
     }
     await openWorkspacePage(page, 'Quản lý thực tập');
     if (role === 'SCHOOL_STAFF') {
       await page.getByRole('combobox', { name: 'Kỳ quản lý thực tập', exact: true }).selectOption(ids.term);
-      await page.getByRole('combobox', { name: 'Rubric chất lượng', exact: true }).selectOption(ids.other + ':1');
     } else await page.getByRole('combobox', { name: 'Phân công quản lý thực tập', exact: true }).selectOption(role === 'HR' ? ids.hr : ids.mentor);
-    await page.getByRole('textbox', { name: 'Mã Case được cấp', exact: true }).fill(ids.case);
-    await page.getByRole('button', { name: 'Mở hồ sơ vận hành', exact: true }).click();
+    await page.getByRole('region',{name:'Danh sách hồ sơ thực tập',exact:true}).getByRole('button',{name:'Mở hồ sơ',exact:true}).click();
+    if(role==='SCHOOL_STAFF')await page.getByRole('combobox', { name: 'Mẫu đánh giá', exact: true }).selectOption(ids.other + ':1');
     await expect(page.getByRole('heading', { name: 'Yêu cầu phối hợp', exact: true })).toBeVisible();
-    if (role === 'SCHOOL_STAFF') await expect(page.getByRole('textbox', { name: 'Mã lý do đóng Case', exact: true })).toBeVisible();
-    if (role === 'HR') await expect(page.getByRole('textbox', { name: 'Ghi chú quan tâm tuyển dụng', exact: true })).toBeVisible();
+    if (role === 'SCHOOL_STAFF') {await page.getByRole('button',{name:'Tổng kết và kết thúc',exact:true}).click();await expect(page.getByRole('textbox', { name: 'Mã lý do đóng Case', exact: true })).toBeVisible();}
+    if (role === 'HR') {await page.getByRole('button',{name:'Quan tâm tuyển dụng',exact:true}).click();await expect(page.getByRole('textbox', { name: 'Ghi chú quan tâm tuyển dụng', exact: true })).toBeVisible();}
     await check('case-coordination-and-decisions');
+    if(role==='SCHOOL_STAFF')page.once('dialog',d=>d.accept());
     await openWorkspacePage(page, 'Đánh giá thực tập');
     if (role === 'SCHOOL_STAFF') {
       await page.getByRole('combobox', { name: 'Kỳ đánh giá', exact: true }).selectOption(ids.term);
-      await page.getByRole('button', { name: /Hồ sơ .*SUBMITTED/ }).click();
-      await expect(page.getByRole('textbox', { name: 'Căn cứ quyết định', exact: true })).toBeVisible();
       await page.getByText('Nhập mã kỳ được phân công', { exact: true }).click();
+      await page.getByRole('button', { name: /Hồ sơ .*Chờ công bố/ }).click();
+      await expect(page.getByRole('textbox', { name: 'Căn cứ quyết định', exact: true })).toBeVisible();
     } else {
       await page.getByRole('combobox', { name: 'Phân công đánh giá', exact: true }).selectOption(role === 'HR' ? ids.hr : ids.mentor);
       if (role === 'MENTOR') {
-        await page.getByRole('combobox', { name: 'Hồ sơ trong nhóm', exact: true }).selectOption(ids.case);
+        await page.getByRole('group', { name: 'Danh sách sinh viên trong nhóm', exact: true }).getByRole('button', { name: new RegExp(ids.case.slice(-6), 'i') }).click();
+        await page.getByRole('tab', { name: /^Minh chứng/ }).click();
         await expect(page.getByLabel('Tệp minh chứng đánh giá')).toBeVisible();
       } else await expect(page.getByRole('checkbox', { name: 'Cho phép sinh viên xem điểm', exact: true })).toBeVisible();
     }

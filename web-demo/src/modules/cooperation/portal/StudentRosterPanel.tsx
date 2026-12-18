@@ -1,12 +1,15 @@
 ﻿import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '../../../api';
 import { Icon, Notice } from '../../../components';
+import { PagerNav } from '../../../ui/PagerNav';
+import { FileDropzone } from '../../../ui/FileDropzone';
 import { askConfirm } from '../../../confirm';
-import { formatDateDMY } from '../../../ui/dateFormat';
+import { academicTermDisplay, academicTermLabel } from '../../../ui/academicTerms';
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { readAll } from './data';
 import { workflowError } from '../proposals/api';
 
-type Term = { termId: string; termCode: string; schoolOrgId: string; status: string };
+type Term = { termId: string; termCode: string; schoolOrgId: string; status: string; startDate?: string; endDate?: string };
 type MajorItem = { code: string; name: string; status: string };
 type ExistingRosterRow = {
   id: string;
@@ -182,10 +185,11 @@ function downloadSampleCsv(termCode: string, majorCode: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function StudentRosterPanel({ org, viewerId, embedded = false }: { org: string; viewerId: string; embedded?: boolean }) {
+export function StudentRosterPanel({ org, viewerId, embedded = false, termId, onTermChange }: { org: string; viewerId: string; embedded?: boolean; termId?: string; onTermChange?: (termId: string) => void }) {
   const id = useId();
   const [terms, setTerms] = useState<Term[]>([]);
-  const [term, setTerm] = useState('');
+  const [localTerm, setTerm] = useState('');
+  const term = termId ?? localTerm;
   const [error, setError] = useState('');
   const [step, setStep] = useState(1);
   const [activeMajor, setActiveMajor] = useState('SE');
@@ -210,29 +214,26 @@ export function StudentRosterPanel({ org, viewerId, embedded = false }: { org: s
   const currentStep = !term ? 1 : step;
 
   const steps = [
-    { no: 1, title: 'Chọn kỳ & tệp' },
-    { no: 2, title: 'Kiểm tra & xem trước' },
+    { no: 1, title: 'Chọn kỳ và tệp' },
+    { no: 2, title: 'Kiểm tra và xem trước' },
     { no: 3, title: 'Xác nhận nhập' },
-    { no: 4, title: 'Gửi thư & kích hoạt' },
+    { no: 4, title: 'Gửi thư và kích hoạt' },
   ];
 
   return (
     <section
       className={'panel school-roster-panel' + (embedded ? ' is-embedded' : '')}
-      aria-label="Nhập danh sách & Kích hoạt sinh viên"
+      aria-label="Nhập danh sách và Kích hoạt sinh viên"
     >
       <div className="roster-header-row">
         <div className="t5-section-heading">
           <span className="portal-card-icon"><Icon name="users" /></span>
           <div>
             <p className="portal-eyebrow">QUẢN LÝ SINH VIÊN</p>
-            <h2>Nhập danh sách & Kích hoạt sinh viên</h2>
-            <p>Chuẩn bị danh sách theo trường và kỳ trước khi cấp tài khoản.</p>
+            <h2>Nhập danh sách và Kích hoạt sinh viên</h2>
           </div>
         </div>
         <div className="roster-header-actions">
-          <span className="roster-spec-chip">CSV UTF-8 · XLSX</span>
-          <span className="roster-spec-chip">≤ 5 MB · 5.000 dòng</span>
           <button
             type="button"
             className="secondary"
@@ -253,61 +254,83 @@ export function StudentRosterPanel({ org, viewerId, embedded = false }: { org: s
         ))}
       </ol>
 
-      <div className="t5-detail-grid roster-guide-grid">
-        <div className="t5-detail-card">
-          <div className="t5-card-heading">
-            <h3>Cấu trúc tệp &amp; cột dữ liệu</h3>
-            <span className="t5-badge t5-badge-neutral">UTF-8 / Text</span>
-          </div>
-          <p>
-            Nhập CSV UTF-8 hoặc XLSX một trang tính, tối đa 5 MB và 5.000 dòng. MSSV trong Excel phải là văn bản để giữ số 0 đầu và chữ hoa, chữ thường.
-          </p>
-          <dl className="t5-roster-columns">
-            <div>
-              <dt>Cột bắt buộc</dt>
-              <dd><code>studentCode,email,fullName,majorCode,termCode</code></dd>
-            </div>
-            <div>
-              <dt>Cột tùy chọn</dt>
-              <dd><code>cohortCode,classCode,schoolOrgId</code></dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="t5-detail-card roster-term-card">
-          <div className="t5-card-heading">
-            <h3>Phạm vi kỳ nhập danh sách</h3>
-            <span className="t5-badge t5-badge-neutral">{terms.length} kỳ đang mở</span>
-          </div>
-          <div className="t5-rule-note">
-            <strong>Quy định ủy quyền</strong>
-            <p>Cần ủy quyền nhập danh sách trong trường và kỳ hiện hành. Dữ liệu nhập không tự xác nhận điều kiện thực tập.</p>
-          </div>
+      <div className="t5-detail-card roster-scope-card">
+        <div className="roster-scope-row">
           <div className="roster-term-field">
-            <label htmlFor={id}>Kỳ nhập danh sách</label>
+            <div className="roster-term-label-row">
+              <label htmlFor={id}>Kỳ nhập danh sách</label>
+              <span className="t5-badge t5-badge-neutral">{terms.length} kỳ đang mở</span>
+            </div>
             <select
               id={id}
               value={term}
               onChange={event => {
-                setTerm(event.target.value);
+                if (onTermChange) onTermChange(event.target.value);else setTerm(event.target.value);
                 setStep(1);
                 setActiveMajor('SE');
               }}
             >
               <option value="">Chọn kỳ đang hoạt động</option>
-              {terms.map(row => <option key={row.termId} value={row.termId}>{row.termCode}</option>)}
+              {term && !selectedTerm && <option value={term} disabled>Kỳ đang theo dõi không mở nhập danh sách</option>}
+              {terms.map(row => (
+                <option key={row.termId} value={row.termId} title={row.termCode}>
+                  {academicTermLabel(row)}
+                </option>
+              ))}
             </select>
           </div>
-          {error && <Notice message={error} tone="error" />}
+          <div className="roster-spec-pills" aria-label="Giới hạn tệp">
+            <span className="roster-spec-chip"><Icon name="file" size={14} />CSV / XLSX</span>
+            <span className="roster-spec-chip">≤ 5 MB · 5.000 dòng</span>
+          </div>
         </div>
+
+        <details className="roster-format-help">
+          <summary>
+            <Icon name="info" size={15} />
+            <span>Hướng dẫn cấu trúc cột và lưu ý nhập file</span>
+            <Icon name="chevron-down" size={15} className="roster-help-caret" />
+          </summary>
+          <div className="roster-format-body">
+            <div className="roster-col-group">
+              <span className="roster-col-title">Bắt buộc</span>
+              <div className="roster-col-tags">
+                {['studentCode', 'email', 'fullName', 'majorCode', 'termCode'].map(col => <code key={col}>{col}</code>)}
+              </div>
+            </div>
+            <div className="roster-col-group">
+              <span className="roster-col-title">Tùy chọn</span>
+              <div className="roster-col-tags">
+                {['cohortCode', 'classCode', 'schoolOrgId'].map(col => <code key={col}>{col}</code>)}
+              </div>
+            </div>
+            <p className="roster-format-note">
+              Định dạng cột MSSV dạng <strong>Text</strong> để giữ số 0 đầu. Cần có ủy quyền nhập danh sách theo trường và kỳ đang chọn.
+            </p>
+          </div>
+        </details>
+
+        {error && <Notice message={error} tone="error" />}
       </div>
 
-      {term && (
+      {!selectedTerm && !error && !(term && !selectedTerm) && (
+        <div className="roster-empty-prompt">
+          <span className="roster-empty-icon" aria-hidden="true"><Icon name="calendar" size={22} /></span>
+          <div>
+            <strong>Chọn kỳ đang hoạt động để bắt đầu</strong>
+            <p>Sau khi chọn kỳ, bạn có thể tải tệp danh sách CSV/XLSX, kiểm tra dữ liệu và gửi thư kích hoạt cho sinh viên.</p>
+          </div>
+        </div>
+      )}
+
+      {term && !selectedTerm && <Notice message="Kỳ đang theo dõi không mở nhập danh sách. Chọn một kỳ đang hoạt động để tiếp tục." tone="error" />}
+      {selectedTerm && (
         <ImportSession
           key={viewerId + ':' + org + ':' + term}
           org={org}
           term={term}
           termCode={selectedTerm?.termCode || ''}
+          termLabel={academicTermDisplay(selectedTerm).name}
           onStepChange={setStep}
           onPrimaryMajor={setActiveMajor}
         />
@@ -320,12 +343,14 @@ function ImportSession({
   org,
   term,
   termCode,
+  termLabel,
   onStepChange,
   onPrimaryMajor,
 }: {
   org: string;
   term: string;
   termCode: string;
+  termLabel: string;
   onStepChange: (step: number) => void;
   onPrimaryMajor: (code: string) => void;
 }) {
@@ -334,6 +359,7 @@ function ImportSession({
   const attempts = useRef(new Map<string, string>());
   const [file, setFile] = useState<File | null>(null);
   const [previewKey, setPreviewKey] = useState(randomUuid);
+  const [fileError, setFileError] = useState('');
   const [job, setJob] = useState<Job | null>(null);
   const [rows, setRows] = useState<Rows | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -347,6 +373,7 @@ function ImportSession({
   const [expired, setExpired] = useState(false);
   const [revision, setRevision] = useState(0);
   const [recentJobs, setRecentJobs] = useState<Job[]>([]);
+  const [importAccess, setImportAccess] = useState<'checking' | 'allowed' | 'denied' | 'unavailable'>('checking');
   const [majors, setMajors] = useState<MajorItem[]>([]);
   const [existingRoster, setExistingRoster] = useState<ExistingRosterRow[]>([]);
   const [rosterSearch, setRosterSearch] = useState('');
@@ -385,16 +412,37 @@ function ImportSession({
     }
   }, [job, onStepChange]);
 
-  // Optional enrichments after a term is explicitly chosen; 403/404 never break import workflow.
+  // The job list enforces the same term delegation as preview.
   useEffect(() => {
     if (expired) return;
     const controller = new AbortController();
-    setExistingRoster([]);
     void api<JobPage>(`${base}?` + new URLSearchParams({ termId: term, page: '0', size: '6' }), { signal: controller.signal })
       .then(data => {
-        if (!controller.signal.aborted && Array.isArray(data?.content)) setRecentJobs(data.content);
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data?.content)) { setImportAccess('unavailable'); return; }
+        setRecentJobs(data.content);
+        setImportAccess('allowed');
       })
-      .catch(() => { /* History list is optional when endpoint or permission is unavailable. */ });
+      .catch(reason => {
+        if (!controller.signal.aborted) {
+          const denied = reason instanceof ApiError && [403, 404].includes(reason.status);
+          if (denied) {
+            setFile(null);
+            setJob(null);
+            setRows(null);
+            setSelected(new Set());
+            setRecentJobs([]);
+          }
+          setImportAccess(denied ? 'denied' : 'unavailable');
+        }
+      });
+    return () => controller.abort();
+  }, [term, expired, revision]);
+
+  useEffect(() => {
+    if (expired || importAccess !== 'allowed') return;
+    const controller = new AbortController();
+    setExistingRoster([]);
     void api<MajorItem[]>(`${base}/majors?` + new URLSearchParams({ termId: term }), { signal: controller.signal })
       .then(items => {
         if (controller.signal.aborted || !Array.isArray(items)) return;
@@ -409,7 +457,7 @@ function ImportSession({
       })
       .catch(() => { if (!controller.signal.aborted) setExistingRoster([]); });
     return () => controller.abort();
-  }, [org, term, termCode, revision, expired, onPrimaryMajor]);
+  }, [org, term, termCode, revision, expired, importAccess, onPrimaryMajor]);
 
   const jobId = job?.importJobId;
   useEffect(() => {
@@ -472,21 +520,21 @@ function ImportSession({
     return value;
   }
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, reportError = setError) {
     setBusy(true);
-    setError('');
+    reportError('');
     setNotice('');
     try {
       await action();
     } catch (reason) {
       if (!lifetime.current?.signal.aborted) {
         const local = reason instanceof Error && !(reason instanceof ApiError) ? reason.message : workflowError(reason);
-        setError(
+        reportError(
           local
           + (reason instanceof ApiError ? ' ' + reason.fieldErrors.map(field => field.message).join(' ') : '')
           + (reason instanceof ApiError && reason.retryAfterSeconds !== null ? ' Có thể thử lại sau ' + reason.retryAfterSeconds + ' giây.' : ''),
         );
-        if (reason instanceof ApiError && reason.status === 409) setRevision(old => old + 1);
+        if (reason instanceof ApiError && [403, 404, 409].includes(reason.status)) setRevision(old => old + 1);
         if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) {
           setJob(null);
           setRows(null);
@@ -551,9 +599,21 @@ function ImportSession({
     : 0;
 
   return (
-    <div className="roster-session stack" aria-busy={busy}>
+    <div className="roster-session stack" aria-busy={busy || (!expired && importAccess === 'checking')}>
       {expired ? (
         <Notice message="Phiên đã hết hạn. Đăng nhập lại để tiếp tục." tone="error" />
+      ) : importAccess === 'checking' ? (
+        <p role="status">Đang kiểm tra quyền nhập danh sách cho kỳ đã chọn…</p>
+      ) : importAccess !== 'allowed' ? (
+        <>
+          <Notice message={importAccess === 'denied'
+            ? 'Bạn cần được cấp quyền “Nhập danh sách sinh viên” cho kỳ đã chọn. Liên hệ người quản lý phân công của trường.'
+            : 'Chưa kiểm tra được quyền nhập danh sách. Vui lòng thử lại.'} tone={importAccess === 'denied' ? 'info' : 'error'} />
+          <button type="button" className="secondary" onClick={() => {
+            setImportAccess('checking');
+            setRevision(old => old + 1);
+          }}>Kiểm tra lại quyền</button>
+        </>
       ) : (
         <>
           {majors.length > 0 && (
@@ -576,25 +636,25 @@ function ImportSession({
                 <h3>Tải tệp danh sách lên hệ thống</h3>
                 {file && <span className="t5-badge t5-badge-neutral">{formatFileSize(file.size)}</span>}
               </div>
-              <div className="roster-upload-dropzone">
-                <p>Chọn tệp bảng tính chứa thông tin sinh viên thuộc kỳ <strong>{termCode || 'đã chọn'}</strong>.</p>
-                <label htmlFor={id + '-file'}>Tệp danh sách sinh viên</label>
-                <input
+              <div>
+                <p>Chọn tệp bảng tính chứa thông tin sinh viên thuộc <strong>{termLabel || termCode || 'kỳ đã chọn'}</strong>.</p>
+                <FileDropzone
+                  label="Tệp danh sách sinh viên" hint="CSV hoặc XLSX · Tối đa 5 MiB" maxBytes={5 * 1024 * 1024}
+                  file={file} state={busy ? 'processing' : 'selected'}
                   id={id + '-file'}
-                  type="file"
                   accept=".csv,.xlsx"
                   disabled={busy}
+                  onRemove={() => {
+                    setFile(null);
+                    setFileError('');
+                  }}
                   onChange={event => {
+                    setFileError('');
                     setFile(event.target.files?.[0] || null);
                     setPreviewKey(randomUuid());
                   }}
                 />
-                {file && (
-                  <p className={'roster-file-meta' + (file.size > 5 * 1024 * 1024 ? ' is-oversize' : '')}>
-                    Đã chọn: <strong>{file.name}</strong> ({formatFileSize(file.size)})
-                    {file.size > 5 * 1024 * 1024 ? ' — vượt quá giới hạn 5 MB.' : ''}
-                  </p>
-                )}
+                {fileError && <Notice message={fileError} tone="error" />}
               </div>
               <div className="button-row roster-upload-actions">
                 <button
@@ -612,13 +672,14 @@ function ImportSession({
                         headers: { 'Idempotency-Key': previewKey, 'X-Organization-Id': org },
                       });
                       if (lifetime.current?.signal.aborted) return;
+                      setFile(null);
                       setJob(value.job);
                       setRows(value.rows);
                       setSelected(new Set());
                       setPage(0);
                       setFilter('');
                       setTrackingId(value.job.importJobId);
-                    });
+                    }, setFileError);
                   }}
                 >
                   Kiểm tra và xem trước
@@ -628,7 +689,7 @@ function ImportSession({
 
             <div className="t5-detail-card">
               <div className="t5-card-heading">
-                <h3>Theo dõi tiến độ &amp; đợt nhập gần đây</h3>
+                <h3>Theo dõi tiến độ và đợt nhập gần đây</h3>
                 {recentJobs.length > 0 && <span className="t5-badge t5-badge-neutral">{recentJobs.length} đợt gần nhất</span>}
               </div>
               <div className="roster-track-form">
@@ -702,7 +763,7 @@ function ImportSession({
                   <p className="roster-job-meta">
                     Mã đợt: <code>{job.importJobId}</code>
                     {job.jobState === 'PREVIEW_READY' && (
-                      <> · Hết hạn xác nhận: <strong>{new Date(job.previewExpiresAt).toLocaleString('vi-VN')}</strong></>
+                      <> · Hết hạn xác nhận: <strong>{formatDateTimeDMY(job.previewExpiresAt)}</strong></>
                     )}
                   </p>
                 </div>
@@ -895,18 +956,14 @@ function ImportSession({
                 </table>
               </div>
 
-              <div className="button-row roster-pagination">
-                <button className="secondary" disabled={page === 0 || busy} onClick={() => setPage(old => old - 1)}>Trang trước</button>
-                <span>Trang {page + 1} / {Math.max(1, rows?.totalPages || 0)} · {rows?.totalElements || 0} dòng</span>
-                <button className="secondary" disabled={busy || page + 1 >= (rows?.totalPages || 0)} onClick={() => setPage(old => old + 1)}>Trang sau</button>
-              </div>
+              <PagerNav page={page} totalPages={rows?.totalPages || 0} totalElements={rows?.totalElements || 0} unitLabel="dòng" busy={busy} prevLabel="Trang trước" nextLabel="Trang sau" ariaLabel="Phân trang danh sách sinh viên" onChange={setPage} />
             </div>
           )}
 
           {existingRoster.length > 0 && (
             <div className="t5-detail-card roster-existing-card">
               <div className="t5-card-heading">
-                <h3>Danh sách sinh viên đã ghi nhận trong kỳ {termCode}</h3>
+                <h3 id={id + '-roster-heading'}>Danh sách sinh viên đã ghi nhận — {termLabel}</h3>
                 <span className="t5-badge t5-badge-success">{existingRoster.length} sinh viên</span>
               </div>
               <div className="portal-list-toolbar">
@@ -923,7 +980,7 @@ function ImportSession({
                   </label>
                 </div>
               </div>
-              <div className="proposal-table roster-table">
+              <div className="proposal-table roster-table roster-scroll" role="region" aria-labelledby={id + '-roster-heading'} tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -935,21 +992,18 @@ function ImportSession({
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredExistingRoster.slice(0, 50).map(item => (
+                    {filteredExistingRoster.map(item => (
                       <tr key={item.id + ':' + item.termCode}>
                         <td><code>{item.studentCode || 'Không được cấp quyền xem'}</code></td>
                         <td>{item.fullName || 'Không được cấp quyền xem'}<br /><small>{item.email || 'Không được cấp quyền xem'}</small></td>
-                        <td><span className="t5-badge t5-badge-neutral">{item.majorCode}</span></td>
-                        <td>{item.termCode}</td>
+                        <td><span className="t5-badge t5-badge-neutral">{(item.majorCode && majors.find(m => m.code === item.majorCode)?.name) || item.majorCode}</span></td>
+                        <td title={item.termCode}>{item.termCode === termCode ? termLabel : academicTermDisplay({ termCode: item.termCode }).name}</td>
                         <td>{formatDateDMY(item.createdAt)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              {filteredExistingRoster.length > 50 && (
-                <p className="muted">Đang hiển thị 50/{filteredExistingRoster.length} sinh viên phù hợp. Dùng ô tìm kiếm để thu hẹp kết quả.</p>
-              )}
             </div>
           )}
         </>

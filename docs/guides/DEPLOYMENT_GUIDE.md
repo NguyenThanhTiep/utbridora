@@ -36,6 +36,8 @@ File compose.staging.yaml gồm MySQL8.4, backend và frontend/Nginx. Backend/da
 
 Tạo .env.staging ngoài Git với DB_PASSWORD, DB_ROOT_PASSWORD, APP_PUBLIC_URL=https://..., MAIL_HOST/PORT, MAIL_FROM (địa chỉ gửi đã xác thực), MAIL_USERNAME/PASSWORD, MAIL_AUTH=true, MAIL_STARTTLS=true. Khi bật STARTTLS, backend yêu cầu TLS thành công. Chỉ bootstrap admin bằng secret tự nhập lần đầu; xóa biến bootstrap và restart sau khi thành công. Không có mật khẩu admin seed cố định.
 
+Kiểm chữ ký số phiếu xác nhận doanh nghiệp: staging mặc định `SIGNATURE_VERIFICATION_MODE=live`, chỉ tin các chứng thư trong `deploy/trust-anchors` (gắn chỉ đọc vào `/app/trust-anchors`, nguồn rootca.gov.vn, cập nhật bằng `scripts/signature/refresh-trust-anchors.ps1`). Bắt buộc đặt `SIGNATURE_ATTESTATION_SECRET` riêng trong .env.staging, ví dụ chuỗi ngẫu nhiên 32 byte base64; giữ cố định giữa các lần khởi động, vì đổi khóa làm đổi mã xác nhận của mọi hồ sơ. Không đặt `mock` trên staging/production: chế độ này tin đơn vị cấp DEMO có khóa công khai trong code. Đặt `off` để tắt tính năng.
+
 Các lệnh dưới đây dành cho người vận hành trên môi trường staging đã chuẩn bị:
 
 ```powershell

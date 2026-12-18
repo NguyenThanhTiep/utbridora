@@ -32,6 +32,10 @@ class FileProxyIT {
                 // Backend intentionally absent: a permitted body reaches proxy_pass (502), not the old 64 KiB limit.
                 assertEquals(502,post(client,base+"/api/v1/files",65*1024).statusCode());
                 assertEquals(413,post(client,base+"/api/v1/auth/login",65*1024).statusCode());
+                assertEquals(502,post(client,base+"/api/v1/admin/public-articles/covers",65*1024).statusCode());
+                var oversizedCover=post(client,base+"/api/v1/admin/public-articles/covers",10*1024*1024+1);
+                assertEquals(413,oversizedCover.statusCode());
+                assertEquals("FILE_TOO_LARGE",JSON.readTree(oversizedCover.body()).get("errorCode").asString());
             }
         }
     }

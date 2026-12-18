@@ -1,0 +1,91 @@
+/* Compact school results only. The surrounding portal and advisory cards retain their styles. */
+#root .workspace-t5 .portal-workspace.is-school .matching-workspace .matching-results-table {
+  border: 1px solid var(--saas-border, #e3eaf2);
+  border-radius: 10px;
+  box-shadow: none;
+  background: #fff;
+  overflow: auto;
+
+  & table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; }
+  & .matching-col-person { width: 32%; }
+  & .matching-col-skills { width: 30%; }
+  & .matching-col-criteria { width: 26%; }
+  & .matching-col-score { width: 12%; }
+  & thead th { padding: 11px 16px; text-align: left; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; line-height: 18px; white-space: normal; color: var(--saas-muted, #64788a); background: #f8fafc; }
+  &[data-selectable='true'] thead th:first-child { padding-left: 44px; }
+  & thead th:last-child { text-align: right; }
+  & tr.matching-candidate { padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; animation: none; }
+  & tr.matching-candidate::after, & tr.matching-candidate::before { display: none; }
+  & tr.matching-candidate > td { padding: 14px 16px; vertical-align: top; text-align: left; border: 0; border-bottom: 1px solid #edf1f5; border-radius: 0; background: transparent; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+  & tr.matching-candidate:last-child > td { border-bottom: 0; }
+  & tr.matching-candidate:hover { transform: none; box-shadow: none; }
+  & tr.matching-candidate:hover > td { background: #fafcfb; }
+  & tr.matching-candidate.table-row-selected > td { background: #f1faf6; }
+  & .matching-candidate-cell { display: flex; align-items: start; gap: 12px; }
+  & .matching-select { display: flex; flex: 0 0 16px; align-items: center; min-width: 0; padding: 0; margin: 3px 0 0; border: 0; background: transparent; box-shadow: none; }
+  & .matching-select input { display: block; width: 16px; height: 16px; min-height: 16px; min-width: 16px; margin: 0; padding: 0; accent-color: var(--brand, #0b927c); }
+  & .matching-candidate-ident { display: grid; gap: 3px; min-width: 0; }
+  & .matching-candidate-ident > strong { font-size: 14px; line-height: 21px; font-weight: 600; color: var(--saas-ink, #142f40); overflow-wrap: anywhere; }
+  & .matching-candidate-ident small { display: block; margin: 0; font-size: 12px; line-height: 18px; color: var(--saas-muted, #64788a); }
+  & .matching-candidate-flags { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  & :is(.matching-reviewed-tag, .matching-eligibility-tag) { display: inline; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 12px; line-height: 18px; font-weight: 500; }
+  & .matching-reviewed-tag { color: #087b68; }
+  & .matching-eligibility-tag.is-existing { color: var(--saas-muted, #64788a); background: transparent; border: 0; }
+  & .matching-eligibility-tag.is-pending { color: #9c5a0c; background: transparent; border: 0; }
+  & .matching-academic-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+  & .matching-academic-row:empty { display: none; }
+  & button.matching-row-link { display: inline; width: fit-content; min-height: 24px; height: auto; padding: 0; margin: 0; border: 0; border-radius: 3px; background: transparent; background-image: none; box-shadow: none; color: #526b7a; font-size: 12px; line-height: 20px; font-weight: 500; text-align: left; transform: none; }
+  & button.matching-row-link::after, & button.matching-row-link::before { display: none; }
+  & button.matching-row-link:hover { color: #087b68; text-decoration: underline; text-underline-offset: 3px; box-shadow: none; background: transparent; transform: none; }
+  & button.matching-row-link:focus-visible { outline: 2px solid var(--brand, #0b927c); outline-offset: 3px; }
+  & .matching-major-skills { display: grid; gap: 5px; }
+  & .matching-major-pill { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--saas-ink, #142f40); font-size: 13px; font-weight: 500; line-height: 20px; }
+  & .matching-skill-copy { min-width: 0; }
+  & .matching-skills-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-height: 40px; overflow: hidden; white-space: normal; color: #617687; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+  & .matching-skills-text.is-expanded { display: block; max-height: none; overflow: visible; }
+  & .matching-criteria-disclosure { min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  & .matching-criteria-disclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; padding: 0; margin: 0; border: 0; border-radius: 3px; background: transparent; list-style: none; color: var(--saas-ink, #142f40); font-size: 13px; line-height: 20px; cursor: pointer; }
+  & .matching-criteria-disclosure > summary::-webkit-details-marker { display: none; }
+  & .matching-criteria-disclosure > summary::before { display: none; }
+  & .matching-criteria-disclosure > summary::after { content: ''; flex: 0 0 6px; width: 6px; height: 6px; margin: -3px 2px 0 0; border-right: 1.5px solid #81929e; border-bottom: 1.5px solid #81929e; transform: rotate(45deg); }
+  & .matching-criteria-disclosure[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
+  & .matching-criteria-disclosure > summary:hover { color: #087b68; }
+  & .matching-criteria-disclosure > summary:focus-visible { outline: 2px solid var(--brand, #0b927c); outline-offset: 3px; }
+  & .matching-criteria-disclosure[data-state='pass'] .matching-criteria-overview { color: #087b68; }
+  & .matching-criteria-disclosure[data-state='fail'] .matching-criteria-overview { color: #b43d43; }
+  & .matching-criteria-disclosure[data-state='unknown'] .matching-criteria-overview { color: #9c5a0c; }
+  & .matching-criteria-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid #edf1f5; list-style: none; }
+  & .matching-criteria-list > li { display: grid; grid-template-columns: 53px minmax(0,1fr); align-items: baseline; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; color: #526b7a; font-size: 12px; line-height: 18px; }
+  & .matching-criterion-state { font-size: 11px; font-weight: 500; }
+  & .matching-criterion-state.pass { color: #087b68; }
+  & .matching-criterion-state.fail { color: #b43d43; }
+  & .matching-criterion-state.unknown { color: #9c5a0c; }
+  & .matching-criteria-issues { margin: 3px 0 0; color: var(--saas-muted, #64788a); font-size: 12px; line-height: 18px; }
+  & .matching-criteria-group { margin: 9px 0 0; font-size: 11px; font-weight: 600; color: var(--saas-muted, #64788a); }
+  & tr.matching-candidate > td.matching-score-cell { text-align: right; }
+  & .matching-score { display: inline; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--saas-ink, #142f40); font-size: 15px; font-weight: 600; line-height: 24px; font-variant-numeric: tabular-nums; }
+  & .matching-mobile-score-label { display: none; }
+}
+
+@media (max-width: 699px) {
+  #root .workspace-t5 .portal-workspace.is-school .matching-workspace .matching-results-table {
+    overflow: hidden;
+    & table, & tbody { display: block; width: 100%; }
+    & colgroup { display: none; }
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & tr.matching-candidate { display: grid; grid-template-columns: minmax(0,1fr) 62px; grid-template-areas: 'person score' 'skills skills' 'criteria criteria'; gap: 10px 12px; padding: 15px; border-bottom: 1px solid #e3eaf2; }
+    & tr.matching-candidate:last-child { border-bottom: 0; }
+    & tr.matching-candidate > td { display: block; width: auto; min-width: 0; padding: 0; border: 0; }
+    & tr.matching-candidate > td::before { display: none; }
+    & tr.matching-candidate:hover > td { background: transparent; }
+    & tr.matching-candidate.table-row-selected { background: #f1faf6; }
+    & tr.matching-candidate.table-row-selected > td { background: transparent; }
+    & .matching-identity-cell { grid-area: person; }
+    & .matching-skills-cell { grid-area: skills; }
+    & .matching-criteria-cell { grid-area: criteria; }
+    & .matching-score-cell { grid-area: score; text-align: right; }
+    & .matching-mobile-score-label { display: block; margin-bottom: 3px; color: var(--saas-muted, #64788a); font-size: 11px; }
+    & .matching-criteria-disclosure > summary { min-height: 44px; }
+    & button.matching-row-link { min-height: 44px; }
+  }
+}

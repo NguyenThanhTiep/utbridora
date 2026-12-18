@@ -1,0 +1,68 @@
+[
+  [
+    "TX01",
+    "Gửi chat",
+    "Lock conversation → check owner current → allocate sequence → Message + file bindings + outbox + audit → commit",
+    "UNIQUE clientMessageId, same payload hash returns same message; changed payload409; no SSE before commit."
+  ],
+  [
+    "TX02",
+    "Tiếp nhận HR",
+    "Existing cohort version/membership boundary; revalidate Placement/Case and full HR chain at command",
+    "GET is read-only; no direct membership insert bypass. API02 reuses existing idempotency semantics."
+  ],
+  [
+    "TX03",
+    "Bắt đầu/nộp bài",
+    "Lock screening case → attempt → files; validate source snapshots, server deadline, mode → immutable final + state + outbox",
+    "Unique case attempt; duplicate start no new timer; submit retry exact key same final; revoke racing must serialize under source guard."
+  ],
+  [
+    "TX04",
+    "Quyết định T5 sau screening",
+    "Lock cooperation/quota → proposal → active screening case/result/source versions → existing ACCEPT guard",
+    "Avoid inverse lock order. PASS published but now expired denies. No extra quota/reservation by screening."
+  ],
+  [
+    "TX05",
+    "Select/nhận Freelance",
+    "Lock project counter → application → live offer → agreement; accept validates offerVersion and confirmBy then pending-- accepted++",
+    "pending+accepted<=capacity invariant; unique agreement/application; same retry key one agreement; stale rejection no counter change."
+  ],
+  [
+    "TX06",
+    "Nộp/duyệt delivery",
+    "Lock agreement → latest delivery → file bindings; version check; append review/next state/outbox/audit",
+    "Latest delivery only; no future write after CLOSED/CANCELLED; cancellation pending blocks deliver/review."
+  ],
+  [
+    "TX07",
+    "Họp/remove/end",
+    "Lock meeting/version → admission state or desired media operation + outbox; commit; provider adapter external I/O",
+    "Race token issue vs revoke serialized; adapter sets provider cutoff >= last issued token timestamp; retries+reconcile until enforcement confirmed."
+  ],
+  [
+    "TX08",
+    "Thông báo",
+    "Business TX appends event; worker claims event/delivery with lease token; state update requires matching fence",
+    "Lost lease cannot mark SENT; provider may accept before process crash, dedup best effort not exactly-once email. All retries use stable logical delivery key."
+  ],
+  [
+    "TX09",
+    "Media enforcement",
+    "Lock meeting then user admission/issued identity; issue stores iat+schedule+fence before releasing boundary. Revoke stores desired ABSENT/cutoff/fence before provider I/O.",
+    "Remove every identity ever issued in this generation, including disconnected identities. Cloud revoke_token_ts >= lastIssuedIat+1 and within60s of provider current time; clock skew => DEGRADED. DeleteRoom alone is insufficient because unused credentials can recreate room. Retry1/5/15/60s then DEGRADED; reconcile every30s with a new bounded job until verified; stale jobs cannot mark confirmed."
+  ],
+  [
+    "TX10",
+    "Email lease",
+    "Claim increments attemptCount immediately before SMTP start under valid lease/fence; no network in transaction. Lease expiry increments fence and requeues only remaining budget.",
+    "Recheck access+event generation+expiry+preferences after claim and before call. Suppression is terminal; old lease cannot resurrect. SMTP timeout after acceptance may duplicate even with stable Message-ID; never call this exactly-once or inbox proof."
+  ],
+  [
+    "TX11",
+    "Freelance exceptions",
+    "Close/select/replace/revoke/accept serialized under project->application->offer locks.",
+    "Reapply permitted from DECLINED/REJECTED/WITHDRAWN/OFFER_EXPIRED only when current project revision open, window/enrollment/consent valid. Prior histories remain; one live application/student/project. ACCEPTED keeps unique occupied slot even after agreement close/cancel. No unilateral accepted-terms edit."
+  ]
+]

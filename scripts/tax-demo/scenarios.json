@@ -1,0 +1,123 @@
+{
+  "synthetic": true,
+  "school": {
+    "id": "5e59fc67-0b23-5196-9623-3ec180c67c4e",
+    "name": "Đại học Cần Thơ",
+    "email": "utb20261128.ctu.canbo@demo.utbridora.test"
+  },
+  "notice": "All MOCK source data and simulated decisions, not real legal findings about the selected demo organizations.",
+  "cases": [
+    {
+      "key": "01-MATCH",
+      "title": "Khớp thông tin, chờ cán bộ duyệt",
+      "org": {
+        "id": "a6c5afdc-e807-5017-ae48-d55a863a02bb",
+        "name": "Công ty Cổ phần FPT",
+        "email": "utb20261128.data.mentor1@demo.utbridora.test"
+      },
+      "code": "0101248141",
+      "name": "CÔNG TY CỔ PHẦN FPT",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "expected": "MATCHED_ACTIVE"
+    },
+    {
+      "key": "02-MISMATCH",
+      "title": "Tên và địa chỉ sai lệch",
+      "org": {
+        "id": "4b6583ec-75c9-5fa9-83f2-27908b39e09e",
+        "name": "Công ty Cổ phần - Tổng Công ty Nước - Môi trường Bình Dương",
+        "email": "utb20261128.bk.dieuphoi@demo.utbridora.test"
+      },
+      "code": "0101248141",
+      "name": "CÔNG TY MÔ PHỎNG KHAI SAI THÔNG TIN",
+      "address": "999 Địa chỉ mô phỏng khác, Hà Nội",
+      "expected": "INFO_MISMATCH"
+    },
+    {
+      "key": "03-SUSPENDED",
+      "title": "Nguồn MOCK báo tạm ngừng",
+      "org": {
+        "id": "d92757a4-2e87-5364-9d05-4111e42205f3",
+        "name": "Công ty Cổ phần Nhựa Bình Minh",
+        "email": "utb20261128.bk.dieuphoi@demo.utbridora.test"
+      },
+      "code": "0300000000",
+      "name": "DOANH NGHIỆP DEMO TẠM NGỪNG",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "expected": "INACTIVE_OR_INVALID",
+      "taxpayerStatus": "SUSPENDED"
+    },
+    {
+      "key": "04-NOTFOUND",
+      "title": "MST đúng checksum nhưng không có trong nguồn MOCK",
+      "org": {
+        "id": "f9b1fc1a-5481-538a-9799-8469b6c60356",
+        "name": "Công ty Cổ phần Tập đoàn Điện Quang",
+        "email": "utb20261128.bk.dieuphoi@demo.utbridora.test"
+      },
+      "code": "0300000025",
+      "name": "DOANH NGHIỆP MÔ PHỎNG CHƯA CÓ DỮ LIỆU",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "expected": "UNVERIFIED_OFFLINE",
+      "lookupStatus": "NOT_FOUND"
+    },
+    {
+      "key": "05-DISSOLVED",
+      "title": "Nguồn MOCK báo giải thể",
+      "org": {
+        "id": "832afd02-7835-5843-8b50-5c40e9425e67",
+        "name": "Công ty Cổ phần Bán lẻ Kỹ thuật số FPT",
+        "email": "utb20261128.frt.hr@demo.utbridora.test"
+      },
+      "code": "0300000018",
+      "name": "DOANH NGHIỆP DEMO GIẢI THỂ",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "expected": "INACTIVE_OR_INVALID",
+      "taxpayerStatus": "DISSOLVED"
+    },
+    {
+      "key": "06-NEEDSCHANGES",
+      "title": "Cán bộ đã yêu cầu bổ sung hồ sơ",
+      "org": {
+        "id": "f2952389-576b-5a0d-84e8-c771c5696d98",
+        "name": "Công ty Cổ phần Bóng đèn Phích nước Rạng Đông",
+        "email": "utb20261128.mtr.mentor1@demo.utbridora.test"
+      },
+      "code": "0101248141",
+      "name": "CÔNG TY MÔ PHỎNG CẦN BỔ SUNG",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "expected": "INFO_MISMATCH",
+      "decision": "REQUEST_INFO",
+      "finalState": "NEEDS_CHANGES"
+    },
+    {
+      "key": "07-APPROVED",
+      "title": "Hồ sơ đã duyệt bằng quyết định DEMO có chủ đích",
+      "org": {
+        "id": "ff9e1c49-dd0d-51fc-902f-b6ba88d12654",
+        "name": "Công ty Cổ phần Cơ Điện Lạnh",
+        "email": "utb20261128.ree.hr@demo.utbridora.test"
+      },
+      "code": "0101248141",
+      "name": "CÔNG TY CỔ PHẦN FPT",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "expected": "MATCHED_ACTIVE",
+      "decision": "APPROVE",
+      "finalState": "APPROVED"
+    },
+    {
+      "key": "08-DRAFT",
+      "title": "Bản nháp có minh chứng để thử tra cứu / gửi hồ sơ",
+      "org": {
+        "id": "f5b51eaf-212b-56bc-9d2c-a17c0eb11fe1",
+        "name": "Công ty Cổ phần Container Việt Nam",
+        "email": "utb20261128.vsc.hr@demo.utbridora.test"
+      },
+      "code": "0101248141",
+      "name": "CÔNG TY CỔ PHẦN FPT",
+      "address": "123 Đường Minh Họa, Phường 1, Quận 1, TP. Hồ Chí Minh",
+      "finalState": "DRAFT"
+    }
+  ],
+  "version": "MST-MOCK-20261130-v1"
+}

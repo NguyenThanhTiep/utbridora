@@ -13,6 +13,7 @@ import vn.utbridora.auth.tokens.OneTimeToken.Purpose;
 
 @Service
 public class AccountTokenService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private vn.utbridora.auth.authorization.OrganizationMutationBoundary lifecycleBoundary;
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.beans.factory.ObjectProvider<MentorActivationPort> mentorActivation;
     @org.springframework.beans.factory.annotation.Autowired private InvitationClaims invitationClaims;
@@ -29,6 +30,7 @@ public class AccountTokenService {
     @Transactional
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
     public void invite(String senderId,String requestedEmail,Role role,String organizationId) {
+        if(lifecycleBoundary!=null&&(role==Role.SCHOOL_STAFF||role==Role.ENTERPRISE))lifecycleBoundary.membership(null,organizationId,false);
         String addr=requestedEmail.trim().toLowerCase(java.util.Locale.ROOT);
         if(invitationClaims!=null) invitationClaims.forbidPendingRosterTakeover(addr);
         if(users.existsByEmailIgnoreCase(addr)) throw new IllegalStateException("Email already registered: use role-assignment workflow");
@@ -116,6 +118,37 @@ public class AccountTokenService {
             tokens.save(token);
             email.reset(u.email,raw);
         });
+    }
+    @Transactional
+    public void requestPasswordChange(String userId,long securityVersion,String currentPassword) {
+        UserAccount user=users.findByIdForUpdate(userId).orElseThrow();
+        requireCurrentPassword(user,securityVersion,currentPassword);
+        boolean recent=tokens.findByUserIdAndPurposeAndConsumedAtIsNull(userId,Purpose.PASSWORD_RESET).stream()
+            .anyMatch(t->t.issuedAt!=null&&t.issuedAt.isAfter(Instant.now().minusSeconds(60))&&t.revokedAt==null);
+        if(recent)throw vn.utbridora.auth.operations.WorkflowValues.failure(429,"PASSWORD_EMAIL_RATE_LIMIT");
+        forgotPassword(user.email);
+    }
+    @Transactional
+    public void changePassword(String userId,long securityVersion,String currentPassword,String newPassword,String emailToken) {
+        if(emailToken==null||emailToken.isBlank())throw vn.utbridora.auth.operations.WorkflowValues.failure(428,"EMAIL_VERIFICATION_REQUIRED");
+        PasswordPolicy.requireValid(newPassword);
+        UserAccount user=users.findByIdForUpdate(userId).orElseThrow();
+        requireCurrentPassword(user,securityVersion,currentPassword);
+        if(encoder.matches(newPassword,user.passwordHash))throw new IllegalArgumentException("New password must differ from current password");
+        OneTimeToken token=valid(emailToken,Purpose.PASSWORD_RESET);
+        if(!userId.equals(token.userId))throw new IllegalArgumentException("Invalid or expired token");
+        Instant consumed=Instant.now();
+        if(tokens.consumeIfUsable(token.id,consumed)!=1)throw new IllegalArgumentException("Invalid or expired token");
+        token.consumedAt=consumed;
+        user.passwordHash=encoder.encode(newPassword);user.securityVersion++;
+        for(OneTimeToken old:tokens.findByUserIdAndPurposeAndConsumedAtIsNull(userId,Purpose.PASSWORD_RESET))old.consumedAt=consumed;
+        audit.write(userId,"PASSWORD_CHANGED","user",userId,"SUCCESS");
+    }
+    private void requireCurrentPassword(UserAccount user,long version,String current) {
+        if(user.status!=AccountStatus.ACTIVE||user.securityVersion!=version)
+            throw new org.springframework.security.authentication.CredentialsExpiredException("Session expired or revoked");
+        if(current.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!encoder.matches(current,user.passwordHash))
+            throw new IllegalArgumentException("Current password is incorrect");
     }
     @Transactional
     public void resetPassword(String raw,String newPassword) {

@@ -1,0 +1,152 @@
+[
+  [
+    "SELF",
+    "Chính tài khoản đang đăng nhập",
+    "recipientId/sessionSubject phải trùng; không đọc inbox người khác."
+  ],
+  [
+    "HR_FULL",
+    "HR toàn phạm vi",
+    "Chuỗi Coordinator→HR và organization/school/term của cohort đang hiệu lực; HR nhóm/Case chỉ điểm bị từ chối."
+  ],
+  [
+    "OWNER_MEMBER",
+    "Thành viên owner",
+    "Group: student Case thuộc group hoặc HR/Mentor đúng assignment; ScreeningCase: chính student + assignee phù hợp; Agreement: student + project manager. Cán bộ không tự vào toàn bộ phòng."
+  ],
+  [
+    "OWNER_READ",
+    "Quyền đọc owner",
+    "Member hiện hành hoặc historical access được owner cấp tường minh; archive không mở quyền. Mất quyền không đọc/file/SSE."
+  ],
+  [
+    "OWNER_SEND",
+    "Quyền gửi owner",
+    "OWNER_READ và owner chưa terminal, conversation OPEN; chỉ current participants; HR giới hạn điểm không được gửi mặc định."
+  ],
+  [
+    "MEETING_ORGANIZE",
+    "Tổ chức lịch",
+    "Group: Mentor/HR toàn phạm vi được owner cho phép; screening: MANAGE; agreement: project manager. Chỉ mời member đủ quyền."
+  ],
+  [
+    "MEETING_INVITED",
+    "Người được mời",
+    "Danh sách invitation thuộc latest scheduleVersion + owner access hiện hành."
+  ],
+  [
+    "MEETING_JOIN",
+    "Vào media",
+    "MEETING_INVITED + RSVP không DECLINE + đúng window + admission APPROVED chưa hết hạn + version/source live; host qua host policy."
+  ],
+  [
+    "MEETING_HOST",
+    "Chủ trì cụ thể",
+    "hostUserId của meeting + owner authority còn hiệu lực; không suy từ global HR/Mentor."
+  ],
+  [
+    "PROVIDER_SIGNATURE",
+    "Webhook provider",
+    "SDK xác thực chữ ký/raw-body, không dùng session/cookie; có giới hạn body, dedup và event-age policy."
+  ],
+  [
+    "SCREEN_DELEGATE",
+    "Cấp phân công tuyển chọn",
+    "Mandate tổ chức có quyền cấp tuyển chọn + quan hệ school/cooperation hiện hành; chưa có mapping runtime thì deny, không fallback role."
+  ],
+  [
+    "SCREEN_MANAGE",
+    "ScreeningAssignment MANAGE",
+    "Đúng cooperation/plan và effective interval; tạo/publish/close/invite, không tự đọc draft bài student. Bootstrap: tạo plan đầu tiên cần mandate SCREENING_MANAGE đúng cooperation/organization; assignment MANAGE trên plan được cấp sau qua SCREEN_DELEGATE, không tự cấp quyền."
+  ],
+  [
+    "SCREEN_ASSESS",
+    "ScreeningAssignment ASSESS",
+    "Đúng plan/case và source window; manual result publish. INTERVIEW capability cần riêng để tham gia phỏng vấn."
+  ],
+  [
+    "SCREEN_READ",
+    "Đọc hồ sơ tuyển chọn",
+    "Student chính mình hoặc assignee đúng capability; profile fields vẫn qua T2/T5 consent/share không từ studentUserId SQL."
+  ],
+  [
+    "SCREEN_STUDENT",
+    "Ứng viên của case",
+    "session student = case owner, nguồn còn hợp lệ, đúng state; start/save/submit theo deadline server."
+  ],
+  [
+    "ANSWER_READ",
+    "Đọc bài tuyển chọn",
+    "Student owner đọc nháp bản thân; ASSESS chỉ đọc final SUBMITTED; internal note không vào projection student."
+  ],
+  [
+    "PROJECT_MANAGE",
+    "ProjectAssignment MANAGE",
+    "Member doanh nghiệp có mandate FREELANCE_PROJECT_MANAGE hoặc project assignment do người có mandate cấp; organization verified và quan hệ school hiện hành."
+  ],
+  [
+    "PROJECT_REVIEW",
+    "SchoolDelegation PROJECT_REVIEW",
+    "Cán bộ đúng school của submitted revision; explicit capability mới, chưa seed thì deny. Không tự duyệt dự án của doanh nghiệp mình."
+  ],
+  [
+    "PROJECT_DISCOVER",
+    "Xem dự án",
+    "Public projection của revision đã publish; mine/reviewQueue theo quyền riêng. Không public application/file."
+  ],
+  [
+    "STUDENT_SCHOOL",
+    "Sinh viên thuộc trường",
+    "Active student enrollment cùng school dự án tại apply/offer accept; không lấy emaildomain làm proof."
+  ],
+  [
+    "APPLICATION_SELF",
+    "Chính người đăng ký",
+    "session student = application student; pending chưa nhận mới được withdraw/offer decision."
+  ],
+  [
+    "APPLICATION_PARTY",
+    "Bên offer",
+    "Student owner hoặc project manager đúng scope; không dùng PROJECT_DISCOVER."
+  ],
+  [
+    "AGREEMENT_READ",
+    "Bên công việc",
+    "Student đã nhận và project manager; cán bộ chỉ đọc metadata hoặc bằng chứng được cấp khi xử lý cancellation, không tự đọc chat riêng."
+  ],
+  [
+    "AGREEMENT_STUDENT",
+    "Sinh viên nhận việc",
+    "Student owner và agreement state cho phép, dueAt chưa hết; task T3 không tạo quyền Freelance."
+  ],
+  [
+    "AGREEMENT_PARTY",
+    "Bên công việc có quyền đề nghị",
+    "Student owner/project manager còn authority; gửi cancellation không tự duyệt."
+  ],
+  [
+    "CANCEL_RESOLVE",
+    "Bên đối ứng hoặc cán bộ xử lý",
+    "Counterparty khác requester; school resolver cần PROJECT_CANCELLATION_RESOLVE và căn cứ; resolution scope chỉ trạng thái nền tảng."
+  ],
+  [
+    "DELIVERY_OPERATE",
+    "Vận hành thông báo",
+    "Admin capability metadata-only/retry; không đọc raw secret, CV/chat/answer hoặc thay quyết định nghiệp vụ."
+  ],
+  [
+    "PROJECT_DELEGATE",
+    "Mandate cấp quản lý dự án",
+    "Người đại diện tổ chức có FREELANCE_PROJECT_DELEGATE được giao qua workflow membership/mandate; không suy từ Coordinator/HR hoặc chính project manager."
+  ],
+  [
+    "SCREEN_TEMPLATE_MANAGE",
+    "Quản lý đề theo enterprise và school",
+    "Create requires explicit SCREENING_TEMPLATE_MANAGE organization mandate + same school relation; existing template derives scope from persisted owner. No plan/role-only grant; deny until runtime mapping exists. Published immutable; student only own pinned template."
+  ],
+  [
+    "SCREEN_TEMPLATE_READ",
+    "Đọc đề theo owner hoặc bản được giao",
+    "Template manager in persisted enterprise/school scope OR own student with exact published template pinned to current eligible case; no plan/global role fallback."
+  ]
+]

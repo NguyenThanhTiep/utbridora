@@ -1,0 +1,100 @@
+{
+  "ports": [
+    {
+      "name": "DiscoveryEligibilityPort.current",
+      "owner": "T1",
+      "input": "ActorContext",
+      "output": "EligibilityStamp(currentEmailProof,accountVersion,restrictionVersion)",
+      "transaction": "Every request; SELF only; missing source deny",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "ProfileManagementPort.require",
+      "owner": "T1",
+      "input": "ActorContext,orgId,capability",
+      "output": "AuthorityStamp",
+      "transaction": "Current mandate/member/org/account locked through command commit",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "PublicationVisibilityPort.current",
+      "owner": "T5/T1",
+      "input": "audience,orgId,publicationVersion",
+      "output": "VisibilityStamp(org,publication,release,contentPolicy,assetPolicy versions)",
+      "transaction": "No target mandate/primary predicate; read each request including legacy routes",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "ConnectionReceiverReadinessPort.current",
+      "owner": "T1/T5",
+      "input": "ReadContext|CREATE_TX, targetOrgId, connectionFeatureState",
+      "output": "ACCEPTING|PAUSED|UNAVAILABLE + private authority stamp",
+      "transaction": "Same source computation for list/card/detail/filter/count/facets and create. Read applies before count/page; create rechecks with authority/pair/quota fences. No current receiver => PAUSED; unknown source/feature off => UNAVAILABLE. Never used as publication visibility predicate.",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "AudienceProjectionPort.preview",
+      "owner": "T5",
+      "input": "ActorContext,sourceVersion,selections",
+      "output": "ExactReaderProjection + PreviewReceipt",
+      "transaction": "No publication or notification effect; snapshots with purpose-specific read guards",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "ProfileReleasePort.commit",
+      "owner": "T5",
+      "input": "ActorContext,previewReceipt,expectedVersions",
+      "output": "OwnProfile",
+      "transaction": "Profile fence + T1 current authority/source locks + files + release CAS + audit/outbox one TX",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "DirectoryMediaPort.read",
+      "owner": "T1/T5",
+      "input": "ActorContext,audience,publicationVersion,slot,range",
+      "output": "SanitizedCLEANBytes",
+      "transaction": "Current visibility and binding; no original/public volume; no target uploader mandate gate",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "ActivitySourcePort.capture",
+      "owner": "T1/T5",
+      "input": "orgId,metricKey,definitionVersion,watermark",
+      "output": "SourceArtifact or Missing/Incomplete/Unavailable",
+      "transaction": "No arbitrary cross-module DB join outside owner; internal refs never projected",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "ActivityReleasePort.require",
+      "owner": "T5/T1",
+      "input": "sourceArtifact,audience,publicationVersion",
+      "output": "ReleaseStamp or WITHHELD",
+      "transaction": "Source-specific rights; no student/placement consent reused as marketing permission",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "PublisherInvitationPort.queue",
+      "owner": "T1/T5",
+      "input": "current operator,campaignId,orgId",
+      "output": "InvitationRef or blocked",
+      "transaction": "No release; unique campaign/org/audience; current manager and campaign optout",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "PublisherInvitationPort.dispatch",
+      "owner": "T1",
+      "input": "leased outboxId",
+      "output": "DeliveryOutcome",
+      "transaction": "Re-resolve current recipients/current rights, shared budget/retry, suppress stale recipients",
+      "visibility": "INTERNAL_ONLY"
+    },
+    {
+      "name": "DirectoryReadBudgetPort.consume",
+      "owner": "T1",
+      "input": "identityId,requestClass,serverInstant",
+      "output": "Allowed|RetryAfter",
+      "transaction": "Shared atomic window; fail unavailable when shared source is unavailable",
+      "visibility": "INTERNAL_ONLY"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+package vn.utbridora.auth.freelance;
+import java.util.*;import jakarta.servlet.http.HttpServletRequest;import org.springframework.http.*;import org.springframework.web.bind.annotation.*;import vn.utbridora.auth.operations.OperationErrors.Error;
+@RestControllerAdvice(assignableTypes={FreelanceController.class,WorkspaceMailController.class,FreelanceDeliveryController.class})
+public class FreelanceErrors {
+ @ExceptionHandler({IllegalArgumentException.class,org.springframework.http.converter.HttpMessageNotReadableException.class,org.springframework.web.bind.ServletRequestBindingException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})public ResponseEntity<Error> invalid(Exception e,HttpServletRequest r){return error(r,400,"SCHEMA_VALIDATION");}
+ @ExceptionHandler({org.springframework.dao.ConcurrencyFailureException.class,org.springframework.dao.DuplicateKeyException.class})public ResponseEntity<Error> conflict(Exception e,HttpServletRequest r){return error(r,409,"VERSION_CONFLICT");}
+ private ResponseEntity<Error> error(HttpServletRequest r,int status,String code){return ResponseEntity.status(status).cacheControl(CacheControl.noStore()).body(new Error(code,code,"Kiểm tra dữ liệu hoặc tải phiên bản mới nhất.",r.getAttribute("bridora.request_id")instanceof String id?id:UUID.randomUUID().toString(),List.of(),null));}
+}

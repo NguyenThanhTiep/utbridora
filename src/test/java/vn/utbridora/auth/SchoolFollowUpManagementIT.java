@@ -58,7 +58,7 @@ class SchoolFollowUpManagementIT {
         jdbc.update("INSERT INTO placements(id,student_user_id,school_org_id,enterprise_org_id,term_id,demand_id,cooperation_id,proposal_item_id,state,version,effective_at,start_date,end_date,approved_at,decision_ref) VALUES (?,?,?,?,?,?,?,?,'ACTIVE',2,UTC_TIMESTAMP(6),'2020-01-01','2099-01-01',UTC_TIMESTAMP(6),'SYNTHETIC_PREREQUISITE')",placement,student.id,school,enterprise,term,id(),id(),id());
         jdbc.update("INSERT INTO internship_cases(id,placement_id,student_user_id,school_org_id,enterprise_org_id,term_id,state,version,last_applied_version) VALUES (?,?,?,?,?,?,'IN_PROGRESS',2,2)",caseId,placement,student.id,school,enterprise,term);
         jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES (?,?,?,?,?,'Synthetic',1)",cohort,enterprise,school,term,"COHORT-"+id());
-        jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES (?,?,'G-current',1),(?,?,'G-old',1)",group,cohort,oldGroup,cohort);
+        jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,name,version) VALUES (?,?,'G-current','Nhóm hiện tại',1),(?,?,'G-old','Nhóm trước',1)",group,cohort,oldGroup,cohort);
         jdbc.update("INSERT INTO internship_cohort_cases(cohort_id,case_id,group_id) VALUES (?,?,?)",cohort,caseId,group);
         jdbc.update("INSERT INTO internship_tasks(id,group_id,title,description,due_at,priority,late_allowed,version) VALUES (?,?,'Old task','Immutable task description',DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 1 DAY),'NORMAL',true,1)",task,oldGroup);
         jdbc.update("INSERT INTO internship_task_assignments(id,task_id,case_id,student_user_id,state,version) VALUES (?,?,?,?,'IN_PROGRESS',2)",id(),task,caseId,student.id);
@@ -148,6 +148,33 @@ class SchoolFollowUpManagementIT {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM placements WHERE student_user_id=?",Integer.class,student.id));
         assertEquals("ACTIVE",jdbc.queryForObject("SELECT state FROM placements WHERE id=?",String.class,placement));
         jdbc.update("UPDATE school_delegations SET active=false WHERE id=?",delegation);assertEquals(404,get(actor,"/school/preferences/"+preference).status());
+    }
+
+    @Test void preferenceReadProjectsOnlyAuthorizedIdentityFields() throws Exception {
+        var reviewer = login(staff);
+        jdbc.update("UPDATE demands SET data_json=JSON_SET(data_json,'$.title','Internship opportunity') WHERE id=(SELECT demand_id FROM cooperations WHERE id=?)", cooperation);
+        String listPath = "/school/preferences?termId=" + term;
+        String detailPath = "/school/preferences/" + preference;
+        var list = get(reviewer, listPath);
+        assertEquals(200, list.status(), list.body().toString());
+        var display = list.body().get("content").get(0).get("display");
+        assertEquals("Internship opportunity", display.get("opportunityTitle").asString());
+        assertTrue(display.get("studentCode").asString().startsWith("SV-"));
+        assertFalse(display.has("fullName"));
+
+        jdbc.update("UPDATE school_delegations SET profile_read_fields_json=JSON_ARRAY('displayName','studentCode') WHERE id=?", delegation);
+        var detail = get(reviewer, detailPath);
+        assertEquals(200, detail.status(), detail.body().toString());
+        assertEquals("Private Academic Name", detail.body().get("display").get("fullName").asString());
+        assertFalse(detail.body().toString().contains(student.email));
+
+        jdbc.update("DELETE FROM school_delegation_permissions WHERE assignment_id=? AND permission_code='student_profile:school:read'", delegation);
+        detail = get(reviewer, detailPath);
+        assertEquals(200, detail.status(), detail.body().toString());
+        display = detail.body().get("display");
+        assertEquals("Internship opportunity", display.get("opportunityTitle").asString());
+        assertFalse(display.has("fullName"));
+        assertFalse(display.has("studentCode"));
     }
     @Test void revokedSentInvitationSurvivesReloadAndCurrentHrScopeStillOwnsOnlyItsRecords() throws Exception {
         var actor=login(hr).context(hrGrant);var invite=call(actor,"POST","/t3/mentor-invitations",Map.of("email",newHr.email,"enterpriseOrgId",enterprise,"termId",term,"groupIds",List.of(group),"decisionRef","SYNTHETIC_INVITATION"),id(),true);

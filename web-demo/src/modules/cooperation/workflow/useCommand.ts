@@ -6,7 +6,7 @@ export function useCommand(org: string, changed: () => void) {
     window.dispatchEvent(new Event('cooperation-data-updated'));
   }, () => {});
   return {
-    busy: command.blocked, retrying: command.busy, message: command.message,
+    fieldErrors: command.fieldErrors, busy: command.blocked, retrying: command.busy, message: command.message,
     retryable: command.retryable, retry: command.retry,
     command: (path: string, method: 'POST' | 'PATCH' | 'PUT', data: object) => command.submit(path, method, data),
   };

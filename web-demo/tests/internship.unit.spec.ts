@@ -88,7 +88,7 @@ test('T3 unit: contract reads preserve business page and use core transport', as
       '/api/v1/t3/mentors/me/groups?page=1&size=25'
     ]);
     for (const call of calls) {
-      expect(call.init?.credentials).toBe('include'); expect(call.init?.signal).toBe(signal);
+      expect(call.init?.credentials).toBe('include'); expect(call.init?.signal).toBeInstanceOf(AbortSignal); expect(call.init?.signal?.aborted).toBe(false);
       expect(call.init?.cache).toBe('no-store');
     }
   } finally { globalThis.fetch = original; }

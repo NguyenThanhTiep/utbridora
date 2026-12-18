@@ -81,6 +81,14 @@ public class WorkspaceAuthority implements CoreWorkspaceAccess.BusinessAuthority
                     || handedOver(selected,task.value().groupId(),caseId)));
         } catch(WorkspaceRuleException unavailable) {return false;}
     }
+    /** Background notifications have no selected-header context; check the same current task scope. */
+    public boolean canReadTaskNotification(Authentication actor,WorkspaceScope scope,UUID taskGroup,UUID caseId) {
+        if(!core.hasOrganization(actor,scope.enterpriseOrgId().toString(),Role.ENTERPRISE,"t3:workspace:read"))return false;
+        return assignments(actor).stream().anyMatch(a->same(a.scope(),scope)
+            && (a.kind().equals("HR")&&a.scope().groupId()==null&&a.scope().caseId()==null
+                || a.kind().equals("MENTOR")&&(a.scope().caseId()==null||a.scope().caseId().equals(caseId.toString()))
+                    && (taskGroup.toString().equals(a.scope().groupId())&&currentCaseGroup(caseId,taskGroup.toString())||handedOver(a,taskGroup,caseId))));
+    }
     private boolean handedOver(Assignment mentor,UUID taskGroup,UUID caseId) {
         if(!currentCaseGroup(caseId,mentor.scope().groupId())) return false;
         var hrs=jdbc.queryForList("SELECT hr_assignment_id FROM internship_mentor_handovers WHERE mentor_assignment_id=? AND task_group_id=? AND case_id=? FOR SHARE",String.class,mentor.id(),taskGroup.toString(),caseId.toString());
@@ -107,6 +115,7 @@ public class WorkspaceAuthority implements CoreWorkspaceAccess.BusinessAuthority
         if(a.kind.equals("COORDINATOR")) {
             if(a.scope.groupId!=null || a.scope.caseId!=null) return false;
             if(grant.delegation==null || !delegations.currentAssignment(grant.delegation,a.grantedBy,a.scope.schoolOrgId,a.scope.termId,"t3:coordinator:confirm")) return false;
+            if(jdbc.queryForObject("SELECT COUNT(*) FROM school_delegations WHERE id=? AND valid_from<=? AND valid_until>=?",Integer.class,grant.delegation,vn.utbridora.auth.operations.WorkflowValues.utc(a.validFrom),vn.utbridora.auth.operations.WorkflowValues.utc(a.validUntil))!=1)return false;
             Authentication grantor=core.currentSubject(a.grantedBy).orElse(null);
             if(!core.holdOrganization(grantor,a.scope.schoolOrgId,Role.SCHOOL_STAFF,"t3:coordinator:confirm")) return false;
             var context=OrganizationSchoolVerificationPort.ReadContext.fromAuthenticatedWorkflow(grantor,a.scope.termId,OrganizationSchoolVerificationPort.Purpose.CONFIRM_COORDINATOR);

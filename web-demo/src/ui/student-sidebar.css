@@ -27,6 +27,7 @@
 #root .workspace-student .sidebar .nav.active::before { display: block; opacity: 1; }
 #root .workspace-student .sidebar-bottom { flex-shrink: 0; padding-top: 16px; border-color: #ffffff26; }
 #root .workspace-student .sidebar-user b { color: #fff; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+#root .workspace-student .sidebar-user small { color: #c6e5e2; }
 #root .workspace-student .sidebar-user .avatar { background: #e7f6f0; color: #087b68; }
 #root .workspace-student .sidebar .sidebar-close { background: #ffffff12; color: #fff; }
 #root .workspace-student .sidebar :is(button, a):focus-visible { outline: 2px solid #8cf2db; outline-offset: 3px; }

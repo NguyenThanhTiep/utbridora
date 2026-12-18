@@ -1,0 +1,50 @@
+NGÀY 7 — CHUẨN BỊ PHÁT HÀNH, CHỈ DESKTOP
+
+Định danh ứng viên
+HEAD Git vẫn là base079ca777; source thay đổi chưa commit. Không dùng HEAD để nhận diện
+bản đã build. Gói ngày7 lưu toàn bộ manifest đường dẫn/SHA256 và candidateId suy từ
+manifest chuẩn hóa. JAR, frontend, Nginx và migration có hash riêng. Mỗi kiểm chứng phải
+chỉ rõ candidateId, môi trường và cấu hình; không tự gọi ứng viên là revision đã merge.
+
+Phạm vi kiểm
+Tái sử dụng bằng chứng ngày6 khi hash source ứng dụng/test khớp; thay tài liệu không
+đòi chạy lại113ca backend. Build JAR từ snapshot riêng. Diễn tập JAR/HTTPS trên DB bản sao
+chỉ chứa fixture local được nhận diện, cổng/volume riêng. Không sao chép SMTP secret,
+session hoặc LiveKit credential vào gói bàn giao. Không gửi mail thật trong diễn tập.
+Lưu bằng chứng OFF→ON→OFF cho flag và các tuyến legacy vẫn đọc được, quyền/private file,
+cookie/TLS/CSP/SSE qua đúng frontend đóng gói. Rollback flag không xóa migration/nội dung.
+
+Quy trình áp dụng cho môi trường được chọn (CHƯA thực thi VPS)
+1. Chốt candidateId và phạm vi server/DB/volume/domain; kiểm runtime lineage hiện tại.
+   Kiểm tra các thay đổi từ luồng menu/authority riêng trước tích hợp; không ghép mù.
+2. Tạm dừng mutation/worker mới trong cửa sổ bảo trì. Sao lưu nhất quán SQL cùng private
+   files, encryption key/key-id, cấu hình, image/JAR/frontend hiện hành. Giữ secrets ngoài
+   Git/gói công khai, có quyền đọc phù hợp. Chốt thời điểm để phân biệt ghi sau backup.
+3. Restore vào bản sao, so row-count/checksum mọi bảng và hash private files, Flyway validate.
+   Không sửa V1–V49/flyway_schema_history, không clean/repair/down-migrate để né lỗi.
+4. Áp artifact đã xác minh, các flag mới OFF. Flyway V50–57 là additive và chạy khi khởi động
+   ngay cả khi flag OFF: phải backup trước startup. Giữ dữ liệu/grant/password/AI/SMTP hiện hữu.
+5. Kiểm HTTPS, login/CSRF/logout/session, private metadata/content/range theo owner; Nginx SSE
+   không buffering, giới hạn file21MiB/Screening256KiB/webhook1MiB, CSP LiveKit và ảnhblob.
+6. Bật module từng bước theo config được duyệt. Cấu hình credential encryption key32byte
+   bền vững, key LiveKit riêng và webhook xác thực trước bật media/worker. Không phát thư
+   lịch sử. Projection/SMTP worker chỉ bật sau rà outbox, người nhận và phạm vi gửi thật.
+7. Kiểm ba luồng với hai dataset độc lập, hai thiết bị thật/thu hồi/reconnect, inbox thật.
+   SENT chỉ SMTP accepted. Ghi nhận người nghiệm thu và môi trường; local không thay VPS.
+
+Rollback
+- Ưu tiên tắt module/worker mới, kiểm status và HTTP quyền. Giữ schemaV57 và nội dung mới.
+- Nếu cần quay artifact cũ, phải diễn tập tương thích trên clone V57 trước, không suy
+  artifactV49 chạy được trên schemaV57. Không phục hồi backup đè dữ liệu ghi mới âm thầm.
+- Restore vật lý chỉ khi sự cố cần và có quyết định cho cửa sổ mất dữ liệu; restore vào
+  volume/bản sao mới, xác minh rồi chuyển, giữ bản lỗi để đối soát. Không drop history.
+
+Tài liệu liên quan
+workspace-lifecycles.puml ghi ba luồng và ranh giới xác nhận nghiệp vụ; không sửa SRS Word
+hoặc contract đã duyệt. Gói ngày7/runbook/ma trận kiểm ở outputs/workspace-day7-20261208.
+Hướng dẫn tương tác hiện tại vẫn là guide ngày6, private accounts riêng. Bản video dự phòng
+nếu có chỉ ghi đúng phạm vi đã quay, không tự coi video đọc màn hình là E2E nghiệp vụ.
+
+Các điều kiện chưa được tự xác nhận
+User acceptance ngày3–6, media hai người thật, inbox thật, deploy môi trường được chọn,
+fullQA/onboarding/AI quality/pilot và retention. Không tự commit/merge/deploy VPS từ yêu cầu tiếp tục.

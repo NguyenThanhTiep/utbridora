@@ -6,7 +6,27 @@ Repository: [NguyenThanhTiep/utbridora](https://github.com/NguyenThanhTiep/utbri
 
 **Công nghệ:** Java 21 · Spring Boot 4.1.2 · MySQL 8.4 · Flyway · React/TypeScript. Kiến trúc Modular Monolith, Spring Security, session JDBC, cookie HttpOnly và CSRF.
 
-## Chạy nhanh trên Windows
+## Demo danh bạ đầy đủ bằng Docker
+
+Chỉ cần Docker Desktop (Linux containers) và Windows PowerShell; Java/Maven/Node đều chạy trong quá trình build container:
+
+```powershell
+.\run-partner-demo.cmd start
+```
+
+Mở **http://localhost:8080/** sau khi lệnh báo ready. Job riêng nạp fixture 2.000 sinh viên / 2.080 tài khoản, rồi backend chuẩn bị 25 tổ chức VERIFIED mô phỏng, 10 PENDING, 18 hồ sơ khám phá, 25 hồ sơ đầy đủ và 4 đề nghị kết nối. Toàn bộ giao diện dùng chung cổng 8080 và database Docker này; không cần reset database cũ. Lần build đầu cần Internet và có thể mất vài phút.
+
+Máy đã tạo demo Docker ở cổng 15189 hoặc 8088: chạy `.\run-partner-demo.cmd start -HttpPort 8080` để chuyển cổng, giữ nguyên volume và mật khẩu. `run-local.cmd start` điều khiển stack/database cũ; dùng launcher Docker ở trên cho bộ demo đầy đủ. Database cũ vẫn được giữ riêng, không tự gộp hoặc ghi đè.
+
+Mật khẩu nằm trong `.local-data/utbridora-partner-docker-20261130/LOGIN.private.txt` của checkout trên máy đang chạy. Dừng và giữ dữ liệu: `.\run-partner-demo.cmd stop`; kiểm tra: `.\run-partner-demo.cmd status`; log: `.\run-partner-demo.cmd logs`. [Chi tiết Docker demo](docs/guides/PARTNER_DEMO_20261130.md#docker-local-đầy-đủ).
+
+## Bổ sung tám tình huống demo mã số thuế
+
+Sau khi Docker demo báo ready, chạy `.\run-tax-demo.cmd apply`. Công cụ bổ sung tám hồ sơ MST mô phỏng qua API, upload/quét PDF thật và để worker MOCK tính kết quả; giữ bộ 2.000 sinh viên và volume hiện có. Máy đã có các ca này được kiểm tra để dùng lại. Không cần reset database. [Hướng dẫn xem từng tình huống và tài khoản](docs/demo/tax-verification/README.md).
+
+## Stack local cũ cho phát triển
+
+Để demo toàn bộ dataset và danh bạ trên 8080, dùng `run-partner-demo.cmd` ở trên. Các lệnh `run-local.cmd` trong mục này điều khiển stack/database cũ; không điều khiển bản Docker demo mới.
 
 Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mục chứa `pom.xml`:
 
@@ -14,11 +34,13 @@ Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mụ
 .\run-local.cmd start
 ```
 
-Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới nạp **bộ 2.000 sinh viên, 4.976 dự án, 35 tổ chức, 120 nhu cầu và 200 Case**. Có 2.080 tài khoản dataset và một ADMIN bootstrap riêng. Database/cấu hình cũ được giữ nguyên khi `start`.
+Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới dùng **bộ 2.000 sinh viên, 2.080 tài khoản dataset, 5 trường và 30 doanh nghiệp**. Database/cấu hình cũ được giữ nguyên khi `start`. Có thể nhấp đúp `run-local.cmd`.
 
-Xem **[hướng dẫn bộ dữ liệu mới](docs/guides/DATASET_20261128.md)** để lấy danh mục tài khoản riêng tư và mật khẩu theo máy dev. Các tổ chức thật vẫn PENDING; những API yêu cầu VERIFIED còn bị chặn cho đến khi hoàn tất xác thực thật.
+Xem **[dataset mới](docs/guides/DATASET_20261128.md)**. Tài khoản dataset dùng `DEMO_PASSWORD`; Admin bootstrap dùng mật khẩu riêng, mặc định tổng 2.081 tài khoản. Bộ 406 và CSV cũ chỉ còn là tài liệu lịch sử. **[Demo danh bạ riêng](docs/guides/PARTNER_DEMO_20261130.md)** bổ sung 25 tổ chức VERIFIED mô phỏng và 10 PENDING trên nền dataset này, không reset database đang dùng.
 
-Dev đã có dữ liệu: chạy **`.\run-local.cmd reset-demo`** để build, backup SQL/SHA-256, kiểm tra restore rồi thay toàn bộ database dev và chọn volume tệp trống. Backup và volume tệp cũ được giữ offline để khôi phục. `seed-demo` cũ đã bị vô hiệu hóa. [Quy trình VPS](docs/guides/DATASET_VPS_20261128.md) nạp vào volume riêng trước khi chuyển; không dùng reset local trên VPS.
+Dev pull nhánh `feature/organization-onboarding-partners` có sẵn fixture 2.000 sinh viên và bộ chuẩn bị danh bạ/kết nối trong source. Xem **[kịch bản demo và bàn giao UI trên 8080](docs/demo/partner-docker-20261130/HUONG_DAN_DEMO.html)**. Dùng `run-partner-demo.cmd start` cho bản Docker đầy đủ ở 8080. Launcher `scripts/start-partner-demo.ps1` cũ ở 15179 vẫn dành cho phát triển bằng Java/Node trên host, yêu cầu JDK 21 và Node/npm.
+
+Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. `reset-demo` là thao tác thay dữ liệu có backup/restore riêng, không phải bước bắt buộc của tích hợp danh bạ. Không chạy lệnh đó chỉ để xem demo mới. `seed-demo` cũ không còn được hỗ trợ.
 
 | Nội dung | Thông tin mặc định |
 |---|---|
@@ -55,6 +77,10 @@ npm run dev
 ```
 
 Frontend: http://localhost:5173 · Backend: http://localhost:8080 · Mailpit: http://localhost:8025. Lấy liên kết kích hoạt/reset từ Mailpit; token nằm sau dấu `#`. Linux/macOS dùng `./mvnw` thay `.\mvnw.cmd`.
+
+## Kiểm tra tích hợp CI
+
+UCCT-2 là tình huống giả lập để kiểm tra luồng build Jenkins và liên kết Jira với GitHub qua mã công việc trong commit; không đại diện cho lỗi source code thực tế.
 
 ## Kiểm thử
 

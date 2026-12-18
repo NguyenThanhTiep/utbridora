@@ -1,0 +1,100 @@
+DAY 6 — IMPLEMENTATION DELTA (local candidate, desktop only)
+
+The approved contract baseline remains unchanged. This note records the concrete implementation
+and supplemental endpoints; it is not a replacement for product approval or environment acceptance.
+
+Agreement lifecycle
+- Immutable URL HTTPS or 1–5 CLEAN PDF/ZIP files, 20 MiB each, bound to FREELANCE_AGREEMENT /
+  FREELANCE_DELIVERY. All files publish atomically. Each delivery has an increasing versionNo.
+- Review refers to the exact latest delivery plus the current agreement expectedVersion.
+- REQUEST_REVISION -> student resume -> ACTIVE -> new delivery. Original terms/dueAt stay fixed.
+- Review/close may occur after the submission deadline; late new delivery/resume is blocked.
+- Accepted capacity/live application slot stays occupied after close/cancel (TX11).
+
+Cancellation
+- Requests save priorState, requester identity and business side. Pending blocks delivery/review
+  and chat/meeting writes. A different employee of the requesting enterprise is the same side.
+- REJECT_CANCEL restores the exact prior state. Cancelled meetings are not silently reopened.
+- Supplemental POST /freelance/cancellations/{id}/escalate uses ReasonCommand.expectedVersion
+  for the cancellation, reasonCode and decisionRef. Parties explicitly request school resolution.
+- A current school PROJECT_CANCELLATION_RESOLVE delegation, current source and no enterprise
+  interest are required. The requester cannot resolve their own request.
+- A resolver receives only cancellation metadata and a minimal decision result {id,state,version};
+  API60's party AgreementView is returned only to an actual current party. This is a deliberate
+  privacy projection refinement; the frozen schema does not yet describe this response union.
+- Supplemental GET /freelance/cancellation-queue?cursor&limit is metadata only, with current
+  delegation checks and account/security/scope-bound expiring cursors. It does not open chat/files.
+- Supplemental GET /agreements/{id}/cancellations and /delivery-reviews support history UI.
+- Supplemental GET /freelance/deliveries/{id} checks the actual agreement owner before returning
+  a delivery; chat resource links must belong to the same agreement.
+
+Owner integration
+- FREELANCE_AGREEMENT is an actual AdditionalConversationOwner, without fake T5 Placement.
+- Current approved roster / current enterprise primary or valid project assignment are checked
+  for REST, private files, SSE and meeting/media operations. Student display labels use only the
+  selected DISPLAY_NAME snapshot, if shared. Managers use a purpose-specific generic label.
+- Terminal and pending agreements retain read access for current parties; writes stop.
+- Meeting participants include the agreement student, with a current enterprise manager as host.
+  Source dueAt, term end and authority expiry cap media validity. Existing durable provider jobs
+  enforce revocation, retain failure state and retry; no false server revocation confirmation.
+
+Workspace email
+- Existing Freelance important events use their durable outbox. Generic meeting/screening inbox
+  metadata is projected into workspace_notice_events; chat uses one 15-minute UTC bucket per
+  conversation/recipient. Already-read messages, opt-out, stale meeting generation, security
+  generation and current owner permission are checked before SMTP starts.
+- Stable delivery Message-ID, lease fencing, five-attempt lifetime budget and operator retry
+  rules remain. Business transactions never depend on SMTP availability.
+- Email has generic body and an internal permission-checked link. No chat, answers, marks, CV,
+  attachment names or identity snapshots are copied into email.
+- importantEmail defaults true, chatDigest defaults false, digestMinutes fixed 15. Desktop UI
+  edits /notifications/preferences with version CAS; uncertain saves require reading the saved
+  setting before another write.
+- app.freelance.enabled, app.workspace-mail.projection-enabled and
+  app.workspace-mail.worker-enabled must be explicitly enabled to project/send. Defaults remain
+  OFF; preview keeps projection/send OFF. No real SMTP delivery is claimed by local tests.
+
+Data and operations
+- V57 is additive and was applied only to disposable test/preview DBs. It adds cancellation
+  permission catalogue/role ceiling, not an actual delegation, mandate, user or worker grant.
+- Backup restore compares every table's rows/checksum and validates Flyway. A separate rollback
+  proof restores a V56 backup into a fresh schema, validates V56, then reapplies V57. It does
+  not downgrade, clean, import into or restart the existing demo/VPS database.
+- FreelancePreviewData creates two disjoint, reproducible project datasets: A has an ACTIVE
+  agreement ready for delivery; B is a DRAFT ready for the complete review/recruitment flow.
+  Both use explicitly synthetic reviewed authority prerequisites inside the isolated preview.
+- No legacy demo record is repaired by changing grants, unlocking records or resetting data.
+  The separate 08Dec menu audit found Đức Giang–Bách khoa already APPROVED + PLACED; the earlier
+  422 report is historical, not a current defect reproduced here. That audit also identified
+  missing submission snapshots for other DRAFT demands. These are separate environment findings.
+  The existing8080 demo is not the seven-day source. Day7 must verify the selected revision and DB.
+
+Resume corrections (08Dec)
+- The earlier CAS409 UI failure was an unstable implicit textarea label lookup. Its error-context
+  retained the textarea and original note. An explicit accessible label and stronger browser
+  assertions verify URL/note preservation, no automatic write, and a separately confirmed retry
+  with the refreshed agreement version and a new operation key.
+- A real preview InnoDB trace showed a shared-term/Freelance-project cycle against the Screening
+  cooperation/term joined FOR UPDATE. Screening now locks only the cooperation exclusively and
+  holds a shared current read of the term status. This retains the status-change guard without
+  upgrading every cooperation's shared term to an exclusive lock. A two-transaction MySQL
+  regression reproduces the observed acquisition order; no generic retry hides a failed read.
+- Actual report-sharing browser regression exposed another cycle: a group move held group X
+  while waiting for cohort X, while SSE held cohort S and waited for group S. JdbcWorkspaceSession
+  and GroupConversationOwner now explicitly acquire the immutable parent cohort before the
+  child group. This also matches intake/grouping's parent boundary. A concurrent MySQL test
+  verifies a waiting membership writer has not acquired its child lock; scope/CAS checks remain.
+- Agreement background reads triggered by SSE no longer advertise unsaved work to the parent
+  navigation guard. Local controls remain disabled while loading, and drafts, writes and uncertain
+  commands still block accidental navigation. A held-read UI test verifies the distinction.
+- Parallel preview reads also exposed project A/B inversion between ID-sorted project lists and
+  event-sorted notices. Multi-project notice, agreement and cancellation reads now prelock their
+  distinct project roots in ascending ID order. Freelance owner candidate and SSE batches use
+  the same ordering before checking each current owner. Response/cursor order is unchanged;
+  no read retry suppresses a failed transaction. Concurrent HTTP plus SSE regression covers two
+  active projects over ten rounds, and the fresh preview is probed with parallel reads.
+
+Acceptance boundaries
+Local technical evidence, desktop UI and isolated restore are separate from user acceptance,
+two-physical-device/multiple-network media checks, actual inbox delivery, release/deploy QA,
+organization onboarding and AI quality/pilot acceptance. No commit/merge/deploy is implicit.

@@ -51,6 +51,20 @@ class T3OperationsIT {
     String school,enterprise,term,sd,coordinatorGrant,hrGrant,placement;UserAccount admin,staff,coordinator,hr,mentor,student,otherStudent;
     PlacementLifecycleEvent approved;
     LocalDateTime grantFrom,grantUntil;
+    @Test void caseLabelsUseCurrentMentorChainAndDoNotBypassIdentitySharing() throws Exception {
+        String c=readyCase();var h=login(hr,hrGrant);String g=group(h,cohort(h),List.of(placement));
+        String grant=grant("MENTOR",mentor.id,hr.id,hrGrant,null,g);var m=login(mentor,grant);
+        jdbc.update("UPDATE users SET display_name='PRIVATE_NAME_NOT_SHARED' WHERE id=?",student.id);
+        String path="/t3/case-labels?caseIds="+c;
+        var response=m.call("GET",path,null,null,false);var values=json.readTree(ok(response,200));
+        assertEquals(c,values.get(0).get("caseId").asString());assertFalse(values.get(0).get("enterpriseName").asString().isBlank());
+        assertFalse(values.get(0).get("termCode").asString().isBlank());assertFalse(response.body().contains("PRIVATE_NAME_NOT_SHARED"));
+        assertEquals(404,m.call("GET",path+","+id(),null,null,false).statusCode());
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",grant);
+        var denied=m.call("GET",path,null,null,false);assertTrue(Set.of(403,404).contains(denied.statusCode()),denied.body());
+        assertFalse(denied.body().contains("enterpriseName"));
+        assertEquals(401,new Browser().call("GET",path,null,null,false).statusCode());
+    }
     @BeforeAll void hash() {hash=encoder.encode(password);}
     @BeforeEach void fixture() {
         grantFrom=LocalDateTime.now(ZoneOffset.UTC).minusHours(1);grantUntil=LocalDateTime.now(ZoneOffset.UTC).plusDays(30);
@@ -122,6 +136,49 @@ class T3OperationsIT {
 
     void schoolCapabilities() {for(String permission:List.of("t3:workspace:read","t3:cases:close","t3:coordination:manage","t3:enterprise_quality:school:write","t3:grades:publish")) jdbc.update("INSERT IGNORE INTO school_delegation_permissions(assignment_id,permission_code) VALUES(?,?)",sd,permission);}
     String readyCase() {activate(placement);consume(publish(placement));return caseId(placement);}
+    @Test void caseDirectorySchoolPagesAreScopedAndNeverUseAccountAliases() throws Exception {
+        schoolCapabilities();String c=readyCase();String second=placement(otherStudent.id);activate(second);consume(publish(second));
+        jdbc.update("UPDATE users SET display_name='PRIVATE_ACCOUNT_ALIAS' WHERE id=?",student.id);
+        var s=login(staff,null);String path="/t3/case-directory?mode=school&termId="+term+"&size=1";
+        var navigation=ok(s.call("GET","/auth/me/navigation-school-scopes",null,null,false),200);assertTrue(navigation.contains("t3:workspace:read"));
+        var first=s.call("GET",path+"&page=0",null,null,false);var a=json.readTree(ok(first,200));
+        var b=json.readTree(ok(s.call("GET",path+"&page=1",null,null,false),200));
+        assertEquals(2,a.get("totalElements").asInt());assertEquals(2,a.get("totalPages").asInt());
+        assertNotEquals(a.get("content").get(0).get("caseId").asString(),b.get("content").get(0).get("caseId").asString());
+        assertFalse(first.body().contains("PRIVATE_ACCOUNT_ALIAS"));assertTrue(a.get("content").get(0).get("displayName").isNull());
+        assertEquals("private, no-store",first.headers().firstValue("Cache-Control").orElse(""));
+        assertEquals(0,count("internship_case_closures","case_id",c));
+        assertEquals(400,s.call("GET","/t3/case-directory?mode=school&termId="+term+"&size=51",null,null,false).statusCode());
+        assertEquals(404,s.call("GET","/t3/case-directory?mode=school&termId="+id(),null,null,false).statusCode());
+        assertEquals(401,new Browser().call("GET",path,null,null,false).statusCode());
+        assertEquals(404,login(student,null).call("GET",path,null,null,false).statusCode());
+    }
+    @Test void caseDirectoryMentorIsLimitedToCurrentGroupAndHrIncludesUnassignedCases() throws Exception {
+        schoolCapabilities();String c=readyCase();var h=login(hr,hrGrant);String g=group(h,cohort(h),List.of(placement));
+        String mg=grant("MENTOR",mentor.id,hr.id,hrGrant,null,g);var m=login(mentor,mg);
+        String other=placement(otherStudent.id);activate(other);consume(publish(other));
+        var hrRows=json.readTree(ok(h.call("GET","/t3/case-directory?mode=hr&termId="+term,null,null,false),200));assertEquals(2,hrRows.get("totalElements").asInt());
+        String path="/t3/case-directory?mode=mentor&termId="+term;
+        var rows=json.readTree(ok(m.call("GET",path,null,null,false),200));assertEquals(1,rows.get("totalElements").asInt());assertEquals(c,rows.get("content").get(0).get("caseId").asString());
+        assertEquals(404,m.call("GET","/t3/case-directory?mode=hr&termId="+term,null,null,false).statusCode());
+        jdbc.update("UPDATE internship_context_assignments SET active=false,version=version+1 WHERE id=?",hrGrant);
+        var revoked=m.call("GET",path,null,null,false);assertTrue(Set.of(401,403,404).contains(revoked.statusCode()),revoked.body());
+    }
+    @Test void caseClosureReadinessUsesRealGatesAndCoordinationOwnersUseCurrentChain() throws Exception {
+        schoolCapabilities();String c=readyCase();var h=login(hr,hrGrant);String g=group(h,cohort(h),List.of(placement));
+        String mg=grant("MENTOR",mentor.id,hr.id,hrGrant,null,g);var m=login(mentor,mg);var s=login(staff,null);
+        jdbc.update("UPDATE placements SET end_date=DATE_ADD(UTC_DATE(),INTERVAL 30 DAY) WHERE id=?",placement);
+        String path="/t3/cases/"+c+"/close/readiness";var r=json.readTree(ok(s.call("GET",path,null,null,false),200));
+        assertEquals(c,r.get("caseId").asString());assertTrue(r.get("active").asBoolean());assertFalse(r.get("ready").asBoolean());assertFalse(r.get("endDateReached").asBoolean());assertFalse(r.get("evaluationPublished").asBoolean());
+        assertEquals(404,m.call("GET",path,null,null,false).statusCode());
+        String owners="/t3/case-directory/"+c+"/coordination-owners";var list=ok(s.call("GET",owners,null,null,false),200);
+        assertTrue(list.contains(hr.id));assertTrue(list.contains(mentor.id));assertFalse(list.contains(student.id));assertFalse(list.contains(student.email));
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",mg);
+        assertFalse(ok(s.call("GET",owners,null,null,false),200).contains(mentor.id));
+        assertEquals(0,count("internship_case_closures","case_id",c));
+        jdbc.update("UPDATE school_delegations SET active=false WHERE id=?",sd);
+        assertTrue(Set.of(403,404).contains(s.call("GET",path,null,null,false).statusCode()));
+    }
     long caseVersion(String id) {return jdbc.queryForObject("SELECT version FROM internship_cases WHERE id=?",Long.class,id);}
     Map<String,Object> closing(String id,String decision) {return Map.of("expectedVersion",caseVersion(id),"decision",decision,"decisionRef","SYNTHETIC_CLOSURE_DECISION","reasonCode",decision);}
     CaseClosedEvent closedEvent(String id) {return json.readValue(jdbc.queryForObject("SELECT payload_json FROM internship_case_closed_outbox WHERE case_id=?",String.class,id),CaseClosedEvent.class);}
@@ -144,6 +201,91 @@ class T3OperationsIT {
         body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"expectedCohortVersion\"\r\n\r\n"+version+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\""+name+"\"\r\nContent-Type: "+type+"\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));body.write(bytes);body.write(("\r\n--"+boundary+"--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/v1/t3/cohorts/"+cohort+"/placements/preview")).timeout(Duration.ofSeconds(90)).header("Content-Type","multipart/form-data; boundary="+boundary).header("X-CSRF-TOKEN",browser.csrf).header("X-Context-Assignment-Id",browser.assignment).header("Idempotency-Key",key).POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()));
         return browser.client.send(request.build(),HttpResponse.BodyHandlers.ofString());
+    }
+    @Test void hrListsStudentsForDirectIntakeWithoutFilesAndCannotReadOutsideAuthority() throws Exception {
+        schoolCapabilities();consume(approved);var b=login(hr,hrGrant);String cohort=cohort(b);
+        jdbc.update("UPDATE users SET display_name=? WHERE id=?","Sinh viên 100%",student.id);
+        String second=placement(otherStudent.id);consume(publish(second));
+        jdbc.update("UPDATE users SET display_name=? WHERE id=?","Sinh viên khác",otherStudent.id);
+        String route="/t3/cohorts/"+cohort+"/placements/candidates?expectedCohortVersion=1";
+        var response=b.call("GET",route+"&page=0&size=1",null,null,false);var first=json.readTree(ok(response,200));
+        assertTrue(response.headers().firstValue("Cache-Control").orElse("").contains("no-store"));
+        assertEquals(cohort,first.get("cohortId").asString());assertEquals(1,first.get("cohortVersion").asInt());
+        assertEquals(2,first.get("totalElements").asInt());assertEquals(2,first.get("totalPages").asInt());assertEquals(1,first.get("content").size());
+        var filtered=json.readTree(ok(b.call("GET",route+"&search=100%25",null,null,false),200));
+        assertEquals(1,filtered.get("totalElements").asInt());var row=filtered.get("content").get(0);
+        assertEquals(placement,row.get("placementId").asString());assertEquals("Sinh viên 100%",row.get("studentName").asString());
+        assertTrue(row.get("canIntake").asBoolean());assertFalse(row.get("alreadyPresent").asBoolean());assertNull(row.get("email"));
+        // A source cancelled before its lifecycle event arrives is never selectable.
+        jdbc.update("UPDATE placements SET state='CANCELLED',cancelled_at=UTC_TIMESTAMP(6),version=version+1 WHERE id=?",placement);
+        row=json.readTree(ok(b.call("GET",route+"&search=100%25",null,null,false),200)).get("content").get(0);
+        assertFalse(row.get("canIntake").asBoolean());
+        jdbc.update("UPDATE placements SET state='APPROVED',cancelled_at=NULL,version=version+1 WHERE id=?",placement);
+        String otherCohort=cohort(b);
+        b.post("/t3/cohorts/"+otherCohort+"/members:batch",new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(second)),null,null));
+        assertEquals(1,json.readTree(ok(b.call("GET",route,null,null,false),200)).get("totalElements").asInt());
+        b.post("/t3/cohorts/"+cohort+"/members:batch",new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(placement)),null,null));
+        assertEquals(409,b.call("GET",route,null,null,false).statusCode());
+        route=route.replace("expectedCohortVersion=1","expectedCohortVersion=2");
+        row=json.readTree(ok(b.call("GET",route,null,null,false),200)).get("content").get(0);
+        assertTrue(row.get("alreadyPresent").asBoolean());assertFalse(row.get("canIntake").asBoolean());
+        assertEquals(400,b.call("GET",route+"&size=101",null,null,false).statusCode());
+        assertEquals(400,b.call("GET",route+"&page=-1",null,null,false).statusCode());
+        var other=login(coordinator,coordinatorGrant);assertTrue(Set.of(403,404).contains(other.call("GET",route,null,null,false).statusCode()));
+        var noAssignment=login(hr,null);assertTrue(Set.of(403,404).contains(noAssignment.call("GET",route,null,null,false).statusCode()));
+        // Cohort identifiers from another school remain outside the selected HR assignment.
+        String foreignSchool=org(Organization.Type.UNIVERSITY),foreignTerm=id(),foreignCohort=id();
+        jdbc.update("INSERT INTO terms(id,school_org_id,term_code,start_date,end_date,status,version,created_at,updated_at) VALUES(?,?,?,'2026-01-01','2028-01-01','ACTIVE',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",foreignTerm,foreignSchool,"FOREIGN-"+id());
+        jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES(?,?,?,?,?,'Foreign cohort',1)",foreignCohort,enterprise,foreignSchool,foreignTerm,"FOREIGN-"+id());
+        assertTrue(Set.of(403,404).contains(b.call("GET","/t3/cohorts/"+foreignCohort+"/placements/candidates?expectedCohortVersion=1",null,null,false).statusCode()));
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",coordinatorGrant);
+        assertTrue(Set.of(403,404).contains(b.call("GET",route,null,null,false).statusCode()));
+    }
+
+    @Test void directCandidatesAreScopedPagedRedactedAndDoNotMutateMembership() throws Exception {
+        var b=login(hr,hrGrant);String c=cohort(b);
+        long sourceVersion=jdbc.queryForObject("SELECT version FROM placements WHERE id=?",Long.class,placement);
+        String path="/t3/cohorts/"+c+"/placement-candidates";
+        String before=ok(b.call("GET",path+"?page=0&size=1",null,null,false),200);
+        var first=json.readTree(before);
+        assertEquals(1,first.get("totalElements").asInt());assertEquals(1,first.get("content").size());
+        assertEquals("WAITING_HANDOFF",first.get("content").get(0).get("reasonCode").asString());
+        assertFalse(first.get("content").get(0).get("selectable").asBoolean());
+        assertFalse(before.contains(student.id));assertFalse(before.contains(student.email));assertFalse(before.contains("studentUserId"));
+        assertTrue(first.get("content").get(0).get("displayName").isNull());
+        consume(approved);String caseId=caseId(placement);long caseVersion=caseVersion(caseId);
+        var ready=json.readTree(ok(b.call("GET",path,null,null,false),200));
+        assertEquals("WAITING_START",ready.get("content").get(0).get("caseState").asString());
+        assertTrue(ready.get("content").get(0).get("selectable").asBoolean());
+        assertEquals(0,count("internship_cohort_cases","cohort_id",c));assertEquals(caseVersion,caseVersion(caseId));
+        assertEquals(sourceVersion,jdbc.queryForObject("SELECT version FROM placements WHERE id=?",Long.class,placement));
+        assertEquals(1,jdbc.queryForObject("SELECT version FROM internship_cohorts WHERE id=?",Long.class,c));
+        var empty=json.readTree(ok(b.call("GET",path+"?page=1&size=1",null,null,false),200));assertEquals(0,empty.get("content").size());
+        ok(b.call("GET",path+"?size=101",null,null,false),400);
+        ok(login(coordinator,coordinatorGrant).call("GET",path,null,null,false),403);
+        ok(login(student,null).call("GET",path,null,null,false),403);
+        String foreign=id();jdbc.update("INSERT INTO internship_cohorts(id,enterprise_org_id,school_org_id,term_id,code,name,version) VALUES(?,?,?,?,?,'Foreign',1)",foreign,org(Organization.Type.ENTERPRISE),school,term,"F-"+id());
+        ok(b.call("GET","/t3/cohorts/"+foreign+"/placement-candidates",null,null,false),404);
+        jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",hrGrant);
+        ok(b.call("GET",path,null,null,false),403);
+    }
+    @Test void directSelectionRevalidatesCancellationAndExistingCohortBinding() throws Exception {
+        consume(approved);var b=login(hr,hrGrant);String c=cohort(b),other=cohort(b);
+        String path="/t3/cohorts/"+c+"/placement-candidates";
+        assertTrue(json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").get(0).get("selectable").asBoolean());
+        var input=new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(1L,List.of(UUID.fromString(placement)),null,null);
+        assertTrue(b.post("/t3/cohorts/"+c+"/members:batch",input).contains("ADDED"));
+        assertEquals("ALREADY_PRESENT",json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").get(0).get("reasonCode").asString());
+        var elsewhere=json.readTree(ok(b.call("GET","/t3/cohorts/"+other+"/placement-candidates",null,null,false),200)).get("content").get(0);
+        assertFalse(elsewhere.get("selectable").asBoolean());assertEquals("PLACEMENT_UNAVAILABLE",elsewhere.get("reasonCode").asString());
+        assertFalse(elsewhere.toString().contains(c));
+        String p=placement(otherStudent.id);consume(publish(p));
+        assertEquals(2,json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").size());
+        jdbc.update("UPDATE placements SET state='CANCELLED',cancelled_at=UTC_TIMESTAMP(6),version=version+1 WHERE id=?",p);
+        String denied=b.post("/t3/cohorts/"+c+"/members:batch",new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases(2L,List.of(UUID.fromString(p)),null,null));
+        assertTrue(denied.contains("INVALID"));assertEquals(1,count("internship_cohort_cases","cohort_id",c));
+        assertEquals(1,json.readTree(ok(b.call("GET",path,null,null,false),200)).get("content").size());
+        ok(b.call("POST","/t3/cohorts/"+c+"/members:batch",input,id(),true),409);
     }
     @Test void scannedXlsxPreservesTextIdsAndRejectsNumericAndFormulaIdentifiers() throws Exception {
         schoolCapabilities();consume(approved);var b=login(hr,hrGrant);String cohort=cohort(b);
@@ -283,6 +425,18 @@ class T3OperationsIT {
         var report=st.call("POST","/t3/reports",reportInput,id(),true);String rid=field(ok(report,201),"reportId");
         var submitted=st.call("POST","/t3/reports/"+rid+"/submit",Map.of("expectedVersion",json.readTree(report.body()).get("version").asLong()),id(),true);ok(submitted,200);
         ok(m.call("POST","/t3/reports/"+rid+"/reviews",Map.of("expectedVersion",json.readTree(submitted.body()).get("version").asLong(),"comment","Synthetic reviewed weekly work"),id(),true),200);
+        // Count the whole placement, including a reviewed week after an earlier missing week.
+        // A Sunday start and partial final week use the same Monday boundaries as closure.
+        var firstWeek=week.minusWeeks(1);var fullEnd=firstWeek.plusWeeks(15).plusDays(2);
+        jdbc.update("UPDATE placements SET start_date=?,end_date=? WHERE id=?",firstWeek.plusDays(6),fullEnd,placement);
+        String readinessPath="/t3/cases/"+c+"/close/readiness";
+        var progress=json.readTree(ok(s.call("GET",readinessPath,null,null,false),200));
+        assertEquals(16,progress.get("requiredReportWeeks").asLong());assertEquals(1,progress.get("reviewedReportWeeks").asLong());
+        assertFalse(progress.get("allReportsReviewed").asBoolean());assertFalse(progress.get("endDateReached").asBoolean());assertFalse(progress.get("ready").asBoolean());
+        // Reviewed reports outside the placement range cannot inflate its progress.
+        jdbc.update("UPDATE placements SET start_date=?,end_date=? WHERE id=?",week.plusWeeks(1),fullEnd,placement);
+        progress=json.readTree(ok(s.call("GET",readinessPath,null,null,false),200));assertEquals(0,progress.get("reviewedReportWeeks").asLong());
+        jdbc.update("UPDATE placements SET start_date=?,end_date=? WHERE id=?",week,end,placement);
         String template=id();var rubric=Map.of("templateId",template,"templateVersion",1,"criteria",List.of(Map.of("criterionCode","QUALITY","label","Synthetic quality","weight",100)));
         jdbc.update("INSERT INTO internship_rubric_templates(id,template_version,school_org_id,term_id,template_json) VALUES(?,1,?,?,?)",template,school,term,json.writeValueAsString(rubric));
         var evaluation=m.call("POST","/t3/evaluations",Map.of("caseId",c,"templateId",template,"templateVersion",1,"scores",List.of(new LinkedHashMap<String,Object>(){{put("criterionCode","QUALITY");put("score",5);put("comment",null);put("evidenceFileIds",List.of());}})),id(),true);String eid=field(ok(evaluation,201),"evaluationId");
@@ -292,6 +446,9 @@ class T3OperationsIT {
         assertEquals(409,s.call("POST","/t3/cases/"+c+"/close",closing(c,"NORMAL_COMPLETION"),id(),true).statusCode());
         // Explicit completed-task prerequisite. Task submission/review itself has existing real runtime suites.
         jdbc.update("UPDATE internship_task_assignments SET state='COMPLETED',version=version+1 WHERE task_id=?",task);
+        var readiness=json.readTree(ok(s.call("GET","/t3/cases/"+c+"/close/readiness",null,null,false),200));
+        assertTrue(readiness.get("ready").asBoolean());assertTrue(readiness.get("allTasksCompleted").asBoolean());assertTrue(readiness.get("allReportsReviewed").asBoolean());assertTrue(readiness.get("evaluationPublished").asBoolean());
+        assertEquals(1,readiness.get("requiredReportWeeks").asLong());assertEquals(1,readiness.get("reviewedReportWeeks").asLong());
         var closed=s.call("POST","/t3/cases/"+c+"/close",closing(c,"NORMAL_COMPLETION"),id(),true);assertEquals("COMPLETED",field(ok(closed,200),"state"));
         var event=closedEvent(c);assertEquals("ACK_APPLIED",closedConsumer.consume(closedContext(event),event).outcome());assertEquals("COMPLETED",jdbc.queryForObject("SELECT state FROM placements WHERE id=?",String.class,placement));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM placement_outbox WHERE placement_id=? AND event_type='PlacementCompleted'",Integer.class,placement));
@@ -310,11 +467,13 @@ class T3OperationsIT {
     void browserImportsGroupsCoordinatesAndClosesUsingRealOwnerApis() throws Exception {
         schoolCapabilities();String c=readyCase();List<String> placements=new ArrayList<>(List.of(placement));
         for(int i=1;i<40;i++){String p=placement(user(Role.STUDENT,school).id);consume(publish(p));placements.add(p);}
+        String directPlacement=placement(user(Role.STUDENT,school).id);consume(publish(directPlacement));
         String template=qualityTemplate();boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
         var builder=windows?new ProcessBuilder("cmd.exe","/c","npx.cmd playwright test tests/t3-operations-runtime.spec.ts"):new ProcessBuilder("npx","playwright","test","tests/t3-operations-runtime.spec.ts");
         builder.directory(new java.io.File("web-demo"));var env=builder.environment();env.put("API_PROXY_TARGET","http://localhost:"+port);env.put("E2E_PORT","5178");
         env.put("E2E_REPORT_FILE","../target/t3-operations-runtime-browser.xml");env.put("T3OPS_E2E","true");env.put("T3OPS_HR_EMAIL",hr.email);env.put("T3OPS_STAFF_EMAIL",staff.email);
         env.put("T3OPS_PASSWORD",password);env.put("T3OPS_TERM",term);env.put("T3OPS_ASSIGNMENT",hrGrant);env.put("T3OPS_ENTERPRISE",enterprise);env.put("T3OPS_HR_ID",hr.id);env.put("T3OPS_CASE",c);env.put("T3OPS_TEMPLATE",template);env.put("T3OPS_PLACEMENTS",String.join(",",placements));
+        env.put("T3OPS_DIRECT_PLACEMENT",directPlacement);
         builder.redirectErrorStream(true).redirectOutput(new java.io.File("target/t3-operations-runtime-e2e.log"));var process=builder.start();long deadline=System.nanoTime()+Duration.ofSeconds(240).toNanos();
         try {
             while(process.isAlive() && System.nanoTime()<deadline){closedWorker.deliverPending();Thread.sleep(100);}
@@ -323,6 +482,7 @@ class T3OperationsIT {
             assertEquals("TERMINATED",jdbc.queryForObject("SELECT state FROM internship_cases WHERE id=?",String.class,c));
             assertEquals("CANCELLED",jdbc.queryForObject("SELECT state FROM placements WHERE id=?",String.class,placement));
             assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM internship_groups g JOIN internship_cohorts c ON c.id=g.cohort_id WHERE c.term_id=?",Integer.class,term));
+            assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM internship_cohort_cases cc JOIN internship_cases ic ON ic.id=cc.case_id WHERE ic.placement_id=?",Integer.class,directPlacement));
             assertEquals(1,count("internship_hiring_interest_history","case_id",c));assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM internship_coordination_issues WHERE case_id=? AND state='RESOLVED'",Integer.class,c));
         } finally {if(process.isAlive())process.destroyForcibly();}
     }

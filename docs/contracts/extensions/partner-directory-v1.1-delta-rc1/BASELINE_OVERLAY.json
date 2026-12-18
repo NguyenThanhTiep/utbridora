@@ -1,0 +1,65 @@
+{
+  "base": "../organization-network-v1",
+  "baseManifestSha256": "2f6718c3bc96e6caa38f55fe5af2a9107ccf9c6c95a6337275f72807cd722534",
+  "preserveAllUnlistedOperations": true,
+  "changes": [
+    {
+      "operationIds": [
+        "networkCreateProfile",
+        "networkOwnProfile",
+        "networkSaveProfile"
+      ],
+      "change": "Wire shapes unchanged. Current manager authority only; draft save does not alter publication/release."
+    },
+    {
+      "operationIds": [
+        "networkPreviewProfile"
+      ],
+      "change": "Legacy full-only preview retained; cannot be used as audience consent receipt."
+    },
+    {
+      "operationIds": [
+        "networkPublishProfile"
+      ],
+      "change": "Legacy full-only command retains DTO; makes new internal publication and revokes early releases on previous snapshot. Cannot carry early opt-in forward. Check release lock in same transaction."
+    },
+    {
+      "operationIds": [
+        "networkUnpublishProfile"
+      ],
+      "change": "Legacy unpublish also revokes all current releases atomically; new unpublish-all route has explicit release CAS."
+    },
+    {
+      "operationIds": [
+        "networkListPartners",
+        "networkPartnerDetail",
+        "networkReferences"
+      ],
+      "change": "Full viewer authority unchanged. Target visibility never depends on target primary/original publisher mandate. Legacy NetLabel.sourceRef must be null for directory legal/activity labels; no new metrics through old DTO. Asset gateway checks current release/visibility."
+    },
+    {
+      "operationIds": [
+        "networkSendConnection"
+      ],
+      "change": "All sealed pair/quota/TTL rules unchanged; require current receiver readiness at create commit. SELF discovery is not ORG_CONNECTION. No changes to existing relation lifecycle."
+    },
+    {
+      "operationIds": [
+        "networkRespondConnection",
+        "networkSupplementConnection",
+        "networkWithdrawConnection",
+        "networkCloseConnection",
+        "networkReadRelation"
+      ],
+      "change": "No new receiver requirement added to existing request history/authorized transitions. Re-evaluate acting authority; no automatic cancellation when receiver disappears."
+    },
+    {
+      "operationIds": [
+        "FILE_METADATA",
+        "FILE_CONTENT",
+        "FILE_RANGE"
+      ],
+      "change": "Audience-bound published-media resolver for legacy File Service routes; target uploader losing mandate is not a publication read denial. Evidence/draft/history still require original purpose guards."
+    }
+  ]
+}

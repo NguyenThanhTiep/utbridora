@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { formatDateDMY, formatDateInputDMY } from '../../src/ui/dateFormat';
+import { formatDateDMY, formatDateInputDMY, formatDateTimeDMY } from '../../src/ui/dateFormat';
+
+test('shows local deadlines day-first with leading zeros and preserves the time', () => {
+  expect(formatDateTimeDMY('2026-02-05T09:07:03')).toBe('05/02/2026 · 09:07:03');
+  expect(formatDateTimeDMY(new Date(2026, 1, 23, 10, 0).toISOString())).toBe('23/02/2026 · 10:00:00');
+});
 
 test('formats ISO dates and local timestamps as DD/MM/YYYY without timezone shift', () => {
   expect(formatDateDMY('2026-11-28')).toBe('28/11/2026');

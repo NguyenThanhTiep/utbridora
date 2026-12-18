@@ -96,6 +96,23 @@ public class AuditService {
             java.util.Map.of("taskId",task,"caseId",caseId,"groupId",group,"assignmentVersion",version));
         flushRequiredAudit();
     }
+    /** Only assignment scope and capability metadata; never account credentials or student content. */
+    @Transactional(propagation=Propagation.MANDATORY)
+    public void assignmentAmended(String actor,String id,String org,String kind,String reason,String decisionRef,
+                                  long oldVersion,long newVersion,java.util.Map<String,Object> before,java.util.Map<String,Object> after) {
+        if(!java.util.Set.of("SCHOOL","COORDINATOR","HR","MENTOR","SCREENING","FREELANCE").contains(kind)
+            || oldVersion<1 || newVersion!=oldVersion+1 || reason==null || !reason.matches("[A-Z0-9_]{3,64}")
+            || decisionRef==null || decisionRef.isBlank() || decisionRef.codePointCount(0,decisionRef.length())>120)
+            throw new IllegalArgumentException("Invalid assignment amendment metadata");
+        var allowed=java.util.Set.of("permissions","profileReadFields","validFrom","validUntil");
+        if(!allowed.containsAll(before.keySet())||!before.keySet().equals(after.keySet()))
+            throw new IllegalArgumentException("Invalid assignment amendment fields");
+        var data=java.util.Map.of("assignmentKind",kind,"reasonCode",reason,"decisionRef",decisionRef,
+            "oldVersion",oldVersion,"newVersion",newVersion,"before",before,"after",after);
+        store(actor,"CAPABILITY_AMENDED","capability_assignment",id,"SUCCESS",org,reason).metadataJson=
+            new tools.jackson.databind.ObjectMapper().writeValueAsString(data);
+        flushRequiredAudit();
+    }
     /** Registry-checked metadata for new owner workflows; SUCCESS joins the domain transaction. */
     @Transactional(propagation=Propagation.MANDATORY)
     public void workflow(String actor,String action,String id,String org,java.util.Map<String,Object> metadata) {
@@ -151,7 +168,7 @@ public class AuditService {
     }
     private AuditLog store(String actor,String action,String resourceType,String resourceId,
                        String result,String organizationId,String reasonCode) {
-        if(!AdvisoryAuditAction.supported(action)) AuditAction.valueOf(action);
+        if(!AdvisoryAuditAction.supported(action) && !OrganizationAuditAction.supported(action)) AuditAction.valueOf(action);
         if(resourceType==null || !resourceType.matches("[a-z][a-z0-9_]{0,79}")
             || !java.util.Set.of("SUCCESS","FAILURE","DENIED").contains(result)
             || reasonCode!=null && !reasonCode.matches("[A-Z0-9_]{3,64}"))

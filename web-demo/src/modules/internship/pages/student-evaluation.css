@@ -1,0 +1,290 @@
+.student-evaluation-page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.student-evaluation-page .student-evaluation-header,
+.t3-evaluations .student-evaluation-result {
+  margin: 0;
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.student-evaluation-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .94fr);
+  align-items: center;
+  gap: 16px 24px;
+}
+
+.student-evaluation-heading,
+.student-evaluation-placement {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.student-evaluation-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 13px;
+  color: var(--brand-dark);
+  background: var(--brand-light);
+}
+
+.student-evaluation-heading h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.1vw, 30px);
+  line-height: 1.24;
+}
+
+.student-evaluation-heading p,
+.student-evaluation-placement p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.student-evaluation-placement {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f5f9f8;
+}
+
+.student-evaluation-placement > svg {
+  flex: none;
+  color: var(--brand-dark);
+}
+
+.student-evaluation-field {
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+}
+
+.student-evaluation-field :is(select, input) {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.student-evaluation-result-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.student-evaluation-result-header h2 {
+  margin: 0;
+  font-size: clamp(18px, 1.65vw, 23px);
+  line-height: 1.35;
+}
+
+.student-evaluation-result-header button {
+  width: auto;
+  min-height: 40px;
+}
+
+.t3-evaluations [aria-label="Nội dung đánh giá"].student-scorecard {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.student-scorecard-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px clamp(14px, 2vw, 24px);
+  background: linear-gradient(105deg, #e4f4ef, #f7fbfa 70%);
+  border-bottom: 1px solid #cfe8df;
+}
+
+.student-scorecard-summary h3 {
+  margin: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-scorecard-summary h3 span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.student-scorecard-summary h3 strong {
+  color: #086c5a;
+  font-size: clamp(34px, 4vw, 45px);
+  letter-spacing: -.025em;
+}
+
+.student-scorecard-summary h3 small {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.student-scorecard-publication {
+  text-align: right;
+  font-size: 14px;
+}
+
+.student-scorecard-publication p {
+  margin: 7px 0 0;
+  color: var(--muted);
+}
+
+.student-scorecard-publication time {
+  margin-left: 4px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.student-scorecard-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  color: #076552;
+  background: #d9eee5;
+  font-weight: 700;
+}
+
+.student-scorecard-criteria > h3 {
+  margin: 0;
+  padding: 14px clamp(14px, 2vw, 24px);
+  background: #f6f8fb;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.student-scorecard-criteria > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-scorecard-criteria li {
+  padding: 14px clamp(14px, 2vw, 24px);
+}
+
+.student-scorecard-criteria li + li {
+  border-top: 1px solid var(--line);
+}
+
+.student-scorecard-criterion {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.student-scorecard-criterion > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.student-scorecard-criterion h4 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.student-scorecard-criterion span,
+.student-scorecard-criterion p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.student-scorecard-criterion p {
+  flex: none;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.student-scorecard-criterion strong {
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.student-scorecard-comment {
+  margin: 6px 0 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.student-evaluation-error {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  color: #922931;
+  background: #fff1f1;
+}
+
+.student-evaluation-lookup {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.student-evaluation-lookup summary {
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.student-evaluation-lookup form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.student-evaluation-lookup .student-evaluation-field {
+  flex: 1 1 230px;
+}
+
+.student-evaluation-evidence {
+  margin-top: 12px;
+}
+
+.student-evaluation-evidence summary {
+  cursor: pointer;
+  color: var(--brand-dark);
+}
+
+.student-evaluation-evidence p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+@media (max-width: 880px) {
+  .student-evaluation-header { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  .student-evaluation-page { gap: 12px; }
+  .student-scorecard-publication { text-align: left; }
+}

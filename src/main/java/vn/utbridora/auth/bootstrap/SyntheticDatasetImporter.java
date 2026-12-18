@@ -22,7 +22,7 @@ public final class SyntheticDatasetImporter {
     public static final String ID="UTBRIDORA_DATASET_20261128_V1";
     public static final String ROOT="demo/dataset-20261128/";
     public static final String SOURCE_SHA="426f38c3ec84ce945ee7a642892cd47be422fd58c7622ffda993267487a6a3fe";
-    private static final Set<String> SYSTEM=Set.of("permissions","role_permissions","core_locks","flyway_schema_history","taxonomy_catalog_state","matching_advisory_control","matching_privacy_release_settings","portable_demo_receipts");
+    private static final Set<String> SYSTEM=Set.of("permissions","role_permissions","core_locks","flyway_schema_history","taxonomy_catalog_state","matching_advisory_control","matching_privacy_release_settings","portable_demo_receipts","org_verification_policies","network_policies");
     private static final Set<String> FORBIDDEN=Set.of("one_time_tokens","invitation_claims","SPRING_SESSION","SPRING_SESSION_ATTRIBUTES","activation_mail_outbox","operation_records","files","file_bindings","audit_logs","flyway_schema_history","enterprise_verifications");
     private record Column(String name,String type) {}
     private record Table(String name,List<Column> columns,List<String> keys,int count) {}
@@ -75,8 +75,12 @@ public final class SyntheticDatasetImporter {
         String boundHash=hash((hash(bytes)+"\n"+binding.fingerprint()).getBytes(StandardCharsets.UTF_8));
         if(!"utbridora".equals(jdbc.queryForObject("SELECT DATABASE()",String.class)))throw new IllegalStateException("Dataset requires the explicitly selected utbridora schema");
         if(jdbc.queryForObject("SELECT @@FOREIGN_KEY_CHECKS",Integer.class)!=1)throw new IllegalStateException("Foreign keys must remain enabled");
-        if(jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=true",Integer.class)!=44)throw new IllegalStateException("Dataset requires the reviewed V44 migrations");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS portable_demo_receipts (fixture_id VARCHAR(64) PRIMARY KEY,sha256 CHAR(64) NOT NULL,state VARCHAR(16) NOT NULL,created_at DATETIME(6) NOT NULL)");
+        int version=jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=true",Integer.class);
+        boolean importBaseline=version==44||version==49;
+        if(!importBaseline&&(version<49||jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='portable_demo_receipts'",Integer.class)!=1))
+            throw new IllegalStateException("Dataset supports reviewed V44 or integrated V49 only; seed before upgrading the schema");
+        if(version>=49&&jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('organization_mandates','partner_profiles','network_connections')",Integer.class)!=3)throw new IllegalStateException("Incomplete V49 integration");
+        if(importBaseline)jdbc.execute("CREATE TABLE IF NOT EXISTS portable_demo_receipts (fixture_id VARCHAR(64) PRIMARY KEY,sha256 CHAR(64) NOT NULL,state VARCHAR(16) NOT NULL,created_at DATETIME(6) NOT NULL)");
         return tx.execute(status->{
             jdbc.queryForObject("SELECT lock_name FROM core_locks WHERE lock_name='GLOBAL_ADMIN' FOR UPDATE",String.class);
             var receipts=jdbc.queryForList("SELECT sha256,state FROM portable_demo_receipts WHERE fixture_id=?",ID);
@@ -84,8 +88,9 @@ public final class SyntheticDatasetImporter {
                 if(!boundHash.equals(receipts.getFirst().get("sha256")) || !"DONE".equals(receipts.getFirst().get("state")))throw new IllegalStateException("Dataset receipt/email binding changed; use a reviewed explicit replacement, never delete the receipt");
                 return new Outcome("ALREADY_IMPORTED_NO_CHANGE",2080,0,hash(bytes));
             }
+            if(!importBaseline)throw new IllegalStateException("Dataset supports reviewed V44 or integrated V49 only; seed before upgrading the schema");
             for(String table:jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'",String.class)){
-                if(!SYSTEM.contains(table) && jdbc.queryForObject("SELECT COUNT(*) FROM "+q(table),Long.class)!=0)return new Outcome("EXISTING_DATABASE_PRESERVED",0,0,hash(bytes));
+                if(!SYSTEM.contains(table) && hasExistingData(table))return new Outcome("EXISTING_DATABASE_PRESERVED",0,0,hash(bytes));
             }
             PasswordPolicy.requireValid(password);String passwordHash=passwords.encode(password);
             Connection connection=DataSourceUtils.getConnection(ds);long rows=0;
@@ -120,6 +125,19 @@ public final class SyntheticDatasetImporter {
             } catch(SQLException e){throw new IllegalStateException("New dataset import rolled back",e);}
             finally {DataSourceUtils.releaseConnection(connection,ds);}
         });
+    }
+    private boolean hasExistingData(String table) {
+        String query = "SELECT COUNT(*) FROM " + q(table);
+        if (table.equals("public_articles")) {
+            // The V52 migration populates these articles even on an empty database.
+            query += """
+                WHERE NOT (id IN ('00000000-0000-4000-8000-00000000a001',
+                                  '00000000-0000-4000-8000-00000000a002',
+                                  '00000000-0000-4000-8000-00000000a003')
+                    AND created_by IS NULL AND updated_at = created_at AND published_at <=> created_at)
+                """;
+        }
+        return jdbc.queryForObject(query, Long.class) != 0;
     }
     private static Map<String,Table> definitions(JsonNode fixture){
         var out=new LinkedHashMap<String,Table>();

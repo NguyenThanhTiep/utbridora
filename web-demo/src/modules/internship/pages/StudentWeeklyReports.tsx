@@ -1,0 +1,171 @@
+import { useEffect, useRef, useState } from 'react';
+import { DateInput } from '../../../ui/DateInput';
+import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
+import { FileDropzone } from '../../../ui/FileDropzone';
+import { canLeaveDemand } from '../../cooperation/navigation';
+import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
+import { WeeklyReportShare } from '../../collaboration/WeeklyReportShare';
+import { accessLost, workflowError, workflowPages, workflowRead } from '../workflow-api';
+import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
+import { mondayDate, textWithin, validVersion, type WeeklyReport, type ReportReview, type ReportFile } from '../workflow';
+import { ReportEvidence } from './ReportEvidence';
+import './student-weekly-reports.css';
+
+const status=(s:string)=>({DRAFT:'Bản nháp',SUBMITTED:'Đã nộp',REVIEWED:'Đã nhận xét'}[s]||s);
+type Boundary={dirty:boolean;busy:boolean};
+const clean:Boundary={dirty:false,busy:false};
+const validText=(work:string,issue:string,plan:string)=>textWithin(work,1,10000)&&textWithin(issue,0,5000)&&textWithin(plan,1,5000);
+type Props={caseId:string;contextId?:string;denied:()=>void;reviewerLabel:(id:string)=>string;onSharingChange:(busy:boolean)=>void;scopeBlocked:boolean};
+
+export function StudentWeeklyReports({caseId,contextId,denied,reviewerLabel,onSharingChange,scopeBlocked}:Props) {
+  const [items,setItems]=useState<WeeklyReport[]>([]),[selected,setSelected]=useState(''),[creating,setCreating]=useState(false);
+  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
+  const [week,setWeek]=useState(''),[work,setWork]=useState(''),[issue,setIssue]=useState(''),[plan,setPlan]=useState('');
+  const [editor,setEditor]=useState(clean),[filter,setFilter]=useState('');
+  const command=useWorkflowCommand(contextId,denied);
+  const busy=scopeBlocked||command.busy||command.pending||editor.busy;
+  const dirty=creating?!!(week||work||issue||plan):editor.dirty;
+  useEffect(()=>{
+    const c=new AbortController();setLoading(true);setError('');
+    void workflowPages<WeeklyReport>('/t3/reports?caseId='+caseId,contextId,c.signal).then(rows=>{
+      if(c.signal.aborted)return;if(rows.some(r=>r.caseId!==caseId)){denied();return;}
+      setItems(rows);setSelected(old=>rows.some(r=>r.reportId===old)?old:rows[0]?.reportId||'');
+      if(!rows.length)setCreating(true);
+    }).catch(e=>{if(!c.signal.aborted){setItems([]);if(accessLost(e))denied();else setError(workflowError(e));}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});
+    return()=>c.abort();
+  },[caseId,contextId,refresh]);
+  useEffect(()=>{
+    const leave=(e:Event)=>{if(busy || dirty&&!window.confirm('Báo cáo có thay đổi chưa lưu. Bỏ các thay đổi này?'))e.preventDefault();};
+    const unload=(e:BeforeUnloadEvent)=>{if(busy||dirty){e.preventDefault();e.returnValue='';}};
+    window.addEventListener('demand-before-leave',leave);window.addEventListener('beforeunload',unload);
+    return()=>{window.removeEventListener('demand-before-leave',leave);window.removeEventListener('beforeunload',unload);};
+  },[busy,dirty]);
+  useEffect(()=>{onSharingChange(command.busy||command.pending||editor.busy);return()=>onSharingChange(false);},[command.busy,command.pending,editor.busy,onSharingChange]);
+  function clearCreate(){setWeek('');setWork('');setIssue('');setPlan('');}
+  function newReport(){if(!busy&&canLeaveDemand()){clearCreate();setCreating(true);}}
+  const rows=items.filter(r=>!filter||r.state===filter);
+  return <div className="swr-workspace">
+    <div className="swr-toolbar"><div><strong>Báo cáo tuần</strong><span>Chọn tuần để viết, nộp và xem nhận xét.</span></div><button type="button" disabled={busy||loading} onClick={newReport}>+ Tạo báo cáo tuần</button></div>
+    <div className="swr-layout">
+      <aside className="swr-sidebar" aria-label="Danh sách tuần báo cáo"><header><strong>Danh sách tuần ({items.length})</strong><button type="button" className="secondary" disabled={busy||loading} onClick={()=>setRefresh(n=>n+1)}>Tải lại</button></header>
+        <label className="swr-filter">Trạng thái tuần<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Tất cả trạng thái</option>{['DRAFT','SUBMITTED','REVIEWED'].map(s=><option key={s} value={s}>{status(s)}</option>)}</select></label>
+        {loading&&<p role="status">Đang tải báo cáo…</p>}{error&&<p role="alert">{error}</p>}
+        <div className="swr-week-list" tabIndex={0} aria-label="Các tuần báo cáo">
+          {rows.map(r=><button type="button" className="secondary student-report-card swr-week" data-active={!creating&&selected===r.reportId?'true':'false'} key={r.reportId} disabled={busy}
+            onClick={()=>{if(!creating&&selected===r.reportId)return;if(canLeaveDemand()){setCreating(false);setSelected(r.reportId);clearCreate();}}}>
+            <strong>Tuần {formatDateDMY(r.weekStart)}</strong><span className="swr-badge" data-state={r.state}>{status(r.state)}</span><small>Bản {r.revisionNo}{r.lateFlag?' · Nộp trễ':''}</small>
+          </button>)}
+          {!loading&&!error&&!rows.length&&<p className="swr-empty">{items.length?'Không có tuần thuộc trạng thái này.':'Chưa có báo cáo. Tạo bản nháp đầu tiên ở bên phải.'}</p>}
+        </div>
+      </aside>
+      <div className="swr-main" role="region" aria-label="Không gian viết báo cáo">
+        {creating&&!loading&&!error?<form className="swr-create" onSubmit={e=>{
+          e.preventDefault();if(busy||!mondayDate(week)||!validText(work,issue,plan))return;
+          command.run<WeeklyReport>('/t3/reports',{caseId,weekStart:week,completedWork:work.trim(),difficulties:issue.trim(),nextPlan:plan.trim(),evidenceFileIds:[]},value=>{
+            if(value.caseId!==caseId){denied();return;}clearCreate();setCreating(false);setSelected(value.reportId);setRefresh(n=>n+1);
+          });
+        }}><header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN MỚI</span><h3>Viết bản nháp</h3><p>Lưu nháp trước để thêm minh chứng và nộp báo cáo.</p></div>{selected&&<button type="button" className="secondary" disabled={busy} onClick={()=>{if(canLeaveDemand()){clearCreate();setCreating(false);}}}>Hủy tạo mới</button>}</header>
+          <fieldset disabled={busy}><legend className="swr-visually-hidden">Tạo báo cáo tuần mới</legend>
+            <label className="swr-week-input">Thứ Hai bắt đầu tuần<DateInput type="date" aria-label="Thứ Hai bắt đầu tuần" required value={week} onChange={e=>setWeek(e.target.value)}/></label>
+            {week&&!mondayDate(week)&&<p role="alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
+            <StudentReportFields work={work} issue={issue} plan={plan} setWork={setWork} setIssue={setIssue} setPlan={setPlan}/>
+            <footer className="swr-action-bar"><span>{dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||!validText(work,issue,plan)}>Tạo bản nháp báo cáo</button></footer>
+          </fieldset><CommandFeedback command={command}/>
+        </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} listedVersion={items.find(r=>r.reportId===selected)?.version} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:!loading&&<p>Chọn một tuần để xem báo cáo.</p>}
+      </div>
+    </div>
+  </div>;
+}
+
+function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,reviewerLabel,scopeBlocked,boundary,changed}:Omit<Props,'onSharingChange'>&{reportId:string;listedVersion?:number;boundary:(b:Boundary)=>void;changed:()=>void}) {
+  const [current,setCurrent]=useState<WeeklyReport|null>(null),[view,setView]=useState<WeeklyReport|null>(null),[revision,setRevision]=useState('');
+  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[tab,setTab]=useState('content');
+  const [work,setWork]=useState(''),[issue,setIssue]=useState(''),[plan,setPlan]=useState(''),[dirty,setDirty]=useState(false);
+  const [evidence,setEvidence]=useState<string[]>([]),[upload,setUpload]=useState<File|null>(null),[reset,setReset]=useState(0);
+  const [review,setReview]=useState<ReportReview|null>(null),[reviewError,setReviewError]=useState(''),[sharing,setSharing]=useState(false);
+  const [reasonOpen,setReasonOpen]=useState(false),[reason,setReason]=useState('UPDATE_PROGRESS');
+  const heading=useRef<HTMLHeadingElement>(null),command=useWorkflowCommand(contextId,denied);
+  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
+  useEffect(()=>{
+    const c=new AbortController();setLoading(true);setError('');setView(null);setReview(null);setReviewError('');
+    void(async()=>{
+      const latest=await workflowRead<WeeklyReport>('/t3/reports/'+reportId,contextId,c.signal);
+      const selected=revision?await workflowRead<WeeklyReport>('/t3/reports/'+reportId+'?revisionNo='+revision,contextId,c.signal):latest;
+      if(c.signal.aborted)return;
+      if([latest,selected].some(r=>r.reportId!==reportId||r.caseId!==caseId)||revision&&selected.revisionNo!==Number(revision)){denied();return;}
+      if(listedVersion!==undefined&&latest.version<listedVersion){setCurrent(null);setError('Chưa đồng bộ được phiên bản báo cáo hiện tại. Vui lòng tải lại.');return;}
+      setCurrent(latest);setView(selected);
+      if(!dirty){setWork(latest.completedWork);setIssue(latest.difficulties);setPlan(latest.nextPlan);setEvidence(latest.evidenceFileIds);}
+      if(selected.state==='REVIEWED'){
+        try{const r=await workflowRead<ReportReview>('/t3/reports/'+reportId+'/reviews?revisionNo='+selected.revisionNo,contextId,c.signal);
+          if(c.signal.aborted)return;if(r.reportId!==reportId||r.revisionNo!==selected.revisionNo){denied();return;}setReview(r);
+        }catch(e){if(!c.signal.aborted){if(accessLost(e))denied();else setReviewError(workflowError(e));}}
+      }
+    })().catch(e=>{if(!c.signal.aborted){setCurrent(null);if(accessLost(e))denied();else setError(workflowError(e));}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});
+    return()=>c.abort();
+  },[reportId,listedVersion,caseId,contextId,revision,refresh]);
+  const busy=command.busy||command.pending||sharing;
+  useEffect(()=>{boundary({dirty:dirty||!!upload,busy});return()=>boundary(clean);},[dirty,upload,busy,boundary]);
+  const sourceBlocked=scopeBlocked||loading||command.busy||command.pending||!current||!validVersion(current.version)||(listedVersion!==undefined&&current.version<listedVersion);
+  const blocked=sourceBlocked||sharing;
+  const isCurrent=!!view&&!!current&&!revision&&view.revisionNo===current.revisionNo;
+  const editable=isCurrent&&view?.state==='DRAFT';
+  const uploadValid=!!upload&&upload.size>0&&upload.size<=10*1024*1024&&['application/pdf','image/png','image/jpeg'].includes(upload.type);
+  function done(){setDirty(false);setUpload(null);setReasonOpen(false);setRevision('');setRefresh(n=>n+1);changed();}
+  function save(){if(blocked||!editable||!current||!validText(work,issue,plan))return;command.run('/t3/reports/'+reportId,{expectedVersion:current.version,completedWork:work.trim(),difficulties:issue.trim(),nextPlan:plan.trim(),evidenceFileIds:evidence},done,'PATCH');}
+  const tabs=[['content','Nội dung'],['evidence','Minh chứng'],['review','Nhận xét Mentor'],['history','Lịch sử']];
+  return <section className="swr-editor" aria-label="Chi tiết báo cáo">
+    <header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN</span><h3 ref={heading} tabIndex={-1}>Chi tiết báo cáo tuần {view&&formatDateDMY(view.weekStart)}</h3><p>{view&&<>Bản {view.revisionNo} · <span className="swr-badge" data-state={view.state}>{status(view.state)}</span></>}</p></div><div className="swr-head-actions">
+      <button type="button" className="secondary" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>Tải lại</button>
+      {view&&isCurrent&&['SUBMITTED','REVIEWED'].includes(view.state)&&<button type="button" className="secondary" disabled={blocked} onClick={()=>setReasonOpen(true)}>Tạo bản sửa</button>}
+    </div></header>
+    {loading&&<p role="status">Đang tải phiên bản báo cáo…</p>}{error&&<p role="alert">{error}</p>}<CommandFeedback command={command}/>
+    {view&&<>
+      <div className="swr-meta"><span>Hạn nộp <strong>{formatDateTimeDMY(view.dueAt)}</strong></span>{view.state!=='DRAFT'&&<span>{view.lateFlag?'Nộp trễ':'Đúng hạn'}</span>}{view.submittedAt&&<span>Đã nộp {formatDateTimeDMY(view.submittedAt)}</span>}</div>
+      {isCurrent&&!loading&&<div className="swr-share"><WeeklyReportShare reportId={reportId} caseId={caseId} weekStart={view.weekStart} contextId={contextId} disabled={sourceBlocked||dirty||!!upload} onBusyChange={setSharing} onAccessLost={denied}/></div>}
+      {!isCurrent&&<div className="swr-historical">Đang xem bản lịch sử, chỉ đọc. <button type="button" className="secondary" disabled={busy} onClick={()=>{setRevision('');setTab('content');}}>Về bản hiện tại</button></div>}
+      <div className="swr-tabs" role="tablist" aria-label="Chi tiết tuần báo cáo">{tabs.map(([id,label],i)=><button type="button" role="tab" id={'swr-tab-'+id} aria-controls={'swr-panel-'+id} aria-selected={tab===id} tabIndex={tab===id?0:-1} key={id} onClick={()=>setTab(id)} onKeyDown={e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?3:(i+(e.key==='ArrowRight'?1:3))%4;setTab(tabs[n][0]);document.getElementById('swr-tab-'+tabs[n][0])?.focus();
+      }}>{label}{id==='evidence'&&<small>{editable?evidence.length:view.evidenceFileIds.length}</small>}</button>)}</div>
+      <div className="swr-tab-content">
+        <section role="tabpanel" id="swr-panel-content" aria-labelledby="swr-tab-content" hidden={tab!=='content'}>
+          {editable?<form onSubmit={e=>{e.preventDefault();save();}}><fieldset disabled={blocked}><legend className="swr-visually-hidden">Sửa bản nháp hiện tại</legend>
+            <StudentReportFields work={work} issue={issue} plan={plan} setWork={v=>{setWork(v);setDirty(true);}} setIssue={v=>{setIssue(v);setDirty(true);}} setPlan={v=>{setPlan(v);setDirty(true);}}/>
+          </fieldset></form>:<div className="swr-read-content">{[['Việc đã làm',view.completedWork],['Khó khăn',view.difficulties||'Không có khó khăn phát sinh.'],['Kế hoạch tiếp theo',view.nextPlan]].map(([label,text])=><section key={label}><h4>{label}</h4><p>{text}</p></section>)}</div>}
+        </section>
+        <section role="tabpanel" id="swr-panel-evidence" aria-labelledby="swr-tab-evidence" hidden={tab!=='evidence'}>
+          <ReportEvidence compact reportId={reportId} contextId={contextId} fileIds={editable?evidence:view.evidenceFileIds} editable={!!editable} disabled={!!blocked} changed={ids=>{setEvidence(ids);setDirty(true);}} denied={denied}/>
+          {editable&&<form className="swr-upload" onSubmit={e=>{e.preventDefault();if(blocked||!uploadValid||!upload||evidence.length>=20)return;
+            command.upload<ReportFile>(reportId,upload,file=>{
+              if(file.resource.resourceId!==reportId||file.resource.resourceType!=='WEEKLY_REPORT'||file.purpose!=='WEEKLY_REPORT'){denied();return;}
+              setEvidence(old=>[...new Set([...old,file.fileId])]);setDirty(true);setUpload(null);setReset(n=>n+1);
+            });
+          }}><fieldset disabled={!!blocked||evidence.length>=20}><legend>Thêm minh chứng vào bản nháp</legend>
+            <FileDropzone key={reset} label="Chọn tệp minh chứng" hint="PDF, PNG hoặc JPEG · Tối đa 10 MiB" maxBytes={10*1024*1024} accept=".pdf,.png,.jpg,.jpeg" file={upload} disabled={!!blocked||evidence.length>=20} state={command.busy?'processing':'selected'} onChange={e=>setUpload(e.target.files?.[0]||null)}/>
+            <p>Tối đa 20 tệp. Tải lên, lưu nháp để gắn minh chứng, chờ kiểm tra an toàn trước khi nộp.</p>{upload&&!uploadValid&&<p role="alert">Tệp phải đúng định dạng, không rỗng và không vượt quá 10 MiB.</p>}
+            <button disabled={!uploadValid}>Tải lên minh chứng</button>
+          </fieldset></form>}
+        </section>
+        <section role="tabpanel" id="swr-panel-review" aria-labelledby="swr-tab-review" hidden={tab!=='review'}>
+          {reviewError?<p role="alert">Không tải được nhận xét đã lưu. {reviewError}</p>:review?<section aria-label="Nhận xét báo cáo đã lưu" className="swr-review"><h4>Nhận xét của Mentor · Bản {review.revisionNo}</h4><small>{reviewerLabel(review.reviewerUserId)} · {formatDateTimeDMY(review.reviewedAt)}</small><p>{review.comment}</p></section>:<div className="swr-empty">{view.state==='DRAFT'?'Lưu và nộp báo cáo để Mentor nhận xét.':'Báo cáo này chưa có nhận xét của Mentor.'}</div>}
+        </section>
+        <section role="tabpanel" id="swr-panel-history" aria-labelledby="swr-tab-history" hidden={tab!=='history'}><h4>Lịch sử báo cáo tuần</h4><p>Mỗi bản đã nộp được giữ nguyên. Chọn bản để xem nội dung và nhận xét tương ứng.</p>
+          <label>Phiên bản báo cáo<select value={revision} disabled={busy} onChange={e=>{if(canLeaveDemand()){setDirty(false);setUpload(null);setRevision(e.target.value);setTab('content');}}}><option value="">Bản hiện tại</option>{Array.from({length:current?.revisionNo||0},(_,i)=>i+1).map(n=><option key={n} value={n}>Bản {n} (chỉ đọc)</option>)}</select></label>
+        </section>
+      </div>
+      {editable&&<footer className="swr-action-bar"><span aria-live="polite">{dirty?'Có thay đổi chưa lưu':upload?'Tệp đã chọn chưa được tải lên':'Đã lưu bản nháp'}</span><button type="button" className="secondary" disabled={blocked||!dirty||!validText(work,issue,plan)} onClick={save}>Lưu bản nháp</button>
+        <button type="button" disabled={blocked||dirty||!!upload} onClick={()=>{if(current)command.run('/t3/reports/'+reportId+'/submit',{expectedVersion:current.version},done);}}>Nộp báo cáo tuần</button></footer>}
+    </>}
+    {reasonOpen&&<WorkflowDetailDialog label="Tạo bản sửa báo cáo" compact blocked={busy} onClose={()=>setReasonOpen(false)}><header className="swr-report-head"><h3>Tạo bản sửa báo cáo</h3><button type="button" className="secondary" disabled={busy} onClick={()=>setReasonOpen(false)}>Đóng</button></header><p>Bản đã nộp vẫn được lưu trong lịch sử. Bạn sẽ viết tiếp ở bản nháp mới.</p>
+      <form onSubmit={e=>{e.preventDefault();if(current&&!blocked&&/^[A-Z0-9_]{3,64}$/.test(reason))command.run('/t3/reports/'+reportId+'/revisions',{expectedVersion:current.version,reasonCode:reason},()=>{setTab('content');done();});}}>
+        <fieldset disabled={!!blocked}><label>Lý do sửa báo cáo<select value={reason} onChange={e=>setReason(e.target.value)}><option value="UPDATE_PROGRESS">Bổ sung tiến độ và nội dung</option><option value="ADD_EVIDENCE">Bổ sung minh chứng</option><option value="CORRECT_CONTENT">Điều chỉnh thông tin đã nhập</option></select></label><button>Tạo bản sửa báo cáo</button></fieldset>
+      </form><CommandFeedback command={command}/>
+    </WorkflowDetailDialog>}
+  </section>;
+}
+
+function StudentReportFields({work,issue,plan,setWork,setIssue,setPlan}:{work:string;issue:string;plan:string;setWork:(s:string)=>void;setIssue:(s:string)=>void;setPlan:(s:string)=>void}) {
+  return <div className="swr-fields">{[['work','Việc đã làm',work,setWork,10000,'Ghi việc đã thực hiện và kết quả cụ thể.'],['issue','Khó khăn',issue,setIssue,5000,'Nêu vướng mắc cần Mentor hỗ trợ (nếu có).'],['plan','Kế hoạch tiếp theo',plan,setPlan,5000,'Ghi công việc dự kiến và kết quả mong muốn.']].map(([id,label,text,change,max,hint])=><div key={String(id)} className={'swr-field swr-field-'+id}>
+    <label htmlFor={'swr-input-'+id}>{String(label)}</label><small id={'swr-hint-'+id}>{String(hint)}</small><textarea id={'swr-input-'+id} required={id!=='issue'} aria-describedby={'swr-hint-'+id} rows={id==='work'?5:4} value={String(text)} onChange={e=>(change as (s:string)=>void)(e.target.value)}/><small className="swr-counter" aria-live="off">{[...String(text)].length.toLocaleString('vi-VN')} / {Number(max).toLocaleString('vi-VN')} ký tự</small>
+  </div>)}</div>;
+}

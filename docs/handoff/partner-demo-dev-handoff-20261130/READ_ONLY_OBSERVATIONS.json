@@ -1,0 +1,77 @@
+{
+  "recordedAt": "2026-11-30T02:42:53.222Z",
+  "scope": "ISOLATED_LOCAL_DEMO_READ_ONLY_NOT_QA",
+  "observations": [
+    {
+      "kind": "CONNECTION",
+      "id": "c7df69a3-aab6-4797-a480-b5367915ee7d",
+      "state": "ACCEPTED",
+      "sender": "Trường Đại học Công nghệ Kỹ thuật Thành phố Hồ Chí Minh",
+      "receiver": "Công ty Cổ phần Cơ Điện Lạnh",
+      "senderId": "95525ced-8ae0-5b69-815e-9c807a11e4cf",
+      "expiresAt": "2026-12-30 01:56:13.401923",
+      "receiverId": "ff9e1c49-dd0d-51fc-902f-b6ba88d12654",
+      "senderEmail": "utb20261128.ute.canbo@demo.utbridora.test",
+      "receiverEmail": "utb20261128.ree.hr@demo.utbridora.test"
+    },
+    {
+      "kind": "CONNECTION",
+      "id": "1b109e14-a2f0-477b-a41f-b7bbc39ffb4f",
+      "state": "DECLINED",
+      "sender": "Trường Đại học Công nghệ Thông tin",
+      "receiver": "Công ty Cổ phần Container Việt Nam",
+      "senderId": "c4e301bb-468a-5eb9-9168-f60f20d1ddcd",
+      "expiresAt": "2026-12-30 01:56:13.580291",
+      "receiverId": "f5b51eaf-212b-56bc-9d2c-a17c0eb11fe1",
+      "senderEmail": "utb20261128.uit.canbo@demo.utbridora.test",
+      "receiverEmail": "utb20261128.vsc.hr@demo.utbridora.test"
+    },
+    {
+      "kind": "CONNECTION",
+      "id": "ba7af221-154f-4870-a7e2-dafa399a89bc",
+      "state": "NEEDS_INFORMATION",
+      "sender": "Trường Đại học Bách khoa - Đại học Quốc gia Thành phố Hồ Chí Minh",
+      "receiver": "Công ty Cổ phần Bóng đèn Phích nước Rạng Đông",
+      "senderId": "ab6b7d37-d826-5c47-a37d-7564beb08764",
+      "expiresAt": "2026-12-30 01:56:13.223458",
+      "receiverId": "f2952389-576b-5a0d-84e8-c771c5696d98",
+      "senderEmail": "utb20261128.bk.canbo@demo.utbridora.test",
+      "receiverEmail": "utb20261128.mtr.mentor1@demo.utbridora.test"
+    },
+    {
+      "kind": "CONNECTION",
+      "id": "d906a911-5bd5-4991-83af-8ba0300ebc43",
+      "state": "PENDING",
+      "sender": "Đại học Cần Thơ",
+      "receiver": "Công ty Cổ phần Bán lẻ Kỹ thuật số FPT",
+      "senderId": "5e59fc67-0b23-5196-9623-3ec180c67c4e",
+      "expiresAt": "2026-12-30 01:56:13.065620",
+      "receiverId": "832afd02-7835-5843-8b50-5c40e9425e67",
+      "senderEmail": "utb20261128.ctu.canbo@demo.utbridora.test",
+      "receiverEmail": "utb20261128.frt.hr@demo.utbridora.test"
+    },
+    {
+      "kind": "COUNTS",
+      "connections": 4,
+      "reviewCases": 0
+    },
+    {
+      "kind": "ROLE",
+      "email": "utb20261128.bk.dieuphoi@demo.utbridora.test",
+      "organization": "Công ty Cổ phần - Tổng Công ty Nước - Môi trường Bình Dương",
+      "organizationId": "4b6583ec-75c9-5fa9-83f2-27908b39e09e"
+    },
+    {
+      "kind": "ROLE",
+      "email": "utb20261128.bk.dieuphoi@demo.utbridora.test",
+      "organization": "Công ty Cổ phần Nhựa Bình Minh",
+      "organizationId": "d92757a4-2e87-5364-9d05-4111e42205f3"
+    },
+    {
+      "kind": "ROLE",
+      "email": "utb20261128.bk.dieuphoi@demo.utbridora.test",
+      "organization": "Công ty Cổ phần Tập đoàn Điện Quang",
+      "organizationId": "f9b1fc1a-5481-538a-9799-8469b6c60356"
+    }
+  ]
+}

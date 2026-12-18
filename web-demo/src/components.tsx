@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { Page } from './api';
-import { DateInput } from './ui/DateInput';
+import { DateInput, type DateInputRangeConfig } from './ui/DateInput';
+import { PagerNav } from './ui/PagerNav';
+import './ui/skeleton.css';
 
 export function Icon({ name, size = 20, className = '' }: { name: string; size?: number; className?: string }) {
   const paths: Record<string, ReactNode> = {
+    link: <><path d="M10 13a5 5 0 0 0 7 .2l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.2l-3 3a5 5 0 0 0 7 7l2-2" /></>,
     grid: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
     users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /><circle cx="9" cy="7" r="4" /></>,
     user: <><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></>,
@@ -14,6 +17,7 @@ export function Icon({ name, size = 20, className = '' }: { name: string; size?:
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>,
     key: <><circle cx="8" cy="9" r="5" /><path d="m12 13 8 8m-2-2 3-3m-6 0 3-3" /></>,
     mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+    chat: <><path d="M21 11a9 9 0 0 1-9 9 9 9 0 0 1-4-.9L3 21l1.9-5A9 9 0 1 1 21 11Z" /><path d="M8 11h8m-8 3h5" /></>,
     bell: <><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>,
     search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
     filter: <><path d="M4 7h16M7 12h10M10 17h4" /><circle cx="8" cy="7" r="1" fill="currentColor" /><circle cx="15" cy="12" r="1" fill="currentColor" /></>,
@@ -22,6 +26,10 @@ export function Icon({ name, size = 20, className = '' }: { name: string; size?:
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
     'arrow-right': <path d="M4 12h16m-6-6 6 6-6 6" />,
     'arrow-left': <path d="M20 12H4m6-6-6 6 6 6" />,
+    reply: <path d="m9 7-5 5 5 5m-5-5h11a5 5 0 0 1 5 5v1" />,
+    pin: <path d="m16 3 5 5-4 1-3 3v4l-2 2-6-6 2-2h4l3-3 1-4ZM9 15l-6 6" />,
+    unpin: <path d="m16 3 5 5-4 1-2 2M14 15v1l-2 2-6-6 2-2h2m-1 5-6 6M3 3l18 18" />,
+    paperclip: <path d="m9 12 5-5a2 2 0 0 1 3 3l-7 7a4 4 0 0 1-6-6l8-8a6 6 0 0 1 8 8l-8 8" />,
     'chevron-right': <path d="m9 5 7 7-7 7" />,
     'chevron-left': <path d="m15 5-7 7 7 7" />,
     'chevron-down': <path d="m6 9 6 6 6-6" />,
@@ -41,9 +49,22 @@ export function Icon({ name, size = 20, className = '' }: { name: string; size?:
     file: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></>,
     edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></>,
     trash: <><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></>,
+    microphone: <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></>,
+    camera: <><rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-4v12l-6-4"/></>,
+    'microphone-off': <><path d="m3 3 18 18M9 9v2a3 3 0 0 0 5 2m1-4V5a3 3 0 0 0-5.6-1.5M5 10v2a7 7 0 0 0 12 5m2-5v-2m-7 9v3m-4 0h8"/></>,
+    'camera-off': <><path d="m3 3 18 18M16 10l6-4v12l-3-2M10 5h4a2 2 0 0 1 2 2v5M16 17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7l1-2"/></>,
+    maximize: <path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/>,
+    minimize: <path d="M4 14h16"/>,
+    'picture-in-picture': <><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1"/></>,
+    'phone-off': <path d="M3 17h3a2 2 0 0 0 2-2v-2a12 12 0 0 1 8 0v2a2 2 0 0 0 2 2h3v-3c0-3-4-5-9-5s-9 2-9 5Z"/>,
+    'stop-circle': <><circle cx="12" cy="12" r="9" /><rect x="9" y="9" width="6" height="6" rx="1" /></>,
+    screen: <><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10M12 13V7m-3 3 3-3 3 3"/></>,
+    'screen-stop': <><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M7 21h10"/><rect x="9" y="7" width="6" height="6" rx="1"/></>,
+    speaker: <><path d="M3 9v6h4l5 4V5L7 9H3Zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></>,
     download: <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />,
+    copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></>,
   };
-  return <svg className={'icon ' + className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[name] || paths.grid}</svg>;
+  return <svg className={'icon ' + className} data-icon={name} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[name] || paths.grid}</svg>;
 }
 
 export function Brand({ inverse = false }: { inverse?: boolean }) {
@@ -53,7 +74,7 @@ export function Brand({ inverse = false }: { inverse?: boolean }) {
       <path d="M11 25V15m18 10V15M11 19c6.2 0 6.2 6 9 6s2.8-6 9-6M11 29h18" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="20" cy="12" r="2" fill="white" />
     </svg>
-    <span className="brand-wordmark"><span className="brand-name">UT<span className="brand-dot">.</span>Bridora</span><span className="brand-caption">KẾT NỐI ĐỂ PHÁT TRIỂN</span></span>
+    <span className="brand-wordmark"><span className="brand-name">UTBridora</span><span className="brand-caption">KẾT NỐI ĐỂ PHÁT TRIỂN</span></span>
   </span>;
 }
 
@@ -63,30 +84,73 @@ export function Notice({ message, tone = 'info' }: { message: string; tone?: 'in
   </div> : null;
 }
 
+export function EyeToggleIcon() {
+  return <svg className="u-eye-svg" viewBox="0 0 20 20" aria-hidden="true">
+    <g className="u-eye-lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z" /><circle cx="10" cy="10" r="2.4" /></g>
+    <g className="u-eye-lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6" /></g>
+  </svg>;
+}
+
 type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> & {
   label: string; value: string; onChange: (value: string) => void; hint?: string; icon?: string; error?: string;
   passwordVisible?: boolean; onPasswordVisibilityChange?: (visible: boolean) => void;
+  toggleTarget?: string;
+  floating?: boolean; invalidHighlight?: boolean; shakeNonce?: number; dateRange?: DateInputRangeConfig;
 };
-export function Field({ label, value, onChange, type = 'text', required = true, hint, icon, error, passwordVisible, onPasswordVisibilityChange, ...props }: FieldProps) {
+export function Field({ label, value, onChange, type = 'text', required = true, hint, icon, error, passwordVisible, onPasswordVisibilityChange, toggleTarget = 'mật khẩu', floating = false, invalidHighlight = false, shakeNonce = 0, dateRange, onFocus, onBlur, ...props }: FieldProps) {
   const id = useId();
   const [localVisible, setLocalVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const controlRef = useRef<HTMLDivElement>(null);
   const visible = passwordVisible ?? localVisible;
   const password = type === 'password';
-  return <div className="field">
-    <label htmlFor={id}>{label}</label>
-    <div className={'input-control' + (icon ? ' with-icon' : '') + (password ? ' with-toggle' : '')}>
+  const isInvalid = Boolean(error || invalidHighlight);
+  const isUp = focused || value.length > 0;
+  const describedBy = [hint ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ') || undefined;
+
+  useEffect(() => {
+    if (!shakeNonce || !controlRef.current) return;
+    const node = controlRef.current;
+    node.classList.remove('is-shake');
+    void node.offsetWidth;
+    node.classList.add('is-shake');
+  }, [shakeNonce]);
+
+  const inputElement = type === 'date' || type === 'datetime-local'
+    ? <DateInput id={id} value={value} onChange={event => onChange(event.target.value)}
+        onFocus={event => { setFocused(true); onFocus?.(event); }}
+        onBlur={event => { setFocused(false); onBlur?.(event); }}
+        dateRange={dateRange}
+        pickerLabel={label}
+        type={type === 'datetime-local' ? 'datetime-local' : 'date'} required={required}
+        aria-invalid={isInvalid ? true : undefined}
+        aria-describedby={describedBy} {...props} />
+    : <input id={id} value={value} onChange={event => onChange(event.target.value)}
+        onFocus={event => { setFocused(true); onFocus?.(event); }}
+        onBlur={event => { setFocused(false); onBlur?.(event); }}
+        type={password && visible ? 'text' : type} required={required}
+        aria-invalid={isInvalid ? true : undefined}
+        aria-describedby={describedBy} {...props} />;
+
+  const controlClass = [
+    'input-control',
+    icon ? 'with-icon' : '',
+    password ? 'with-toggle' : '',
+    floating ? 'is-float' : '',
+    floating && focused ? 'is-f' : '',
+    floating && isUp ? 'is-up' : '',
+    isInvalid && shakeNonce ? 'is-shake' : '',
+    floating && isInvalid ? 'is-err' : '',
+  ].filter(Boolean).join(' ');
+
+  return <div className={'field' + (floating ? ' field-float' : '')}>
+    {!floating && <label htmlFor={id}>{label}</label>}
+    <div ref={controlRef} className={controlClass}>
+      {inputElement}
+      {floating && <label htmlFor={id}>{label}</label>}
       {icon && <Icon name={icon} size={18} className="input-leading-icon" />}
-      {type === 'date' || type === 'datetime-local'
-        ? <DateInput id={id} value={value} onChange={event => onChange(event.target.value)}
-            type={type === 'datetime-local' ? 'datetime-local' : 'date'} required={required}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[hint ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ') || undefined} {...props} />
-        : <input id={id} value={value} onChange={event => onChange(event.target.value)}
-            type={password && visible ? 'text' : type} required={required}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={[hint ? id + '-hint' : '', error ? id + '-error' : ''].filter(Boolean).join(' ') || undefined} {...props} />}
-      {password && <button className="password-toggle" type="button" disabled={props.disabled} aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} aria-pressed={visible}
-        onClick={() => { setLocalVisible(!visible); onPasswordVisibilityChange?.(!visible); }}><Icon name={visible ? 'eye-off' : 'eye'} size={19} /></button>}
+      {password && <button className="password-toggle" type="button" disabled={props.disabled} aria-label={visible ? `Ẩn ${toggleTarget}` : `Hiện ${toggleTarget}`} aria-pressed={visible}
+        onClick={() => { setLocalVisible(!visible); onPasswordVisibilityChange?.(!visible); }}><EyeToggleIcon /></button>}
     </div>
     {hint && <p className="field-hint" id={id + '-hint'}>{hint}</p>}
     {error && <p className="field-error" id={id + '-error'}>{error}</p>}
@@ -119,7 +183,20 @@ export function EmptyState({ icon = 'search', title, description, children }: {
     <h3>{title}</h3>{description && <p>{description}</p>}{children && <div className="empty-state-actions">{children}</div>}</div>;
 }
 export function LoadingState({ label = 'Đang tải dữ liệu…' }: { label?: string }) {
-  return <div className="loading-state" role="status"><span className="spinner" aria-hidden="true" />{label}</div>;
+  return <div className="loading-state" role="status" aria-busy="true">
+    <div className="u-sk-card">
+      <div className="u-sk-hero" aria-hidden="true" />
+      <div className="u-sk-body" aria-hidden="true">
+        <i className="u-sk-bar is-tag" />
+        <i className="u-sk-bar is-title" style={{ ['--d' as string]: '0.12s' }} />
+        <i className="u-sk-bar is-sub" style={{ ['--d' as string]: '0.18s' }} />
+      </div>
+      <div className="u-sk-foot">
+        <span className="spinner" aria-hidden="true" />
+        <span>{label}</span>
+      </div>
+    </div>
+  </div>;
 }
 export function StatusBadge({ status }: { status: string }) {
   const labels: Record<string, string> = { ...statusNames, SUCCESS: 'Thành công', FAILURE: 'Thất bại', DENIED: 'Bị từ chối' };
@@ -127,13 +204,17 @@ export function StatusBadge({ status }: { status: string }) {
 }
 export function Pagination({ page, change, busy }: { page: Page<unknown> | null; change: (page: number) => void; busy: boolean }) {
   if (!page) return null;
-  return <div className="pagination"><span className="pagination-summary"><strong>{page.totalElements}</strong> kết quả <span className="pagination-divider">·</span> Trang {page.number + 1}/{Math.max(1, page.totalPages)}</span>
-    <div className="pagination-buttons"><button className="secondary" disabled={busy || page.number === 0} onClick={() => change(page.number - 1)}><Icon name="chevron-left" size={15} />Trước</button>
-      <button className="secondary" disabled={busy || page.number + 1 >= page.totalPages} onClick={() => change(page.number + 1)}>Sau<Icon name="chevron-right" size={15} /></button></div></div>;
+  return <PagerNav page={page.number} totalPages={page.totalPages} totalElements={page.totalElements} busy={busy} onChange={change} />;
 }
 export const roleNames: Record<string, string> = { STUDENT: 'Sinh viên', ENTERPRISE: 'Đại diện doanh nghiệp', SCHOOL_STAFF: 'Cán bộ trường', ADMIN: 'Quản trị viên' };
 export const statusNames: Record<string, string> = { ACTIVE: 'Đang hoạt động', SUSPENDED: 'Tạm khóa', DEACTIVATED: 'Đã vô hiệu hóa', PENDING_ACTIVATION: 'Chờ kích hoạt', PENDING: 'Chờ xác thực', VERIFIED: 'Đã xác thực' };
 export const permissionNames: Record<string, string> = {
+  'schoolRosterImport:manage':'Nhập danh sách sinh viên',
+  'organization:admin:review':'Xét duyệt hồ sơ tổ chức',
+  'organization:members:manage':'Quản lý thành viên tổ chức',
+  'school:term:manage':'Quản lý kỳ thực tập',
+  'school:catalog:manage':'Quản lý danh mục học vụ',
+  'school:delegation:root_issue':'Cấp phân công từ mandate',
   'school:delegation:manage': 'Quản lý phân công quyền cán bộ',
   'enterprise_verification:school:review': 'Xét duyệt xác minh doanh nghiệp',
   'matching:run:execute': 'Chạy đối chiếu hồ sơ và nhu cầu',
@@ -141,10 +222,17 @@ export const permissionNames: Record<string, string> = {
   'matching:school:nominate': 'Đề cử sinh viên từ kết quả đối chiếu',
   't5:proposal:manage': 'Quản lý đề cử sinh viên',
   'opportunity:school:publish': 'Công bố cơ hội thực tập',
+  'student:preference:school:review': 'Rà soát nguyện vọng sinh viên',
   'student:eligibility:school:approve': 'Duyệt điều kiện thực tập sinh viên',
   'student_profile:share:school:manage': 'Quản lý chia sẻ hồ sơ sinh viên',
   't3:workspace:read': 'Xem không gian thực tập được phân công',
   't3:coordinator:confirm': 'Xác nhận điều phối thực tập',
+
+  't3:cases:close': 'Kết thúc hồ sơ thực tập',
+  't3:coordination:manage': 'Quản lý yêu cầu phối hợp',
+  't3:enterprise_quality:school:write': 'Đánh giá chất lượng doanh nghiệp',
+  't3:grades:publish': 'Công bố điểm thực tập',
+  't3:result_policy:manage': 'Quản lý quyền xem kết quả thực tập',
   'account:self:read': 'Xem tài khoản của tôi', 'account:self:password_change': 'Đổi mật khẩu của tôi',
   'account:admin:status': 'Quản lý trạng thái tài khoản', 'account:admin:revoke': 'Thu hồi phiên đăng nhập',
   'membership:admin:write': 'Quản lý vai trò theo tổ chức', 'organization:admin:create': 'Tạo tổ chức',

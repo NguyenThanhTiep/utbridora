@@ -1,8 +1,9 @@
+import { canLeaveDemand } from '../../cooperation/navigation';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Field, Icon, LoadingState, Notice, useAction } from '../../../components';
 import { askConfirm } from '../../../confirm';
-import { getMyProfile, listMajors, listTerms, newIdempotencyKey, saveMyProfile, toProfileInput, type AcademicCatalogItem } from '../api';
+import { getMyProfile, getMyAcademicIdentity, listMajors, listTerms, newIdempotencyKey, saveMyProfile, toProfileInput, type AcademicCatalogItem, type AcademicIdentity } from '../api';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { SkillsEditor } from '../components/SkillsEditor';
 import { CompletenessChecklist, CompletenessRing, StudentIcon, StudentToast } from '../components/StudentUI';
@@ -46,11 +47,13 @@ const emptyInput = (termId: string): ProfileInput => ({
 const PHONE_FIELDS = ['phone'], AVAILABILITY_FIELDS = ['availabilityDeclared', 'availablePeriods'];
 type Rejected = { fields: string[]; requestId: string | null };
 
-export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
+export function MyProfilePage({ me, schools, onIdentityTermChange }: { me: Me; schools: Grant[]; onIdentityTermChange?: (termId: string) => void }) {
   const [terms, setTerms] = useState<TermReference[] | null>(null);
   const [termsFailed, setTermsFailed] = useState(false);
   const [termsAttempt, setTermsAttempt] = useState(0);
   const [termId, setTermId] = useState('');
+  useEffect(() => { onIdentityTermChange?.(termId); }, [termId, onIdentityTermChange]);
+  const [identity,setIdentity]=useState<AcademicIdentity|null>(null),[identityFailed,setIdentityFailed]=useState(false);
   const [majors, setMajors] = useState<AcademicCatalogItem[] | null>(null);
   const [majorsFailed, setMajorsFailed] = useState(false);
   const [profile, setProfile] = useState<ProfileState>({ status: 'loading' });
@@ -67,6 +70,17 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
   const phoneErrorId = useId();
   const majorInputId = useId();
   const schoolIds = schools.flatMap(school => school.organizationId ? [school.organizationId] : []).join(',');
+  useEffect(()=>{
+    const controller=new AbortController();setIdentity(null);setIdentityFailed(false);
+    if(termId)void getMyAcademicIdentity(termId,controller.signal).then(value=>{
+      if(controller.signal.aborted)return;
+      const selected=terms?.find(t=>t.termId===termId);
+      if(value.studentUserId!==me.userId || value.termId!==termId || value.schoolOrgId!==selected?.schoolOrgId || !value.fullName?.trim() || !value.studentCode?.trim()) {setIdentityFailed(true);return;}
+      setIdentity(value);
+    }).catch(()=>{if(!controller.signal.aborted)setIdentityFailed(true);});
+    return()=>controller.abort();
+  },[termId,profileAttempt,me.userId,terms]);
+  const academicIdentity=identity?.termId===termId && identity.studentUserId===me.userId?identity:null;
 
   useEffect(() => {
     let active = true;
@@ -108,6 +122,15 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
   const view = profile.status === 'ready' ? profile.view : null;
   const term = terms?.find(item => item.termId === termId) || null;
   const dirty = Boolean(view && draft && JSON.stringify(inputOf(view, draft)) !== JSON.stringify(inputOf(view, draftOf(view))));
+  useEffect(() => {
+    const leave=(event:Event)=>{
+      if(event.defaultPrevented)return;
+      if(saving.current || dirty&&!window.confirm('Hồ sơ chưa được lưu. Bạn muốn rời trang và giữ bản nháp trong tab này?'))event.preventDefault();
+    };
+    const unload=(event:BeforeUnloadEvent)=>{if(dirty||saving.current){event.preventDefault();event.returnValue='';}};
+    window.addEventListener('demand-before-leave',leave);window.addEventListener('beforeunload',unload);
+    return()=>{window.removeEventListener('demand-before-leave',leave);window.removeEventListener('beforeunload',unload);};
+  },[dirty]);
   const change = (next: Draft) => { setDraft(next); setRejected(null); setErrors(previous => hasErrors(previous) ? validate(next) : previous); };
   const rejectedFields = rejected?.fields || [];
   const phoneError = errors.phone || (rejectedFields.some(field => PHONE_FIELDS.includes(field)) ? 'Số điện thoại chưa được hệ thống chấp nhận.' : '');
@@ -198,7 +221,7 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
         {create.busy ? <span className="spinner spinner-light" /> : <Icon name="plus" size={16} />}Tạo hồ sơ</button></EmptyState>
     : profile.status === 'error' ? <EmptyState icon="alert" title="Không tải được hồ sơ" description={profile.message}>
       <button type="button" className="secondary" onClick={() => setProfileAttempt(previous => previous + 1)}><Icon name="refresh" size={16} />Thử lại</button></EmptyState>
-    : view && draft && <form className="student-profile-form" noValidate aria-busy={save.busy} onSubmit={submit}>
+    : view && draft && <form data-draft-id="student-profile" data-draft-scope={JSON.stringify([me.userId,term?.schoolOrgId,termId])} className="student-profile-form" noValidate aria-busy={save.busy} onSubmit={submit}>
       <div className="student-form-block tone-blue"><h3 className="student-block-title"><Icon name="user" size={17} />Thông tin cơ bản</h3>
       <div className="student-form-grid"><div><div className="field"><label htmlFor={majorInputId}>Ngành đào tạo</label><select id={majorInputId} value={draft.majorCode ?? ''} disabled={save.busy || majors === null || majorsFailed}
         onChange={event => change({ ...draft, majorCode: event.target.value || null })}>
@@ -211,7 +234,7 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
       <div><Field label="Số điện thoại" type="tel" autoComplete="tel" required={false} value={draft.phone} disabled={save.busy}
         onChange={phone => change({ ...draft, phone })} {...(phoneError ? { 'aria-invalid': true, 'aria-describedby': phoneErrorId } : {})} />
       {phoneError && <p className="student-field-error" id={phoneErrorId}>{phoneError}</p>}</div></div></div>
-      <AvailabilityEditor declared={draft.availabilityDeclared} periods={draft.availablePeriods} errors={errors.periods} groupError={availabilityError} disabled={save.busy}
+      <AvailabilityEditor key={termId+':'+view.profileVersion} declared={draft.availabilityDeclared} periods={draft.availablePeriods} errors={errors.periods} groupError={availabilityError} disabled={save.busy}
         setDeclared={availabilityDeclared => change({ ...draft, availabilityDeclared })} setPeriods={availablePeriods => change({ ...draft, availablePeriods })} />
       <div className="student-form-block student-kept tone-purple"><h3 className="student-block-title"><Icon name="lock" size={17} />Dữ liệu được giữ nguyên khi lưu</h3>
         <ul>
@@ -237,19 +260,24 @@ export function MyProfilePage({ me, schools }: { me: Me; schools: Grant[] }) {
   const ready = Boolean(terms?.length && termId && view && draft);
   const shown = ready ? view : null;
   const major = shown?.profile.majorCode ? majors?.find(item => item.code === shown.profile.majorCode)?.name ?? shown.profile.majorCode : null;
-  return <div className="student-page">
+  return <div className="student-page" data-draft-scope={JSON.stringify([me.userId,term?.schoolOrgId,termId])}>
     <section className="panel student-profile-hero" aria-label="Hồ sơ sinh viên">
       <div className="student-profile-hero-top">
         <div className="student-profile-hero-text">
           <p className="student-home-kicker">HỒ SƠ SINH VIÊN</p>
-          <h2>{me.displayName}</h2>
+          <h2>{academicIdentity?.fullName || me.displayName}</h2>
           <p className="student-identity-email">{me.email}</p>
+          <section className="student-academic-identity" aria-label="Thông tin định danh sinh viên"><dl>
+            <div><dt>Họ tên theo danh sách trường</dt><dd>{academicIdentity?.fullName || (identityFailed?'Chưa tải được thông tin':termId?'Đang tải…':'Chọn học kỳ để xem')}</dd></div>
+            <div><dt>Mã sinh viên</dt><dd>{academicIdentity?.studentCode || '—'}</dd></div>
+            <div><dt>Tên hiển thị tài khoản</dt><dd>{me.displayName}</dd></div>
+          </dl><p>Họ tên và mã sinh viên thuộc danh sách của trường trong học kỳ đang chọn. Nếu sai thông tin, liên hệ cán bộ trường để được kiểm tra; tên hiển thị tài khoản có thể khác họ tên này.</p></section>
           {(term || shown) && <ul className="student-profile-chips" aria-label="Thông tin đã lưu">
             {term && <li><Icon name="calendar" size={15} /><span>Học kỳ {term.termCode} · {day(term.startDate)} – {day(term.endDate)}</span></li>}
             {shown && <li><Icon name="graduation" size={15} /><span>{major ?? 'Chưa khai ngành'}</span></li>}
             {shown && <li><StudentIcon name="phone" size={15} /><span>{shown.profile.phone ?? 'Chưa có số điện thoại'}</span></li>}
           </ul>}
-          {terms && terms.length > 1 && <label className="student-term-select">Học kỳ<select value={termId} onChange={event => setTermId(event.target.value)}>
+          {terms && terms.length > 1 && <label className="student-term-select">Học kỳ<select value={termId} disabled={save.busy||create.busy} onChange={event => {if(canLeaveDemand())setTermId(event.target.value);}}>
             <option value="" disabled>Chọn học kỳ</option>
             {terms.map(item => <option key={item.termId} value={item.termId}>{item.termCode}</option>)}</select></label>}
         </div>
