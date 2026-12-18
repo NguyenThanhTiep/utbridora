@@ -40,6 +40,7 @@ public class SignatureAttestationService {
     private final SignatureVerificationConfiguration.SignatureTrust trust;
     private final byte[] secret;
     private final Clock clock;
+    private io.micrometer.core.instrument.MeterRegistry meters = io.micrometer.core.instrument.Metrics.globalRegistry;
 
     @org.springframework.beans.factory.annotation.Autowired
     public SignatureAttestationService(VerificationService verifications, JdbcTemplate jdbc, FileStorage storage,
@@ -53,6 +54,9 @@ public class SignatureAttestationService {
         else if (config.mock()) secret = DEMO_SECRET.getBytes(StandardCharsets.UTF_8);
         else { secret = new byte[32]; new SecureRandom().nextBytes(secret); }
     }
+    /** Counts check results for the admin dashboard; absent in unit tests, which keep the no-op global registry. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void meters(io.micrometer.core.instrument.MeterRegistry meters) { this.meters = meters; }
 
     public PdfFile attestation(Authentication auth, String organization, String id) {
         return blank(Purpose.SCHOOL_VERIFICATION, fields(verifications.detail(auth, organization, id, false)));
@@ -91,6 +95,13 @@ public class SignatureAttestationService {
      */
     public SignatureCheckView checkEvidence(Purpose purpose, String recordId, int submissionNo, List<String> evidenceFileIds,
                                             String declaredTaxCode, boolean showCode) {
+        var view = inspect(purpose, recordId, submissionNo, evidenceFileIds, declaredTaxCode, showCode);
+        meters.counter("utbridora.signature.checks", "purpose", purpose.name(), "result", view.status()).increment();
+        return view;
+    }
+
+    private SignatureCheckView inspect(Purpose purpose, String recordId, int submissionNo, List<String> evidenceFileIds,
+                                       String declaredTaxCode, boolean showCode) {
         String code = code(purpose, recordId), shownCode = showCode ? code : null, mode = config.mock() ? "MOCK" : "LIVE";
         Instant now = clock.instant();
         if (!config.enabled()) return empty(recordId, submissionNo, "OFF", "DISABLED", shownCode, List.of("Chức năng kiểm chữ ký số đang tắt."), now);

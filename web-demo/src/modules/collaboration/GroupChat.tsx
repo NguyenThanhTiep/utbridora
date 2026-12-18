@@ -140,7 +140,7 @@ export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType =
   const views = [
     { id: 'chat', label: 'Hội thoại', content: null },
     ...(ownerType !== 'SCREENING_CASE' ? [{ id: 'meetings', label: 'Lịch họp', content: null }] : []),
-    { id: 'notifications', label: 'Thông báo & email', content: null },
+    { id: 'notifications', label: 'Thông báo và email', content: null },
   ];
   const roomContent = <>
     {calendarBusy && activeView !== 'meetings' && <Notice title="Lịch họp đang hoạt động">Phiên họp hoặc nội dung đang soạn được giữ nguyên. Mở Lịch họp để tiếp tục.</Notice>}

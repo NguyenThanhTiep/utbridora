@@ -13,6 +13,7 @@ type Meeting = { id: string; state: string; scheduleVersion: number; version: nu
 type Admission = { id: string; userId: string; state: string; version: number; expiresAt: string };
 type Credential = { serverUrl: string; accessToken: string; expiresAt: string; participantIdentity: string };
 type Operation = { id: string; state: string };
+const emptyParticipantNames: Record<string, string> = {};
 type Intent = { kind: string; path: string; key: string; body: string };
 class MediaConnectionError extends Error {}
 async function microphoneErrorMessage(error: unknown) {
@@ -41,7 +42,7 @@ export function MeetingRoom({ initial, title, visible, showParticipantNames, gro
   const [syncing, setSyncing] = useState(false);
   const [needsRecovery, setNeedsRecovery] = useState(false), [leaving, setLeaving] = useState(false);
   const [resumeAfterCleanup, setResumeAfterCleanup] = useState(false);
-  const [participantNames, setParticipantNames] = useState<Record<string, string>>({});
+  const [participantNames, setParticipantNames] = useState<Record<string, string>>(emptyParticipantNames);
   const [microphoneId, setMicrophoneId] = useState('');
   const [microphoneInputs, setMicrophoneInputs] = useState<MediaDeviceInfo[]>([]);
   const resumed = useRef(false);
@@ -55,7 +56,7 @@ export function MeetingRoom({ initial, title, visible, showParticipantNames, gro
   if(labels.current.scope!==labelScope)labels.current={scope:labelScope,label:numberedLabels('Người tham dự')};
   const host = meeting.hostUserId === userId, terminal = ['ENDING', 'ENDED', 'CANCELLED'].includes(meeting.state);
   useEffect(() => { callback.current(busy || !!pending || !!room.current); }, [busy, pending, connection]);
-  async function disconnect() { const old = room.current; room.current = null; setParticipantNames({}); if (old) await old.disconnect(true); redraw(value => value + 1); }
+  async function disconnect() { const old = room.current; room.current = null; setParticipantNames(emptyParticipantNames); if (old) await old.disconnect(true); redraw(value => value + 1); }
   function denied(e: unknown) { if (!(e instanceof ApiError) || ![401, 403, 404].includes(e.status) || e.errorCode === 'CSRF_INVALID') return false; epoch.current++; locked.current = false; forgetMeeting(userId, initial.id); setBusy(false); setLost(true); setPending(null); setQueue([]); setAdmission(null); setOperation(null); setError('Quyền vào cuộc họp đã thay đổi.'); void disconnect();parentDenied.current?.(e); return true; }
   async function refresh(generation = epoch.current, force=false) {
     if(!live.current||generation!==epoch.current)return;
@@ -67,14 +68,15 @@ export function MeetingRoom({ initial, title, visible, showParticipantNames, gro
       if (!live.current || generation !== epoch.current || request !== reads.current) return; setMeeting(old => value.version >= old.version ? value : old);parentChanged.current?.(value);
       if(room.current && value.capabilities && !value.capabilities.includes('MEDIA_ACTIVE')){await disconnect();setConnection('Quyền hoặc thời gian tham dự đã kết thúc.');}
       if (['ENDING', 'ENDED', 'CANCELLED'].includes(value.state)) { forgetMeeting(userId, initial.id); await disconnect(); setConnection(value.state === 'ENDING' ? 'Đang kết thúc và thu hồi phiên' : 'Cuộc họp đã kết thúc hoặc bị hủy'); setQueue([]); }
+      const activeRoom = room.current;
+      if (activeRoom && showParticipantNames && value.capabilities?.includes('MEDIA_ACTIVE')) {
+        const names = await api<Record<string, string>>('/meetings/' + initial.id + '/media-participants').catch(() => emptyParticipantNames);
+        if (names && live.current && generation === epoch.current && request === reads.current && activeRoom === room.current) setParticipantNames(names);
+      }
+      if (!live.current || generation !== epoch.current || request !== reads.current) return;
       if (opRef.current && !['CONFIRMED'].includes(opRef.current.state)) { const op = await api<Operation>('/meetings/' + initial.id + '/media-operations/' + opRef.current.id); if (live.current && generation === epoch.current && request === reads.current) { setOperation(op); if (op.state === 'CONFIRMED') setNotice('Đã xác nhận thu hồi trên máy chủ cuộc gọi.'); } }
       if (host && value.state === 'OPEN') { const q = await api<{ content: Admission[] }>('/meetings/' + initial.id + '/admissions'); if (live.current && generation === epoch.current && request === reads.current) setQueue(q.content); }
       if (admissionRef.current && ['WAITING', 'APPROVED'].includes(admissionRef.current.state)) { const own = await api<Admission>('/meetings/' + initial.id + '/admissions/' + admissionRef.current.id); if (live.current && generation === epoch.current && request === reads.current) setAdmission(own); }
-      const activeRoom = room.current;
-      if (activeRoom && showParticipantNames && value.capabilities?.includes('MEDIA_ACTIVE')) {
-        const names = await api<Record<string, string>>('/meetings/' + initial.id + '/media-participants').catch(() => null);
-        if (names && live.current && generation === epoch.current && request === reads.current && activeRoom === room.current) setParticipantNames(names);
-      }
       if (live.current && generation === epoch.current && request === reads.current) setSyncing(false);
     } catch (e) { if (live.current && generation === epoch.current && request === reads.current && !denied(e)) setSyncing(true); }
     finally{refreshing.current=false;if(refreshAgain.current&&live.current&&generation===epoch.current&&!locked.current){refreshAgain.current=false;void refresh(generation);}}
@@ -343,9 +345,9 @@ export function MeetingRoom({ initial, title, visible, showParticipantNames, gro
         microphoneSettings={{ selected: microphoneId, inputs: microphoneInputs, onOpen: () => void readMicrophones(), onSelect: input => void useMicrophone(input) }}
         audioBlocked={!room.current.canPlaybackAudio} onAudio={() => { void room.current?.startAudio().catch(() => setError('Chưa phát được âm thanh. Hãy thử lại.')); }}
         onDevice={kind => void device(kind)} onLeave={() => command('leave', '/leave', {})}
-        participants={participants.map((p, index) => ({ identity: p.identity || 'local', own: p === local,
+        participants={participants.map(p => ({ identity: p.identity || 'local', own: p === local,
           label: p === local ? (participantNames[p.identity] ? `${participantNames[p.identity]} (Bạn)` : 'Bạn')
-            : participantNames[p.identity] || `Người tham dự ${index}`, microphone: p.isMicrophoneEnabled, camera: p.isCameraEnabled,
+            : participantNames[p.identity] || labels.current.label(p.identity), microphone: p.isMicrophoneEnabled, camera: p.isCameraEnabled,
           tracks: [...p.trackPublications.values()].flatMap(pub => pub.track && !pub.isMuted ? [{ id: pub.trackSid, source: pub.source, track: pub.track }] : []),
         }))} /></Suspense>}
       {host && meeting.state === 'OPEN' && <>

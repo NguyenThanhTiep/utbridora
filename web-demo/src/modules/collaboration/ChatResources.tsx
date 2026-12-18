@@ -45,7 +45,7 @@ export function ChatResourceLink({ resource, groupId, contextId }: { resource: C
       if(resource.resourceType==='FREELANCE_DELIVERY'){
         const d=await api<{agreementId:string;versionNo:number;artifact:{kind:string;note:string|null}}>(`/freelance/deliveries/${resource.resourceId}`,init);
         if(d.agreementId!==groupId)throw new Error('Target access changed');
-        if(!controller.signal.aborted)setView({title:'Bàn giao phiên bản '+d.versionNo,description:d.artifact.note||'Xem sản phẩm và tệp trong mục Bàn giao & nghiệm thu của agreement.'});return;
+        if(!controller.signal.aborted)setView({title:'Bàn giao phiên bản '+d.versionNo,description:d.artifact.note||'Xem sản phẩm và tệp trong mục Bàn giao và nghiệm thu của thỏa thuận.'});return;
       }
       if (resource.resourceType === 'WEEKLY_REPORT') {
         const report = await api<{ weekStart: string; completedWork: string }>(`/t3/reports/${resource.resourceId}`, init);

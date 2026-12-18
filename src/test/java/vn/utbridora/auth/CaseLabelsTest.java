@@ -19,7 +19,9 @@ class CaseLabelsTest {
     final PlacementCandidateIdentity identities=mock(PlacementCandidateIdentity.class);
     final TestingAuthenticationToken actor=new TestingAuthenticationToken("viewer","unused");
     final UUID id=UUID.randomUUID();
-    final CaseLabels labels=new CaseLabels(workspace,jdbc,identities);
+    final InternshipNameSharing nameSharing=mock(InternshipNameSharing.class);
+    final OperationsAccess operationsAccess=mock(OperationsAccess.class);
+    final CaseLabels labels=new CaseLabels(workspace,jdbc,identities,nameSharing,operationsAccess);
     @BeforeEach void row() throws Exception {
         var rs=mock(ResultSet.class);
         var values=Map.of("id",id.toString(),"student_user_id","student","enterprise_org_id","enterprise","term_id","term",

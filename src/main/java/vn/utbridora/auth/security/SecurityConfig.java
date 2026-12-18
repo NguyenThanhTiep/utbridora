@@ -56,6 +56,8 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.POST,"/api/v1/integrations/livekit/webhooks").permitAll()
                 .requestMatchers("/api/v1/collaboration/**","/api/v1/notifications/**","/api/v1/notification-center/**","/api/v1/realtime/events","/api/v1/meetings/**","/api/v1/screening/**").authenticated()
                .requestMatchers(HttpMethod.GET,"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+               // Only exposed by compose.monitoring.yaml; nginx proxies /api only and the backend publishes no port, so just Prometheus reaches it.
+               .requestMatchers(HttpMethod.GET,"/actuator/prometheus").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/auth/login","/api/v1/auth/password/forgot",
                        "/api/v1/auth/password/reset","/api/v1/auth/invitations/accept").permitAll()
                .requestMatchers(HttpMethod.POST,"/api/v1/onboarding/registrations","/api/v1/onboarding/email-verifications/resend","/api/v1/onboarding/email-verifications/accept").permitAll()

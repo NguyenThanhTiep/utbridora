@@ -32,7 +32,7 @@ export function CooperationComposer({ org, demands, termNames = {}, busy, close,
     </div></fieldset>
     {demand && <section className="enterprise-coop-preview" aria-label="Nhu cầu đã chọn"><h4>{demand.data.title}</h4>
       <dl><div><dt>Chỉ tiêu tuyển</dt><dd>{demand.data.quantity} vị trí</dd></div>
-        <div><dt>Kỳ &amp; thời gian thực tập</dt><dd>{termNames[demand.data.termId] ? `${termNames[demand.data.termId]} · ` : ''}{formatDateDMY(demand.data.required.dateRange.startDate)} – {formatDateDMY(demand.data.required.dateRange.endDate)}</dd></div>
+        <div><dt>Kỳ và thời gian thực tập</dt><dd>{termNames[demand.data.termId] ? `${termNames[demand.data.termId]} · ` : ''}{formatDateDMY(demand.data.required.dateRange.startDate)} – {formatDateDMY(demand.data.required.dateRange.endDate)}</dd></div>
         <div><dt>Tiêu chí kỹ năng</dt><dd>{demand.data.required.skills.length} bắt buộc · {demand.data.preferred.length} ưu tiên</dd></div></dl>
     </section>}
     <div className="t5-rule-note" role="note"><Icon name="shield" size={18} /><div><strong>Điều kiện gửi hợp tác</strong><p>Doanh nghiệp cần được xác minh trên hệ thống và được chính trường tiếp nhận phê duyệt hồ sơ xác minh.</p></div></div>

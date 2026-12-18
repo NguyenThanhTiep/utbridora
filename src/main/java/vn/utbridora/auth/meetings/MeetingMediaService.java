@@ -33,7 +33,7 @@ public class MeetingMediaService {
             var meeting = row(id);
             var access = access(auth, meeting);
             eligible(auth, access, meeting);
-            if (!"GROUP".equals(access.ownerType()) || !"OPEN".equals(meeting.get("state"))) {
+            if (!Set.of("GROUP", "SCREENING_CASE").contains(access.ownerType()) || !"OPEN".equals(meeting.get("state"))) {
                 throw failure(404, "RESOURCE_NOT_FOUND");
             }
             var identities = jdbc.queryForList("""
@@ -47,7 +47,7 @@ public class MeetingMediaService {
             }
             var users = new HashSet<String>();
             identities.forEach(identity -> users.add(identity.get("user_id").toString()));
-            var labels = names.labels(auth, access, users);
+            var labels = names.meetingLabels(auth, access, users);
             var result = new HashMap<String, String>();
             for (var identity : identities) {
                 var label = labels.get(identity.get("user_id").toString());

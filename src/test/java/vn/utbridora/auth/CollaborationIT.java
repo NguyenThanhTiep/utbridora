@@ -216,6 +216,43 @@ class CollaborationIT extends T3OperationsIT {
         jdbc.update("UPDATE internship_context_assignments SET active=false WHERE id=?",mentorAssignment);
         roster=json.readTree(ok(h.call("GET",endpoint,null,null,false),200));assertNull(roster.get("userNames").get(mentor.id));
     }
+    @Test void studentSharesOnlyRosterNameUntilRevokedWithExistingCase() throws Exception {
+        String academicName="Sinh viên kiểm thử chia sẻ tên";
+        String termCode=jdbc.queryForObject("SELECT term_code FROM terms WHERE id=?",String.class,term);
+        String rosterId=id();
+        jdbc.update("""
+            INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at)
+            VALUES(?,?,'TEST-NAME-SHARE',?,?,?,'TEST',?,UTC_TIMESTAMP(6))
+            """,rosterId,school,student.id,academicName,student.email,termCode);
+        jdbc.update("""
+            INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,created_at)
+            VALUES(?,?,?,?,?,?,UTC_TIMESTAMP(6))
+            """,id(),rosterId,termCode,student.id,school,term);
+        String share="/t3/me/placements/"+placement+"/name-sharing";
+        String roster="/t3/groups/"+group+"/members";
+        String labels="/t3/case-labels?caseIds="+caseValue;
+        var permission=Map.of("enabled",true,"expectedVersion",0);
+        assertEquals(422,st.call("POST",share,permission,id(),true).statusCode());
+        jdbc.update("INSERT INTO school_sharing_policies VALUES(?,?,1,JSON_ARRAY('displayName'),UTC_TIMESTAMP(6),?)",school,term,staff.id);
+        assertFalse(json.readTree(ok(st.call("GET",share,null,null,false),200)).get("enabled").asBoolean());
+        assertEquals(404,login(otherStudent,null).call("POST",share,permission,id(),true).statusCode());
+        assertEquals(403,st.call("POST",share,permission,id(),false).statusCode());
+        String key=id();
+        var saved=json.readTree(ok(st.call("POST",share,permission,key,true),200));
+        assertTrue(saved.get("enabled").asBoolean());
+        assertEquals(saved,json.readTree(ok(st.call("POST",share,permission,key,true),200)));
+        var member=json.readTree(ok(h.call("GET",roster,null,null,false),200)).get("members").get(0);
+        assertEquals(academicName,member.get("studentName").asString());
+        assertTrue(member.get("studentCode").isNull());
+        assertEquals(academicName,json.readTree(ok(m.call("GET",labels,null,null,false),200)).get(0).get("displayName").asString());
+        assertTrue(json.readTree(ok(st.call("GET",labels,null,null,false),200)).get(0).get("displayName").isNull());
+        jdbc.update("UPDATE school_sharing_policies SET allowed_fields=JSON_ARRAY('skills') WHERE school_org_id=? AND term_id=?",school,term);
+        assertFalse(ok(h.call("GET",roster,null,null,false),200).contains(academicName));
+        assertEquals(409,st.call("POST",share,Map.of("enabled",false,"expectedVersion",0),id(),true).statusCode());
+        assertFalse(json.readTree(ok(st.call("POST",share,Map.of("enabled",false,"expectedVersion",1),id(),true),200)).get("enabled").asBoolean());
+        jdbc.update("UPDATE school_sharing_policies SET allowed_fields=JSON_ARRAY('displayName') WHERE school_org_id=? AND term_id=?",school,term);
+        assertFalse(ok(h.call("GET",roster,null,null,false),200).contains(academicName));
+    }
     @Test void onlyTheSenderCanSeeConfirmedReadersInTheCurrentGroup() throws Exception {
         var sent = json.readTree(postMessage(h, "Cập nhật tiến độ"));
         String readers = path() + "/messages/" + sent.get("id").asString() + "/readers";

@@ -699,7 +699,7 @@ test('school overview keeps four scoped KPIs and student import is available onl
   await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
   await nav.getByRole('button', { name: 'Sinh viên', exact: true }).click();
-  await openWorkspacePage(page, "Danh sách & kích hoạt");
+  await openWorkspacePage(page, "Danh sách và kích hoạt");
   await expect(panel).toBeVisible();
   await expect(panel.getByText('Hướng dẫn cấu trúc cột và lưu ý nhập file', { exact: true })).toBeVisible();
   await expect(panel.getByLabel('Kỳ nhập danh sách', { exact: true })).toHaveValue('');
@@ -1955,6 +1955,20 @@ async function openEnterpriseCooperations(page: Page) {
   await expect(page.locator('.enterprise-cooperation-workspace')).toBeVisible();
 }
 
+test('enterprise cooperation shows the readable term in the list and detail', async ({ page }) => {
+  await session(page);
+  await page.route('**/api/v1/enterprise/demand-references/terms?*', route => route.fulfill({ json: rows([{
+    termId: term, termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07',
+  }]) }));
+  await openEnterpriseCooperations(page);
+  const table = page.getByRole('table', { name: 'Đề nghị hợp tác của doanh nghiệp' });
+  await expect(table.locator('.enterprise-coop-term').first()).toHaveText('Kỳ thực tập 2026–2027');
+  await expect(table).not.toContainText('utb-synth-');
+  await table.getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
+  const context = page.getByRole('dialog').locator('.enterprise-coop-detail-context');
+  await expect(context.getByText('Kỳ thực tập 2026–2027', { exact: true })).toBeVisible();
+});
+
 test('enterprise cooperation searches real demand and school names and labels page-only counts', async ({ page }) => {
   await session(page);
   const nextSchool = '66666666-6666-4666-8666-666666666666';
@@ -2141,7 +2155,15 @@ for (const width of [1440, 390, 320]) test(`enterprise final review keeps verifi
   await task.getByRole('button', { name: 'Xem hồ sơ', exact: false }).click();
   const workspace = page.locator('.enterprise-verifications-workspace');
   await expect(workspace.locator('.verification-contact').getByRole('link', { name: verification.data.contactEmail, exact: true })).toHaveAttribute('href', 'mailto:' + verification.data.contactEmail);
-  await page.getByRole('dialog').getByRole('button', { name: 'Đóng chi tiết', exact: true }).click();
+  const detailHeader = page.getByRole('dialog').locator('.verification-detail-header');
+  const closeDetail = detailHeader.getByRole('button', { name: 'Đóng chi tiết', exact: true });
+  const headerBox = (await detailHeader.boundingBox())!;
+  const closeBox = (await closeDetail.boundingBox())!;
+  const titleBox = (await detailHeader.getByRole('heading').boundingBox())!;
+  expect(closeBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width);
+  expect(Math.abs(headerBox.x + headerBox.width - closeBox.x - closeBox.width)).toBeLessThan(2);
+  expect(Math.abs(titleBox.y - closeBox.y)).toBeLessThan(4);
+  await closeDetail.click();
   await expect(workspace.getByRole('rowheader').first()).toContainText('Trường Đại học Giao thông vận tải TP.HCM');
   const hint = workspace.locator('.verification-submit-hint');
   await expect(hint).toHaveText('Chọn Bổ sung hồ sơ để thêm tài liệu minh chứng trước khi gửi.');

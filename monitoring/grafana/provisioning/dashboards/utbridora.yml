@@ -1,0 +1,10 @@
+# Nạp dashboard từ monitoring/grafana/dashboards; sửa dashboard bằng file trong repo, không sửa trên giao diện.
+apiVersion: 1
+providers:
+  - name: utbridora
+    folder: UTBridora
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/dashboards

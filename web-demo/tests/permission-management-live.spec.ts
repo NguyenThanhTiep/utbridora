@@ -23,7 +23,7 @@ test('desktop permission hub amends then revokes through the real authority boun
   const openDetail = async () => {
     const card = page.locator('.permission-card').filter({ hasText: cfg.targetEmail });
     await expect(card).toHaveCount(1);
-    await card.getByRole('button', { name: 'Chi tiết & điều chỉnh', exact: true }).click();
+    await card.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true }).click();
     return page.getByRole('dialog', { name: 'Chi tiết phân quyền', exact: true });
   };
   await page.setViewportSize({ width: 1440, height: 1000 });

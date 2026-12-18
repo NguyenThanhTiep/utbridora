@@ -1,18 +1,17 @@
 #root#root .student-task-drawer {
-  inset: 0 0 0 auto; translate: none; margin: 0; width: min(740px, calc(100vw - 32px));
-  height: 100dvh; max-height: 100dvh; padding: 0; border: 0; border-left: 1px solid #c9dfe0;
-  border-radius: 22px 0 0 22px; clip-path: none; background: #fff; color: #173649;
-  box-shadow: -18px 0 70px #12384930; font-size: 14px; line-height: 1.6;
+  --student-task-dialog-gutter: clamp(14px, 3vw, 28px);
+  width: min(740px, calc(100% - 24px)); padding: 0; border-color: #c9dfe0;
+  background: #fff; color: #173649; font-size: 14px; line-height: 1.6;
 }
 #root#root .student-task-drawer::backdrop { background: #15394755; backdrop-filter: blur(2px); }
 #root#root .student-drawer-heading {
   position: sticky; top: 0; z-index: 3; display: flex; align-items: start; justify-content: space-between;
-  gap: 20px; padding: 24px 28px; background: #fff; border-bottom: 1px solid #e1ebf1;
+  gap: 16px; padding: 24px var(--student-task-dialog-gutter); background: #fff; border-bottom: 1px solid #e1ebf1;
 }
 #root#root .student-drawer-heading h3 { margin: 7px 0 0; font-size: 22px; line-height: 1.4; color: #153849; overflow-wrap: anywhere; }
 .student-drawer-eyebrow { color: #078577; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
 #root#root .student-drawer-heading > button { flex-shrink: 0; padding: 9px; border-radius: 50%; min-width: 38px; }
-#root#root .student-task-drawer .student-task-detail { padding: 24px 28px !important; display: grid; gap: 18px; }
+#root#root .student-task-drawer .student-task-detail { padding: 24px var(--student-task-dialog-gutter) !important; display: grid; gap: 18px; }
 #root#root .student-task-drawer .student-task-description { margin: 0; color: #526a7c; white-space: pre-wrap; }
 #root#root .student-task-drawer .student-task-detail-meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 12px; }
 #root#root .student-task-drawer .student-task-detail-meta > span { padding: 5px 10px; border-radius: 7px; background: #edf5f7; color: #31586a; }
@@ -27,9 +26,158 @@
 #root#root .student-task-drawer :is(h4,h5) { margin: 0; color: #173649; }
 #root#root .student-task-drawer h4 { font-size: 16px; }
 #root#root .student-task-drawer h5 { font-size: 14px; }
-#root#root .student-task-drawer .t3-submission-record { padding: 18px; border: 1px solid #dfe9f0; border-radius: 14px; background: #fbfdff; box-shadow: none; }
-#root#root .student-task-drawer .t3-submission-record p { margin: 8px 0; }
-#root#root .student-task-drawer .t3-submission-feedback { margin-top: 18px; padding: 14px; border: 0; border-left: 3px solid #139786; border-radius: 0 10px 10px 0; background: #edf8f5; }
+#root#root .student-task-drawer .t3-submission-record {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #d9e6ee;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+#root#root .student-task-drawer .t3-submission-record p { margin: 0; }
+#root#root .student-task-drawer .t3-sub-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eef2f6;
+}
+#root#root .student-task-drawer .t3-sub-head h5 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #0f172a;
+}
+#root#root .student-task-drawer .t3-sub-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+#root#root .student-task-drawer .t3-sub-timeliness {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+#root#root .student-task-drawer .t3-sub-timeliness.is-ontime {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+#root#root .student-task-drawer .t3-sub-timeliness.is-late {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+#root#root .student-task-drawer .t3-sub-note {
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e6edf4;
+  color: #1e293b;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+#root#root .student-task-drawer .t3-submission-files {
+  display: grid;
+  gap: 8px;
+}
+#root#root .student-task-drawer .t3-sub-files-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+#root#root .student-task-drawer .t3-sub-files-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback {
+  display: grid;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 16px 18px;
+  border: 1px solid #d5e8e1;
+  border-left: 4px solid #0f766e;
+  border-radius: 12px;
+  background: #f2fbf8;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback[data-verdict="REQUEST_REVISION"] {
+  border-color: #fde68a;
+  border-left-color: #d97706;
+  background: #fffdf5;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback[data-verdict="PENDING"] {
+  border-color: #e2e8f0;
+  border-left-color: #94a3b8;
+  background: #f8fafc;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback > * {
+  order: unset;
+  flex: unset;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#root#root .student-task-drawer .t3-feedback-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+#root#root .student-task-drawer .t3-feedback-head h5 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+#root#root .student-task-drawer .t3-feedback-verdict {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+#root#root .student-task-drawer .t3-feedback-verdict.is-accept {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+#root#root .student-task-drawer .t3-feedback-verdict.is-revision {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback > p.t3-feedback-body {
+  color: #0f172a;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback > p.t3-feedback-author {
+  padding-top: 10px;
+  border-top: 1px dashed rgba(15, 23, 42, 0.14);
+  font-size: 13px;
+  color: #475569;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback > p.t3-feedback-author strong {
+  color: #0f172a;
+  font-weight: 650;
+}
+#root#root .student-task-drawer section[aria-label="Nhận xét bài nộp đã lưu"].t3-submission-feedback > p.t3-feedback-empty {
+  font-size: 13.5px;
+  color: #475569;
+}
 #root#root .student-task-drawer .student-task-comment { padding: 12px 16px; border: 1px solid #e1ebf1; border-radius: 14px; background: #f7fafc; }
 #root#root .student-task-drawer .student-task-comment p:first-child { margin: 0 0 6px; color: #607789; font-size: 12px; }
 #root#root .student-task-drawer .student-task-comment p:last-child { margin: 0; }
@@ -39,6 +187,19 @@
 #root#root .student-task-drawer :is(input,textarea,select) { box-sizing: border-box; width: 100%; max-width: 100%; font-size: 14px; }
 #root#root .student-task-drawer textarea { min-height: 90px; resize: vertical; }
 #root#root .student-task-drawer form button { justify-self: start; }
+#root#root .student-task-drawer .student-submit-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+#root#root .student-task-drawer .student-submit-fields > :not(.student-submit-field) { grid-column: 1 / -1; }
+#root#root .student-task-drawer .student-submit-fields .student-submit-field { min-width: 0; }
+#root#root .student-task-drawer .student-submit-fields .student-submit-field > :is(select, input) {
+  height: 40px; min-height: 40px; margin-top: 0;
+}
+@media (min-width: 640px) {
+  #root#root .student-task-drawer .student-submit-fields[data-artifact-mode="url"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 #root#root .student-task-workbench .student-column-cards article.is-selected { outline: 2px solid #139786; outline-offset: 2px; }
 .student-term-extra { flex: 1; min-width: 0; }
 .student-term-extra summary { cursor: pointer; color: #078577; font-weight: 600; font-size: 12px; }

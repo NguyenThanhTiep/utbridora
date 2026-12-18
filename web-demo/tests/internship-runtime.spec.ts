@@ -13,7 +13,7 @@ test('HR and Mentor navigate their actual assigned cohort and group', async ({ p
     // ENTERPRISE accounts may land on their portal overview; enter T3 through its menu.
     await openWorkspacePage(page, 'Không gian thực tập');
     await page.getByLabel('Phân công đang làm việc').selectOption(assignment);
-    await page.getByRole('button', { name: email === process.env.E2E_T3_HR_EMAIL ? 'Nhóm thực tập' : 'Nhóm được giao', exact: true }).click();
+    await openWorkspacePage(page, email === process.env.E2E_T3_HR_EMAIL ? 'Nhóm thực tập' : 'Nhóm được giao');
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(process.env.E2E_T3_COHORT!);
     const groupCard = page.locator('#t3-open-group-' + process.env.E2E_T3_GROUP!);
     await expect(groupCard).toBeVisible();

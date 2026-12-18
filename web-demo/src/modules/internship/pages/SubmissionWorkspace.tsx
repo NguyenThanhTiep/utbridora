@@ -81,9 +81,9 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
       event.preventDefault(); if (!(artifactMode==='url'?httpsArtifact(url):fileIds.length>0&&filesReady) || !textWithin(note, 0, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/submissions',
         { expectedAssignmentVersion: current.version, fileIds:artifactMode==='files'?fileIds:[], url:artifactMode==='url'?url:null, note: note.trim() || null }, () => { setUrl('');setFileIds([]);setNote('');setSelectedReview('');reload();onChanged?.(); });
-    }}><fieldset disabled={blocked}><legend>Nộp sản phẩm nhiệm vụ</legend>
-      <label>Hình thức bài nộp<select value={artifactMode} onChange={e=>setArtifactMode(e.target.value as 'url'|'files')}><option value="url">Đường dẫn HTTPS</option><option value="files">Bộ tệp PDF/ZIP</option></select></label>
-      {artifactMode==='url'?<><label>Đường dẫn bài nộp HTTPS<input type="url" required value={url} onChange={event => setUrl(event.target.value)} /></label>
+    }}><fieldset className="student-submit-fields" data-artifact-mode={artifactMode} disabled={blocked}><legend>Nộp sản phẩm nhiệm vụ</legend>
+      <label className="student-submit-field">Hình thức bài nộp<select value={artifactMode} onChange={e=>setArtifactMode(e.target.value as 'url'|'files')}><option value="url">Đường dẫn HTTPS</option><option value="files">Bộ tệp PDF/ZIP</option></select></label>
+      {artifactMode==='url'?<><label className="student-submit-field">Đường dẫn bài nộp HTTPS<input type="url" required value={url} onChange={event => setUrl(event.target.value)} /></label>
       {url && !httpsArtifact(url) && <p role="alert">Dùng URL https:// hợp lệ, không chứa tài khoản hoặc mật khẩu.</p>}</>:<BoundFiles key={current.assignmentId+(contextId||'')} scope={{resourceType:'TASK_ASSIGNMENT',resourceId:current.assignmentId,purpose:'SUBMISSION',contextId}} ids={fileIds} onChange={setFileIds} onReady={setFilesReady} onDenied={denied} disabled={blocked}/>}
       <label>Ghi chú bài nộp<textarea value={note} onChange={event => setNote(event.target.value)} /></label>
       {!textWithin(note, 0, 2000) && <p role="alert">Ghi chú tối đa 2.000 ký tự.</p>}
@@ -97,12 +97,14 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     {student && tab==='history' && history.length>0 && <label>Phiên bản bài nộp<select aria-label="Phiên bản bài nộp" value={reviewedSubmission?.submissionId || ''} onChange={e=>setSelectedReview(e.target.value)}>{[...history].sort((a,b)=>b.versionNo-a.versionNo).map(item=><option key={item.submissionId} value={item.submissionId}>Bản v{item.versionNo}{item.submissionId===current.currentSubmissionId?' · Hiện tại':''}</option>)}</select></label>}
     {loading ? <p role="status">Đang tải bài nộp…</p> : historyError ? <p role="alert">{historyError}</p>
       : history.length === 0 ? <p>Chưa có bài nộp cho nhiệm vụ này.</p> : history.filter(item=>!student || item.submissionId===(tab==='history'?reviewedSubmission?.submissionId:current.currentSubmissionId)).map(item => <article className="panel t3-submission-record" key={item.submissionId}>
-        <h5>Bản nộp v{item.versionNo}{item.submissionId === current.currentSubmissionId ? ' · Hiện tại' : ''}</h5>
-        <p>{formatDateTimeDMY(item.submittedAt)} · {item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</p>
+        <div className="t3-sub-head">
+          <h5>Bản nộp v{item.versionNo}{item.submissionId === current.currentSubmissionId ? ' · Hiện tại' : ''}</h5>
+          <p className="t3-sub-meta"><span>{formatDateTimeDMY(item.submittedAt)}</span><span className={'t3-sub-timeliness ' + (item.lateFlag ? 'is-late' : 'is-ontime')}>{item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</span></p>
+        </div>
         {item.url && (httpsArtifact(item.url) ? <a href={item.url} target="_blank" rel="noopener noreferrer">Mở URL bản v{item.versionNo}</a> : <p>URL không hợp lệ; không mở liên kết.</p>)}
-        {item.note && <p className="t3-preserve-text">{item.note}</p>}
-        {item.fileIds.length > 0 && <div className="t3-submission-files"><p>{item.fileIds.length} tệp đính kèm</p>
-          <div>{item.fileIds.map((id,i)=><BoundDownload key={id} id={id} contextId={contextId} onDenied={denied} label={'Tải tệp '+(i+1)+' · bản v'+item.versionNo}/>)}</div>
+        {item.note && <p className="t3-preserve-text t3-sub-note">{item.note}</p>}
+        {item.fileIds.length > 0 && <div className="t3-submission-files"><p className="t3-sub-files-label">{item.fileIds.length} tệp đính kèm</p>
+          <div className="t3-sub-files-list">{item.fileIds.map((id,i)=><BoundDownload key={id} id={id} contextId={contextId} onDenied={denied} label={'Tải tệp '+(i+1)+' · bản v'+item.versionNo}/>)}</div>
         </div>}
         {!student && history.length > 1 && <button type="button" className="secondary" aria-pressed={reviewedSubmission?.submissionId === item.submissionId}
           onClick={() => setSelectedReview(item.submissionId)}>Xem nhận xét bản v{item.versionNo}</button>}
@@ -160,14 +162,16 @@ function SubmissionFeedback({ submission, contextId, denied, student, userNames 
   if (!student && !loading && !message && !review) {
     return <section className="muted" aria-label="Nhận xét bài nộp đã lưu"><p>Bản nộp này chưa có nhận xét.</p></section>;
   }
-  return <section className="t3-submission-feedback" aria-label="Nhận xét bài nộp đã lưu">
-    <h5>Nhận xét đã lưu · bản v{submission.versionNo}</h5>
+  return <section className="t3-submission-feedback" data-verdict={review?.verdict || 'PENDING'} aria-label="Nhận xét bài nộp đã lưu">
+    <div className="t3-feedback-head">
+      <h5>Nhận xét của người hướng dẫn · Lần nộp {submission.versionNo}</h5>
+      {review && <span className={'t3-feedback-verdict ' + (review.verdict === 'ACCEPT' ? 'is-accept' : 'is-revision')}>Kết quả: {review.verdict === 'ACCEPT' ? 'Chấp nhận' : 'Yêu cầu sửa'}</span>}
+    </div>
     {loading ? <p role="status">Đang tải nhận xét…</p> : message ? <>
       <p role="alert">{message}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Tải lại nhận xét bài nộp</button>
     </> : review ? <>
-      <p>Kết quả: {review.verdict === 'ACCEPT' ? 'Chấp nhận' : 'Yêu cầu sửa'}</p>
-      <p>Người nhận xét: {student ? (userNames?.[review.reviewerUserId] || 'Mentor') : <strong title={review.reviewerUserId}>{userNames?.[review.reviewerUserId] || formatUserLabel(review.reviewerUserId, undefined, 'Mentor')}</strong>} · {formatDateTimeDMY(review.createdAt)}</p>
-      <p className="t3-preserve-text">{review.comment}</p>
-    </> : <p>{student?'Đang chờ Mentor phản hồi.':'Bản nộp này chưa có nhận xét.'}</p>}
+      <p className="t3-preserve-text t3-feedback-body">{review.comment}</p>
+      <p className="t3-feedback-author">Người nhận xét: <strong title={student ? undefined : review.reviewerUserId}>{userNames?.[review.reviewerUserId] || (student ? 'Người hướng dẫn' : formatUserLabel(review.reviewerUserId, undefined, 'Người hướng dẫn'))}</strong> · {formatDateTimeDMY(review.createdAt)}</p>
+    </> : <p className="t3-feedback-empty">{student?'Đang chờ Mentor phản hồi.':'Bản nộp này chưa có nhận xét.'}</p>}
   </section>;
 }

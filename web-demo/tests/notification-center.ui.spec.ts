@@ -86,27 +86,27 @@ for(const variant of [
   {mode:'bell',role:'ADMIN',width:1280,height:720},
   {mode:'bell',role:'SCHOOL_STAFF',width:1440,height:900},
   {mode:'bell',role:'ENTERPRISE',width:1920,height:1080},
-  {mode:'student-tab',role:'STUDENT',width:1440,height:900},
-  {mode:'student-tab',role:'STUDENT',width:1920,height:1080},
+  {mode:'student-bell',role:'STUDENT',width:1440,height:900},
+  {mode:'student-bell',role:'STUDENT',width:1920,height:1080},
   {mode:'chat-tab',role:'ENTERPRISE',width:1280,height:800},
 ])test(`bounded notification results keep filters accessible in ${variant.mode} ${variant.role} at ${variant.width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width:variant.width,height:variant.height});
   const f=await populatedInbox(page,variant.role);
-  if(variant.mode==='bell'){
-    await page.goto('/tai-khoan');await page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true}).click();
-  }else if(variant.mode==='student-tab'){
-    await page.goto('/thuc-tap/nhiem-vu');await page.getByRole('tab',{name:'Thông báo',exact:true}).click();
+  const usesBell=variant.mode!=='chat-tab';
+  if(usesBell){
+    await page.goto(variant.mode==='student-bell'?'/thuc-tap/nhiem-vu':'/tai-khoan');
+    await page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true}).click();
   }else{
     await page.goto('/trao-doi?ownerType=GROUP&ownerId='+org);
     await page.getByRole('button',{name:'Mở trao đổi',exact:true}).click();
-    await page.getByRole('tab',{name:'Thông báo & email',exact:true}).click();
+    await page.getByRole('tab',{name:'Thông báo và email',exact:true}).click();
   }
-  const hub=variant.mode==='bell'?page.getByRole('dialog',{name:'Trung tâm thông báo'}):page.locator('.unified-notification-center').filter({visible:true});
+  const hub=usesBell?page.getByRole('dialog',{name:'Trung tâm thông báo'}):page.locator('.unified-notification-center').filter({visible:true});
   const list=hub.getByRole('region',{name:'Danh sách thông báo',exact:true});
   await expect(list.locator('li')).toHaveCount(25);
   await expect(list).toHaveCSS('overflow-y','auto');
   expect(await list.evaluate(n=>n.scrollHeight>n.clientHeight+100&&n.clientHeight<=560)).toBe(true);
-  if(variant.mode==='bell')expect(await hub.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().height<=innerHeight*.9+2)).toBe(true);
+  if(usesBell)expect(await hub.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().height<=innerHeight*.9+2)).toBe(true);
   await list.scrollIntoViewIfNeeded();await list.hover();
   const filters=hub.locator('.notification-hub-filters');
   // Native scrollIntoView and web fonts must settle before measuring wheel containment.
@@ -128,7 +128,7 @@ for(const variant of [
   await expect(list.locator('li')).toHaveCount(1);
   await expect(list.getByRole('heading',{name:'Thông báo demo 29',exact:true})).toBeVisible();
   expect(f.mutations).toEqual([]);
-  if(variant.mode==='bell'){
+  if(usesBell){
     await list.focus();await page.keyboard.press('Escape');await expect(hub).not.toBeVisible();
     await expect(page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true})).toBeFocused();
   }

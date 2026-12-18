@@ -7,15 +7,21 @@ export async function expectSignedIn(page: Page) {
 
 /** Follow the current grouped menu; captions stay independent of scope hints. */
 export async function openWorkspacePage(page: Page, title: string) {
-  if (title === 'Tổ chức và lời mời') title = 'Tổ chức & lời mời';
-  if (title === 'Tài khoản và phân quyền') title = 'Tài khoản & phân quyền';
-  if (title === 'Danh sách và kích hoạt') title = 'Danh sách & kích hoạt';
-  if (title === 'Thông tin chung') title = 'Thông tin & kỹ năng';
-  if (title === 'Báo cáo và đánh giá') title = 'Báo cáo & đánh giá';
-  if (title === 'Nhiệm vụ và sản phẩm') title = 'Nhiệm vụ & sản phẩm';
-  if (title === 'Lời mời và nguyện vọng') title = 'Lời mời & nguyện vọng';
+  if (title === 'Thông tin chung') title = 'Thông tin và kỹ năng';
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
+  const hrActions: Record<string, string> = {
+    'Đợt thực tập': 'Quản lý đợt thực tập',
+    'Nhóm thực tập': 'Phân nhóm thực tập',
+    'Người hướng dẫn': 'Mời người hướng dẫn',
+    'Theo dõi Case': 'Theo dõi hồ sơ thực tập',
+  };
+  if (hrActions[title]) {
+    await openWorkspacePage(page, 'Tổng quan HR');
+    await page.getByRole('navigation', { name: 'Thao tác nhanh', exact: true })
+      .getByRole('button', { name: hrActions[title], exact: true }).click();
+    return;
+  }
   if (title === 'Thông báo') {
     const channels = page.getByRole('button', { name: 'Mở thông báo', exact: true });
     if (await channels.getAttribute('aria-expanded') !== 'true') await channels.click();

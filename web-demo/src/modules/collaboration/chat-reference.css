@@ -71,7 +71,4 @@
   #root#root .ux7-lumen-scope .chat-reference .chat-at-button { border-left: 1px solid #b7d4df; border-radius: 0; padding-left: 20px; }
   #root#root .ux7-lumen-scope .chat-reference .chat-compose-options .chat-at-button { font-size: 21px; }
   #root#root .ux7-lumen-scope .chat-reference .chat-context-panel { border-color: #b3dce4; border-radius: 18px; background: #f9fdff; }
-  #root#root .student-tasks-page.is-communication-view > .ws-views > .ws-view-tabs { padding: 0 0 7px; gap: 6px; border: 0; border-bottom: 1px solid #b9dae4; border-radius: 0; background: transparent; }
-  #root#root .student-tasks-page.is-communication-view > .ws-views > .ws-view-tabs > button { padding: 11px 22px; border-radius: 18px; font-size: 15px; color: #143c52; }
-  #root#root .student-tasks-page.is-communication-view > .ws-views > .ws-view-tabs > button[aria-selected=true] { border-color: transparent; background: linear-gradient(125deg,#009f9b,#007a87); box-shadow: 0 3px 5px #068b8830; color: #fff; }
 }

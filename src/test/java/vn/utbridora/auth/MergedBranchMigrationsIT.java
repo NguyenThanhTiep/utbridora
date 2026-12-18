@@ -30,9 +30,9 @@ class MergedBranchMigrationsIT {
                 var users = jdbc.queryForList("SELECT * FROM users ORDER BY id");
                 var history = jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE success=true ORDER BY installed_rank");
                 var combined = Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-                assertEquals(74-previous,combined.migrate().migrationsExecuted);
+                assertEquals(75-previous,combined.migrate().migrationsExecuted);
                 combined.validate();
-                assertEquals("74",combined.info().current().getVersion().getVersion());
+                assertEquals("75",combined.info().current().getVersion().getVersion());
                 assertEquals(users,jdbc.queryForList("SELECT * FROM users ORDER BY id"));
                 assertEquals(history,jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE installed_rank<=? ORDER BY installed_rank",history.size()));
                 assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM core_locks WHERE lock_name='MERGED_UPGRADE_SENTINEL'",Integer.class));
@@ -54,9 +54,9 @@ class MergedBranchMigrationsIT {
             Flyway.configure().dataSource(ds).target("65").load().migrate();
             var history = jdbc.queryForList("SELECT * FROM flyway_schema_history ORDER BY installed_rank");
             var upgraded = Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-            assertEquals(9, upgraded.migrate().migrationsExecuted);
+            assertEquals(10, upgraded.migrate().migrationsExecuted);
             upgraded.validate();
-            assertEquals("74", upgraded.info().current().getVersion().getVersion());
+            assertEquals("75", upgraded.info().current().getVersion().getVersion());
             assertEquals(history, jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE installed_rank<=? ORDER BY installed_rank", history.size()));
             assertEquals(0, upgraded.migrate().migrationsExecuted);
             assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM assistant_learning_logs", Integer.class));

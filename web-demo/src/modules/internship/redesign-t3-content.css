@@ -6,7 +6,7 @@
   top: 12px;
   z-index: 30;
   border: 1px solid #e3eaf2;
-  border-radius: 14px;
+  border-radius: var(--workspace-header-radius);
   background: #ffffff;
   box-shadow: 0 3px 14px rgba(20, 47, 64, 0.06), 0 -16px 0 12px #f3f6fb;
 }
@@ -279,7 +279,6 @@
 @media (max-width: 900px) {
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .workspace-main > .topbar.t3-topbar {
     top: 0;
-    border-radius: 0;
     box-shadow: 0 2px 10px rgba(20, 47, 64, 0.06);
   }
 }
@@ -307,24 +306,12 @@
   #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-term-icon {
     display: none;
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-head {
-    padding: 10px 14px 10px 58px;
-    border-bottom: 0;
+  #root .workspace-native-t3:not(.workspace-student) .t3-topbar .t3-chrome-bar.is-collapsed .t3-chrome-head {
+    flex-wrap: nowrap;
+    padding-block: 10px;
   }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-eyebrow,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-chrome-body,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-details,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions > button:not(.context-collapse-orb),
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-label,
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .role-menu-caret {
-    display: none;
-  }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions {
+  #root .workspace-native-t3:not(.workspace-student) .t3-topbar .t3-chrome-bar.is-collapsed .t3-context-actions {
     width: auto;
-  }
-  #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar.is-condensed .t3-context-actions button.role-menu-trigger {
-    width: 42px;
-    padding: 0;
   }
 }
 
@@ -1148,13 +1135,24 @@
       font-size: 12px;
       color: #5b7182;
     }
-    & .t3-kpi-footer button {
+    & .hr-kpi-card.is-clickable {
+      cursor: pointer;
+    }
+    & .hr-kpi-card.is-clickable:focus-visible {
+      outline: 2px solid var(--metric-ink, #0b927c);
+      outline-offset: 2px;
+    }
+    & .t3-kpi-footer :is(button, .hr-kpi-link) {
       min-height: 0;
       height: auto;
       padding: 0;
       font-size: 12.5px;
       font-weight: 700;
       color: var(--metric-ink);
+    }
+    & .hr-kpi-card.is-clickable:hover .hr-kpi-link {
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
   }
 

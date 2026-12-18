@@ -97,13 +97,13 @@
 .student-page button.student-btn-wide, .student-page .t3-workflow fieldset > button { min-width: 176px; }
 
 /* Ô nhập Field 477:11864/12029: nhãn 12 semibold màu phụ, ô nền #fbfdfe bo 9, chữ 14. */
-.student-page label { color: var(--muted); font-size: var(--text-caption); font-weight: 600; line-height: 16px; }
+.student-page label:not(:where(.chat-reference *)) { color: var(--muted); font-size: var(--text-caption); font-weight: 600; line-height: 16px; }
 .student-page label:has(> input[type="checkbox"]), .student-page label.student-checkbox { color: var(--ink); font-size: var(--text-sm); font-weight: 500; line-height: 20px; }
-.student-page :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) { min-height: 42px; margin-top: 6px; padding: 10px 12px; font-size: var(--text-sm); background-color: var(--student-subtle); border-color: #dbe4ea; border-radius: 9px; }
+.student-page :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select):not(:where(.chat-reference *)) { min-height: 42px; margin-top: 6px; padding: 10px 12px; font-size: var(--text-sm); background-color: var(--student-subtle); border-color: #dbe4ea; border-radius: 9px; }
 /* Chừa chỗ cho mũi tên của ô chọn (style chung đặt ở bên phải 12px) để chữ dài như "Chưa bắt đầu" không bị đè. */
 .student-page :where(select) { padding-right: 36px; }
-.student-page input:focus, .student-page select:focus, .student-page textarea:focus { outline: 0; border-color: var(--student-accent); box-shadow: 0 0 0 3px var(--brand-light); }
-.student-page textarea { display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 96px; margin-top: 6px; padding: 10px 12px; font: inherit; font-size: var(--text-sm); color: var(--ink); background: var(--student-subtle); border: 1px solid #dbe4ea; border-radius: 9px; resize: vertical; }
+.student-page :is(input, select, textarea):not(:where(.chat-reference *)):focus { outline: 0; border-color: var(--student-accent); box-shadow: 0 0 0 3px var(--brand-light); }
+.student-page textarea:not(:where(.chat-reference *)) { display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 96px; margin-top: 6px; padding: 10px 12px; font: inherit; font-size: var(--text-sm); color: var(--ink); background: var(--student-subtle); border: 1px solid #dbe4ea; border-radius: 9px; resize: vertical; }
 .student-page .workflow-surface textarea, .student-page .t3-workflow textarea { border-radius: 9px; }
 .student-field-error { margin-top: 6px; color: #a5364c; font-size: var(--text-xs); line-height: 1.6; }
 .student-error-note { margin-top: 10px; color: #a5364c; font-size: var(--text-sm); line-height: 1.7; overflow-wrap: anywhere; }
@@ -112,22 +112,22 @@
    bên dưới, khung nền #fbfdfe viền bo 9; viền xanh khi đang nhập, đỏ khi lỗi, xám khi bị khóa. Áp cho .field (Field dùng chung)
    và nhãn bọc ô nhập (biểu mẫu sinh viên, khối T3 trong trang sinh viên). Ô chọn tháng của lịch giữ kiểu gọn riêng. */
 .student-page .field,
-.student-page label:has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea)) {
+.student-page label:not(:where(.chat-reference *)):has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea)) {
   display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 9px 12px 10px;
   background: var(--student-subtle); border: 1px solid #dbe4ea; border-radius: 9px; transition: border-color .15s, box-shadow .15s;
 }
 .student-page .field > label { margin: 0; }
 .student-page .field .input-control { margin: 0; }
-.student-page :is(.field, label) > :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea),
+.student-page :is(.field, label):not(:where(.chat-reference *)) > :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea),
 .student-page .field .input-control > input {
   width: 100%; min-height: 24px; margin: 0; padding: 0; color: var(--ink); font-size: var(--text-sm); font-weight: 400; line-height: 22px;
   background-color: transparent; border: 0; border-radius: 0; box-shadow: none; outline: 0;
 }
 .student-page :is(.field, label) > select { padding-right: 24px; background-position: right 0 center; }
-.student-page :is(.field, label) > textarea { min-height: 72px; resize: vertical; }
-.student-page :is(.field, label) > :is(input, select, textarea):focus, .student-page .field .input-control > input:focus { outline: 0; border: 0; box-shadow: none; }
+.student-page :is(.field, label):not(:where(.chat-reference *)) > textarea { min-height: 72px; resize: vertical; }
+.student-page :is(.field, label):not(:where(.chat-reference *)) > :is(input, select, textarea):focus, .student-page .field .input-control > input:focus { outline: 0; border: 0; box-shadow: none; }
 .student-page .field:focus-within,
-.student-page label:has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea)):focus-within {
+.student-page label:not(:where(.chat-reference *)):has(> :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea)):focus-within {
   border-color: var(--student-accent); box-shadow: 0 0 0 3px var(--brand-light);
 }
 .student-page .field:has([aria-invalid="true"]), .student-page label:has(> [aria-invalid="true"]) { border-color: #a5364c; }
@@ -258,9 +258,21 @@
 .student-dash-chips > li > .icon { flex-shrink: 0; color: #9fe3d2; }
 .student-dash-chips > li.is-ok > .icon { color: #6ee2a8; }
 .student-dash-chips > li.is-warn > .icon { color: #f3c060; }
-.student-page button.student-dash-cta { min-height: 46px; margin-top: 4px; padding: 11px 22px; color: var(--brand-dark); font-size: 15px; font-weight: 700; background: #fff; border: 0; border-radius: 12px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .22); transition: transform .2s ease, box-shadow .2s ease; }
-.student-page button.student-dash-cta:hover { color: var(--brand-dark); background: #eaf7f1; transform: translateY(-2px); box-shadow: 0 14px 28px rgba(0, 0, 0, .26); }
+.student-page button.student-dash-cta {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 14px;
+  width: fit-content; max-width: 100%; min-height: 44px; margin-top: 4px; padding: 5px 6px 5px 14px;
+  color: #093a34; font-size: 14px; font-weight: 700; text-align: start;
+  background: linear-gradient(115deg, #b6f3e1, #74d9c1); border: 1px solid #a9efdd; border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(5, 30, 39, .23);
+  transition: filter .18s ease, box-shadow .18s ease;
+}
+.student-dash-cta > span {
+  display: grid; flex: none; place-items: center; width: 30px; height: 30px;
+  background: rgba(9, 58, 52, .11); border-radius: 7px;
+}
+.student-page button.student-dash-cta:hover { filter: brightness(1.06); box-shadow: 0 6px 16px rgba(5, 30, 39, .32); }
+.student-page button.student-dash-cta:active { filter: brightness(.94); }
+.student-page button.student-dash-cta:focus-visible { outline: 2px solid #c6f9ed; outline-offset: 3px; }
 .student-dash-term { display: grid; justify-items: center; gap: 6px; min-width: 220px; padding: 20px 26px; text-align: center; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .18);
   border-radius: 20px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .student-dash-ring { --value: 0; display: grid; place-items: center; width: 128px; height: 128px; margin-bottom: 6px; border-radius: 50%;
@@ -271,7 +283,7 @@
 .student-dash-ring.is-empty > span { color: #9fe3d2; }
 .student-dash-term > p { color: #fff; font-size: 15px; font-weight: 700; line-height: 22px; }
 .student-dash-term > small { color: #cfe5e1; font-size: var(--text-caption); line-height: 16px; }
-@media (prefers-reduced-motion: reduce) { .student-page button.student-dash-cta { transition: none; } .student-page button.student-dash-cta:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .student-page button.student-dash-cta { transition: none; } }
 /* "Tổng quan của bạn": thẻ trắng bo 18, ô biểu tượng 44 chuyển màu theo tông (xanh lá, xanh dương, tím, vàng) cạnh tên, số lớn 32 đậm
    cùng tông, thanh tiến độ (thẻ hồ sơ), gợi ý; quầng sáng tông ở góc phải trên; rê chuột nổi lên, bóng tông. */
 .student-page .student-home-title { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 18px; line-height: 26px; }
@@ -343,32 +355,34 @@
 @media (prefers-reduced-motion: reduce) { .student-week > li { transition: none; } .student-week > li:hover { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .student-home-row > div, .student-page .student-home-row > button { transition: none; } .student-page .student-home-row > button:hover { transform: none; } }
 
-/* S02 thẻ hồ sơ đầu trang (gộp 477:11257 độ hoàn thiện, 477:11262 tiêu chí, 477:11269 tài khoản): nền chuyển mint → xanh dương
-   nhạt như đầu thẻ Kỳ thực tập; không có ô ảnh đại diện (lead bỏ 21/11); tên 24 đậm, email, chip thông tin đã lưu;
-   bên phải ô vòng tròn độ hoàn thiện; dưới cùng là chip tiêu chí 3 cột. */
-.student-page .student-profile-hero { display: grid; gap: 18px; padding: 24px 28px; background: linear-gradient(120deg, #e7f6f0 0%, #eaf3ff 100%); border: 1px solid #d8e9e4; }
-.student-profile-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; }
-.student-profile-hero-text { display: grid; flex: 1 1 320px; gap: 2px; min-width: 0; }
-.student-page .student-profile-hero h2 { margin: 2px 0 0; font-size: 24px; font-weight: 700; line-height: 32px; overflow-wrap: anywhere; }
+.student-page .student-profile-hero { display: grid; gap: 0; padding: 0; background: var(--surface); border: 1px solid #d8e9e4; border-radius: 16px; }
+.student-profile-hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 24px; padding: 24px 26px; background: linear-gradient(110deg, #e5f6ef 0%, #f1f8fb 64%, #e9f2fe 100%); border-radius: 15px 15px 0 0; }
+.student-profile-hero-text { display: grid; gap: 4px; min-width: 0; }
+.student-page .student-profile-hero h2 { margin: 0; font-size: clamp(24px, 2.3vw, 34px); font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; }
 .student-identity-email { color: #4f6475; font-size: var(--text-sm); line-height: 20px; overflow-wrap: anywhere; }
-.student-profile-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.student-profile-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .student-profile-chips li { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 11px; color: #33495a; font-size: var(--text-caption); font-weight: 600; line-height: 16px; background: rgba(255, 255, 255, .85); border: 1px solid #d3e6df; border-radius: 999px; }
 .student-profile-chips li > span { min-width: 0; overflow-wrap: anywhere; }
 .student-profile-chips .icon { flex-shrink: 0; color: var(--brand); }
-.student-profile-hero .student-term-select { justify-self: start; margin-top: 12px; }
-.student-ring-block { display: flex; align-items: center; gap: 14px; padding: 12px 20px 12px 12px; background: var(--surface); border: 1px solid #d3e6df; border-radius: 14px; }
-.student-ring { --value: 0; display: grid; flex-shrink: 0; place-items: center; width: 84px; height: 84px; background: conic-gradient(var(--student-accent) calc(var(--value) * 1%), #dcefe8 0); border-radius: 50%; }
-.student-ring > span { display: grid; place-content: center; width: 66px; height: 66px; text-align: center; background: var(--surface); border-radius: 50%; }
+.student-profile-hero .student-term-select { justify-self: start; width: min(100%, 370px); min-width: 0; margin-top: 8px; }
+.student-ring-block { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 290px; padding: 10px 14px; background: var(--surface); border: 1px solid #d3e6df; border-radius: 14px; }
+.student-ring { --value: 0; display: grid; flex-shrink: 0; place-items: center; width: 68px; height: 68px; background: conic-gradient(var(--student-accent) calc(var(--value) * 1%), #dcefe8 0); border-radius: 50%; }
+.student-ring > span { display: grid; place-content: center; width: 54px; height: 54px; text-align: center; background: var(--surface); border-radius: 50%; }
 .student-ring b { color: var(--brand-dark); font-size: 20px; font-weight: 700; line-height: 24px; }
 .student-ring small { color: var(--muted); font-size: 11px; line-height: 14px; }
 .student-ring-text { display: grid; justify-items: start; gap: 6px; }
 .student-page .student-ring-text h3 { margin: 0; font-size: var(--text-sm); line-height: 20px; }
-.student-checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 16px 0 0; list-style: none; border-top: 1px solid #d3e6df; }
+.student-profile-criteria { padding: 0 26px 14px; }
+.student-profile-criteria summary { display: flex; align-items: center; gap: 8px; width: fit-content; padding: 8px 0; color: var(--brand-dark); font-weight: 650; cursor: pointer; list-style: none; }
+.student-profile-criteria summary::-webkit-details-marker { display: none; }
+.student-profile-criteria summary > .icon { transform: rotate(-90deg); }
+.student-profile-criteria[open] summary > .icon { transform: none; }
+.student-checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 4px 0 0; list-style: none; }
 .student-checklist li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 12px; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 18px; background: var(--surface); border: 1px solid #d8e9e4; border-radius: 10px; overflow-wrap: anywhere; }
 .student-checklist li > span[aria-hidden] { display: grid; flex-shrink: 0; place-items: center; width: 22px; height: 22px; color: #966614; font-weight: 700; background: #fff2db; border-radius: 50%; }
 .student-checklist li.passed > span[aria-hidden] { color: #1a7d50; background: #e5f6ed; }
 .student-checklist li:not(.passed) { border-color: #f1dcb4; }
-.student-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.student-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .student-form-grid .field { margin-top: 0; }
 .student-term-panel .empty-state { min-height: 180px; }
 .student-term-select { flex-shrink: 0; min-width: 200px; margin: 0; }
@@ -639,9 +653,6 @@
 .student-upload + * { margin-top: 20px; }
 
 /* S05 bộ lọc (477:11916) và bảng tin cơ hội ở S01. */
-.student-filter { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; align-items: stretch; gap: 0 12px; }
-/* Nút tìm cao bằng khung nhập (khung .field có margin-top 17px dùng chung). */
-.student-filter > button { margin-top: 17px; }
 .student-opp-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .student-opp-filters label { margin-top: 0; }
 /* Bảng tin cơ hội ở S01: lưới thẻ trắng bo 16 (tối thiểu 340px) có viền trên 4px xanh thương hiệu, đầu thẻ có logo chữ doanh nghiệp
@@ -694,11 +705,15 @@
 .student-jobs-art > span:nth-child(3) > .icon { background: linear-gradient(135deg, #d4931f, #a8741a); }
 @keyframes student-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { .student-jobs-art > span { animation: none; } }
-.student-jobs-search { grid-column: 1 / -1; display: grid; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid #dcefe8; border-radius: 16px; box-shadow: 0 8px 22px rgba(16, 44, 57, .06); }
-.student-jobs-search > .student-term-select { justify-self: start; min-width: 240px; }
-.student-page .student-jobs-search .student-filter { align-items: stretch; gap: 10px; }
-.student-page .student-jobs-search .student-filter > .field { min-height: 54px; display: flex; flex-direction: column; justify-content: center; }
-.student-page .student-jobs-search .student-filter > button { height: 54px; min-height: 54px; max-height: 54px; align-self: center; margin-top: 0; padding: 0 22px; border-radius: 12px; white-space: nowrap; }
+.student-jobs-search { --jobs-control-height: 58px; grid-column: 1 / -1; display: grid; gap: 10px; padding: 10px; background: var(--surface); border: 1px solid #dcefe8; border-radius: 14px; box-shadow: 0 4px 12px rgba(16, 44, 57, .05); container: jobs-search / inline-size; }
+.student-jobs-search > .student-term-select { justify-self: start; width: min(100%, 320px); min-width: 0; }
+.student-jobs-filter { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(144px, auto); align-items: stretch; gap: 10px; margin: 0; }
+.student-page .student-jobs-search .field { min-height: var(--jobs-control-height); justify-content: center; margin: 0; padding: 6px 12px; border-radius: 11px; }
+.student-page .student-jobs-filter > .student-jobs-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--jobs-control-height); min-width: 0; height: auto; margin: 0; padding: 8px 20px; border-radius: 11px; font-weight: 650; }
+.student-jobs-submit > .icon { flex: 0 0 auto; }
+@container jobs-search (max-width: 510px) {
+  .student-jobs-filter { grid-template-columns: minmax(0, 1fr); }
+}
 .student-page { padding-bottom: 64px; }
 /* Thanh kết quả: số cơ hội lớn màu thương hiệu bên trái, ghi chú công bố gọn bên phải. */
 .student-jobs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -798,7 +813,7 @@
 .student-invite-deadline { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; margin: 0; padding: 5px 11px; color: #4f6475; font-size: var(--text-caption); font-weight: 600; line-height: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
 /* Dải 3 ô tình trạng (Phản hồi · Chia sẻ hồ sơ · Placement), cùng tông xanh: xong = biểu tượng nền xanh đặc; không áp dụng /
    chưa có = biểu tượng nền mint; đang chờ = ô vàng nhạt (điểm cần chú ý duy nhất). */
-.student-offer-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.student-offer-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .student-offer-steps > li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 12px; background: #f7fbfa; border: 1px solid #e1efea; border-radius: 12px; }
 .student-offer-steps > li > span:last-child { display: grid; gap: 1px; min-width: 0; }
 .student-offer-steps small { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .4px; line-height: 14px; text-transform: uppercase; }
@@ -827,9 +842,9 @@
 .student-page .student-consent-fields > label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 14px 8px 10px; font-weight: 600; background: var(--surface); border: 1.5px solid #cfe9df; border-radius: 999px; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; }
 .student-page .student-consent-fields > label:has(> input[type="checkbox"]):hover { border-color: var(--student-accent); box-shadow: 0 4px 10px rgba(9, 123, 105, .12); }
 .student-page .student-consent-fields > label:has(> input:checked) { color: var(--brand-dark); background: var(--brand-light); border-color: var(--brand); }
-/* Ô số ngày và nút đồng ý mỗi thứ một dòng riêng nhưng không kéo hết chiều ngang. */
-.student-page .student-consent-fields > .student-consent-days { max-width: 320px; margin-top: 6px; }
-.student-page .student-consent-fields > button { max-width: max-content; }
+.student-consent-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 6px; }
+.student-consent-actions label { flex: 0 1 165px; margin: 0; }
+.student-consent-actions button { max-width: 100%; }
 /* Sổ quyền chia sẻ: mỗi quyền là thẻ có khiên; còn hiệu lực viền trái xanh, đã thu hồi / hết hạn / thay thế viền xám chữ nhạt. */
 .student-page .student-invitations .student-consent { align-items: center; gap: 10px 14px; padding: 12px 14px; background: var(--surface); border: 1px solid #e1efea; border-left: 3px solid #8fcfbf; border-radius: 12px; box-shadow: 0 1px 3px rgba(16, 44, 57, .05); }
 .student-page .student-invitations .student-consent.is-active { border-color: #cfe9df; border-left-color: var(--student-accent); }
@@ -840,6 +855,14 @@
 .student-page .student-invitations .student-status.tone-neutral, .student-page .student-pref-card .student-status.withdrawn { color: var(--brand-dark); background: var(--brand-light); }
 .student-page .student-invitations .student-consent > button { min-height: 32px; padding: 5px 12px; font-size: 13px; }
 .student-consent + .student-consent { margin-top: 8px; }
+.student-offer-consents { background: var(--surface); border: 1px solid #d9e9e4; border-radius: 12px; }
+.student-offer-consents > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px; color: var(--brand-dark); cursor: pointer; list-style: none; }
+.student-offer-consents > summary::-webkit-details-marker { display: none; }
+.student-offer-consents > summary > .icon { flex-shrink: 0; }
+.student-offer-consents > summary > strong { flex: 1 1 170px; }
+.student-offer-consents[open] > summary > .icon:last-child { rotate: 180deg; }
+.student-offer-consent-history { display: grid; gap: 8px; padding: 0 14px 12px; }
+.student-offer-consent-history .student-consent + .student-consent { margin-top: 0; }
 /* Chưa có lời mời: thẻ căn giữa có ô biểu tượng thư. */
 .student-page .student-invitations > .panel.student-invite-empty { justify-items: center; padding: 36px 22px; text-align: center; }
 .student-invitations > .panel.student-invite-empty > h2::before { display: none; }
@@ -1284,9 +1307,9 @@
 @media (max-width: 700px) {
   .student-page { gap: 16px; }
   .student-page .panel, .student-page > .workflow-surface { padding: 16px; }
-  .student-page :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select), .student-page textarea { font-size: var(--text-base); }
+  .student-page :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):not(:where(.chat-reference *)) { font-size: var(--text-base); }
   /* Chữ 16px trong ô nhập trên điện thoại để iOS không tự phóng to khi chạm. */
-  .student-page :is(.field, label) > :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea),
+  .student-page :is(.field, label):not(:where(.chat-reference *)) > :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="month"]), select, textarea),
   .student-page .field .input-control > input { font-size: var(--text-base); }
   .student-term-panel .section-heading, .student-page .section-heading { flex-wrap: wrap; }
   .student-term-select { width: 100%; }
@@ -1306,7 +1329,6 @@
   .student-dash-hero { padding: 22px 18px; border-radius: 18px; }
   .student-page .student-dash-hero h2 { font-size: 24px; line-height: 32px; }
   .student-dash-hero-text > p:not(.student-dash-kicker) { font-size: var(--text-sm); line-height: 21px; }
-  .student-page button.student-dash-cta { width: 100%; }
   .student-dash-term { grid-template-columns: auto minmax(0, 1fr); justify-items: start; column-gap: 16px; padding: 14px 16px; text-align: left; }
   .student-dash-term > .student-dash-ring { grid-row: span 2; width: 92px; height: 92px; margin: 0; }
   .student-dash-ring > span { width: 72px; height: 72px; }
@@ -1320,7 +1342,7 @@
   .student-week { gap: 4px; }
   .student-week > li { padding: 8px 0 6px; border-radius: 12px; }
   .student-week > li > b { font-size: 15px; }
-  .student-page .student-profile-hero { padding: 18px 16px; }
+  .student-profile-hero-top { padding: 18px 16px; }
   .student-tabs-segmented { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 8px; padding: 6px; }
   .student-page .student-tabs-segmented > button.student-tab { gap: 0 10px; padding: 10px; }
   .student-page .student-tabs-segmented > button.student-tab > .icon { width: 17px; height: 17px; padding: 8px; }
@@ -1339,16 +1361,14 @@
   .student-cv-current { flex-direction: column; align-items: flex-start; }
   .student-cap-actions { margin-left: 0; }
   .student-upload { padding: 14px; }
-  .student-profile-hero-top { gap: 14px; }
-  .student-profile-hero-text { flex-basis: 180px; }
-  .student-page .student-profile-hero h2 { font-size: 20px; line-height: 28px; }
-  .student-ring-block { flex: 1 1 100%; }
+  .student-profile-hero-top { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .student-profile-criteria { padding-inline: 16px; }
   .student-checklist { grid-template-columns: minmax(0, 1fr); }
   .student-page .student-form-block { padding: 16px; }
   .student-kept li { padding: 10px 12px; }
   .student-page .student-profile-form .student-form-actions { justify-content: stretch; padding: 14px 16px; }
   .student-page .student-profile-form .student-form-actions > :is(button, .student-save-state) { flex: 1 1 100%; }
-  .student-form-grid, .student-period-fields, .student-opp-filters, .student-invitation-detail dl, .student-filter, .student-detail { grid-template-columns: 1fr; }
+  .student-form-grid, .student-period-fields, .student-opp-filters, .student-invitation-detail dl, .student-detail { grid-template-columns: 1fr; }
   .student-page .t3-workflow fieldset:has(> label ~ label ~ label) { grid-template-columns: 1fr; }
   .student-page .student-skill-row, .student-page .student-skill-row.custom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 12px; }
   .student-page .student-skill-row > .student-skill-note, .student-page .student-skill-row.custom > label:nth-of-type(-n+2) { grid-column: 1 / -1; }
@@ -1384,27 +1404,6 @@
   font-size: 13px;
   line-height: 19px;
   margin: 0;
-}
-.student-page .student-jobs-search {
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 13px;
-  box-shadow: 0 4px 12px rgba(16, 44, 57, .05);
-}
-.student-page .student-jobs-search .student-filter {
-  align-items: stretch;
-  gap: 8px;
-}
-.student-page .student-jobs-search .student-filter > .field {
-  min-height: 46px;
-  padding: 4px 12px;
-}
-.student-page .student-jobs-search .student-filter > button {
-  height: 46px;
-  min-height: 46px;
-  max-height: 46px;
-  padding: 0 20px;
-  border-radius: 10px;
 }
 .student-page .pagination {
   padding-right: 76px;
@@ -1443,9 +1442,208 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.student-academic-identity {margin-top:18px;border:1px solid #d9e8e4;border-radius:12px;padding:16px;background:#f6fbf9;max-width:860px}
-.student-academic-identity dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0}
-.student-academic-identity dt {font-size:12px;color:#617b83;margin-bottom:6px}
-.student-academic-identity dd {font-size:14px;font-weight:700;color:#164c49;margin:0;overflow-wrap:anywhere}
-.student-academic-identity>p {font-size:12px;line-height:1.6;color:#637c83;margin:14px 0 0}
-@media(max-width:700px){.student-academic-identity dl{grid-template-columns:1fr}}
+.student-academic-identity { padding: 18px 26px 12px; }
+.student-academic-identity dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.student-academic-identity dl > div { min-width: 0; padding: 10px 12px; background: #f5f9fa; border: 1px solid #e0eaed; border-radius: 10px; }
+.student-academic-identity dt { margin-bottom: 4px; color: #496574; font-size: var(--text-caption); }
+.student-academic-identity dd { margin: 0; color: var(--ink); font-size: var(--text-sm); font-weight: 700; overflow-wrap: anywhere; }
+.student-academic-identity > p { margin: 10px 0 0; color: #496574; font-size: var(--text-caption); line-height: 1.5; }
+@media (max-width: 700px) {
+  .student-academic-identity { padding: 14px 16px 8px; }
+  .student-academic-identity dl { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
+
+/* Student MyInternshipPage ("Thực tập của tôi") clean redesign */
+.myi-page {
+  display: grid;
+  gap: 18px;
+}
+.student-page .panel.myi-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 20px 24px;
+  border: 1px solid #d5e7e1;
+  border-left: 4px solid #0b927c;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #ffffff 0%, #f4fbf8 100%);
+  box-shadow: 0 4px 16px rgba(15, 45, 42, 0.04);
+}
+.myi-hero-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.myi-hero-copy h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f293a;
+}
+.myi-hero-copy p {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  color: #546e6a;
+}
+.myi-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e6f6f1;
+  border: 1px solid #c2e5dc;
+  color: #0b7262;
+  font-size: 12px;
+  font-weight: 700;
+}
+.student-page .myi-reload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.myi-list {
+  display: grid;
+  gap: 16px;
+}
+.student-page .panel.myi-card {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1px solid #dce8e4;
+  border-top: 3px solid #0b927c;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(15, 45, 42, 0.05);
+}
+.student-page .panel.myi-card.is-blue { border-top-color: #2c7be5; }
+.student-page .panel.myi-card.is-amber { border-top-color: #d98218; }
+.student-page .panel.myi-card.is-rose { border-top-color: #d14354; }
+.myi-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #ebf2ef;
+}
+.myi-card-kicker {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #0b7a68;
+  margin-bottom: 4px;
+}
+.myi-card-title h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f293a;
+  line-height: 1.3;
+}
+.myi-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #eef4f7;
+  color: #3a5464;
+  border: 1px solid #d5e2ea;
+}
+.myi-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.myi-status-pill.is-teal { background: #e8f7f2; color: #0a7463; border-color: #bde4d9; }
+.myi-status-pill.is-blue { background: #edf4ff; color: #1f5fc4; border-color: #c8ddfa; }
+.myi-status-pill.is-amber { background: #fff6e5; color: #9c6111; border-color: #f2d8a8; }
+.myi-status-pill.is-rose { background: #fdeef0; color: #b42d3e; border-color: #f3c4cb; }
+.myi-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 0.75fr);
+  gap: 12px;
+  margin: 0;
+}
+.myi-fact {
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid #e3eeea;
+  background: #f7fbfa;
+  min-width: 0;
+}
+.myi-fact.is-term {
+  background: #f3f8fe;
+  border-color: #dce9f8;
+}
+.myi-fact.is-code {
+  background: #f7f8fb;
+  border-color: #e3e7f0;
+}
+.myi-fact dt {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #5b746f;
+}
+.myi-fact dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #102e3e;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.myi-code-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1px solid #d5dfe9;
+  color: #1d3c4e;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+.myi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+.student-page .myi-actions button {
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+@media (max-width: 820px) {
+  .myi-facts {
+    grid-template-columns: 1fr;
+  }
+}

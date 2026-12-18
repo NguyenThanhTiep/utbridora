@@ -9,7 +9,7 @@ type Status={enabled:boolean;automaticEmail:boolean;digestMinutes:number};
 type Notice={id:string;category:string;title:string;message:string;createdAt:string;readAt:string|null;version:number;available:boolean;schoolOrgId:string|null;enterpriseOrgId:string|null;termId:string|null;emailState?:string};
 type Page={content:Notice[];nextCursor:string|null;unreadCount:number};
 type Scopes={organizations:{id:string;name:string}[];terms:{id:string;name:string}[]};
-const labels:Record<string,string>={verification:'Xác minh',cooperation:'Hợp tác',proposal:'Ứng viên',placement:'Tiếp nhận thực tập',tasks:'Nhiệm vụ',reports:'Báo cáo',grades:'Đánh giá & điểm',operations:'Phối hợp',organization:'Tổ chức & quyền',network:'Mạng lưới',chat:'Trao đổi',meetings:'Lịch họp',freelance:'Freelance',deadlines:'Nhắc hạn'};
+const labels:Record<string,string>={verification:'Xác minh',cooperation:'Hợp tác',proposal:'Ứng viên',placement:'Tiếp nhận thực tập',tasks:'Nhiệm vụ',reports:'Báo cáo',grades:'Đánh giá và điểm',operations:'Phối hợp',organization:'Tổ chức và quyền',network:'Mạng lưới',chat:'Trao đổi',meetings:'Lịch họp',freelance:'Freelance',deadlines:'Nhắc hạn'};
 const deliveryLabels:Record<string,string>={SENT:'Đã gửi email',QUEUED:'Email đang chờ gửi',PENDING:'Email đang chờ gửi',RETRY_WAIT:'Email đang chờ gửi lại',LEASED:'Đang gửi email',DISPATCHING:'Đang gửi email',FAILED:'Chưa gửi được email',SUPPRESSED:'Email không còn cần gửi',CANCELLED:'Email đã ngừng gửi',HISTORY:'Thông báo lịch sử'};
 export function useNotificationCenter(userId:string){
   const [status,setStatus]=useState<Status|null>(null);

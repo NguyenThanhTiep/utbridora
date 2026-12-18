@@ -12,7 +12,6 @@ import '../styles.css';
 const caseStates: Record<string, string> = { WAITING_START: 'Chờ bắt đầu', IN_PROGRESS: 'Đang thực tập', COMPLETED: 'Đã hoàn thành', TERMINATED: 'Đã dừng', CANCELLED: 'Đã hủy' };
 // Tông chip trạng thái kỳ: đang thực tập xanh lá, chờ bắt đầu vàng, đã hoàn thành xanh dương, dừng/hủy đỏ.
 const caseTones: Record<string, string> = { WAITING_START: 'tone-warning', IN_PROGRESS: 'tone-success', COMPLETED: 'tone-info', TERMINATED: 'rejected', CANCELLED: 'rejected' };
-const pad = (value: number) => String(value).padStart(2, '0');
 type Loaded = { cases: CaseRef[]; invitations: InternshipInvitation[]; terms: TermReference[] };
 
 // Tiến độ học kỳ của hồ sơ (BC21 startDate/endDate) tính theo ngày trên máy: % đã qua, tuần thứ mấy, còn bao nhiêu ngày.
@@ -82,8 +81,8 @@ export function MyInternship({ userId, refreshKey = 0, compact = false }: { user
             <div className="student-ticket-foot">
               {term && (compact ? <details className="student-term-extra"><summary>Xem thời gian thực tập</summary><TermProgress term={term} completed={item.state === 'COMPLETED'} /></details> : <TermProgress term={term} completed={item.state === 'COMPLETED'} />)}
               <div className="student-internship-chips">
-                <span className="student-internship-count tone-blue" title="Nhiệm vụ đang ở trạng thái Đang làm"><StudentIcon name="pencil" size={14} /><b>{pad(count(item.caseId, 'IN_PROGRESS'))}</b> đang làm</span>
-                <span className="student-internship-count tone-amber" title="Bài nộp đang chờ nhận xét"><Icon name="clock" size={14} /><b>{pad(count(item.caseId, 'SUBMITTED'))}</b> chờ mentor phản hồi</span>
+                <span className="student-internship-count tone-blue" title="Nhiệm vụ đang ở trạng thái Đang làm"><StudentIcon name="pencil" size={14} /><b>{count(item.caseId, 'IN_PROGRESS')}</b> đang làm</span>
+                <span className="student-internship-count tone-amber" title="Bài nộp đang chờ nhận xét"><Icon name="clock" size={14} /><b>{count(item.caseId, 'SUBMITTED')}</b> chờ mentor phản hồi</span>
               </div>
             </div>
             {item.state === 'WAITING_START' && <p className="student-internship-note"><Icon name="info" size={16} />Bạn có thể bắt đầu nhiệm vụ và nộp bài khi kỳ thực tập chính thức bắt đầu.</p>}

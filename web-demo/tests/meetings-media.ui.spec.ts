@@ -250,11 +250,11 @@ test('shared screen has its own in-tab focus and zoom without moving the frame o
   await expect(controls).toBeVisible();
   expect((await controls.boundingBox())!.y).toBe(controlsBefore!.y);
 });
-async function fixture(page: Page, options: { attendee?: boolean; uncertain?: boolean; delayedWaiting?: boolean; decisionUncertain?: boolean; opened?: boolean; mediaDisabled?: boolean; unconfirmed?: boolean; canOrganize?: boolean; returning?: boolean; mockMedia?: boolean; mockNav?: 'enterprise' | 'student'; blockedMic?: boolean; sharedPin?: { identity: string | null } } = {}) {
+async function fixture(page: Page, options: { attendee?: boolean; uncertain?: boolean; delayedWaiting?: boolean; decisionUncertain?: boolean; opened?: boolean; mediaDisabled?: boolean; unconfirmed?: boolean; canOrganize?: boolean; returning?: boolean; mockMedia?: boolean; mockNav?: 'enterprise' | 'student'; blockedMic?: boolean; sharedPin?: { identity: string | null }; ownerType?: 'GROUP' | 'SCREENING_CASE'; participantNames?: { labels: Record<string, string>; status?: number } } = {}) {
   const sends: { path: string; key: string | undefined; body: string | null }[] = []; let revoked = false, approved = false, confirmed = false;
-  let attendanceConfirmed = !options.unconfirmed;
+  let attendanceConfirmed = !options.unconfirmed, nameReads = 0;
   let waiting = !options.delayedWaiting;
-  let meeting = { id, owner: { ownerType: 'GROUP', ownerId: group }, title: 'Họp tích hợp test', startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 1800000).toISOString(), state: options.opened ? 'OPEN' : 'SCHEDULED', version: 3, scheduleVersion: 1, hostUserId: self, capabilities: attendanceConfirmed ? ['READ', 'RSVP'] : ['READ', 'CONFIRM_ATTENDANCE'], mediaEnforcement: 'CONFIRMED', mediaDesiredState: options.opened ? 'PRESENT' : 'ABSENT' };
+  let meeting = { id, owner: { ownerType: options.ownerType || 'GROUP', ownerId: group }, title: 'Họp tích hợp test', startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 1800000).toISOString(), state: options.opened ? 'OPEN' : 'SCHEDULED', version: 3, scheduleVersion: 1, hostUserId: self, capabilities: attendanceConfirmed ? ['READ', 'RSVP'] : ['READ', 'CONFIRM_ATTENDANCE'], mediaEnforcement: 'CONFIRMED', mediaDesiredState: options.opened ? 'PRESENT' : 'ABSENT' };
   if (options.returning) meeting.capabilities.push('MEDIA_ACTIVE', 'MEDIA_REJOIN');
   const own = () => ({ id: aid, userId: options.attendee ? other : self, state: approved || options.returning ? 'APPROVED' : 'WAITING', version: approved ? 2 : 1, expiresAt: new Date(Date.now() + 60000).toISOString() });
   await page.route('**/api/v1/**', async route => {
@@ -268,7 +268,10 @@ async function fixture(page: Page, options: { attendee?: boolean; uncertain?: bo
       if (path.endsWith('/admissions')) return route.fulfill({ json: { content: waiting && !approved ? [{ ...own(), userId: other, state: 'WAITING' }] : [] } });
       if (path.endsWith('/admissions/' + aid)) return route.fulfill({ json: own() });
       if (path.includes('/media-operations/')) return route.fulfill({ json: { id: aid, state: confirmed ? 'CONFIRMED' : 'PENDING' } });
-      if (path.endsWith('/media-participants')) return route.fulfill({ json: options.sharedPin ? { ['p-' + self]: 'Chủ trì', ['p-' + other]: 'Sinh viên A' } : {} });
+      if (path.endsWith('/media-participants')) {
+        nameReads++;
+        return route.fulfill({ status: options.participantNames?.status || 200, json: options.participantNames?.labels ?? (options.sharedPin ? { ['p-' + self]: 'Chủ trì', ['p-' + other]: 'Sinh viên A' } : {}) });
+      }
       return route.fulfill({ json: { ...meeting, presentationPinIdentity: options.sharedPin?.identity } });
     }
     sends.push({ path, key: req.headers()['idempotency-key'], body: req.postData() });
@@ -305,10 +308,50 @@ async function fixture(page: Page, options: { attendee?: boolean; uncertain?: bo
   });
   await page.goto('/tests/fixtures/group-meetings.html?' + new URLSearchParams({ self: options.attendee ? other : self, other: options.attendee ? self : other, group,
     ...(options.mockMedia ? { mockMedia: '1' } : {}), ...(options.mockNav ? { mockNav: options.mockNav } : {}),
-    ...(options.blockedMic ? { blockedMic: '1' } : {}), ...(options.sharedPin ? { mockPeer: '1' } : {}) }));
+    ...(options.ownerType ? { owner: options.ownerType } : {}),
+    ...(options.blockedMic ? { blockedMic: '1' } : {}), ...(options.sharedPin || options.participantNames ? { mockPeer: '1' } : {}) }));
   if (!options.mockMedia) await page.getByRole('button', { name: 'Mở lịch họp', exact: true }).click();
   await page.getByRole('button', { name: /^Họp tích hợp test ·/ }).click();
-  return { sends, arrive: () => { waiting = true; }, approve: () => { approved = true; }, revoke: () => { revoked = true; }, confirm: () => { confirmed = true; } };
+  return { sends, nameReads: () => nameReads, arrive: () => { waiting = true; }, approve: () => { approved = true; }, revoke: () => { revoked = true; }, confirm: () => { confirmed = true; } };
+}
+for (const attendee of [false, true]) {
+  test(`screening call shows authorized participant names for ${attendee ? 'student' : 'HR host'}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: attendee ? 1440 : 1920, height: 1080 });
+    const names = { labels: { ['p-' + self]: 'Lê Mai phụ trách', ['p-' + other]: 'Huỳnh Ngọc Mai' } };
+    const api = await fixture(page, { attendee, ownerType: 'SCREENING_CASE', opened: true, returning: true, mockMedia: true, participantNames: names });
+    api.confirm();
+    await page.getByRole('button', { name: 'Vào lại cuộc họp', exact: true }).click();
+    const call = page.getByRole('region', { name: 'Họp tích hợp test' });
+    const own = attendee ? 'Huỳnh Ngọc Mai (Bạn)' : 'Lê Mai phụ trách (Bạn)';
+    const remote = attendee ? 'Lê Mai phụ trách' : 'Huỳnh Ngọc Mai';
+    await expect(call.locator('.meeting-participant-label').getByText(own, { exact: true })).toBeVisible();
+    await expect(call.locator('.meeting-participant-label').getByText(remote, { exact: true })).toBeVisible();
+    expect(api.nameReads()).toBeGreaterThan(0);
+    await call.getByRole('button', { name: 'Phóng to trong tab' }).click();
+    await call.getByRole('button', { name: 'Người tham gia (2)', exact: true }).click();
+    const roster = call.getByRole('complementary', { name: 'Danh sách người tham gia' });
+    await expect(roster.getByText(own, { exact: true })).toBeVisible();
+    await expect(roster.getByText(remote, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('screening-participant-names.png') });
+  });
+}
+for (const unavailable of ['masked', 'lookup-failure'] as const) {
+  test(`screening call clears a previously visible name after ${unavailable}`, async ({ page }) => {
+    const names: { labels: Record<string, string>; status?: number } = { labels: { ['p-' + self]: 'Lê Mai phụ trách', ['p-' + other]: 'Huỳnh Ngọc Mai' } };
+    const api = await fixture(page, { ownerType: 'SCREENING_CASE', opened: true, returning: true, mockMedia: true, participantNames: names });
+    api.confirm();
+    await page.getByRole('button', { name: 'Vào lại cuộc họp', exact: true }).click();
+    const call = page.getByRole('region', { name: 'Họp tích hợp test' });
+    await expect(call.locator('.meeting-participant-label').getByText('Huỳnh Ngọc Mai', { exact: true })).toBeVisible();
+    const mediaCommandsBefore = api.sends.filter(send => /\/(leave|end|remove)$/.test(send.path));
+    if (unavailable === 'masked') names.labels = { ['p-' + self]: 'Lê Mai phụ trách' };
+    else names.status = 503;
+    await expect(call.getByText('Huỳnh Ngọc Mai', { exact: true })).toHaveCount(0);
+    await expect(call.locator('.meeting-participant-label').getByText('Người tham dự 1', { exact: true })).toBeVisible();
+    await expect(call).toContainText('Đã kết nối');
+    expect(api.sends.filter(send => /\/(leave|end|remove)$/.test(send.path))).toEqual(mediaCommandsBefore);
+  });
 }
 test('a workspace menu changes the same tab while the floating group call stays connected', async ({ page, context }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'documentPictureInPicture', { value: undefined }));

@@ -74,7 +74,7 @@ test('Sinh viên thấy nhóm Sinh viên, mở Tổng quan và Thông tin chung'
   await navigate(page, 'Tổng quan');
   await expect(page.getByText('KHÔNG GIAN SINH VIÊN', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Mở thông tin chung', exact: true }).click();
-  await expect(page.locator('.topbar-title')).toHaveText('Thông tin & kỹ năng');
+  await expect(page.locator('.topbar-title')).toHaveText('Thông tin và kỹ năng');
   await expect(page.getByRole('heading', { name: 'Chưa xác định học kỳ', exact: true })).toBeVisible();
   await expect(page.locator('main')).toContainText(fixture('E2E_STUDENT_EMAIL'));
   expect(profileRequests).toEqual([]);
@@ -103,7 +103,7 @@ test('Các màn sinh viên vừa màn hình 320px và 390px', async ({ page }) =
     await expectNoPageOverflow(page);
     await page.getByRole('tab', { name: 'Nguyện vọng', exact: true }).click();
     await expectNoPageOverflow(page);
-    await page.getByRole('tab', { name: 'Lời mời & chia sẻ hồ sơ', exact: true }).click();
+    await page.getByRole('tab', { name: 'Lời mời và chia sẻ hồ sơ', exact: true }).click();
   }
 });
 
@@ -128,7 +128,7 @@ test('UX UI mock: S02 lưu đủ 14 trường, giữ kỹ năng, dự án, chứ
     return route.fulfill({ json: profileView(4, '0901234567') });
   });
   await openProfile(page);
-  await expect(page.getByText('Học kỳ HK1-DEMO', { exact: false })).toBeVisible();
+  await expect(page.locator(`option[value="${TERM_ID}"]`)).toHaveText('HK1-DEMO · 01/09/2026 – 15/01/2027');
   const save = page.getByRole('button', { name: 'Lưu thông tin chung', exact: true });
   await expect(save).toBeDisabled();
   await page.getByLabel('Số điện thoại', { exact: true }).fill('0901234567');
@@ -303,7 +303,7 @@ test('UX UI mock: nhiều học kỳ đang mở thì cho chọn, chưa có hồ 
   await openProfile(page);
   await expect(page.getByRole('heading', { name: 'Chọn học kỳ', exact: true })).toBeVisible();
   const select = page.getByRole('combobox', { name: 'Học kỳ', exact: true });
-  await expect(select.locator('option')).toHaveText(['Chọn học kỳ', 'HK1-DEMO', 'HK2-DEMO']);
+  await expect(select.locator('option')).toHaveText(['Chọn học kỳ', 'HK1-DEMO · 01/09/2026 – 15/01/2027', 'HK2-DEMO · 01/09/2026 – 15/01/2027']);
   expect(requested).toEqual([]);
   await select.selectOption(otherTerm);
   await expect(page.getByRole('heading', { name: 'Chưa thể đọc hồ sơ trong học kỳ này', exact: true })).toBeVisible();
@@ -428,10 +428,11 @@ test('UX UI mock: tải lỗi thì báo và cho tải lại; quyền chia sẻ h
   const panel = invitationPanel(page, 'Thực tập Java thử nghiệm');
   await expect(panel.getByText(/ · Đã nhận lời$/)).toBeVisible();
   await expect(page.getByText('Không tải được lời mời hoặc quyền chia sẻ.', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Doanh nghiệp thử nghiệm: Kỹ năng, Điểm trung bình', { exact: false })).toBeVisible();
-  await expect(page.getByText('Đang có hiệu lực', { exact: true })).toBeVisible();
+  const consentRow = page.locator('.student-consent-ledger').getByRole('article').filter({ hasText: 'Doanh nghiệp thử nghiệm' });
+  await expect(consentRow).toContainText('Kỹ năng, Điểm trung bình');
+  await expect(consentRow.getByText('Đang có hiệu lực', { exact: true })).toBeVisible();
   await panel.getByRole('button', { name: 'Xem chi tiết', exact: true }).click();
-  await expect(panel.getByText('Chưa có Placement', { exact: true })).toBeVisible();
+  await expect(panel.locator('.student-invitation-detail dd').getByText('Chưa tạo', { exact: true })).toBeVisible();
 });
 
 // T2-07/T2-08: cơ hội và nguyện vọng tổng hợp theo BC22, chỉ dùng trong test cô lập.
@@ -490,7 +491,7 @@ test('UX UI mock: cơ hội lọc theo kỳ và ngành, xem chi tiết, gửi ng
   expect(posts[0].body).toEqual({ action: 'SUBMIT', opportunityId: OPPORTUNITY_ID, message: 'Em mong muốn vị trí này', expectedIntentVersion: 0 });
   expect(posts[0].key).toMatch(UUID_V4);
   await page.getByRole('button', { name: 'Xem hoặc rút nguyện vọng', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Lời mời & nguyện vọng', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lời mời và nguyện vọng', exact: true })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(preferenceItem(page, 'Thực tập Java thử nghiệm').getByText('Đã gửi, chờ nhà trường xét', { exact: true })).toBeVisible();
 });
@@ -535,7 +536,7 @@ test('UX UI mock: nguyện vọng hiện trạng thái và lịch sử, chỉ r�
   await signIn(page, fixture('E2E_STUDENT_EMAIL'));
   await navigate(page, 'Lời mời và nguyện vọng');
   // Mặc định mở tab Lời mời; mũi tên phải chuyển sang tab Nguyện vọng và giữ focus trên tab.
-  await page.getByRole('tab', { name: 'Lời mời & chia sẻ hồ sơ', exact: true }).press('ArrowRight');
+  await page.getByRole('tab', { name: 'Lời mời và chia sẻ hồ sơ', exact: true }).press('ArrowRight');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Nguyện vọng', exact: true })).toBeFocused();
   const submitted = preferenceItem(page, 'Thực tập Java thử nghiệm'), reviewed = preferenceItem(page, 'Cơ hội đã đóng hoặc không còn hiển thị');

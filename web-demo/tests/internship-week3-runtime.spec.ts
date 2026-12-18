@@ -17,11 +17,11 @@ async function actor(browser: Browser, role: 'student' | 'mentor' | 'hr' | 'outs
   await board(page, role); return { context, page };
 }
 async function board(page: Page, role: 'student' | 'mentor' | 'hr' | 'outsider') {
-  if (role === 'student' || role === 'outsider') await openWorkspacePage(page, "Nhiệm vụ & sản phẩm");
+  if (role === 'student' || role === 'outsider') await openWorkspacePage(page, "Nhiệm vụ và sản phẩm");
   else {
     await openWorkspacePage(page, "Không gian thực tập");
     await page.getByLabel('Phân công đang làm việc').selectOption(cfg![role === 'mentor' ? 'mentorContext' : 'hrContext']);
-    await page.getByRole('button', { name: role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập', exact: true }).click();
+    await openWorkspacePage(page, role === 'mentor' ? 'Nhóm được giao' : 'Nhóm thực tập');
     await page.getByLabel('Đợt thực tập', { exact: true }).selectOption(cfg!.cohortId);
     await page.getByRole('button', { name: 'Xem nhóm G1', exact: true }).click();await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
     await page.getByRole('button',{name:'Bảng tiến độ',exact:true}).click();
@@ -33,7 +33,7 @@ async function detail(page: Page) {
 }
 // Sinh viên mở S08; Mentor dùng tab báo cáo riêng của workspace nhóm.
 async function reports(page: Page, role: 'student' | 'mentor') {
-  if (role === 'student') await openWorkspacePage(page, "Báo cáo & đánh giá");
+  if (role === 'student') await openWorkspacePage(page, "Báo cáo và đánh giá");
   else {
     await page.getByRole('tab', { name: 'Báo cáo', exact: true }).click();
     await page.getByRole('region', { name: 'Chọn sinh viên', exact: true }).getByRole('button').click();

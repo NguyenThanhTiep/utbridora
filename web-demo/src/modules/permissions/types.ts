@@ -1,9 +1,9 @@
 export type PermissionDefinition = { code: string; label: string; description: string; group: string };
 export type PermissionArea = 'general' | 'organization' | 'school' | 'internship' | 'screening' | 'freelance' | 'admin';
 export const permissionAreas: { id: PermissionArea; label: string }[] = [
-  { id: 'general', label: 'Tôi chưa biết đang thiếu gì' }, { id: 'organization', label: 'Tổ chức & danh bạ đối tác' },
-  { id: 'school', label: 'Nghiệp vụ nhà trường' }, { id: 'internship', label: 'Điều phối, HR & Mentor' },
-  { id: 'screening', label: 'Phỏng vấn & bài test' }, { id: 'freelance', label: 'Dự án Freelance' }, { id: 'admin', label: 'Quản trị hệ thống' },
+  { id: 'general', label: 'Tôi chưa biết đang thiếu gì' }, { id: 'organization', label: 'Tổ chức và danh bạ đối tác' },
+  { id: 'school', label: 'Nghiệp vụ nhà trường' }, { id: 'internship', label: 'Điều phối, HR và Mentor' },
+  { id: 'screening', label: 'Phỏng vấn và bài test' }, { id: 'freelance', label: 'Dự án Freelance' }, { id: 'admin', label: 'Quản trị hệ thống' },
 ];
 export type Amendment = {
   path: string; headers?: Record<string, string>; values: Record<string, unknown>;

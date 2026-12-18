@@ -76,15 +76,6 @@ button.internship-group-card.t3-group-row { display: grid; text-align: start; wh
   .t3-topbar-slot .t3-context-bar { padding: 64px 16px 16px; }
 }
 @media (max-width: 600px) {
-  .t3-topbar.is-condensed .t3-context-bar { padding: 10px 12px 10px 58px; }
-  .t3-topbar.is-condensed .t3-topbar-menu { top: 12px; left: 12px; }
-  .t3-topbar.is-condensed .portal-organization-icon,
-  .t3-topbar.is-condensed .portal-context-select label,
-  .t3-topbar.is-condensed .t3-context-scope,
-  .t3-topbar.is-condensed .t3-context-actions,
-  .t3-topbar.is-condensed .t3-context-details,
-  .t3-topbar.is-condensed .t3-context-feedback { display: none; }
-  .t3-topbar.is-condensed .portal-context-select select { height: 44px; }
   .t3-context-actions > button { width: 100%; }
   .t3-context-bar .portal-role { justify-self: end; }
   .internship-workspace .panel { padding: 18px; }
@@ -253,20 +244,260 @@ button.internship-group-card.t3-group-row { display: grid; text-align: start; wh
 .t3-active-cohort-bar strong{color:#142f40}
 .t3-active-cohort-stats{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
 .t3-active-cohort-stats .internship-group-count{margin:0}
-.t3-mentor-inv-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
-.t3-mentor-inv-header h2{margin:0}
-.t3-mentor-inv-header p{margin:6px 0 0;font-size:13.5px}
-.t3-invitation-list{display:grid;gap:12px;margin-top:12px}
-.t3-invitation-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding:16px 18px;border:1px solid #dce7f0;border-left:4px solid #64788a;border-radius:12px;background:#fff}
-.t3-invitation-card.is-pending{border-left-color:#d98218;background:#fffdf7}
-.t3-invitation-card.is-accepted{border-left-color:#0b927c;background:#f4fbf8}
-.t3-invitation-main{display:grid;gap:8px;min-width:0;flex:1 1 320px}
-.t3-invitation-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.t3-invitation-icon{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#eaf7f2;color:#087b68;flex-shrink:0}
-.t3-invitation-groups{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-.t3-invitation-groups li{padding:3px 10px;border-radius:7px;border:1px solid #d5e4ee;background:#f3f7fa;color:#1e3a4c;font-size:12.5px;font-weight:600}
-.t3-invitation-meta{margin:0;color:#52687a;font-size:13px;line-height:1.5}
-.t3-invitation-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;flex-shrink:0}
+/* MentorInvitations (Lời mời hướng dẫn) redesigned clean card layout */
+#root#root .t3-mentor-invitations {
+  display: grid;
+  gap: 16px;
+}
+#root#root .t3-mentor-inv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 14px 18px;
+  border: 1px solid #dce7f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+#root#root .t3-mentor-inv-summary-note {
+  font-size: 13.5px;
+  color: #475569;
+}
+#root#root .t3-mentor-inv-hero-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#root#root .t3-mentor-inv-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#root#root .t3-mentor-inv-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+#root#root .t3-mentor-inv-stat strong {
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+#root#root .t3-mentor-inv-stat.is-pending {
+  background: #fff7e6;
+  border: 1px solid #f4dfb4;
+  color: #9a600a;
+}
+#root#root .t3-mentor-inv-stat.is-accepted {
+  background: #ecfdf5;
+  border: 1px solid #bce7d5;
+  color: #087b68;
+}
+#root#root .t3-mentor-inv-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#root#root .t3-mentor-inv-filters {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #dde8f0;
+  border-radius: 12px;
+  background: #f4f8fb;
+}
+#root#root .t3-mentor-inv-filters [role="tab"] {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 14px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+#root#root .t3-mentor-inv-filters [role="tab"]:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.78);
+}
+#root#root .t3-mentor-inv-filters [role="tab"][aria-selected="true"] {
+  background: #fff;
+  color: #0b7a6b;
+  border-color: #d6e6e0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+#root#root .t3-mentor-inv-empty {
+  padding: 32px 20px;
+  border: 1px dashed #cbdbe6;
+  border-radius: 16px;
+  background: #fff;
+}
+#root#root .t3-invitation-list {
+  display: grid;
+  gap: 14px;
+  max-height: 68vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+#root#root .t3-invitation-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px 22px;
+  border: 1px solid #dce7f0;
+  border-left: 4px solid #94a3b8;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+#root#root .t3-invitation-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.16);
+}
+#root#root .t3-invitation-card.is-pending {
+  border-color: #f3dfba;
+  border-left-color: #d97706;
+  background: linear-gradient(135deg, #fffdf7 0%, #ffffff 70%);
+}
+#root#root .t3-invitation-card.is-accepted {
+  border-color: #cde8df;
+  border-left-color: #0f766e;
+  background: linear-gradient(135deg, #f4fbf8 0%, #ffffff 70%);
+}
+#root#root .t3-invitation-main {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 360px;
+}
+#root#root .t3-invitation-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+#root#root .t3-invitation-title-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#root#root .t3-invitation-title-wrap strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+#root#root .t3-invitation-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+}
+#root#root .t3-invitation-countdown.is-expired {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+#root#root .t3-invitation-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#root#root .t3-invitation-groups li {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 9px;
+  border: 1px solid #d5e4ee;
+  background: #f5f9fc;
+  color: #1e3a4c;
+  font-size: 13px;
+  font-weight: 600;
+}
+#root#root .t3-invitation-meta {
+  display: grid;
+  gap: 5px;
+}
+#root#root .t3-invitation-deadline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
+#root#root .t3-invitation-note {
+  margin: 0;
+  color: #52687a;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#root#root .t3-invitation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+#root#root .t3-invitation-accept-btn {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+#root#root .t3-invitation-open-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #b7dfd4;
+  border-radius: 10px;
+  background: #f2faf7;
+  color: #0b7a6b;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+#root#root .t3-invitation-open-btn:hover {
+  background: #e3f5ee;
+  border-color: #82cbb8;
+}
 @media(max-width:900px){.t3-hr-journey{grid-template-columns:1fr}}
 
 /* CaseEntry (Hồ sơ thực tập) clean single-card layout */
@@ -379,4 +610,18 @@ button.internship-group-card.t3-group-row { display: grid; text-align: start; wh
   font-size: 14px;
   font-weight: 500;
   text-align: center;
+}
+
+/* Clickable rows in Người hướng dẫn table */
+#root#root .t3-mentor-table tbody tr.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+#root#root .t3-mentor-table tbody tr.is-clickable:hover {
+  background-color: #f1faf7;
+}
+#root#root .t3-mentor-table tbody tr.is-clickable:hover button.secondary {
+  border-color: #0b927c;
+  background: #e6f6f1;
+  color: #087463;
 }

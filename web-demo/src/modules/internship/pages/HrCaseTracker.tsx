@@ -10,19 +10,23 @@ import { caseStateLabel, formatGroupTitle } from '../displayLabels';
 import { uuidPattern, validVersion } from '../workflow';
 import { workflowRead } from '../workflow-api';
 
-type RosterMember = { caseId: string; studentName?: string; studentCode?: string; state?: string };
+type RosterMember = { caseId: string; studentName?: string | null; studentCode?: string | null; state?: string };
+type RosterIdentity = { name: string; studentCode: string; state?: string };
 
 export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAssignment; groups: InternshipGroup[] }) {
   const [caseId, setCaseId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [query, setQuery] = useState('');
-  const [rosterMap, setRosterMap] = useState<Record<string, { name: string; state?: string }>>({});
+  const [rosterMap, setRosterMap] = useState<Record<string, RosterIdentity>>({});
+  const [rosterFailed, setRosterFailed] = useState(false);
 
   const groupLabels = new Map(groups.map((g, idx) => [g.groupId, formatGroupTitle(g, idx + 1)]));
   const groupIdsKey = groups.map(g => g.groupId).join(',');
 
   useEffect(() => {
-    if (!groups.length) { setRosterMap({}); return; }
+    setRosterMap({});
+    setRosterFailed(false);
+    if (!groups.length) return;
     const controller = new AbortController();
     void Promise.allSettled(
       groups.map(g =>
@@ -30,14 +34,15 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
       ),
     ).then(results => {
       if (controller.signal.aborted) return;
-      const next: Record<string, { name: string; state?: string }> = {};
+      const next: Record<string, RosterIdentity> = {};
       for (const res of results) {
         if (res.status !== 'fulfilled') continue;
         for (const m of res.value.members || []) {
-          if (m.caseId) next[m.caseId] = { name: m.studentName?.trim() || m.studentCode?.trim() || '', state: m.state };
+          if (m.caseId) next[m.caseId] = { name: m.studentName?.trim() || '', studentCode: m.studentCode?.trim() || '', state: m.state };
         }
       }
       setRosterMap(next);
+      setRosterFailed(results.some(result => result.status === 'rejected'));
     });
     return () => controller.abort();
   }, [assignment.id, groupIdsKey]);
@@ -49,7 +54,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
         id,
         group,
         groupLabel: groupLabels.get(group.groupId) || formatGroupTitle(group, gIdx + 1),
-        studentName: rosterMap[id]?.name || `Sinh viên #${id.slice(-6).toUpperCase()}`,
+        studentName: rosterMap[id]?.name || rosterMap[id]?.studentCode || `Hồ sơ #${id.slice(-6).toUpperCase()}`,
         state: rosterMap[id]?.state || '',
       })),
   );
@@ -59,6 +64,7 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
     if (groupId && item.group.groupId !== groupId) return false;
     if (normalizedQuery) {
       return item.studentName.toLocaleLowerCase('vi').includes(normalizedQuery)
+        || rosterMap[item.id]?.studentCode.toLocaleLowerCase('vi').includes(normalizedQuery)
         || item.groupLabel.toLocaleLowerCase('vi').includes(normalizedQuery);
     }
     return true;
@@ -71,12 +77,21 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
     <section className="panel stack t3-case-tracker enterprise-workspace ct-shell" aria-label="Theo dõi hồ sơ thực tập">
       <header className="ct-header">
         <div className="ct-header__title">
-          <h3>Trạng thái hồ sơ thực tập</h3>
+          <div className="ct-header__heading">
+            <h3>Trạng thái hồ sơ thực tập</h3>
+            <span className="ct-total-badge">{visibleItems.length} sinh viên</span>
+          </div>
           <p>Theo dõi trực tiếp trạng thái sinh viên đã được xếp nhóm trong đợt thực tập.</p>
         </div>
-        <span className="ct-total-badge">{visibleItems.length} sinh viên</span>
-        <a className="button secondary" href="/workspace/operations">Danh sách đầy đủ và xử lý nhiều hồ sơ</a>
+        <div className="ct-header__actions">
+          <a className="ct-ops-link" href="/workspace/operations">Danh sách đầy đủ và xử lý nhiều hồ sơ</a>
+        </div>
       </header>
+
+      {rosterFailed && <p className="ct-privacy-note is-warn" role="status">Chưa tải được thông tin sinh viên của một số nhóm. Hãy tải lại trang để thử lại.</p>}
+      {allItems.some(item => rosterMap[item.id] && !rosterMap[item.id].name) && (
+        <p className="ct-privacy-note">Tên sinh viên hiển thị khi có lượt chia sẻ còn hiệu lực cho doanh nghiệp. Sinh viên có thể cấp quyền xem họ tên tại Lời mời và nguyện vọng.</p>
+      )}
 
       {activeItem && createPortal(
         <div
@@ -150,8 +165,8 @@ export function HrCaseTracker({ assignment, groups }: { assignment: WorkspaceAss
           <input
             type="search"
             className="ct-search"
-            aria-label="Tìm theo tên sinh viên"
-            placeholder="Tìm theo tên sinh viên…"
+            aria-label="Tìm theo tên sinh viên hoặc MSSV"
+            placeholder="Tìm theo tên sinh viên hoặc MSSV…"
             value={query}
             onChange={e => setQuery(e.target.value)}
           />
