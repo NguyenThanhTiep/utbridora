@@ -58,7 +58,7 @@ export function PartnerManager({workspace,legalName,invitationId}:{workspace:str
         <label>Số chỗ dự kiến (không phải chỉ tiêu đã duyệt)<input type="number" min={1} max={10000} step={1} value={draft.expectedPlaces??''} onChange={e=>change('expectedPlaces',e.target.value?Number(e.target.value):null)}/></label>
       </section>
       <section className="partner-card partner-editor-section">
-        <div className="partner-section-heading"><span aria-hidden="true"><Icon name="calendar" size={18}/></span><div><small>02 · Thời gian & hướng dẫn</small><h2>Khoảng thời gian hợp tác</h2></div></div>
+        <div className="partner-section-heading"><span aria-hidden="true"><Icon name="calendar" size={18}/></span><div><small>02 · Thời gian và hướng dẫn</small><h2>Khoảng thời gian hợp tác</h2></div></div>
         <div className="partner-repeat-list">{draft.periods.map((p,i)=><div className="partner-repeat-item" key={i}>
           <div className="partner-repeat-heading"><b>Khoảng thời gian {i+1}</b><button type="button" className="secondary partner-remove-item" onClick={()=>change('periods',draft.periods.filter((_,n)=>n!==i))}><Icon name="trash" size={15}/>Bỏ</button></div>
           <div className="partner-form-grid"><label>Từ ngày<input type="date" value={p.startDate} onChange={e=>change('periods',draft.periods.map((v,n)=>n===i?{...v,startDate:e.target.value}:v))}/></label><label>Đến ngày<input type="date" min={p.startDate} value={p.endDate} onChange={e=>change('periods',draft.periods.map((v,n)=>n===i?{...v,endDate:e.target.value}:v))}/></label></div>
@@ -94,7 +94,7 @@ export function PartnerManager({workspace,legalName,invitationId}:{workspace:str
           <span className="partner-sticky-dot" aria-hidden="true"/>
           <div>
             <strong>{dirty?'Có thay đổi chưa lưu':'Đã lưu bản nháp'}</strong>
-            <span>{dirty?'Lưu nháp xong để mở xem trước & xác nhận công bố.':'Sẵn sàng xem trước theo nhóm người xem và công bố.'}</span>
+            <span>{dirty?'Lưu nháp xong để mở xem trước và xác nhận công bố.':'Sẵn sàng xem trước theo nhóm người xem và công bố.'}</span>
           </div>
         </div>
         <div className="partner-sticky-actions">

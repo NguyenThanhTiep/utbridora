@@ -17,7 +17,7 @@ export function EnterpriseCooperationList({ items, titles, schools, schoolIds, t
 }) {
   return <div className="proposal-table enterprise-cooperations-table enterprise-mobile-list"><table>
     <caption className="cooperation-sr-only">Đề nghị hợp tác của doanh nghiệp</caption>
-    <thead><tr><th>Đề nghị hợp tác</th><th>Trường nhận &amp; kỳ</th><th>Trạng thái &amp; phản hồi</th><th>Thao tác</th></tr></thead>
+    <thead><tr><th>Đề nghị hợp tác</th><th>Trường nhận và kỳ</th><th>Trạng thái và phản hồi</th><th>Thao tác</th></tr></thead>
     <tbody>{items.map(({ item, seq }) => {
       const selected = selectedId === item.cooperationId;
       const opening = openingId === item.cooperationId;

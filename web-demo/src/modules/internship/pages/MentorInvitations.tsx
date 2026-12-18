@@ -1,59 +1,139 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../api';
 import { EmptyState, Icon, Notice } from '../../../components';
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { newIdempotencyKey } from '../../student/api';
 import type { ContractPage } from '../../student/types';
 import { formatEntityShort, formatGroupTitle, invitationStateLabel } from '../displayLabels';
 import type { WorkspaceAssignment, InternshipGroup } from '../types';
-type Invitation = { invitationId: string; version: number; state: string; groupIds: string[]; expiresAt: string | null };
+import '../styles.css';
+type Invitation = { invitationId: string; version: number; state: string; enterpriseOrgId?: string; groupIds: string[]; termId?: string; expiresAt: string | null };
+type InviteFilter = 'all' | 'pending' | 'accepted' | 'other';
+
+function remainingLabel(expiresAt: string | null): { text: string; expired: boolean } | null {
+  if (!expiresAt) return null;
+  const diffMs = Date.parse(expiresAt) - Date.now();
+  if (!Number.isFinite(diffMs)) return null;
+  if (diffMs <= 0) return { text: 'Đã quá hạn', expired: true };
+  const hours = Math.ceil(diffMs / 3600000);
+  if (hours < 24) return { text: `Còn khoảng ${hours} giờ`, expired: false };
+  const days = Math.ceil(hours / 24);
+  return { text: `Còn ${days} ngày`, expired: false };
+}
+
 export function MentorInvitations() {
   const [items, setItems] = useState<Invitation[]>([]), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true), [filter, setFilter] = useState<InviteFilter>('all');
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
   const keys = useRef(new Map<string, string>());
-  useEffect(() => { const c = new AbortController(); void api<ContractPage<Invitation>>('/t3/mentor-invitations/me?size=100', { signal: c.signal }).then(p => setItems(p.content)).catch(() => { if (!c.signal.aborted) setMessage('Không tải được lời mời hướng dẫn.'); }); return () => c.abort(); }, []);
+
+  const load = useCallback((signal?: AbortSignal) => {
+    setLoading(true);
+    void api<ContractPage<Invitation>>('/t3/mentor-invitations/me?size=100', { signal })
+      .then(p => { if (!signal?.aborted) { setItems(p.content); setMessage(''); } })
+      .catch(() => { if (!signal?.aborted) setMessage('Không tải được danh sách lời mời hướng dẫn.'); })
+      .finally(() => { if (!signal?.aborted) setLoading(false); });
+  }, []);
+
+  useEffect(() => { const c = new AbortController(); load(c.signal); return () => c.abort(); }, [load]);
+
   const accept = async (i: Invitation) => {
-    if (!keys.current.has(i.invitationId)) keys.current.set(i.invitationId, newIdempotencyKey()); setBusy(true);
-    try { await api('/t3/mentor-invitations/' + i.invitationId + '/accept', { method: 'POST', body: JSON.stringify({ expectedVersion: i.version }), headers: { 'Idempotency-Key': keys.current.get(i.invitationId)! } }); setItems(current => current.filter(v => v.invitationId !== i.invitationId)); setMessage('Đã chấp thuận hướng dẫn. Đăng nhập lại để cập nhật phân công.'); }
-    catch { setMessage('Chưa chấp thuận được. Lời mời hoặc quyền của người mời có thể đã thay đổi.'); } finally { setBusy(false); }
+    if (!keys.current.has(i.invitationId)) keys.current.set(i.invitationId, newIdempotencyKey());
+    setBusy(true); setAcceptingId(i.invitationId);
+    try {
+      await api('/t3/mentor-invitations/' + i.invitationId + '/accept', {
+        method: 'POST',
+        body: JSON.stringify({ expectedVersion: i.version }),
+        headers: { 'Idempotency-Key': keys.current.get(i.invitationId)! },
+      });
+      setItems(current => current.map(v => v.invitationId === i.invitationId ? { ...v, state: 'ACCEPTED', version: v.version + 1 } : v));
+      setMessage('Đã chấp thuận hướng dẫn. Bạn có thể mở Không gian thực tập hoặc đăng nhập lại để cập nhật phân công.');
+    } catch {
+      setMessage('Chưa chấp thuận được. Lời mời hoặc quyền của người mời có thể đã thay đổi.');
+    } finally {
+      setBusy(false); setAcceptingId(null);
+    }
   };
+
   const pendingCount = items.filter(i => i.state === 'MEMBERSHIP_PENDING').length;
   const acceptedCount = items.filter(i => i.state === 'ACCEPTED').length;
-  return <section className="panel workflow-surface t3-mentor-invitations">
-    <div className="t3-mentor-inv-header">
-      <div>
-        <h2 className="t3-section-title"><Icon name="mail" />Lời mời hướng dẫn thực tập</h2>
-        <p className="muted">Thao tác của Mentor: kiểm tra nhóm được giao và thời hạn, sau đó bấm «Chấp thuận hướng dẫn» để mở quyền phụ trách nhóm trong Không gian thực tập.</p>
+  const otherCount = items.length - pendingCount - acceptedCount;
+  const visible = items.filter(i => {
+    if (filter === 'pending') return i.state === 'MEMBERSHIP_PENDING';
+    if (filter === 'accepted') return i.state === 'ACCEPTED';
+    if (filter === 'other') return i.state !== 'MEMBERSHIP_PENDING' && i.state !== 'ACCEPTED';
+    return true;
+  });
+
+  return <section className="workflow-surface t3-mentor-invitations" aria-label="Lời mời hướng dẫn thực tập">
+    <div className="t3-mentor-inv-toolbar">
+      {items.length > 0 ? <div className="t3-mentor-inv-filters" role="tablist" aria-label="Lọc lời mời hướng dẫn">
+        <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>Tất cả ({items.length})</button>
+        <button type="button" role="tab" aria-selected={filter === 'pending'} onClick={() => setFilter('pending')}>Chờ chấp thuận ({pendingCount})</button>
+        <button type="button" role="tab" aria-selected={filter === 'accepted'} onClick={() => setFilter('accepted')}>Đã chấp thuận ({acceptedCount})</button>
+        {otherCount > 0 && <button type="button" role="tab" aria-selected={filter === 'other'} onClick={() => setFilter('other')}>Khác ({otherCount})</button>}
+      </div> : <div className="t3-mentor-inv-summary-note">Các lời mời phân công phụ trách nhóm thực tập từ doanh nghiệp sẽ hiển thị tại đây.</div>}
+      <div className="t3-mentor-inv-hero-side">
+        <div className="t3-mentor-inv-stats" aria-label="Thống kê lời mời">
+          <span className="t3-mentor-inv-stat is-pending"><strong>{pendingCount}</strong> chờ xử lý</span>
+          <span className="t3-mentor-inv-stat is-accepted"><strong>{acceptedCount}</strong> đã chấp thuận</span>
+        </div>
+        <button type="button" className="secondary t3-mentor-inv-refresh" disabled={loading || busy} onClick={() => load()}>
+          <Icon name="refresh" size={14} />{loading ? 'Đang tải…' : 'Tải lại'}
+        </button>
       </div>
-      {items.length > 0 && <span className="t3-status-pill" data-tone={pendingCount > 0 ? 'amber' : 'teal'}>
-        {pendingCount > 0 ? `${pendingCount} chờ chấp thuận` : `${acceptedCount} đã chấp thuận`}
-      </span>}
     </div>
+
     <Notice message={message} />
-    {items.length === 0 && <EmptyState icon="mail" title="Chưa có lời mời hướng dẫn cần xử lý." description="Khi HR gửi lời mời phụ trách nhóm thực tập cho bạn, lời mời sẽ hiển thị tại đây." />}
-    <div className="t3-invitation-list">{items.map(i => {
+
+    {!loading && items.length === 0 && <div className="t3-mentor-inv-empty">
+      <EmptyState icon="mail" title="Chưa có lời mời hướng dẫn nào" description="Khi HR của doanh nghiệp gửi lời mời phân công bạn phụ trách nhóm thực tập, lời mời sẽ hiển thị tại đây để bạn xem và chấp thuận." />
+    </div>}
+
+    {items.length > 0 && visible.length === 0 && <div className="t3-mentor-inv-empty">
+      <EmptyState icon="mail" title="Không có lời mời thuộc mục này" description="Thử chuyển sang mục Tất cả để xem toàn bộ lời mời hướng dẫn của bạn." />
+    </div>}
+
+    {visible.length > 0 && <div className="t3-invitation-list">{visible.map(i => {
       const isPending = i.state === 'MEMBERSHIP_PENDING';
       const isAccepted = i.state === 'ACCEPTED';
+      const remaining = isPending ? remainingLabel(i.expiresAt) : null;
       return <article className={'t3-invitation-card ' + (isAccepted ? 'is-accepted' : isPending ? 'is-pending' : 'is-other')} key={i.invitationId}>
         <div className="t3-invitation-main">
           <div className="t3-invitation-top">
-            <span className="t3-invitation-icon"><Icon name="users" size={18} /></span>
-            <strong>{i.groupIds.length} nhóm thực tập được giao</strong>
-            <span className="t3-status-pill" data-tone={isAccepted ? 'teal' : isPending ? 'amber' : 'neutral'}>{invitationStateLabel(i.state)}</span>
+            <div className="t3-invitation-title-wrap">
+              <strong>{i.groupIds.length} nhóm thực tập được giao</strong>
+              <span className="t3-status-pill" data-tone={isAccepted ? 'teal' : isPending ? 'amber' : 'neutral'}>{invitationStateLabel(i.state)}</span>
+            </div>
+            {remaining && <span className={'t3-invitation-countdown' + (remaining.expired ? ' is-expired' : '')}>
+              <Icon name="clock" size={13} />{remaining.text}
+            </span>}
           </div>
+
           <ul className="t3-invitation-groups" aria-label="Danh sách nhóm trong lời mời">
-            {i.groupIds.map(gid => <li key={gid} title={gid}>Nhóm {formatEntityShort(gid)}</li>)}
+            {i.groupIds.map((gid, index) => <li key={gid} title={gid}>Nhóm thực tập {index + 1}</li>)}
           </ul>
-          <p className="t3-invitation-meta">
-            {i.expiresAt && <span>Hạn chấp nhận: <time dateTime={i.expiresAt}>{new Date(i.expiresAt).toLocaleString('vi-VN')}</time></span>}
-            {isPending && <span> · Chấp thuận để nhận quyền theo dõi & giao việc cho nhóm.</span>}
-            {isAccepted && <span> · Bạn đã chấp thuận hướng dẫn nhóm này.</span>}
-          </p>
+
+          <div className="t3-invitation-meta">
+            {i.expiresAt && <span className="t3-invitation-deadline">
+              <Icon name="calendar" size={14} />Hạn chấp thuận: <time dateTime={i.expiresAt}>{formatDateTimeDMY(i.expiresAt)}</time>
+            </span>}
+            <p className="t3-invitation-note">
+              {isPending ? 'Chấp thuận để nhận quyền theo dõi tiến độ, giao nhiệm vụ và đánh giá sinh viên trong nhóm.'
+                : isAccepted ? 'Bạn đã chấp thuận phụ trách các nhóm này trong Không gian thực tập.'
+                : 'Lời mời này hiện không còn khả dụng để chấp thuận.'}
+            </p>
+          </div>
         </div>
+
         <div className="t3-invitation-actions">
-          {isPending && <button className="t5-btn-teal" disabled={busy} onClick={() => void accept(i)}>Chấp thuận hướng dẫn</button>}
-          {isAccepted && <a className="button secondary" href="/workspace/internship/groups">Mở Không gian thực tập →</a>}
+          {isPending && <button type="button" className="t5-btn-teal t3-invitation-accept-btn" disabled={busy || remaining?.expired} onClick={() => void accept(i)}>
+            {acceptingId === i.invitationId ? 'Đang chấp thuận…' : 'Chấp thuận hướng dẫn'}
+          </button>}
+          {isAccepted && <a className="button secondary t3-invitation-open-btn" href="/workspace/internship/groups">Mở Không gian thực tập</a>}
         </div>
       </article>;
-    })}</div>
+    })}</div>}
   </section>;
 }
 export function MentorInvitationForm({ assignment, group, groups = [group], groupLabels, onOpenSentInvitations }: {
@@ -96,7 +176,7 @@ export function MentorInvitationForm({ assignment, group, groups = [group], grou
   }}>
     <div className="t3-card-heading">
       <div><h3>Mời Mentor cho {displayGroup(group)}</h3><p className="muted">Gửi lời mời trực tiếp cho Mentor phụ trách nhóm này. Xem trạng thái hoặc thu hồi ở mục Lời mời Mentor đã gửi.</p></div>
-      {onOpenSentInvitations && <button type="button" className="secondary t3-mentor-history-link" onClick={onOpenSentInvitations}>Xem lời mời đã gửi →</button>}
+      {onOpenSentInvitations && <button type="button" className="secondary t3-mentor-history-link" onClick={onOpenSentInvitations}>Xem lời mời đã gửi</button>}
     </div>
     <Notice message={message} />
     <fieldset disabled={busy}>

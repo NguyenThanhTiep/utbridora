@@ -180,6 +180,25 @@ test('student drawer preserves drafts across tabs, protects close, restores focu
   const server=await setup(page);await openTask(page);
   const drawer=page.getByRole('dialog',{name:'Chi tiết nhiệm vụ: Nhiệm vụ tuần 3',exact:true});
   await expect(drawer).toBeVisible();await expect(drawer).not.toContainText('Phiên bản phân công');
+  const originalViewport = page.viewportSize()!;
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    await expect.poll(() => drawer.evaluate(dialog => {
+      const rect = dialog.getBoundingClientRect();
+      // A reserved page scrollbar can shift the usable horizontal center by half its width.
+      return Math.abs(rect.x + rect.width / 2 - innerWidth / 2) <= 8
+        && Math.abs(rect.y + rect.height / 2 - innerHeight / 2) < 2;
+    })).toBe(true);
+    await expect.poll(() => drawer.locator('.student-submit-fields').evaluate(fields => {
+      const [mode, url, note] = Array.from(fields.querySelectorAll(':scope > label'), label => label.getBoundingClientRect());
+      return {
+        sameWidth: Math.abs(mode.width - url.width) < 1,
+        sameRow: Math.abs(mode.top - url.top) < 1,
+        noteSpansRow: Math.abs(note.left - mode.left) < 1 && Math.abs(note.right - url.right) < 1,
+      };
+    })).toEqual({ sameWidth: true, sameRow: width >= 640, noteSpansRow: true });
+  }
+  await page.setViewportSize(originalViewport);
   await page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/draft');
   await drawer.getByRole('button',{name:'Trao đổi',exact:true}).click();
   await page.getByLabel('Nội dung trao đổi').fill('Nháp trao đổi');
@@ -194,16 +213,15 @@ test('student drawer preserves drafts across tabs, protects close, restores focu
   expect(server.comments).toHaveLength(1);
 });
 
-for(const width of [1440,1920])test('student drawer latest submission and version history at '+width,async({page})=>{
+for(const width of [1440,1920])test('student drawer latest submission and version history at '+width,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});const server=await setup(page,'SUBMITTED');addV2(server);server.submissionReviews.set('sub-1',reviewedV1());await openTask(page);
   const drawer=page.getByRole('dialog');await expect(drawer.getByRole('link',{name:'Mở URL bản v2'})).toBeVisible();await expect(drawer.getByRole('link',{name:'Mở URL bản v1'})).toHaveCount(0);
   await expect(drawer).toContainText('Đang chờ Mentor phản hồi.');
   const box=await drawer.boundingBox();expect(box!.width).toBeLessThanOrEqual(745);
-  // The shared modal intentionally retains the native stable scrollbar gutter.
-  expect(box!.x+box!.width).toBeGreaterThanOrEqual(width-20);expect(box!.x+box!.width).toBeLessThanOrEqual(width);
+  expect(Math.abs(box!.x+box!.width/2-width/2)).toBeLessThanOrEqual(10);
   await drawer.getByRole('button',{name:'Lịch sử',exact:true}).click();await page.getByLabel('Phiên bản bài nộp',{exact:true}).selectOption('sub-1');
   await expect(drawer).toContainText('Nhận xét v1 đã lưu');await expect(drawer.getByRole('link',{name:'Mở URL bản v1'})).toBeVisible();
-  expect(server.mutations).toHaveLength(0);await page.screenshot({path:'D:/HKDN-TTTV-UTH/outputs/student-task-desktop-20261214/DRAWER_'+width+'.png',fullPage:false});
+  expect(server.mutations).toHaveLength(0);await page.screenshot({path:testInfo.outputPath(`drawer-${width}.png`),fullPage:false});
 });
 
 test('T3-09 comments append through API and unsafe submission URLs never become links', async ({ page }) => {

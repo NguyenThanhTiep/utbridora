@@ -1,4 +1,5 @@
 import { DateInput } from '../../../ui/DateInput';
+import { academicTermDisplay, academicTermLabel } from '../../../ui/academicTerms';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useViewRouting } from '../../../routing/BrowserRouting';
 import { ApiError, type Grant, type Me } from '../../../api';
@@ -68,7 +69,7 @@ export function CapabilityPage({ me, schools }: { me: Me; schools: Grant[] }) {
   const setTab=(next:CapabilityTab)=>{if(routing)routing.go({...routing.route,capabilityTab:next});else setLocalTab(next);};
   const term = terms?.find(item => item.termId === termId);
   const termSelect = terms && terms.length > 1 && <label className="student-term-select">Học kỳ<select value={termId} onChange={event => setTermId(event.target.value)}>
-    <option value="" disabled>Chọn học kỳ</option>{terms.map(item => <option key={item.termId} value={item.termId}>{item.termCode}</option>)}</select></label>;
+    <option value="" disabled>Chọn học kỳ</option>{terms.map(item => <option key={item.termId} value={item.termId}>{academicTermLabel(item)}</option>)}</select></label>;
   const termState = terms === null ? <LoadingState label="Đang tải học kỳ…" />
     : terms.length === 0 ? <EmptyState icon="calendar" title="Chưa xác định học kỳ"
       description={(failed ? 'Chưa tải được danh sách học kỳ của trường. ' : 'Trường chưa có học kỳ đang mở. ') + 'Hồ sơ được đọc theo học kỳ nên chưa thể mở năng lực.'}>
@@ -78,7 +79,7 @@ export function CapabilityPage({ me, schools }: { me: Me; schools: Grant[] }) {
   // riêng để màn không lặp kiểu thẻ đầu trang của Tổng quan và Thông tin chung; số lượng từng mục nằm ngay trên thanh tab.
   // Chưa có học kỳ thì vẫn giữ 4 tab, mỗi tab báo trạng thái học kỳ trong thẻ của mục đó.
   const toolbar: Toolbar = actions => <div className="student-cap-toolbar">
-    {term && <span className="student-status tone-brand"><Icon name="calendar" size={14} />Học kỳ {term.termCode}</span>}
+    {term && <span className="student-status tone-brand"><Icon name="calendar" size={14} />{academicTermDisplay(term).name}</span>}
     {termSelect}{actions && <div className="student-cap-actions">{actions}</div>}</div>;
   return <div className="student-page">
     {termId ? <Capability key={termId} me={me} termId={termId} tab={tab} setTab={setTab} toolbar={toolbar} />

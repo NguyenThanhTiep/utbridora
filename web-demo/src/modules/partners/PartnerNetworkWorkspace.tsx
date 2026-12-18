@@ -9,6 +9,7 @@ import { ConnectionWorkspace } from './ConnectionWorkspace';
 import { NetworkNotifications } from './NetworkNotifications';
 import { PartnerNavigation } from './PartnerNavigation';
 import './partners.css';
+import './partner-workflows.css';
 
 export function PartnerNetworkWorkspace({ me, navigationManaged = false, audience }: {
   me: Me; navigationManaged?: boolean; audience?: string;

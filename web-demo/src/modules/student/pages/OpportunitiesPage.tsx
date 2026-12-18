@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useViewRouting } from '../../../routing/BrowserRouting';
 import type { Grant } from '../../../api';
 import { EmptyState, Icon, LoadingState, Notice, Pagination } from '../../../components';
+import { academicTermLabel } from '../../../ui/academicTerms';
 import { getOpportunity, listMajors, listMyInvitations, listMyPreferences, listOpportunities, newIdempotencyKey, sendPreference, type AcademicCatalogItem } from '../api';
 import { StudentIcon, StudentNote, StudentToast, orgInitials } from '../components/StudentUI';
 import { date, dateTime, groupPreferences, isStale, preferenceError, preferenceLabels, useStudentTerm } from '../preferences';
@@ -67,16 +68,16 @@ export function OpportunitiesPage({ schools, openPreferences }: { schools: Grant
       {(terms && terms.length > 1 || !termState) && <div className="student-jobs-search">
         {terms && terms.length > 1 && <div className="field student-term-select"><label htmlFor={termSelectId}>Học kỳ</label>
           <select id={termSelectId} value={termId} onChange={event => { setTermId(event.target.value); setFilter(previous => ({ ...previous, page: 0 })); }}>
-            <option value="">Chọn học kỳ</option>{terms.map(term => <option key={term.termId} value={term.termId}>{term.termCode}</option>)}
+            <option value="">Chọn học kỳ</option>{terms.map(term => <option key={term.termId} value={term.termId}>{academicTermLabel(term)}</option>)}
           </select></div>}
-        {!termState && <form className="student-filter" onSubmit={search}>
+        {!termState && <form className="student-jobs-filter" aria-label="Tìm cơ hội thực tập" onSubmit={search}>
           <div className="field"><label htmlFor={searchId}>Vị trí hoặc doanh nghiệp</label>
             <input id={searchId} maxLength={150} value={draft.q} placeholder="Ví dụ: Java, Doanh nghiệp A" onChange={event => setDraft({ ...draft, q: event.target.value })} /></div>
           <div className="field"><label htmlFor={majorId}>Ngành</label>
             <select id={majorId} value={draft.majorCode} onChange={event => setDraft({ ...draft, majorCode: event.target.value })}>
               <option value="">Tất cả ngành</option>{majors.map(major => <option key={major.code} value={major.code}>{major.name}</option>)}
             </select></div>
-          <button type="submit" className="student-btn-wide"><Icon name="search" size={16} />Tìm cơ hội</button>
+          <button type="submit" className="student-jobs-submit"><Icon name="search" size={16} />Tìm cơ hội</button>
         </form>}
       </div>}
     </section>

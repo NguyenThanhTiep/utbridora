@@ -604,7 +604,7 @@ export function PublicArticlesAdmin() {
                   />
                   <span>
                     <b>Đặt làm bài nổi bật</b>
-                    <small>Hiển thị ở khung lớn bên trái mục “Tin tức &amp; hoạt động”</small>
+                    <small>Hiển thị ở khung lớn bên trái mục “Tin tức và hoạt động”</small>
                   </span>
                 </label>
 
@@ -626,7 +626,7 @@ export function PublicArticlesAdmin() {
                     disabled={saving || uploading}
                     onClick={(e) => void handleSave(e, 'PUBLISHED')}
                   >
-                    {saving ? 'Đang lưu…' : form.id ? 'Lưu & Xuất bản' : 'Xuất bản ngay'}
+                    {saving ? 'Đang lưu…' : form.id ? 'Lưu và xuất bản' : 'Xuất bản ngay'}
                   </button>
                 </div>
               </form>

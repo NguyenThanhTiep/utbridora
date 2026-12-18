@@ -260,7 +260,7 @@ test('admin grouped sidebar preserves current entry and toggles desktop icon-rai
   const expandBtn = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
   await expect(expandBtn).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.width)).toBe(76);
-  await expect(nav.getByRole('button', { name: 'Tổ chức & phân quyền', exact: true }).locator('span')).toBeHidden();
+  await expect(nav.getByRole('button', { name: 'Tổ chức và phân quyền', exact: true }).locator('span')).toBeHidden();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true }).click();
@@ -375,9 +375,9 @@ test('mobile hides the rail toggle and reduced motion preserves the current grou
   await mockSession(page, 'ADMIN');
 
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await openWorkspacePage(page, 'Tổ chức & lời mời');
-  await expect(nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('button', { name: 'Tổ chức & lời mời', exact: true })).toHaveCSS('transition-duration', '0s');
+  await openWorkspacePage(page, 'Tổ chức và lời mời');
+  await expect(nav.getByRole('button', { name: 'Tổ chức và lời mời', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'Tổ chức và lời mời', exact: true })).toHaveCSS('transition-duration', '0s');
 
   await page.getByRole('button', { name: 'Thu gọn thanh điều hướng', exact: true }).click();
   await expect(page.locator('.workspace')).toHaveClass(/is-rail/);
@@ -387,7 +387,7 @@ test('mobile hides the rail toggle and reduced motion preserves the current grou
   await page.getByRole('button', { name: 'Mở menu điều hướng', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true })).toBeVisible();
   await nav.getByRole('button', { name: 'Tài khoản hệ thống', exact: true }).click();
-  await expect(nav.getByRole('button', { name: 'Tài khoản & phân quyền', exact: true }).locator('span')).toHaveCSS('opacity', '1');
+  await expect(nav.getByRole('button', { name: 'Tài khoản và phân quyền', exact: true }).locator('span')).toHaveCSS('opacity', '1');
 });
 
 test('clicking into the page keeps sidebar expanded across school, enterprise and student, while manual toggle controls rail tooltip and glow', async ({ page }) => {

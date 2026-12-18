@@ -45,7 +45,7 @@ async function reference(page:Page,width:number) {
   return ()=>sends;
 }
 
-for(const width of [1440,1920])test(`reference chat desktop ${width}: header, thread, composer, resource and roster`,async({page})=>{
+for(const width of [1440,1920])test(`reference chat desktop ${width}: header, thread, composer, resource and roster`,async({page},testInfo)=>{
   const sends=await reference(page,width);
   const header=page.locator('.chat-conversation-header'),thread=page.locator('.chat-messages'),composer=page.locator('.chat-composer');
   await expect(header.getByRole('heading',{name:'Nhóm 1',exact:true})).toBeVisible();
@@ -79,6 +79,28 @@ for(const width of [1440,1920])test(`reference chat desktop ${width}: header, th
   await page.getByLabel('Nội dung tin nhắn').clear();
   await thread.evaluate(node=>{node.scrollTop=node.scrollHeight;});
   await page.mouse.move(0,0);
-  await page.screenshot({path:`D:/HKDN-TTTV-UTH/outputs/chat-reference-desktop-20261214/CHAT_${width}.png`,fullPage:true});
+  await page.screenshot({path:testInfo.outputPath(`chat-${width}.png`),fullPage:true});
   expect(sends()).toBe(0);
+});
+
+for (const width of [390, 1440]) test(`student chat matches shared control sizes at ${width}px`, async ({ page }) => {
+  await reference(page, width);
+  await page.addStyleTag({ url: '/src/modules/student/styles.css?direct' });
+  const chat = page.locator('.collaboration-chat');
+  const getDimensions = () => chat.evaluate(node => {
+    const search = node.querySelector('.chat-header-search')!;
+    const textarea = node.querySelector('.chat-compose-line textarea')!;
+    return {
+      searchHeight: search.getBoundingClientRect().height,
+      searchDirection: getComputedStyle(search).flexDirection,
+      textareaHeight: textarea.getBoundingClientRect().height,
+      inputRowHeight: textarea.closest('.chat-compose-line')!.getBoundingClientRect().height,
+    };
+  });
+  const shared = await getDimensions();
+  await chat.evaluate(node => node.classList.add('student-page'));
+  await expect.poll(getDimensions).toEqual(shared);
+  const search = page.getByRole('searchbox', { name: 'Tìm trong tin đã tải' });
+  await search.fill('nguồn kích thước');
+  await expect(page.locator('.chat-message')).toHaveCount(1);
 });

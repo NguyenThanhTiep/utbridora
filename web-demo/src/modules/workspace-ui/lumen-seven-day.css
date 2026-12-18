@@ -246,26 +246,6 @@
   background:transparent;
   box-shadow:none;
 }
-#root#root .ux7-lumen-scope.is-communication-view > .ws-views > .ws-view-tabs {
-  padding:0;
-  gap:4px;
-  border:0;
-  border-bottom:1px solid #c7d8dc;
-  border-radius:0;
-  background:transparent;
-}
-#root#root .ux7-lumen-scope.is-communication-view > .ws-views > .ws-view-tabs > button {
-  border-color:transparent;
-  border-bottom-width:3px;
-  border-radius:0;
-  box-shadow:none;
-  line-height:1.4;
-}
-#root#root .ux7-lumen-scope.is-communication-view > .ws-views > .ws-view-tabs > button[aria-selected=true] {
-  border-bottom-color:#0b675c;
-  background:transparent;
-  color:#075d54;
-}
 #root#root .ux7-lumen-scope .chat-group-scope {
   display:flex;
   align-items:flex-end;

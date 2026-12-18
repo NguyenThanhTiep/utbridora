@@ -12,7 +12,7 @@ import { uuidPattern } from '../workflow';
 import { CaseOperations, EnterpriseQualityForm } from './CaseOperations';
 import { OperationsCalendar } from './OperationsCalendar';
 import { SchoolEvaluations } from './EvaluationPanels';
-import { CaseDirectory } from './CaseDirectory';
+import { CaseDirectory, type DirectoryCase } from './CaseDirectory';
 import '../styles.css';
 import './operations-workspace.css';
 
@@ -135,7 +135,8 @@ function EnterpriseOperations({heading,me,grants,denied}:{heading:React.ReactNod
 
 export function ScopeOperations({scope,denied,caseId,includePolicy=false,showQualityUnavailable=false}:{scope:OperationsScope;denied:()=>void;caseId?:string;includePolicy?:boolean;showQualityUnavailable?:boolean}) {
   const [evaluationDenied,setEvaluationDenied]=useState(false);
-  const [selectedCase,setSelectedCase]=useState(caseId||'');
+  const [selectedRow,setSelectedRow]=useState<DirectoryCase>();
+  const selectedCase=caseId||selectedRow?.caseId;
   const [selectedEnterprise,setSelectedEnterprise]=useState(scope.enterpriseId);
   const casePanel=useRef<HTMLDivElement>(null);
   useEffect(()=>{if(!caseId&&selectedCase)casePanel.current?.scrollIntoView({block:'start'});},[selectedCase,caseId]);
@@ -143,8 +144,9 @@ export function ScopeOperations({scope,denied,caseId,includePolicy=false,showQua
   const canPublish = scope.permissions.includes('t3:grades:publish');
   const canPolicy = scope.permissions.includes('t3:result_policy:manage');
   return <div className="stack t3-scope-operations operations-scope">{caseId?<details className="panel"><summary>Tổng quan toàn kỳ / phân công</summary><p>Số liệu tổng hợp của phạm vi đang xem, không chỉ riêng hồ sơ bên dưới.</p><Dashboard scope={scope} denied={denied}/></details>:<Dashboard scope={scope} denied={denied}/>}
-    {!caseId && <CaseDirectory scope={scope} denied={denied} onOpen={row=>{setSelectedCase(row.caseId);setSelectedEnterprise(row.enterpriseOrgId);}}/>}
-    {selectedCase && <div ref={casePanel} style={{scrollMarginTop:120}}><CaseOperations key={selectedCase} scope={scope} initialCaseId={selectedCase} onDenied={denied}/></div>}
+    {!caseId && <CaseDirectory scope={scope} denied={denied} onOpen={row=>{setSelectedRow(row);setSelectedEnterprise(row.enterpriseOrgId);}}/>}
+    {selectedCase && <div ref={casePanel} style={{scrollMarginTop:120}}><CaseOperations key={selectedCase} scope={scope} initialCaseId={selectedCase}
+      schoolStudentLabel={selectedRow && selectedRow.caseId===selectedCase ? selectedRow.displayName || selectedRow.studentCode || undefined : undefined} onDenied={denied}/></div>}
     {!school && <OperationsCalendar scope={scope} denied={denied}/>}
     {school && scope.permissions.includes('t3:enterprise_quality:school:write') && <EnterpriseQualityForm key={selectedEnterprise||'unselected'} scope={selectedEnterprise?{...scope,enterpriseId:selectedEnterprise}:scope} denied={denied} showUnavailable={showQualityUnavailable}/>}
     {school && includePolicy && (evaluationDenied || !(canPublish || canPolicy)

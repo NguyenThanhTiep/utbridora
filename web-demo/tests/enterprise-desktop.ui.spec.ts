@@ -49,6 +49,34 @@ async function setup(page:Page){
 }
 const url=(mode:string,extra='')=>'/tests/fixtures/enterprise-desktop.html?mode='+mode+extra;
 
+for (const width of [390, 1440]) test(`internship group keeps the same tab styling across views at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setup(page);
+  await page.goto(url('hr'));
+  const tabs = page.getByRole('tablist', { name: 'Điều hướng nhóm thực tập' });
+  const tabStyle = (name: string) => tabs.getByRole('tab', { name, exact: true }).evaluate(tab => {
+    const style = getComputedStyle(tab);
+    return [style.borderRadius, style.borderBottomWidth, style.backgroundColor, style.minHeight];
+  });
+  const barStyle = () => tabs.evaluate(bar => {
+    const style = getComputedStyle(bar);
+    return [style.borderRadius, style.padding, style.backgroundColor];
+  });
+  const reports = tabs.getByRole('tab', { name: 'Báo cáo', exact: true });
+  await reports.click();
+  await expect(reports).toHaveAttribute('aria-selected', 'true');
+  const reportTab = await tabStyle('Báo cáo');
+  const reportBar = await barStyle();
+  for (const name of ['Trao đổi', 'Lịch họp']) {
+    const tab = tabs.getByRole('tab', { name, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(() => tabStyle(name)).toEqual(reportTab);
+    await expect.poll(barStyle).toEqual(reportBar);
+  }
+});
+
 test('group weekly reports open one step at a time and return to the selected student', async ({page}) => {
  await page.setViewportSize({width:390,height:844});
  await setup(page);
@@ -177,7 +205,7 @@ test('agreement navigation preserves delivery draft and keyboard tab navigation'
  await page.getByLabel('Liên kết sản phẩm',{exact:true}).fill('https://example.test/saved-draft');
  await page.getByLabel('Ghi chú bàn giao',{exact:true}).fill('Giữ nguyên khi xem điều khoản');
  await page.getByRole('tab',{name:'Điều khoản',exact:true}).click();await page.keyboard.press('Home');
- await expect(page.getByRole('tab',{name:'Bàn giao & nghiệm thu',exact:true})).toBeFocused();
+ await expect(page.getByRole('tab',{name:'Bàn giao và nghiệm thu',exact:true})).toBeFocused();
  await expect(page.getByLabel('Liên kết sản phẩm',{exact:true})).toHaveValue('https://example.test/saved-draft');
  await expect(page.getByLabel('Ghi chú bàn giao',{exact:true})).toHaveValue('Giữ nguyên khi xem điều khoản');
 });

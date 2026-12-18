@@ -96,6 +96,16 @@ test('Mentor gets assigned groups without inferring HR sections',()=>{
   expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(['internship:overview']);
   expect(model.groups[0].items[0].title).toBe('Nhóm được giao');
 });
+
+test('HR keeps a single overview in the sidebar and contextual routes for all four actions',()=>{
+  const context:NavigationContext={audience:'enterprise',internshipKind:'HR',assignmentId:'validated'};
+  const contextKey=navigationContextKey('viewer',context);
+  const model=buildNavigation({viewerId:'viewer',context,entryIds:['internship'],facts:{internship:{contextKey,status:'entry',source:'current-assignment-api'}}});
+  expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(['internship:overview']);
+  const actions=model.contextual.filter(n=>n.id.startsWith('internship:'));
+  expect(actions.map(n=>n.route?.section)).toEqual(['cohorts','groups','mentors','cases']);
+  expect(actions.every(n=>n.status==='entry')).toBe(true);
+});
 test('notifications keep separate channels and detail routes do not invent IDs',()=>{
   const model=buildNavigation({viewerId:'viewer',context,entryIds:entries});
   expect(model.notifications.map(n=>n.id).sort()).toEqual(['network-notifications','school:notifications']);

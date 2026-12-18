@@ -1,6 +1,4 @@
-# Bộ demo 406 tài khoản trước ngày 28 tháng 11 năm 2026
-
-> Tài liệu lịch sử cho fixture 406 tài khoản. Launcher hiện dùng [bộ mới 2.000 sinh viên](DATASET_20261128.md); `reset-demo` thay bằng bộ mới và `seed-demo` cũ đã dừng hỗ trợ. Các lệnh nạp và số lượng bên dưới không mô tả launcher hiện tại.
+# Bộ demo đầy đủ cho Docker local
 
 > Tài liệu lịch sử cho bộ 406 tài khoản. Launcher hiện chọn [dataset 2.000 sinh viên](DATASET_20261128.md); `seed-demo` cũ không còn được hỗ trợ. Để xem danh bạ mới mà không reset database đang dùng, đọc [demo riêng ngày 30/11](PARTNER_DEMO_20261130.md). Các số lượng và lệnh nạp bên dưới mô tả bản cũ.
 

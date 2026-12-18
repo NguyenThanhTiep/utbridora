@@ -62,7 +62,7 @@ export function NotificationScopeFields({ org, side, schoolOrgId, termId, change
       onChange={event => change(event.target.value, '')}><option value="">Tất cả trường</option>
       {schoolOrgId && !schools.some(school => school.schoolOrgId === schoolOrgId) && <option value={schoolOrgId}>Trường đang theo dõi</option>}
       {schools.map(school => <option key={school.schoolOrgId} value={school.schoolOrgId}>{school.name}</option>)}
-    </select>}{relatedSchools && <small className="overview-school-scope-hint">Chỉ các trường có hồ sơ của doanh nghiệp này</small>}</div>}
+    </select>}</div>}
     <div className="portal-term-field"><span className="portal-term-icon" aria-hidden="true"><Icon name="calendar" size={18} /></span><label htmlFor={id + '-term'}>Kỳ theo dõi</label><select id={id + '-term'} value={termId} disabled={!effectiveSchoolId}
       onChange={event => change(effectiveSchoolId, event.target.value)}><option value="">Tất cả kỳ</option>
       {terms.map(term => <option key={term.termId} value={term.termId} title={term.termCode}>{academicTermLabel(term)}{termStatusSuffix(term.status)}</option>)}

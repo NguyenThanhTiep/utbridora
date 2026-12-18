@@ -49,6 +49,7 @@ public class WorkspaceRuntime {
     private final PlacementIntakeService intakePreview;
     private final OperationsAccess operationsAccess;
     @org.springframework.beans.factory.annotation.Autowired private PlacementCandidateIdentity rosterIdentities;
+    @org.springframework.beans.factory.annotation.Autowired private InternshipNameSharing nameSharing;
     private final JsonMapper json=JsonMapper.builder().build();
     public WorkspaceRuntime(JdbcTemplate jdbc,JdbcWorkspaceSession session,WorkspaceService workspace,WorkspaceAuthority authority,
             CaseRuntime cases,PlacementReadPort placements,AuthorizationPolicy core,SchoolDelegationAccess delegations,OperationLedger ledger,vn.utbridora.auth.audit.AuditService audit,PlacementIntakeService intakePreview,OperationsAccess operationsAccess) {
@@ -253,6 +254,8 @@ public class WorkspaceRuntime {
             } catch(OperationFailure denied) {
                 if(!(denied.status==403 && denied.code.equals("ACCESS_DENIED") || denied.status==404 && denied.code.equals("RESOURCE_NOT_FOUND")))throw denied;
             }
+            name=nameSharing.workspaceName(row.get("student_user_id").toString(),scope.schoolOrgId().toString(),
+                scope.enterpriseOrgId().toString(),scope.termId().toString(),name);
             var student=new GroupStudent(UUID.fromString(row.get("id").toString()),name,row.get("state").toString(),studentCode);
             (row.get("group_id")==null?unassigned:members).add(student);
             String label=name!=null && !name.isBlank()?name:studentCode;

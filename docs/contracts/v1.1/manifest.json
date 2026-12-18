@@ -5034,7 +5034,7 @@
     "src/main/java/vn/utbridora/auth/api/DemoScopeController.java": "cc9f4f48b67640582df3b7cfa0512c75e52a2b3862e2cc273eaf85ef465dc628",
     "src/main/java/vn/utbridora/auth/api/NavigationScopeController.java": "72d22640fa241a14e826cb6e43adf27c47f0714e73a25c69b84431fa3a5c8904",
     "src/main/java/vn/utbridora/auth/audit/AdvisoryAuditAction.java": "2876860c702e46f95a6740a8ff1dda0a89bce8478156f1cf0cda171d1649e08a",
-    "src/main/java/vn/utbridora/auth/audit/AuditAction.java": "13f657c33f9d1a66caf5d103bc79568ef84453685111bd8e5a8065c581d92fc6",
+    "src/main/java/vn/utbridora/auth/audit/AuditAction.java": "819e7097c6bc0b030137194942fb7695b11cf16dba5cec179d9cab37ee5fd8c5",
     "src/main/java/vn/utbridora/auth/audit/AuditLog.java": "2f5549c5155cdc582a798757e00507c84efbedc5054f803a65f55acdb4dc40bc",
     "src/main/java/vn/utbridora/auth/audit/AuditLogView.java": "1fbd804b7ee65b23810c25edf454a8070d052267a83257ed3891800910d1ce90",
     "src/main/java/vn/utbridora/auth/audit/AuditRepository.java": "54374400a410a150b54b6527be0b85aed27f62ab7aaa9224d8f0c82ad07bf5df",
@@ -5042,7 +5042,7 @@
     "src/main/java/vn/utbridora/auth/audit/OrganizationAuditAction.java": "bb55bac34e39c8a7f34eada9c0abbf38c58dcbd7d5f2d3529a5e71ef19e8b7d5",
     "src/main/java/vn/utbridora/auth/audit/PartnerAuditAction.java": "7849b4a26361daf6288610d9ab3b1a8ed7551bc5f4aee6ad33e806b55d8f697b",
     "src/main/java/vn/utbridora/auth/audit/RequestIdFilter.java": "f81047b6fd1e918a5936885f60dc3c964f025dcc51d55cf1d310cc13152ae59d",
-    "src/main/java/vn/utbridora/auth/audit/WorkflowAuditRegistry.java": "068526f8c5defc2c4079e0ae4d52beaea36dbdf20c965c89c350ec9ad9c69586",
+    "src/main/java/vn/utbridora/auth/audit/WorkflowAuditRegistry.java": "d7ae780b1c421d64e1b50979fae6fd0f670f77d36821afcf3b1e126dc631f8d7",
     "src/main/java/vn/utbridora/auth/authorization/AccountSecurityPort.java": "d67cfdad91268f9277b2818e1e64f459f4a6fcf8a1cd805456a51734c06ad152",
     "src/main/java/vn/utbridora/auth/authorization/AccountSecurityService.java": "d42ee715c5dbb8647d0baf37f4fc0d821d1b86b485ae2b7f1ad9d4018482b756",
     "src/main/java/vn/utbridora/auth/authorization/AdministrationGuard.java": "72a6bf000b4c1c5fd232be320d6c0c2b061b9ff03124a6512227885fbb31046b",
@@ -5089,7 +5089,7 @@
     "src/main/java/vn/utbridora/auth/collaboration/ConversationFilePolicy.java": "ca30e7b26dd081b12933bc9908bf7842927208331ca29858a5bf11a3f3fc40c9",
     "src/main/java/vn/utbridora/auth/collaboration/ConversationIdentityProjection.java": "ad51f75279ca7b28d13354d5f4f6fc83d63431009c491cbcf5ec02dbb503ed28",
     "src/main/java/vn/utbridora/auth/collaboration/ConversationResources.java": "675373bcbf53465a933da89333551c82986d0d4d9213a5feeead8052a401b064",
-    "src/main/java/vn/utbridora/auth/collaboration/GroupConversationIdentity.java": "b0d455e62f0a3750bdfe794325de2dd98beff900e9b08e94f41504466b429fa0",
+    "src/main/java/vn/utbridora/auth/collaboration/GroupConversationIdentity.java": "452f5f34aee16d9367ef9696eec1d955534b1d227bd7533a17f218b3ecb057d3",
     "src/main/java/vn/utbridora/auth/collaboration/GroupConversationOwner.java": "abc7117b777205ef8ff6aa4efc75e709ee9d345668f1435d5409379488b4aebb",
     "src/main/java/vn/utbridora/auth/contracts/ActorContext.java": "b96666fad761c1b6843f38a28e30b34356b756a771b42a1a2e256cf807d2729e",
     "src/main/java/vn/utbridora/auth/contracts/GroupConversationLifecyclePort.java": "1e49c08edeb1a3fe859d01f6cdbfae8fc85a6310cc6b114c3d54017aea111ba3",
@@ -5171,7 +5171,7 @@
     "src/main/java/vn/utbridora/auth/meetings/MeetingInputs.java": "fc3ac73d4100599bba024e1c8b6370f827416d40deb3c6c620ba0cf8452515bc",
     "src/main/java/vn/utbridora/auth/meetings/MeetingMediaController.java": "48e5efbc40e993e51b8f38cd34dd427667099a0df85af133094a6372152066ee",
     "src/main/java/vn/utbridora/auth/meetings/MeetingMediaInputs.java": "1af1758f7bf9b06548e1f74db3407b2a183be01c064a92f9706188f242f714a8",
-    "src/main/java/vn/utbridora/auth/meetings/MeetingMediaService.java": "825959cc1f424dfdc207fd8ea969496d23a9e027174c37e02820f7dfb4b0d07c",
+    "src/main/java/vn/utbridora/auth/meetings/MeetingMediaService.java": "084180b50518aef38ba71ac7f603ce8166ea1a9d550a6fed5f59c002da782bb1",
     "src/main/java/vn/utbridora/auth/meetings/MeetingMediaWorker.java": "bc724cae449b43d9d12a1abf20ec77c22b1b1f1808fae13b7c8b1e67de9957e5",
     "src/main/java/vn/utbridora/auth/meetings/MeetingNotifications.java": "666806d9ba298a8341699a4e88f2ad941e91f930ec8b42088366857a92f6c233",
     "src/main/java/vn/utbridora/auth/meetings/MeetingProvider.java": "05ad4b111dfebfca4ba92fb793ab74018ab512e34fd40574fdb34fc50ea585a5",
@@ -5286,6 +5286,7 @@
     "src/main/java/vn/utbridora/auth/modules/internship/api/EvaluationJson.java": "569615732b7257141c60cf0c00fae406c6916b512c83ac47e72a81de191b0a46",
     "src/main/java/vn/utbridora/auth/modules/internship/api/GradeController.java": "19f41e9389d11aad2cf25761119e4060a46e48dfb4ffeadbd0a12c76f08a8d9d",
     "src/main/java/vn/utbridora/auth/modules/internship/api/GradeDtos.java": "8fd089b6c8d62103e363f770c8ef20f59148eae412f67f52ca9ba1bacab0b956",
+    "src/main/java/vn/utbridora/auth/modules/internship/api/InternshipNameSharingController.java": "fa83d785bd440056ff5e7e70aeb4a1fe7f254de078afe32f4ea9b7c0424f6ffe",
     "src/main/java/vn/utbridora/auth/modules/internship/api/InternshipOperationsController.java": "78e5ad4cf272aad5dc8f720106935a96a80e688a419b32c3b99a4740bddd1b9a",
     "src/main/java/vn/utbridora/auth/modules/internship/api/InternshipOperationsDtos.java": "69040a4c57fbd46d9abde4aa05c6e0f084bc0a8e6a9932ef615ce8bc44b0f6e1",
     "src/main/java/vn/utbridora/auth/modules/internship/api/InternshipOperationsJson.java": "b590a6da160fba18aeab9351be65cee7f31d0a76483edfa8c515e97954b154b1",
@@ -5341,7 +5342,7 @@
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CaseClosureOutboxWorker.java": "ae4bf90b18db7f11d7a10ed7eba3848d869e6cd3ea0369df8e8342867dbf3116",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CaseClosureService.java": "70b4f0216da205ec14443716982b45996664310d55d80125fbd8e5ed40a5c842",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CaseDirectory.java": "b8146ce1c3b0cd92b9daf7f7e3eaff64dbd0937912337b6446aa30b4d6a172f0",
-    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CaseLabels.java": "d120216d5f5ad3d2821238198a8c2358a17f7fdea702865b4e0855e716891cf1",
+    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CaseLabels.java": "27e7cbfaf62619a7cb3f09f2ea41d874015070f3942ccc5755accbc6313f50ec",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CaseRuntime.java": "e24bf3f1e13d3f37fcbee4764cf969283257af808d6670af8760beec3f5ec96a",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CoreSubmissionAccess.java": "79f701af062e1b508fa7a8b865ad3234ae3b5869904b68aeb1952d670aa90320",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CoreWorkspaceAccess.java": "6f40753542d2809b42d9814dc145604715254daa7157fef94ad1a12bb23c702e",
@@ -5349,13 +5350,14 @@
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/EvaluationAccess.java": "d574c8a846325b8f74c9d5bacc2fc0721bddfe02f88e7604a94b0784370f81f0",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/EvaluationFilePolicy.java": "877e1e04a61b8417f448d5a6dd5df90e6263a8ffd3bd2b616c3b1487b982cf83",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/GradeAccess.java": "a3dd9b59f3223f3b11b7580b629429db1e54e619e7af45fea20480c1fafb81b1",
+    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/InternshipNameSharing.java": "01d957f8a01431a71d0f23f8211f7ea17e139c0474878ef522a047a22d0a8db9",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/InternshipOperationsService.java": "ef2aa1b2f3b5a462ea140b8400404469a5a12886bf75294795e373edd3207199",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcEvaluationStore.java": "ae6df12a92990f14e8fb65d91891d28c4ce56db8e447839cff07db60555b7972",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcSubmissionSession.java": "f9d60ac2aadf5f08003f10c31a9a90cd3abad8994937434fc531b0f4af03837d",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcTaskCommentSession.java": "b154900b4aac0affd5a88c91a3b996fc5041e62d609b7e04d6efe96ac9e3b3fe",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcWeeklyReportSession.java": "c881e29aa47933d1ed66f393d1903541169f5a3a5b90e6de5b9d2c2bcec6fa41",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcWorkspaceSession.java": "f2209d3fe7f315ec2bfd5f1f0f7e074a94bad45240bbec1b0631b399b9c60f3a",
-    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/OperationsAccess.java": "97cc005916f95bd82ab73857ee35a68d9cc53634cb43840fb8aa428a1f7a2707",
+    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/OperationsAccess.java": "7cd5b2eb04d8b6fa43aed2f3657f5be8b15bda8d623fd55d763e572919084cc5",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/OperationsConfiguration.java": "549d03b5fc92d573625458c6e3f315536c8d031acea0908413e771841db0e956",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/PlacementCandidateIdentity.java": "7ee792b471fcbc9fc849b03e04ce5f8f9f18d301c90eeed372f99d95382ec3dd",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/PlacementCandidateService.java": "04baef4a50556570349cee2ec6fafc1228a1b845eb08e807d66162be3111e01e",
@@ -5384,7 +5386,7 @@
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WorkspaceAssignmentService.java": "ede39401ed0aaa5cb7b4bc009d28088b123c691233ae53a9d0953b926dcf4f07",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WorkspaceAuthority.java": "f1da64dabd4f966348f0721c24732cb432daf15ee51760bd2f5e1019592a70f9",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WorkspaceConfiguration.java": "7a30d882f1ec0cea00e736e34d03197cf16f6fd12a0c4eccc592e9c94fe46652",
-    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WorkspaceRuntime.java": "2ba47d46443cf0a911fbae504f5419e879beecb48d7ce204dda4a5c1cce3c823",
+    "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WorkspaceRuntime.java": "a0fcf7f5b85709ce6ce56e71dc61fbc755693be2cf10d15a823860843569f2d7",
     "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WorkspaceTaskActions.java": "bb04a7bd43741b97c5c4252f65609ca02e7978ba1cda57b8e5cff274fe6cf848",
     "src/main/java/vn/utbridora/auth/modules/internship/integration/CaseMembershipPort.java": "f1a364df6f25ac00fdb36803bea48d9435415734810d385327170fe96ad74564",
     "src/main/java/vn/utbridora/auth/modules/internship/integration/PlacementLifecycleConsumer.java": "773a01f3344eab6efc9312eb31cb8e13307b3f5f0392866c73ad6dceb3df8a61",
@@ -5710,6 +5712,7 @@
     "src/main/resources/db/migration/base/V72__screening_plan_enrollment.sql": "d5497423392a3da018087da901b639ebafbd422d8a884758bcbed64f5be28013",
     "src/main/resources/db/migration/base/V73__mentor_evaluation_templates.sql": "db2d3784e84dbf1d057e3857d190ee4dbb2d0322b654bef6ab8c6db1b641a550",
     "src/main/resources/db/migration/base/V74__freelance_compact_quality.sql": "f92382447508e57f8f49b0b20708e7e8bd38691cbe735971a214bbacf9629842",
+    "src/main/resources/db/migration/base/V75__internship_name_sharing.sql": "22c7223a7b58bdea41cbc35d7cebce6f5db062f8663d4537e3998a53f3f83f1c",
     "src/main/resources/db/migration/base/V7__administration_lock_and_query_indexes.sql": "389c9433bb3ba410a919869f251af82dfe7a95eb4c9ca961558f0a8b6e57b7ac",
     "src/main/resources/db/migration/base/V8__common_operation_records.sql": "e847ba6c0c34d48e9636cd43619600cc7a4fbeb63d873258ea54b1d2729e6d23",
     "src/main/resources/db/migration/base/V9__term_references.sql": "a384bd84ee6abf4833631d276de4b33d30f57f34badd792e0b27c475f74b7194",
@@ -5728,7 +5731,8 @@
     "docs/contracts/extensions/T3_HIRING_INTEREST_APPROVAL.md": "2f1b41468bab798c914fd960ee9c4e1015343687241f1cdd87669227702e798f",
     "docs/contracts/extensions/workspace-upgrade-v1.0.1/runtime-audit.json": "565c406f0e3a9a887625c622c19e92df0ee664e75889673c5c6221af56773be0",
     "docs/contracts/extensions/permission-management-v1/runtime-audit.json": "a12996f2083c846c4dff6072083f0ae19eb606613d7fd3545c5b3827d5a58eb2",
-    "docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json": "5cdcbbb6a7bc4f1f0c9dbb3cf8d76e4e75c8b0bddcf116ac15d9773bc54eb625"
+    "docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json": "5cdcbbb6a7bc4f1f0c9dbb3cf8d76e4e75c8b0bddcf116ac15d9773bc54eb625",
+    "docs/contracts/extensions/internship-name-sharing-v1/runtime-audit.json": "1829b373866b316581574c5589801a3a2e9d7456e5b06091ecba227f860ce3d8"
   },
   "currentContractHash": "746a8537dca95c1c722f5ce33e4044ecd9414bb072bf9e204632f9a9ad1bea03",
   "approvedExtensions": [
@@ -5751,6 +5755,10 @@
     {
       "path": "docs/contracts/extensions/mentor-evaluation-v1/runtime-audit.json",
       "sha256": "5cdcbbb6a7bc4f1f0c9dbb3cf8d76e4e75c8b0bddcf116ac15d9773bc54eb625"
+    },
+    {
+      "path": "docs/contracts/extensions/internship-name-sharing-v1/runtime-audit.json",
+      "sha256": "1829b373866b316581574c5589801a3a2e9d7456e5b06091ecba227f860ce3d8"
     }
   ]
 }

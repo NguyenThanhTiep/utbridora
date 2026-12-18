@@ -60,9 +60,13 @@ test('HR selects 40 students into four groups; school coordinates, evaluates qua
   };
   await selectGroupStudents(firstCandidates);
   await page.setViewportSize({ width: 390, height: 844 });
+  const nextPage = intake.getByRole('button', { name: 'Trang sau', exact: true });
+  // Center the pager before clicking so sticky scope changes from the resize and scroll can settle.
+  await nextPage.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(nextPage).toBeInViewport({ ratio: 1 });
   const [nextCandidates] = await Promise.all([
     candidatesForPage(1),
-    intake.getByRole('button', { name: 'Trang sau', exact: true }).click(),
+    nextPage.click(),
   ]);
   await selectGroupStudents(nextCandidates);
   await expect(intake.getByText('Đã chọn 40 sinh viên',{exact:true})).toBeVisible();

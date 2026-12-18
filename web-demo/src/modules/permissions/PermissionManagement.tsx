@@ -12,7 +12,7 @@ import './permission-management.css';
 
 type Tab = 'received' | 'issued' | 'grant' | 'help';
 const kinds: Record<string, string> = { MANDATE: 'Đại diện chính tổ chức', SCHOOL_DELEGATION: 'Phân công cán bộ trường',
-  CONTEXT_ASSIGNMENT: 'Điều phối / HR / Mentor', SCREENING_ASSIGNMENT: 'Phỏng vấn & bài test',
+  CONTEXT_ASSIGNMENT: 'Điều phối / HR / Mentor', SCREENING_ASSIGNMENT: 'Phỏng vấn và bài test',
   FREELANCE_ASSIGNMENT: 'Quản lý dự án Freelance', MEMBERSHIP: 'Vai trò thành viên' };
 const profileFields: Record<string, string> = { displayName: 'Họ tên', studentCode: 'Mã sinh viên', majorCode: 'Ngành học', skills: 'Kỹ năng',
   projects: 'Dự án', certificates: 'Chứng chỉ', cv: 'CV', evidence: 'Minh chứng', email: 'Email', phone: 'Điện thoại' };
@@ -58,7 +58,7 @@ export function PermissionManagement({ area: initialArea = 'general' }: { area?:
   const changed = (text: string) => { setMessage(text); setRevision(value => value + 1); };
   return <div className="permission-management stack">
     <section className="permission-intro panel">
-      <div><span className="permission-kicker">QUYỀN & PHÂN CÔNG</span><h2>Một nơi để biết ai được làm gì</h2>
+      <div><span className="permission-kicker">QUYỀN VÀ PHÂN CÔNG</span><h2>Một nơi để biết ai được làm gì</h2>
         <p>Xem quyền hiện hành, người cấp, tổ chức và thời hạn. Chỉ quản lý các phân công thuộc thẩm quyền của bạn.</p></div>
       <button type="button" className="secondary" onClick={() => { setRevision(value => value + 1); setSessionChanged(false); }}><Icon name="refresh" size={16}/>Tải lại quyền</button>
     </section>
@@ -81,7 +81,7 @@ export function PermissionManagement({ area: initialArea = 'general' }: { area?:
           <p>Chọn nhiệm vụ cần giao. Danh sách này chỉ gồm nơi bạn đang được phép quản lý; form sẽ kiểm lại người nhận, phạm vi và quyền nguồn.</p>
           {overview.data.routes.length === 0 ? <EmptyState title="Bạn chưa có phạm vi cấp quyền" description="Mở phần Thiếu quyền để biết người có thể cấp cho bạn. Chức danh và quyền đọc không tự cho phép cấp lại."/>
             : <div className="permission-route-grid">{overview.data.routes.map(route => <article key={route.id}><span>{route.category}</span><h3>{route.title}</h3><p>{route.description}</p><ManageLink path={route.path}>Mở nơi cấp quyền</ManageLink></article>)}</div>}
-          <p className="permission-hint">Bổ sung hoặc giảm quyền đã cấp: mở “Phân công tôi quản lý” → “Chi tiết & điều chỉnh”. Quyền đại diện chính cần quy trình duyệt của Admin.</p>
+          <p className="permission-hint">Bổ sung hoặc giảm quyền đã cấp: mở “Phân công tôi quản lý” → “Chi tiết và điều chỉnh”. Quyền đại diện chính cần quy trình duyệt của Admin.</p>
         </section>}
         {tab === 'help' && <PermissionHelpPanel area={area} changeArea={setArea} revision={revision}/>}
       </>}
@@ -124,7 +124,7 @@ function GrantCard({ row, catalog, select, help }: { row: GrantView; catalog: Pe
     <ul className="permission-chips">{labels.map(label => <li key={label}>{label}</li>)}{row.permissionCodes.length > 3 && <li>+{row.permissionCodes.length - 3} quyền</li>}</ul>
     <dl><div><dt>Người cấp</dt><dd>{row.grantorName || 'Theo nguồn nghiệp vụ'}</dd></div><div><dt>Hiệu lực đến</dt><dd>{row.validUntil ? formatDateTimeDMY(row.validUntil) : 'Theo hiệu lực nguồn'}</dd></div></dl>
     {row.explanation && <p className="permission-hint">{row.explanation}</p>}
-    <button type="button" className="secondary" onClick={select}><Icon name="eye" size={16}/>Chi tiết & điều chỉnh</button>
+    <button type="button" className="secondary" onClick={select}><Icon name="eye" size={16}/>Chi tiết và điều chỉnh</button>
     {!row.effective && row.kind !== 'MEMBERSHIP' && <button type="button" className="permission-help-button" onClick={help}>Tìm nơi cấp / xử lý điều kiện →</button>}
   </article>;
 }

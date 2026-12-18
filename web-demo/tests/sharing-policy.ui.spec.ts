@@ -43,7 +43,7 @@ test('group selection supports mixed state and revocation requires explicit revi
 test('policy denial gives exact permission path without sending an update', async ({ page }) => {
   let writes = 0; await page.route(path, r => { if (r.request().method() !== 'GET') writes++; return r.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND', message: 'Unavailable' } }); });
   await open(page); await expect(page.getByRole('alert')).toContainText('Quản lý chia sẻ hồ sơ sinh viên');
-  await expect(page.getByRole('link', { name: 'Mở Quản lý quyền & phân công' })).toHaveAttribute('href', '/workspace/permissions');
+  await expect(page.getByRole('link', { name: 'Mở Quản lý quyền và phân công' })).toHaveAttribute('href', '/workspace/permissions');
   await expect(page.getByRole('checkbox')).toHaveCount(0); expect(writes).toBe(0);
 });
 test('wrong-scope policy is never offered for editing', async ({ page }) => {

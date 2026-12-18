@@ -62,8 +62,8 @@ test('UX: menu di động mở, đóng bằng Escape và đóng sau khi chọn c
   await page.keyboard.press('Escape');
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await open.click();
-  await openWorkspacePage(page, "Tài khoản & phân quyền");
-  await expect(page.getByRole('heading', { name: 'Tài khoản & phân quyền', exact: true })).toBeVisible();
+  await openWorkspacePage(page, "Tài khoản và phân quyền");
+  await expect(page.getByRole('heading', { name: 'Tài khoản và phân quyền', exact: true })).toBeVisible();
   await expect(open).toHaveAttribute('aria-expanded', 'false');
   await open.click();
   await page.getByRole('button', { name: 'Đóng menu điều hướng', exact: true }).click();

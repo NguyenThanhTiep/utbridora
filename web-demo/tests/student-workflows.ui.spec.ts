@@ -115,10 +115,10 @@ test('student summary refreshes after submission and shows time separately from 
   });
   await page.route('**/api/v1/t3/submissions/sub-1/reviews',r=>r.fulfill({status:204}));
   await navigate(page,'Nhiệm vụ và sản phẩm');
-  const summary=page.getByRole('region',{name:'Thực tập của tôi',exact:true});await expect(summary.locator('.tone-amber b')).toHaveText('00');
+  const summary=page.getByRole('region',{name:'Thực tập của tôi',exact:true});await expect(summary.locator('.tone-amber b')).toHaveText('0');
   await page.getByRole('button',{name:'Nhiệm vụ 1',exact:true}).click();await page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/product');await page.getByRole('button',{name:'Gửi bài nộp',exact:true}).click();
   await expect(page.getByRole('link',{name:'Mở URL bản v1'})).toBeVisible();await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();
-  await expect(summary.locator('.tone-amber b')).toHaveText('01');await summary.getByText('Xem thời gian thực tập',{exact:true}).click();await expect(summary.getByText('Thời gian đã qua',{exact:true})).toBeVisible();
+  await expect(summary.locator('.tone-amber b')).toHaveText('1');await summary.getByText('Xem thời gian thực tập',{exact:true}).click();await expect(summary.getByText('Thời gian đã qua',{exact:true})).toBeVisible();
 });
 async function detailIsInView(page: Page, locator: ReturnType<Page['locator']>) {
   await expect.poll(() => locator.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(440);
