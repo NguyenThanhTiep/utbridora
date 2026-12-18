@@ -33,4 +33,13 @@ class SignatureAttestationServiceTest {
             service.code(Purpose.SCHOOL_VERIFICATION, id), "0300000025", now).codePresent());
         assertEquals("phieu-xac-nhan-" + code + "-DA-KY-THU-DEMO.pdf", file.fileName());
     }
+    @Test void everyCheckIsCountedByPurposeAndResult() {
+        var counted = new SignatureAttestationService(null, null, null, new SignatureVerificationProperties("mock", "", ""),
+            new SignatureVerificationConfiguration.SignatureTrust(Set.of(), demo), Clock.fixed(now, ZoneOffset.UTC));
+        var registry = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+        counted.meters(registry);
+        var view = counted.checkEvidence(Purpose.ORGANIZATION_REGISTRATION, "6f5865fd-0000-4000-8000-000000000003", 1, java.util.List.of(), "0300000025", false);
+        assertEquals("NOT_PROVIDED", view.status());
+        assertEquals(1, registry.get("utbridora.signature.checks").tag("purpose", "ORGANIZATION_REGISTRATION").tag("result", "NOT_PROVIDED").counter().count());
+    }
 }

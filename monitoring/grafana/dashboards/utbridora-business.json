@@ -1,0 +1,2268 @@
+{
+  "uid": "utbridora-business",
+  "title": "UTBridora – Nghiệp vụ",
+  "description": "Đăng ký và xác minh doanh nghiệp, hợp tác và đối chiếu, không gian thực tập. Số liệu đọc từ database, cập nhật mỗi 30 giây.",
+  "tags": [
+    "utbridora"
+  ],
+  "timezone": "browser",
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "UTBridora – Hệ thống",
+      "type": "link",
+      "url": "/d/utbridora-system",
+      "icon": "dashboard",
+      "targetBlank": false
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Đăng ký và xác minh doanh nghiệp",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Đăng ký tổ chức chờ duyệt",
+      "description": "Hồ sơ đăng ký tổ chức đã nộp, chưa được admin duyệt.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_records{application=\"utbridora\",kind=\"org_application\",state=\"SUBMITTED\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Xác minh doanh nghiệp chờ duyệt",
+      "description": "Hồ sơ xác minh doanh nghiệp đã nộp, chưa được nhà trường duyệt.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_records{application=\"utbridora\",kind=\"enterprise_verification\",state=\"SUBMITTED\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Chờ duyệt lâu nhất",
+      "description": "Hồ sơ đăng ký tổ chức hoặc xác minh doanh nghiệp chờ duyệt lâu nhất. Quá 3 ngày thì có cảnh báo (nhắc mỗi ngày).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(utbridora_review_oldest_pending_seconds{application=\"utbridora\",kind=~\"org_application|enterprise_verification\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 86400
+              },
+              {
+                "color": "red",
+                "value": 259200
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Chữ ký số không hợp lệ (24 giờ)",
+      "description": "Số lượt kiểm chữ ký số ra kết quả không hợp lệ trong 24 giờ. Mỗi lần mở trang kiểm là một lượt. Trên 5 lượt trong 30 phút thì có cảnh báo.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(utbridora_signature_checks_total{application=\"utbridora\",result=\"INVALID\"}[24h]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 6
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Đăng ký tổ chức theo trạng thái",
+      "description": "Số hồ sơ đăng ký tổ chức theo trạng thái.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (state) (utbridora_records{application=\"utbridora\",kind=\"org_application\"})",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^DRAFT$",
+            "renamePattern": "Nháp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^SUBMITTED$",
+            "renamePattern": "Chờ duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^NEEDS_CHANGES$",
+            "renamePattern": "Cần bổ sung"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^APPROVED$",
+            "renamePattern": "Đã duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^REJECTED$",
+            "renamePattern": "Từ chối"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^WITHDRAWN$",
+            "renamePattern": "Đã rút"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^EXPIRED$",
+            "renamePattern": "Hết hạn"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^CANCELLED$",
+            "renamePattern": "Đã hủy"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^READY$",
+            "renamePattern": "Sẵn sàng"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^PENDING_APPROVAL$",
+            "renamePattern": "Chờ phê duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^ACTIVE$",
+            "renamePattern": "Đang thực tập"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^COMPLETED$",
+            "renamePattern": "Hoàn thành"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Xác minh doanh nghiệp theo trạng thái",
+      "description": "Số hồ sơ xác minh doanh nghiệp theo trạng thái.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (state) (utbridora_records{application=\"utbridora\",kind=\"enterprise_verification\"})",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^DRAFT$",
+            "renamePattern": "Nháp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^SUBMITTED$",
+            "renamePattern": "Chờ duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^NEEDS_CHANGES$",
+            "renamePattern": "Cần bổ sung"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^APPROVED$",
+            "renamePattern": "Đã duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^REJECTED$",
+            "renamePattern": "Từ chối"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^WITHDRAWN$",
+            "renamePattern": "Đã rút"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^EXPIRED$",
+            "renamePattern": "Hết hạn"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^CANCELLED$",
+            "renamePattern": "Đã hủy"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^READY$",
+            "renamePattern": "Sẵn sàng"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^PENDING_APPROVAL$",
+            "renamePattern": "Chờ phê duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^ACTIVE$",
+            "renamePattern": "Đang thực tập"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^COMPLETED$",
+            "renamePattern": "Hoàn thành"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Kiểm chữ ký số (mỗi giờ)",
+      "description": "Số lượt kiểm chữ ký số trong 1 giờ theo kết quả: hợp lệ, không hợp lệ, chưa nộp phiếu ký.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (result) (increase(utbridora_signature_checks_total{application=\"utbridora\"}[1h]))",
+          "legendFormat": "{{result}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^VALID$",
+            "renamePattern": "Hợp lệ"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^INVALID$",
+            "renamePattern": "Không hợp lệ"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^NOT_PROVIDED$",
+            "renamePattern": "Chưa nộp phiếu ký"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Tra mã số thuế (MST)",
+      "description": "Lượt tra MST đang chờ, đang thử lại vì nguồn tra không phản hồi, và lỗi hẳn (đã thử 4 lần).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (check) (utbridora_checks{application=\"utbridora\",state=~\"PENDING|PROCESSING\"})",
+          "legendFormat": "Đang chờ – {{check}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "max by (check) (utbridora_checks_retrying{application=\"utbridora\"})",
+          "legendFormat": "Đang thử lại – {{check}}"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum by (check) (utbridora_checks{application=\"utbridora\",state=\"FAILED\"})",
+          "legendFormat": "Lỗi hẳn – {{check}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*)enterprise_verification$",
+            "renamePattern": "$1xác minh doanh nghiệp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*)organization_registration$",
+            "renamePattern": "$1đăng ký tổ chức"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Tra MST: lượt đến hạn chờ lâu nhất",
+      "description": "Lượt tra MST đã đến hạn mà worker chưa xử lý. Quá 5 phút, có lượt đang thử lại hoặc có lượt lỗi mới thì có cảnh báo.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max by (check) (utbridora_checks_overdue_seconds{application=\"utbridora\"})",
+          "legendFormat": "{{check}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*)enterprise_verification$",
+            "renamePattern": "$1xác minh doanh nghiệp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(.*)organization_registration$",
+            "renamePattern": "$1đăng ký tổ chức"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 120
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "Nhu cầu, hợp tác, đối chiếu, tiếp nhận",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 21
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Nhu cầu theo trạng thái",
+      "description": "Nhu cầu thực tập của doanh nghiệp (không tính nhu cầu đã xóa).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 22
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (state) (utbridora_records{application=\"utbridora\",kind=\"demand\"})",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^DRAFT$",
+            "renamePattern": "Nháp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^SUBMITTED$",
+            "renamePattern": "Chờ duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^NEEDS_CHANGES$",
+            "renamePattern": "Cần bổ sung"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^APPROVED$",
+            "renamePattern": "Đã duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^REJECTED$",
+            "renamePattern": "Từ chối"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^WITHDRAWN$",
+            "renamePattern": "Đã rút"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^EXPIRED$",
+            "renamePattern": "Hết hạn"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^CANCELLED$",
+            "renamePattern": "Đã hủy"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^READY$",
+            "renamePattern": "Sẵn sàng"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^PENDING_APPROVAL$",
+            "renamePattern": "Chờ phê duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^ACTIVE$",
+            "renamePattern": "Đang thực tập"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^COMPLETED$",
+            "renamePattern": "Hoàn thành"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Hợp tác theo trạng thái",
+      "description": "Đề nghị hợp tác giữa nhà trường và doanh nghiệp.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 22
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (state) (utbridora_records{application=\"utbridora\",kind=\"cooperation\"})",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^DRAFT$",
+            "renamePattern": "Nháp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^SUBMITTED$",
+            "renamePattern": "Chờ duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^NEEDS_CHANGES$",
+            "renamePattern": "Cần bổ sung"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^APPROVED$",
+            "renamePattern": "Đã duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^REJECTED$",
+            "renamePattern": "Từ chối"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^WITHDRAWN$",
+            "renamePattern": "Đã rút"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^EXPIRED$",
+            "renamePattern": "Hết hạn"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^CANCELLED$",
+            "renamePattern": "Đã hủy"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^READY$",
+            "renamePattern": "Sẵn sàng"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^PENDING_APPROVAL$",
+            "renamePattern": "Chờ phê duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^ACTIVE$",
+            "renamePattern": "Đang thực tập"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^COMPLETED$",
+            "renamePattern": "Hoàn thành"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Tiếp nhận thực tập theo trạng thái",
+      "description": "Sinh viên được doanh nghiệp tiếp nhận thực tập.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 22
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (state) (utbridora_records{application=\"utbridora\",kind=\"placement\"})",
+          "legendFormat": "{{state}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^DRAFT$",
+            "renamePattern": "Nháp"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^SUBMITTED$",
+            "renamePattern": "Chờ duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^NEEDS_CHANGES$",
+            "renamePattern": "Cần bổ sung"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^APPROVED$",
+            "renamePattern": "Đã duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^REJECTED$",
+            "renamePattern": "Từ chối"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^WITHDRAWN$",
+            "renamePattern": "Đã rút"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^EXPIRED$",
+            "renamePattern": "Hết hạn"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^CANCELLED$",
+            "renamePattern": "Đã hủy"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^READY$",
+            "renamePattern": "Sẵn sàng"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^PENDING_APPROVAL$",
+            "renamePattern": "Chờ phê duyệt"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^ACTIVE$",
+            "renamePattern": "Đang thực tập"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^COMPLETED$",
+            "renamePattern": "Hoàn thành"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Hợp tác chờ duyệt lâu nhất",
+      "description": "Đề nghị hợp tác đã gửi, chờ duyệt lâu nhất.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(utbridora_review_oldest_pending_seconds{application=\"utbridora\",kind=\"cooperation\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 86400
+              },
+              {
+                "color": "red",
+                "value": 259200
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Đối chiếu p95 (10 phút)",
+      "description": "95% lượt đối chiếu hồ sơ với nhu cầu chạy xong trong thời gian này. Trên 5 giây trong 10 phút thì có cảnh báo.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"utbridora\",uri=~\"/api/v1/(school/)?matching/evaluate\"}[10m])))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 2,
+          "noValue": "Chưa có lượt đối chiếu",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Lượt đối chiếu (1 giờ)",
+      "description": "Số lượt chạy đối chiếu (doanh nghiệp và nhà trường) trong 1 giờ.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(http_server_requests_seconds_count{application=\"utbridora\",uri=~\"/api/v1/(school/)?matching/evaluate\"}[1h])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "Trợ lý đối chiếu chờ lâu nhất",
+      "description": "Yêu cầu trợ lý đối chiếu chưa xong lâu nhất (không tính yêu cầu đã hết hạn). Quá 10 phút thì có cảnh báo.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(utbridora_matching_advisory_waiting_seconds{application=\"utbridora\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 300
+              },
+              {
+                "color": "red",
+                "value": 600
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 19,
+      "type": "timeseries",
+      "title": "Thời gian đối chiếu",
+      "description": "Thời gian chạy đối chiếu: p95 và trung vị (p50) trong 10 phút.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"utbridora\",uri=~\"/api/v1/(school/)?matching/evaluate\"}[10m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(http_server_requests_seconds_bucket{application=\"utbridora\",uri=~\"/api/v1/(school/)?matching/evaluate\"}[10m])))",
+          "legendFormat": "p50"
+        }
+      ],
+      "transformations": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "Chưa có lượt đối chiếu trong khoảng thời gian này",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "type": "row",
+      "title": "Không gian thực tập",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 41
+      },
+      "panels": []
+    },
+    {
+      "id": 21,
+      "type": "stat",
+      "title": "Thực tập đang diễn ra",
+      "description": "Số sinh viên đang trong kỳ thực tập.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 42
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_records{application=\"utbridora\",kind=\"internship_case\",state=\"IN_PROGRESS\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 22,
+      "type": "stat",
+      "title": "Nhiệm vụ quá hạn",
+      "description": "Nhiệm vụ đã quá hạn mà sinh viên chưa nộp (hoặc chưa nộp lại sau khi bị yêu cầu sửa).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 4,
+        "y": 42
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_internship_overdue{application=\"utbridora\",item=\"task\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 23,
+      "type": "stat",
+      "title": "Báo cáo tuần quá hạn",
+      "description": "Báo cáo tuần đã quá hạn mà chưa nộp.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 8,
+        "y": 42
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_internship_overdue{application=\"utbridora\",item=\"weekly_report\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 24,
+      "type": "stat",
+      "title": "Đánh giá chưa công bố",
+      "description": "Sinh viên đã hết kỳ thực tập nhưng doanh nghiệp chưa công bố đánh giá.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 12,
+        "y": 42
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_internship_overdue{application=\"utbridora\",item=\"evaluation\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 20
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 25,
+      "type": "stat",
+      "title": "Nhiệm vụ nộp trễ",
+      "description": "Số nhiệm vụ có bài nộp sau hạn.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 16,
+        "y": 42
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_internship_late{application=\"utbridora\",item=\"task\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 26,
+      "type": "stat",
+      "title": "Báo cáo tuần nộp trễ",
+      "description": "Số báo cáo tuần nộp sau hạn.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 20,
+        "y": 42
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(utbridora_internship_late{application=\"utbridora\",item=\"weekly_report\"})",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Quá hạn theo thời gian",
+      "description": "Nhiệm vụ, báo cáo tuần quá hạn chưa nộp và đánh giá chưa công bố sau khi hết kỳ.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 46
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "utbridora_internship_overdue{application=\"utbridora\"}",
+          "legendFormat": "{{item}}"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^task$",
+            "renamePattern": "Nhiệm vụ"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^weekly_report$",
+            "renamePattern": "Báo cáo tuần"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^evaluation$",
+            "renamePattern": "Đánh giá"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Chat và họp (mỗi phút)",
+      "description": "Chat bị từ chối vì vượt giới hạn (128 kết nối realtime toàn hệ thống, 2 kết nối mỗi người, 30 tin mỗi phút mỗi cuộc trò chuyện) và lỗi 5xx của API họp (thường do dịch vụ họp không phản hồi).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 46
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"utbridora\",status=\"429\",uri=\"/api/v1/realtime/events\"}[5m])) * 60 or vector(0)",
+          "legendFormat": "Kết nối chat bị từ chối"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"utbridora\",status=\"429\",uri=~\"/api/v1/collaboration/conversations/.+/messages\"}[5m])) * 60 or vector(0)",
+          "legendFormat": "Tin nhắn bị chặn vì gửi quá nhanh"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"utbridora\",status=~\"5..\",uri=~\"/api/v1/meetings.*\"}[5m])) * 60 or vector(0)",
+          "legendFormat": "Lỗi 5xx API họp"
+        }
+      ],
+      "transformations": [],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}
