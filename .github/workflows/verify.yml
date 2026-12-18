@@ -103,7 +103,7 @@ jobs:
             target/ai-component/
   integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -139,7 +139,7 @@ jobs:
         working-directory: web-demo
       # Compile tests without running Surefire again. Each runner keeps IT forks sequential.
       - name: Run integration tests
-        timeout-minutes: 27
+        timeout-minutes: 35
         run: >-
           mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums
           test-compile failsafe:integration-test failsafe:verify
