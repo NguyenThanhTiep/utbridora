@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Read-only business gauges for the admin dashboard: records per state, review waits, tax-code checks, matching advisories and
+ * Read-only business gauges for the admin dashboard: records per state, review waits, tax-code checks and
  * overdue internship work. Same lazy cache as {@link OperationalMetrics}; a missing or failing table only blanks its own gauges.
  * Signature checks are counted where they run (SignatureAttestationService); the counters are pre-registered here so the first
  * INVALID result is not lost to Prometheus' missing first sample.
@@ -29,7 +29,6 @@ public class BusinessMetrics implements MeterBinder {
         new Records("demand", "demands", " WHERE soft_deleted_at IS NULL", List.of("DRAFT", "READY"), null),
         new Records("cooperation", "cooperations", "", List.of("DRAFT", "SUBMITTED", "NEEDS_CHANGES", "APPROVED", "REJECTED", "CANCELLED"), "SUBMITTED"),
         new Records("placement", "placements", "", List.of("PENDING_APPROVAL", "APPROVED", "ACTIVE", "CANCELLED", "COMPLETED"), null),
-        new Records("matching_advisory", "matching_advisory_jobs", "", List.of("QUEUED", "RUNNING", "READY", "NO_DATA", "FAILED", "STALE", "REVOKED", "EXPIRED"), null),
         new Records("internship_case", "internship_cases", "", List.of("WAITING_START", "IN_PROGRESS", "COMPLETED", "TERMINATED", "CANCELLED"), null));
     /** Tax-code (MST) lookups: school verification of an enterprise, and organization registration checks. */
     static final Map<String, String> CHECKS = Map.of("enterprise_verification", "verification_tax_checks", "organization_registration", "network_check_jobs");
@@ -70,7 +69,6 @@ public class BusinessMetrics implements MeterBinder {
             gauge(registry, "utbridora.checks.retrying", "Lượt tra MST đang thử lại vì nguồn tra không phản hồi", null, check + ".retrying", "check", check);
             gauge(registry, "utbridora.checks.overdue", "Thời gian lượt tra MST đến hạn mà chưa được xử lý", "seconds", check + ".overdue", "check", check);
         }
-        gauge(registry, "utbridora.matching.advisory.waiting", "Tuổi yêu cầu trợ lý đối chiếu chưa xong lâu nhất", "seconds", "advisory.waiting");
         OVERDUE.keySet().forEach(item -> gauge(registry, "utbridora.internship.overdue", "Việc thực tập quá hạn chưa nộp", null, "overdue." + item, "item", item));
         LATE.keySet().forEach(item -> gauge(registry, "utbridora.internship.late", "Việc thực tập đã nộp trễ", null, "late." + item, "item", item));
         for (String purpose : SIGNATURE_PURPOSES) for (String result : SIGNATURE_RESULTS)
@@ -113,12 +111,6 @@ public class BusinessMetrics implements MeterBinder {
             out.put(check.getKey() + ".overdue", number(row.get("overdue")));
         } catch (DataAccessException unavailable) {
             log.debug("Tax check metrics unavailable for {}", check.getValue(), unavailable);
-        }
-        try {
-            out.put("advisory.waiting", number(jdbc.queryForObject("SELECT COALESCE(TIMESTAMPDIFF(SECOND, MIN(created_at), UTC_TIMESTAMP(6)), 0) FROM matching_advisory_jobs "
-                + "WHERE state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6)", Object.class)));
-        } catch (DataAccessException unavailable) {
-            log.debug("Matching advisory metrics unavailable", unavailable);
         }
         count(out, "overdue.", OVERDUE);
         count(out, "late.", LATE);

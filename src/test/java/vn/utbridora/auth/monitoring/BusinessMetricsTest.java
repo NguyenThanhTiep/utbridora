@@ -23,7 +23,6 @@ class BusinessMetricsTest {
         when(jdbc.queryForMap(contains("FROM verification_tax_checks"))).thenReturn(row("pending", new BigDecimal("2"), "processing", BigDecimal.ZERO,
             "completed", new BigDecimal("4"), "failed", BigDecimal.ONE, "retrying", BigDecimal.ONE, "overdue", 400L));
         when(jdbc.queryForObject(anyString(), eq(Object.class))).thenReturn(0L);
-        when(jdbc.queryForObject(contains("FROM matching_advisory_jobs"), eq(Object.class))).thenReturn(120L);
         when(jdbc.queryForObject(contains("FROM internship_task_assignments"), eq(Object.class))).thenReturn(5L);
         return jdbc;
     }
@@ -35,7 +34,8 @@ class BusinessMetricsTest {
 
     @Test void gaugesReportStatesReviewWaitsTaxChecksAndOverdueWork() {
         var registry = new SimpleMeterRegistry();
-        new BusinessMetrics(jdbc(), new OperationalMetricsTest.TestClock()).bindTo(registry);
+        var jdbc = jdbc();
+        new BusinessMetrics(jdbc, new OperationalMetricsTest.TestClock()).bindTo(registry);
         assertEquals(3, registry.get("utbridora.records").tag("kind", "org_application").tag("state", "SUBMITTED").gauge().value());
         assertEquals(0, registry.get("utbridora.records").tag("kind", "org_application").tag("state", "REJECTED").gauge().value());
         // Only the waiting (SUBMITTED) row's age counts, not the age of approved records.
@@ -46,7 +46,10 @@ class BusinessMetricsTest {
         assertEquals(1, registry.get("utbridora.checks.retrying").tag("check", "enterprise_verification").gauge().value());
         assertEquals(400, registry.get("utbridora.checks.overdue").tag("check", "enterprise_verification").gauge().value());
         assertEquals(0, registry.get("utbridora.checks.overdue").tag("check", "organization_registration").gauge().value());
-        assertEquals(120, registry.get("utbridora.matching.advisory.waiting").gauge().value());
+        assertNull(registry.find("utbridora.matching.advisory.waiting").gauge());
+        assertNull(registry.find("utbridora.records").tag("kind", "matching_advisory").gauge());
+        verify(jdbc, never()).queryForList(contains("matching_advisory"));
+        verify(jdbc, never()).queryForObject(contains("matching_advisory"), eq(Object.class));
         assertEquals(5, registry.get("utbridora.internship.overdue").tag("item", "task").gauge().value());
         assertEquals(0, registry.get("utbridora.internship.late").tag("item", "weekly_report").gauge().value());
         assertEquals(0, registry.get("utbridora.signature.checks").tag("purpose", "SCHOOL_VERIFICATION").tag("result", "INVALID").counter().count());

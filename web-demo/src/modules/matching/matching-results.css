@@ -1,4 +1,4 @@
-/* Compact school results only. The surrounding portal and advisory cards retain their styles. */
+/* Compact school results only. The surrounding portal retains its styles. */
 #root .workspace-t5 .portal-workspace.is-school .matching-workspace .matching-results-table {
   border: 1px solid var(--saas-border, #e3eaf2);
   border-radius: 10px;

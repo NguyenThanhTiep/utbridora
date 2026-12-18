@@ -34,15 +34,15 @@ class AdvisorySecurityTest {
         @Bean UserDetailsService userDetails(){return mock(UserDetailsService.class);}
         @Bean AuditService audit(){return mock(AuditService.class);}
         @Bean vn.utbridora.auth.authorization.EmergencyAuthority emergency(){return mock(vn.utbridora.auth.authorization.EmergencyAuthority.class);}
-        @Bean AdvisoryService advisory(){return mock(AdvisoryService.class);}
+        @Bean AdvisoryRepository advisory(){return mock(AdvisoryRepository.class);}
     }
-    AnnotationConfigWebApplicationContext context;MockMvc mvc;AdvisoryService service;UserAccount current;Authentication actor;
+    AnnotationConfigWebApplicationContext context;MockMvc mvc;AdvisoryRepository service;UserAccount current;Authentication actor;
     String id="a17e2026-1121-4000-8000-000000000001";
     String meta(){return "/api/v1/matching/advisories/"+id;}
     String create(){return "/api/v1/matching/runs/"+id+"/advisories";}
     @BeforeEach void setup() {
         context=new AnnotationConfigWebApplicationContext();context.setServletContext(new MockServletContext());context.register(Fixture.class);context.refresh();
-        service=context.getBean(AdvisoryService.class);current=new UserAccount();current.id=id;current.status=AccountStatus.ACTIVE;current.securityVersion=1;
+        service=context.getBean(AdvisoryRepository.class);current=new UserAccount();current.id=id;current.status=AccountStatus.ACTIVE;current.securityVersion=1;
         when(context.getBean(UserRepository.class).findById(id)).thenReturn(Optional.of(current));
         var p=new AppPrincipal(id,"synthetic@example.test",null,1,List.of());actor=UsernamePasswordAuthenticationToken.authenticated(p,null,List.of());
         mvc=MockMvcBuilders.webAppContextSetup(context).addFilters(new AdvisoryNoStoreFilter()).apply(springSecurity()).build();
@@ -50,7 +50,8 @@ class AdvisorySecurityTest {
     @AfterEach void close(){context.close();}
     @Test void metadataIsNotAnonymous() throws Exception {mvc.perform(get(meta()).servletPath(meta())).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.errorCode").value("SESSION_EXPIRED")).andExpect(header().string("Cache-Control","no-store"));verifyNoInteractions(service);}
     @Test void missingCsrfCannotCreateJob() throws Exception {mvc.perform(post(create()).servletPath(create()).with(authentication(actor)).header("Idempotency-Key",id).contentType("application/json").content("{}")).andExpect(status().isForbidden()).andExpect(jsonPath("$.errorCode").value("CSRF_INVALID"));verifyNoInteractions(service);}
-    @Test void authenticatedNewRouteReachesBusinessGateNotDefaultDeny() throws Exception {when(service.metadata(any(),eq(id))).thenThrow(WorkflowValues.failure(503,"AI_ADVISORY_DISABLED"));mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.errorCode").value("AI_ADVISORY_DISABLED"));verify(service).metadata(any(),eq(id));}
+    @Test void authenticatedLegacyRouteReturnsTerminalRetirementWithoutDatabase() throws Exception {mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isGone()).andExpect(jsonPath("$.errorCode").value("AI_ADVISORY_RETIRED"));verifyNoInteractions(service);}
+    @Test void authenticatedCreateWithValidCsrfStillCannotCreateJob() throws Exception {mvc.perform(post(create()).servletPath(create()).with(authentication(actor)).with(csrf()).contentType("application/json").content("{}")).andExpect(status().isGone()).andExpect(jsonPath("$.errorCode").value("AI_ADVISORY_RETIRED"));verifyNoInteractions(service);}
     @Test void revokedAccountSecurityVersionStopsBeforeController() throws Exception {current.securityVersion=2;mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.errorCode").value("SESSION_EXPIRED"));verifyNoInteractions(service);}
     @Test void unsupportedMethodDoesNotGainAccess() throws Exception {mvc.perform(delete(meta()).servletPath(meta()).with(authentication(actor)).with(csrf())).andExpect(status().isForbidden());verifyNoInteractions(service);}
     @Test void emergencyDenyStopsCurrentSessionBeforeController()throws Exception {when(context.getBean(vn.utbridora.auth.authorization.EmergencyAuthority.class).denied(id,null,null)).thenReturn(true);mvc.perform(get(meta()).servletPath(meta()).with(authentication(actor))).andExpect(status().isUnauthorized());verifyNoInteractions(service);}

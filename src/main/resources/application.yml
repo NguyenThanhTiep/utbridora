@@ -74,9 +74,6 @@ app:
       attestation-secret: ${SIGNATURE_ATTESTATION_SECRET:}
       trust-anchors-dir: ${SIGNATURE_TRUST_ANCHORS_DIR:}
   matching:
-    advisory:
-      enabled: ${AI_ADVISORY_ENABLED:false}
-      worker-enabled: ${AI_ADVISORY_WORKER_ENABLED:false}
     semantic:
       # Optional school-only shadow processing; no public API or canonical score changes.
       enabled: ${AI_MATCHING_ENABLED:false}

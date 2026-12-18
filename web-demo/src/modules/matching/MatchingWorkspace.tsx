@@ -7,7 +7,6 @@ import type { ContractPage } from '../student/types';
 import { resolveMajorLabel, resolveSkillLabel, useMajorNames, useTaxonomySkillNames } from '../cooperation/referenceNames';
 import { useSchoolTermNames } from '../cooperation/workflow/useSchoolTermNames';
 import './matching.css';
-import { AdvisoryPanel } from './AdvisoryPanel';
 import { AcademicProgressEditor } from './AcademicProgressEditor';
 import { EligibilityDecisionDialog } from './EligibilityDecisionDialog';
 import { MatchingCriteria, MatchingSkills, type MatchingCriterion } from './MatchingCandidateDetails';
@@ -254,9 +253,6 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
   useEffect(() => { if (details) { setCapabilities(details.capabilities); setReviewedCount(details.reviewedMatchingCount); } }, [details]);
   useEffect(() => { setCapabilities(null); setReviewedCount(null); setEditingStudent(null); setConfirmingStudent(null); }, [run, organizationId]);
   const invalidateRun = () => { setRun(null); setDetails(null); setSelectedStudents([]); setProfiles({}); setEligibilityMap({}); };
-  const advisoryGrants = grants.filter(g => g.role === 'SCHOOL_STAFF' && g.organizationId === organizationId);
-  const canReadAdvisory = advisoryGrants.some(g => g.permissions.includes('matching:school:advisory_read'));
-  const canCreateAdvisory = advisoryGrants.some(g => g.permissions.includes('matching:school:advisory_manage'));
 
   const summary = <div className={'matching-counts' + (capabilities?.canReviewPreferences ? ' has-reviewed' : '')} aria-label="Tổng hợp kết quả cho nhà trường">
       <button type="button" disabled={!counts} className={status === 'MATCH' && reviewed === 'ALL' ? 'selected' : ''} onClick={() => { if (counts) { setStatus('MATCH'); setReviewed('ALL'); setPage(0); } }}>
@@ -371,9 +367,6 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
           {(query || reviewed !== 'ALL') && <button type="button" className="secondary matching-clear-filters" onClick={() => { setSearch(''); setQuery(''); setReviewed('ALL'); setPage(0); }}>Xóa bộ lọc</button>}
           {capabilities && !capabilities.canSearchNames && <p className="matching-browse-note">Tìm theo tên cần quyền xem thông tin định danh trong phạm vi trường/kỳ.</p>}
         </form>
-        {canReadAdvisory && current && <AdvisoryPanel key={organizationId + ':' + counts.run.matchRunId + ':' + JSON.stringify(advisoryGrants)}
-          run={counts.run} termId={current.cooperation.termId} cooperationId={current.cooperation.cooperationId} organizationId={organizationId}
-          canCreate={canCreateAdvisory} canNominate={canNominate} onNomination={() => setRefresh(value => value + 1)} />}
         <div className="matching-run-meta">
           <div>
             <h3>{outcomeLabels[status]}</h3>
@@ -415,7 +408,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
             })}</tbody>
           </table></div>
           : <p role="status">Đang tải kết quả…</p>}
-        <PagerNav page={details?.results.page ?? page} totalPages={details?.results.totalPages ?? 1} totalElements={details?.results.totalElements ?? 0} busy={busy || !details} onChange={setPage} ariaLabel="Phân trang kết quả gợi ý" />
+        <PagerNav page={details?.results.page ?? page} totalPages={details?.results.totalPages ?? 1} totalElements={details?.results.totalElements ?? 0} busy={busy || !details} onChange={setPage} ariaLabel="Phân trang kết quả đối chiếu" />
       </>}
     </div>
     {editingStudent && current && <AcademicProgressEditor school={organizationId} term={current.cooperation.termId} student={editingStudent}

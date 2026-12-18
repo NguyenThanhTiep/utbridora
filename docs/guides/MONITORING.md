@@ -84,7 +84,7 @@ Mở bằng nút **UTBridora – Nghiệp vụ** ở góc trên dashboard Hệ t
 | Nhóm | Biểu đồ |
 |---|---|
 | Đăng ký và xác minh doanh nghiệp | Hồ sơ đăng ký tổ chức và hồ sơ xác minh doanh nghiệp chờ duyệt, hồ sơ chờ duyệt lâu nhất, số hồ sơ theo trạng thái; lượt kiểm chữ ký số theo kết quả (hợp lệ, không hợp lệ, chưa nộp phiếu ký); tra MST (đang chờ, đang thử lại, lỗi hẳn, lượt đến hạn chờ lâu nhất) |
-| Nhu cầu, hợp tác, đối chiếu, tiếp nhận | Nhu cầu, hợp tác, tiếp nhận thực tập theo trạng thái; hợp tác chờ duyệt lâu nhất; thời gian và số lượt chạy đối chiếu; yêu cầu trợ lý đối chiếu chờ lâu nhất |
+| Nhu cầu, hợp tác, đối chiếu, tiếp nhận | Nhu cầu, hợp tác, tiếp nhận thực tập theo trạng thái; hợp tác chờ duyệt lâu nhất; thời gian và số lượt chạy đối chiếu |
 | Không gian thực tập | Thực tập đang diễn ra; nhiệm vụ và báo cáo tuần quá hạn chưa nộp; đánh giá chưa công bố sau khi hết kỳ; nhiệm vụ và báo cáo tuần nộp trễ; chat bị từ chối vì vượt giới hạn và lỗi API họp |
 
 Số liệu do `BusinessMetrics` (backend) đọc từ database: chỉ đọc, 30 giây một lần, khi Prometheus hỏi. Danh sách trạng thái lấy theo ràng buộc `CHECK` của từng bảng. Riêng chữ ký số được đếm ngay lúc kiểm (`utbridora_signature_checks_total`), nên mỗi lần mở trang kiểm là một lượt. Thời gian đối chiếu và số lượt chat bị từ chối lấy từ số liệu HTTP có sẵn.
@@ -120,7 +120,7 @@ Grafana kiểm các luật mỗi phút. Luật bị vi phạm đủ lâu thì g�
 | Hồ sơ chờ duyệt quá lâu | Hồ sơ đăng ký tổ chức hoặc xác minh doanh nghiệp chờ duyệt quá 3 ngày. Nhắc lại mỗi ngày, không phải 4 giờ | warning |
 | Chữ ký số không hợp lệ tăng bất thường | Trên 5 lượt kiểm ra "không hợp lệ" trong 30 phút | warning |
 | Nguồn tra MST lỗi hoặc chậm | Có lượt tra lỗi hẳn mới trong 30 phút, hoặc có lượt đang thử lại, hoặc lượt đến hạn chờ quá 5 phút, kéo dài 5 phút (báo riêng xác minh doanh nghiệp và đăng ký tổ chức) | warning |
-| Đối chiếu chạy quá chậm | p95 thời gian đối chiếu trên 5 giây, hoặc yêu cầu trợ lý đối chiếu chờ quá 10 phút, kéo dài 10 phút | warning |
+| Đối chiếu chạy quá chậm | p95 thời gian đối chiếu trên 5 giây, kéo dài 10 phút | warning |
 | Kết nối chat vượt giới hạn | Trên 1000 lượt chat bị từ chối (429) trong 10 phút | warning |
 
 Về cảnh báo chat: giới hạn là 128 kết nối realtime toàn hệ thống, 2 kết nối mỗi người, 30 tin mỗi phút mỗi cuộc trò chuyện. Giao diện tự kết nối lại sau 3 giây, nên một tab thừa đã tạo khoảng 200 lượt 429 mỗi 10 phút; ngưỡng 1000 nghĩa là nhiều người cùng bị chặn. Muốn đếm đúng số kết nối realtime đang mở thì `CollaborationStreamController` cần xuất số đó (cần nhóm phụ trách chat đồng ý). Phần họp chưa có giới hạn số người trong code; lỗi dịch vụ họp nằm trong cảnh báo "Lỗi 5xx cao".

@@ -17,8 +17,14 @@ class AdvisoryRetentionTest {
         var stamp=new AdvisoryAuthority.Stamp(id,1,id,id,List.of(),List.of(),Instant.now());
         var data=new Data(id,run,id,id,id,id,stamp,Instant.now().minusSeconds(90000),Instant.now().minusSeconds(4000),versions(run),"c".repeat(64),"d".repeat(64));
         when(store.load(id,true)).thenReturn(new Stored(data,"READY",Instant.now(),null,null,1,1,null));when(store.expired()).thenReturn(List.of(id));when(store.purgeable()).thenReturn(List.of(id));
-        var maintenance=new AdvisoryRetention(store,students,demands,audit,new AdvisoryWorkerTest.NoDbManager());maintenance.tick();
+        var maintenance=new AdvisoryRetention(store,students,demands,audit,new NoDbManager());maintenance.tick();
         verify(store).invalidate(any(),eq("EXPIRED"),eq("TTL_EXPIRED"));verify(students).purge(id);verify(demands).purge(id);verify(store).purged(id);
         clearInvocations(students,demands,store);when(store.held()).thenReturn(true);maintenance.tick();verifyNoInteractions(students,demands);verify(store,never()).purged(id);
+    }
+    static final class NoDbManager extends org.springframework.transaction.support.AbstractPlatformTransactionManager {
+        protected Object doGetTransaction(){return new Object();}
+        protected void doBegin(Object value,org.springframework.transaction.TransactionDefinition definition){}
+        protected void doCommit(org.springframework.transaction.support.DefaultTransactionStatus status){}
+        protected void doRollback(org.springframework.transaction.support.DefaultTransactionStatus status){}
     }
 }
