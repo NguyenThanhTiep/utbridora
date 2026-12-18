@@ -30,7 +30,8 @@ export function AssignmentManagementPage({audience}:{audience?:string}={}) {
   const visibleScopes=scopes.data?.content.filter(s=>!audience||(audience==='school'?s.mode==='SCHOOL':audience==='enterprise'?['COORDINATOR','HR'].includes(s.mode):false));
   const scope = visibleScopes?.find(s => s.id === id) || (!id ? visibleScopes?.[0] : undefined);
   const names = useOrganizationNames();
-  const terms = useSchoolTermNames(scope?.schoolOrgId || '', !!scope);
+  // /terms is school-only; enterprise scopes already carry termCode for termLabel.
+  const terms = useSchoolTermNames(scope?.schoolOrgId || '', scope?.mode === 'SCHOOL');
   const termLabel = (item: ManagementScope) => (item.schoolOrgId === scope?.schoolOrgId && terms[item.termId]) || academicTermScopeLabel(item.termCode);
   const reset = useCallback(() => { setId(''); setRevision(n => n + 1); }, []);
   useEffect(() => {
