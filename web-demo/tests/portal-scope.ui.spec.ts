@@ -179,6 +179,10 @@ test('a late cooperation detail from the previous scope cannot reopen after swit
   await openWorkspacePage(page, 'Hợp tác');
   await page.locator('.enterprise-cooperations-table').getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
   await expect.poll(() => !!release).toBe(true);
+  // Opening the row may scroll the page and collapse Duy's shared scope bar.
+  // Bring the school picker back into view before changing scope while the old read is pending.
+  await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.workspace-main')?.scrollTo(0, 0); });
+  await expect(page.getByRole('combobox', { name: 'Trường theo dõi', exact: true })).toBeVisible();
   await page.getByRole('combobox', { name: 'Trường theo dõi', exact: true }).selectOption(schoolB);
   await page.getByRole('combobox', { name: 'Kỳ theo dõi', exact: true }).selectOption(termB);
   release!();
