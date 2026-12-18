@@ -14,11 +14,11 @@ Mở Docker Desktop ở chế độ **Linux containers**, chạy tại thư mụ
 .\run-local.cmd start
 ```
 
-Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới tự nạp **bộ demo 406 tài khoản, 3 trường, 6 doanh nghiệp và chu kỳ thực tập đầy đủ có điểm**. Database/cấu hình cũ được giữ nguyên khi `start`. Có thể nhấp đúp `run-local.cmd`.
+Script tự tạo `.env.local` với mật khẩu ngẫu nhiên và chạy toàn bộ hệ thống; không cần cài riêng Java/Maven/Node. Database mới nạp **bộ 2.000 sinh viên, 4.976 dự án, 35 tổ chức, 120 nhu cầu và 200 Case**. Có 2.080 tài khoản dataset và một ADMIN bootstrap riêng. Database/cấu hình cũ được giữ nguyên khi `start`.
 
-Xem **[hướng dẫn bộ demo đầy đủ cho dev](docs/guides/PORTABLE_DEMO.md)** và **[danh sách từng tài khoản](docs/demo/full-cycle-accounts.csv)**. 406 tài khoản demo, kể cả `admin@demo.utbridora.test`, dùng `DEMO_PASSWORD` trong `.env.local` của máy dev. Admin bootstrap `admin@example.test` dùng `BOOTSTRAP_ADMIN_PASSWORD` riêng; cấu hình mặc định có407 tài khoản/2 ADMIN.
+Xem **[hướng dẫn bộ dữ liệu mới](docs/guides/DATASET_20261128.md)** để lấy danh mục tài khoản riêng tư và mật khẩu theo máy dev. Các tổ chức thật vẫn PENDING; những API yêu cầu VERIFIED còn bị chặn cho đến khi hoàn tất xác thực thật.
 
-Máy đã có database/cấu hình cũ: `start` giữ nguyên dữ liệu. Muốn **thay toàn bộ dữ liệu dev bằng bộ này**, chạy `.\run-local.cmd reset-demo`; lệnh build, tạo backup SQL/SHA-256 rồi tạo lại schema local và tự nạp demo. Không xóa volume/config. Lệnh `seed-demo` cũ vẫn dành cho bộ nhỏ cũ, không dùng để nạp bộ đầy đủ.
+Dev đã có dữ liệu: chạy **`.\run-local.cmd reset-demo`** để build, backup SQL/SHA-256, kiểm tra restore rồi thay toàn bộ database dev và chọn volume tệp trống. Backup và volume tệp cũ được giữ offline để khôi phục. `seed-demo` cũ đã bị vô hiệu hóa. [Quy trình VPS](docs/guides/DATASET_VPS_20261128.md) nạp vào volume riêng trước khi chuyển; không dùng reset local trên VPS.
 
 | Nội dung | Thông tin mặc định |
 |---|---|

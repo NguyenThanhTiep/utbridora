@@ -1,5 +1,13 @@
 # Tài liệu đặc tả yêu cầu
 
+## Phụ lục đăng ký và vòng đời tổ chức ngày 28 tháng 11 năm 2026
+
+[Phụ lục SRS v1.0](extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md) bổ sung luồng đăng ký tự phục vụ, xác thực email, xét duyệt tổ chức, mandate người đại diện, thiết lập trường/kỳ, thành viên, thay người đại diện, đình chỉ và khôi phục. Dùng cùng [Contract Organization Lifecycle v1.0](../contracts/extensions/organization-lifecycle-v1/README.md), gồm OpenAPI, schema, DDL mục tiêu, registry và ma trận nghiệm thu.
+
+Phần bổ sung được thiết kế theo yêu cầu người dùng ngày 28/11/2026; hiện ở mức SPECIFIED, chưa triển khai hoặc QA nghiệm thu. SRS v1.2.4 và Contract v1.1 đã được duyệt làm căn cứ ngày 13/11/2026 theo [bản ghi quyết định](../contracts/README.md); các nhãn cũ bên dưới là lịch sử của snapshot, không yêu cầu duyệt lại baseline. Nội dung/hash của hai baseline giữ nguyên; extension chỉ bổ sung phạm vi được chỉ rõ.
+
+## Baseline được giữ nguyên
+
 | Tài liệu | Trạng thái | Contract đi kèm |
 |---|---|---|
 | [UTBridora SRS tổng thể v1.2.4](UTBridora_SRS_Tong_The_v1.2.4.docx) | Đề xuất hợp nhất; chưa có signoff đầy đủ | [Contract Pack B01–B06 v1.0 Candidate](../contracts/UTBridora_Contract_Pack_B01_B06_v1.0_Candidate.md) |

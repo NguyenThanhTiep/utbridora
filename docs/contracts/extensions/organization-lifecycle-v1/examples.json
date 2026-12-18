@@ -1,0 +1,185 @@
+{
+  "warning": "All examples are synthetic; token/password strings are not live credentials. Shape-valid does not mean cross-field/state authorization valid.",
+  "examples": [
+    {
+      "id": "EX-REGISTER",
+      "schema": "RegisterInput",
+      "valid": true,
+      "data": {
+        "email": "school.owner@demo.utbridora.test"
+      }
+    },
+    {
+      "id": "EX-VERIFY-NEW",
+      "schema": "VerifyEmailInput",
+      "valid": true,
+      "data": {
+        "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "displayName": "Đại diện Kiểm Thử",
+        "newPassword": "SYNTHETIC_EXAMPLE_ONLY_2026"
+      }
+    },
+    {
+      "id": "EX-VERIFY-EXISTING",
+      "schema": "VerifyEmailInput",
+      "valid": true,
+      "data": {
+        "token": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "displayName": null,
+        "newPassword": null
+      }
+    },
+    {
+      "id": "EX-NEW-SCHOOL",
+      "schema": "CreateApplicationInput",
+      "valid": true,
+      "data": {
+        "purpose": "NEW_ORGANIZATION",
+        "organizationType": "UNIVERSITY",
+        "targetOrganizationId": null,
+        "previousApplicationId": null,
+        "nomineeEmail": null,
+        "data": {
+          "registeredName": "Trường Kiểm Thử Tổng Hợp",
+          "identityKey": {
+            "namespace": "INTERNAL_REFERENCE",
+            "code": "SYNTH-SCHOOL-0001"
+          },
+          "address": "Địa chỉ kiểm thử tổng hợp",
+          "website": null,
+          "contactName": "Đại diện Kiểm Thử",
+          "contactEmail": "school.owner@demo.utbridora.test",
+          "contactPhone": "+84000000000",
+          "representativeBasis": "Căn cứ ủy quyền tổng hợp chỉ dùng trong kiểm thử.",
+          "evidence": [
+            {
+              "fileId": "70000000-0000-4000-8000-000000000001",
+              "category": "REGISTRATION"
+            },
+            {
+              "fileId": "70000000-0000-4000-8000-000000000002",
+              "category": "REPRESENTATIVE_AUTHORITY"
+            }
+          ],
+          "policyVersion": "ORG-DEMO-1",
+          "representationConsent": true
+        }
+      }
+    },
+    {
+      "id": "EX-APPROVE",
+      "schema": "DecisionInput",
+      "valid": true,
+      "data": {
+        "expectedVersion": 3,
+        "submissionNo": 1,
+        "expectedOrganizationVersion": null,
+        "decision": "APPROVE",
+        "decisionRef": "SYNTH-DECISION-001",
+        "reasonCode": "EVIDENCE_ACCEPTED",
+        "missingFields": [],
+        "mandatePlan": {
+          "validFrom": "2026-11-28T00:00:00Z",
+          "validUntil": "2027-05-28T00:00:00Z",
+          "schoolPermissionCeiling": [
+            "schoolRosterImport:manage",
+            "school:delegation:manage",
+            "student:eligibility:school:approve"
+          ],
+          "profileFieldCeiling": [],
+          "revokePreviousMembership": false
+        }
+      }
+    },
+    {
+      "id": "EX-TERM",
+      "schema": "TermInput",
+      "valid": true,
+      "data": {
+        "schoolOrgId": "70000000-0000-4000-8000-000000000100",
+        "termCode": "SYNTH-2026-T1",
+        "startDate": "2026-12-01",
+        "endDate": "2027-03-01",
+        "expectedMandateVersion": 1
+      }
+    },
+    {
+      "id": "EX-CATALOG",
+      "schema": "CatalogInput",
+      "valid": true,
+      "data": {
+        "expectedCatalogVersion": null,
+        "expectedTermVersion": 1,
+        "expectedMandateVersion": 1,
+        "entries": [
+          {
+            "kind": "MAJOR",
+            "code": "SE",
+            "name": "Kỹ thuật phần mềm kiểm thử",
+            "majorCodes": [],
+            "status": "ACTIVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "EX-UNKNOWN-FIELD",
+      "schema": "RegisterInput",
+      "valid": false,
+      "data": {
+        "email": "test@demo.utbridora.test",
+        "role": "ADMIN"
+      }
+    },
+    {
+      "id": "EX-VERSION-FLOAT",
+      "schema": "VersionInput",
+      "valid": false,
+      "data": {
+        "expectedVersion": 1.5
+      }
+    },
+    {
+      "id": "EX-VERSION-ZERO",
+      "schema": "VersionInput",
+      "valid": false,
+      "data": {
+        "expectedVersion": 0
+      }
+    },
+    {
+      "id": "EX-VERSION-MISSING",
+      "schema": "VersionInput",
+      "valid": false,
+      "data": {}
+    },
+    {
+      "id": "EX-INVALID-EMAIL",
+      "schema": "RegisterInput",
+      "valid": false,
+      "data": {
+        "email": "not an address"
+      }
+    },
+    {
+      "id": "EX-TOKEN-LENGTH",
+      "schema": "VerifyEmailInput",
+      "valid": false,
+      "data": {
+        "token": "bad",
+        "displayName": "Test",
+        "newPassword": "SYNTHETIC_EXAMPLE_ONLY"
+      }
+    },
+    {
+      "id": "EX-WRONG-ROLE",
+      "schema": "InviteMemberInput",
+      "valid": false,
+      "data": {
+        "email": "test@demo.utbridora.test",
+        "role": "ADMIN",
+        "expectedMandateVersion": 1
+      }
+    }
+  ]
+}

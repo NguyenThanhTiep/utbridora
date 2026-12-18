@@ -1,0 +1,27 @@
+﻿code,status,meaning
+SCHEMA_VALIDATION,400,"Sai kiểu, unknown field, UUID, bound, duplicate refs; không mutate"
+SESSION_EXPIRED,401,Session hoặc token identity không còn hợp lệ
+ACCESS_DENIED,403,Thiếu capability hiện hành; scope ID ngoài quyền dùng404
+RESOURCE_NOT_FOUND,404,Ẩn tài nguyên ngoài scope
+VERSION_CONFLICT,409,expectedVersion không khớp; reload giữ draft
+STATE_CONFLICT,409,Transition không cho phép hoặc wrong purpose
+APPLICATION_ALREADY_OPEN,409,Đã có attempt mở của owner+key+purpose
+IDENTITY_KEY_CONFLICT,409,Key thuộc identity khác; không auto merge
+IDENTITY_REVIEW_REQUIRED,409,Email/claim/membership conflict; không takeover
+IDEMPOTENCY_KEY_REUSED,409,Cùng key khác payload
+IDEMPOTENCY_RESPONSE_EXPIRED,409,Effect giữ nguyên; không thực hiện lại
+REQUEST_IN_PROGRESS,409,Retry-After theo C.0
+TOKEN_ALREADY_USED,409,Đã consume; không phát effect mới
+TOKEN_REVOKED,409,Obsolete/revoked generation
+TOKEN_INVALID,422,Không biết token
+TOKEN_EXPIRED,422,now>=expiresAt
+ACTIVATION_NOT_PENDING,409,Identity/claim không ở trạng thái accept được
+APPLICATION_DATA_INVALID,422,Thiếu evidence/checklist/consent hoặc purpose fields
+FILE_BINDING_INVALID,422,Sai root/owner/category/scan
+MANDATE_SCOPE_INVALID,422,Vượt quyền/mask/time hoặc self delegation
+TERM_DEPENDENCIES_EXIST,409,Kỳ có việc nonterminal; response chỉ counts an toàn
+CATALOG_CHANGED,409,Catalog hoặc term version thay đổi
+DEPENDENCY_UNAVAILABLE,503,"Scanner, storage hoặc provider không sẵn sàng"
+RETRYABLE_CONFLICT,503,Deadlock retry cùng key3 lần chưa thành công; không commit một phần
+RESEND_RATE_LIMITED,429,Cooldown/quota; Retry-After và retryAfterSeconds
+FILE_TOO_LARGE,413,Vượt limit transport hoặc resource

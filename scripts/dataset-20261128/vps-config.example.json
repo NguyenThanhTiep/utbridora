@@ -1,0 +1,16 @@
+{
+  "composeArgs": [
+    "--project-name", "utbridora-vps-demo",
+    "--env-file", "/REPLACE/absolute/runtime.env",
+    "-f", "/REPLACE/absolute/compose.staging.yaml",
+    "-f", "/REPLACE/absolute/current-runtime-override.yaml"
+  ],
+  "stateDir": "/var/lib/utbridora-dataset-20261128/run-01",
+  "importerJar": "/home/utbadmin/utbridora-dataset-importer-20261128/importer.jar",
+  "importerJarSha256": "COPY_FROM_RELEASE_MANIFEST",
+  "manifest": "/home/utbadmin/utbridora-dataset-importer-20261128/source/src/main/resources/demo/dataset-20261128/manifest.json",
+  "gmailBase": "REPLACE_WITH_YOUR_CONTROLLED_GMAIL",
+  "demoPassword": "REPLACE_WITH_A_NEW_STRONG_PASSWORD",
+  "adminEmail": "REPLACE_WITH_CONTROLLED_ADMIN_EMAIL",
+  "adminPassword": "REPLACE_WITH_A_DIFFERENT_STRONG_PASSWORD"
+}

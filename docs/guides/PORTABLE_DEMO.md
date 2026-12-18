@@ -1,4 +1,6 @@
-# Bộ demo đầy đủ cho Docker local
+# Bộ demo 406 tài khoản trước ngày 28 tháng 11 năm 2026
+
+> Tài liệu lịch sử cho fixture 406 tài khoản. Launcher hiện dùng [bộ mới 2.000 sinh viên](DATASET_20261128.md); `reset-demo` thay bằng bộ mới và `seed-demo` cũ đã dừng hỗ trợ. Các lệnh nạp và số lượng bên dưới không mô tả launcher hiện tại.
 
 Bộ tổng hợp hai đợt 14/11 và 20/11/2026 gồm **406 tài khoản demo, 3 trường, 6 doanh nghiệp**, dữ liệu tuyển chọn, thực tập, bài nộp, nhận xét, báo cáo tuần, đánh giá, công bố điểm và kết thúc Case. Đây là dữ liệu DEMO/SYNTHETIC, không phải hồ sơ hoặc quyết định của trường thật.
 

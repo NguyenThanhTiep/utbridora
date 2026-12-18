@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "policies": [
+    {
+      "id": "ORG-DEMO-1",
+      "mode": "DEMO",
+      "immutable": true,
+      "requiredEvidence": [
+        "REGISTRATION",
+        "REPRESENTATIVE_AUTHORITY"
+      ],
+      "restoreAdditionalEvidence": [
+        "RESTORE_REMEDIATION"
+      ],
+      "requiredChecks": [
+        "IDENTITY_MATCH",
+        "REPRESENTATIVE_AUTHORITY",
+        "CONTACT_CONFIRMED",
+        "EVIDENCE_CLEAN",
+        "DUPLICATE_RESOLVED"
+      ],
+      "restoreAdditionalChecks": [
+        "RESTORE_REMEDIATED"
+      ],
+      "authority": "Independent global admin; operational owner must record approval-policy reference before enabling public operational registration",
+      "automaticLegalLookup": false
+    },
+    {
+      "id": "ORG-OPERATIONAL-1",
+      "mode": "OPERATIONAL",
+      "immutable": true,
+      "requiredEvidence": [
+        "REGISTRATION",
+        "REPRESENTATIVE_AUTHORITY"
+      ],
+      "restoreAdditionalEvidence": [
+        "RESTORE_REMEDIATION"
+      ],
+      "requiredChecks": [
+        "IDENTITY_MATCH",
+        "REPRESENTATIVE_AUTHORITY",
+        "CONTACT_CONFIRMED",
+        "EVIDENCE_CLEAN",
+        "DUPLICATE_RESOLVED"
+      ],
+      "restoreAdditionalChecks": [
+        "RESTORE_REMEDIATED"
+      ],
+      "authority": "Independent global admin; operational owner must record approval-policy reference before enabling public operational registration",
+      "automaticLegalLookup": false
+    }
+  ],
+  "bounds": {
+    "fileBytes": 10485760,
+    "filesPerSubmission": 20,
+    "tokenSeconds": 172800,
+    "manualResendCooldownSeconds": 300,
+    "manualResendsPer24h": 3,
+    "mandateMaxSeconds": 31536000,
+    "reviewCheckFreshnessSeconds": 2592000,
+    "inactiveDraftDays": 90,
+    "listMaxSize": 100,
+    "listDefaultSize": 25
+  },
+  "rateLimits": {
+    "registerPerIpPerHour": 5,
+    "registerPerRecipientPer24h": 3,
+    "acceptPerIpPerMinute": 10
+  },
+  "profileFields": [
+    "displayName",
+    "studentCode",
+    "majorCode",
+    "skills",
+    "projects",
+    "certificates",
+    "cv",
+    "evidence",
+    "email",
+    "phone"
+  ],
+  "productionPurgeDefault": "DRY_RUN_UNTIL_APPROVED_RETENTION_POLICY",
+  "demoRetentionDays": {
+    "applicationFilesAfterCampaignEnd": 30,
+    "auditAfterCampaignEnd": 90
+  },
+  "schoolDelegableCeiling": [
+    "school:delegation:manage",
+    "schoolRosterImport:manage",
+    "student_profile:school:read",
+    "student_profile:share:school:manage",
+    "student:eligibility:school:approve",
+    "student:preference:school:review",
+    "matching:run:execute",
+    "matching:school:detail_read",
+    "matching:school:nominate",
+    "matching:school:advisory_manage",
+    "cooperation:school:review",
+    "enterprise_verification:school:review",
+    "t5:proposal:manage",
+    "opportunity:school:publish",
+    "placement:school:write",
+    "t3:coordinator:confirm",
+    "t3:workspace:read",
+    "t3:grades:publish",
+    "t3:result_policy:manage",
+    "t3:cases:close",
+    "t3:enterprise_quality:school:write",
+    "t3:coordination:manage"
+  ]
+}

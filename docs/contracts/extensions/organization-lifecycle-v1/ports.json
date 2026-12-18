@@ -1,0 +1,96 @@
+{
+  "boundary": "INTERNAL_ONLY_NOT_HTTP_NOT_BROWSER_ACTOR",
+  "ports": [
+    {
+      "name": "OrganizationApplicationAccessPort.requireOwner",
+      "owner": "T1",
+      "input": [
+        "ActorContext baseline",
+        "UUID applicationId",
+        "UPLOAD|READ|WRITE|SUBMIT action"
+      ],
+      "output": "Version",
+      "transaction": "MANDATORY current identity/application lock; no operational org requirement"
+    },
+    {
+      "name": "OrganizationMandateReadPort.require",
+      "owner": "T1",
+      "input": [
+        "ActorContext baseline",
+        "UUID organizationId",
+        "PermissionCode capability",
+        "UUID|null termId"
+      ],
+      "output": "MandateStamp",
+      "transaction": "MANDATORY current org/subject/mandate; hold authority through commit"
+    },
+    {
+      "name": "OrganizationApprovalProvisionPort.apply",
+      "owner": "T1",
+      "input": [
+        "ActorContext baseline",
+        "UUID applicationId",
+        "Version submissionNo",
+        "DecisionInput plan"
+      ],
+      "output": "ProvisionResult",
+      "transaction": "MANDATORY reviewed workflow only; no external callback"
+    },
+    {
+      "name": "TermManagementPort.create",
+      "owner": "T5",
+      "input": [
+        "ActorContext baseline",
+        "TermInput"
+      ],
+      "output": "TermView",
+      "transaction": "MANDATORY school mandate checked via T1"
+    },
+    {
+      "name": "TermManagementPort.transition",
+      "owner": "T5",
+      "input": [
+        "ActorContext baseline",
+        "UUID termId",
+        "VersionInput",
+        "ACTIVATE|CLOSE"
+      ],
+      "output": "TermView",
+      "transaction": "MANDATORY exclusive term fence; dependencies ports for CLOSE"
+    },
+    {
+      "name": "AcademicCatalogManagementPort.replace",
+      "owner": "T2",
+      "input": [
+        "ActorContext baseline",
+        "UUID termId",
+        "CatalogInput"
+      ],
+      "output": "CatalogView",
+      "transaction": "MANDATORY mandate/term/catalog fences; immutable snapshot"
+    },
+    {
+      "name": "OrganizationDependencyPort.readCurrent",
+      "owner": "T2|T3|T5",
+      "input": [
+        "ActorContext baseline",
+        "UUID termId",
+        "CLOSE_TERM purpose"
+      ],
+      "output": "DependencySnapshot",
+      "transaction": "MANDATORY current authoritative counts under shared term guard; no cross-owner repository writes"
+    },
+    {
+      "name": "OrganizationApplicationFilePolicy.check",
+      "owner": "T1",
+      "input": [
+        "ActorContext baseline",
+        "ResourceRef baseline",
+        "FilePurpose baseline",
+        "Action baseline"
+      ],
+      "output": "FileAuthorization baseline",
+      "transaction": "MANDATORY exact ORGANIZATION_APPLICATION binding; applicant owner or admin review"
+    }
+  ]
+}

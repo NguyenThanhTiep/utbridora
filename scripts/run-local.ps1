@@ -30,6 +30,15 @@ function Invoke-LocalDocker([string[]]$DockerArguments) {
     } finally { $ErrorActionPreference=$previousPreference }
 }
 
+function Set-LocalEnvironmentSetting([string]$Name,[string]$Value) {
+    if ($Name -notmatch '^[A-Z][A-Z0-9_]*$' -or $Value -match '[\r\n]') { throw 'Invalid local setting.' }
+    $lines=@([IO.File]::ReadAllLines($environmentFile) | Where-Object { $_ -notmatch ('^'+[Regex]::Escape($Name)+'=') })
+    $temporary=$environmentFile+'.'+[Guid]::NewGuid().ToString('N')+'.tmp'
+    [IO.File]::WriteAllText($temporary,(($lines+($Name+'='+$Value)) -join "`n")+"`n",[Text.UTF8Encoding]::new($false))
+    [IO.File]::Replace($temporary,$environmentFile,[NullString]::Value)
+    $settings[$Name]=$Value
+}
+
 try {
     if (!(Get-Command docker -ErrorAction SilentlyContinue)) {
         throw 'Can cai Docker Desktop truoc khi chay. Khong can cai rieng Java, Maven hoac Node.'
@@ -53,7 +62,9 @@ try {
             'MAILPIT_HTTP_PORT=8026',
             'LOCAL_MYSQL_PORT=3307',
             'LOCAL_DEMO_ENABLED=false',
-            'LOCAL_PORTABLE_DEMO_ENABLED=true',
+            'LOCAL_PORTABLE_DEMO_ENABLED=false',
+            'LOCAL_DATASET_DEMO_ENABLED=true',
+            'DATASET_EMAIL_MODE=test',
             "DEMO_PASSWORD=$(New-LocalSecret)",
             "DB_PASSWORD=$(New-LocalSecret)",
             "DB_ROOT_PASSWORD=$(New-LocalSecret)",
@@ -74,7 +85,7 @@ try {
         if ($_ -match '^([A-Z][A-Z0-9_]*)=(.*)$') { $settings[$matches[1]]=$matches[2] }
     }
     $requiredKeys=@('LOCAL_HTTP_PORT','MAILPIT_HTTP_PORT','DB_PASSWORD','DB_ROOT_PASSWORD','BOOTSTRAP_ADMIN_EMAIL','BOOTSTRAP_ADMIN_PASSWORD')
-    $managedKeys=$requiredKeys+@('LOCAL_MYSQL_PORT','LOCAL_DEMO_ENABLED','LOCAL_PORTABLE_DEMO_ENABLED','DEMO_PASSWORD')
+    $managedKeys=$requiredKeys+@('LOCAL_MYSQL_PORT','LOCAL_DEMO_ENABLED','LOCAL_PORTABLE_DEMO_ENABLED','DEMO_PASSWORD','SPRING_FLYWAY_LOCATIONS','LOCAL_SMTP_PORT','LOCAL_DEMO_ALLOW_EXISTING_ADMIN','LOCAL_DATASET_DEMO_ENABLED','DATASET_EMAIL_MODE','DATASET_GMAIL_BASE','LOCAL_FILES_VOLUME_NAME')
     foreach ($key in $requiredKeys) {
         if ([string]::IsNullOrWhiteSpace($settings[$key])) { throw "Thieu gia tri $key trong .env.local." }
     }
@@ -107,66 +118,100 @@ try {
         switch ($Action) {
             'reset-demo' {
                 # Explicit developer-only replacement; normal start never resets an existing database.
+                $originalEnvironment=[IO.File]::ReadAllBytes($environmentFile)
+                $resetStarted=$false
+                try {
                 if ([string]::IsNullOrWhiteSpace($settings['DEMO_PASSWORD'])) {
                     $settings['DEMO_PASSWORD']=New-LocalSecret
                     [IO.File]::AppendAllText($environmentFile,("`nDEMO_PASSWORD="+$settings['DEMO_PASSWORD']+"`n"),[Text.UTF8Encoding]::new($false))
                 }
                 [Environment]::SetEnvironmentVariable('DEMO_PASSWORD',$settings['DEMO_PASSWORD'],'Process')
-                [Environment]::SetEnvironmentVariable('LOCAL_PORTABLE_DEMO_ENABLED','true','Process')
+                [Environment]::SetEnvironmentVariable('LOCAL_PORTABLE_DEMO_ENABLED','false','Process')
+                [Environment]::SetEnvironmentVariable('LOCAL_DATASET_DEMO_ENABLED','true','Process')
                 # Finish the build before touching running services or developer data.
                 Invoke-LocalDocker ($compose+@('build','backend','frontend'))
+                Invoke-LocalDocker ($compose+@('run','--rm','--no-deps','--entrypoint','java','backend',
+                    '-Dloader.main=vn.utbridora.auth.bootstrap.DatasetImportCli','-cp','/app/app.jar',
+                    'org.springframework.boot.loader.launch.PropertiesLauncher','--preflight'))
                 Invoke-LocalDocker ($compose+@('stop','backend','frontend'))
                 Invoke-LocalDocker ($compose+@('up','-d','--wait','mysql','mailpit'))
                 $backupDirectory=Join-Path $project '.local-demo-backups'
                 New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
-                $backupName='before-portable-reset-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N')+'.sql'
+                $resetId=[Guid]::NewGuid().ToString('N')
+                $backupName='before-dataset-reset-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+$resetId+'.sql'
                 $backupPath=Join-Path $backupDirectory $backupName
+                [IO.File]::WriteAllBytes(($backupPath+'.env-before.private'),$originalEnvironment)
                 Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'backup-local-db.sh'),'mysql:/tmp/bridora-backup-local-db.sh'))
                 Invoke-LocalDocker ($compose+@('exec','-T','mysql','sh','/tmp/bridora-backup-local-db.sh',('/tmp/'+$backupName)))
                 Invoke-LocalDocker ($compose+@('cp',('mysql:/tmp/'+$backupName),$backupPath))
                 if ((Get-Item -LiteralPath $backupPath).Length -le 0) { throw 'Backup rong; khong reset database.' }
                 $backupHash=(Get-FileHash -Algorithm SHA256 -LiteralPath $backupPath).Hash
                 [IO.File]::WriteAllText(($backupPath+'.sha256'),($backupHash+'  '+$backupName+"`n"),[Text.UTF8Encoding]::new($false))
-                Write-Host 'Da sao luu database cu vao .local-demo-backups. Dang thay bang bo demo 406 tai khoan.'
-                Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'reset-portable-demo.sh'),'mysql:/tmp/bridora-reset-portable-demo.sh'))
-                Invoke-LocalDocker ($compose+@('exec','-T','-e','UTBRIDORA_DEV_RESET=REPLACE_WITH_PORTABLE_SYNTHETIC','mysql','sh','/tmp/bridora-reset-portable-demo.sh'))
-                Invoke-LocalDocker ($compose+@('exec','-T','mysql','rm',('/tmp/'+$backupName),'/tmp/bridora-backup-local-db.sh','/tmp/bridora-reset-portable-demo.sh'))
+                Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'verify-local-backup.sh'),'mysql:/tmp/bridora-verify-local-backup.sh'))
+                Invoke-LocalDocker ($compose+@('exec','-T','mysql','sh','/tmp/bridora-verify-local-backup.sh',('/tmp/'+$backupName),('bridora_backup_verify_'+$resetId)))
+                Invoke-LocalDocker ($compose+@('cp',('mysql:/tmp/'+$backupName+'.restore-verified.txt'),($backupPath+'.restore-verified.txt')))
+                # Keep the old files offline for rollback; mount a new, empty private volume.
+                $oldFileVolume=$settings['LOCAL_FILES_VOLUME_NAME']
+                if ([string]::IsNullOrWhiteSpace($oldFileVolume)) { $oldFileVolume=$ProjectName+'_local_files' }
+                [IO.File]::WriteAllText(($backupPath+'.previous-files-volume.txt'),$oldFileVolume+"`n",[Text.UTF8Encoding]::new($false))
+                $newFileVolume=$ProjectName+'-dataset-files-'+$resetId
+                [Environment]::SetEnvironmentVariable('LOCAL_FILES_VOLUME_NAME',$newFileVolume,'Process')
+                Invoke-LocalDocker ($compose+@('config','--quiet'))
+                Write-Host 'Backup SQL/SHA256 va kiem tra restore da xong. Dang thay bang bo moi 2000 sinh vien.'
+                Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'reset-dataset-demo.sh'),'mysql:/tmp/bridora-reset-dataset-demo.sh'))
+                $resetStarted=$true
+                Invoke-LocalDocker ($compose+@('exec','-T','-e','UTBRIDORA_DEV_RESET=REPLACE_WITH_DATASET_20261128','-e',('UTBRIDORA_VERIFIED_BACKUP=/tmp/'+$backupName+'.restore-verified.txt'),'mysql','sh','/tmp/bridora-reset-dataset-demo.sh'))
+                # Finish the import before the web container's readiness clock starts.
+                # Use the same database and Flyway locations as backend.
+                Write-Host 'Dang nap bo moi bang job rieng; backend web se khoi dong sau khi import xong.'
+                Invoke-LocalDocker ($compose+@('run','--rm','--no-deps','--entrypoint','java',
+                    '-e','DATASET_IMPORT_APPROVAL=EMPTY_SCHEMA_ONLY_20261128','backend',
+                    '-Dloader.main=vn.utbridora.auth.bootstrap.DatasetImportCli','-cp','/app/app.jar',
+                    'org.springframework.boot.loader.launch.PropertiesLauncher'))
+                Set-LocalEnvironmentSetting 'LOCAL_FILES_VOLUME_NAME' $newFileVolume
+                Set-LocalEnvironmentSetting 'LOCAL_PORTABLE_DEMO_ENABLED' 'false'
+                Set-LocalEnvironmentSetting 'LOCAL_DATASET_DEMO_ENABLED' 'true'
                 Invoke-LocalDocker ($compose+@('up','-d','--wait','--wait-timeout','300'))
-                Write-Host 'Da nap bo demo chu ky day du. Mat khau 406 tai khoan demo: DEMO_PASSWORD trong .env.local.'
-                Write-Host 'Admin bootstrap rieng van dung BOOTSTRAP_ADMIN_PASSWORD. Kho file local van duoc giu nguyen.'
+                Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'check-new-dataset.sh'),'mysql:/tmp/bridora-check-new-dataset.sh'))
+                Invoke-LocalDocker ($compose+@('exec','-T','mysql','sh','/tmp/bridora-check-new-dataset.sh'))
+                Write-Host 'Da nap va kiem tra bo moi: 2080 tai khoan demo / 2000 sinh vien; khong con bo nghiep vu cu.'
+                Write-Host 'Mat khau: DEMO_PASSWORD trong file env rieng; Admin bootstrap dung BOOTSTRAP_ADMIN_PASSWORD.'
+                Write-Host 'Backup SQL va volume file cu duoc giu offline de rollback. Phap nhan that van PENDING, chua gia lap VERIFIED.'
+                } catch {
+                    $resetFailure=$_.Exception.Message
+                    if ($resetStarted) {
+                        # Preserve the failed startup before rollback recreates the container.
+                        try {
+                            Invoke-LocalDocker ($compose+@('logs','--no-color','--tail=300','backend')) |
+                                Out-File -LiteralPath ($backupPath+'.backend-failure.private.log') -Encoding utf8
+                            Write-Host ('Log backend truoc rollback: '+$backupPath+'.backend-failure.private.log')
+                        } catch {
+                            Write-Host 'Khong luu duoc log backend; van tiep tuc khoi phuc database.'
+                        }
+                        Write-Host 'Reset chua dat kiem tra cuoi; dang khoi phuc SQL, cau hinh va volume file truoc reset.'
+                        try {
+                            Invoke-LocalDocker ($compose+@('stop','backend','frontend'))
+                            Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'restore-dataset-backup.sh'),'mysql:/tmp/bridora-restore-dataset-backup.sh'))
+                            Invoke-LocalDocker ($compose+@('exec','-T','-e','UTBRIDORA_DEV_RESTORE=RESTORE_PRE_DATASET_LOCAL','mysql','sh','/tmp/bridora-restore-dataset-backup.sh',('/tmp/'+$backupName)))
+                            [IO.File]::WriteAllBytes($environmentFile,$originalEnvironment)
+                            foreach ($key in @('DEMO_PASSWORD','LOCAL_FILES_VOLUME_NAME','LOCAL_PORTABLE_DEMO_ENABLED','LOCAL_DATASET_DEMO_ENABLED')) {
+                                [Environment]::SetEnvironmentVariable($key,$null,'Process')
+                            }
+                            Invoke-LocalDocker ($compose+@('up','-d','--wait','--wait-timeout','300'))
+                            Write-Host 'Da khoi phuc du lieu truoc reset. Bo moi CHUA duoc ap dung.'
+                        } catch {
+                            Write-Host ('Khoi phuc tu dong chua xong. Giu backend/frontend dung; dung backup tai '+$backupPath+' va docs/guides/DATASET_20261128.md.') -ForegroundColor Red
+                            throw ('Reset that bai: '+$resetFailure+'; rollback that bai: '+$_.Exception.Message)
+                        }
+                    } else {
+                        # A preflight/backup failure never selects the new data or files volume.
+                        [IO.File]::WriteAllBytes($environmentFile,$originalEnvironment)
+                    }
+                    throw $resetFailure
+                }
             }
             'seed-demo' {
-                if ([string]::IsNullOrWhiteSpace($settings['DEMO_PASSWORD'])) {
-                    $demoFile=$environmentFile+'-demo'
-                    if (!(Test-Path -LiteralPath $demoFile)) {
-                        $stream=[IO.File]::Open($demoFile,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-                        try {
-                            $bytes=[Text.UTF8Encoding]::new($false).GetBytes(('DEMO_PASSWORD='+(New-LocalSecret))+"`n")
-                            $stream.Write($bytes,0,$bytes.Length)
-                        } finally { $stream.Dispose() }
-                    }
-                    foreach ($line in Get-Content -LiteralPath $demoFile) {
-                        if ($line -match '^DEMO_PASSWORD=(.+)$') { $settings['DEMO_PASSWORD']=$matches[1] }
-                    }
-                    if ([string]::IsNullOrWhiteSpace($settings['DEMO_PASSWORD'])) { throw 'Thieu DEMO_PASSWORD trong .env.local-demo.' }
-                }
-                # Credentials pass by environment name only, never as command-line values.
-                [Environment]::SetEnvironmentVariable('DEMO_PASSWORD',$settings['DEMO_PASSWORD'],'Process')
-                Invoke-LocalDocker ($compose+@('up','-d','--wait','mysql','mailpit'))
-                $backupDirectory=Join-Path $project '.local-demo-backups'
-                New-Item -ItemType Directory -Path $backupDirectory -Force | Out-Null
-                $backupName='before-demo-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N')+'.sql'
-                Invoke-LocalDocker ($compose+@('cp',(Join-Path $PSScriptRoot 'backup-local-db.sh'),'mysql:/tmp/bridora-backup-local-db.sh'))
-                Invoke-LocalDocker ($compose+@('exec','-T','mysql','sh','/tmp/bridora-backup-local-db.sh',('/tmp/'+$backupName)))
-                Invoke-LocalDocker ($compose+@('cp',('mysql:/tmp/'+$backupName),(Join-Path $backupDirectory $backupName)))
-                Invoke-LocalDocker ($compose+@('exec','-T','mysql','rm',('/tmp/'+$backupName),'/tmp/bridora-backup-local-db.sh'))
-                Write-Host 'Da sao luu database vao .local-demo-backups (khong commit/chia se).'
-                Invoke-LocalDocker ($compose+@('build','backend'))
-                Invoke-LocalDocker ($compose+@('run','--rm','--no-deps','-e','DEMO_PASSWORD','--entrypoint','java','backend',
-                    '-Dloader.main=vn.utbridora.auth.bootstrap.LocalDemoImport','-cp','/app/app.jar','org.springframework.boot.loader.launch.PropertiesLauncher'))
-                Write-Host 'Da nap/kiem tra demo; mat khau tai khoan cu duoc giu nguyen.'
-                Write-Host 'Mat khau demo xem DEMO_PASSWORD trong .env.local hoac .env.local-demo; khong in ra log.'
-                Write-Host 'Chay run-local.cmd start de cap nhat frontend/backend; khong bat LOCAL_DEMO_ENABLED cho database cu.'
+                throw 'seed-demo cu khong duoc nap them vao bo moi. Dung run-local.cmd reset-demo de backup, kiem tra restore va thay toan bo database dev.'
             }
             'start' {
                 Write-Host 'Dang build va khoi dong MySQL, Mailpit, backend, frontend. Lan dau can tai image/dependencies.'
@@ -176,7 +221,7 @@ try {
                 Write-Host "Email thu nghiem: http://localhost:$($settings['MAILPIT_HTTP_PORT'])"
                 Write-Host "Tai khoan admin: $($settings['BOOTSTRAP_ADMIN_EMAIL'])"
                 Write-Host 'Mat khau: xem BOOTSTRAP_ADMIN_PASSWORD trong .env.local (khong in secret ra log).'
-                Write-Host 'Bo demo day du: docs/guides/PORTABLE_DEMO.md; mat khau DEMO_PASSWORD trong .env.local.'
+                Write-Host 'Bo moi 2000 sinh vien: docs/guides/DATASET_20261128.md; mat khau DEMO_PASSWORD trong .env.local.'
                 Write-Host 'Database cu duoc giu nguyen. Muon thay bang bo demo moi: run-local.cmd reset-demo (co backup).'
                 Write-Host 'Dung ung dung: run-local.cmd stop. Du lieu database van duoc giu lai.'
             }

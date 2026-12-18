@@ -1,0 +1,297 @@
+{
+  "version": "1.0",
+  "requirements": [
+    {
+      "id": "ORG-01",
+      "title": "Đăng ký người nộp",
+      "actor": "PUBLIC",
+      "rule": "Email mới chỉ tạo challenge, chưa tạo user, membership hoặc organization. Chấp nhận token kèm tên và mật khẩu mới tạo ACTIVE identity không có business role.",
+      "accept": "Email chưa xác thực không lập application; sau accept có một identity, không có membership.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-02",
+      "title": "Email đã tồn tại và claim đang chờ",
+      "actor": "PUBLIC/SELF",
+      "rule": "Email canonical là LOWER(TRIM), không bỏ dấu chấm/plus Gmail. ACTIVE identity phải đăng nhập; tài khoản khóa hoặc pending ROSTER/MENTOR/LEGACY không được đăng ký đè.",
+      "accept": "Response đăng ký chung 202; không đổi password, claim/token mời cũ hoặc membership; race cùng email chỉ một identity.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-03",
+      "title": "Token và gửi lại",
+      "actor": "PUBLIC/SELF",
+      "rule": "ORG_EMAIL_VERIFY và ORG_MEMBER_INVITE là purpose riêng; token 48 giờ, current generation duy nhất, hash SHA-256, entropy 256 bit. Resend 5 phút, tối đa 3 lần/24h/purpose/email.",
+      "accept": "Token cũ sau rotation bị từ chối; replay accept không tạo hiệu ứng mới; expired/consumed/revoked có lỗi xác định.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-04",
+      "title": "Hồ sơ và loại yêu cầu",
+      "actor": "APPLICANT",
+      "rule": "Owner đã xác thực email tạo NEW_ORGANIZATION, JOIN_REPRESENTATIVE, CHANGE_REPRESENTATIVE, CHANGE_IDENTITY hoặc RESTORE. Không chuyển purpose hoặc owner sau tạo.",
+      "accept": "Mỗi purpose dùng đúng target/previous/nominee; trường sai schema400; ID ngoài scope404.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-05",
+      "title": "Soạn và gửi hồ sơ",
+      "actor": "APPLICANT",
+      "rule": "DRAFT/NEEDS_CHANGES được sửa; SUBMITTED giữ snapshot bất biến. Submit cần đủ trường, evidence CLEAN đúng binding và consent nhận tư cách/quyền được đề nghị.",
+      "accept": "Sửa nháp không đổi snapshot đã nộp; submit tăng submissionNo đúng một lần.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-06",
+      "title": "Rút và nộp lại",
+      "actor": "APPLICANT",
+      "rule": "Rút DRAFT/SUBMITTED/NEEDS_CHANGES; APPROVED/REJECTED/WITHDRAWN/EXPIRED bất biến. Nộp lại tạo ID mới có previousApplicationId.",
+      "accept": "Withdraw với approve chỉ một lệnh thắng; không tái mở bản terminal.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-07",
+      "title": "Chống trùng và identity key",
+      "actor": "ADMIN/APPLICANT",
+      "rule": "Một key (organizationType,namespace,normalizedCode) chỉ thuộc một organization. Tên gần giống chỉ hỗ trợ review; applicant không được tự bind identity người khác.",
+      "accept": "Hai approval cùng key không tạo hai org; trùng chuyển hồ sơ sang retry purpose đúng, không auto-merge.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-08",
+      "title": "Xem hồ sơ đúng phạm vi",
+      "actor": "APPLICANT/ADMIN",
+      "rule": "Applicant chỉ xem hồ sơ sở hữu và history công bố; reviewer xem qua quyền admin riêng. Không trả reviewer note hoặc check nội bộ trong applicant DTO.",
+      "accept": "Đổi applicationId/fileId/historyId/replay scope không lấy được dữ liệu người khác.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-09",
+      "title": "Tiêu chí xét duyệt",
+      "actor": "ADMIN",
+      "rule": "PolicyVersion cố định trên application: pháp danh/định danh, liên hệ, căn cứ đại diện, minh chứng theo loại và nguồn kiểm tra. Email hoặc mã hợp lệ định dạng không tự chứng minh quyền đại diện.",
+      "accept": "Không đủ evidence category hoặc check bắt buộc chưa đạt thì APPROVE422; không có kết quả tra cứu giả.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-10",
+      "title": "Duyệt bổ sung và từ chối",
+      "actor": "ADMIN",
+      "rule": "Chỉ SUBMITTED; expectedVersion/submissionNo; APPROVE, REQUEST_INFO hoặc REJECT. Người nộp/nominee không tự duyệt.",
+      "accept": "REQUEST_INFO cần missingFields+reason; REJECT cần reason; quyết định gắn đúng snapshot.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-11",
+      "title": "Approval nguyên tử",
+      "actor": "ADMIN",
+      "rule": "Decision, organization, identity key, membership, representative/mandate, history, audit và notification outbox cùng transaction. Không có APPROVED nhưng provisioning chưa xong.",
+      "accept": "Inject lỗi ở từng bước rollback hết; mail delivery thất bại sau commit không đảo approval.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-12",
+      "title": "Tư cách đại diện ban đầu",
+      "actor": "ADMIN/BENEFICIARY",
+      "rule": "NEW/JOIN beneficiary là owner đã consent. Role chỉ SCHOOL_STAFF cho UNIVERSITY hoặc ENTERPRISE cho ENTERPRISE. Không cấp ADMIN, STUDENT, HR/Mentor bằng approval.",
+      "accept": "Một membership phù hợp; thay đổi securityVersion buộc phiên cũ đăng nhập lại; không mở PII cho admin.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-13",
+      "title": "Mandate trường không phụ thuộc kỳ",
+      "actor": "ADMIN/SCHOOL_LEAD",
+      "rule": "School mandate gốc có thời hạn, ceiling quyền và field mask, độc lập term; cho thiết lập trường và ủy quyền theo kỳ. Một primary mandate ACTIVE tại một thời điểm/trường.",
+      "accept": "Trường chưa có term vẫn tạo được term; root hết hạn/revoke khiến descendants mất quyền ngay request sau.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-14",
+      "title": "Phân công theo kỳ",
+      "actor": "SCHOOL_LEAD",
+      "rule": "Delegation được cấp cho người khác theo subset mandate/parent; cùng trường/kỳ; thời hạn con không vượt cha. Cấm tự cấp business delegation.",
+      "accept": "Vượt ceiling/date/mask, cross-school hoặc self grant bị từ chối; revoke cha chặn cả T3 descendants.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-15",
+      "title": "Kỳ thực tập",
+      "actor": "SCHOOL_LEAD",
+      "rule": "T5 sở hữu DRAFT→ACTIVE→CLOSED; code duy nhất theo trường; startDate<endDate. Chỉ sửa DRAFT; ACTIVE cần danh mục hợp lệ và mandate hiện hành.",
+      "accept": "Không sửa ngày kỳ ACTIVE; đóng kỳ có dependents nonterminal bị chặn và trả counts không có PII.",
+      "owner": "T5"
+    },
+    {
+      "id": "ORG-16",
+      "title": "Danh mục học vụ",
+      "actor": "SCHOOL_LEAD",
+      "rule": "T2 quản MAJOR/SUBJECT/ORIENTATION của term DRAFT; replacement atomic versioned, codes unique và subject/orientation chỉ tham chiếu major ACTIVE. ACTIVE term chỉ được thêm/deprecate qua version mới, không đổi nghĩa code đã dùng.",
+      "accept": "Import cầm catalogVersion cũ bị PREVIEW_STALE; không xóa code đã được hồ sơ/demand tham chiếu.",
+      "owner": "T2"
+    },
+    {
+      "id": "ORG-17",
+      "title": "Quản lý thành viên",
+      "actor": "ORG_REP",
+      "rule": "Representative mandate cho mời SCHOOL_STAFF/ENTERPRISE đúng tổ chức; acceptance của người nhận trước membership. Không cấp STUDENT qua màn này.",
+      "accept": "Không đổi role/org trong invite; token cho org SUSPENDED hoặc mandate revoked bị chặn; không đổi credential ACTIVE user.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-18",
+      "title": "Thay người đại diện",
+      "actor": "ORG_REP/APPLICANT/ADMIN",
+      "rule": "Nominee đăng nhập và consent nomination trước SUBMITTED. Approval recheck nominee, revoke mandate cũ và tạo mới atomic; giữ lịch sử, membership cũ chỉ revoke nếu requested và an toàn.",
+      "accept": "Nominee rút consent trước approval khiến quyết định fail; không để hai primary school mandates; descendants cũ mất quyền.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-19",
+      "title": "Đổi identity tổ chức",
+      "actor": "ORG_REP/ADMIN",
+      "rule": "CHANGE_IDENTITY phải qua xét duyệt; loại tổ chức immutable. Key cũ thành alias đã giữ chỗ cho cùng org, không tái dùng. Đổi type phải tạo tổ chức mới và không tự chuyển dữ liệu.",
+      "accept": "Key trùng bị chặn; tên mới không đổi owner/history ID; không auto-migrate placement.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-20",
+      "title": "Đình chỉ",
+      "actor": "ADMIN",
+      "rule": "VERIFIED→SUSPENDED có reason/ref/version. Tăng org version; mọi mutation cần org vận hành đọc trạng thái hiện tại; worker không tin quyền cache.",
+      "accept": "Sau commit request kế bị chặn, user ở org khác vẫn dùng được; profile/file riêng cũng kiểm org/consent theo policy.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-21",
+      "title": "Khôi phục",
+      "actor": "APPLICANT/ADMIN",
+      "rule": "RESTORE có evidence và review; chỉ SUSPENDED→VERIFIED. Không hồi sinh revoked/expired authority, gia hạn consent hoặc mở case terminal.",
+      "accept": "Chỉ scope còn mọi điều kiện hợp lệ được dùng lại; lịch sử suspend/restore đọc được theo quyền.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-22",
+      "title": "Khả năng phục hồi khi mất người phụ trách",
+      "actor": "APPLICANT/ADMIN",
+      "rule": "Người mới nộp JOIN/CHANGE_REPRESENTATIVE bằng bằng chứng độc lập; không cần quyền của người đã mất hiệu lực để nộp. Admin hai chủ thể độc lập duyệt.",
+      "accept": "Trường không có mandate còn hiệu lực vẫn có đường recovery; requester không tự giành quyền bằng email.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-23",
+      "title": "File application",
+      "actor": "APPLICANT/ADMIN",
+      "rule": "Resource ORGANIZATION_APPLICATION có owner capability, tách quyền file theo role. PDF/PNG/JPEG, 1..10MiB/file, 1..20 refs khác nhau/submission. Có ít nhất REGISTRATION và REPRESENTATIVE_AUTHORITY.",
+      "accept": "Identity không role upload đúng root được; file ngoài root, giả MIME, scan chưa CLEAN, file xóa đều không submit/approve.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-24",
+      "title": "Thông báo và lỗi gửi thư",
+      "actor": "SYSTEM/SELF",
+      "rule": "Token mail dùng outbox hiện hữu qua adapter; thông báo không token dùng notification outbox cùng dispatcher/budget. Decision và mail state tách biệt.",
+      "accept": "Không gửi SMTP trong DB TX; QUEUED không hiển thị SENT; retry có lease, bounded attempts và idempotency.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-25",
+      "title": "Idempotency và concurrency",
+      "actor": "SYSTEM",
+      "rule": "Mutation mới dùng C.0 ledger; auth hiện tại trước replay; UNIQUE/version bảo vệ độc lập cache. Secret token/password không vào payloadHash/replay.",
+      "accept": "Cùng key/payload một effect; key khác sameVersion một winner; secret endpoints không lưu response/token vào ledger.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-26",
+      "title": "Audit và dữ liệu riêng tư",
+      "actor": "SYSTEM/ADMIN",
+      "rule": "History snapshot và audit tách riêng. Audit chỉ allowlist IDs/version/reason/ref; file content, contact, password/token không vào audit.",
+      "accept": "Audit lỗi rollback SUCCESS; applicant không đọc note nội bộ; nội dung mail không lọt log.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-27",
+      "title": "Rate limit và CSRF",
+      "actor": "PUBLIC/SELF",
+      "rule": "Giữ CSRF cho browser mutations kể cả register/accept; limit register5/IP/giờ, recipient3/24h và accept10/IP/phút; shared counters nhiều instance.",
+      "accept": "429 có Retry-After; generic202 chống dò identity; link token ở fragment, không query/log/referrer.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-28",
+      "title": "Hết hạn và retention",
+      "actor": "SYSTEM",
+      "rule": "Draft/NEEDS_CHANGES không hoạt động90ngày→EXPIRED; không tự expire SUBMITTED. Demo hồ sơ/file giữ30ngày sau kết thúc đợt, audit90ngày; legal hold theo policy vận hành được cấu hình.",
+      "accept": "Cleanup không xóa file còn binding/history tham chiếu, không xóa evidence đang review; dry-run counts trước purge.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-29",
+      "title": "Quyền sau đăng nhập",
+      "actor": "ALL",
+      "rule": "Me/permissions vẫn trả identity+grants hiện hành; thêm onboarding status/own applications qua API riêng. Account không role có landing riêng; org pending có thông báo nguyên nhân.",
+      "accept": "Refresh/deep link/back đúng trạng thái; không hiển thị chức năng dựa role do client gửi.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-30",
+      "title": "Nhiều vai trò và tổ chức",
+      "actor": "ALL",
+      "rule": "UI chọn workspace rõ role+org từ grants server; selector không tự cấp quyền. ADMIN đang làm applicant vẫn chịu cấm tự review.",
+      "accept": "Switch scope xóa cache private; không tự chọn membership đầu tiên; STUDENT không có đường vào PII DN khác.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-31",
+      "title": "Tương thích dữ liệu và contract cũ",
+      "actor": "SYSTEM",
+      "rule": "Giữ hashes baseline, ID và liên kết; additive migration, không fake VERIFIED/CLEAN hoặc schoolApproved. Root DEMO cũ giữ guard cũ; root MANDATE mới có explicit discriminator.",
+      "accept": "Clean+upgrade lineage tests; dataset2080 và bootstrap admin không bị reset; existing invite/reset/roster/Mentor regression đạt.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-32",
+      "title": "Triển khai đầy đủ và phân biệt chứng cứ",
+      "actor": "DEV/QA",
+      "rule": "Luồng đăng ký tự phục vụ, review, trường, doanh nghiệp, replacement, suspend/restore cùng scope release; contract checks không thay runtime QA.",
+      "accept": "E2E tạo school và enterprise từ rỗng, file scanner+Mailpit+MySQL thật; không SQL seed quyền/kỳ để vượt điểm nối.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-33",
+      "title": "Policy và amendment",
+      "actor": "ADMIN",
+      "rule": "Policy version bất biến, có hai bộ DEMO/OPERATIONAL. Thay version không đổi application đã gửi; review bổ sung quy định mới phải REQUEST_INFO/rebase có consent rõ.",
+      "accept": "Không đổi checklist dưới một snapshot để auto-approve; bản DEMO không trở thành xác nhận ngoài đời.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-34",
+      "title": "Thu hồi và hết hạn đại diện",
+      "actor": "ADMIN/ORG_REP",
+      "rule": "Revoke mandate không xóa membership/history, không cho self revoke primary cuối qua màn member; successor qua workflow. Business authority kiểm cả account, membership, org, mandate.",
+      "accept": "Đại diện bị khóa mất quyền ở request kế; user khác cùng org không được kế thừa mandate ngầm.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-35",
+      "title": "Chấp thuận thành viên đã có account",
+      "actor": "MEMBER",
+      "rule": "ACTIVE invitee đăng nhập accept; người mới dùng purpose ORG_MEMBER_INVITE, password chỉ lúc tạo identity. Đồng ý mời không chấp thuận chức năng khác.",
+      "accept": "Tài khoản khóa/pending claim khác cần review; không reset password khi nhận membership.",
+      "owner": "T1"
+    },
+    {
+      "id": "ORG-36",
+      "title": "PII của trường",
+      "actor": "SCHOOL_LEAD",
+      "rule": "Mandate mặc định fieldMask=[]; muốn cấp school profile read phải có mask explicit được admin duyệt và không vượt ceiling. Root không phải quyền đọc trực tiếp.",
+      "accept": "Root quản lý kỳ không đọc được hồ sơ sinh viên; delegation đọc profile thiếu mask bị422; revoke vẫn chặn download/Range.",
+      "owner": "T1"
+    }
+  ],
+  "baselineHashes": {
+    "docs/srs/UTBridora_SRS_Tong_The_v1.2.4.docx": "92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4",
+    "docs/contracts/UTBridora_Contract_Pack_B01_B06_v1.1_Candidate.md": "805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012"
+  }
+}

@@ -4,6 +4,8 @@ Mục lục tài liệu dùng chung cho năm team. Cập nhật cách sắp xế
 
 ## Đọc từ đâu
 
+Phần bổ sung ngày 28/11/2026: [SRS về đăng ký và vòng đời tổ chức](srs/extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md), [Contract kỹ thuật v1.0](contracts/extensions/organization-lifecycle-v1/README.md) và [hướng dẫn phát triển](guides/ORGANIZATION_ONBOARDING_FULL_FLOW.md). Phần này ở trạng thái SPECIFIED; không phải chứng cứ đã triển khai hoặc QA nghiệm thu.
+
 T1-07 tuần 4: [hướng dẫn scanner/file safety, runtime và phạm vi kiểm chứng](guides/T1_07_FILE_SCANNING.md).
 
 | Nhu cầu | Tài liệu bắt đầu |

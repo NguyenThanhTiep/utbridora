@@ -1,0 +1,672 @@
+[
+  {
+    "operationId": "registerApplicant",
+    "method": "post",
+    "path": "/api/v1/onboarding/registrations",
+    "request": "RegisterInput",
+    "response": "Accepted",
+    "actor": "PUBLIC",
+    "requirements": [
+      "ORG-01",
+      "ORG-02",
+      "ORG-27"
+    ],
+    "status": 202,
+    "query": []
+  },
+  {
+    "operationId": "verifyApplicantEmail",
+    "method": "post",
+    "path": "/api/v1/onboarding/email-verifications/accept",
+    "request": "VerifyEmailInput",
+    "response": "Message",
+    "actor": "TOKEN_OR_SELF",
+    "requirements": [
+      "ORG-01",
+      "ORG-03"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "resendApplicantEmail",
+    "method": "post",
+    "path": "/api/v1/onboarding/email-verifications/resend",
+    "request": "ResendInput",
+    "response": "Accepted",
+    "actor": "PUBLIC_OR_SELF",
+    "requirements": [
+      "ORG-03",
+      "ORG-27"
+    ],
+    "status": 202,
+    "query": []
+  },
+  {
+    "operationId": "startOwnEmailProof",
+    "method": "post",
+    "path": "/api/v1/onboarding/email-verifications/start",
+    "request": "EmptyInput",
+    "response": "Accepted",
+    "actor": "SELF",
+    "requirements": [
+      "ORG-02",
+      "ORG-03"
+    ],
+    "status": 202,
+    "query": []
+  },
+  {
+    "operationId": "getOnboardingStatus",
+    "method": "get",
+    "path": "/api/v1/onboarding/status",
+    "request": null,
+    "response": "OnboardingStatus",
+    "actor": "SELF",
+    "requirements": [
+      "ORG-01",
+      "ORG-29"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "createApplication",
+    "method": "post",
+    "path": "/api/v1/organization-applications",
+    "request": "CreateApplicationInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-04",
+      "ORG-07",
+      "ORG-22"
+    ],
+    "status": 201,
+    "query": []
+  },
+  {
+    "operationId": "listOwnApplications",
+    "method": "get",
+    "path": "/api/v1/organization-applications",
+    "request": null,
+    "response": "PageApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-08",
+      "ORG-29"
+    ],
+    "status": 200,
+    "query": [
+      "state",
+      "purpose"
+    ]
+  },
+  {
+    "operationId": "getOwnApplication",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}",
+    "request": null,
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-08"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "updateApplication",
+    "method": "patch",
+    "path": "/api/v1/organization-applications/{applicationId}",
+    "request": "UpdateApplicationInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-05"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "submitApplication",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/submit",
+    "request": "VersionInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-05",
+      "ORG-09",
+      "ORG-23"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "withdrawApplication",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/withdraw",
+    "request": "VersionInput",
+    "response": "ApplicationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-06"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listOwnHistory",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/history",
+    "request": null,
+    "response": "PageHistoryItem",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-08",
+      "ORG-26"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listOwnSubmissions",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/submissions",
+    "request": null,
+    "response": "PageSubmissionView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-05"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listOwnNotifications",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/notifications",
+    "request": null,
+    "response": "PageNotificationView",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-24"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "getNomination",
+    "method": "get",
+    "path": "/api/v1/organization-applications/{applicationId}/nomination",
+    "request": null,
+    "response": "NominationView",
+    "actor": "NOMINEE",
+    "requirements": [
+      "ORG-18"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "consentNomination",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/nomination",
+    "request": "NominationConsentInput",
+    "response": "NominationView",
+    "actor": "NOMINEE",
+    "requirements": [
+      "ORG-18"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "resendNominationNotice",
+    "method": "post",
+    "path": "/api/v1/organization-applications/{applicationId}/nomination/resend",
+    "request": "VersionInput",
+    "response": "Accepted",
+    "actor": "APPLICANT",
+    "requirements": [
+      "ORG-18",
+      "ORG-24"
+    ],
+    "status": 202,
+    "query": []
+  },
+  {
+    "operationId": "listOwnNominations",
+    "method": "get",
+    "path": "/api/v1/organization-nominations/me",
+    "request": null,
+    "response": "PageNominationView",
+    "actor": "SELF",
+    "requirements": [
+      "ORG-18",
+      "ORG-22"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listAdminApplications",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications",
+    "request": null,
+    "response": "PageAdminApplicationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [
+      "ORG-08",
+      "ORG-10"
+    ],
+    "status": 200,
+    "query": [
+      "state",
+      "purpose",
+      "organizationType"
+    ]
+  },
+  {
+    "operationId": "getAdminApplication",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}",
+    "request": null,
+    "response": "AdminApplicationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [
+      "ORG-08",
+      "ORG-10"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "saveReviewChecks",
+    "method": "patch",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/review",
+    "request": "ReviewInput",
+    "response": "AdminApplicationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [
+      "ORG-09",
+      "ORG-33"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "decideApplication",
+    "method": "post",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/decision",
+    "request": "DecisionInput",
+    "response": "AdminApplicationView",
+    "actor": "ADMIN_BY_PURPOSE",
+    "requirements": [
+      "ORG-10",
+      "ORG-11",
+      "ORG-12",
+      "ORG-18",
+      "ORG-19",
+      "ORG-21"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listAdminHistory",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/history",
+    "request": null,
+    "response": "PageHistoryItem",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [
+      "ORG-26"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listApplicationNotifications",
+    "method": "get",
+    "path": "/api/v1/admin/organization-applications/{applicationId}/notifications",
+    "request": null,
+    "response": "PageNotificationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [
+      "ORG-24"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "retryFailedNotification",
+    "method": "post",
+    "path": "/api/v1/admin/organization-notifications/{notificationId}/retry",
+    "request": "VersionInput",
+    "response": "NotificationView",
+    "actor": "ADMIN_REVIEW",
+    "requirements": [
+      "ORG-24"
+    ],
+    "status": 202,
+    "query": []
+  },
+  {
+    "operationId": "suspendOrganization",
+    "method": "post",
+    "path": "/api/v1/admin/organizations/{organizationId}/suspend",
+    "request": "SuspendInput",
+    "response": "OrganizationView",
+    "actor": "ADMIN_SUSPEND",
+    "requirements": [
+      "ORG-20"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listOwnOrganizationReferences",
+    "method": "get",
+    "path": "/api/v1/onboarding/organizations",
+    "request": null,
+    "response": "PageOrganizationView",
+    "actor": "SELF_MEMBERSHIP_OR_REP",
+    "requirements": [
+      "ORG-07",
+      "ORG-22"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "getOrganizationReadiness",
+    "method": "get",
+    "path": "/api/v1/onboarding/organizations/{organizationId}/readiness",
+    "request": null,
+    "response": "ReadinessView",
+    "actor": "SELF_MEMBERSHIP_OR_REP",
+    "requirements": [
+      "ORG-29"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listOwnMandates",
+    "method": "get",
+    "path": "/api/v1/organization-mandates",
+    "request": null,
+    "response": "PageMandateView",
+    "actor": "SELF",
+    "requirements": [
+      "ORG-13",
+      "ORG-34"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listAdminMandates",
+    "method": "get",
+    "path": "/api/v1/admin/organization-mandates",
+    "request": null,
+    "response": "PageMandateView",
+    "actor": "ADMIN_MANDATE",
+    "requirements": [
+      "ORG-13",
+      "ORG-34"
+    ],
+    "status": 200,
+    "query": [
+      "organizationId"
+    ]
+  },
+  {
+    "operationId": "revokeMandate",
+    "method": "post",
+    "path": "/api/v1/admin/organization-mandates/{mandateId}/revoke",
+    "request": "RevokeInput",
+    "response": "MandateView",
+    "actor": "ADMIN_MANDATE",
+    "requirements": [
+      "ORG-13",
+      "ORG-34"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "inviteOrganizationMember",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations",
+    "request": "InviteMemberInput",
+    "response": "MemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [
+      "ORG-17",
+      "ORG-35"
+    ],
+    "status": 201,
+    "query": []
+  },
+  {
+    "operationId": "listMemberInvitations",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations",
+    "request": null,
+    "response": "PageMemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [
+      "ORG-17"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "acceptMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organization-member-invitations/{invitationId}/accept",
+    "request": "AcceptMemberInput",
+    "response": "Message",
+    "actor": "INVITEE_OR_TOKEN",
+    "requirements": [
+      "ORG-17",
+      "ORG-35"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "declineMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organization-member-invitations/{invitationId}/decline",
+    "request": "DeclineMemberInput",
+    "response": "MemberInviteView",
+    "actor": "INVITEE_OR_TOKEN",
+    "requirements": [
+      "ORG-17",
+      "ORG-35"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "listOwnMemberInvitations",
+    "method": "get",
+    "path": "/api/v1/organization-member-invitations/me",
+    "request": null,
+    "response": "PageMemberInviteView",
+    "actor": "SELF",
+    "requirements": [
+      "ORG-17",
+      "ORG-35"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "revokeMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations/{invitationId}/revoke",
+    "request": "VersionInput",
+    "response": "MemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [
+      "ORG-17"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "resendMemberInvitation",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/member-invitations/{invitationId}/resend",
+    "request": "VersionInput",
+    "response": "MemberInviteView",
+    "actor": "ORG_REP",
+    "requirements": [
+      "ORG-03",
+      "ORG-17",
+      "ORG-24"
+    ],
+    "status": 202,
+    "query": []
+  },
+  {
+    "operationId": "listOrganizationMembers",
+    "method": "get",
+    "path": "/api/v1/organizations/{organizationId}/members",
+    "request": null,
+    "response": "PageMemberView",
+    "actor": "ORG_REP",
+    "requirements": [
+      "ORG-17"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "revokeOrganizationMember",
+    "method": "post",
+    "path": "/api/v1/organizations/{organizationId}/members/{membershipId}/revoke",
+    "request": "MemberRevokeInput",
+    "response": "Message",
+    "actor": "ORG_REP",
+    "requirements": [
+      "ORG-17",
+      "ORG-34"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "createSchoolTerm",
+    "method": "post",
+    "path": "/api/v1/school/terms",
+    "request": "TermInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [
+      "ORG-13",
+      "ORG-15"
+    ],
+    "status": 201,
+    "query": []
+  },
+  {
+    "operationId": "listSchoolTerms",
+    "method": "get",
+    "path": "/api/v1/school/terms",
+    "request": null,
+    "response": "PageTermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [
+      "ORG-15"
+    ],
+    "status": 200,
+    "query": [
+      "schoolOrgId"
+    ]
+  },
+  {
+    "operationId": "updateSchoolTerm",
+    "method": "patch",
+    "path": "/api/v1/school/terms/{termId}",
+    "request": "TermUpdateInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [
+      "ORG-15"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "activateSchoolTerm",
+    "method": "post",
+    "path": "/api/v1/school/terms/{termId}/activate",
+    "request": "VersionInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [
+      "ORG-15"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "closeSchoolTerm",
+    "method": "post",
+    "path": "/api/v1/school/terms/{termId}/close",
+    "request": "VersionInput",
+    "response": "TermView",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [
+      "ORG-15"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "getSchoolCatalog",
+    "method": "get",
+    "path": "/api/v1/school/terms/{termId}/academic-catalog",
+    "request": null,
+    "response": "CatalogView",
+    "actor": "SCHOOL_CATALOG",
+    "requirements": [
+      "ORG-16"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "replaceSchoolCatalog",
+    "method": "put",
+    "path": "/api/v1/school/terms/{termId}/academic-catalog",
+    "request": "CatalogInput",
+    "response": "CatalogView",
+    "actor": "SCHOOL_CATALOG",
+    "requirements": [
+      "ORG-16"
+    ],
+    "status": 200,
+    "query": []
+  },
+  {
+    "operationId": "issueRootDelegation",
+    "method": "post",
+    "path": "/api/v1/school/terms/{termId}/root-delegations",
+    "request": "DelegationInput",
+    "response": "DelegationAck",
+    "actor": "SCHOOL_MANDATE",
+    "requirements": [
+      "ORG-14",
+      "ORG-36"
+    ],
+    "status": 201,
+    "query": []
+  }
+]

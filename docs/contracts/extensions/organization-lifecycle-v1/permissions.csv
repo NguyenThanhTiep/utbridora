@@ -1,0 +1,10 @@
+﻿code,roles,scope,owner,guard,catalogImplemented
+organization:admin:review,ADMIN,GLOBAL,T1,current global membership; not applicant/nominee,False
+organization:admin:suspend,ADMIN,GLOBAL,T1,AdministrationGuard; expected organization version,False
+organization:admin:restore,ADMIN,GLOBAL,T1,RESTORE submitted application; independent reviewer,False
+school:mandate:admin:manage,ADMIN,GLOBAL,T1,independent reviewer; root ceiling and duration,False
+organization:mandate:admin:manage,ADMIN,GLOBAL,T1,enterprise representative mandate; independent actor,False
+organization:members:manage,SCHOOL_STAFF|ENTERPRISE,ORGANIZATION,T1,current representative mandate; own org,False
+school:term:manage,SCHOOL_STAFF,SCHOOL,T5,current school mandate; org VERIFIED,False
+school:catalog:manage,SCHOOL_STAFF,SCHOOL_TERM,T2,school mandate; term own school; catalog version,False
+school:delegation:root_issue,SCHOOL_STAFF,SCHOOL_TERM,T1,mandate ceiling; other subject; masked subset,False

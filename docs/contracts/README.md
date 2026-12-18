@@ -1,5 +1,11 @@
 # Contract và ma trận quyền
 
+## Phần bổ sung vòng đời tổ chức ngày 28 tháng 11 năm 2026
+
+[Organization Lifecycle v1.0](extensions/organization-lifecycle-v1/README.md) đi cùng [phụ lục SRS](../srs/extensions/ORGANIZATION_LIFECYCLE_SRS_v1.0.md), quy định luồng đăng ký, email proof, application/review, kích hoạt tổ chức, mandate, kỳ/catalog, thành viên và suspend/restore. Bộ có OpenAPI/DTO, DDL contract, owner ports, permission/audit/error registry, state/policy và acceptance/traceability.
+
+Đây là đặc tả bổ sung theo yêu cầu người dùng, chưa là chứng cứ implementation hoặc QA. Các quy tắc mới không tự áp dụng thành quyền của dữ liệu hiện hữu. Contract v1.1 và SRS v1.2.4 được giữ nguyên bytes để bảo toàn căn cứ đã duyệt.
+
 ## Cập nhật quyết định ngày 13/11/2026
 
 Người dùng đã xác nhận **SRS v1.2.4 và Contract Pack v1.1 được duyệt làm căn cứ triển khai**. Quyết định gắn với SRS SHA-256 `92efaaec4efb66bfe0fa69e5de6a706476f93f58f808575982b9d95662438bd4` và Contract v1.1 SHA-256 `805b2db30c7a9d4acd76c3d4ed93eeefa149d121a9848f846441294101c68012`. Tên Candidate và các ghi chú chưa duyệt bên trong snapshot là trạng thái lịch sử, không yêu cầu người dùng duyệt lại hai phiên bản này. Nội dung/hash snapshot giữ nguyên; bản ghi này cập nhật trạng thái quyết định, không thay các kết quả QA/Lead hoặc xác nhận code đã hoàn thành mọi yêu cầu. Các thay đổi nội dung tài liệu sau hai hash này cần được quản lý riêng.

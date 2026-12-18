@@ -1,0 +1,49 @@
+﻿operation,method,path,actor,permission,guard
+registerApplicant,POST,/api/v1/onboarding/registrations,PUBLIC,NONE,Exact public route; CSRF and recipient/IP quotas; generic response
+verifyApplicantEmail,POST,/api/v1/onboarding/email-verifications/accept,TOKEN_OR_SELF,TOKEN_PROOF,Current purpose/context; new identity or exact authenticated expectedUserId
+resendApplicantEmail,POST,/api/v1/onboarding/email-verifications/resend,PUBLIC_OR_SELF,NONE,Public generic response; existing proof requires own session branch; no takeover
+startOwnEmailProof,POST,/api/v1/onboarding/email-verifications/start,SELF,AUTHENTICATED_SELF,Current ACTIVE identity; list own records only
+getOnboardingStatus,GET,/api/v1/onboarding/status,SELF,AUTHENTICATED_SELF,Current ACTIVE identity; list own records only
+createApplication,POST,/api/v1/organization-applications,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+listOwnApplications,GET,/api/v1/organization-applications,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+getOwnApplication,GET,/api/v1/organization-applications/{applicationId},APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+updateApplication,PATCH,/api/v1/organization-applications/{applicationId},APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+submitApplication,POST,/api/v1/organization-applications/{applicationId}/submit,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+withdrawApplication,POST,/api/v1/organization-applications/{applicationId}/withdraw,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+listOwnHistory,GET,/api/v1/organization-applications/{applicationId}/history,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+listOwnSubmissions,GET,/api/v1/organization-applications/{applicationId}/submissions,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+listOwnNotifications,GET,/api/v1/organization-applications/{applicationId}/notifications,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+getNomination,GET,/api/v1/organization-applications/{applicationId}/nomination,NOMINEE,NOMINEE_CAPABILITY,Principal verified email equals immutable nominee email; no global identity lookup
+consentNomination,POST,/api/v1/organization-applications/{applicationId}/nomination,NOMINEE,NOMINEE_CAPABILITY,Principal verified email equals immutable nominee email; no global identity lookup
+resendNominationNotice,POST,/api/v1/organization-applications/{applicationId}/nomination/resend,APPLICANT,OWNER_CAPABILITY,Active identity plus own current email proof and own application; org status not required
+listOwnNominations,GET,/api/v1/organization-nominations/me,SELF,AUTHENTICATED_SELF,Current ACTIVE identity; list own records only
+listAdminApplications,GET,/api/v1/admin/organization-applications,ADMIN_REVIEW,organization:admin:review,Current global ADMIN; independent applicant/nominee for decisions
+getAdminApplication,GET,/api/v1/admin/organization-applications/{applicationId},ADMIN_REVIEW,organization:admin:review,Current global ADMIN; independent applicant/nominee for decisions
+saveReviewChecks,PATCH,/api/v1/admin/organization-applications/{applicationId}/review,ADMIN_REVIEW,organization:admin:review,Current global ADMIN; independent applicant/nominee for decisions
+decideApplication,POST,/api/v1/admin/organization-applications/{applicationId}/decision,ADMIN_BY_PURPOSE,organization:admin:review + purpose-specific permission,RESTORE adds restore; school or enterprise mandate adds matching admin-manage permission; not applicant/nominee
+listAdminHistory,GET,/api/v1/admin/organization-applications/{applicationId}/history,ADMIN_REVIEW,organization:admin:review,Current global ADMIN; independent applicant/nominee for decisions
+listApplicationNotifications,GET,/api/v1/admin/organization-applications/{applicationId}/notifications,ADMIN_REVIEW,organization:admin:review,Current global ADMIN; independent applicant/nominee for decisions
+retryFailedNotification,POST,/api/v1/admin/organization-notifications/{notificationId}/retry,ADMIN_REVIEW,organization:admin:review,Current global ADMIN; independent applicant/nominee for decisions
+suspendOrganization,POST,/api/v1/admin/organizations/{organizationId}/suspend,ADMIN_SUSPEND,organization:admin:suspend,Current global ADMIN and organization version; reason/ref
+listOwnOrganizationReferences,GET,/api/v1/onboarding/organizations,SELF_MEMBERSHIP_OR_REP,SELF_REFERENCE_CAPABILITY,Own active membership or representative history; basic reference/readiness only
+getOrganizationReadiness,GET,/api/v1/onboarding/organizations/{organizationId}/readiness,SELF_MEMBERSHIP_OR_REP,SELF_REFERENCE_CAPABILITY,Own active membership or representative history; basic reference/readiness only
+listOwnMandates,GET,/api/v1/organization-mandates,SELF,AUTHENTICATED_SELF,Current ACTIVE identity; list own records only
+listAdminMandates,GET,/api/v1/admin/organization-mandates,ADMIN_MANDATE,school:mandate:admin:manage OR organization:mandate:admin:manage,Choose exact permission by mandate kind; GLOBAL_ADMIN guard
+revokeMandate,POST,/api/v1/admin/organization-mandates/{mandateId}/revoke,ADMIN_MANDATE,school:mandate:admin:manage OR organization:mandate:admin:manage,Choose exact permission by mandate kind; GLOBAL_ADMIN guard
+inviteOrganizationMember,POST,/api/v1/organizations/{organizationId}/member-invitations,ORG_REP,organization:members:manage,Current representative mandate; own organization VERIFIED; role mapping
+listMemberInvitations,GET,/api/v1/organizations/{organizationId}/member-invitations,ORG_REP,organization:members:manage,Current representative mandate; own organization VERIFIED; role mapping
+acceptMemberInvitation,POST,/api/v1/organization-member-invitations/{invitationId}/accept,INVITEE_OR_TOKEN,INVITEE_CAPABILITY,Current matching session or bound token; issuer mandate and org current; existing credential unchanged
+declineMemberInvitation,POST,/api/v1/organization-member-invitations/{invitationId}/decline,INVITEE_OR_TOKEN,INVITEE_CAPABILITY,Current matching session or bound token; issuer mandate and org current; existing credential unchanged
+listOwnMemberInvitations,GET,/api/v1/organization-member-invitations/me,SELF,AUTHENTICATED_SELF,Current ACTIVE identity; list own records only
+revokeMemberInvitation,POST,/api/v1/organizations/{organizationId}/member-invitations/{invitationId}/revoke,ORG_REP,organization:members:manage,Current representative mandate; own organization VERIFIED; role mapping
+resendMemberInvitation,POST,/api/v1/organizations/{organizationId}/member-invitations/{invitationId}/resend,ORG_REP,organization:members:manage,Current representative mandate; own organization VERIFIED; role mapping
+listOrganizationMembers,GET,/api/v1/organizations/{organizationId}/members,ORG_REP,organization:members:manage,Current representative mandate; own organization VERIFIED; role mapping
+revokeOrganizationMember,POST,/api/v1/organizations/{organizationId}/members/{membershipId}/revoke,ORG_REP,organization:members:manage,Current representative mandate; own organization VERIFIED; role mapping
+createSchoolTerm,POST,/api/v1/school/terms,SCHOOL_MANDATE,school:term:manage,Exact capability by operation; current school mandate; issue root to another staff only
+listSchoolTerms,GET,/api/v1/school/terms,SCHOOL_MANDATE,school:term:manage,Exact capability by operation; current school mandate; issue root to another staff only
+updateSchoolTerm,PATCH,/api/v1/school/terms/{termId},SCHOOL_MANDATE,school:term:manage,Exact capability by operation; current school mandate; issue root to another staff only
+activateSchoolTerm,POST,/api/v1/school/terms/{termId}/activate,SCHOOL_MANDATE,school:term:manage,Exact capability by operation; current school mandate; issue root to another staff only
+closeSchoolTerm,POST,/api/v1/school/terms/{termId}/close,SCHOOL_MANDATE,school:term:manage,Exact capability by operation; current school mandate; issue root to another staff only
+getSchoolCatalog,GET,/api/v1/school/terms/{termId}/academic-catalog,SCHOOL_CATALOG,school:catalog:manage,Current school mandate plus school/term/catalog version
+replaceSchoolCatalog,PUT,/api/v1/school/terms/{termId}/academic-catalog,SCHOOL_CATALOG,school:catalog:manage,Current school mandate plus school/term/catalog version
+issueRootDelegation,POST,/api/v1/school/terms/{termId}/root-delegations,SCHOOL_MANDATE,school:delegation:root_issue,Exact capability by operation; current school mandate; issue root to another staff only
