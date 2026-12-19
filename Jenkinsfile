@@ -175,7 +175,22 @@ pipeline {
                                 Write-Host "Jira webhook HTTP status: $($response.StatusCode)"
                             }
                             catch {
-                                Write-Error 'Failed to send Jira automation webhook'
+                                Write-Host "================================"
+                                Write-Host "JIRA WEBHOOK ERROR"
+                                Write-Host "================================"
+
+                                Write-Host "Exception type: $($_.Exception.GetType().FullName)"
+
+                                if ($_.Exception.Response) {
+                                    Write-Host "HTTP Status: $([int]$_.Exception.Response.StatusCode)"
+                                }
+
+                                if ($_.Exception -is [System.Net.WebException]) {
+                                    Write-Host "Network Status: $($_.Exception.Status)"
+                                }
+
+                                Write-Host "================================"
+
                                 exit 1
                             }
                         '''
