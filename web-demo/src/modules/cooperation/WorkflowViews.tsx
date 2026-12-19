@@ -494,7 +494,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
       {visibleDetails.map(v => <WorkflowDetailDialog key={v.verificationId} label="Chi tiết hồ sơ xác minh" blocked={action.busy}
         onClose={() => { setExpanded(null); setFocusedRecord(null); }}>
         <article ref={v.verificationId === focusId ? focusedRef : undefined} tabIndex={-1} className={`${school ? 'workflow-detail-drawer' : 'workflow-item-card'} state-border-${v.state.toLowerCase()}`}>
-        <div className="workflow-card-top">
+        <div className={school ? 'workflow-card-top' : 'workflow-card-top verification-detail-header'}>
           <div>
             <h3>{v.data.registeredName} · {states[v.state] || v.state}</h3>
             <p className="workflow-card-meta">Mã ĐKKD: <strong>{v.data.registrationCode}</strong> · Trường nhận: <strong>{schools[v.data.schoolOrgId] || 'Trường tiếp nhận'}</strong> · {v.data.address}</p>
@@ -504,8 +504,11 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
               <span className="pill-dot" />
               {states[v.state] || v.state}
             </span>
-            {!school && <button type="button" className="secondary" disabled={action.busy} onClick={() => { setExpanded(null); setFocusedRecord(null); }}>Đóng chi tiết</button>}
           </div>
+          {!school && <button type="button" className="secondary verification-detail-close" aria-label="Đóng chi tiết"
+            disabled={action.busy} onClick={() => { setExpanded(null); setFocusedRecord(null); }}>
+            <Icon name="close" size={16} /><span>Đóng chi tiết</span>
+          </button>}
         </div>
 
         <VerificationJourney state={v.state} hasEvidence={v.data.evidenceFileIds.length > 0} />

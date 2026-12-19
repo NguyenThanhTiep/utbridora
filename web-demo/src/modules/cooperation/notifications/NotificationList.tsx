@@ -35,8 +35,8 @@ export function NotificationList({ items, read, loading, hasErrors, hasItems, op
         </div></th>
         <td><div className="notification-row-actions">
           {item.occurredAt ? <time className="notification-time" dateTime={item.occurredAt}>
-            {new Date(item.occurredAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-            {' · '}{new Date(item.occurredAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
+            {new Date(item.occurredAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh' })}
+            {' · '}{new Date(item.occurredAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}
           </time> : <span className="notification-time notification-time-unknown" title="Chưa có thời gian phát sinh trong hồ sơ">Chưa ghi nhận</span>}
           {!isRead && <button type="button" className="text-button notification-mark-read" aria-label={'Đánh dấu đã đọc ' + item.title} onClick={() => markRead([item.id])}><Icon name="check" size={14} />Đánh dấu đã đọc</button>}
           <button type="button" className="secondary notification-open" aria-label={'Mở hồ sơ ' + item.title} onClick={() => open(item)}>Mở hồ sơ<Icon name="arrow-right" size={14} /></button>

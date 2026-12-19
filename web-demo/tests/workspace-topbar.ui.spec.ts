@@ -51,16 +51,27 @@ for (const width of [1440, 390]) test(`school utility headers align with connect
   for (const [path, title] of [['/partners/connections', 'Đề nghị kết nối'], ...schoolUtilityPages]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toHaveCount(1);
-    await expect(header.getByRole('button', { name: 'Mở các kênh thông báo', exact: true })).toBeVisible();
+    await expect(header.getByRole('button', { name: 'Mở thông báo', exact: true })).toBeVisible();
     await expect(header.locator('.workspace-account-trigger')).toBeVisible();
-    // The role shell leaves school/term selection to each guarded module.
-    await expect(page.locator('.portal-aux-context')).toHaveCount(0);
+    const scope = page.getByRole('region', { name: 'Phạm vi tổ chức', exact: true });
+    await expect(scope).toHaveCount(1);
+    await expect(scope.getByRole('combobox')).toHaveCount(0);
     const frame = (await header.boundingBox())!;
     const content = (await page.locator('#main-content').boundingBox())!;
     expect(content.y).toBeGreaterThanOrEqual(frame.y + frame.height - 1);
     expect(frame.x).toBeGreaterThanOrEqual(0);
     expect(frame.x + frame.width).toBeLessThanOrEqual(width);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    // Empty API fixtures still need enough page height to exercise the sticky header.
+    await page.locator('#main-content').evaluate(content => { content.style.minHeight = '1200px'; });
+    await page.evaluate(() => window.scrollTo(0, 180));
+    const scopeBar = page.locator('.portal-aux-context');
+    await expect(scopeBar).toHaveCSS('height', '0px');
+    await expect(header).toHaveCSS('border-radius', '14px');
+    await expect(header.getByRole('heading', { level: 1, name: title, exact: true })).toBeInViewport();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(scopeBar).not.toHaveClass(/is-collapsed/);
+    await expect(scope).toBeInViewport();
   }
 });
 
@@ -72,10 +83,66 @@ test('enterprise utilities keep role context and module-owned organization scope
     await page.goto(path);
     await expect(page.getByRole('navigation', { name: 'Điều hướng chính' })).toHaveCount(1);
     await expect(page.locator('.topbar .workspace-account-trigger'), path).toContainText('Doanh nghiệp');
-    await expect(page.locator('.portal-aux-context'), path).toHaveCount(0);
+    await expect(page.locator('.portal-aux-context select'), path).toHaveCount(0);
     await expect(page.locator('#main-content'), path).toBeVisible();
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
+});
+
+test('evaluation scope does not overlap the form while collapsing or expanding', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await session(page, 'enterprise', ['t3:hr:manage', 't3:workspace:read']);
+  await page.goto('/workspace/evaluations');
+  const scope = page.locator('.portal-aux-context');
+  const form = page.locator('.t3-evaluations');
+  const title = page.getByRole('heading', { level: 1, name: 'Đánh giá thực tập' });
+  await expect(scope).toBeVisible();
+  await expect(form).toBeVisible();
+  await expect(scope).toHaveCSS('border-radius', '14px');
+  await expect(page.locator('.workspace-topbar')).toHaveCSS('border-radius', '14px');
+  await page.locator('#main-content').evaluate(content => { content.style.minHeight = '1500px'; });
+  for (const offset of [40, 180, 0]) {
+    const largestOverlap = await scope.evaluate(async (bar, y) => {
+      const form = document.querySelector('.t3-evaluations')!;
+      window.scrollTo({ top: y, behavior: 'instant' });
+      let overlap = 0;
+      const until = performance.now() + 340;
+      do {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        overlap = Math.max(overlap, bar.getBoundingClientRect().bottom - form.getBoundingClientRect().top);
+      } while (performance.now() < until);
+      return overlap;
+    }, offset);
+    expect(largestOverlap).toBeLessThanOrEqual(1);
+    await expect(title).toBeInViewport();
+    if (offset === 180) await expect(scope).toHaveCSS('height', '0px');
+    else await expect(scope).not.toHaveClass(/is-collapsed/);
+  }
+
+  const shortScroll = await scope.evaluate(bar => {
+    const root = document.scrollingElement!;
+    const content = bar.closest<HTMLElement>('#main-content')!;
+    const fields = bar.querySelector<HTMLElement>('.portal-context-fields')!;
+    fields.style.minHeight = '130px';
+    content.style.cssText = 'height:100vh;min-height:0;overflow:hidden;flex:none;';
+    const target = 108;
+    content.style.height = (content.getBoundingClientRect().height + target - (root.scrollHeight - root.clientHeight)) + 'px';
+    window.scrollTo({ top: target, behavior: 'instant' });
+    return root.scrollTop;
+  });
+  expect(shortScroll).toBeGreaterThan(96);
+  const collapsedDuringScroll = await scope.evaluate(async bar => {
+    const until = performance.now() + 340;
+    do {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      if (bar.classList.contains('is-collapsed')) return true;
+    } while (performance.now() < until);
+    return false;
+  });
+  expect(collapsedDuringScroll).toBe(false);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(scope).toBeInViewport();
 });
 
 async function appearance(page: Page) {
@@ -110,13 +177,17 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`portal topbars share acco
       await expect(account.locator('span').first()).toHaveText({ student: 'SV', school: 'NT', enterprise: 'DN' }[role]);
       await expect(page.locator('.workspace-account-label')).toHaveText({ student: 'Sinh viên', school: 'Nhà trường', enterprise: 'Doanh nghiệp' }[role]);
       await expect(account).toHaveCSS('border-radius', '10px');
-      await expect(account.locator('span').first()).toHaveCSS('background-color', 'rgb(11, 146, 124)');
+      await expect(account.locator('span').first()).toHaveCSS('background-image', /linear-gradient/);
       const normal = await appearance(page);
       await page.locator('.workspace-topbar').screenshot({ path: `../target/shared-topbar-${role}-${width}.png`, animations: 'disabled' });
       await account.click();
       const popup = page.locator('.role-menu-popover');
       await expect(popup).toBeVisible();
       await expect(popup).toContainText('topbar@example.test');
+      await account.evaluate(async element => {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        await Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {})));
+      });
       const open = await appearance(page);
       const bounds = (await popup.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -135,12 +206,12 @@ for (const width of [1440, 1024, 768, 390, 320]) test(`portal topbars share acco
   const { frame: schoolFrame, ...schoolControls } = school.normal;
   const { frame: studentOpenFrame, ...studentOpenControls } = student.open;
   const { frame: schoolOpenFrame, ...schoolOpenControls } = school.open;
-  expect(studentFrame['border-radius']).toBe(width <= 900 ? '0px' : '14px');
-  expect(schoolFrame['border-radius']).toBe('14px 14px 0px 0px');
+  expect(studentFrame['border-radius']).toBe('14px');
+  expect(schoolFrame['border-radius']).toBe('14px');
   expect(studentOpenFrame).toEqual(studentFrame);
   expect(schoolOpenFrame).toEqual(schoolFrame);
   expect(schoolControls).toEqual(studentControls);
-  expect(schoolOpenControls).toEqual(studentOpenControls);
+  expect(schoolOpenControls).toEqual({ ...studentOpenControls, name: { ...studentOpenControls.name, color: schoolOpenControls.name.color } });
   expect(enterprise).toEqual(school);
 });
 

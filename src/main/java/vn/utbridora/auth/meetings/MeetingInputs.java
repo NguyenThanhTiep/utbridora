@@ -7,7 +7,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public final class MeetingInputs {
     private MeetingInputs() {}
     public record Owner(String ownerType,UUID ownerId) {
-        public Owner {if(ownerId==null||!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT").contains(ownerType==null?"":ownerType))throw failure(400,"SCHEMA_VALIDATION");}
+        public Owner {if(ownerId==null||!Set.of("GROUP","SCREENING_CASE","FREELANCE_AGREEMENT","FREELANCE_APPLICATION").contains(ownerType==null?"":ownerType))throw failure(400,"SCHEMA_VALIDATION");}
     }
     public record Participant(UUID userId,String role) {
         public Participant {if(userId==null||!Set.of("HOST","ATTENDEE").contains(role==null?"":role))throw failure(400,"SCHEMA_VALIDATION");}
@@ -26,7 +26,7 @@ public final class MeetingInputs {
             if(response.equals("PROPOSE_TIME")!=(suggestedStartsAt!=null))throw failure(400,"SCHEMA_VALIDATION");if(note!=null)note=text(note,500);}
     }
     private static List<Participant> people(List<Participant> value) {
-        if(value==null||value.size()<2||value.size()>20||value.stream().anyMatch(Objects::isNull)||value.stream().map(Participant::userId).distinct().count()!=value.size()||value.stream().filter(p->p.role().equals("HOST")).count()!=1)throw failure(400,"SCHEMA_VALIDATION");
+        if(value==null||value.size()<2||value.size()>50||value.stream().anyMatch(Objects::isNull)||value.stream().map(Participant::userId).distinct().count()!=value.size()||value.stream().filter(p->p.role().equals("HOST")).count()!=1)throw failure(400,"SCHEMA_VALIDATION");
         return value.stream().sorted(Comparator.comparing(p->p.userId().toString())).toList();
     }
     private static void checkVersion(Long value){if(value==null||value<0||value>9_007_199_254_740_991L)throw failure(400,"SCHEMA_VALIDATION");}

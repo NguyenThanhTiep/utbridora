@@ -9,6 +9,9 @@ import type {
 // BC11 (Contract Pack v1.0, dòng 778). CSRF do api() của core tự thêm cho PUT.
 export const getMyProfile = (termId: string) =>
   api<SelfProfileView>('/students/me/profile?termId=' + encodeURIComponent(termId));
+export type AcademicIdentity = {studentUserId:string;schoolOrgId:string;termId:string;fullName:string;studentCode:string};
+export const getMyAcademicIdentity = (termId:string,signal?:AbortSignal) =>
+  api<AcademicIdentity>('/students/me/profile/academic-identity?termId='+encodeURIComponent(termId),{signal});
 export const saveMyProfile = (input: ProfileInput, idempotencyKey: string) =>
   api<SelfProfileView>('/students/me/profile', { method: 'PUT', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(input) });
 

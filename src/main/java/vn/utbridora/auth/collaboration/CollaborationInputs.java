@@ -10,7 +10,7 @@ public final class CollaborationInputs {
     }
     public record MessageInput(UUID clientMessageId,String text,List<UUID> fileIds,ResourceLink resourceRef,UUID replyToMessageId,List<UUID> mentionUserIds) {
         public MessageInput {
-            if(clientMessageId==null||fileIds==null||fileIds.size()>5||fileIds.stream().anyMatch(Objects::isNull)||new HashSet<>(fileIds).size()!=fileIds.size()
+            if(clientMessageId==null||fileIds==null||fileIds.size()>20||fileIds.stream().anyMatch(Objects::isNull)||new HashSet<>(fileIds).size()!=fileIds.size()
                 ||(text==null||text.isBlank())&&fileIds.isEmpty()||text!=null&&text.codePointCount(0,text.length())>4000||mentionUserIds==null
                 ||mentionUserIds.size()>20||mentionUserIds.stream().anyMatch(Objects::isNull)||new HashSet<>(mentionUserIds).size()!=mentionUserIds.size())throw failure(400,"SCHEMA_VALIDATION");
             if(text!=null&&text.isBlank())text=null;

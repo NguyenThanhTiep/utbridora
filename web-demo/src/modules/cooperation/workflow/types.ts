@@ -1,7 +1,7 @@
 import type { Demand } from '../types';
 
 export type CooperationRecord = { cooperationId: string; demandId: string; state: string; version: number; submissionNo: number; termId: string;
-  schoolOrgId?: string; enterpriseOrgId?: string; submittedAt?: string | null };
+  schoolOrgId?: string; enterpriseOrgId?: string; submittedAt?: string | null; decidedAt?: string | null };
 export type Cooperation = CooperationRecord;
 export type VerificationInput = { schoolOrgId: string; previousVerificationId: string | null; registrationCode: string; registeredName: string; address: string; contactName: string; contactEmail: string; contactPhone: string; evidenceFileIds: string[] };
 export type VerificationRecord = { verificationId: string; state: string; version: number; submissionNo?: number; data: VerificationInput; missingFields: string[]; decisionRef: string | null;

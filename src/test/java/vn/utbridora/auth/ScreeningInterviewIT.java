@@ -21,7 +21,7 @@ class ScreeningInterviewIT {
     @Autowired ApplicationContext context;@LocalServerPort int port;@MockitoBean(name="placementClock") Clock clock;@Autowired MeetingMediaIT.FakeMedia provider;@Autowired MeetingMediaWorker worker;
     ScreeningIT s;String meeting;
     @BeforeAll void setup()throws Exception{s=new ScreeningIT();context.getAutowireCapableBeanFactory().autowireBean(s);s.context=context;s.port=port;s.placementClock=clock;s.setup();}
-    @BeforeEach void fixture()throws Exception{s.fixture();provider.reset();s.makePlan("INTERVIEW",null);s.invite();s.confirm();meeting=create();}
+    @BeforeEach void fixture(TestInfo info)throws Exception{s.fixture();provider.reset();if(info.getTags().contains("shared-screening-identity"))s.chatShareName();s.makePlan("INTERVIEW",null);s.invite();s.confirm();meeting=create();}
     @AfterEach void cleanup(){s.cleanup();}
     String key(){return ScreeningIT.key();}
     HttpResponse<String> call(EnterpriseProposalIT.Session who,String method,String path,Object body)throws Exception{return s.f.http(who,method,path,body==null?null:JSON.writeValueAsString(body),null,method.equals("GET")?null:key(),true);}
@@ -34,6 +34,44 @@ class ScreeningInterviewIT {
     void end()throws Exception{var r=call(s.assessor,"POST","/meetings/"+meeting+"/end",object("expectedVersion",version(),"reasonCode","HOST_DECISION","decisionRef","synthetic interview completed"));s.ok(r,202);drain();assertEquals("ENDED",s.f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));}
     Map<String,Object> attendance(String outcome){return object("expectedVersion",s.version("screening_cases",s.screenCase),"outcome",outcome,"note","Human observation fixture; provider presence is not attendance","meetingId",meeting,"scheduleVersion",1);}
     void elapsed(){s.f.jdbc.update("UPDATE workspace_meetings SET starts_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 11 MINUTE),ends_at=DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 1 MINUTE) WHERE id=?",meeting);}
+    String joinHost()throws Exception{
+        String admission=s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/admissions",Map.of("scheduleVersion",1)),201).get("id").toString();
+        return s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/join",Map.of("admissionId",admission,"scheduleVersion",1)),200).get("participantIdentity").toString();
+    }
+    @Test @Tag("shared-screening-identity") void joinedInterviewNamesUseCurrentSharedIdentityAndExactSession()throws Exception{
+        open();String path="/meetings/"+meeting+"/media-participants";
+        assertEquals(404,call(s.assessor,"GET",path,null).statusCode());
+        String hostIdentity=joinHost();
+        assertEquals(404,call(s.student,"GET",path,null).statusCode());
+        joinStudent();
+        String studentIdentity=s.f.jdbc.queryForObject("SELECT identity_ref FROM workspace_meeting_identities WHERE meeting_id=? AND user_id=? AND disabled_at IS NULL AND revoked_at IS NULL",String.class,meeting,ScreeningIT.id(6));
+        var response=call(s.assessor,"GET",path,null);var labels=s.ok(response,200);
+        assertEquals("no-store",response.headers().firstValue("Cache-Control").orElseThrow());
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),labels.get(hostIdentity));
+        assertEquals(s.academicName(),labels.get(studentIdentity));
+        assertFalse(labels.containsKey(ScreeningIT.id(6)));
+        assertFalse(labels.containsValue(s.fixtureName(ScreeningIT.id(6))));
+        var studentLabels=s.ok(call(s.student,"GET",path,null),200);
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),studentLabels.get(hostIdentity));
+        assertEquals(404,call(s.manager,"GET",path,null).statusCode());
+        var differentSession=s.f.login("hr@example.test");
+        assertEquals(404,call(differentSession,"GET",path,null).statusCode());
+        var policies=context.getBean(vn.utbridora.auth.modules.cooperation.application.SchoolSharingPolicyService.class);
+        var before=policies.get(s.f.as(2),ScreeningIT.id(21));
+        policies.update(s.f.as(2),ScreeningIT.id(21),key(),new vn.utbridora.auth.modules.cooperation.application.SchoolSharingPolicyService.Update(before.version(),List.of("majorCode","skills","projects")));
+        labels=s.ok(call(s.assessor,"GET",path,null),200);
+        assertFalse(labels.containsKey(studentIdentity));
+        assertFalse(labels.containsValue(s.academicName()));
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),labels.get(hostIdentity));
+    }
+    @Test void interviewMembershipDoesNotReleaseAnUnsharedStudentName()throws Exception{
+        open();String hostIdentity=joinHost();joinStudent();
+        var labels=s.ok(call(s.assessor,"GET","/meetings/"+meeting+"/media-participants",null),200);
+        assertEquals(s.fixtureName(ScreeningIT.id(4)),labels.get(hostIdentity));
+        assertEquals(1,labels.size());
+        assertFalse(labels.containsValue(s.academicName()));
+        assertFalse(labels.containsValue(s.fixtureName(ScreeningIT.id(6))));
+    }
     @Test void interviewUsesTrueOwnerWaitingRoomHeldAndManualResult()throws Exception{
         assertEquals(404,call(s.student,"GET","/meetings/"+meeting+"/admissions",null).statusCode());assertEquals(404,call(s.manager,"GET","/meetings/"+meeting+"/participants",null).statusCode());open();assertEquals("IN_PROGRESS",s.f.jdbc.queryForObject("SELECT state FROM screening_cases WHERE id=?",String.class,s.screenCase));assertNotNull(joinStudent());assertEquals(409,s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()).statusCode());end();elapsed();s.ok(s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()),200);assertEquals("SUBMITTED",s.f.jdbc.queryForObject("SELECT state FROM screening_cases WHERE id=?",String.class,s.screenCase));String result=s.grade("PASS");s.publish(result);assertEquals(200,s.acceptT5());assertEquals("SCREENING_CASE",s.f.jdbc.queryForObject("SELECT owner_type FROM workspace_meetings WHERE id=?",String.class,meeting));assertFalse(s.call(s.student,"GET","/cases/"+s.screenCase+"/result",null,null).body().contains("PRIVATE-ASSESSOR-NOTE"));
     }
@@ -45,6 +83,26 @@ class ScreeningInterviewIT {
         s.ok(s.call(s.student,"POST","/cases/"+s.screenCase+"/withdraw",s.reason(s.version("screening_cases",s.screenCase)),key()),200);assertEquals("ENDING",s.f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));assertEquals(0,s.f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_identities WHERE meeting_id=? AND disabled_at IS NULL",Integer.class,meeting));assertEquals(409,call(s.student,"POST","/collaboration/conversations/"+conversation+"/messages",object("clientMessageId",key(),"text","Too late","fileIds",List.of(),"resourceRef",null,"replyToMessageId",null,"mentionUserIds",List.of())).statusCode());drain();assertEquals("ENDED",s.f.jdbc.queryForObject("SELECT state FROM workspace_meetings WHERE id=?",String.class,meeting));assertTrue(provider.revoked.size()>0);
     }
     @Test void revokingInterviewerAssignmentReconcilesIssuedIdentity()throws Exception{
-        open();String admission=s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/admissions",Map.of("scheduleVersion",1)),201).get("id").toString();s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/join",Map.of("admissionId",admission,"scheduleVersion",1)),200);String grant=s.f.jdbc.queryForObject("SELECT id FROM screening_assignments WHERE plan_id=?",String.class,s.plan);s.ok(s.call(s.manager,"POST","/assignments/"+grant+"/revoke",s.reason(s.version("screening_assignments",grant)),key()),200);worker.reconcile();drain();assertEquals(404,call(s.assessor,"GET","/meetings/"+meeting,null).statusCode());assertEquals(0,s.f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_identities WHERE meeting_id=? AND revoked_at IS NULL",Integer.class,meeting));
+        open();String admission=s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/admissions",Map.of("scheduleVersion",1)),201).get("id").toString();s.ok(call(s.assessor,"POST","/meetings/"+meeting+"/join",Map.of("admissionId",admission,"scheduleVersion",1)),200);String grant=s.f.jdbc.queryForObject("SELECT id FROM screening_assignments WHERE plan_id=?",String.class,s.plan);s.ok(s.call(s.manager,"POST","/assignments/"+grant+"/revoke",s.reason(s.version("screening_assignments",grant)),key()),200);worker.reconcile();drain();assertEquals(401,call(s.assessor,"GET","/meetings/"+meeting,null).statusCode());s.assessor=s.f.hr=s.f.login("hr@example.test");assertEquals(404,call(s.assessor,"GET","/meetings/"+meeting,null).statusCode());assertEquals(0,s.f.jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meeting_identities WHERE meeting_id=? AND revoked_at IS NULL",Integer.class,meeting));
     }
+    @Test void interviewThenWrittenAssessmentBelongToSameStudentAndPlan()throws Exception{
+        String written=s.extraTemplate();s.ok(s.call(s.manager,"POST","/plans/"+s.plan+"/rounds",s.roundInput("WRITTEN",written),key()),200);
+        open();end();elapsed();s.ok(s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()),200);
+        String first=s.screenCase;String result=s.grade("PASS");s.publish(result);assertEquals(409,s.acceptT5());
+        s.inviteRound(2);s.confirm();assertNotEquals(first,s.screenCase);assertEquals("WRITTEN",s.f.jdbc.queryForObject("SELECT method FROM screening_cases WHERE id=?",String.class,s.screenCase));
+        assertEquals(404,createDeniedForWritten());String attempt=s.start();s.finalAnswer(attempt,"Manual written evidence after interview");result=s.grade("PASS");s.publish(result);assertEquals(200,s.acceptT5());
+    }
+    int createDeniedForWritten()throws Exception{return call(s.assessor,"POST","/meetings",object("owner",Map.of("ownerType","SCREENING_CASE","ownerId",s.screenCase),"title","Not an interview","startsAt",Instant.now().plusSeconds(60).truncatedTo(java.time.temporal.ChronoUnit.SECONDS),"endsAt",Instant.now().plusSeconds(660).truncatedTo(java.time.temporal.ChronoUnit.SECONDS),"participants",List.of(Map.of("userId",ScreeningIT.id(4),"role","HOST"),Map.of("userId",ScreeningIT.id(6),"role","ATTENDEE")))).statusCode();}
+
+    @Test void writtenThenInterviewKeepsOneStudentAndRequiresBothRealWorkflowResults()throws Exception{
+        s.ok(s.call(s.manager,"POST","/plans/"+s.plan+"/close",s.reason(s.version("screening_plans",s.plan)),key()),200);
+        s.makePlan("WRITTEN","TEXT");s.ok(s.call(s.manager,"POST","/plans/"+s.plan+"/rounds",s.roundInput("INTERVIEW",null),key()),200);
+        s.inviteRound(1);s.confirm();String first=s.screenCase;String attempt=s.start();s.finalAnswer(attempt,"Written practical evidence");String result=s.grade("PASS");s.publish(result);assertEquals(409,s.acceptT5());
+        s.inviteRound(2);s.confirm();assertEquals("INTERVIEW",s.f.jdbc.queryForObject("SELECT method FROM screening_cases WHERE id=?",String.class,s.screenCase));
+        meeting=create();open();end();elapsed();s.ok(s.call(s.assessor,"POST","/cases/"+s.screenCase+"/interview-completion",attendance("HELD"),key()),200);
+        result=s.grade("PASS");s.publish(result);assertEquals(200,s.acceptT5());
+        assertEquals(2,s.f.jdbc.queryForObject("SELECT COUNT(*) FROM screening_cases WHERE plan_id=? AND student_user_id=?",Integer.class,s.plan,ScreeningIT.id(6)));
+        assertEquals(200,s.call(s.student,"GET","/cases/"+first+"/result",null,null).statusCode());
+    }
+
 }

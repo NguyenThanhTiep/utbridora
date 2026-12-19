@@ -259,7 +259,7 @@ test('full directory/profile preserve workspace media headers, action routes and
   const profile=page.locator('.is-published-profile');
   await expect(profile).toHaveCSS('border-top-width','1px');
   await expect(profile.locator('.partner-card')).toHaveCount(0);
-  await expect(profile.locator('.partner-facts > div').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(profile.locator('.partner-facts > div').first()).toHaveCSS('background-color','rgb(255, 255, 255)');
   await expect(identity.getByRole('heading')).toBeVisible();
   await expect(logo).toHaveCSS('width','88px');
   await expect(profile.locator('.partner-profile-availability')).toHaveAttribute('data-availability','ACCEPTING');
@@ -307,7 +307,17 @@ test('network pages, campaign and organization forms remain readable at desktop 
   const routes=[['connections','/partners/connections?workspace='+org,'.partner-record-card'],['cases','/partners/review-cases','.partner-record-card'],['notifications','/partners/notifications','.partner-notification'],['campaign','/admin/partner-publication-campaigns/'+record,'.partner-candidate'],['onboarding','/onboarding/applications/new','.org-form'],['operations','/organizations/'+org+'/members','.org-page']];
   for(const [name,url,selector]of routes){
     await page.goto(url);await expect(page.locator(selector).first()).toBeVisible();
-    for(const [width,height]of [[1440,900],[390,844],[320,844]]){await page.setViewportSize({width,height});await noOverflow(page);await page.screenshot({path:`test-results/partner-${name}-${width}.png`,fullPage:true,animations:'disabled'});}
+    for (const [width, height] of [[1440, 900], [390, 844], [320, 844]]) {
+      await page.setViewportSize({ width, height });
+      if (name === 'connections') {
+        await expect(page.locator('.partner-connections-banner')).toHaveCSS('display', 'flex');
+        await expect(page.locator('.partner-connection-row').first()).toHaveCSS('display', width > 780 ? 'table-row' : 'grid');
+        await expect(page.locator('.partner-date-stack').first()).toHaveCSS('display', 'grid');
+        await expect(page.getByRole('button', { name: 'Tất cả đề nghị', pressed: true })).toBeVisible();
+      }
+      await noOverflow(page);
+      await page.screenshot({ path: `test-results/partner-${name}-${width}.png`, fullPage: true, animations: 'disabled' });
+    }
   }
   await expect(page.getByRole('heading',{name:'Thiết lập kỳ thực tập',exact:true})).toBeVisible();
   await expect(page.locator('.org-operations-readiness')).toHaveCount(0);
@@ -467,6 +477,52 @@ test('editor separates saved draft from current publication and searchable choic
   expect(commands.find(c=>c.path.endsWith('/publications'))?.body).toEqual({expectedVersion:10,expectedPublicationVersion:2,expectedReleaseVersion:1,expectedOrganizationVersion:1,previewId:record,previewSha256:'redesign-preview-hash',confirmContentRights:true,confirmAudienceNotice:true});
   await expect(page.locator('.partner-draft-notice[data-state=saved]')).toHaveCount(0);
   await workflowScreens(page,'manager');
+});
+
+for (const role of ['SCHOOL_STAFF', 'ENTERPRISE'] as const) test(`connection list selects the only organization for ${role}`, async ({ page }) => {
+  const requests = await fixture(page);
+  const kind = role === 'SCHOOL_STAFF' ? 'SCHOOL_PRIMARY' : 'ENTERPRISE_PRIMARY';
+  await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+    userId: target, email: 'viewer@example.test', displayName: 'Người xem kiểm thử', memberships: [{ role, organizationId: org }],
+  } }));
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{
+    role, organizationId: org, permissions: ['partner:connection:manage'],
+  }] }));
+  let secondOrganization = false;
+  await page.route('**/api/v1/organization-mandates?*', route => {
+    const pageIndex = Number(new URL(route.request().url()).searchParams.get('page'));
+    const entries = pageIndex === 0 ? [
+      { ...mandate, kind },
+      { ...mandate, id: target, kind, effective: false },
+      { ...mandate, id: org, organizationId: target, kind: kind === 'SCHOOL_PRIMARY' ? 'ENTERPRISE_PRIMARY' : 'SCHOOL_PRIMARY' },
+    ] : [{ ...mandate, id: target, organizationId: target, kind }];
+    return route.fulfill({ json: { ...netPage(entries), page: pageIndex, totalPages: secondOrganization ? 2 : 1 } });
+  });
+
+  await page.goto('/partners/connections');
+  const picker = page.getByRole('combobox', { name: 'Tổ chức trao đổi', exact: true });
+  await expect(page).toHaveURL('/partners/connections?workspace=' + org);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+  await expect(picker).toHaveCount(0);
+  expect(new Set(requests.filter(({ path }) => path.startsWith('/connections?')).map(({ workspace }) => workspace))).toEqual(new Set([org]));
+
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+  await expect(picker).toHaveCount(0);
+
+  await page.goto('/partners/connections?workspace=' + target);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Chọn tổ chức để xem đề nghị kết nối' })).toBeVisible();
+  await picker.selectOption(org);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
+
+  secondOrganization = true;
+  await page.goto('/partners/connections');
+  await expect(picker.locator('option')).toHaveCount(3);
+  await expect(picker).toHaveValue('');
+  await picker.selectOption(target);
+  await expect(page).toHaveURL('/partners/connections?workspace=' + target);
+  await expect(page.getByRole('button', { name: 'Mở đề nghị', exact: true })).toBeVisible();
 });
 
 test('connection forms and next-step sidebar retain response versions and explicit workspace at all target widths',async({page})=>{

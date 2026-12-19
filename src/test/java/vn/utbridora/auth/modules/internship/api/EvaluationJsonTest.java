@@ -8,6 +8,20 @@ import vn.utbridora.auth.operations.OperationFailure;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EvaluationJsonTest {
+    private static String template(String criteria) {
+        return "{\"caseId\":\"00000000-0000-4000-8000-000000000001\",\"name\":\"Evaluation\",\"criteria\":"+criteria+"}";
+    }
+    private static final String CRITERION="{\"criterionCode\":\"A\",\"label\":\"Quality\",\"weight\":100}";
+    @Test void mentorTemplateRequiresExactSumUniqueCodesAndStrictFields() {
+        assertEquals(new BigDecimal("100.00"),EvaluationJson.template(template("["+CRITERION+"]")).criteria().getFirst().weight());
+        invalid(()->EvaluationJson.template(template("["+CRITERION.replace("100","99.99")+"]")));
+        invalid(()->EvaluationJson.template(template("["+CRITERION.replace("100","50")+","+CRITERION.replace("100","50")+"]")));
+        invalid(()->EvaluationJson.template(template("["+CRITERION.replace("100","\"100\"")+"]")));
+        invalid(()->EvaluationJson.template(template("["+CRITERION.replace("100","100.0000000000000001")+"]")));
+        invalid(()->EvaluationJson.template(template("["+CRITERION+"]").replace("\"name\":\"Evaluation\"","\"name\":\"Evaluation\",\"name\":\"Other\"")));
+        invalid(()->EvaluationJson.template(template("["+CRITERION+"]").replace("\"name\":\"Evaluation\"","\"name\":\" \"")));
+        invalid(()->EvaluationJson.template(template("["+CRITERION+"]").replace("\"criteria\":","\"published\":true,\"criteria\":")));
+    }
     private static final String SCORE="{\"criterionCode\":\"A\",\"score\":3.25,\"comment\":null,\"evidenceFileIds\":[]}";
     private static String update(String score) { return "{\"expectedVersion\":1,\"scores\":["+score+"]}"; }
     @Test void preservesExactDecimalAndNullableComment() {

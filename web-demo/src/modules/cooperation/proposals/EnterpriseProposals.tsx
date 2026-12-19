@@ -61,6 +61,7 @@ export function EnterpriseProposals({ org, cooperationId, focusProposalId, schoo
         {(!state || state === filter.key) && <strong>{filter.count}</strong>}
       </button>)}
     </div>}
+    <p className="candidate-screening-explainer">Kết quả tuyển chọn hiển thị riêng với phản hồi tiếp nhận. Dùng mã Hồ sơ để đối chiếu với màn Tuyển chọn khi chưa được chia sẻ Họ tên/MSSV.</p>
     <Notice message={error} tone="error" />{notice && <p role="status">{notice}</p>}
     {focusId && <button className="secondary" disabled={pending.size > 0} onClick={() => { if (canLeaveDemand()) { setFocusId('');setExpandedId(null); } }}>Xem tất cả ứng viên</button>}
     {loading && <p className="candidate-list-loading" role="status"><span className="spinner" />Đang tải ứng viên…</p>}

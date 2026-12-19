@@ -18,7 +18,7 @@ export function WorkspaceHandoff({ link, placementId, effectiveAt, locked, schoo
     {available && <p className="portal-handoff-ready"><Icon name="check-circle" size={18} />Không gian thực tập đã sẵn sàng.</p>}
     <p className="portal-handoff-access-note">
       {available
-        ? <><strong>Phân biệt trạng thái bàn giao và quyền truy cập:</strong> Hồ sơ tiếp nhận đã được chuyển sang Không gian thực tập. Để mở hồ sơ thành công, tài khoản cần được phân công vai trò <strong>HR thực tập</strong> đúng trường/kỳ hoặc <strong>Mentor</strong> phụ trách nhóm của sinh viên.</>
+        ? <><strong>Hồ sơ đã được bàn giao:</strong> Nhà trường mở theo quyền theo dõi đúng trường/kỳ; doanh nghiệp mở theo phân công <strong>HR thực tập</strong> hoặc <strong>Mentor</strong> phụ trách hồ sơ/nhóm. Máy chủ kiểm lại quyền khi truy cập.</>
         : 'Hồ sơ tiếp nhận đã được duyệt nhưng chưa hoàn tất đồng bộ sang Không gian thực tập. Vui lòng kiểm tra lại sau khi hệ thống hoàn tất bàn giao.'}
     </p>
     <div className="button-row"><button type="button" className="secondary" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>Chi tiết bàn giao</button>
@@ -30,7 +30,7 @@ export function WorkspaceHandoff({ link, placementId, effectiveAt, locked, schoo
         <div><dt>Điểm đến</dt><dd>Không gian thực tập</dd></div>
         <div><dt>Trạng thái bàn giao</dt><dd>{available ? 'Đã bàn giao' : 'Đang chờ bàn giao'}</dd></div>
         <div><dt>Hiệu lực từ</dt><dd>{formatDateTimeDMY(effectiveAt)}</dd></div>
-        <div><dt>Quyền mở hồ sơ</dt><dd>Kiểm tra theo phân công HR (đúng trường/kỳ) hoặc Mentor (đúng nhóm) khi mở hồ sơ</dd></div>
+        <div><dt>Quyền mở hồ sơ</dt><dd>Nhà trường đúng trường/kỳ, HR đúng phạm vi hoặc Mentor phụ trách hồ sơ/nhóm; kiểm tra lại khi mở.</dd></div>
       </dl><p>Quyền giao việc và nộp bài được kiểm tra khi mở hồ sơ thực tập.</p>
       {available && schoolOrgId && termId && caseId && <SchoolPlacementFollowUp org={schoolOrgId} termId={termId} caseId={caseId} placementId={placementId} placementState={placementState} />}
     </section>}

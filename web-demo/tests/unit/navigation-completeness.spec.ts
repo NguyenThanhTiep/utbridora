@@ -12,7 +12,7 @@ const complete=(audience:Audience)=>{
 };
 test('authorized specialist functions retain direct menu entries for every business role',()=>{
   const expected:Partial<Record<Audience,string[]>>={
-    enterprise:['enterprise:statistics','partner-discovery','partner-full','network-cases','taxonomy'],
+    enterprise:['partner-discovery','partner-full','network-cases','taxonomy'],
     school:['school-internship-cases','partner-discovery','partner-full','network-cases','taxonomy'],
     student:['evaluations','student-reports','partner-discovery','taxonomy'],
     admin:['matching-statistics','taxonomy','partner-discovery'],

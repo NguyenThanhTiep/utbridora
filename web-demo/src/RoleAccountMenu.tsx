@@ -8,6 +8,7 @@ export function RoleAccountMenu({
   triggerLabel,
   kicker,
   title,
+  subtitle,
   email,
   variant = 'portal',
   overviewLabel = 'Tổng quan',
@@ -24,6 +25,7 @@ export function RoleAccountMenu({
   triggerLabel?: string;
   kicker?: string;
   title?: string;
+  subtitle?: string;
   email?: string;
   variant?: 'portal' | 'topbar';
   overviewLabel?: string;
@@ -83,6 +85,7 @@ export function RoleAccountMenu({
             <div className="role-menu-header-meta">
               {kicker && <span className="role-menu-header-kicker">{kicker}</span>}
               <strong>{title || label}</strong>
+              {subtitle && <small>{subtitle}</small>}
               {email && <small title={email}>{email}</small>}
             </div>
           </div>

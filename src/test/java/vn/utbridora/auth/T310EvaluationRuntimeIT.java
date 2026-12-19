@@ -110,6 +110,80 @@ class T310EvaluationRuntimeIT {
 
 
     private static final String EVALUATIONS="/api/v1/t3/evaluations";
+    private static final String TEMPLATES="/api/v1/t3/mentor-evaluation-templates";
+    private Map<String,Object> templateInput(String name) {return Map.of("caseId",caseId,"name",name,"criteria",List.of(
+            Map.of("criterionCode","QUALITY","label","Quality","weight",40),Map.of("criterionCode","PROCESS","label","Process","weight",60)));}
+    @Test void mentorCreatesAndVersionsOwnGroupTemplateWithoutExtraGrantAndPreservesGradingSnapshot() throws Exception {
+        var b=login(mentor,mentorGrant);String key=id();var input=templateInput("Group assessment");
+        var created=node(b.call("POST",TEMPLATES,input,key,true),201);
+        assertEquals(created,node(b.call("POST",TEMPLATES,input,key,true),201));
+        String tid=created.get("template").get("templateId").asString();
+        assertEquals(group,created.get("groupId").asString());assertTrue(created.get("managed").asBoolean());
+        var body=new LinkedHashMap<>(draft());body.put("templateId",tid);
+        String eid=node(b.call("POST",EVALUATIONS,body,id(),true),201).get("evaluationId").asString();
+        var frozen=node(b.call("GET",path(eid),null,null,false),200);
+        var next=new LinkedHashMap<>(templateInput("Version two"));next.put("expectedVersion",1);
+        var v2=node(b.call("POST",TEMPLATES+"/"+tid+"/versions",next,id(),true),201);
+        assertEquals(2,v2.get("template").get("templateVersion").asInt());
+        assertEquals(frozen,node(b.call("GET",path(eid),null,null,false),200));
+        node(b.call("POST",TEMPLATES+"/"+tid+"/versions",next,id(),true),409);
+        var legacy=node(b.call("GET","/api/v1/t3/rubric-templates?termId="+term,null,null,false),200);
+        assertEquals(1,legacy.get("totalElements").asInt()); // Mentor templates never become school-wide.
+        var list=node(b.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),200);
+        assertEquals(2,list.get("totalElements").asInt());assertEquals("Version two",list.get("content").get(0).get("name").asString());
+        assertEquals(2,count("internship_rubric_templates","id",tid));
+        assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE resource_id=? AND action='MENTOR_EVALUATION_TEMPLATE_SAVED'",Integer.class,tid));
+    }
+    @Test void mentorTemplateRejectsWrongGroupAndCannotBeUsedThroughOriginalEvaluationApi() throws Exception {
+        var b=login(mentor,mentorGrant);var created=node(b.call("POST",TEMPLATES,templateInput("Scoped"),id(),true),201);
+        String tid=created.get("template").get("templateId").asString();
+        String different=id();jdbc.update("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES (?,?,'OTHER',1)",different,cohort);
+        var other=user(Role.ENTERPRISE,enterprise);String grant=grant("MENTOR",other.id,hr.id,hrGrant,null,different);
+        var x=login(other,grant);
+        node(x.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),404);
+        node(x.call("POST",TEMPLATES,templateInput("Invalid"),id(),true),404);
+        jdbc.update("UPDATE internship_cohort_cases SET group_id=? WHERE case_id=?",different,caseId);
+        var list=node(x.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),200);
+        assertEquals(1,list.get("totalElements").asInt());
+        var body=new LinkedHashMap<>(draft());body.put("templateId",tid);
+        node(x.call("POST",EVALUATIONS,body,id(),true),404);
+        var update=new LinkedHashMap<>(templateInput("Wrong scope"));update.put("expectedVersion",1);
+        node(x.call("POST",TEMPLATES+"/"+tid+"/versions",update,id(),true),404);
+        assertEquals(0,count("internship_evaluations","case_id",caseId));
+    }
+    @Test void mentorTemplateRevocationBlocksReplayAndHrStudentAdminCannotCreate() throws Exception {
+        var b=login(mentor,mentorGrant);String key=id();var input=templateInput("Scoped");
+        node(b.call("POST",TEMPLATES,input,key,true),201);
+        for(var a:List.of(login(hr,hrGrant),login(student,null),login(admin,null))) {
+            assertTrue(Set.of(403,404).contains(a.call("POST",TEMPLATES,input,id(),true).statusCode()));
+        }
+        node(b.call("POST",TEMPLATES,input,id(),false),403);
+        jdbc.update("UPDATE internship_context_assignments SET active=false,version=version+1 WHERE id=?",hrGrant);
+        node(b.call("POST",TEMPLATES,input,key,true),403);
+        node(b.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),403);
+    }
+    @Test void mentorTemplateInvalidWeightsAndStrictTransportHaveNoEffects() throws Exception {
+        var b=login(mentor,mentorGrant);var invalid=new LinkedHashMap<>(templateInput("Invalid"));
+        invalid.put("criteria",List.of(Map.of("criterionCode","A","label","Incomplete","weight",99.99)));
+        node(b.call("POST",TEMPLATES,invalid,id(),true),400);
+        invalid=new LinkedHashMap<>(templateInput("Unknown"));invalid.put("enterpriseOrgId",enterprise);
+        node(b.call("POST",TEMPLATES,invalid,id(),true),400);
+        node(b.call("POST",TEMPLATES,templateInput("Missing key"),null,true),400);
+        node(b.call("GET",TEMPLATES+"?caseId="+caseId+"&caseId="+caseId,null,null,false),400);
+        assertEquals(0,count("internship_mentor_template_scopes","group_id",group));
+    }
+    @Test void caseLimitedMentorCanCreateOwnTemplateButCannotReviseWholeGroupTemplate() throws Exception {
+        var b=login(mentor,mentorGrant);
+        var whole=node(b.call("POST",TEMPLATES,templateInput("Whole group"),id(),true),201);
+        String tid=whole.get("template").get("templateId").asString();
+        jdbc.update("UPDATE internship_context_assignments SET case_id=?,version=version+1 WHERE id=?",caseId,mentorGrant);
+        var mine=node(b.call("POST",TEMPLATES,templateInput("One case"),id(),true),201);
+        assertEquals(caseId,mine.get("caseId").asString());
+        var input=new LinkedHashMap<>(templateInput("Not group owner"));input.put("expectedVersion",1);
+        node(b.call("POST",TEMPLATES+"/"+tid+"/versions",input,id(),true),403);
+        var list=node(b.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),200);
+        for(var item:list.get("content")) if(item.get("template").get("templateId").asString().equals(tid)) assertFalse(item.get("managed").asBoolean());
+    }
     private String path(String evaluation) { return EVALUATIONS+"/"+evaluation; }
     private List<Map<String,Object>> scores(String quality,String process,List<String> files) {
         return List.of(Map.of("criterionCode","QUALITY","score",new java.math.BigDecimal(quality),"comment","Quality feedback","evidenceFileIds",files),

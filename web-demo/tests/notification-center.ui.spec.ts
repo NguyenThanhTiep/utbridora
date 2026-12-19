@@ -59,3 +59,77 @@ test('a meeting deep link opens the selected calendar without automatically resp
   });
   await page.goto('/trao-doi?ownerType=GROUP&ownerId='+org+'#meeting='+id);await expect(page.getByRole('button',{name:'Gửi phản hồi tham dự',exact:true})).toBeVisible();await expect(page.getByText('Cuộc họp từ thông báo',{exact:true})).toBeVisible();expect(f.mutations).toHaveLength(0);
 });
+
+async function populatedInbox(page:Page,role:string) {
+  const f=await fixture(page,role);
+  const notices=Array.from({length:30},(_,i)=>({id:`88888888-8888-4888-8888-${String(i+1).padStart(12,'0')}`,
+    category:'tasks',title:`Thông báo demo ${String(i+1).padStart(2,'0')}`,message:'Mở nội dung liên quan để kiểm tra và xử lý theo quyền hiện hành.',
+    createdAt:'2026-12-14T01:00:00Z',readAt:null,version:1,available:true,schoolOrgId:org,enterpriseOrgId:null,termId:null,emailState:'SENT'}));
+  await page.route('**/api/v1/notification-center/count',r=>r.fulfill({json:{unreadCount:30}}));
+  await page.route('**/api/v1/notification-center?*',r=>{
+    const params=new URL(r.request().url()).searchParams;
+    const result=notices.filter(n=>!params.get('search')||n.title.includes(params.get('search')!));
+    return r.fulfill({json:{content:params.has('cursor')?result.slice(25):result.slice(0,25),nextCursor:!params.has('cursor')&&result.length>25?'older-notices':null,unreadCount:30}});
+  });
+  const room='44444444-4444-4444-8444-444444444444';
+  await page.addInitScript(()=>Object.defineProperty(window,'EventSource',{value:class {addEventListener(){}close(){}}}));
+  await page.route('**/api/v1/collaboration/status',r=>r.fulfill({json:{enabled:true}}));
+  await page.route('**/api/v1/collaboration/groups',r=>r.fulfill({json:{content:[{id:org,label:'Nhóm demo'}],nextCursor:null}}));
+  await page.route('**/api/v1/collaboration/conversations?*',r=>r.fulfill({json:{id:room,state:'OPEN',version:1,latestSequence:0,lastReadSequence:0,readCursorVersion:0,unreadCount:0,capabilities:['READ']}}));
+  await page.route(`**/api/v1/collaboration/conversations/${room}/members`,r=>r.fulfill({json:{content:[],nextCursor:null}}));
+  await page.route(`**/api/v1/collaboration/conversations/${room}/messages`,r=>r.fulfill({json:{content:[],nextCursor:null}}));
+  await page.route('**/api/v1/meetings/status',r=>r.fulfill({json:{enabled:false}}));
+  return f;
+}
+
+for(const variant of [
+  {mode:'bell',role:'ADMIN',width:1280,height:720},
+  {mode:'bell',role:'SCHOOL_STAFF',width:1440,height:900},
+  {mode:'bell',role:'ENTERPRISE',width:1920,height:1080},
+  {mode:'student-bell',role:'STUDENT',width:1440,height:900},
+  {mode:'student-bell',role:'STUDENT',width:1920,height:1080},
+  {mode:'chat-tab',role:'ENTERPRISE',width:1280,height:800},
+])test(`bounded notification results keep filters accessible in ${variant.mode} ${variant.role} at ${variant.width}px`,async({page},testInfo)=>{
+  await page.setViewportSize({width:variant.width,height:variant.height});
+  const f=await populatedInbox(page,variant.role);
+  const usesBell=variant.mode!=='chat-tab';
+  if(usesBell){
+    await page.goto(variant.mode==='student-bell'?'/thuc-tap/nhiem-vu':'/tai-khoan');
+    await page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true}).click();
+  }else{
+    await page.goto('/trao-doi?ownerType=GROUP&ownerId='+org);
+    await page.getByRole('button',{name:'Mở trao đổi',exact:true}).click();
+    await page.getByRole('tab',{name:'Thông báo và email',exact:true}).click();
+  }
+  const hub=usesBell?page.getByRole('dialog',{name:'Trung tâm thông báo'}):page.locator('.unified-notification-center').filter({visible:true});
+  const list=hub.getByRole('region',{name:'Danh sách thông báo',exact:true});
+  await expect(list.locator('li')).toHaveCount(25);
+  await expect(list).toHaveCSS('overflow-y','auto');
+  expect(await list.evaluate(n=>n.scrollHeight>n.clientHeight+100&&n.clientHeight<=560)).toBe(true);
+  if(usesBell)expect(await hub.evaluate(n=>n.scrollHeight<=n.clientHeight+1&&n.getBoundingClientRect().height<=innerHeight*.9+2)).toBe(true);
+  await list.scrollIntoViewIfNeeded();await list.hover();
+  const filters=hub.locator('.notification-hub-filters');
+  // Native scrollIntoView and web fonts must settle before measuring wheel containment.
+  await page.evaluate(()=>document.fonts.ready);
+  await expect.poll(async()=>{const y=(await filters.boundingBox())!.y;await new Promise(resolve=>setTimeout(resolve,100));return Math.abs((await filters.boundingBox())!.y-y);}).toBeLessThan(0.1);
+  const before=await filters.boundingBox();
+  await page.mouse.wheel(0,500);
+  await expect.poll(()=>list.evaluate(n=>n.scrollTop)).toBeGreaterThan(0);
+  expect((await filters.boundingBox())!.y).toBeCloseTo(before!.y,0);
+  await list.focus();await page.keyboard.press('End');
+  await list.getByRole('button',{name:'Xem thông báo cũ hơn',exact:true}).click();
+  await expect(list.locator('li')).toHaveCount(30);
+  await expect(list.getByRole('button',{name:'Xem thông báo cũ hơn',exact:true})).toHaveCount(0);
+  expect(await list.evaluate(n=>n.clientHeight<=560&&n.scrollHeight>n.clientHeight)).toBe(true);
+  await list.evaluate(n=>{n.scrollTop=0;});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath(`${variant.mode}-${variant.width}.png`),fullPage:false});
+  await hub.getByRole('searchbox',{name:'Tìm thông báo',exact:true}).fill('Thông báo demo 29');
+  await expect(list.locator('li')).toHaveCount(1);
+  await expect(list.getByRole('heading',{name:'Thông báo demo 29',exact:true})).toBeVisible();
+  expect(f.mutations).toEqual([]);
+  if(usesBell){
+    await list.focus();await page.keyboard.press('Escape');await expect(hub).not.toBeVisible();
+    await expect(page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true})).toBeFocused();
+  }
+});

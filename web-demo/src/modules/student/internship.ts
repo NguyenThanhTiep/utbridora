@@ -4,7 +4,7 @@ import type { InternshipTask, TaskAssignment } from '../internship/workflow';
 
 // Contract v1.0 chưa có API "hồ sơ thực tập của tôi": caseId chỉ lấy từ phân công nhiệm vụ T3 của chính sinh viên.
 // Chưa được giao nhiệm vụ thì chưa biết caseId; không tự tạo hay đoán caseId.
-export function useMyCaseIds(userId: string) {
+export function useMyCaseIds(userId: string, refreshKey = 0) {
   const [caseIds, setCaseIds] = useState<string[] | null>(null), [error, setError] = useState<unknown>(null), [attempt, setAttempt] = useState(0);
   // Phân công của chính sinh viên, dùng để đếm việc theo trạng thái T3 trả về (không tự tính trạng thái).
   const [assignments, setAssignments] = useState<TaskAssignment[] | null>(null);
@@ -19,6 +19,6 @@ export function useMyCaseIds(userId: string) {
       setMyTasks(tasks.filter(task => task.assignments.some(a => a.studentUserId === userId)));
     }).catch(failure => { if (!c.signal.aborted) setError(failure); });
     return () => c.abort();
-  }, [userId, attempt]);
+  }, [userId, attempt, refreshKey]);
   return { caseIds, assignments, tasks: myTasks, error, retry: () => setAttempt(previous => previous + 1) };
 }

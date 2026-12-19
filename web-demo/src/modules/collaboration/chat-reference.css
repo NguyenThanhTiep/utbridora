@@ -1,0 +1,74 @@
+.chat-composer-mark { display: none; }
+.chat-day-divider time { display: inline-flex; align-items: center; gap: 7px; }
+@media (min-width: 1000px) {
+  #root#root .ux7-lumen-scope .chat-reference { --chat-gutter: 24px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation { --chat-frame-line: #b3dce4; gap: 0 14px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header {
+    position: relative; isolation: isolate; overflow: hidden; min-height: 86px; box-sizing: border-box;
+    padding: 17px 25px; border-radius: 22px 22px 0 0; border-color: #087587;
+    background: linear-gradient(115deg, #055d73 0%, #007f86 57%, #04556b 100%); color: #fff;
+  }
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header::before,
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none; width: 57%; height: 170%; border-radius: 48%;
+    background: linear-gradient(90deg, #19d8a51a, #53e4b940, #14c4b110); transform: rotate(-17deg); top: 26%; left: 32%;
+  }
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header::after { top: -135%; left: 49%; transform: rotate(-22deg); opacity: .7; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header h3 { color: #fff; font-size: 24px; font-weight: 750; line-height: 1.3; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-heading-meta { color: #e3fbff; font-size: 14px; margin-top: 4px; gap: 4px 12px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-unread { color: #e8fff7; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-conversation-heading { gap: 20px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-avatar-stack { padding-right: 22px; border-right: 1px solid #a5e9e55c; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-avatar-stack .chat-roster-avatar { width: 38px; height: 38px; border: 2px solid #dcffff; background: #c9f4f0; color: #006a77; font-size: 13px; font-weight: 750; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-avatar-stack .chat-roster-avatar + .chat-roster-avatar { margin-left: -10px; background: #e1ddf7; color: #4b4e72; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-avatar-stack .chat-roster-avatar:nth-child(3) { background: #f4fbff; color: #24485e; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-header-actions { gap: 12px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-header-search { width: clamp(200px, 23vw, 360px); padding-inline: 14px; border: 1px solid #b0e9ef66; border-radius: 16px; background: #c8f5ff26; color: #e5fbff; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-header-search input { height: 49px; font-size: 14px; color: #fff; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-header-search input::placeholder { color: #e8faff; opacity: 1; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-header-search:focus-within { outline-color: #a6f6e9; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-context-toggle { width: 48px; min-height: 48px; border: 1px solid #c4f4fa66; border-radius: 15px; background: #b7efff1c; color: #eaffff; box-shadow: 0 3px 7px #003d4c24; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-context-toggle:hover,
+  #root#root .ux7-lumen-scope .chat-reference .chat-context-toggle[aria-expanded=true] { background: #d2ffff38; color: #fff; border-color: #c4f4fa; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-main { position: relative; isolation: isolate; overflow: hidden; border-radius: 0 0 22px 22px; background: linear-gradient(135deg, #f0faff, #f5fbff 60%, #edfafc); box-shadow: 0 5px 14px #1755670b; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-main::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 15% 0 0; background: radial-gradient(ellipse 95% 35% at -18% 83%, #a3e3e32b 0%, #a3e3e32b 70%, transparent 70.4%), radial-gradient(ellipse 90% 30% at 105% 96%, #b6e9e733 0%, #b6e9e733 65%, transparent 65.4%); }
+  #root#root .ux7-lumen-scope .chat-reference .chat-messages { min-height: 320px; height: clamp(320px, calc(100dvh - 420px), 580px); max-height: clamp(320px, calc(100dvh - 420px), 580px); padding: 22px 30px; gap: 19px; scrollbar-width: thin; scrollbar-color: #8da9b7 #edf6fa; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-messages > li.chat-message { max-width: min(calc(100% - 70px), 660px); margin-left: 51px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-messages > li.chat-own { margin-left: 0; margin-right: 51px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-avatar { left: -51px; width: 38px; height: 38px; font-size: 13px; background: #dce6f5; color: #425a86; box-shadow: 0 2px 5px #10526c12; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-own .chat-avatar { left: auto; right: -51px; background: linear-gradient(135deg, #09baaa, #006b80); color: #fff; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-message-bubble { padding: 13px 17px; border: 1px solid #d5e7ed; border-radius: 7px 20px 20px; background: #fff; box-shadow: 0 3px 8px #12556c0a; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-own .chat-message-bubble { border-color: #75d5ce; border-bottom-color: #15b8a7; border-radius: 20px 20px 7px 20px; background: linear-gradient(135deg, #dcfaf5, #b7eeed); box-shadow: 0 3px 3px #008f8b20; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-sender { margin-bottom: 6px; font-size: 14px; color: #103c50; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-message-bubble > p { font-size: 15px; line-height: 1.65; margin: 5px 0; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-message-meta { margin-top: 9px; color: #45687f; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-message-meta time,
+  #root#root .ux7-lumen-scope .chat-reference .chat-delivery-status { font-size: 12px; color: #45687f; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-delivery-status svg { color: #039c9c; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-day-divider { gap: 16px; padding-block: 4px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-day-divider::before,
+  #root#root .ux7-lumen-scope .chat-reference .chat-day-divider::after { background: #badbe4; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-day-divider time { padding: 8px 18px; border-radius: 30px; background: #daf3f6; color: #0b5268; font-size: 13px; font-weight: 700; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-messages > .chat-pin-feedback { align-self: center; max-width: calc(100% - 20px); margin: 0; padding: 7px 18px; border: 1px solid #b8eddf; border-radius: 30px; background: #dcfaec; color: #153e50; font-size: 13px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-messages > .chat-pin-feedback.is-unpin { background: #edf5fa; border-color: #d5e7f0; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-pin-feedback.is-unpin .chat-pin-notice-icon { color: #628198; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-pin-notice-jump { padding-left: 12px; margin-left: 5px; border-left: 1px solid #8bd4c3; color: #007a7e; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-resource { margin-top: 12px; border: 0; padding: 0; background: transparent; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-resource > button { display: flex; align-items: center; justify-content: start; gap: 10px; min-height: 52px; padding: 12px 16px; border: 1px solid #bee8e8; border-radius: 15px; background: #f8ffffe8; color: #174258; font-size: 14px; font-weight: 650; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-resource > button svg { width: 22px; height: 22px; color: #008b98; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-resource > div { border-radius: 12px; padding: 12px; background: #ffffffb8; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-composer { margin: 12px 20px 20px; padding: 12px 14px; gap: 9px; border: 1px solid #55bac5; border-radius: 23px; background: linear-gradient(135deg, #fff, #f3fafded); box-shadow: 0 7px 12px #0e697c21; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-compose-line { align-items: stretch; gap: 12px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-compose-line > label { position: relative; border: 1px solid transparent; border-radius: 16px; background: #e5f1f6; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-composer-mark { display: block; position: absolute; pointer-events: none; top: 17px; left: 14px; color: #537c94; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-composer textarea { min-height: 56px; max-height: 140px; padding: 16px 14px 14px 46px; font-size: 15px; color: #173e53; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-composer textarea::placeholder { color: #567991; opacity: 1; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-send { min-width: 56px; min-height: 56px; border-radius: 16px; background: linear-gradient(135deg, #0baaa2, #006276); box-shadow: 0 4px 6px #066d7c24; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-send:disabled { background: #d7e9ed; color: #66848d; box-shadow: none; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-compose-options { align-items: start; gap: 6px 12px; padding-inline: 4px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-compose-options :is(.chat-attach-trigger,.chat-at-button,.chat-resource-picker>button) { min-height: 34px; padding: 5px 10px; gap: 8px; font-size: 14px; color: #163e55; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-compose-options .chat-resource-picker > button,
+  #root#root .ux7-lumen-scope .chat-reference .chat-at-button { border-left: 1px solid #b7d4df; border-radius: 0; padding-left: 20px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-compose-options .chat-at-button { font-size: 21px; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-context-panel { border-color: #b3dce4; border-radius: 18px; background: #f9fdff; }
+}

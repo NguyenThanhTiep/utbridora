@@ -76,9 +76,11 @@ public final class SyntheticDatasetImporter {
         if(!"utbridora".equals(jdbc.queryForObject("SELECT DATABASE()",String.class)))throw new IllegalStateException("Dataset requires the explicitly selected utbridora schema");
         if(jdbc.queryForObject("SELECT @@FOREIGN_KEY_CHECKS",Integer.class)!=1)throw new IllegalStateException("Foreign keys must remain enabled");
         int version=jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history WHERE success=true",Integer.class);
-        if(version!=44&&version!=49)throw new IllegalStateException("Dataset supports reviewed V44 or integrated V49 only; seed before upgrading the schema");
+        boolean importBaseline=version==44||version==49;
+        if(!importBaseline&&(version<49||jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='portable_demo_receipts'",Integer.class)!=1))
+            throw new IllegalStateException("Dataset supports reviewed V44 or integrated V49 only; seed before upgrading the schema");
         if(version>=49&&jdbc.queryForObject("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN ('organization_mandates','partner_profiles','network_connections')",Integer.class)!=3)throw new IllegalStateException("Incomplete V49 integration");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS portable_demo_receipts (fixture_id VARCHAR(64) PRIMARY KEY,sha256 CHAR(64) NOT NULL,state VARCHAR(16) NOT NULL,created_at DATETIME(6) NOT NULL)");
+        if(importBaseline)jdbc.execute("CREATE TABLE IF NOT EXISTS portable_demo_receipts (fixture_id VARCHAR(64) PRIMARY KEY,sha256 CHAR(64) NOT NULL,state VARCHAR(16) NOT NULL,created_at DATETIME(6) NOT NULL)");
         return tx.execute(status->{
             jdbc.queryForObject("SELECT lock_name FROM core_locks WHERE lock_name='GLOBAL_ADMIN' FOR UPDATE",String.class);
             var receipts=jdbc.queryForList("SELECT sha256,state FROM portable_demo_receipts WHERE fixture_id=?",ID);
@@ -86,6 +88,7 @@ public final class SyntheticDatasetImporter {
                 if(!boundHash.equals(receipts.getFirst().get("sha256")) || !"DONE".equals(receipts.getFirst().get("state")))throw new IllegalStateException("Dataset receipt/email binding changed; use a reviewed explicit replacement, never delete the receipt");
                 return new Outcome("ALREADY_IMPORTED_NO_CHANGE",2080,0,hash(bytes));
             }
+            if(!importBaseline)throw new IllegalStateException("Dataset supports reviewed V44 or integrated V49 only; seed before upgrading the schema");
             for(String table:jdbc.queryForList("SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() AND table_type='BASE TABLE'",String.class)){
                 if(!SYSTEM.contains(table) && hasExistingData(table))return new Outcome("EXISTING_DATABASE_PRESERVED",0,0,hash(bytes));
             }

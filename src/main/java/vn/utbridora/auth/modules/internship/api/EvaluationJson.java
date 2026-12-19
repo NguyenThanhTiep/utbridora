@@ -14,6 +14,25 @@ public final class EvaluationJson {
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS,
                     DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private EvaluationJson() {}
+    public static MentorTemplateDtos.Input template(String body) {
+        var n=object(body,Set.of("caseId","name","criteria"));
+        return valid(()->templateInput(n));
+    }
+    public static MentorTemplateDtos.NewVersion templateVersion(String body) {
+        var n=object(body,Set.of("caseId","name","criteria","expectedVersion"));
+        return valid(()->new MentorTemplateDtos.NewVersion(number(n.get("expectedVersion")),templateInput(n)));
+    }
+    private static MentorTemplateDtos.Input templateInput(JsonNode n) {
+        var list=n.get("criteria");
+        if(list==null || !list.isArray() || list.isEmpty() || list.size()>100) throw invalid();
+        var criteria=new ArrayList<RubricCriterion>();
+        for(var c:list) {
+            fields(c,Set.of("criterionCode","label","weight"));
+            if(!c.get("weight").isNumber()) throw invalid();
+            criteria.add(new RubricCriterion(string(c.get("criterionCode")),string(c.get("label")),c.get("weight").decimalValue()));
+        }
+        return new MentorTemplateDtos.Input(id(n.get("caseId")),string(n.get("name")),criteria);
+    }
     public static EvaluationInput create(String body) {
         var n = object(body, Set.of("caseId", "templateId", "templateVersion", "scores"));
         return valid(() -> new EvaluationInput(id(n.get("caseId")), id(n.get("templateId")), number(n.get("templateVersion")), scores(n.get("scores"))));

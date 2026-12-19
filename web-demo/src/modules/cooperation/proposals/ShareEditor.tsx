@@ -64,6 +64,7 @@ export function ShareEditor({ org, item, changed, pendingChanged, locked }: {
       });
     }}><fieldset disabled={stale || locked || command.blocked || !canShare}><legend>Thông tin cấp cho doanh nghiệp</legend>
       <p>Sinh viên đã đồng ý các mục dưới đây. Nhà trường chọn phạm vi chia sẻ cho doanh nghiệp.</p>
+      <p className="sharing-policy-warning">Cấp bản chia sẻ mới sẽ thay nguồn của hồ sơ tuyển chọn. Nếu đã phỏng vấn/làm bài hoặc công bố kết quả, hãy kiểm tra lại tuyển chọn trước khi tiếp nhận; kết quả cũ có thể không còn hiệu lực. Không thu hồi rồi cấp lại chỉ để thử hiển thị tên.</p>
       {item.shareableFields.map(field => <label key={field}><input type="checkbox" checked={selected.includes(field)}
         onChange={event => setSelected(event.target.checked ? [...selected, field] : selected.filter(value => value !== field))} />{profileFieldLabels[field] || field}</label>)}
       <label>Hiệu lực chia sẻ đến<DateInput required type="datetime-local" step="1" max={localDate(limit)} value={expiresAt} onChange={event => setExpiresAt(event.target.value)} /></label>

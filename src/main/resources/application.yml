@@ -74,9 +74,6 @@ app:
       attestation-secret: ${SIGNATURE_ATTESTATION_SECRET:}
       trust-anchors-dir: ${SIGNATURE_TRUST_ANCHORS_DIR:}
   matching:
-    advisory:
-      enabled: ${AI_ADVISORY_ENABLED:false}
-      worker-enabled: ${AI_ADVISORY_WORKER_ENABLED:false}
     semantic:
       # Optional school-only shadow processing; no public API or canonical score changes.
       enabled: ${AI_MATCHING_ENABLED:false}
@@ -127,7 +124,14 @@ management:
   endpoints:
     web:
       exposure:
+        # compose.monitoring.yaml thêm "prometheus" qua MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE; mặc định chỉ có health.
         include: health
+  metrics:
+    tags:
+      application: utbridora
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true # Cho Grafana tính thời gian phản hồi p95 theo từng API.
   endpoint:
     health:
       show-details: never

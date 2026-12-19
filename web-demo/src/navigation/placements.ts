@@ -6,15 +6,15 @@ export type Placement={group:string;audiences:readonly Audience[];surface:Surfac
 export const groupTitles:Record<string,string>={
   "overview": "Tổng quan",
   "profile": "Hồ sơ của tôi",
-  "opportunities": "Cơ hội & ứng tuyển",
+  "opportunities": "Cơ hội và ứng tuyển",
   "students": "Sinh viên",
-  "partners": "Đối tác & hợp tác",
+  "partners": "Đối tác và hợp tác",
   "internship": "Thực tập",
   "reports": "Báo cáo",
-  "organization": "Tổ chức & phân quyền",
+  "organization": "Tổ chức và phân quyền",
   "accounts": "Tài khoản hệ thống",
   "review": "Xét duyệt",
-  "audit": "Nhật ký & thống kê",
+  "audit": "Nhật ký và thống kê",
   "catalogue": "Danh mục kỹ năng",
   "network": "Mạng lưới",
   "invitations": "Lời mời của tôi",
@@ -22,6 +22,7 @@ export const groupTitles:Record<string,string>={
   "account": "Tài khoản của tôi"
 };
 export const placements:Record<ScreenId,Placement>={
+  "permission-management":{"group":"organization","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Thông tin tự xem và phạm vi quản lý được máy chủ kiểm tra riêng."},
   "conversation":{"group":"internship","audiences":["personal","student","school","enterprise","admin"],"surface":"detail","note":"Owner access is checked by the existing conversation API."},
   "screening":{"group":"opportunities","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Case visibility is checked by the existing screening API."},
   "freelance":{"group":"opportunities","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Project and Agreement commands retain their owner guards."},
@@ -72,7 +73,7 @@ export const placements:Record<ScreenId,Placement>={
 };
 export const childDestinations:readonly {id:string;screen:ScreenId;title:string;href:string;placement:Placement}[]=[
   {"id":"school:overview","screen":"school","title":"Tổng quan","href":"/school/overview","placement":{"group":"overview","audiences":["school"],"surface":"sidebar"}},
-  {"id":"school:students","screen":"school","title":"Danh sách & kích hoạt","href":"/school/students","placement":{"group":"students","audiences":["school"],"surface":"sidebar"}},
+  {"id":"school:students","screen":"school","title":"Danh sách và kích hoạt","href":"/school/students","placement":{"group":"students","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:verifications","screen":"school","title":"Xác minh doanh nghiệp","href":"/school/verifications","placement":{"group":"partners","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:cooperations","screen":"school","title":"Duyệt hợp tác","href":"/school/cooperations","placement":{"group":"partners","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:matching","screen":"school","title":"Đối chiếu hồ sơ","href":"/school/matching","placement":{"group":"internship","audiences":["school"],"surface":"sidebar"}},
@@ -89,10 +90,11 @@ export const childDestinations:readonly {id:string;screen:ScreenId;title:string;
   {"id":"enterprise:placements","screen":"demands","title":"Tiếp nhận thực tập","href":"/enterprise/placements","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:notifications","screen":"demands","title":"Thông báo","href":"/enterprise/notifications","placement":{"group":"portal","audiences":["enterprise"],"surface":"notifications"}},
   {"id":"internship:overview","screen":"internship","title":"Tổng quan HR","href":"/workspace/internship/overview","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"internship:cohorts","screen":"internship","title":"Đợt thực tập","href":"/workspace/internship/cohorts","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"internship:groups","screen":"internship","title":"Nhóm thực tập","href":"/workspace/internship/groups","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"internship:mentors","screen":"internship","title":"Người hướng dẫn","href":"/workspace/internship/mentors","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"internship:cases","screen":"internship","title":"Theo dõi Case","href":"/workspace/internship/cases","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
+  // HR opens these module-owned views from its overview and quick actions.
+  {"id":"internship:cohorts","screen":"internship","title":"Đợt thực tập","href":"/workspace/internship/cohorts","placement":{"group":"internship","audiences":["enterprise"],"surface":"tab"}},
+  {"id":"internship:groups","screen":"internship","title":"Nhóm thực tập","href":"/workspace/internship/groups","placement":{"group":"internship","audiences":["enterprise"],"surface":"tab"}},
+  {"id":"internship:mentors","screen":"internship","title":"Người hướng dẫn","href":"/workspace/internship/mentors","placement":{"group":"internship","audiences":["enterprise"],"surface":"tab"}},
+  {"id":"internship:cases","screen":"internship","title":"Theo dõi Case","href":"/workspace/internship/cases","placement":{"group":"internship","audiences":["enterprise"],"surface":"tab"}},
   {"id":"capability:projects","screen":"student-capability","title":"Dự án","href":"/ho-so/nang-luc?tab=du-an","placement":{"group":"profile","audiences":["student"],"surface":"tab"}},
   {"id":"capability:certificates","screen":"student-capability","title":"Chứng chỉ","href":"/ho-so/nang-luc?tab=chung-chi","placement":{"group":"profile","audiences":["student"],"surface":"tab"}},
   {"id":"capability:cv","screen":"student-capability","title":"CV","href":"/ho-so/nang-luc?tab=cv","placement":{"group":"profile","audiences":["student"],"surface":"tab"}},

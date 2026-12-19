@@ -7,19 +7,25 @@ export async function expectSignedIn(page: Page) {
 
 /** Follow the current grouped menu; captions stay independent of scope hints. */
 export async function openWorkspacePage(page: Page, title: string) {
-  if (title === 'Tổ chức và lời mời') title = 'Tổ chức & lời mời';
-  if (title === 'Tài khoản và phân quyền') title = 'Tài khoản & phân quyền';
-  if (title === 'Danh sách và kích hoạt') title = 'Danh sách & kích hoạt';
-  if (title === 'Thông tin chung') title = 'Thông tin & kỹ năng';
-  if (title === 'Báo cáo và đánh giá') title = 'Báo cáo & đánh giá';
-  if (title === 'Nhiệm vụ và sản phẩm') title = 'Nhiệm vụ & sản phẩm';
-  if (title === 'Lời mời và nguyện vọng') title = 'Lời mời & nguyện vọng';
+  if (title === 'Thông tin chung') title = 'Thông tin và kỹ năng';
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
+  const hrActions: Record<string, string> = {
+    'Đợt thực tập': 'Quản lý đợt thực tập',
+    'Nhóm thực tập': 'Phân nhóm thực tập',
+    'Người hướng dẫn': 'Mời người hướng dẫn',
+    'Theo dõi Case': 'Theo dõi hồ sơ thực tập',
+  };
+  if (hrActions[title]) {
+    await openWorkspacePage(page, 'Tổng quan HR');
+    await page.getByRole('navigation', { name: 'Thao tác nhanh', exact: true })
+      .getByRole('button', { name: hrActions[title], exact: true }).click();
+    return;
+  }
   if (title === 'Thông báo') {
-    const channels = page.getByRole('button', { name: 'Mở các kênh thông báo', exact: true });
+    const channels = page.getByRole('button', { name: 'Mở thông báo', exact: true });
     if (await channels.getAttribute('aria-expanded') !== 'true') await channels.click();
-    await page.getByRole('region', { name: 'Các kênh thông báo', exact: true }).getByRole('button', {
+    await page.getByRole('region', { name: 'Trung tâm thông báo', exact: true }).getByRole('button', {
       name: /^Thông báo\s*Theo không gian và phạm vi nghiệp vụ$/,
     }).click();
     return;
@@ -51,6 +57,9 @@ export async function openWorkspacePage(page: Page, title: string) {
     .filter({ has: page.getByText(caption) });
   // Children are mounted only for the expanded group. Opening a group does not
   // navigate or change the organization, role, delegation or assignment.
+  let personalEntry=false;
+  await expect.poll(async()=>{
+  if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
   const controls = await navigation.locator('.workspace-nav-toggle[aria-controls]')
     .evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-controls')!));
   for (const control of controls) {
@@ -78,11 +87,15 @@ export async function openWorkspacePage(page: Page, title: string) {
       if (await personal.count() === 1) {
         await expect(personal).toBeVisible();
         await expect(personal).toBeEnabled();
-        await personal.click();
-        return;
+        personalEntry=true;
+        return true;
       }
+      if(await account.getAttribute('aria-expanded')==='true')await account.click();
     }
   }
+  return await entry.count()===1;
+  }).toBe(true);
+  if(personalEntry){await page.locator('.role-menu-popover, #account-menu').getByRole('button',{name:title,exact:true}).click();return;}
   await expect(entry).toHaveCount(1);
   await expect(entry).toBeVisible();
   await expect(entry).toBeEnabled();

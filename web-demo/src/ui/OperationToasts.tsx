@@ -24,7 +24,7 @@ function OperationToast({ item }: { item: OperationFeedback }) {
   return <div className={'operation-toast is-' + item.tone} role={item.tone === 'error' ? 'alert' : undefined} aria-live={item.tone === 'error' ? 'assertive' : 'polite'} aria-atomic="true"
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocus={() => setFocused(true)} onBlur={blur}>
     <span className="operation-toast-icon"><Icon name={item.tone === 'success' ? 'check' : item.tone === 'error' ? 'alert' : 'info'} size={19} /></span>
-    <div className="operation-toast-copy"><strong>{item.title}</strong><p>{item.description}</p></div>
+    <div className="operation-toast-copy"><strong>{item.title}</strong><p>{item.description}</p>{item.action && <a className="operation-toast-action" href={item.action.href}>{item.action.label}</a>}</div>
     <button type="button" className="operation-toast-close" aria-label="Đóng thông báo thao tác" onClick={() => dismissOperationFeedback(item.id)}><Icon name="close" size={17} /></button>
   </div>;
 }

@@ -15,8 +15,12 @@ public class CaseLabels {
     private final WorkspaceRuntime workspace;
     private final NamedParameterJdbcTemplate jdbc;
     private final PlacementCandidateIdentity identities;
-    public CaseLabels(WorkspaceRuntime workspace,NamedParameterJdbcTemplate jdbc,PlacementCandidateIdentity identities) {
+    private final InternshipNameSharing nameSharing;
+    private final OperationsAccess operationsAccess;
+    public CaseLabels(WorkspaceRuntime workspace,NamedParameterJdbcTemplate jdbc,PlacementCandidateIdentity identities,
+            InternshipNameSharing nameSharing,OperationsAccess operationsAccess) {
         this.workspace=workspace;this.jdbc=jdbc;this.identities=identities;
+        this.nameSharing=nameSharing;this.operationsAccess=operationsAccess;
     }
     @Transactional(readOnly=true)
     public List<Label> read(Authentication actor,List<UUID> caseIds) {
@@ -24,7 +28,8 @@ public class CaseLabels {
             throw new IllegalArgumentException("Select 1 to 50 cases");
         var ids=caseIds.stream().distinct().toList();
         // Revalidate the whole selected HR/Mentor chain (or school/self scope), not client-provided IDs.
-        for(var id:ids) workspace.caseRef(actor,id);
+        var cases=new HashMap<UUID,CaseRuntime.CaseRef>();
+        for(var id:ids) cases.put(id,workspace.caseRef(actor,id));
         var sources=jdbc.query("""
             SELECT c.id,c.student_user_id,c.enterprise_org_id,c.term_id,c.state,e.name enterprise_name,t.term_code,pi.share_id
             FROM internship_cases c JOIN organizations e ON e.id=c.enterprise_org_id
@@ -43,7 +48,12 @@ public class CaseLabels {
             catch(OperationFailure denied) {
                 if(!(denied.status==403 && denied.code.equals("ACCESS_DENIED") || denied.status==404 && denied.code.equals("RESOURCE_NOT_FOUND"))) throw denied;
             }
-            result.add(new Label(s.caseId(),identity.allowedFields().contains("displayName")?identity.displayName():null,
+            var name=identity.allowedFields().contains("displayName")?identity.displayName():null;
+            var c=cases.get(s.caseId());
+            if(operationsAccess.canReadEnterpriseCase(actor,c)) {
+                name=nameSharing.workspaceName(s.student(),c.schoolOrgId().toString(),s.enterprise(),s.term(),name);
+            }
+            result.add(new Label(s.caseId(),name,
                 identity.allowedFields().contains("studentCode")?identity.studentCode():null,s.enterpriseName(),s.termCode(),s.state()));
         }
         return List.copyOf(result);

@@ -36,6 +36,7 @@ const INVITATION_STATES: Record<string, string> = {
   ACCEPTED: 'Đã chấp thuận',
   REVIEW_REQUIRED: 'Cần rà soát',
   REVOKED: 'Đã thu hồi',
+  EXPIRED: 'Đã hết hạn',
 };
 
 const EVALUATION_STATES: Record<string, string> = {
@@ -56,6 +57,17 @@ export function formatGroupCode(code: string): string {
   if (auto) return `G-${auto[1].slice(0, 6).toUpperCase()}`;
   if (uuidToken.test(code.trim())) return `#${code.trim().slice(-6).toUpperCase()}`;
   return code;
+}
+
+export function formatGroupTitle(group: { code: string; name?: string | null }, ordinal?: number): string {
+  const name = group.name?.trim();
+  if (name) return name;
+  const code = group.code.trim();
+  const demoNumber = /^utb-synth-\d{8}-v\d+-[\w-]+-(\d+)$/i.exec(code)?.[1];
+  if (demoNumber) return 'Nhóm ' + demoNumber;
+  if (ordinal !== undefined && (autoGroupCode.test(code) || uuidToken.test(code))) return 'Nhóm ' + ordinal;
+  // Older records can store a readable group label in the code field.
+  return /\s/u.test(code) ? code : 'Nhóm ' + formatGroupCode(code);
 }
 
 export function formatEntityShort(id: string, prefix = '#'): string {

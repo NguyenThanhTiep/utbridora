@@ -21,6 +21,8 @@ import vn.utbridora.auth.contracts.ActorContext;
 import vn.utbridora.auth.modules.cooperation.application.*;
 import vn.utbridora.auth.modules.cooperation.domain.DemandModels.*;
 import vn.utbridora.auth.modules.cooperation.port.OpportunityPort;
+import vn.utbridora.auth.modules.internship.api.CohortGroupDtos.CreateCohort;
+import vn.utbridora.auth.modules.internship.infrastructure.WorkspaceRuntime.BatchCases;
 import vn.utbridora.auth.modules.matching.application.MatchingService;
 import vn.utbridora.auth.modules.student.application.*;
 import vn.utbridora.auth.modules.student.api.StudentProfileDtos;
@@ -111,6 +113,20 @@ class EnterpriseProposalIT {
         } finally {SecurityContextHolder.clearContext();}
     }
     String listPath() {return "/enterprise/cooperations/"+f.cooperation().cooperationId()+"/proposals";}
+    @Test void enterpriseCanRequestTheCooperationDecisionTime() throws Exception {
+        String cooperationId = f.cooperation().cooperationId();
+        String path = "/enterprise/cooperations?termId=" + f.cooperation().termId() + "&state=APPROVED";
+        var approvalTime = jdbc.queryForObject("SELECT created_at FROM cooperation_history WHERE cooperation_id=? AND operation='APPROVE'",
+            (row, n) -> vn.utbridora.auth.operations.WorkflowValues.instant(row, "created_at"), cooperationId);
+        var ordinary = http(hr,"GET",path,null,id(12),null,false);
+        assertEquals(200, ordinary.statusCode(), ordinary.body());
+        assertFalse(ordinary.body().contains("decidedAt"));
+        var timed = http(hr,"GET",path+"&includeDecisionTime=true",null,id(12),null,false);
+        assertEquals(200, timed.statusCode(), timed.body());
+        var matching = JSON.readTree(timed.body()).get("content").valueStream()
+            .filter(row -> cooperationId.equals(row.path("cooperationId").asString())).findFirst().orElseThrow();
+        assertEquals(approvalTime, Instant.parse(matching.path("decidedAt").asString()));
+    }
     @Test void replacementAfterDeclineAppendsToTheSameBatchWithoutReusingAnOldStudent() {
         // Synthetic second identity is a prerequisite. Matching, nomination, decisions and eligibility use owner services.
         String user=key(),roster=key(),profile=key(),membership=key();
@@ -896,6 +912,65 @@ class EnterpriseProposalIT {
     private static OperationFailure failure(int status,String code,org.junit.jupiter.api.function.Executable action) {
         var f=assertThrows(OperationFailure.class,action);assertEquals(status,f.status);assertEquals(code,f.code);return f;
     }
+
+    @Test void activatedPlacementBecomesAvailableForHrAfterOutboxDelivery() {
+        enterpriseAccepted();
+        var pending = pending(Instant.now().minusSeconds(5));
+        String placementId = pending.placementId();
+        // Keep the automatic activation tick from racing the manual activation in this example.
+        var transaction = new TransactionTemplate(transactions);
+        transaction.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
+        var activated = transaction.execute(status -> {
+            var schoolActor = as(2);
+            var approved = placements.approve(schoolActor, placementId, key(),
+                new PlacementService.PlacementCommand(pending.version(), "QA-HANDOFF-APPROVE", "SCHOOL_APPROVED"));
+            return placements.activate(schoolActor, placementId, key(),
+                new PlacementService.PlacementCommand(approved.version(), "QA-HANDOFF-ACTIVATE", "SCHOOL_ACTIVATE"));
+        });
+        assertEquals("ACTIVE", activated.state());
+        assertTrue(activated.effectiveAt().isBefore(activated.startDate()
+            .atStartOfDay(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()));
+
+        var hrRequest = new org.springframework.mock.web.MockHttpServletRequest();
+        hrRequest.addHeader("X-Context-Assignment-Id", id(72));
+        var request = new org.springframework.web.context.request.ServletRequestAttributes(hrRequest);
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(request);
+        try {
+            var cohort = workspaceRuntime.createCohort(as(4), key(),
+                new CreateCohort(UUID.fromString(id(21)), "HANDOFF-" + key(), "QA handoff"));
+            var placementIds = List.of(UUID.fromString(placementId));
+            long cohortVersion = cohort.version();
+            boolean scheduledDelivery = Boolean.getBoolean("t5.week3.browser");
+            if (!scheduledDelivery) {
+                var waiting = placements.internshipLinkForSchool(as(2), id(11), placementId);
+                assertEquals("WAITING_HANDOFF", waiting.state());
+                assertNull(waiting.caseId());
+                var earlyIntake = workspaceRuntime.intake(as(4), cohort.cohortId(), key(),
+                    new BatchCases(cohortVersion, placementIds, null, null));
+                assertEquals("PLACEMENT_UNAVAILABLE", earlyIntake.items().getFirst().reasonCode());
+                cohortVersion = earlyIntake.version();
+            }
+
+            var manualWorker = new PlacementOutboxWorker(jdbc, consumer);
+            org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).until(() -> {
+                if (!scheduledDelivery) manualWorker.deliverPending();
+                return jdbc.queryForObject("SELECT COUNT(*) FROM placement_outbox WHERE placement_id=? AND state='DONE'",
+                    Integer.class, placementId) == 2;
+            });
+            var available = placements.internshipLinkForSchool(as(2), id(11), placementId);
+            assertEquals("AVAILABLE", available.state());
+            assertNotNull(available.caseId());
+            assertEquals("IN_PROGRESS", jdbc.queryForObject(
+                "SELECT state FROM internship_cases WHERE placement_id=?", String.class, placementId));
+            var result = workspaceRuntime.intake(as(4), cohort.cohortId(), key(),
+                new BatchCases(cohortVersion, placementIds, null, null));
+            assertEquals("ADDED", result.items().getFirst().outcome());
+            assertEquals(UUID.fromString(available.caseId()), result.items().getFirst().caseId());
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
     @Test void intakeCandidateIdentityRechecksRealSharePolicyExpiryAndConsentWithoutRollbackPoisoning() throws Exception {
         String policyPath="/school/terms/"+id(21)+"/profile-sharing-policy";
         var fields=List.of("displayName","studentCode","majorCode","skills","projects");
@@ -916,14 +991,16 @@ class EnterpriseProposalIT {
                 var c=cohort.cohortId();
                 java.util.function.Supplier<vn.utbridora.auth.modules.internship.infrastructure.PlacementCandidateService.Candidate> read=()->intakeCandidates.list(as(4),c,0,100).content().stream().filter(row->row.placementId().equals(approved.placementId())).findFirst().orElseThrow();
                 var visible=read.get();assertTrue(visible.selectable());assertEquals(List.of("displayName","studentCode"),visible.allowedIdentityFields());
-                assertEquals(jdbc.queryForObject("SELECT display_name FROM users WHERE id=?",String.class,id(6)),visible.displayName());
+                assertEquals(jdbc.queryForObject("SELECT full_name FROM student_rosters WHERE user_id=? AND school_org_id=?",String.class,id(6),id(11)),visible.displayName());
                 assertEquals(jdbc.queryForObject("SELECT student_code FROM student_rosters WHERE user_id=?",String.class,id(6)),visible.studentCode());
                 String original=jdbc.queryForObject("SELECT data_json FROM profile_shares WHERE id=?",String.class,share.shareId());
                 try {
                     jdbc.update("UPDATE profile_shares SET data_json=JSON_SET(data_json,'$.expiresAt',?) WHERE id=?",Instant.now().minusSeconds(1).toString(),share.shareId());
                     var expired=read.get();assertTrue(expired.selectable());assertTrue(expired.allowedIdentityFields().isEmpty());assertNull(expired.displayName());assertNull(expired.studentCode());
                 } finally {jdbc.update("UPDATE profile_shares SET data_json=? WHERE id=?",original,share.shareId());}
-                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(1L,List.of("displayName"))),id(11),key(),true).statusCode());
+                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(1L,List.of("studentCode"))),id(11),key(),true).statusCode());
+                var codeOnly=read.get();assertEquals(List.of("studentCode"),codeOnly.allowedIdentityFields());assertNull(codeOnly.displayName());assertEquals(visible.studentCode(),codeOnly.studentCode());
+                assertEquals(200,http(school,"PUT",policyPath,JSON.writeValueAsString(new SchoolSharingPolicyService.Update(2L,List.of("displayName"))),id(11),key(),true).statusCode());
                 var partial=read.get();assertEquals(List.of("displayName"),partial.allowedIdentityFields());assertNotNull(partial.displayName());assertNull(partial.studentCode());
                 consents.revoke(as(6),consent.consentId(),key(),new StudentConsentService.Revoke(consent.lineageVersion(),"STUDENT_REVOKED"));
                 var revoked=read.get();assertTrue(revoked.allowedIdentityFields().isEmpty());assertNull(revoked.displayName());assertNull(revoked.studentCode());

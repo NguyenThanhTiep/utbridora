@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useViewRouting } from '../../../routing/BrowserRouting';
 import { EmptyState, Icon, Notice } from '../../../components';
 import { ScopedDemands } from '../demand/ScopedDemands';
@@ -6,11 +6,11 @@ import { canLeaveDemand } from '../navigation';
 import { CooperationFlows, VerificationFlows } from '../WorkflowViews';
 import { PortalDashboard } from '../PortalDashboards';
 import { StudentRosterPanel } from './StudentRosterPanel';
-import { usePortalData } from './data';
+import { usePortalData, usePortalRefresh } from './data';
 import { ApprovedCooperations } from './ApprovedCooperations';
 import { ProtectedStatistics } from './ProtectedStatistics';
 import { NotificationCenter } from '../notifications/NotificationCenter';
-import { NotificationBell } from '../notifications/NotificationBell';
+import { OverviewNotifications } from './OverviewNotifications';
 import { NotificationScopeFields } from '../notifications/NotificationScopeFields';
 import { useNotifications } from '../notifications/useNotifications';
 import {useNotificationCenter} from '../../notifications/NotificationHub';
@@ -27,13 +27,12 @@ import { SchoolMatchingReport } from '../reports/SchoolMatchingReport';
 import './portal.css';
 import './features.css';
 import '../notifications/notifications.css';
-import './context-bar.css';
+import { useContextBarCollapsed } from './useContextBarCollapsed';
 import './motion.css';
 import './school-layout.css';
 import './enterprise-layout.css';
 import './enterprise-polish.css';
 import './typography.css';
-import './portal-chrome.css';
 import './summary-cards.css';
 import './school-cooperation-layout.css';
 
@@ -103,13 +102,34 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
   onLogoChange: (logo: { org: string; name: string; url: string } | null) => void;
 }) {
   const school = side === 'school';
+  const { collapsed: barCollapsed, scopeRef } = useContextBarCollapsed();
   const routing=useViewRouting(side==='school'?'school':'demands');
   const [localScope, setScope] = useState({ schoolOrgId: side === 'school' ? org : '', termId: '' });
-  const scope=routing?{schoolOrgId:school?org:routing.route.schoolId || '',termId:routing.route.termId || ''}:localScope;
+  const requestedScope=routing?{schoolOrgId:school?org:routing.route.schoolId || '',termId:routing.route.termId || ''}:localScope;
+  const { revision: dataRevision, reload: reloadData } = usePortalRefresh();
+  const scope = requestedScope;
   const termId = scope.termId;
   const schoolOrgId = school ? org : scope.schoolOrgId;
   const scopeKey = org + ':' + side + ':' + schoolOrgId + ':' + termId;
-  const data = usePortalData(org, side, termId, schoolOrgId);
+  const data = usePortalData(org, side, termId, schoolOrgId, dataRevision);
+  // Keep the overview choices independent of its selected school/term. Read only this
+  // enterprise's existing, authorized records; creation forms retain their full catalog.
+  const overview = !school && page === 'overview';
+  const allSchoolsData = usePortalData(org, side, '', '', dataRevision, overview && !!(schoolOrgId || termId));
+  const schoolSources = schoolOrgId || termId ? allSchoolsData : data;
+  const relatedSchools = useMemo(() => {
+    if (!overview) return undefined;
+    const resources = [schoolSources.demands, schoolSources.cooperations, schoolSources.verifications];
+    return {
+      ids: [...new Set([
+        ...schoolSources.demands.items.filter(row => !row.softDeletedAt).map(row => row.data.schoolOrgId),
+        ...schoolSources.cooperations.items.map(row => row.schoolOrgId),
+        ...schoolSources.verifications.items.map(row => row.data.schoolOrgId),
+      ].filter((id): id is string => typeof id === 'string' && !!id))],
+      loading: resources.some(resource => resource.loading),
+      error: resources.map(resource => resource.error).filter(Boolean).join(' '),
+    };
+  }, [overview, schoolSources.demands, schoolSources.cooperations, schoolSources.verifications]);
   const [revision, setRevision] = useState(0), [localCooperationId, setLocalCooperationId] = useState('');
   const cooperationId=routing?routing.route.cooperationId || '':localCooperationId;
   const setCooperationId=(id:string)=>{if(routing)routing.go({...routing.route,orgId:org,cooperationId:id || undefined,recordId:page==='placements' && id?id:undefined,proposalId:undefined});else setLocalCooperationId(id);};
@@ -143,14 +163,19 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
   const openTask = (target: NotificationTarget) => {
     if (canLeaveDemand()) openWorkflow(target, 'task:' + target.page + ':' + target.recordId);
   };
-  const refresh = () => { if (canLeaveDemand()) { data.reload();setRevision(value => value + 1); } };
+  const refresh = () => { if (canLeaveDemand()) { reloadData();setRevision(value => value + 1); } };
+  const openVerification = () => {
+    if (!canLeaveDemand()) return;
+    if (routing) routing.go({ kind: 'workspace', screen: 'demands', portalPage: 'verifications', orgId: org });
+    else { changeScope('', ''); navigate('verifications'); }
+  };
   const pageHeader = <PortalPageHeader side={side}
       title={page === 'overview' ? school ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp' : page === 'notifications' ? 'Trung tâm thông báo' : meta.title}
       breadcrumb={meta.title} kicker={pageMeta?.kicker || (school ? 'CỔNG NHÀ TRƯỜNG' : 'CỔNG DOANH NGHIỆP')}
       description={pageMeta?.subtitle || (school ? 'Theo dõi hồ sơ, nhu cầu và các bước hợp tác với nhà trường.' : 'Theo dõi nhu cầu, hợp tác và tiến độ tiếp nhận sinh viên.')}
       icon={page === 'overview' ? school ? 'graduation' : 'building' : meta.icon} />;
   const pageContent = <>
-    {page === 'overview' && <PortalDashboard side={side} organizationId={org} revision={data.revision} demands={data.demands} cooperations={data.cooperations} verifications={data.verifications} navigate={navigate} openTask={openTask} notifications={notifications} termId={termId} />}
+    {page === 'overview' && <PortalDashboard side={side} organizationId={org} revision={dataRevision} demands={data.demands} cooperations={data.cooperations} verifications={data.verifications} navigate={navigate} openTask={openTask} notifications={notifications} termId={termId} />}
     {page === 'students' && school && <StudentRosterPanel org={org} viewerId={viewerId} termId={termId} onTermChange={value => { if (canLeaveDemand()) changeScope(org, value); }} embedded />}
     {page === 'demands' && !school && <ScopedDemands key={'d:' + revision} organizationId={org} cooperations={data.cooperations} schoolOrgId={schoolOrgId} termId={termId} />}
     {page === 'statistics' && !school && <ProtectedStatistics org={org} demands={data.demands} navigate={navigate} />}
@@ -179,19 +204,20 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
   return <>
     <PortalChrome
       org={org}
+      side={side}
       revision={revision}
       fullDirectory={grants.some(grant => grant.organizationId === org && grant.permissions.includes('partner:directory:read'))}
-      notifications={<NotificationBell store={notifications} open={() => navigate('notifications')} />}
+      notifications={<OverviewNotifications title="Thông báo nghiệp vụ" store={notifications} open={openNotification} viewAll={() => navigate('notifications')} />}
       onLogoChange={onLogoChange}
-      actions={
-        <button type="button" className="secondary portal-refresh-btn" disabled={data.cooperations.loading || data.verifications.loading || (!school && data.demands.loading)} onClick={refresh}>
-          <Icon name="refresh" size={15} />Tải lại dữ liệu
-        </button>
-      }
     />
-    <div className={'portal-context-bar is-' + side}><div className="portal-context-group">{organizationPicker}
-      <NotificationScopeFields org={org} side={side} {...scope} change={(schoolOrgId, value) => { if (canLeaveDemand()) changeScope(schoolOrgId, value); }} />
-    </div></div>
+    <div ref={scopeRef} className={'portal-context-bar is-' + side + (barCollapsed ? ' is-collapsed' : '')} aria-hidden={barCollapsed}>
+      <div className="portal-context-fields" inert={barCollapsed}>
+        {organizationPicker}
+        <NotificationScopeFields org={org} side={side} {...scope} relatedSchools={relatedSchools}
+          startVerification={openVerification}
+          change={(schoolOrgId, value) => { if (canLeaveDemand()) changeScope(schoolOrgId, value); }} />
+      </div>
+    </div>
     <div key={page + ':' + scopeKey} className={'portal-page-stage' + (page === 'overview' ? ' is-overview' : '')}>
       {pageHeader}
       {page === 'overview' ? pageContent : <div className={'portal-subpage-sheet ' + (school ? 'school-page-' + page : 'enterprise-page enterprise-page-' + page)}>{pageContent}</div>}

@@ -1,93 +1,114 @@
+// Regression coverage for retiring the school AI panel while retaining manual matching.
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 const evidence = process.env.ADVISORY_EVIDENCE_DIRECTORY || 'test-results/advisory';
 const id = 'a17e2026-1121-4000-8000-000000000001';
-const b = 'a17e2026-1121-4000-8000-000000000002';
-const expiresAt = '2030-01-01T00:00:00Z';
-const rows = [{ studentUserId: b, position: 1, rank: 1, fitScore: 70, semanticScore: .8, scoreStatus: 'SCORED', limited: false },
-  { studentUserId: id, position: 2, rank: null, fitScore: 100, semanticScore: null, scoreStatus: 'NO_CONTENT', limited: null }];
+const second = 'a17e2026-1121-4000-8000-000000000002';
+const run = { matchRunId: id, demandId: id, demandVersion: 2, criteriaVersion: 1,
+  criteriaHash: 'a'.repeat(64), datasetSnapshotId: id, profileSnapshotVersion: 'b'.repeat(64),
+  ruleVersion: 'strict-v1', taxonomyVersion: 'tax-v1', scoringVersion: 'preferred-v1', state: 'COMPLETED' };
+const matches = [id, second].map((studentUserId, i) => ({ studentUserId, profileSnapshotId: studentUserId,
+  profileVersion: 1, relevantHash: 'c'.repeat(64), overallStatus: 'MATCH', fitScore: 80 - i * 10, details: [] }));
+const cooperate = { cooperationId: id, demandId: id, termId: id, state: 'APPROVED', version: 4 };
+const capacity = { quantity: 2, placedCount: 0, activeReservations: 0, openForNomination: 2, batchVersion: null };
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/v1/**', async route => {
-    const path = new URL(route.request().url()).pathname;
-    if (path === '/api/v1/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'synthetic' } });
-    if (path.endsWith('/advisories') && route.request().method() === 'POST') return route.fulfill({ status: 202, json: { advisoryId: id, matchRunId: id, acceptedAt: '2026-11-21T00:00:00Z' } });
-    if (path.endsWith('/items')) return route.fulfill({ json: { state: 'READY', eligibleCount: 2, scoredCount: 1, coverage: .5, totalPages: 1, content: rows } });
-    if (path.endsWith('/nomination-candidates')) return route.fulfill({ json: { demandVersion: 2, criteriaVersion: 1, cooperationVersion: 4, batchVersion: null, capacity: { openForNomination: 2 }, candidates: { totalPages: 1, content: rows.map(row => ({ match: { studentUserId: row.studentUserId }, selectable: true })) } } });
-    if (path.endsWith('/nominate')) return route.fulfill({ status: 201, json: { items: [{ studentUserId: b }], batchVersion: 1 } });
-    if (path.endsWith('/profile')) return route.fulfill({ json: { data: { displayName: path.includes(b) ? 'Sinh viên B' : 'Sinh viên A', studentCode: path.includes(b) ? 'SYN002' : 'SYN001' } } });
-    return route.fulfill({ json: { state: 'READY', expiresAt, versions: { policyVersion: 'semantic-desc-canonical-tie-v1', templateVersion: 'school-advisory-text-v1' } } });
+    const request = route.request();
+    const url = new URL(request.url()), endpoint = url.pathname;
+    if (endpoint === '/api/v1/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'synthetic' } });
+    if (endpoint === '/api/v1/terms') return route.fulfill({ json: { content: [{ termId: id, schoolOrgId: id, termCode: 'DEMO', name: 'Kỳ demo' }], totalPages: 1 } });
+    if (endpoint === '/api/v1/taxonomy/skills') return route.fulfill({ json: { skills: { content: [], totalPages: 1 } } });
+    if (endpoint.endsWith('/majors')) return route.fulfill({ json: [{ code: '7480201', name: 'Công nghệ thông tin' }] });
+    if (endpoint === '/api/v1/school/cooperations') return route.fulfill({ json: { content: [cooperate], totalPages: 1 } });
+    if (endpoint === `/api/v1/school/cooperations/${id}`) return route.fulfill({ json: { cooperation: cooperate, demand: {
+      demandId: id, state: 'READY', version: 2, criteriaVersion: 1, validationState: 'VALID', softDeletedAt: null,
+      data: { title: 'Thực tập phát triển phần mềm', quantity: 2, termId: id, schoolOrgId: id,
+        required: { majorCodes: ['7480201'], skills: [], dateRange: { startDate: '2026-12-01', endDate: '2026-12-31' } } },
+    } } });
+    if (endpoint === '/api/v1/matching/evaluate') return route.fulfill({ json: { audience: 'SCHOOL', summary: { run, matched: 2, missingData: 0, notMatched: 0 } } });
+    if (endpoint.endsWith('/candidates')) return route.fulfill({ json: { run,
+      results: { content: matches, page: 0, size: 25, totalElements: 2, totalPages: 1 }, annotations: {}, reviewedMatchingCount: 0,
+      capabilities: { canSearchNames: true, canReviewPreferences: true, canManageAcademics: false },
+    } });
+    if (endpoint.endsWith('/capacity')) return route.fulfill({ json: capacity });
+    if (endpoint.endsWith('/nomination-candidates')) return route.fulfill({ json: {
+      candidates: { content: matches.map(match => ({ match, selectable: true, reasonCode: null })), totalPages: 1 },
+    } });
+    if (endpoint.endsWith('/profile')) return route.fulfill({ json: {
+      studentUserId: endpoint.includes(second) ? second : id, allowedFields: ['studentCode', 'displayName', 'majorCode', 'skills'],
+      data: { displayName: endpoint.includes(second) ? 'Sinh viên B' : 'Sinh viên A', studentCode: endpoint.includes(second) ? 'SYN002' : 'SYN001', majorCode: '7480201', skills: [] },
+    } });
+    if (endpoint.endsWith('/nominate')) return route.fulfill({ status: 201, json: { items: [{ studentUserId: id }], batchVersion: 1 } });
+    return route.fulfill({ status: 404, json: { errorCode: 'UNEXPECTED_TEST_REQUEST' } });
   });
-  await page.goto('/tests/fixtures/advisory.html');
 });
-test('shows reordered score, null status, coverage and no automatic selections', async ({ page }) => {
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await expect(page.getByText('Sinh viên B', { exact: true })).toBeVisible();
-  await expect(page.getByText('Đã có điểm cho 1/2 hồ sơ', { exact: false })).toBeVisible();
-  await expect(page.getByText('Gợi ý #1 · 0.800000')).toBeVisible();
-  await expect(page.getByText('Chưa có điểm AI', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Đề cử 0 sinh viên đã chọn' })).toBeDisabled();
-  await expect(page.getByRole('checkbox').first()).not.toBeChecked();
-  await page.screenshot({ path: path.join(evidence, 'advisory-desktop.png'), fullPage: true });
-});
-test('staff choice calls existing nomination endpoint with freshly loaded versions', async ({ page }) => {
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Chọn hồ sơ vị trí 1' }).check();
+
+async function evaluate(page: import('@playwright/test').Page, query = '') {
+  await page.goto('/tests/fixtures/advisory.html' + query);
+  await page.getByRole('button', { name: 'Chạy Matching', exact: true }).click();
+  await expect(page.getByText('Sinh viên A', { exact: true })).toBeVisible();
+}
+
+for (const width of [1440, 390]) {
+  test(`manual results have no AI panel or advisory requests at ${width}px, even with legacy grants`, async ({ page }) => {
+    const advisoryRequests: string[] = [];
+    page.on('request', request => { if (request.url().includes('/advisories')) advisoryRequests.push(request.url()); });
+    await page.setViewportSize({ width, height: 1000 });
+    await evaluate(page);
+    await expect(page.getByText('Sinh viên B', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tạo.*gợi ý/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Gợi ý AI', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'Chọn sinh viên SYN001' })).not.toBeChecked();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.getByRole('button', { name: 'Chạy lại Matching', exact: true }).click();
+    await expect(page.getByText('Sinh viên A', { exact: true })).toBeVisible();
+    expect(advisoryRequests).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: path.join(evidence, `manual-matching-${width}.png`), fullPage: true });
+  });
+}
+
+test('manual nomination retains explicit selection, canonical versions and handoff', async ({ page }) => {
+  await evaluate(page);
+  await expect(page.getByRole('button', { name: 'Đề cử sinh viên đã chọn', exact: true })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'Chọn sinh viên SYN001' }).check();
   const sent = page.waitForRequest(request => request.url().endsWith('/nominate') && request.method() === 'POST');
-  await page.getByRole('button', { name: 'Đề cử 1 sinh viên đã chọn' }).click();
-  expect((await sent).postDataJSON()).toEqual({ studentUserIds: [b], expectedDemandVersion: 2, expectedCriteriaVersion: 1, expectedCooperationVersion: 4, expectedBatchVersion: null });
-  await expect(page).toHaveTitle('nomination-sent');
+  await page.getByRole('button', { name: 'Đề cử (1)', exact: true }).click();
+  expect((await sent).postDataJSON()).toEqual({ studentUserIds: [id], expectedDemandVersion: 2,
+    expectedCriteriaVersion: 1, expectedCooperationVersion: 4, expectedBatchVersion: null });
+  await page.getByRole('button', { name: 'Mở Đề xuất sinh viên →' }).click();
+  await expect(page).toHaveTitle('manual-nomination-sent');
 });
-test('permission revoked during focus refresh clears scores and selection', async ({ page }) => {
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Chọn hồ sơ vị trí 1' }).check();
-  await page.route(`**/matching/advisories/${id}`, route => route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } }));
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByText('Gợi ý #1 · 0.800000')).toHaveCount(0);
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-});
-test('lost nomination acknowledgement retries identical body and idempotency key', async ({ page }) => {
+
+test('lost nomination acknowledgement retains the same idempotency key', async ({ page }) => {
   const sent: { body: string | null; key: string | undefined }[] = [];
   await page.route('**/nominate', route => {
     sent.push({ body: route.request().postData(), key: route.request().headers()['idempotency-key'] });
-    return route.fulfill(sent.length === 1 ? { status: 503, json: { errorCode: 'TRANSIENT_FAILURE' } } : { status: 201, json: { items: [{ studentUserId: b }] } });
+    return route.fulfill(sent.length === 1 ? { status: 503, json: { errorCode: 'TRANSIENT_FAILURE' } }
+      : { status: 201, json: { items: [{ studentUserId: id }], batchVersion: 1 } });
   });
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Chọn hồ sơ vị trí 1' }).check();
-  await page.getByRole('button', { name: 'Đề cử 1 sinh viên đã chọn' }).click();
-  await page.getByRole('button', { name: 'Kiểm tra kết quả lần đề cử trước' }).click();
-  await expect(page).toHaveTitle('nomination-sent');
-  expect(sent).toHaveLength(2); expect(sent[1]).toEqual(sent[0]);
+  await evaluate(page);
+  await page.getByRole('checkbox', { name: 'Chọn sinh viên SYN001' }).check();
+  await page.getByRole('button', { name: 'Đề cử (1)', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Không thể xử lý yêu cầu. Vui lòng thử lại sau.');
+  await page.getByRole('button', { name: 'Đề cử (1)', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Mở Đề xuất sinh viên →' })).toBeVisible();
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toEqual(sent[0]);
+  expect(sent[0].key).toBeTruthy();
 });
-test('disabled feature reports fallback without invoking nomination', async ({ page }) => {
-  let nominated = false;
-  page.on('request', request => { if (request.url().endsWith('/nominate')) nominated = true; });
-  await page.route(`**/matching/runs/${id}/advisories`, route => route.fulfill({ status: 503, json: { errorCode: 'AI_ADVISORY_DISABLED' } }));
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('chưa được bật');
-  expect(nominated).toBe(false);
+
+test('full capacity still prevents manual selection', async ({ page }) => {
+  await page.route('**/capacity', route => route.fulfill({ json: { ...capacity, placedCount: 2, openForNomination: 0 } }));
+  await evaluate(page);
+  await expect(page.getByRole('checkbox', { name: 'Chọn sinh viên SYN001' })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: 'Chọn sinh viên SYN002' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Đề cử sinh viên đã chọn', exact: true })).toBeDisabled();
 });
-test('expiry clears visible scores and selections without another click', async ({ page }) => {
-  await page.route(`**/matching/advisories/${id}`, route => route.fulfill({ json: { state: 'READY', expiresAt: new Date(Date.now() + 2000).toISOString(), versions: { policyVersion: 'semantic-desc-canonical-tie-v1', templateVersion: 'school-advisory-text-v1' } } }));
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Chọn hồ sơ vị trí 1' }).check();
-  await expect(page.getByText('Gợi ý #1 · 0.800000')).toHaveCount(0, { timeout: 6000 });
+
+test('legacy AI permissions alone do not enable nomination or show AI controls', async ({ page }) => {
+  await evaluate(page, '?readonly=1');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByRole('status')).toContainText('hết hạn');
-});
-test('narrow screen remains readable without horizontal overflow', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await expect(page.getByText('Sinh viên B', { exact: true })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: path.join(evidence, 'advisory-mobile.png'), fullPage: true });
-});
-test('late item response cannot restore scores after expiry', async ({ page }) => {
-  await page.route(`**/matching/advisories/${id}`, route => route.fulfill({ json: { state: 'READY', expiresAt: new Date(Date.now() + 300).toISOString(), versions: { policyVersion: 'semantic-desc-canonical-tie-v1', templateVersion: 'school-advisory-text-v1' } } }));
-  await page.route('**/items?page=0&size=25', async route => { await new Promise(resolve => setTimeout(resolve, 800)); await route.fulfill({ json: { state: 'READY', eligibleCount: 2, scoredCount: 1, coverage: .5, totalPages: 1, content: rows } }); });
-  const delivered = page.waitForResponse(response => response.url().endsWith('/items?page=0&size=25'));
-  await page.getByRole('button', { name: 'Tạo gợi ý AI', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('hết hạn');
-  await delivered;
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByText('Gợi ý #1 · 0.800000')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Đề cử|gợi ý AI/ })).toHaveCount(0);
 });

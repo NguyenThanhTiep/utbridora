@@ -16,4 +16,6 @@ public class SchoolDelegationController {
     public Delegation grant(Authentication a,@PathVariable String termId,@RequestHeader("Idempotency-Key") String key,@RequestBody String data) {return service.grant(a,termId,key,body(data,Grant.class));}
     @DeleteMapping("/school/delegations/{id}")
     public RevocationAck revoke(Authentication a,@PathVariable String id,@RequestHeader("Idempotency-Key") String key,@RequestBody String data) {return service.revoke(a,id,key,body(data,Revoke.class));}
+    @PutMapping("/school/delegations/{id}")
+    public Delegation amend(Authentication a,@PathVariable String id,@RequestHeader("Idempotency-Key") String key,@RequestBody String data) {return service.amend(a,id,key,body(data,Amend.class));}
 }

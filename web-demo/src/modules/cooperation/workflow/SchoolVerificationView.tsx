@@ -240,7 +240,7 @@ export function SchoolVerificationView({
             <span className="kpi-card-bottom">
               <strong className="kpi-card-value">{card.count}</strong>
               <span className="kpi-card-hint" aria-hidden="true">
-                {stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : 'Xem danh sách →'}
+                {stateFilter === card.state ? 'Đang lọc · Bỏ lọc' : 'Xem danh sách'}
               </span>
             </span>
           </button>

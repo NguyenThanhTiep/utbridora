@@ -35,7 +35,7 @@ public class SchoolMatchingStudents implements SchoolMatchingStudentPort {
         if(loadIdentities && (names || codes)) {
             // Same current T1 school/term field mask as profile projections. Never search hidden fields.
             final boolean showNames=names,showCodes=codes;
-            jdbc.query("SELECT e.user_id,u.display_name,r.student_code FROM student_term_eligibilities e JOIN student_rosters r ON r.id=e.student_roster_id JOIN users u ON u.id=e.user_id JOIN student_profiles p ON p.user_id=e.user_id WHERE e.school_org_id=? AND e.term_id=?",
+            jdbc.query("SELECT e.user_id,r.full_name,r.student_code FROM student_term_eligibilities e JOIN student_rosters r ON r.id=e.student_roster_id AND r.user_id=e.user_id AND r.school_org_id=e.school_org_id JOIN users u ON u.id=e.user_id JOIN student_profiles p ON p.user_id=e.user_id WHERE e.school_org_id=? AND e.term_id=?",
                 r->{identities.put(r.getString(1),new Identity(showNames?r.getString(2):null,showCodes?r.getString(3):null));},school,term);
         }
         boolean review=allowed(auth,school,term,"student:preference:school:review");

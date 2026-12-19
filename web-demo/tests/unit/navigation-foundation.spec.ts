@@ -22,7 +22,8 @@ for(const fixture of baseline.scenarios)test('legacy entry/default parity: '+fix
   const me:Me={userId:'viewer',displayName:'Synthetic',email:'synthetic@example.test',memberships:fixture.grants.map(({role,organizationId})=>({role,organizationId}))};
   const route=fixture.destination?view(fixture.destination.screen,{orgId:fixture.destination.orgId}):view('account');
   const adminReview=fixture.grants.some(g=>g.role==='ADMIN'&&g.organizationId===null&&g.permissions.includes('organization:admin:review'));
-  const additions=['conversation','screening','freelance',...(adminReview?['community-reviews-admin','public-articles-admin']:[])];
+  // The self-service permission hub is the only new universal entry. It does not change any business entry or landing.
+  const additions=['permission-management','conversation','screening','freelance',...(adminReview?['community-reviews-admin','public-articles-admin']:[])];
   expect(entryScreens(me,fixture.grants,route).map(s=>s.id)).toEqual([...additions,...fixture.expected.menuIds]);
   expect(defaultDestination(me,fixture.grants)).toEqual(fixture.expected.defaultDestination);
   expect(defaultPortalSide(fixture.grants)).toBe(fixture.expected.portalSide);
@@ -30,9 +31,19 @@ for(const fixture of baseline.scenarios)test('legacy entry/default parity: '+fix
 });
 
 test('mapping covers every screen and child including student self cases',()=>{
-  expect(screens).toHaveLength(47);expect(childDestinations).toHaveLength(28);
+  expect(screens).toHaveLength(48);expect(childDestinations).toHaveLength(28);
   expect(Object.keys(placements).sort()).toEqual([...entries].sort());
-  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(75);
+  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(76);
+});
+test('self permission hub is discoverable in each audience without adding any mutation authority',()=>{
+  for(const audience of ['personal','student','school','enterprise','admin'] as const){
+    const context:NavigationContext={audience},contextKey=navigationContextKey('viewer',context);
+    const model=buildNavigation({viewerId:'viewer',context,entryIds:['permission-management'],facts:{'permission-management':{status:'entry',contextKey,source:'self-overview-api'}}});
+    const entries=model.groups.flatMap(group=>group.items);
+    expect(entries.map(entry=>entry.id)).toEqual(['permission-management']);
+    expect(entries[0].route).toEqual(view('permission-management'));
+    expect(entries.every(entry=>!('canMutate' in entry))).toBe(true);
+  }
 });
 test('combined modules remain discoverable in every audience without changing owner authority',()=>{
   for(const audience of ['personal','student','school','enterprise','admin'] as const){
@@ -84,6 +95,16 @@ test('Mentor gets assigned groups without inferring HR sections',()=>{
   const model=buildNavigation({viewerId:'viewer',context:{audience:'enterprise',internshipKind:'MENTOR',assignmentId:'validated-fixture'},entryIds:['internship']});
   expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(['internship:overview']);
   expect(model.groups[0].items[0].title).toBe('Nhóm được giao');
+});
+
+test('HR keeps a single overview in the sidebar and contextual routes for all four actions',()=>{
+  const context:NavigationContext={audience:'enterprise',internshipKind:'HR',assignmentId:'validated'};
+  const contextKey=navigationContextKey('viewer',context);
+  const model=buildNavigation({viewerId:'viewer',context,entryIds:['internship'],facts:{internship:{contextKey,status:'entry',source:'current-assignment-api'}}});
+  expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(['internship:overview']);
+  const actions=model.contextual.filter(n=>n.id.startsWith('internship:'));
+  expect(actions.map(n=>n.route?.section)).toEqual(['cohorts','groups','mentors','cases']);
+  expect(actions.every(n=>n.status==='entry')).toBe(true);
 });
 test('notifications keep separate channels and detail routes do not invent IDs',()=>{
   const model=buildNavigation({viewerId:'viewer',context,entryIds:entries});

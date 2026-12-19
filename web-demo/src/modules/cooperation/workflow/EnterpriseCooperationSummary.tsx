@@ -37,7 +37,7 @@ export function EnterpriseCooperationSummary({ detail, schoolName, termName, bus
       <div className="enterprise-coop-detail-title"><p className="enterprise-coop-eyebrow">Đề nghị hợp tác</p><h3 ref={heading} tabIndex={-1}>{data.title}</h3>
         <p className="enterprise-coop-detail-context">
           <span>{schoolName || 'Trường đối tác'}</span>
-          {termName && <><span aria-hidden="true">·</span><span>Kỳ {termName}</span></>}
+          {termName && <><span aria-hidden="true">·</span><span>{termName}</span></>}
           <span aria-hidden="true">·</span>
           <span>{cooperation.submissionNo > 0 ? `Lần gửi ${cooperation.submissionNo}` : 'Chưa gửi hồ sơ'}</span>
         </p>

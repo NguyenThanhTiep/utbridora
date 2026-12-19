@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "status": "IMPLEMENTATION_REGISTRY_NOT_USER_OR_DEPLOYMENT_ACCEPTANCE",
+  "scope": "Student grants and revocations for sharing their name with the enterprise on an internship case.",
+  "actions": [
+    {"action":"INTERNSHIP_NAME_SHARE_GRANTED","resourceType":"internship_case","metadata":["recipientOrgId","version"]},
+    {"action":"INTERNSHIP_NAME_SHARE_REVOKED","resourceType":"internship_case","metadata":["recipientOrgId","version"]}
+  ]
+}

@@ -493,11 +493,11 @@
 .partner-page .partner-connections-banner-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 11px; background: #ddf4ec; color: #087b68; }
 .partner-page .partner-banner-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border: 1px solid #d5e8e1; border-radius: 999px; background: #fff; color: #142f40; font-size: 12.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04); }
 .partner-page .partner-banner-pill > .icon { color: #0b927c; flex-shrink: 0; }
-.partner-page .partner-workflow .partner-connection-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 0 0 10px; border: 0; border-bottom: 1px solid #e6edf4; border-radius: 0; background: transparent; }
-.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs { display: flex; flex-wrap: wrap; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 6px; margin-bottom: -11px; }
-.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs > button.secondary { min-height: 38px; padding: 8px 12px 10px; border: 0; border-bottom: 2.5px solid transparent; border-radius: 0; background: transparent; color: #64748b; font-size: 13px; font-weight: 600; box-shadow: none; }
-.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs > button.secondary:hover { color: #0f172a; background: transparent; }
-.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs > button[aria-pressed=true] { background: transparent; color: #087b68; border-color: transparent; border-bottom-color: #0b927c; }
+.partner-page .partner-workflow .partner-connection-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; padding: 0 0 12px; border-bottom: 1px solid #e6edf4; }
+.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 4px; border: 1px solid #deebe7; border-radius: 11px; background: #f3f8f6; }
+.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs > button.secondary { min-height: 36px; margin: 0; padding: 6px 11px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #475e70; font-size: 13px; font-weight: 600; box-shadow: none; }
+.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs > button.secondary:hover { color: #086b59; background: #e7f4ee; }
+.partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs > button.secondary[aria-pressed=true] { background: #fff; color: #086b59; border-color: #c4e5da; box-shadow: 0 1px 3px #102f3d12; }
 .partner-page .partner-workflow .partner-connection-toolbar .partner-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .partner-page .partner-workflow .partner-connection-toolbar .partner-filters label { margin: 0; flex: 0 0 auto; }
 .partner-page .partner-workflow .partner-connection-toolbar .partner-filters select { width: auto; height: 36px; min-height: 36px; padding: 4px 32px 4px 12px; border: 1px solid #dce6f0; border-radius: 9px; font-size: 13px; min-width: 148px; background-color: #fff; }
@@ -563,7 +563,6 @@
 @media (max-width: 780px) {
   .partner-page .partner-connections-sheet { padding: 14px; }
   .partner-page .partner-connections-banner { padding: 14px; }
-  .partner-page .partner-workflow .partner-connection-toolbar .partner-filter-tabs { margin-bottom: 0; }
   .partner-page .partner-connection-table-wrap { border: 0; border-radius: 0; background: transparent; overflow: visible; }
   .partner-page .partner-connection-table thead { display: none; }
   .partner-page .partner-connection-table, .partner-page .partner-connection-table tbody { display: block; width: 100%; }

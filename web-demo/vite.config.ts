@@ -31,6 +31,9 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), partnerNetwork],
   server: {
     headers:process.env.E2E_CSP?{'Content-Security-Policy':process.env.E2E_CSP}:undefined,
-    proxy: { '/api': loadEnv(mode, '.', 'API_').API_PROXY_TARGET || 'http://localhost:8080' },
+    proxy: {
+      '/api/v1/files': loadEnv(mode, '.', 'API_').API_FILE_PROXY_TARGET || loadEnv(mode, '.', 'API_').API_PROXY_TARGET || 'http://localhost:8080',
+      '/api': loadEnv(mode, '.', 'API_').API_PROXY_TARGET || 'http://localhost:8080',
+    },
   },
 }));

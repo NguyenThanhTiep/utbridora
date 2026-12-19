@@ -43,19 +43,32 @@ public class StudentProfileService {
     private final vn.utbridora.auth.modules.taxonomy.port.TaxonomyReferencePort taxonomy;
     private final vn.utbridora.auth.modules.matching.port.CompletenessPort completeness;
     private final FileReadPort files;
+    private final StudentAcademicIdentity academicIdentity;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
 
     public StudentProfileService(StudentProfileRepository profiles,MembershipRepository memberships,
                                  AuthorizationPolicy policy,AuditService audit,StudentTermScopePort terms,OperationLedger operations,
                                  ProfileReferenceValidator references,AcademicCatalogService catalogs,
                                  vn.utbridora.auth.modules.taxonomy.port.TaxonomyReferencePort taxonomy,
-                                 vn.utbridora.auth.modules.matching.port.CompletenessPort completeness,FileReadPort files) {
+                                 vn.utbridora.auth.modules.matching.port.CompletenessPort completeness,FileReadPort files,
+                                 StudentAcademicIdentity academicIdentity) {
         this.profiles=profiles;this.memberships=memberships;this.policy=policy;this.audit=audit;this.terms=terms;
         this.operations=operations;
         this.references=references;
         this.catalogs=catalogs;this.taxonomy=taxonomy;
         this.completeness=completeness;
         this.files=files;
+        this.academicIdentity=academicIdentity;
+    }
+
+    public record AcademicIdentityView(String studentUserId,String schoolOrgId,String termId,String fullName,String studentCode) {}
+    @Transactional(readOnly=true)
+    public AcademicIdentityView academicIdentity(Authentication auth,String termId) {
+        requireStudent(auth,READ);
+        if(!ProfileInputParser.isUuid(termId)) throw StudentProfileException.of(400,"INVALID_REQUEST","Mã học kỳ chưa hợp lệ.");
+        String term=termId.toLowerCase(Locale.ROOT),school=schoolOf(auth,term,READ),student=actor(auth);
+        var identity=academicIdentity.find(student,school,term).orElseThrow(StudentProfileService::notFound);
+        return new AcademicIdentityView(student,school,term,identity.fullName(),identity.studentCode());
     }
 
     @Transactional(readOnly=true)

@@ -25,8 +25,8 @@ async function fixture(page: Page, options: { enabled?: boolean; uncertain?: boo
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
   await page.goto('/tests/fixtures/weekly-report-share.html');
-  await page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }).selectOption(caseId);
-  await page.getByRole('button', { name: /^Tuần từ 30\/11\/2026/ }).click(); await expect(page.getByText(source, { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }).selectOption(caseId);
+  await page.getByRole('button', { name: /^Tuần (?:từ )?30\/11\/2026/ }).click(); await expect(page.getByText(source, { exact: true })).toBeVisible();
   return { sends, groupReads: () => groupsReads, revoke: () => { ownerAllowed = false; } };
 }
 
@@ -39,21 +39,22 @@ test('owner report flow shares only a reference, without requiring an existing t
 
 test('uncertain report sharing freezes the destination and retries the exact operation', async ({ page }) => {
   const api = await fixture(page, { uncertain: true });
-  await page.getByText('Tìm hồ sơ chưa có nhiệm vụ', { exact: true }).click(); await page.getByLabel('Mã hồ sơ thực tập', { exact: true }).fill(caseId);
-  await page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true }).fill('2026-12-07');
-  await page.getByLabel('Việc đã làm', { exact: true }).fill('Prepared new report'); await page.getByLabel('Kế hoạch tiếp theo', { exact: true }).fill('Next week');
-  await expect(page.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: '+ Tạo báo cáo tuần', exact: true })).toBeEnabled();
+  await page.getByText('Tìm hồ sơ chưa có nhiệm vụ',{exact:true}).click();
+  await page.getByLabel('Mã hồ sơ thực tập',{exact:true}).fill(caseId);
+  await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();
   await page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await page.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Thử chia sẻ lại', exact: true })).toBeVisible(); await expect(page.getByLabel('Nhóm nhận báo cáo', { exact: true })).toBeDisabled(); await expect(page.getByLabel('Lời nhắn kèm báo cáo')).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Tải phiên bản báo cáo hiện tại', exact: true })).toBeDisabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeDisabled();
-  const parentControls = [page.getByRole('combobox', { name: 'Hồ sơ cho báo cáo', exact: true }), page.getByLabel('Mã hồ sơ thực tập', { exact: true }),
-    page.getByRole('button', { name: 'Xác nhận hồ sơ', exact: true }), page.getByRole('button', { name: /^Tuần từ 30\/11\/2026/ }),
-    page.getByRole('button', { name: 'Tải danh sách báo cáo', exact: true }), page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true }),
-    page.getByRole('textbox', { name: 'Việc đã làm', exact: true }), page.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true })];
+  const detailReload = page.locator('.swr-head-actions').getByRole('button', { name: 'Tải lại', exact: true });
+  await expect(detailReload).toBeDisabled(); await expect(page.getByRole('combobox',{name:'Phiên bản báo cáo', exact: true })).toBeDisabled();
+  const parentControls = [page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true }), page.getByLabel('Mã hồ sơ thực tập', { exact: true }),
+    page.getByRole('button', { name: 'Xác nhận hồ sơ', exact: true }), page.getByRole('button', { name: /^Tuần (?:từ )?30\/11\/2026/ }),
+    page.getByRole('complementary',{name:'Danh sách tuần báo cáo'}).getByRole('button', { name: 'Tải lại', exact: true }),
+    page.getByRole('button', { name: '+ Tạo báo cáo tuần', exact: true })];
   for (const control of parentControls) await expect(control).toBeDisabled();
   await page.getByRole('button', { name: 'Thử chia sẻ lại', exact: true }).click(); await expect(page.getByText(/^Đã chia sẻ liên kết báo cáo/)).toBeVisible(); expect(api.sends).toHaveLength(2); expect(api.sends[1]).toEqual(api.sends[0]);
   for (const control of parentControls) await expect(control).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Tải phiên bản báo cáo hiện tại', exact: true })).toBeEnabled(); await expect(page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true })).toBeEnabled();
+  await expect(detailReload).toBeEnabled(); await expect(page.getByRole('combobox',{name:'Phiên bản báo cáo', exact: true })).toBeEnabled();
 });
 
 test('revoked report access closes owner content before posting the link', async ({ page }) => {
@@ -63,7 +64,7 @@ test('revoked report access closes owner content before posting the link', async
 
 test('read-only rooms and historical revisions cannot start report sharing', async ({ page }) => {
   const api = await fixture(page, { readOnly: true }); await page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await expect(page.getByText('Nhóm đang ở chế độ chỉ đọc.', { exact: true })).toBeVisible(); await expect(page.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true })).toBeDisabled();
-  await page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1'); await expect(page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true })).toHaveCount(0); expect(api.sends).toHaveLength(0);
+  await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();await page.getByRole('combobox', { name: 'Phiên bản báo cáo', exact: true }).selectOption('1'); await expect(page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true })).toHaveCount(0); expect(api.sends).toHaveLength(0);
 });
 
 test('feature OFF hides sharing and makes no group discovery request', async ({ page }) => {

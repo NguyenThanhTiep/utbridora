@@ -49,7 +49,7 @@ class Package9OperationsIT {
                 String kase=uid(),cohort=uid(),group=uid(),task=uid(),assignment=uid(),submission=uid(),template=uid(),evaluation=uid(),delegation=uid(),coordinator=uid(),hr=uid();
                 s.execute("INSERT INTO internship_cases VALUES('"+kase+"','"+uid()+"','"+user+"','"+org+"','"+org+"','"+term+"','IN_PROGRESS',1,1)");
                 s.execute("INSERT INTO internship_cohorts VALUES('"+cohort+"','"+org+"','"+org+"','"+term+"','RETIRE','Synthetic retirement',1)");
-                s.execute("INSERT INTO internship_groups VALUES('"+group+"','"+cohort+"','G1',1)");
+                s.execute("INSERT INTO internship_groups(id,cohort_id,code,version) VALUES('"+group+"','"+cohort+"','G1',1)");
                 s.execute("INSERT INTO internship_tasks VALUES('"+task+"','"+group+"','Synthetic','Synthetic','2026-06-01','NORMAL',false,1)");
                 s.execute("INSERT INTO internship_task_assignments(id,task_id,case_id,student_user_id,state,version) VALUES('"+assignment+"','"+task+"','"+kase+"','"+user+"','SUBMITTED',1)");
                 s.execute("INSERT INTO internship_submissions(id,assignment_id,version_no,submitted_at,late_flag) VALUES('"+submission+"','"+assignment+"',1,'2026-01-01',false)");
@@ -149,7 +149,7 @@ class Package9OperationsIT {
         try(var mysql=new MySQLContainer<>("mysql:8.4").withDatabaseName(database).withUsername("root").withPassword(uid())) {
             mysql.start();
             var latest=Flyway.configure().dataSource(mysql.getJdbcUrl(),mysql.getUsername(),mysql.getPassword()).load();
-            latest.migrate();assertEquals("63",latest.info().current().getVersion().getVersion());
+            latest.migrate();assertEquals("75",latest.info().current().getVersion().getVersion());
             String server;
             try(var c=connection(mysql,database);var s=c.createStatement()) {
                 try(var rows=s.executeQuery("SELECT @@server_uuid")){assertTrue(rows.next());server=rows.getString(1);}
