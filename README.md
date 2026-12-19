@@ -6,6 +6,8 @@ Repository: [NguyenThanhTiep/utbridora](https://github.com/NguyenThanhTiep/utbri
 
 **Công nghệ:** Java 21 · Spring Boot 4.1.2 · MySQL 8.4 · Flyway · React/TypeScript. Kiến trúc Modular Monolith, Spring Security, session JDBC, cookie HttpOnly và CSRF.
 
+[Bộ test cơ bản BE/FE](docs/testing/BASIC_BE_FE.md): 66 ca giao diện CodeceptJS theo chức năng và 80 lượt kiểm tra backend JUnit, chạy cục bộ bằng dữ liệu giả lập.
+
 ## Demo danh bạ đầy đủ bằng Docker
 
 Chỉ cần Docker Desktop (Linux containers) và Windows PowerShell; Java/Maven/Node đều chạy trong quá trình build container:
