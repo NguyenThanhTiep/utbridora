@@ -1,4 +1,3 @@
-
 pipeline {
     agent {
         label 'utbridora-windows'
@@ -127,6 +126,66 @@ pipeline {
                     echo 'Bo qua gui Jira: chua xac dinh Task'
                 }
             }
+        }
+
+        failure {
+            script {
+                if (env.BRANCH_NAME == 'test/UCCT-8-basic-be-fe') {
+
+                    echo 'Build failed - Sending Jira Bug webhook'
+
+                    withCredentials([
+                        string(
+                            credentialsId: 'utbridora-jira-test-webhook-url',
+                            variable: 'JIRA_WEBHOOK_URL'
+                        ),
+                        string(
+                            credentialsId: 'utbridora-jira-test-webhook-secret',
+                            variable: 'JIRA_WEBHOOK_SECRET'
+                        )
+                    ]) {
+                        powershell '''
+                            $ErrorActionPreference = 'Stop'
+
+                            $body = @{
+                                jobName = $env:JOB_NAME
+                                buildNumber = $env:BUILD_NUMBER
+                                status = 'FAILURE'
+                                error = 'UTBridora CI build failed. Check Jenkins Console Output.'
+                                buildUrl = $env:BUILD_URL
+                                jiraTask = $env:JIRA_ISSUE_KEY
+                                branchName = $env:BRANCH_NAME
+                            } | ConvertTo-Json -Compress
+
+                            $headers = @{
+                                'X-Automation-Webhook-Token' = $env:JIRA_WEBHOOK_SECRET
+                            }
+
+                            try {
+                                $response = Invoke-WebRequest `
+                                    -Uri $env:JIRA_WEBHOOK_URL `
+                                    -Method Post `
+                                    -Headers $headers `
+                                    -ContentType 'application/json' `
+                                    -Body $body `
+                                    -UseBasicParsing `
+                                    -TimeoutSec 30 `
+                                    -MaximumRedirection 0
+
+                                Write-Host "Jira webhook HTTP status: $($response.StatusCode)"
+                            }
+                            catch {
+                                Write-Error 'Failed to send Jira automation webhook'
+                                exit 1
+                            }
+                        '''
+                    }
+                }
+            }
+        }
+
+        success {
+            echo 'All tests passed - No Jira Bug created'
         }
     }
 }
