@@ -9,6 +9,7 @@ pipeline {
     stages {
         stage('Checkout GitHub') {
             steps {
+                deleteDir()
                 checkout scm
             }
         }
@@ -16,25 +17,67 @@ pipeline {
         stage('Check Environment') {
             steps {
                 bat 'java -version'
-                bat 'mvnw.cmd -v'
+                bat 'call mvnw.cmd -v'
+                bat 'node -v'
+                bat 'call npm.cmd -v'
             }
         }
 
-        stage('Build') {
+        stage('Backend - Build and Test') {
             steps {
-                bat 'mvnw.cmd clean compile'
+                catchError(
+                    buildResult: 'FAILURE',
+                    stageResult: 'FAILURE',
+                    catchInterruptions: false
+                ) {
+                    echo 'START BACKEND BUILD'
+
+                    bat 'call mvnw.cmd clean compile'
+
+                    echo 'START BACKEND UNIT TEST'
+
+                    bat 'call mvnw.cmd test'
+
+                    bat 'if not exist "target\\surefire-reports\\TEST-*.xml" exit /b 1'
+
+                    echo 'START BACKEND PACKAGE'
+
+                    bat 'call mvnw.cmd package -DskipTests'
+
+                    echo 'BACKEND BUILD AND TEST SUCCESS'
+                }
             }
         }
 
-        stage('Unit Test') {
+        stage('Frontend - Build and Test') {
             steps {
-                bat 'mvnw.cmd test'
-            }
-        }
+                catchError(
+                    buildResult: 'FAILURE',
+                    stageResult: 'FAILURE',
+                    catchInterruptions: false
+                ) {
+                    dir('web-demo') {
+                        echo 'INSTALL FRONTEND DEPENDENCIES'
 
-        stage('Package') {
-            steps {
-                bat 'mvnw.cmd package -DskipTests'
+                        bat 'call npm.cmd ci --include=dev'
+
+                        echo 'START FRONTEND UNIT TEST'
+
+                        withEnv([
+                            'PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml'
+                        ]) {
+                            bat 'call npm.cmd run test:unit -- --reporter=list,junit'
+                        }
+
+                        bat 'if not exist "test-results\\junit.xml" exit /b 1'
+
+                        echo 'START FRONTEND BUILD'
+
+                        bat 'call npm.cmd run build'
+
+                        echo 'FRONTEND BUILD AND TEST SUCCESS'
+                    }
+                }
             }
         }
     }
@@ -42,11 +85,11 @@ pipeline {
     post {
         always {
             junit allowEmptyResults: true,
-                  testResults: '**/target/surefire-reports/*.xml'
+                  testResults: 'target/surefire-reports/*.xml,web-demo/test-results/junit.xml'
         }
 
         success {
-            echo 'UTBridora BUILD SUCCESS'
+            echo 'UTBridora BACKEND AND FRONTEND BUILD SUCCESS'
         }
 
         unsuccessful {
@@ -71,7 +114,7 @@ pipeline {
                                 jobName = $env:JOB_NAME
                                 buildNumber = $env:BUILD_NUMBER
                                 status = "FAILURE"
-                                error = "Build or unit test failed. Check Jenkins Console Output."
+                                error = "Backend or Frontend build/unit test failed. Check Jenkins Console Output and Test Results."
                                 buildUrl = $env:BUILD_URL
                             } | ConvertTo-Json
 

@@ -20,37 +20,50 @@ class CollaborationInputsBoundaryTest {
                 .toList();
     }
 
-    // TC-01: Accept exactly 5 attachments
-    @Test
-    void shouldAcceptFiveAttachments() {
-        var input = new MessageInput(
+    private MessageInput messageWithAttachments(int count) {
+        return new MessageInput(
                 UUID.randomUUID(),
                 "Test message",
-                generateIds(5),
+                generateIds(count),
                 null,
                 null,
                 List.of()
         );
-
-        assertEquals(5, input.fileIds().size());
     }
 
-    // TC-02: Reject 6 attachments
+    // TC-01: Accept 5 attachments
     @Test
-    void shouldRejectSixAttachments() {
+    void shouldAcceptFiveAttachments() {
+        assertEquals(5, messageWithAttachments(5).fileIds().size());
+    }
+
+    // TC-02: Accept 6 attachments under the new limit
+    @Test
+    void shouldAcceptSixAttachments() {
+        assertEquals(6, messageWithAttachments(6).fileIds().size());
+    }
+
+    // TC-03: Accept 19 attachments
+    @Test
+    void shouldAcceptNineteenAttachments() {
+        assertEquals(19, messageWithAttachments(19).fileIds().size());
+    }
+
+    // TC-04: Accept exactly 20 attachments
+    @Test
+    void shouldAcceptTwentyAttachments() {
+        assertEquals(20, messageWithAttachments(20).fileIds().size());
+    }
+
+    // TC-05: Reject 21 attachments
+    @Test
+    void shouldRejectTwentyOneAttachments() {
         assertThrows(OperationFailure.class, () ->
-                new MessageInput(
-                        UUID.randomUUID(),
-                        "Test message",
-                        generateIds(6),
-                        null,
-                        null,
-                        List.of()
-                )
+                messageWithAttachments(21)
         );
     }
 
-    // TC-03: Accept exactly 20 mentioned users
+    // TC-06: Accept exactly 20 mentioned users
     @Test
     void shouldAcceptTwentyMentions() {
         var input = new MessageInput(
@@ -65,7 +78,7 @@ class CollaborationInputsBoundaryTest {
         assertEquals(20, input.mentionUserIds().size());
     }
 
-    // TC-04: Reject 21 mentioned users
+    // TC-07: Reject 21 mentioned users
     @Test
     void shouldRejectTwentyOneMentions() {
         assertThrows(OperationFailure.class, () ->
