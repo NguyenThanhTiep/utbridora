@@ -22,7 +22,7 @@ public class AssistantLiveStatsService {
     private static final Logger log = LoggerFactory.getLogger(AssistantLiveStatsService.class);
 
     private static final Pattern HOW_OR_WHERE = Pattern.compile(
-        "\\b(o dau|the nao|lam sao|cach |la gi|dieu kien|dung de lam gi|dung lam gi|tai sao|vi sao|huong dan|quy trinh|buoc nao|can gi)\\b");
+        "\\b(o dau|the nao|lam sao|cach |la gi|dieu kien|dung de lam gi|dung lam gi|tai sao|vi sao|huong dan cach|huong dan thao tac|huong dan quy trinh|huong dan su dung|huong dan toi lam|huong dan minh lam|quy trinh|buoc nao|can gi)\\b");
     private static final Pattern LIVE_INTENT = Pattern.compile(
         "\\b(bao nhieu|may |con may|con bao nhieu|hien co|dang co|chua nop|chua xong|chua lam|qua han|cho duyet|cho nhan xet|cho phan hoi|cho xet|dang cho|thong ke nhanh|tom tat nhanh|thieu ky nang|so sanh ky nang|ky nang con thieu)\\b"
         + "|\\b(tien do|tinh hinh|cong viec|nhiem vu|loi moi|ho so|nhom|ky nang)\\s+(?:cua )?(?:toi|minh|em|nhom minh|nhom toi|truong minh|cong ty minh|doanh nghiep minh)\\b");

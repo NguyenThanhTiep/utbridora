@@ -5547,7 +5547,7 @@
     "src/main/java/vn/utbridora/auth/partner/AssistantController.java": "aa36c766388f358e6005171f0dc0f03c3f59a5f87b70079748c87a2230ba7be2",
     "src/main/java/vn/utbridora/auth/partner/AssistantFeatures.java": "30bf452b3f2d84fbb0cccb3e032c1d71ddb527a6399fbc17fca299ae3b34bfaa",
     "src/main/java/vn/utbridora/auth/partner/AssistantKnowledge.java": "be8d37132e2ea67b636c5707fadacd5dab97a74e974dbdd2a45c2ed0d9732f9a",
-    "src/main/java/vn/utbridora/auth/partner/AssistantLiveStatsService.java": "3d87cbe8e257578a6d6317394ee6de55f8bffbeb12fdc8b04c73de09958d7951",
+    "src/main/java/vn/utbridora/auth/partner/AssistantLiveStatsService.java": "1ff8925a2c7d16043372b3a0354d946b6ccef1f97efd942fe5a1576ac7e6b055",
     "src/main/java/vn/utbridora/auth/partner/AssistantLlmResponder.java": "29e23e5d83f641ad7a3fd34640277de082c0f73342188e2e085339f787532dec",
     "src/main/java/vn/utbridora/auth/partner/CommunityReviewController.java": "fc33fdc51277e066daafeee4c2ff4d8a3827f39ea8b2ea6d57d840a29ff7fbe9",
     "src/main/java/vn/utbridora/auth/partner/ConnectionReadiness.java": "47e57de492535da5b7d972888b4e88cebd523d28c425f76510de9a1271998ba9",

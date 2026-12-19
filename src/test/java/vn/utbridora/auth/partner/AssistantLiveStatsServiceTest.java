@@ -60,7 +60,7 @@ class AssistantLiveStatsServiceTest {
             Map.of("state", "NEW", "is_overdue", 1)
         ));
 
-        var answer = service.tryAnswer(principal, ctx, new Chat("Nhóm mình có bao nhiêu bài chờ nhận xét?", List.of(), null, "/workspace/internship/groups", "internship", "MENTOR"));
+        var answer = service.tryAnswer(principal, ctx, new Chat("Tôi đang hướng dẫn bao nhiêu nhóm và có bài nào chờ nhận xét?", List.of(), null, "/workspace/internship/groups", "internship", "MENTOR"));
 
         assertTrue(answer.isPresent());
         assertEquals("local-db", answer.get().mode());
