@@ -30,7 +30,7 @@ for (const [width, height] of [[1280,800],[1440,900],[1920,1080]]) {
     for (const [title, path] of [['Đánh giá cộng đồng','/admin/community-reviews'],['Tin tức và hoạt động','/admin/articles'],['Tuyển chọn','/tuyen-chon'],['Freelance','/freelance']]) {
       await openWorkspacePage(page, title);
       await expect(page).toHaveURL(new RegExp(path+'$'));
-      await expect(page.locator('main')).toBeVisible();
+      await expect(page.locator('#main-content')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
     expect(reads).toContain('/admin/community-reviews');
@@ -45,7 +45,7 @@ for (const role of ['ADMIN','STUDENT'] as const) test(`moderation entry requires
   const reads = await session(page, role, false);
   await page.goto('/admin/community-reviews');
   await expect(page.locator('.workspace')).toBeVisible();
-  await expect(page.locator('main')).not.toContainText('Lọc đánh giá');
+  await expect(page.locator('#main-content')).not.toContainText('Lọc đánh giá');
   expect(reads).not.toContain('/admin/community-reviews');
   expect(reads).not.toContain('/admin/public-articles');
 });
