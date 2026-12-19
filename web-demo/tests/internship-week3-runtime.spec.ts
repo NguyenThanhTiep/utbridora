@@ -68,8 +68,10 @@ test('DEV07 real backend: create task resets form and Case-filtered board surviv
     await mentor.page.reload();
     await expect(mentor.page.getByRole('heading', { name: 'Nhóm G1', exact: true })).toBeVisible();
     await expect(mentor.page.getByRole('tab', { name: 'Nhiệm vụ', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(mentor.page.getByRole('region', { name: 'Tổng quan nhiệm vụ', exact: true }).getByText('Chưa bắt đầu', { exact: true })).toBeVisible();
     const progress = mentor.page.getByRole('button', { name: 'Bảng tiến độ', exact: true });
+    await expect(progress).toHaveAttribute('aria-pressed', 'true');
+    await mentor.page.getByRole('button', { name: 'Tổng quan nhiệm vụ', exact: true }).click();
+    await expect(mentor.page.getByRole('region', { name: 'Tổng quan nhiệm vụ', exact: true }).getByText('Chưa bắt đầu', { exact: true })).toBeVisible();
     await progress.click();
     await expect(progress).toHaveAttribute('aria-pressed', 'true');
     await mentor.page.getByRole('combobox',{name:'Sinh viên được giao',exact:true}).selectOption(cfg!.caseId);
