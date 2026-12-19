@@ -36,10 +36,11 @@ function failureMessage(error: unknown) {
   return 'Không thể cập nhật nhóm. Vui lòng thử lại.';
 }
 
-export function HrGroupManagement({ assignment, group, groups, groupLabels, changed }: {
+export function HrGroupManagement({ assignment, group, groups, groupLabels, changed, readOnly = false }: {
   assignment: WorkspaceAssignment; group: InternshipGroup; groups: InternshipGroup[];
-  groupLabels: ReadonlyMap<string, string>; changed: () => void;
+  groupLabels: ReadonlyMap<string, string>; changed: () => void; readOnly?: boolean;
 }) {
+  const canManage = assignment.kind === 'HR' && !readOnly;
   const [query, setQuery] = useState('');
   const [addId, setAddId] = useState('');
   const [moveId, setMoveId] = useState('');
@@ -53,7 +54,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
   const read = useManagementRead<GroupRoster>(path, assignment.id, group.version);
   const roster = read.data?.groupId === group.groupId && read.data.groupVersion === group.version ? read.data : undefined;
   const members = roster?.members ?? [];
-  const unassigned = roster?.unassigned ?? [];
+  const unassigned = canManage ? roster?.unassigned ?? [] : [];
   const visible = members.filter(student => normalizeName(studentName(student)).includes(normalizeName(query)));
   const movable = members.filter(student => student.state === 'WAITING_START' || student.state === 'IN_PROGRESS');
   const targets = groups.filter(item => item.groupId !== group.groupId && item.cohortId === group.cohortId);
@@ -63,6 +64,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
   const validReason = moveReasons.some(item => item.code === reason);
   const bulkCandidates=(bulkAction==='add'?unassigned:movable).filter(s=>normalizeName(studentName(s)+' '+(s.studentCode||'')).includes(normalizeName(query)));
   function prepareBulk() {
+    if (!canManage) return;
     const chosen=bulkCandidates.filter(s=>bulkIds.includes(s.caseId));
     setBulk(chosen.map(s=>({id:s.caseId,label:studentName(s),prepare:async()=>({note:bulkAction==='add'?'Thêm vào '+(groupLabels.get(group.groupId)||formatGroupTitle(group)):'Chuyển sang '+(groupLabels.get(targetId)||targetId)}),
       refreshBeforeExecute:async signal=>{
@@ -84,7 +86,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
 
   async function submit(action: 'add' | 'move', event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !roster) return;
+    if (!canManage || busy || !roster) return;
     const selected = action === 'add' ? addChoice : moveChoice;
     if (!selected || action === 'move' && (!target || !validReason)) return;
 
@@ -146,7 +148,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
         </div> : <p className="t3-group-roster-empty" role="status">Không tìm thấy sinh viên phù hợp.</p>}
       </>}
     </section>
-    {roster && !deniedBulk && <div className="t3-group-forms-pane">
+    {canManage && roster && !deniedBulk && <div className="t3-group-forms-pane">
       <details><summary>Thêm / chuyển nhiều sinh viên</summary><div className="stack case-directory-actions">
         <label>Thao tác với danh sách<select disabled={busy} value={bulkAction} onChange={e=>{setBulkAction(e.target.value as 'add'|'move');setBulkIds([]);}}><option value="add">Thêm sinh viên chưa xếp nhóm</option><option value="move">Chuyển sinh viên đang trong nhóm</option></select></label>
         <label>Tìm trong danh sách chọn<input value={query} onChange={e=>{setQuery(e.target.value);setBulkIds([]);}}/></label>
@@ -194,6 +196,6 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
     </div>}
     {feedback && <Notice message={feedback.message} tone={feedback.tone} />}
     {deniedBulk&&<p role="alert">Quyền phân công đã thay đổi. Hãy xác nhận lại phân công.</p>}
-    {bulk&&<BulkReview title={bulkAction==='add'?'Thêm nhiều sinh viên vào nhóm':'Chuyển nhiều sinh viên sang nhóm khác'} jobs={bulk} contextId={assignment.id} denied={()=>{setBulk(null);setBulkIds([]);setDeniedBulk(true);}} close={()=>{setBulk(null);setBulkIds([]);changed();}}/>}
+    {canManage && bulk && <BulkReview title={bulkAction==='add'?'Thêm nhiều sinh viên vào nhóm':'Chuyển nhiều sinh viên sang nhóm khác'} jobs={bulk} contextId={assignment.id} denied={()=>{setBulk(null);setBulkIds([]);setDeniedBulk(true);}} close={()=>{setBulk(null);setBulkIds([]);changed();}}/>}
   </section>;
 }

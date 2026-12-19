@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import vn.utbridora.auth.modules.internship.ai.TaskPlanAnonymizer;
 import vn.utbridora.auth.operations.OperationFailure;
 import vn.utbridora.auth.security.AppPrincipal;
 
@@ -35,7 +37,12 @@ public class AssistantController {
     public record Chat(@NotBlank @Size(max = 800) String message,
                        @Size(max = 6) List<@NotNull @Valid Turn> history,
                        @Pattern(regexp = "SCHOOL|ENTERPRISE|STUDENT|GUEST") String audienceHint,
-                       @Size(max = 200) String currentPath, @Size(max = 100) String currentScreen) {}
+                       @Size(max = 200) String currentPath, @Size(max = 100) String currentScreen,
+                       @Pattern(regexp = "HR|MENTOR") String subRole) {
+        public Chat(String message, List<Turn> history, String audienceHint, String currentPath, String currentScreen) {
+            this(message, history, audienceHint, currentPath, currentScreen, null);
+        }
+    }
     public record Action(String label, String type, String target) {}
     public record Answer(String reply, String mode, String intent, double confidence,
                          List<Action> actions, List<String> suggestions, List<String> alternatives) {}
@@ -50,13 +57,27 @@ public class AssistantController {
     private final AssistantKnowledge knowledge;
     private final LocalAssistantEngine engine;
     private final JdbcTemplate jdbc;
+    private final AssistantLlmResponder llm;
+    private final AssistantLiveStatsService liveStats;
+    private final boolean logQueryText;
     private final RateLimit publicLimit = new RateLimit();
     private final RateLimit portalLimit = new RateLimit();
 
     public AssistantController(AssistantKnowledge knowledge, LocalAssistantEngine engine, JdbcTemplate jdbc) {
+        this(knowledge, engine, jdbc, null, null, false);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AssistantController(AssistantKnowledge knowledge, LocalAssistantEngine engine, JdbcTemplate jdbc,
+                               @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLlmResponder llm,
+                               @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLiveStatsService liveStats,
+                               @Value("${app.ai.assistant.log-query-text:false}") boolean logQueryText) {
         this.knowledge = knowledge;
         this.engine = engine;
         this.jdbc = jdbc;
+        this.llm = llm;
+        this.liveStats = liveStats;
+        this.logQueryText = logQueryText;
     }
 
     @PostMapping("/public-assistant/chat")
@@ -70,7 +91,14 @@ public class AssistantController {
         if (principal == null) throw new OperationFailure(401, "SESSION_EXPIRED", "Vui lòng đăng nhập lại.", null);
         portalLimit.check(principal.userId());
         Set<String> roles = activeRoles(principal);
-        return answer(chat, knowledge.portalContext(roles, chat.currentPath(), chat.currentScreen()));
+        var context = knowledge.portalContext(roles, chat.currentPath(), chat.currentScreen(), chat.subRole());
+        if (liveStats != null) {
+            var live = liveStats.tryAnswer(principal, context, chat);
+            if (live.isPresent()) {
+                return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(live.get());
+            }
+        }
+        return answer(chat, context);
     }
 
     @PostMapping("/public-assistant/feedback")
@@ -121,7 +149,8 @@ public class AssistantController {
     }
 
     private ResponseEntity<Answer> answer(Chat chat, AssistantKnowledge.Context context) {
-        Answer result = engine.answer(chat, context);
+        Answer local = engine.answer(chat, context);
+        Answer result = llm != null ? llm.enhance(chat, context, local).orElse(local) : local;
         if ("OUT_OF_SCOPE".equals(result.intent()) || "CLARIFY".equals(result.intent())) {
             String scope = context.publicPage() ? "PUBLIC" : context.role();
             String kind = "CLARIFY".equals(result.intent()) ? "CLARIFY" : "LOW_CONFIDENCE";
@@ -132,8 +161,8 @@ public class AssistantController {
 
     private void recordLearning(String scope, String screen, String rawQuery, String intent, double confidence, String kind) {
         try {
-            String redacted = redactPii(rawQuery);
-            if (redacted.isEmpty()) return;
+            String storedQuery = logQueryText ? redactPii(rawQuery) : "[redacted-by-policy]";
+            if (storedQuery.isEmpty()) return;
             String safeScreen = screen == null ? null : screen.substring(0, Math.min(screen.length(), 100));
             String safeIntent = intent == null ? "UNKNOWN" : intent.substring(0, Math.min(intent.length(), 64));
             double safeConf = Double.isFinite(confidence) ? Math.max(0.0, Math.min(1.0, confidence)) : 0.0;
@@ -141,7 +170,7 @@ public class AssistantController {
                 INSERT INTO assistant_learning_logs
                     (id, scope, current_screen, query_text, predicted_intent, confidence, event_kind, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(6))
-                """, UUID.randomUUID().toString(), scope, safeScreen, redacted, safeIntent, safeConf, kind);
+                """, UUID.randomUUID().toString(), scope, safeScreen, storedQuery, safeIntent, safeConf, kind);
         } catch (RuntimeException ignored) {
             // Active-learning telemetry must never break user chat responses.
         }
@@ -149,8 +178,9 @@ public class AssistantController {
 
     static String redactPii(String input) {
         if (input == null) return "";
-        String cleaned = EMAIL_PII.matcher(input.strip()).replaceAll("[email]");
-        cleaned = PHONE_PII.matcher(cleaned).replaceAll("[phone]");
+        String cleaned = TaskPlanAnonymizer.redactGenericPii(input.strip()).text();
+        cleaned = EMAIL_PII.matcher(cleaned).replaceAll("[EMAIL]");
+        cleaned = PHONE_PII.matcher(cleaned).replaceAll("[PHONE]");
         return cleaned.length() > 400 ? cleaned.substring(0, 400) : cleaned;
     }
 

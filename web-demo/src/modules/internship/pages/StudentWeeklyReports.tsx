@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { api } from '../../../api';
 import { DateInput } from '../../../ui/DateInput';
 import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { FileDropzone } from '../../../ui/FileDropzone';
@@ -17,10 +18,13 @@ const clean:Boundary={dirty:false,busy:false};
 const validText=(work:string,issue:string,plan:string)=>textWithin(work,1,10000)&&textWithin(issue,0,5000)&&textWithin(plan,1,5000);
 type Props={caseId:string;contextId?:string;denied:()=>void;reviewerLabel:(id:string)=>string;onSharingChange:(busy:boolean)=>void;scopeBlocked:boolean};
 
+type WeeklyDraftResponse = { caseId: string; suggestedWeekStart: string; taskCount: number; completedWork: string; difficulties: string; nextPlan: string; mode: string };
+
 export function StudentWeeklyReports({caseId,contextId,denied,reviewerLabel,onSharingChange,scopeBlocked}:Props) {
   const [items,setItems]=useState<WeeklyReport[]>([]),[selected,setSelected]=useState(''),[creating,setCreating]=useState(false);
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
   const [week,setWeek]=useState(''),[work,setWork]=useState(''),[issue,setIssue]=useState(''),[plan,setPlan]=useState('');
+  const [aiDraftBusy,setAiDraftBusy]=useState(false),[aiDraftNote,setAiDraftNote]=useState('');
   const [editor,setEditor]=useState(clean),[filter,setFilter]=useState('');
   const command=useWorkflowCommand(contextId,denied);
   const busy=scopeBlocked||command.busy||command.pending||editor.busy;
@@ -41,8 +45,20 @@ export function StudentWeeklyReports({caseId,contextId,denied,reviewerLabel,onSh
     return()=>{window.removeEventListener('demand-before-leave',leave);window.removeEventListener('beforeunload',unload);};
   },[busy,dirty]);
   useEffect(()=>{onSharingChange(command.busy||command.pending||editor.busy);return()=>onSharingChange(false);},[command.busy,command.pending,editor.busy,onSharingChange]);
-  function clearCreate(){setWeek('');setWork('');setIssue('');setPlan('');}
+  function clearCreate(){setWeek('');setWork('');setIssue('');setPlan('');setAiDraftNote('');}
   function newReport(){if(!busy&&canLeaveDemand()){clearCreate();setCreating(true);}}
+  async function loadWeeklyAutoDraft() {
+    if (busy || aiDraftBusy) return;
+    setAiDraftBusy(true); setAiDraftNote('');
+    try {
+      const draft = await api<WeeklyDraftResponse>('/t3/cases/' + encodeURIComponent(caseId) + '/ai-weekly-draft');
+      if (!week && draft.suggestedWeekStart) setWeek(draft.suggestedWeekStart);
+      setWork(draft.completedWork); setIssue(draft.difficulties); setPlan(draft.nextPlan);
+      setAiDraftNote(`Đã tự tổng hợp từ ${draft.taskCount} nhiệm vụ (nội bộ · 0 token). Hãy xem lại và chỉnh sửa trước khi lưu.`);
+    } catch (e) {
+      setAiDraftNote(workflowError(e));
+    } finally { setAiDraftBusy(false); }
+  }
   const rows=items.filter(r=>!filter||r.state===filter);
   return <div className="swr-workspace">
     <div className="swr-toolbar"><div><strong>Báo cáo tuần</strong><span>Chọn tuần để viết, nộp và xem nhận xét.</span></div><button type="button" disabled={busy||loading} onClick={newReport}>+ Tạo báo cáo tuần</button></div>
@@ -64,7 +80,8 @@ export function StudentWeeklyReports({caseId,contextId,denied,reviewerLabel,onSh
           command.run<WeeklyReport>('/t3/reports',{caseId,weekStart:week,completedWork:work.trim(),difficulties:issue.trim(),nextPlan:plan.trim(),evidenceFileIds:[]},value=>{
             if(value.caseId!==caseId){denied();return;}clearCreate();setCreating(false);setSelected(value.reportId);setRefresh(n=>n+1);
           });
-        }}><header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN MỚI</span><h3>Viết bản nháp</h3><p>Lưu nháp trước để thêm minh chứng và nộp báo cáo.</p></div>{selected&&<button type="button" className="secondary" disabled={busy} onClick={()=>{if(canLeaveDemand()){clearCreate();setCreating(false);}}}>Hủy tạo mới</button>}</header>
+        }}><header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN MỚI</span><h3>Viết bản nháp</h3><p>Lưu nháp trước để thêm minh chứng và nộp báo cáo.</p></div><div className="swr-head-actions"><button type="button" className="secondary" disabled={busy||aiDraftBusy} onClick={()=>void loadWeeklyAutoDraft()}>{aiDraftBusy?'Đang tổng hợp…':'Tổng hợp từ công việc tuần này'}</button>{selected&&<button type="button" className="secondary" disabled={busy} onClick={()=>{if(canLeaveDemand()){clearCreate();setCreating(false);}}}>Hủy tạo mới</button>}</div></header>
+          {aiDraftNote&&<p role="status" className="swr-muted">{aiDraftNote}</p>}
           <fieldset disabled={busy}><legend className="swr-visually-hidden">Tạo báo cáo tuần mới</legend>
             <label className="swr-week-input">Thứ Hai bắt đầu tuần<DateInput type="date" aria-label="Thứ Hai bắt đầu tuần" required value={week} onChange={e=>setWeek(e.target.value)}/></label>
             {week&&!mondayDate(week)&&<p role="alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
@@ -81,6 +98,7 @@ function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,rev
   const [current,setCurrent]=useState<WeeklyReport|null>(null),[view,setView]=useState<WeeklyReport|null>(null),[revision,setRevision]=useState('');
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[tab,setTab]=useState('content');
   const [work,setWork]=useState(''),[issue,setIssue]=useState(''),[plan,setPlan]=useState(''),[dirty,setDirty]=useState(false);
+  const [aiDraftBusy,setAiDraftBusy]=useState(false),[aiDraftNote,setAiDraftNote]=useState('');
   const [evidence,setEvidence]=useState<string[]>([]),[upload,setUpload]=useState<File|null>(null),[reset,setReset]=useState(0);
   const [review,setReview]=useState<ReportReview|null>(null),[reviewError,setReviewError]=useState(''),[sharing,setSharing]=useState(false);
   const [reasonOpen,setReasonOpen]=useState(false),[reason,setReason]=useState('UPDATE_PROGRESS');
@@ -113,6 +131,16 @@ function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,rev
   const uploadValid=!!upload&&upload.size>0&&upload.size<=10*1024*1024&&['application/pdf','image/png','image/jpeg'].includes(upload.type);
   function done(){setDirty(false);setUpload(null);setReasonOpen(false);setRevision('');setRefresh(n=>n+1);changed();}
   function save(){if(blocked||!editable||!current||!validText(work,issue,plan))return;command.run('/t3/reports/'+reportId,{expectedVersion:current.version,completedWork:work.trim(),difficulties:issue.trim(),nextPlan:plan.trim(),evidenceFileIds:evidence},done,'PATCH');}
+  async function fillFromTasks() {
+    if (blocked || !editable || aiDraftBusy) return;
+    setAiDraftBusy(true); setAiDraftNote('');
+    try {
+      const draft = await api<WeeklyDraftResponse>('/t3/cases/' + encodeURIComponent(caseId) + '/ai-weekly-draft');
+      setWork(draft.completedWork); setIssue(draft.difficulties); setPlan(draft.nextPlan); setDirty(true);
+      setAiDraftNote(`Đã tự tổng hợp từ ${draft.taskCount} nhiệm vụ (nội bộ · 0 token). Hãy xem lại và lưu bản nháp.`);
+    } catch (e) { setAiDraftNote(workflowError(e)); }
+    finally { setAiDraftBusy(false); }
+  }
   const tabs=[['content','Nội dung'],['evidence','Minh chứng'],['review','Nhận xét Mentor'],['history','Lịch sử']];
   return <section className="swr-editor" aria-label="Chi tiết báo cáo">
     <header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN</span><h3 ref={heading} tabIndex={-1}>Chi tiết báo cáo tuần {view&&formatDateDMY(view.weekStart)}</h3><p>{view&&<>Bản {view.revisionNo} · <span className="swr-badge" data-state={view.state}>{status(view.state)}</span></>}</p></div><div className="swr-head-actions">
@@ -130,6 +158,10 @@ function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,rev
       <div className="swr-tab-content">
         <section role="tabpanel" id="swr-panel-content" aria-labelledby="swr-tab-content" hidden={tab!=='content'}>
           {editable?<form onSubmit={e=>{e.preventDefault();save();}}><fieldset disabled={blocked}><legend className="swr-visually-hidden">Sửa bản nháp hiện tại</legend>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
+              <button type="button" className="secondary" disabled={blocked||aiDraftBusy} onClick={()=>void fillFromTasks()}>{aiDraftBusy?'Đang tổng hợp…':'Tổng hợp từ công việc tuần này'}</button>
+              {aiDraftNote&&<small role="status" className="swr-muted">{aiDraftNote}</small>}
+            </div>
             <StudentReportFields work={work} issue={issue} plan={plan} setWork={v=>{setWork(v);setDirty(true);}} setIssue={v=>{setIssue(v);setDirty(true);}} setPlan={v=>{setPlan(v);setDirty(true);}}/>
           </fieldset></form>:<div className="swr-read-content">{[['Việc đã làm',view.completedWork],['Khó khăn',view.difficulties||'Không có khó khăn phát sinh.'],['Kế hoạch tiếp theo',view.nextPlan]].map(([label,text])=><section key={label}><h4>{label}</h4><p>{text}</p></section>)}</div>}
         </section>

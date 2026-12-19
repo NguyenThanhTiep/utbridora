@@ -1,10 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
 import { readAll } from '../../cooperation/portal/data';
 import { useOrganizationNames } from '../../useOrganizationNames';
-import { formatEntityShort, roleKindLabel } from '../displayLabels';
+import { formatEntityShort, formatGroupTitle, roleKindLabel } from '../displayLabels';
 import type { ContextAssignment } from '../types';
 import { workflowError, workflowPages, workflowRead } from '../workflow-api';
 import { gradeAccessLost } from '../evaluation';
@@ -38,8 +38,9 @@ export function EvaluationsPage({me,grants}:{me:Me;grants:Grant[]}) {
   </div>;
 }
 
-function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
-  children:(id:string)=>ReactNode;contextId?:string;fixedCase?:string|null;mentorGroup?:string|null;denied:()=>void;
+function CaseChooser({children,contextId,fixedCase,mentorGroup,actions,onGroupLabel,denied}:{
+  children:(id:string)=>ReactNode;contextId?:string;fixedCase?:string|null;mentorGroup?:string|null;
+  actions?:ReactNode;onGroupLabel?:(groupId:string,label:string)=>void;denied:()=>void;
 }) {
   const focusedCase=useNoticeFocus('result');
   const [choices,setChoices]=useState<string[]>([]),[selected,setSelected]=useState(fixedCase || ''),[input,setInput]=useState('');
@@ -50,14 +51,16 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
   useEffect(()=>{if(focusedCase&&!fixedCase)setSelected(focusedCase);},[focusedCase,fixedCase,contextId]);
   useEffect(()=>{if(fixedCase || !mentorGroup)return;const c=new AbortController();
     setLoading(true);setMessage('');
-    const readGroups=workflowPages<{groupId:string;caseIds:string[]}>('/t3/mentors/me/groups',contextId,c.signal)
-      .then(groups=>groups.filter(g=>g.groupId===mentorGroup).flatMap(g=>g.caseIds));
+    const readGroup=workflowPages<{groupId:string;caseIds:string[];code?:string;name?:string|null}>('/t3/mentors/me/groups',contextId,c.signal)
+      .then(groups=>groups.find(group=>group.groupId===mentorGroup));
     const readMembers=workflowRead<{members?:{caseId?:string;studentName?:string;studentCode?:string}[]}>(
       '/t3/groups/'+encodeURIComponent(mentorGroup)+'/members',contextId,c.signal
     ).catch(()=>({members:[]}));
-    void Promise.all([readGroups,readMembers]).then(([ids,roster])=>{
+    void Promise.all([readGroup,readMembers]).then(([group,roster])=>{
       if(c.signal.aborted)return;
-      const unique=[...new Set(ids)];
+      const label=group?.code ? formatGroupTitle({code:group.code,name:group.name}) : group?.name?.trim();
+      if(label)onGroupLabel?.(mentorGroup,label);
+      const unique=[...new Set(group?.caseIds ?? [])];
       const names:Record<string,string>={};
       const codes:Record<string,string>={};
       for(const m of roster.members || []){
@@ -70,7 +73,7 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
     }).catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setMessage('Không tải được danh sách sinh viên. Có thể nhập mã hồ sơ đã được cấp.');}})
       .finally(()=>{if(!c.signal.aborted)setLoading(false);});
     return ()=>c.abort();
-  },[mentorGroup,contextId,fixedCase]);
+  },[mentorGroup,contextId,fixedCase,onGroupLabel]);
   const manualForm = <form className="ev-manual-form" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input.trim()))setSelected(input.trim().toLowerCase());}}>
     <label className="ev-manual-field">
       <span>Mã hồ sơ thực tập</span>
@@ -85,7 +88,10 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,denied}:{
           <h2>{mentorGroup ? 'Chọn sinh viên để đánh giá' : 'Chọn hồ sơ thực tập'}</h2>
           <p className="ev-case-chooser__sub">{mentorGroup ? 'Nhấn vào sinh viên trong nhóm để mở bảng chấm điểm và nhận xét.' : 'Nhập mã hồ sơ thực tập để xem hoặc cấu hình đánh giá.'}</p>
         </div>
-        {choices.length > 0 && <span className="ev-count-pill">{choices.length} sinh viên trong nhóm</span>}
+        {(choices.length > 0 || actions) && <div className="ev-case-chooser__actions">
+          {choices.length > 0 && <span className="ev-count-pill">{choices.length} sinh viên trong nhóm</span>}
+          {actions}
+        </div>}
       </div>
       {message && <p role="alert" className="ev-case-alert">{message}</p>}
       {loading && <p role="status" className="ev-muted">Đang tải danh sách sinh viên trong nhóm…</p>}
@@ -125,6 +131,10 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
   const [assignments,setAssignments]=useState<ContextAssignment[]>([]),[selected,setSelected]=useState(''),[error,setError]=useState('');
   const [loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[now,setNow]=useState(Date.now());
   const [schoolNames,setSchoolNames]=useState<Record<string,string>>({}),[termNames,setTermNames]=useState<Record<string,string>>({});
+  const [groupNames,setGroupNames]=useState<Record<string,string>>({});
+  const rememberGroupLabel=useCallback((groupId:string,label:string)=>{
+    setGroupNames(previous=>previous[groupId]===label ? previous : {...previous,[groupId]:label});
+  },[]);
   useEffect(()=>{const c=new AbortController();setAssignments([]);setLoading(true);setError('');
     void workflowRead<ContextAssignment[]>('/t3/context-assignments/me',undefined,c.signal).then(items=>{if(!c.signal.aborted){setNow(Date.now());setAssignments(items);}})
       .catch(e=>{if(!c.signal.aborted){if(gradeAccessLost(e))denied();else setError(workflowError(e));}})
@@ -175,7 +185,7 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
         <span>Phân công đánh giá</span>
         {loading ? <p role="status" className="ev-muted">Đang xác nhận phân công…</p> : error ? <p role="alert">{error}</p> : (
           <select aria-label="Phân công đánh giá" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
-            <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {(a.scope.schoolOrgId && (schoolNames[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId])) || 'Nhà trường đối tác'} · {(a.scope.termId && termNames[a.scope.termId]) || 'Kỳ thực tập'} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}
+            <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {(a.scope.schoolOrgId && (schoolNames[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId])) || 'Nhà trường đối tác'} · {(a.scope.termId && termNames[a.scope.termId]) || 'Kỳ thực tập'} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?groupNames[a.scope.groupId] || 'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}
           </select>
         )}
       </label>
@@ -183,7 +193,13 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
     <button type="button" className="secondary ev-reload-btn" onClick={()=>setRefresh(n=>n+1)}><Icon name="refresh" size={14} />Tải lại</button>
     {!loading && !error && usable.length===0 && <div className="ev-scope-empty"><EmptyState icon="users" title="Chưa có phân công Mentor/HR phù hợp còn hiệu lực." /></div>}
   </section>{assignment && <div className={assignment.kind === 'MENTOR' ? 't3-evaluation-case' : undefined} key={assignment.id+':'+assignment.version+':'+refresh}>
-    {assignment.kind==='MENTOR'?<><a className="button secondary" href="/workspace/operations" onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>Nộp đánh giá cho nhiều sinh viên</a><CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId} contextId={assignment.id} denied={denied}>{caseId=><MentorEvaluation caseId={caseId} termId={assignment.scope.termId} contextId={assignment.id} denied={denied}/>}</CaseChooser></>
+    {assignment.kind==='MENTOR'?<CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId}
+      contextId={assignment.id} denied={denied} onGroupLabel={rememberGroupLabel}
+      actions={<a className="ev-bulk-link" href="/workspace/operations" onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>
+        Nộp đánh giá cho nhiều sinh viên <Icon name="arrow-right" size={16}/>
+      </a>}>
+      {caseId=><MentorEvaluation caseId={caseId} termId={assignment.scope.termId} contextId={assignment.id} denied={denied}/>}
+    </CaseChooser>
       :<HrVisibility assignment={assignment} denied={denied}/>}
   </div>}</div>;
 }

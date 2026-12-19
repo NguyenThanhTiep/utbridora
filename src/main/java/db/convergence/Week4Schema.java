@@ -1,7 +1,10 @@
 package db.convergence;
 
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /** Exact structural preflight for the immutable week-4 SQL families; no data mutation. */
 public final class Week4Schema {

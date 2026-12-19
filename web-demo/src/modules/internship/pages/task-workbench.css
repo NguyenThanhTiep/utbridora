@@ -130,6 +130,30 @@
     content: 'Chưa có nhiệm vụ';
     color: var(--t3-muted);
   }
+  & .t3-kanban-assignee {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #0f5132;
+    font-weight: 500;
+  }
+  & .t3-task-card.is-recent {
+    border-color: #6ee7b7;
+    box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.14);
+  }
+  & .t3-new-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
+    font-size: 11.5px;
+    font-weight: 650;
+  }
 
   & .t3-task-list { gap: 10px; }
   & .t3-task-list .t3-task-card {
@@ -571,6 +595,25 @@
   font-size: 13px;
   color: #5b746f;
 }
+#root#root .wr-shell .wr-bulk-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid #c4e1d8;
+  border-radius: 9px;
+  background: #f1faf7;
+  color: #096b58;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+#root#root .wr-shell .wr-bulk-link:hover {
+  background: #e1f4eb;
+  border-color: #80bbad;
+}
+#root#root .wr-shell .wr-bulk-link svg { flex: none; }
 #root#root .wr-shell .wr-step {
   width: 100%;
   max-width: 1080px;
@@ -581,6 +624,13 @@
   gap: 10px;
   min-width: 0;
 }
+#root#root .wr-shell .wr-student-picker { max-width: none; }
+#root#root .wr-shell .wr-student-picker .wr-step-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+#root#root .wr-shell .wr-student-picker .wr-step-choice { background: #f7fbfa; }
+#root#root .wr-shell .wr-student-picker .wr-step-choice:hover { background: #edf8f3; }
+#root#root .wr-shell .wr-student-picker .wr-student-code { color: #526e67; font-weight: 500; }
 #root#root .wr-shell .wr-step-heading {
   justify-items: start;
   gap: 4px;
@@ -1717,6 +1767,36 @@
   font-size: 13px;
   color: #5b726e;
 }
+#root#root .ev-shell .ev-case-chooser__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+#root#root .ev-shell .ev-bulk-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #c4e1d8;
+  border-radius: 9px;
+  background: #f1faf7;
+  color: #096b58;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+#root#root .ev-shell .ev-bulk-link:hover {
+  background: #e1f4eb;
+  border-color: #80bbad;
+}
+#root#root .ev-shell :is(.ev-bulk-link, .ev-student-card):focus-visible {
+  outline: 2px solid #0b7a68;
+  outline-offset: 2px;
+}
 #root#root .ev-shell .ev-count-pill {
   display: inline-flex;
   align-items: center;
@@ -1731,11 +1811,11 @@
 }
 #root#root .ev-shell .ev-student-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 10px;
   max-height: 220px;
   overflow-y: auto;
-  padding: 2px 4px 2px 2px;
+  padding: 4px;
 }
 #root#root .ev-shell .ev-student-card {
   display: flex !important;
@@ -1744,6 +1824,8 @@
   justify-content: center !important;
   gap: 3px !important;
   width: 100% !important;
+  min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 58px !important;
   margin: 0 !important;
   padding: 10px 14px !important;

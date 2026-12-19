@@ -12,6 +12,7 @@ import { accessLost, workflowError, workflowRead } from '../workflow-api';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { SubmissionWorkspace } from './SubmissionWorkspace';
 import { WeeklyReports } from './WeeklyReports';
+import { AiTaskPlanner } from './AiTaskPlanner';
 import {api} from '../../../api';
 import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 import {ReminderPolicy} from '../../notifications/ReminderPolicy';
@@ -48,7 +49,7 @@ function forwardTaskListWheel(element: HTMLDivElement | null) {
 }
 
 // showReports=false: S07 sinh viên (T2-10) mở báo cáo tuần ở S08; Mentor/HR vẫn mở báo cáo ngay trong bảng việc.
-type View = 'all' | 'overview' | 'board' | 'list' | 'calendar' | 'reports' | 'create';
+type View = 'all' | 'overview' | 'board' | 'list' | 'calendar' | 'reports' | 'create' | 'ai';
 type BoardProps = { initialView?: View; assignment?: WorkspaceAssignment; group?: InternshipGroup; student?: boolean; showReports?: boolean; viewerUserId?: string; onTaskChange?: () => void };
 export function TaskBoard(props: BoardProps) {
   return <ScopedTaskBoard key={(props.assignment?.id || 'student') + ':' + (props.assignment?.version || '') + ':' + (props.group?.groupId || '')} {...props} />;
@@ -74,7 +75,28 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   const [expandedDay, setExpandedDay] = useState<number | null>(null);
   const [caseNames, setCaseNames] = useState<Record<string, string>>({});
   const [userNames, setUserNames] = useState<Record<string, string>>({});
+  const [recentTaskIds, setRecentTaskIds] = useState<string[]>([]);
   useEffect(() => { setExpandedDay(null); }, [month, calendarCase]);
+  useEffect(() => {
+    const onTasksUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ groupId?: string; taskIds?: string[] }>).detail;
+      const targetGroupId = detail?.groupId;
+      if (!targetGroupId || !group || targetGroupId === group.groupId) {
+        if (detail?.taskIds?.length) {
+          setRecentTaskIds(prev => [...new Set([...detail.taskIds!, ...prev])]);
+        }
+        setQuery('');
+        setState('');
+        setPerson('');
+        setUntil('');
+        setPage(0);
+        setRefresh(n => n + 1);
+        onTaskChange?.();
+      }
+    };
+    window.addEventListener('utbridora:tasks-updated', onTasksUpdated);
+    return () => window.removeEventListener('utbridora:tasks-updated', onTasksUpdated);
+  }, [group?.groupId, onTaskChange]);
   useEffect(() => {
     if (!group || !assignment || student) { setCaseNames({}); setUserNames({}); return; }
     const c = new AbortController();
@@ -127,7 +149,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   };
   useEffect(() => {
     const c = new AbortController(); setMessage(''); setTasks([]); setLoading(true);
-    const params = new URLSearchParams({ page: String(page), size: '25' });
+    const params = new URLSearchParams({ page: String(page), size: '100' });
     if (person) params.set('caseId',person);
     if (group) params.set('groupId', group.groupId); if (state) params.set('state', state); if (until) params.set('dueUntil', new Date(until + 'T23:59:59').toISOString());
     void workflowRead<WorkspacePage<Task>>('/t3/tasks?' + params, assignment?.id, c.signal).then(p => { if (!c.signal.aborted) { setTasks(p.content); setTotal(p.totalPages); } }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setMessage(workflowError(error)); } }).finally(()=>{if(!c.signal.aborted)setLoading(false);});
@@ -171,7 +193,14 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       </div>;
     })}
   </div>;
-  const filtered=tasks.filter(t=>t.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')));
+  const recentSet = new Set(recentTaskIds);
+  const filtered=tasks
+    .filter(t=>t.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi')))
+    .sort((a, b) => {
+      const aRecent = recentSet.has(a.taskId) ? 1 : 0;
+      const bRecent = recentSet.has(b.taskId) ? 1 : 0;
+      return bRecent - aRecent;
+    });
   const entries=filtered.flatMap(task=>task.assignments.filter(a=>(!state || a.state===state) && (!person || a.caseId===person)).map(assignment=>({task,assignment})));
   if (student) {
   const columns = states.map(status => ({ status, cards: entries.filter(entry => entry.assignment.state === status) }));
@@ -239,7 +268,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   </div>;
   return <div className={'stack workflow-surface t3-workbench' + (detail ? ' is-detail-open' : '')}><h3>Bảng công việc</h3>
     {assignment&&group&&!assignment.scope.caseId&&<ReminderPolicy groupId={group.groupId} contextId={assignment.id}/>}
-    <nav className="t3-view-nav" aria-label="Màn công việc thực tập">{([['overview','Tổng quan nhiệm vụ'],['board','Bảng tiến độ'],['list','Danh sách nhiệm vụ'],['calendar','Lịch công việc'],...(showReports?[['reports','Báo cáo tuần']]:[]),...(assignment?.kind==='MENTOR'&&group?[['create','Giao nhiệm vụ mới']]:[])] as [View,string][]).map(([id,label])=><button key={id} type="button" className="secondary" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
+    <nav className="t3-view-nav" aria-label="Màn công việc thực tập">{([['overview','Tổng quan nhiệm vụ'],['board','Bảng tiến độ'],['list','Danh sách nhiệm vụ'],['calendar','Lịch công việc'],...(showReports?[['reports','Báo cáo tuần']]:[]),...(assignment?.kind==='MENTOR'&&group?[['create','Giao nhiệm vụ mới']]:[]),...(group&&assignment&&['MENTOR','HR'].includes(assignment.kind)?[['ai','AI chia việc']]:[])] as [View,string][]).map(([id,label])=><button key={id} type="button" className="secondary" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
     <Notice message={message} tone="error" />
     {detail && <section className="panel stack t3-task-detail" aria-label="Chi tiết nhiệm vụ" ref={reveal.ref}><header className="t3-card-heading"><h3>{taskTitle(detail.title)}</h3>
       {view === 'list' ? <button className="secondary" onClick={returnToList}>Về danh sách</button> : <button className="secondary" onClick={closeDetail}>Đóng chi tiết</button>}</header>
@@ -275,19 +304,22 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     {visible('list') && <section aria-label="Danh sách nhiệm vụ" className="panel stack t3-task-list">
       <header className="t3-card-heading"><h3>Danh sách nhiệm vụ</h3><span className="muted">{entries.length} trên trang</span></header>
       {entries.length > 0 && <div ref={forwardTaskListWheel} className="t3-task-list-scroll" role="group" aria-label="Các nhiệm vụ trên trang" tabIndex={0}>
-        {entries.map(({task,assignment:a})=><article className="t3-task-card" key={a.assignmentId}>
+        {entries.map(({task,assignment:a})=><article className={'t3-task-card' + (recentSet.has(task.taskId) ? ' is-recent' : '')} key={a.assignmentId}>
           <div><button className="text-button" onClick={event => {
             listTrigger.current = event.currentTarget;
             openTask(task.taskId,a.assignmentId);
           }}>{taskTitle(task.title)}</button><p>{caseLabel(a.caseId)} · Hạn {deadline(task.dueAt)}</p></div>
-          <div className="t3-task-facts"><span className={'t3-state t3-state-'+a.state}>{names[a.state]}</span><span className="t3-priority" data-priority={task.priority}>Ưu tiên {priorities[task.priority].toLowerCase()}</span></div>
+          <div className="t3-task-facts">{recentSet.has(task.taskId) && <span className="t3-new-badge">Mới giao</span>}<span className={'t3-state t3-state-'+a.state}>{names[a.state]}</span><span className="t3-priority" data-priority={task.priority}>Ưu tiên {priorities[task.priority].toLowerCase()}</span></div>
         </article>)}
       </div>}
     </section>}
     {visible('board') && <section className="panel stack t3-task-board" aria-label="Bảng tiến độ"><h3>Bảng tiến độ</h3>
     <div hidden={!visible('board')} className="t3-kanban">{states.map(s => <section className="t3-kanban-column" key={s}><h4><span className={'t3-state t3-state-'+s}>{names[s]}</span> <span className="muted">{entries.filter(e=>e.assignment.state===s).length}</span></h4>
-      {filtered.flatMap(t => t.assignments.filter(a => a.state === s && (!state || state === s) && (!person || person === a.caseId)).map(a => <article className="t3-task-card" key={a.assignmentId}>
-        <button type="button" className="text-button" onClick={() => openTask(t.taskId,a.assignmentId)}>{taskTitle(t.title)}</button><div className="t3-task-facts"><span className="t3-priority" data-priority={t.priority}>Ưu tiên {priorities[t.priority].toLowerCase()}</span></div><p><Icon name="clock" size={14} /> Hạn {deadline(t.dueAt)}</p>
+      {filtered.flatMap(t => t.assignments.filter(a => a.state === s && (!state || state === s) && (!person || person === a.caseId)).map(a => <article className={'t3-task-card' + (recentSet.has(t.taskId) ? ' is-recent' : '')} key={a.assignmentId}>
+        <button type="button" className="text-button" onClick={() => openTask(t.taskId,a.assignmentId)}>{taskTitle(t.title)}</button>
+        <div className="t3-task-facts">{recentSet.has(t.taskId) && <span className="t3-new-badge">Mới giao</span>}<span className="t3-priority" data-priority={t.priority}>Ưu tiên {priorities[t.priority].toLowerCase()}</span></div>
+        {!student && <p className="t3-kanban-assignee"><Icon name="users" size={14} /> {caseLabel(a.caseId)}</p>}
+        <p><Icon name="clock" size={14} /> Hạn {deadline(t.dueAt)}</p>
         {student && ['NEW', 'REVISION_REQUIRED'].includes(a.state) && <button disabled={busy} onClick={() => void command('/t3/assignments/' + a.assignmentId + '/status', 'PATCH', { expectedVersion: a.version, state: 'IN_PROGRESS' })}>Bắt đầu làm</button>}
       </article>))}</section>)}</div></section>}
     <PagerNav page={page} totalPages={total} onChange={setPage} ariaLabel="Phân trang nhiệm vụ" />
@@ -346,6 +378,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       {reports && <WeeklyReports contextId={assignment?.id} groupId={group?.groupId} caseIds={group?.caseIds} student={student} mentor={assignment?.kind === 'MENTOR'} denied={denied} />}
     </section>}
     {assignment?.kind === 'MENTOR' && group && <div hidden={!visible('create')}><CreateTask key={group.groupId+':'+created} group={group} busy={busy} command={command} caseNames={caseNames} /></div>}
+    {group && assignment && ['MENTOR', 'HR'].includes(assignment.kind) && <div hidden={!visible('ai')}><AiTaskPlanner key={group.groupId + ':ai'} groupId={group.groupId} contextId={assignment.id} onCommitted={res => { setRecentTaskIds(prev => [...new Set([...res.tasks.map(t => t.taskId), ...prev])]); setQuery(''); setState(''); setPerson(''); setUntil(''); setPage(0); setCreated(n => n + 1); setRefresh(n => n + 1); onTaskChange?.(); }} onViewBoard={() => changeView('board')} /></div>}
   </div>;
 }
 function CreateTask({ group, busy, command, caseNames }: { group: InternshipGroup; busy: boolean; command: (path: string, method: string, data: unknown) => Promise<void>; caseNames?: Record<string, string> }) {
