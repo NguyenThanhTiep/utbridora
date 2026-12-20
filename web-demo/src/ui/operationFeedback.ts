@@ -41,7 +41,7 @@ export function mutationFeedback(path: string, init: RequestInit): MutationFeedb
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)
     || /^\/auth\/(login|logout|activity)$/.test(route)
     || /^\/collaboration\/conversations\/[^/]+\/read-cursor$/.test(route)
-    || (method === 'POST' && /^\/collaboration\/conversations\/[^/]+\/messages$/.test(route))
+    || (method === 'POST' && (route === '/enterprise/demands/ai-preview' || /^\/collaboration\/conversations\/[^/]+\/messages$/.test(route)))
     || /^\/collaboration\/conversations\/[^/]+\/messages\/[^/]+\/pin$/.test(route)
     || /^\/meetings\/[^/]+\/(?:open|join|leave|end|admissions(?:\/[^/]+\/decision)?|participants\/[^/]+\/remove|presentation-pin(?:\/[^/]+)?)$/.test(route)
     || /\/(resolve|preview|validate|export|check|handoff-check|readiness)$/.test(route)) return null;

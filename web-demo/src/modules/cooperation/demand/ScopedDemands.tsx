@@ -160,14 +160,13 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
     && (!query || [record.data.title, schools[record.data.schoolOrgId], record.data.location].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query)));
   const preview = visible.find(record => record.demandId === previewId);
   return <>
-    {editor && <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
+    {editor ? <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
       onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
         setEditor(null); setUnconfirmed(false);
         setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}. Bước tiếp theo: kiểm tra lại nội dung rồi bấm «Gửi yêu cầu hợp tác» trên dòng nhu cầu để gửi sang nhà trường.`);
         setPageIndex(0); setRefresh(value => value + 1);
         window.dispatchEvent(new Event('cooperation-data-updated'));
-      }} />}
-    <section className="panel demand-list-panel">
+      }} /> : <section className="panel demand-list-panel">
       <div className="section-heading cooperation-heading"><div>
         <div className="workflow-section-heading">
           <h3 className="workflow-subtoolbar-title">Danh sách nhu cầu</h3>
@@ -261,7 +260,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
         </div>}
         {page.totalPages > 1 && <PagerNav page={page.page} totalPages={page.totalPages} totalElements={page.totalElements} busy={blocked} onChange={setPageIndex} ariaLabel="Phân trang nhu cầu" />}
       </>}
-    </section>
+    </section>}
     {preview && <WorkflowDetailDialog key={preview.demandId} className="demand-view-dialog" label="Chi tiết nhu cầu thực tập" onClose={() => setPreviewId('')}>
       <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} cooperationState={cooperationState(preview)} schoolName={schools[preview.data.schoolOrgId]}
       onClose={() => {

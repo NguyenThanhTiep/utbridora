@@ -153,6 +153,9 @@
 .demand-section-count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 9px; border-radius: 999px; background: #e7f6f0; color: #087b68; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .demand-section-count.is-preferred { background: #eef4fb; color: #2868ad; }
 .demand-reference-section .cooperation-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.demand-reference-section .cooperation-form-grid > div:nth-child(1),
+.demand-reference-section .cooperation-form-grid > div:nth-child(2) { grid-column: 1 / -1; }
+.demand-reference-section select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .demand-editor .cooperation-form-grid { align-items: start; gap: 16px; }
 .demand-editor .cooperation-fields > .field + .cooperation-form-grid,
 .demand-editor .cooperation-fields > .demand-major-selector + .cooperation-form-grid { margin-top: 16px; }
@@ -161,6 +164,7 @@
 .demand-major-label { color: #425d6e; font-size: 14px; font-weight: 550; line-height: 1.5; }
 #root .demand-editor .demand-major-clear { height: 26px; min-height: 26px; margin: 0; padding: 0 9px; border-radius: 7px; font-size: 12px; font-weight: 600; }
 .demand-major-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.demand-major-empty { margin: 0; padding: 10px 12px; border: 1px dashed #d5e1ec; border-radius: 9px; background: #fafcfd; color: #52687a; font-size: 13px; line-height: 1.5; }
 #root .demand-editor button.demand-major-chip { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-height: 34px; margin: 0; padding: 6px 12px; border: 1px solid #d5e1ec; border-radius: 9px; background: #f8fbfd; color: #365164; font-size: 13px; font-weight: 550; line-height: 1.35; text-align: left; box-shadow: none; }
 #root .demand-editor button.demand-major-chip:hover:not(:disabled) { border-color: #9dd4c4; background: #f2faf7; color: #087b68; }
 #root .demand-editor button.demand-major-chip.is-selected { border-color: #0b927c; background: #e7f6f0; color: #087b68; font-weight: 650; }
@@ -234,7 +238,34 @@
 #root .demand-editor .cooperation-skill-row { display: grid; grid-template-columns: minmax(140px, 1.35fr) repeat(2, minmax(0, 1fr)); align-items: start; gap: 10px; margin: 0; padding: 11px 12px 12px; border: 1px solid #dfeae6; border-radius: 10px; background: #f8fbfd; }
 .demand-skill-card-heading { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid #e6edf3; color: #52687a; font-size: 12px; font-weight: 600; }
 .demand-skill-card-title { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.demand-skill-name-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: #e7f6f0; color: #087b68; font-size: 11.5px; font-weight: 600; }
+.demand-skill-name-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #e7f6f0; color: #087b68; font-size: 12.5px; font-weight: 700; }
+.demand-skill-name-tag.is-preferred { background: #eef4fb; color: #2868ad; }
+#root .demand-editor .demand-skills-type-b { display: grid; gap: 14px; border: 0; padding: 0; background: transparent; }
+.demand-skill-total-chip { padding: 1px 8px; border-radius: 999px; background: #eef3f7; color: #475569; font-size: 11.5px; font-weight: 600; }
+.demand-skill-empty-catalog-note { margin: 0; }
+.demand-skills-two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.demand-skill-col { display: grid; gap: 12px; min-width: 0; padding: 15px 16px; border: 1px solid #e1ebf1; border-radius: 13px; background: #fafcfd; }
+.demand-skill-col.is-required { border-color: #d3e8e0; background: #f8fcfb; }
+.demand-skill-col.is-preferred { border-color: #dae6f3; background: #f9fbfe; }
+.demand-skill-col-hint { color: #64788a; font-size: 12px; }
+.demand-group-search { position: relative; z-index: 2; }
+.demand-group-search.is-open { z-index: 30; }
+.demand-group-search .demand-group-search-control { margin-top: 0; position: relative; display: flex; align-items: center; }
+.demand-group-search .demand-group-search-control > .icon { position: absolute; left: 12px; color: #7a8fa0; pointer-events: none; z-index: 1; }
+#root .demand-editor .demand-group-search .demand-group-search-control > input { width: 100%; height: 40px; min-height: 40px; padding: 0 38px 0 36px; border: 1px solid #cbd9e4; border-radius: 10px; background: #fff; color: #142f40; font-size: 13.5px; }
+#root .demand-editor .demand-group-search.is-open .demand-group-search-control > input { border-color: #0b927c; box-shadow: 0 0 0 3px rgba(11, 146, 124, 0.12); }
+#root .demand-editor .demand-skill-option-main { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.demand-skill-option-main > span { font-size: 13px; font-weight: 600; color: #142f40; overflow-wrap: anywhere; }
+.demand-skill-option-main > code { padding: 2px 6px; border-radius: 5px; background: #f1f5f8; color: #526978; font-size: 11px; white-space: nowrap; }
+#root .demand-editor .demand-skill-option-badge { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #087b68; white-space: nowrap; }
+.demand-skill-option-badge.is-req { color: #087b68; opacity: 0.8; }
+.demand-skill-option-badge.is-pref { color: #2868ad; opacity: 0.85; }
+#root .demand-editor .demand-skill-option.is-picked { background: #f6faf8; opacity: 0.72; cursor: default; }
+.demand-skill-no-suggestions-box { display: grid; gap: 8px; padding: 8px 9px 10px; }
+.demand-skill-no-suggestions-box .demand-skill-no-suggestions { padding: 0; }
+.demand-skill-cards-scroll { display: grid; gap: 10px; max-height: 310px; overflow-y: auto; padding-right: 3px; scrollbar-width: thin; scrollbar-color: #b7d7cd transparent; }
+#root .demand-editor .cooperation-skill-row.demand-skill-card-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); background: #fff; border-color: #dce9e4; box-shadow: 0 1px 2px rgba(15, 45, 64, 0.03); }
+#root .demand-editor .cooperation-skill-row.demand-skill-card-compact > .field:nth-child(2) { grid-column: auto; }
 #root .demand-editor .demand-skill-card-heading > button { flex: 0 0 28px; width: 28px; height: 28px; min-height: 28px; margin: 0; padding: 0; border-radius: 7px; }
 #root .demand-editor .cooperation-skill-row label { font-size: 12.5px; line-height: 1.35; }
 #root .demand-editor .cooperation-skill-row .input-control { margin-top: 5px; }
@@ -274,6 +305,9 @@
 }
 @media (max-width: 1100px) {
   .demand-reference-section .cooperation-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.demand-reference-section .cooperation-form-grid > div:nth-child(1),
+.demand-reference-section .cooperation-form-grid > div:nth-child(2) { grid-column: 1 / -1; }
+.demand-reference-section select { width: 100%; min-width: 0; text-overflow: ellipsis; }
   .demand-preview-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1279px) {
@@ -295,6 +329,7 @@
 }
 @media (max-width: 900px) {
   .demand-preview, .demand-editor { scroll-margin-top: 90px; }
+  .demand-skills-two-col { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
   .portal-demands-table colgroup { display: none; }
@@ -339,11 +374,60 @@
   .demand-editor .cooperation-skill-row > .field:nth-child(n+3) label { min-height: 36px; }
 }
 @media (max-width: 359px) {
-  #root .demand-editor .cooperation-skill-row { grid-template-columns: minmax(0, 1fr); }
+  #root .demand-editor .cooperation-skill-row,
+  #root .demand-editor .cooperation-skill-row.demand-skill-card-compact { grid-template-columns: minmax(0, 1fr); }
   .demand-editor .cooperation-skill-row > .field:nth-child(n+3) label { min-height: 0; }
 }
 
 /* Desktop editor: keep the description independent of the skill column height. */
+.demand-draft-assist {
+  align-self: stretch;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #cde6df;
+  border-radius: 14px;
+  background: #f2faf7;
+}
+.demand-draft-assist-body,
+.demand-draft-preview {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.demand-draft-assist-body > label { font-weight: 700; }
+.demand-draft-assist p { margin: 0; color: #456271; }
+.demand-draft-assist textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  background: #fff;
+}
+.demand-draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.demand-draft-preview fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #cde6df;
+  border-radius: 12px;
+}
+.demand-draft-preview legend { padding-inline: 6px; font-weight: 700; }
+.demand-draft-preview label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.demand-draft-preview input[type="checkbox"] { flex: 0 0 auto; }
+.demand-draft-preview label > span { display: grid; gap: 4px; white-space: pre-wrap; }
+.demand-draft-preview > button { justify-self: start; }
+
 @media (min-width:1024px) {
   #root .demand-editor .bm01-two-col-grid {align-items:start;}
   #root .demand-editor .bm01-col-left > .demand-section-box,
@@ -352,4 +436,8 @@
   #root .demand-editor .demand-description-input {flex:0 0 auto;}
   #root .demand-editor .demand-description-input {height:196px;resize:vertical;}
   #root .demand-editor .demand-skill-picker {border:0;padding:0;background:transparent;}
+  #root .demand-editor .demand-skills-unified {grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px;align-items:start;}
+  #root .demand-editor .demand-skill-catalog-list {max-height:290px;}
+  #root .demand-editor .demand-selected-skills-list {max-height:420px;overflow-y:auto;padding-right:6px;scrollbar-gutter:stable;}
+  #root .demand-editor .demand-selected-skills-list:has(.demand-skill-combobox.is-open) {overflow:visible;}
 }

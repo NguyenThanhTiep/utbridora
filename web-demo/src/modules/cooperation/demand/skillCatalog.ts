@@ -9,7 +9,7 @@ export type SkillCatalog = {
   skills: { content: CatalogSkill[]; page: number; size: number; totalElements: number; totalPages: number };
 };
 
-export function readSkillCatalog(query: string, page: number, signal: AbortSignal) {
-  const params = new URLSearchParams({ q: query.trim(), page: String(page), size: '10', includeDeprecated: 'false' });
+export function readSkillCatalog(query: string, page: number, signal: AbortSignal, size = 10) {
+  const params = new URLSearchParams({ q: query.trim(), page: String(page), size: String(size), includeDeprecated: 'false' });
   return api<SkillCatalog>(`/taxonomy/skills?${params}`, { signal });
 }

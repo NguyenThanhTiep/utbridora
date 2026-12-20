@@ -37,6 +37,11 @@ public class DemandService implements DemandCriteriaPort {
         this.schoolAccess=schoolAccess;
     }
     @Transactional
+    public void authorizeDraftPreview(Authentication authentication, String organization) {
+        authorize(authentication, DemandValidator.uuid(organization, "X-Organization-Id"));
+    }
+
+    @Transactional
     public DemandDto create(Authentication authentication,String organization,String key,DemandInput request) {
         String org=DemandValidator.uuid(organization,"X-Organization-Id"), commandKey=DemandValidator.uuid(key,"Idempotency-Key");
         String actor=authorize(authentication,org); DemandInput input=DemandValidator.validate(request);

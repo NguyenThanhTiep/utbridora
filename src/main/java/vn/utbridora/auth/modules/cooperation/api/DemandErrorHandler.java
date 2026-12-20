@@ -14,7 +14,7 @@ import vn.utbridora.auth.modules.cooperation.domain.DemandFailure;
 import vn.utbridora.auth.modules.cooperation.domain.DemandModels.FieldError;
 
 @Order(-100)
-@RestControllerAdvice(assignableTypes={DemandController.class,DemandReferenceController.class})
+@RestControllerAdvice(assignableTypes={DemandController.class,DemandReferenceController.class,DemandDraftController.class})
 public class DemandErrorHandler {
     public record ErrorBody(String errorCode,String error,String message,String requestId,List<FieldError> fieldErrors,Integer retryAfterSeconds) {}
     @ExceptionHandler(DemandFailure.class)

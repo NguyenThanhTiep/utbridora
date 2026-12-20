@@ -9,6 +9,11 @@ export type MajorOption = {
   status?: string;
 };
 
+export function readDemandMajors(org: string, schoolOrgId: string, termId: string, signal: AbortSignal) {
+  return api<MajorOption[]>(`/enterprise/demand-references/majors?${new URLSearchParams({ schoolOrgId, termId })}`,
+    { signal, headers: { 'X-Organization-Id': org } });
+}
+
 let cachedSkillNames: Record<string, string> | null = null;
 let inFlightSkillLoad: Promise<Record<string, string>> | null = null;
 
@@ -127,10 +132,7 @@ export function useMajorNames(scope: MajorScope): {
 
     const request =
       scope.side === 'enterprise'
-        ? api<MajorOption[]>(
-            `/enterprise/demand-references/majors?${new URLSearchParams({ schoolOrgId, termId })}`,
-            { signal: controller.signal, headers: { 'X-Organization-Id': enterpriseOrg } },
-          )
+        ? readDemandMajors(enterpriseOrg, schoolOrgId, termId, controller.signal)
         : api<MajorOption[]>(
             `/school/terms/${encodeURIComponent(termId)}/majors`,
             { signal: controller.signal, headers: { 'X-Organization-Id': schoolOrgId } },

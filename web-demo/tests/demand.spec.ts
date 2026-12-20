@@ -57,6 +57,261 @@ async function fill(page: Page, selectTaxonomy = true) {
 }
 const empty = { content: [], page: 0, size: 25, totalElements: 0, totalPages: 0 };
 
+test('AI demand preview requires a click and only fills selected empty fields', async ({ page }) => {
+  await session(page);
+  let previews = 0;
+  let saves = 0;
+  const prompt = 'Tuyển 3 thực tập sinh kiểm thử phần mềm tại Cần Thơ.';
+  await page.route('**/api/v1/enterprise/demands**', route => {
+    if (route.request().method() === 'POST') saves++;
+    return route.fulfill({ json: empty });
+  });
+  await page.route('**/api/v1/enterprise/demands/ai-preview', route => {
+    previews++;
+    expect(route.request().headers()['x-organization-id']).toBe(org);
+    expect(route.request().headers()['x-csrf-token']).toBe('test-csrf');
+    expect(route.request().postDataJSON()).toEqual({ description: prompt });
+    return previews === 1
+      ? route.fulfill({ json: { title: 'Kiểm thử phần mềm', description: 'Hỗ trợ kiểm thử phần mềm.' } })
+      : route.fulfill({ status: 204 });
+  });
+  await open(page);
+  await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
+  const quantity = page.getByLabel('Số lượng vị trí', { exact: true });
+  const description = page.getByLabel('Mô tả công việc', { exact: true });
+  const panel = page.getByRole('region', { name: 'Soạn nháp nhu cầu' });
+  await quantity.fill('5');
+  await panel.getByRole('button', { name: 'Soạn nháp nhanh' }).click();
+  await panel.getByLabel('Bạn cần tuyển vị trí nào?').fill(prompt);
+  await panel.getByRole('button', { name: 'Xem trước nội bộ' }).click();
+  await expect(panel.getByText('Đề xuất nội bộ từ nội dung bạn nhập.')).toBeVisible();
+  expect(previews).toBe(0);
+  await panel.getByRole('button', { name: 'Xem trước bằng AI' }).click();
+  await expect(panel.getByText('Hỗ trợ kiểm thử phần mềm.')).toBeVisible();
+  await expect(description).toBeEmpty();
+  await panel.getByRole('checkbox', { name: /Địa điểm/ }).uncheck();
+  await panel.getByRole('button', { name: 'Điền vào bản nháp' }).click();
+  await expect(description).toHaveValue('Hỗ trợ kiểm thử phần mềm.');
+  await expect(quantity).toHaveValue('5');
+  await expect(page.getByLabel('Địa điểm (không bắt buộc)', { exact: true })).toBeEmpty();
+  await expect(page.getByLabel('Hạn tuyển', { exact: true })).toBeEmpty();
+  await panel.getByRole('button', { name: 'Xem trước bằng AI' }).click();
+  await expect(panel.getByText('AI chưa trả về đề xuất. Đang hiển thị kết quả nội bộ.')).toBeVisible();
+  expect(previews).toBe(2);
+  expect(saves).toBe(0);
+});
+
+test('AI can replace selected internal draft text while preserving manual edits and explicit skill levels', async ({ page }) => {
+  await session(page);
+  const prompt = 'Tuyển 3 thực tập sinh kiểm thử phần mềm tại Cần Thơ, bắt buộc biết SQL ở cấp độ 2/5 và ưu tiên Postman ở cấp độ 1/5. Công việc gồm viết ca kiểm thử và ghi nhận lỗi. Hạn tuyển là 17:00 ngày 20/01/2027, thời gian thực tập từ 01/02/2027 đến 30/04/2027. Thực tập sinh được hỗ trợ ăn trưa.';
+  let aiAvailable = false;
+  await page.route('**/api/v1/enterprise/demands**', route => route.fulfill({ json: empty }));
+  await page.route('**/api/v1/enterprise/demands/ai-preview', route => aiAvailable
+    ? route.fulfill({ json: { title: 'Thực tập kiểm thử', description: 'Viết ca kiểm thử và ghi nhận lỗi phát hiện.' } })
+    : route.fulfill({ status: 204 }));
+  await page.route('**/api/v1/taxonomy/skills?**', route => {
+    const query = new URL(route.request().url()).searchParams.get('q');
+    const name = ['SQL', 'Postman'].find(skill => skill === query);
+    const content = name ? [{ skillCode: name.toUpperCase(), name, status: 'ACTIVE' }] : [];
+    return route.fulfill({ json: { taxonomyVersion: 'v1', skills: { ...empty, content } } });
+  });
+  await open(page);
+  await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Soạn nháp nhu cầu' });
+  const apply = panel.getByRole('button', { name: 'Điền vào bản nháp' });
+  const title = page.getByLabel('Tên nhu cầu', { exact: true });
+  const description = page.getByLabel('Mô tả công việc', { exact: true });
+  await panel.getByRole('button', { name: 'Soạn nháp nhanh' }).click();
+  await panel.getByLabel('Bạn cần tuyển vị trí nào?').fill(prompt);
+  await panel.getByRole('button', { name: 'Xem trước nội bộ' }).click();
+  await expect(panel.getByRole('checkbox', { name: /bắt buộc.*SQL.*2\/5/ })).toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /ưu tiên.*Postman.*1\/5/ })).toBeChecked();
+  await apply.click();
+  await expect(page.getByLabel('Hạn tuyển', { exact: true })).toHaveValue('2027-01-20T17:00');
+  await expect(page.getByLabel('Ngày bắt đầu thực tập', { exact: true })).toHaveValue('2027-02-01');
+  await expect(page.getByLabel('Ngày kết thúc thực tập', { exact: true })).toHaveValue('2027-04-30');
+  await expect(page.getByLabel(/cấp độ tối thiểu/i).nth(0)).toHaveValue('2');
+  await expect(page.getByLabel(/cấp độ tối thiểu/i).nth(1)).toHaveValue('1');
+  await expect(page.getByLabel('Quyền lợi (không bắt buộc)', { exact: true })).toHaveValue('Thực tập sinh được hỗ trợ ăn trưa.');
+  await title.fill('Tiêu đề do HR chỉnh');
+  await panel.getByRole('button', { name: 'Xem trước bằng AI' }).click();
+  await expect(panel.getByText('AI chưa trả về đề xuất. Đang hiển thị kết quả nội bộ.')).toBeVisible();
+  await expect(apply).toHaveCount(0);
+  aiAvailable = true;
+  await panel.getByRole('button', { name: 'Xem trước bằng AI' }).click();
+  const replacement = panel.getByRole('checkbox', { name: /Thay mô tả công việc/ });
+  await expect(replacement).not.toBeChecked();
+  await expect(apply).toBeDisabled();
+  await expect(panel.getByRole('checkbox', { name: /Thay tên nhu cầu/ })).toHaveCount(0);
+  await replacement.check();
+  await apply.click();
+  await expect(title).toHaveValue('Tiêu đề do HR chỉnh');
+  await expect(description).toHaveValue('Viết ca kiểm thử và ghi nhận lỗi phát hiện.');
+});
+
+for (const mode of ['Xem trước nội bộ', 'Xem trước bằng AI'] as const) {
+  test(`demand preview matches scoped majors and decimal years for each skill with ${mode}`, async ({ page }) => {
+    await session(page);
+    let cloudCalls = 0;
+    const internal = mode === 'Xem trước nội bộ';
+    await page.route('**/api/v1/enterprise/demands**', route => route.fulfill({ json: empty }));
+    await page.route('**/api/v1/enterprise/demands/ai-preview', route => {
+      cloudCalls++;
+      return route.fulfill({ json: { title: 'Thực tập quan trắc', description: 'Hỗ trợ lấy mẫu nước.' } });
+    });
+    await page.route('**/api/v1/enterprise/demand-references/schools?**', route => route.fulfill({ json: {
+      ...empty, content: [{ schoolOrgId: school, name: 'Đại học Cần Thơ' }],
+    } }));
+    await page.route('**/api/v1/enterprise/demand-references/terms?**', route => route.fulfill({ json: {
+      ...empty, content: [
+        { termId: term, termCode: 'utb-synth-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07' },
+        { termId: '44444444-4444-4444-8444-444444444444', termCode: 'utb-synth-2027-2028', startDate: '2027-08-20', endDate: '2028-04-07' },
+      ],
+    } }));
+    await page.route('**/api/v1/enterprise/demand-references/majors?**', route => route.fulfill({ json: [
+      { code: '7520320', name: 'Kỹ thuật môi trường', status: 'ACTIVE' },
+    ] }));
+    const catalog = [
+      { skillCode: 'ENV_1', name: 'Lấy mẫu nước', status: 'ACTIVE' },
+      { skillCode: 'ENV_4', name: 'Quan trắc môi trường', status: 'ACTIVE' },
+      { skillCode: 'ENV_2', name: 'QGIS', status: 'ACTIVE' },
+    ];
+    await page.route('**/api/v1/taxonomy/skills?**', route => {
+      const query = new URL(route.request().url()).searchParams.get('q');
+      return route.fulfill({ json: { taxonomyVersion: 'v1', skills: { ...empty, content: catalog.filter(item => item.name === query) } } });
+    });
+    const prompt = 'Cần tìm 3 thực tập sinh quan trắc chất lượng nước tại Cần Thơ, dành cho sinh viên ngành Kỹ thuật môi trường (7520320) của Đại học Cần Thơ, kỳ thực tập 2026–2027. Bắt buộc biết Lấy mẫu nước ở cấp độ 2/5, ưu tiên Quan trắc môi trường ở cấp độ 2/5 và QGIS ở cấp độ 1/5. Số năm thực hành tối thiểu: Lấy mẫu nước 0,5 năm, Quan trắc môi trường 0,25 năm và QGIS 0 năm. Nhiệm vụ chính gồm hỗ trợ lấy mẫu nước, ghi nhật ký hiện trường, tổng hợp số liệu và nộp báo cáo tuần. Hạn nộp hồ sơ lúc 9h30 ngày 20/01/2027, thời gian thực tập từ ngày 01/02/2027 đến ngày 31/03/2027. Thực tập sinh được hướng dẫn hằng tuần và hỗ trợ ăn trưa.';
+    await open(page);
+    await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
+    const schoolSelect = page.getByLabel('Trường nhận nhu cầu', { exact: true });
+    const termSelect = page.getByLabel('Kỳ thực tập', { exact: true });
+    if (!internal) {
+      await schoolSelect.selectOption(school);
+      await termSelect.selectOption(term);
+    }
+    const panel = page.getByRole('region', { name: 'Soạn nháp nhu cầu' });
+    await panel.getByRole('button', { name: 'Soạn nháp nhanh' }).click();
+    await panel.getByLabel('Bạn cần tuyển vị trí nào?').fill(prompt);
+    await panel.getByRole('button', { name: mode }).click();
+    if (internal) {
+      const scope = panel.getByRole('checkbox', { name: /Trường và kỳ thực tập.*Đại học Cần Thơ.*2026–2027/ });
+      await expect(scope).toBeChecked();
+      await expect(schoolSelect).toHaveValue('');
+      await scope.uncheck();
+      await expect(panel.getByRole('checkbox', { name: /Ngành học áp dụng/ })).toHaveCount(0);
+      await scope.check();
+      expect(cloudCalls).toBe(0);
+    }
+    await expect(panel.getByRole('checkbox', { name: /Ngành học áp dụng.*Kỹ thuật môi trường/ })).toBeChecked();
+    await expect(panel.getByRole('checkbox', { name: /bắt buộc.*Lấy mẫu nước.*2\/5.*0,5 năm/ })).toBeChecked();
+    await expect(panel.getByRole('checkbox', { name: /ưu tiên.*Quan trắc môi trường.*2\/5.*0,25 năm/ })).toBeChecked();
+    await expect(panel.getByRole('checkbox', { name: /ưu tiên.*QGIS.*1\/5.*0 năm/ })).toBeChecked();
+    await panel.getByRole('button', { name: 'Điền vào bản nháp' }).click();
+    await expect(schoolSelect).toHaveValue(school);
+    await expect(termSelect).toHaveValue(term);
+    await expect(page.getByLabel('Hạn tuyển', { exact: true })).toHaveValue('2027-01-20T09:30');
+    await expect(page.getByLabel('Ngày kết thúc thực tập', { exact: true })).toHaveValue('2027-03-31');
+    await expect(page.getByLabel('Danh mục ngành của trường')).toHaveValue('v1');
+    await expect(page.getByRole('button', { name: 'Kỹ thuật môi trường', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const years = page.getByLabel(/số năm tối thiểu/i);
+    await expect(years.nth(0)).toHaveValue('0.5');
+    await expect(years.nth(1)).toHaveValue('0.25');
+    await expect(years.nth(2)).toHaveValue('0');
+    await years.nth(0).fill('');
+    await years.nth(1).fill('1');
+    await panel.getByRole('button', { name: mode }).click();
+    await expect(panel.getByRole('checkbox', { name: /Lấy mẫu nước.*0,5 năm/ })).toBeChecked();
+    await expect(panel.getByRole('checkbox', { name: /Quan trắc môi trường/ })).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Điền vào bản nháp' }).click();
+    await expect(years.nth(0)).toHaveValue('0.5');
+    await expect(years.nth(1)).toHaveValue('1');
+    await expect(years).toHaveCount(3);
+  });
+}
+
+test('AI structured preview parses conversational Vietnamese, matches catalog skills and resolves term scope', async ({ page }) => {
+  await session(page);
+  await page.route('**/api/v1/enterprise/demands**', route => route.fulfill({ json: empty }));
+  await page.route('**/api/v1/enterprise/demand-references/schools?**', route => route.fulfill({ json: {
+    ...empty, content: [{ schoolOrgId: school, name: 'Đại học Cần Thơ' }],
+  } }));
+  await page.route('**/api/v1/enterprise/demand-references/terms?**', route => route.fulfill({ json: {
+    ...empty, content: [{ termId: term, termCode: 'utb-synth-2026-2027', startDate: '2026-08-20', endDate: '2027-04-07' }],
+  } }));
+  await page.route('**/api/v1/enterprise/demand-references/majors?**', route => route.fulfill({ json: [
+    { code: '7520320', name: 'Kỹ thuật môi trường', status: 'ACTIVE' },
+  ] }));
+  const catalog = [
+    { skillCode: 'ENV_1', name: 'Lấy mẫu nước', status: 'ACTIVE' },
+    { skillCode: 'ENV_4', name: 'Quan trắc môi trường', status: 'ACTIVE' },
+    { skillCode: 'ENV_2', name: 'QGIS', status: 'ACTIVE' },
+  ];
+  await page.route('**/api/v1/taxonomy/skills?**', route => {
+    const query = new URL(route.request().url()).searchParams.get('q');
+    return route.fulfill({ json: { taxonomyVersion: 'v1', skills: { ...empty, content: catalog.filter(item => item.name === query) } } });
+  });
+  await page.route('**/api/v1/enterprise/demands/ai-preview', route => route.fulfill({ json: {
+    title: 'Thực tập sinh quan trắc môi trường',
+    description: 'Tham gia đội kỹ thuật thực hiện công tác quan trắc môi trường.\n- Đi thực địa lấy mẫu nước\n- Nhập dữ liệu bản đồ và tổng hợp báo cáo tuần',
+    benefits: 'Hỗ trợ ăn trưa, chi phí đi lại và được kỹ sư hướng dẫn trực tiếp.',
+    quantity: 3,
+    location: 'Ninh Kiều, Cần Thơ',
+    startDate: '2026-10-01',
+    endDate: '2027-03-31',
+    deadline: '2026-09-30T17:00',
+    requiredSkills: [
+      { name: 'Lấy mẫu nước', minLevel: 2, minYearsPractice: null },
+      { name: 'Quan trắc môi trường', minLevel: 2, minYearsPractice: null },
+    ],
+    preferredSkills: [
+      { name: 'QGIS', minLevel: 1, minYearsPractice: null },
+    ],
+    majorNames: ['Kỹ thuật môi trường'],
+  } }));
+  const prompt = 'Bên mình đang cần tìm khoảng 3 bạn sinh viên ngành Kỹ thuật môi trường của Đại học Cần Thơ làm việc ở Ninh Kiều, Cần Thơ từ đầu tháng 10/2026 tới hết tháng 3/2027, cuối tháng 9/2026 chốt hồ sơ nhé.';
+  await open(page);
+  await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Soạn nháp nhu cầu' });
+  await panel.getByRole('button', { name: 'Soạn nháp nhanh' }).click();
+  await panel.getByLabel('Bạn cần tuyển vị trí nào?').fill(prompt);
+  await panel.getByRole('button', { name: 'Xem trước bằng AI' }).click();
+  await expect(panel.getByRole('checkbox', { name: /Trường và kỳ thực tập.*Đại học Cần Thơ.*2026–2027/ })).toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /Địa điểm.*Ninh Kiều, Cần Thơ/ })).toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /bắt buộc.*Lấy mẫu nước.*2\/5/ })).toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /ưu tiên.*QGIS.*1\/5/ })).toBeChecked();
+  await panel.getByRole('button', { name: 'Điền vào bản nháp' }).click();
+  await expect(page.getByLabel('Trường nhận nhu cầu', { exact: true })).toHaveValue(school);
+  await expect(page.getByLabel('Kỳ thực tập', { exact: true })).toHaveValue(term);
+  await expect(page.getByLabel('Số lượng vị trí', { exact: true })).toHaveValue('3');
+  await expect(page.getByLabel('Địa điểm (không bắt buộc)', { exact: true })).toHaveValue('Ninh Kiều, Cần Thơ');
+  await expect(page.getByLabel('Hạn tuyển', { exact: true })).toHaveValue('2026-09-30T17:00');
+  await expect(page.getByLabel('Ngày bắt đầu thực tập', { exact: true })).toHaveValue('2026-10-01');
+  await expect(page.getByLabel('Ngày kết thúc thực tập', { exact: true })).toHaveValue('2027-03-31');
+  await expect(page.getByLabel('Quyền lợi (không bắt buộc)', { exact: true })).toContainText('ăn trưa');
+  await expect(page.getByRole('button', { name: 'Kỹ thuật môi trường', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.demand-skill-card-title').filter({ hasText: 'Lấy mẫu nước' })).toHaveCount(1);
+  await expect(page.locator('.demand-skill-card-title').filter({ hasText: 'Quan trắc môi trường' })).toHaveCount(1);
+  await expect(page.locator('.demand-skill-card-title').filter({ hasText: 'QGIS' })).toHaveCount(1);
+  // Re-running with new assisted values offers opt-in bulk replacement while protecting manual edits.
+  await page.getByLabel('Địa điểm (không bắt buộc)', { exact: true }).fill('Địa điểm HR tự sửa');
+  await page.route('**/api/v1/enterprise/demands/ai-preview', route => route.fulfill({ json: {
+    title: 'Thực tập sinh quan trắc môi trường nâng cao',
+    description: 'Phụ trách lấy mẫu định kỳ.',
+    quantity: 5,
+    location: 'Cái Răng, Cần Thơ',
+    deadline: '2026-09-25T16:30',
+  } }));
+  await panel.getByLabel('Bạn cần tuyển vị trí nào?').fill('Cần 5 bạn ở Cái Răng, Cần Thơ, chốt 25/09/2026 16h30.');
+  await panel.getByRole('button', { name: 'Xem trước bằng AI' }).click();
+  await expect(panel.getByRole('checkbox', { name: /Thay số lượng vị trí/ })).not.toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /Thay địa điểm/ })).toHaveCount(0);
+  await panel.getByRole('button', { name: /Chọn thay tất cả/ }).click();
+  await panel.getByRole('button', { name: 'Điền vào bản nháp' }).click();
+  await expect(page.getByLabel('Số lượng vị trí', { exact: true })).toHaveValue('5');
+  await expect(page.getByLabel('Hạn tuyển', { exact: true })).toHaveValue('2026-09-25T16:30');
+  await expect(page.getByLabel('Địa điểm (không bắt buộc)', { exact: true })).toHaveValue('Địa điểm HR tự sửa');
+});
+
 test('reopen follows the linked cooperation state and unavailable or foreign cooperation data stays locked', async ({ page }) => {
   await session(page); page.on('dialog', dialog => dialog.accept());
   const cases = [
@@ -237,14 +492,19 @@ test('T4 lookup selects canonical skills and version without duplicates across g
       content: [{ skillCode: 'JAVA', name: 'Java', status: 'ACTIVE', categoryCode: 'IT', parentSkillCode: null, version: 1 }] }
   } }));
   await open(page); await fill(page);
-  await page.getByLabel('Tìm kỹ năng theo tên hoặc mã', { exact: true }).fill('JAVA');
-  await page.getByRole('button', { name: 'Chọn JAVA bắt buộc', exact: true }).click();
-  await expect(page.getByLabel('Bắt buộc: mã kỹ năng 1', { exact: true })).toHaveValue('JAVA');
+  const reqSearch = page.getByLabel('Tìm và thêm kỹ năng bắt buộc', { exact: true });
+  await reqSearch.fill('JAVA');
+  await page.getByRole('option', { name: /Java.*JAVA/ }).click();
+  await expect(page.locator('.demand-skill-card-title').filter({ hasText: 'Java' })).toHaveCount(1);
   await expect(page.getByLabel('Danh mục kỹ năng', { exact: true })).toHaveValue('skills-v7');
-  await expect(page.getByRole('button', { name: 'Chọn JAVA ưu tiên', exact: true })).toBeDisabled();
+  const prefSearch = page.getByLabel('Tìm và thêm kỹ năng ưu tiên', { exact: true });
+  await prefSearch.click();
+  await expect(page.getByRole('option', { name: /Java.*JAVA/ })).toBeDisabled();
+  await prefSearch.press('Escape');
   await page.getByRole('button', { name: 'Xóa kỹ năng bắt buộc 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Chọn JAVA ưu tiên', exact: true }).click();
-  await expect(page.getByLabel('Ưu tiên: mã kỹ năng 1', { exact: true })).toHaveValue('JAVA');
+  await prefSearch.click();
+  await page.getByRole('option', { name: /Java.*JAVA/ }).click();
+  await expect(page.locator('.demand-skill-col.is-preferred .demand-skill-card-title').filter({ hasText: 'Java' })).toHaveCount(1);
   await expect(page.getByLabel('Tên nhu cầu', { exact: true })).toHaveValue('Java internship');
 });
 
@@ -285,8 +545,7 @@ test('skill suggestions use a light accessible popup, support mouse and keyboard
     return route.fulfill({ status: 503, json: { errorCode: 'DEPENDENCY_UNAVAILABLE' } });
   });
   await open(page); await fill(page);
-  await page.getByRole('button', { name: 'Thêm kỹ năng bắt buộc', exact: true }).click();
-  const input = page.getByLabel('Bắt buộc: mã kỹ năng 1', { exact: true });
+  const input = page.getByLabel('Tìm và thêm kỹ năng bắt buộc', { exact: true });
   const popup = page.locator('.demand-skill-suggestions');
   await expect(input).toHaveAttribute('role', 'combobox');
   await expect(input).toHaveAttribute('autocomplete', 'off');
@@ -296,20 +555,19 @@ test('skill suggestions use a light accessible popup, support mouse and keyboard
   await input.press('ArrowDown');
   await expect(popup.getByRole('option')).toHaveAttribute('aria-selected', 'true');
   await input.press('Enter');
-  await expect(input).toHaveValue('ACC_3');
+  await expect(page.locator('.demand-skill-card-title').filter({ hasText: 'Nguyên lý kế toán' })).toHaveCount(1);
   await expect(popup).toHaveCount(0);
   await expect(input).toBeFocused();
   await input.click(); await input.press('Escape');
   await expect(popup).toHaveCount(0);
   await input.fill('MA_CHUA_CO');
-  await expect(popup).toContainText('Chưa có gợi ý phù hợp');
+  await expect(popup).toContainText('Không tìm thấy kỹ năng khớp');
   await input.press('Tab');
   await expect(popup).toHaveCount(0);
-  await expect(input).toHaveValue('MA_CHUA_CO');
   await input.fill(''); await input.press('Escape');
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.getByRole('button', { name: 'Gợi ý bắt buộc: mã kỹ năng 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Mở danh sách kỹ năng bắt buộc', exact: true }).click();
     await expect(popup.getByRole('option')).toHaveCount(skills.length);
     await expect(popup).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     const box = (await popup.boundingBox())!;
@@ -318,12 +576,12 @@ test('skill suggestions use a light accessible popup, support mouse and keyboard
     await popup.screenshot({ path: `test-results/skill-suggestions-${width}.png`, animations: 'disabled' });
     await input.press('Escape');
   }
-  await page.getByLabel('Bắt buộc: cấp độ tối thiểu 1', { exact: true }).fill('3');
-  await page.getByLabel('Bắt buộc: số năm tối thiểu 1', { exact: true }).fill('1.5');
+  await page.getByRole('button', { name: 'Xóa kỹ năng bắt buộc 1', exact: true }).click();
   await input.fill('Phân tích');
   await popup.getByRole('option', { name: /Phân tích log/ }).click();
-  await expect(input).toHaveValue('SEC_2');
   await expect(popup).toHaveCount(0);
+  await page.getByLabel('Bắt buộc: cấp độ tối thiểu 1', { exact: true }).fill('3');
+  await page.getByLabel('Bắt buộc: số năm tối thiểu 1', { exact: true }).fill('1.5');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
   await expect.poll(() => posted?.required.skills).toEqual([{ skillCode: 'SEC_2', minLevel: 3, minYearsPractice: 1.5 }]);
 });

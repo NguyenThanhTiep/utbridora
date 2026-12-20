@@ -7,7 +7,7 @@ import type { FormData } from './form';
 import { failureMessage } from './errors';
 import { readSkillCatalog } from './skillCatalog';
 
-type School = { schoolOrgId: string; name: string };
+export type DemandSchool = { schoolOrgId: string; name: string };
 type Term = { termId: string; termCode: string; startDate: string; endDate: string };
 type Academic = { schoolOrgId: string; termId: string; academicCatalogVersion: string };
 type Choice = { value: string; label: string };
@@ -58,20 +58,36 @@ function ReferenceSelect({ label, value, options, placeholder, disabled, error, 
 }
 
 export function useDemandSchools(org: string, revision: number, existing: boolean) {
-  return useChoices(org, revision, signal => readPages<School>(org, existing ? 'schools' : 'schools?approvedOnly=true', signal));
+  return useChoices(org, revision, signal => readPages<DemandSchool>(org, existing ? 'schools' : 'schools?approvedOnly=true', signal));
 }
 
-export function DemandReferenceFields({ org, form, existing, change, fieldError, schools, selectedSchool, revision, reload, schoolScope = '', termScope = '' }: {
+export function readDemandTerms(org: string, schoolOrgId: string, signal: AbortSignal) {
+  return readPages<Term>(org, 'terms?' + new URLSearchParams({ schoolOrgId }), signal);
+}
+
+export function readDemandAcademic(org: string, schoolOrgId: string, termId: string, signal: AbortSignal) {
+  return api<Academic>(base + '/academic-catalog?' + new URLSearchParams({ schoolOrgId, termId }),
+    { signal, headers: { 'X-Organization-Id': org } });
+}
+
+export function useDemandAcademic(org: string, schoolOrgId: string, termId: string, revision: number) {
+  return useChoices(schoolOrgId && termId ? org + ':' + schoolOrgId + ':' + termId : '', revision,
+    signal => readDemandAcademic(org, schoolOrgId, termId, signal));
+}
+
+export function useDemandTaxonomy(org: string, revision: number) {
+  return useChoices(org, revision, signal => readSkillCatalog('', 0, signal));
+}
+
+export function DemandReferenceFields({ org, form, existing, change, fieldError, schools, academic, taxonomy, selectedSchool, revision, reload, schoolScope = '', termScope = '' }: {
   org: string; form: FormData; existing: boolean; change: (values: Partial<FormData>) => void; fieldError: (field: string) => string;
   schools: ReturnType<typeof useDemandSchools>; selectedSchool: string; revision: number; reload: () => void; schoolScope?: string; termScope?: string;
+  academic: ReturnType<typeof useDemandAcademic>;
+  taxonomy: ReturnType<typeof useDemandTaxonomy>;
 }) {
   const schoolUnavailable = !existing && !!form.schoolOrgId && !!schools.value && !selectedSchool;
   const terms = useChoices(selectedSchool ? org + ':' + selectedSchool : '', revision,
-    signal => readPages<Term>(org, 'terms?' + new URLSearchParams({ schoolOrgId: form.schoolOrgId }), signal));
-  const academic = useChoices(selectedSchool && form.termId ? org + ':' + selectedSchool + ':' + form.termId : '', revision,
-    signal => api<Academic>(base + '/academic-catalog?' + new URLSearchParams({ schoolOrgId: form.schoolOrgId, termId: form.termId }),
-      { signal, headers: { 'X-Organization-Id': org } }));
-  const taxonomy = useChoices(org, revision, signal => readSkillCatalog('', 0, signal));
+    signal => readDemandTerms(org, selectedSchool, signal));
   const errors = [...new Set([schools.error, terms.error, academic.error, taxonomy.error].filter(Boolean))];
   return <div className="cooperation-reference-fields">
     <div className="cooperation-form-grid">

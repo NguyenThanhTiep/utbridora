@@ -93,7 +93,7 @@ public class SecurityConfig {
                .requestMatchers(HttpMethod.POST,"/api/v1/students/me/preferences","/api/v1/school/preferences/*/review").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demands").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/demand-references/schools","/api/v1/enterprise/demand-references/terms","/api/v1/enterprise/demand-references/academic-catalog","/api/v1/enterprise/demand-references/majors").authenticated()
-               .requestMatchers(HttpMethod.POST,"/api/v1/enterprise/demands").authenticated()
+               .requestMatchers(HttpMethod.POST,"/api/v1/enterprise/demands","/api/v1/enterprise/demands/ai-preview").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/demands/{id}").authenticated()
                .requestMatchers(HttpMethod.PATCH,"/api/v1/enterprise/demands/*/reopen","/api/v1/enterprise/demands/*/soft-delete","/api/v1/enterprise/demands/*/restore").authenticated()
                .requestMatchers(HttpMethod.GET,"/api/v1/enterprise/verifications","/api/v1/enterprise/verifications/*","/api/v1/school/verifications","/api/v1/school/verifications/*").authenticated()
