@@ -1,6 +1,9 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { Icon, Notice } from '../../../components';
+import { DateInput } from '../../../ui/DateInput';
 import { PagerNav } from '../../../ui/PagerNav';
+import { academicTermLabel, type AcademicTermReference } from '../../../ui/academicTerms';
+import { readAll } from '../portal/data';
 import { fieldLabels, states, type Verification } from './types';
 import { TaxAssessmentPanel } from './TaxAssessmentPanel';
 import { SignaturePanel } from './SignaturePanel';
@@ -8,12 +11,27 @@ import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
 import { recordRow } from '../ui/recordRow';
 import { BoundDownload } from '../../files/BoundFiles';
 
+type SchoolTerm = AcademicTermReference & { termId: string; status?: string };
+
 const schoolStateLabels: Record<string, string> = {
   SUBMITTED: 'Chờ duyệt',
   NEEDS_CHANGES: 'Cần bổ sung',
   APPROVED: 'Đã duyệt',
   REJECTED: 'Từ chối',
+  EXPIRED: 'Hết hạn',
 };
+
+function isExpiringSoon(validUntil?: string | null) {
+  if (!validUntil) return false;
+  const ms = Date.parse(validUntil) - Date.now();
+  return ms > 0 && ms <= 14 * 86400_000;
+}
+
+function toIsoEndOfDayVietnam(dateYmd: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateYmd)) return null;
+  const parsed = new Date(`${dateYmd}T23:59:59+07:00`);
+  return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : null;
+}
 
 const verificationFields = [
   'registrationCode',
@@ -70,7 +88,14 @@ export function SchoolVerificationView({
   onReload: () => void;
   onDecide: (
     verification: Verification,
-    payload: { decision: string; reasonCode: string | null; decisionRef: string; missingFields: string[] },
+    payload: {
+      decision: string;
+      reasonCode: string | null;
+      decisionRef: string;
+      missingFields: string[];
+      verifiedTermId?: string | null;
+      validUntil?: string | null;
+    },
   ) => Promise<void>;
   focusId?: string;
   focusedRecord: Verification | null;
@@ -87,6 +112,23 @@ export function SchoolVerificationView({
   const [decisionRef, setDecisionRef] = useState('');
   const [missingFields, setMissingFields] = useState<string[]>([]);
   const [validationHint, setValidationHint] = useState('');
+  const [terms, setTerms] = useState<SchoolTerm[]>([]);
+  const [approvalTermId, setApprovalTermId] = useState('');
+  const [approvalValidDate, setApprovalValidDate] = useState('');
+
+  useEffect(() => {
+    const c = new AbortController();
+    void readAll<SchoolTerm>(org, '/terms?' + new URLSearchParams({ schoolOrgId: org }), c.signal)
+      .then(rows => { if (!c.signal.aborted) setTerms(rows); })
+      .catch(() => { if (!c.signal.aborted) setTerms([]); });
+    return () => c.abort();
+  }, [org]);
+
+  const termById = new Map(terms.map(t => [t.termId, t]));
+  const todayYmd = new Date().toISOString().slice(0, 10);
+  const defaultApprovalTerm = terms.find(t => t.status === 'ACTIVE' && (!t.endDate || t.endDate >= todayYmd))
+    || terms.find(t => t.endDate && t.endDate >= todayYmd)
+    || null;
 
   useEffect(() => {
     setSelectedId(null);
@@ -154,8 +196,13 @@ export function SchoolVerificationView({
     if (activeRecord) {
       setDecisionRef(activeRecord.decisionRef || '');
       setMissingFields(activeRecord.missingFields || []);
+      if (activeRecord.state === 'SUBMITTED') {
+        const picked = defaultApprovalTerm;
+        setApprovalTermId(picked?.termId || '');
+        setApprovalValidDate(picked?.endDate || '');
+      }
     }
-  }, [activeRecord?.verificationId, focusId]);
+  }, [activeRecord?.verificationId, focusId, defaultApprovalTerm?.termId]);
 
   const toggleMissingField = (field: string) => {
     setMissingFields(prev => (prev.includes(field) ? prev.filter(f => f !== field) : [...prev, field]));
@@ -163,12 +210,18 @@ export function SchoolVerificationView({
 
   const handleApprove = () => {
     if (!activeRecord || activeRecord.state !== 'SUBMITTED') return;
+    if (approvalValidDate && approvalValidDate < todayYmd) {
+      setValidationHint('Ngày hết hạn hiệu lực phải từ hôm nay trở đi.');
+      return;
+    }
     setValidationHint('');
     void onDecide(activeRecord, {
       decision: 'APPROVE',
       reasonCode: null,
       decisionRef: decisionRef.trim() || 'QD-PHEDUYET-2026',
       missingFields: [],
+      verifiedTermId: approvalTermId || null,
+      validUntil: approvalValidDate ? toIsoEndOfDayVietnam(approvalValidDate) : null,
     });
   };
 
@@ -350,9 +403,10 @@ export function SchoolVerificationView({
                     <td>
                       <div className="bm03-company-cell">
                         <strong className="bm03-company-name">{v.data.registeredName}</strong>
-                        {v.data.registrationCode && (
-                          <span className="bm03-company-sub">MST: {v.data.registrationCode}</span>
-                        )}
+                        <span className="bm03-company-sub">
+                          {v.data.registrationCode ? `MST: ${v.data.registrationCode}` : ''}
+                          {(v.previousVerificationId || v.data.previousVerificationId) ? ' · Gia hạn kỳ mới' : ''}
+                        </span>
                       </div>
                     </td>
                     <td>
@@ -366,6 +420,17 @@ export function SchoolVerificationView({
                         <span className={`status-pill pill-${v.state.toLowerCase()}`}>
                           {schoolStateLabels[v.state] || states[v.state] || v.state}
                         </span>
+                        {v.validUntil && v.state === 'APPROVED' && (
+                          <small className={'bm03-expiry-tag' + (isExpiringSoon(v.validUntil) ? ' is-soon' : '')}>
+                            {isExpiringSoon(v.validUntil) ? 'Sắp hết hạn · ' : 'Đến '}
+                            {formatSubmittedDate(v.validUntil)}
+                          </small>
+                        )}
+                        {v.validUntil && v.state === 'EXPIRED' && (
+                          <small className="bm03-expiry-tag is-expired">
+                            Hết hạn {formatSubmittedDate(v.validUntil)}
+                          </small>
+                        )}
                         <Icon
                           name="chevron-down"
                           size={15}
@@ -548,10 +613,69 @@ export function SchoolVerificationView({
                           </span>
                         </div>
                       )}
+                      {(activeRecord.verifiedTermId || activeRecord.validUntil) && (
+                        <div className="bm03-decision-row">
+                          <span className="bm03-decision-label">Hiệu lực xác thực</span>
+                          <span className="bm03-decision-value">
+                            {activeRecord.verifiedTermId && termById.get(activeRecord.verifiedTermId)
+                              ? `${academicTermLabel(termById.get(activeRecord.verifiedTermId)!)} · `
+                              : ''}
+                            {activeRecord.validUntil
+                              ? (activeRecord.state === 'EXPIRED' ? 'Đã hết hạn ngày ' : 'Đến hết ngày ') + formatSubmittedDate(activeRecord.validUntil)
+                              : 'Không giới hạn'}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
+
+              {/* Per-term validity selector when School Staff is approving */}
+              {activeRecord.state === 'SUBMITTED' && decisionMode === 'IDLE' && (
+                <div className="bm03-validity-box" role="region" aria-label="Thiết lập thời hạn xác thực theo kỳ">
+                  <div className="bm03-validity-head">
+                    <strong>Thời hạn hiệu lực xác thực</strong>
+                    <span>Mặc định hết hạn theo cuối kỳ thực tập; sang kỳ mới doanh nghiệp gia hạn lại trước khi hợp tác.</span>
+                  </div>
+                  <div className="bm03-validity-fields">
+                    <label>
+                      Kỳ thực tập áp dụng
+                      <select
+                        aria-label="Kỳ thực tập áp dụng"
+                        disabled={busy}
+                        value={approvalTermId}
+                        onChange={e => {
+                          const nextId = e.target.value;
+                          setApprovalTermId(nextId);
+                          const chosen = termById.get(nextId);
+                          setApprovalValidDate(chosen?.endDate || '');
+                          if (validationHint) setValidationHint('');
+                        }}
+                      >
+                        <option value="">Tùy chọn ngày hoặc không giới hạn</option>
+                        {terms.map(t => (
+                          <option key={t.termId} value={t.termId}>
+                            {academicTermLabel(t)}{t.endDate ? ` (đến ${formatSubmittedDate(t.endDate + 'T00:00:00Z')})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Có hiệu lực đến ngày
+                      <DateInput
+                        type="date"
+                        aria-label="Có hiệu lực đến ngày"
+                        value={approvalValidDate}
+                        onChange={e => {
+                          setApprovalValidDate(e.target.value);
+                          if (validationHint) setValidationHint('');
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
 
               {/* Progressive Decision Input — only opens when user clicks Yêu cầu bổ sung or Từ chối */}
               {activeRecord.state === 'SUBMITTED' && decisionMode !== 'IDLE' && (

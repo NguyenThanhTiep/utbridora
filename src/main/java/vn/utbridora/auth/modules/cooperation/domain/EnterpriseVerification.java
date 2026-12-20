@@ -67,6 +67,14 @@ public class EnterpriseVerification {
     @Column(name = "decision_ref", length = 120)
     public String decisionRef;
 
+    /** Optional academic term covered by this verification approval. */
+    @Column(name = "verified_term_id", length = 36)
+    public String verifiedTermId;
+
+    /** Optional expiry instant (default end of verified term); null means no fixed expiry. */
+    @Column(name = "valid_until")
+    public Instant validUntil;
+
     /** Who submitted the verification (enterprise user). */
     @Column(name = "submitter_id", length = 36)
     public String submitterId;

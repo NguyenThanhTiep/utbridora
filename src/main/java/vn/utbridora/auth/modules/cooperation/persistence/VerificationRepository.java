@@ -37,4 +37,10 @@ public interface VerificationRepository extends JpaRepository<EnterpriseVerifica
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from EnterpriseVerification v where v.id = :id")
     Optional<EnterpriseVerification> findByIdForUpdate(@Param("id") String id);
+
+    List<EnterpriseVerification> findByEnterpriseOrgIdAndSchoolOrgIdAndStateAndValidUntilBefore(
+            String enterpriseOrgId, String schoolOrgId, VerificationState state, java.time.Instant cutoff);
+
+    List<EnterpriseVerification> findByStateAndValidUntilBefore(
+            VerificationState state, java.time.Instant cutoff);
 }

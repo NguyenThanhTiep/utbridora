@@ -28,11 +28,23 @@ public final class CooperationDtos {
     public record VerificationDecision(@Min(1) @Max(9007199254740991L) long expectedVersion,@NotNull DecisionType decision,
         @Pattern(regexp="[A-Z0-9_]{3,64}") String reasonCode,
         @NotBlank @Size(max=120) String decisionRef,
-        @NotNull @Size(max=20) List<@NotBlank @Size(max=64) String> missingFields) {
+        @NotNull @Size(max=20) List<@NotBlank @Size(max=64) String> missingFields,
+        @Pattern(regexp=UUID_PATTERN) String verifiedTermId,
+        Instant validUntil) {
         public VerificationDecision {if(missingFields!=null)missingFields=List.copyOf(missingFields);}
+        public VerificationDecision(long expectedVersion,DecisionType decision,String reasonCode,String decisionRef,List<String> missingFields) {
+            this(expectedVersion,decision,reasonCode,decisionRef,missingFields,null,null);
+        }
     }
     public record VerificationView(String verificationId,String enterpriseOrgId,String schoolOrgId,VerificationState state,
         int submissionNo,long version,String previousVerificationId,VerificationInput data,Instant submittedAt,Instant decidedAt,
-        String decisionRef,List<String> missingFields) {}
+        String decisionRef,List<String> missingFields,String verifiedTermId,Instant validUntil,Boolean expired) {
+        public VerificationView {if(expired==null)expired=Boolean.FALSE;}
+        public VerificationView(String verificationId,String enterpriseOrgId,String schoolOrgId,VerificationState state,
+            int submissionNo,long version,String previousVerificationId,VerificationInput data,Instant submittedAt,Instant decidedAt,
+            String decisionRef,List<String> missingFields) {
+            this(verificationId,enterpriseOrgId,schoolOrgId,state,submissionNo,version,previousVerificationId,data,submittedAt,decidedAt,decisionRef,missingFields,null,null,Boolean.FALSE);
+        }
+    }
     public record Page<T>(List<T> content,int page,int size,long totalElements,int totalPages) {}
 }

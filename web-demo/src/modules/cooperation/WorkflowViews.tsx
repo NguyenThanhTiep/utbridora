@@ -298,7 +298,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
   const schoolFilter = school ? '' : schoolOrgId;
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<Verification[]>([]), [refresh, setRefresh] = useState(0), [page, setPage] = useState(0), [total, setTotal] = useState(0);
-  const [editing, setEditing] = useState<Verification | null | undefined>(undefined), [error, setError] = useState('');
+  const [editing, setEditing] = useState<Verification | null | undefined>(undefined), [renewSource, setRenewSource] = useState<Verification | null>(null), [error, setError] = useState('');
   const [creatingWithFiles, setCreatingWithFiles] = useState(false);
   const [createError, setCreateError] = useState('');
   const [createFields,setCreateFields]=useState<string[]>([]);
@@ -322,6 +322,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
     setEvidenceHandoff(null);
     createAttemptRef.current = null;
     setEditing(undefined);
+    setRenewSource(null);
     setRefresh(n => n + 1);
   }, action = useCommand(org, changed), side = school ? 'school' : 'enterprise';
   useEffect(() => () => { createAbortRef.current?.abort(); }, [org]);
@@ -362,10 +363,28 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
     return true;
   });
 
+  const openSchoolIds = new Set(items.filter(v => !v.expired && ['DRAFT', 'SUBMITTED', 'NEEDS_CHANGES', 'APPROVED'].includes(v.state)).map(v => v.data.schoolOrgId));
+  const formatExpiry = (iso?: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return Number.isFinite(d.getTime()) ? d.toLocaleDateString('vi-VN') : '';
+  };
+  const isExpiringSoon = (iso?: string | null) => {
+    if (!iso) return false;
+    const ms = Date.parse(iso) - Date.now();
+    return ms > 0 && ms <= 14 * 86400_000;
+  };
+  const startRenewal = (source: Verification) => {
+    if (!canLeaveDemand()) return;
+    setCreateError(''); setEvidenceHandoff(null); createAttemptRef.current = null;
+    setExpanded(null); setFocusedRecord(null); setRenewSource(source); setEditing(null);
+  };
+
   const verificationFilters = [
     { state: 'SUBMITTED', label: 'Chờ duyệt', count: items.filter(v => v.state === 'SUBMITTED').length, tone: 'kpi-pending' },
     { state: 'NEEDS_CHANGES', label: 'Cần bổ sung', count: items.filter(v => v.state === 'NEEDS_CHANGES').length, tone: 'kpi-warning' },
     { state: 'APPROVED', label: 'Đã duyệt', count: items.filter(v => v.state === 'APPROVED').length, tone: 'kpi-approved' },
+    ...(items.some(v => v.state === 'EXPIRED') ? [{ state: 'EXPIRED', label: 'Hết hạn', count: items.filter(v => v.state === 'EXPIRED').length, tone: 'kpi-warning' }] : []),
   ];
   const selectedSchoolRecord = school
     ? (focusedRecord
@@ -415,7 +434,7 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
         {!school && <button className="t5-btn-teal" disabled={action.busy || creatingWithFiles} onClick={() => {
           if (canLeaveDemand()) {
             setCreateError(''); setEvidenceHandoff(null); createAttemptRef.current = null;
-            setExpanded(null); setFocusedRecord(null); setEditing(null);
+            setExpanded(null); setFocusedRecord(null); setRenewSource(null); setEditing(null);
           }
         }}><Icon name="plus" size={17} />Tạo hồ sơ xác minh</button>}
         <button className="secondary" disabled={action.busy || creatingWithFiles || loading} onClick={changed}><Icon name="refresh" size={17} />Tải lại xác minh</button>
@@ -461,6 +480,8 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
         <td data-label="Doanh nghiệp"><span>{v.data.registeredName}</span><small>Mã ĐKKD {v.data.registrationCode}</small></td>
         <td data-label="Trạng thái"><span className={'status-pill pill-' + v.state.toLowerCase()}><span className="pill-dot" />{states[v.state] || v.state}</span>
           {v.state === 'SUBMITTED' && <small>Đang chờ trường xét duyệt</small>}
+          {v.state === 'APPROVED' && v.validUntil && <small className={'verification-expiry-note' + (isExpiringSoon(v.validUntil) ? ' is-soon' : '')}>{isExpiringSoon(v.validUntil) ? 'Sắp hết hạn · ' : 'Hiệu lực đến '}{formatExpiry(v.validUntil)}</small>}
+          {v.state === 'EXPIRED' && <small className="verification-expiry-note is-expired">{v.validUntil ? `Đã hết hạn ${formatExpiry(v.validUntil)}` : 'Cần gia hạn cho kỳ mới'}</small>}
         </td>
         <td data-label="Thao tác"><div className="button-row"><button className="secondary" aria-expanded={expanded === v.verificationId}
           disabled={action.busy} onClick={() => {
@@ -470,11 +491,14 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
             <button className="secondary" disabled={action.busy || creatingWithFiles} onClick={() => {
               if (canLeaveDemand()) {
                 setCreateError(''); setEvidenceHandoff(null); createAttemptRef.current = null;
-                setExpanded(null); setFocusedRecord(null); setEditing(v);
+                setExpanded(null); setFocusedRecord(null); setRenewSource(null); setEditing(v);
               }
             }}>Bổ sung hồ sơ</button>
             <button className="t5-btn-teal" disabled={action.busy || creatingWithFiles || editing !== undefined || !v.data.evidenceFileIds.length} onClick={() => void action.command('/enterprise/verifications/' + v.verificationId + '/submit', 'PATCH', { expectedVersion: v.version })}>Gửi xác minh</button>
           </>}
+          {v.state === 'EXPIRED' && !openSchoolIds.has(v.data.schoolOrgId) && (
+            <button type="button" className="t5-btn-teal" disabled={action.busy || creatingWithFiles} onClick={() => startRenewal(v)}>Gia hạn cho kỳ mới</button>
+          )}
         </div>{['DRAFT', 'NEEDS_CHANGES'].includes(v.state) && !v.data.evidenceFileIds.length && <small className="verification-submit-hint">Chọn Bổ sung hồ sơ để thêm tài liệu minh chứng <span className="verification-submit-tail">trước khi gửi.</span></small>}</td>
       </tr>)}</tbody></table></div>}
     {school && <div className="proposal-table"><table><thead><tr><th>Doanh nghiệp</th><th>Mã ĐKKD</th><th>Liên hệ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
@@ -525,7 +549,20 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
             <span className="placement-meta-label">Căn cứ quyết định</span>
             <span className="placement-meta-value"><code>{v.decisionRef}</code></span>
           </div>}
+          {v.validUntil && <div className="placement-meta-item">
+            <span className="placement-meta-label">Hiệu lực xác thực</span>
+            <span className="placement-meta-value">
+              {v.state === 'EXPIRED' ? `Đã hết hạn ngày ${formatExpiry(v.validUntil)}` : `Đến hết ngày ${formatExpiry(v.validUntil)}`}
+            </span>
+          </div>}
         </div>
+
+        {!school && v.state === 'EXPIRED' && !openSchoolIds.has(v.data.schoolOrgId) && (
+          <div className="workflow-feedback-box">
+            <p>Xác thực cho kỳ trước đã hết hạn. Hãy gia hạn xác thực để tiếp tục gửi đề nghị hợp tác cho kỳ mới.</p>
+            <button type="button" className="t5-btn-teal" disabled={action.busy || creatingWithFiles} onClick={() => startRenewal(v)}>Gia hạn cho kỳ mới</button>
+          </div>
+        )}
 
         {v.missingFields.length > 0 && <div className="workflow-feedback-box">
           <p>Cần bổ sung: {v.missingFields.map(f => fieldLabels[f] || f).join(', ')}</p>
@@ -546,8 +583,9 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
       <VerificationEditor
         schoolScope={schoolFilter}
         org={org}
-        key={editing?.verificationId || 'new'}
+        key={editing?.verificationId || (renewSource ? 'renew:' + renewSource.verificationId : 'new')}
         existing={editing}
+        renewFrom={editing ? null : renewSource}
         busy={action.busy || creatingWithFiles}
         submitError={createError || action.message}
         rejectedFields={createError?createFields:action.fieldErrors.map(field=>field.field)}
@@ -555,12 +593,12 @@ export function VerificationFlows({ org, school, onLoaded, focusId, schoolOrgId 
         initialFileIds={editing && evidenceHandoff?.recordId === editing.verificationId ? evidenceHandoff.initialFileIds : undefined}
         openExisting={record => {
           setCreateError(''); setEvidenceHandoff(null); createAttemptRef.current = null;
-          setEditing(undefined); setFocusedRecord(record); setExpanded(record.verificationId);
+          setRenewSource(null); setEditing(undefined); setFocusedRecord(record); setExpanded(record.verificationId);
         }}
         onCancel={() => {
           createAbortRef.current?.abort();
           setCreatingWithFiles(false); setCreateError(''); setEvidenceHandoff(null); createAttemptRef.current = null;
-          setEditing(undefined);
+          setRenewSource(null); setEditing(undefined);
         }}
         save={async (data: VerificationInput, queuedFiles: QueuedEvidenceFile[] = []) => {
           if (editing || !queuedFiles.length) {

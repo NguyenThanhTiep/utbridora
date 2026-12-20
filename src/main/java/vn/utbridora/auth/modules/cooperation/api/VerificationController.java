@@ -37,7 +37,16 @@ public class VerificationController {
     }
     @PatchMapping("/school/verifications/{id}/decision")
     public VerificationView decide(Authentication actor,@RequestHeader("X-Organization-Id") String org,@RequestHeader("Idempotency-Key") String key,@PathVariable String id,@RequestBody JsonNode body) {
-        return service.decide(actor,org,id,key,decode(body,VerificationDecision.class));
+        JsonNode normalized=body;
+        if(body!=null && body.isObject()) {
+            var copy=body.deepCopy();
+            if(copy instanceof tools.jackson.databind.node.ObjectNode obj) {
+                if(!obj.has("verifiedTermId")) obj.putNull("verifiedTermId");
+                if(!obj.has("validUntil")) obj.putNull("validUntil");
+                normalized=obj;
+            }
+        }
+        return service.decide(actor,org,id,key,decode(normalized,VerificationDecision.class));
     }
     @GetMapping("/enterprise/verifications")
     public Page<VerificationView> enterpriseList(Authentication actor,@RequestHeader("X-Organization-Id") String org,@RequestParam(required=false) String schoolOrgId,

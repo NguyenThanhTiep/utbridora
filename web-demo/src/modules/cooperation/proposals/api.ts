@@ -36,6 +36,7 @@ export function workflowError(error: unknown): string {
     CATALOG_CHANGED: 'Danh mục học vụ hoặc kỹ năng vừa thay đổi. Hãy tải lại dữ liệu rồi thử lại.',
     REQUEST_IN_PROGRESS: 'Yêu cầu đang được xử lý. Chờ kết quả rồi thử lại sau vài giây.',
     SCHOOL_VERIFICATION_REQUIRED: 'Doanh nghiệp chưa được nhà trường xác thực hợp lệ.',
+    SCHOOL_VERIFICATION_EXPIRED: 'Xác thực doanh nghiệp với nhà trường đã hết hạn kỳ trước. Vui lòng gia hạn xác thực cho kỳ mới trước khi gửi hoặc duyệt hợp tác.',
     INVALID_DATE_RANGE: 'Khoảng thời gian thực tập không hợp lệ hoặc không khớp nhu cầu đã được duyệt. Tải lại nhu cầu để kiểm tra.',
     RESERVATION_EXPIRED: 'Thời gian giữ chỗ đã hết. Không thể thay đổi đề xuất này.',
     ACCESS_DENIED: 'Bạn không còn quyền truy cập hoặc hồ sơ đã ngừng được chia sẻ.',

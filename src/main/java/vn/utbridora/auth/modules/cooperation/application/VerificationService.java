@@ -1,10 +1,13 @@
 package vn.utbridora.auth.modules.cooperation.application;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,13 +22,19 @@ import vn.utbridora.auth.modules.cooperation.port.OrganizationSchoolVerification
 import vn.utbridora.auth.operations.*;
 import vn.utbridora.auth.organization.*;
 import vn.utbridora.auth.security.AppPrincipal;
+import vn.utbridora.auth.student.port.TermReferencePort;
 import vn.utbridora.auth.user.*;
 
 /** CP-T5UI1: canonical attempts, current scope, immutable submission history and one atomic command. */
 @Service
 public class VerificationService implements OrganizationSchoolVerificationPort {
-    private static final JsonMapper JSON=JsonMapper.builder().build();
+    private static final JsonMapper JSON=JsonMapper.builder()
+        .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .disable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .build();
+    private static final ZoneId VN_ZONE=ZoneId.of("Asia/Ho_Chi_Minh");
     private static final List<VerificationState> OCCUPIED=List.of(VerificationState.DRAFT,VerificationState.SUBMITTED,VerificationState.NEEDS_CHANGES,VerificationState.APPROVED);
+    private static final List<VerificationState> RENEWABLE_PRIOR=List.of(VerificationState.REJECTED,VerificationState.EXPIRED);
     private static final Set<String> FIELDS=Set.of("registrationCode","registeredName","address","contactName","contactEmail","contactPhone","evidenceFileIds");
     private final VerificationRepository records;
     private final VerificationHistoryRepository history;
@@ -37,25 +46,33 @@ public class VerificationService implements OrganizationSchoolVerificationPort {
     private final FileBindingChecks files;
     private final AuditService audit;
     private final VerificationTaxCheckStore taxChecks;
+    private final TermReferencePort terms;
     @org.springframework.beans.factory.annotation.Value("${app.cooperation.tax-verification.strict-submit-validation:false}")
     private boolean strictSubmitValidation;
     @jakarta.persistence.PersistenceContext private jakarta.persistence.EntityManager entityManager;
     public VerificationService(VerificationRepository records,VerificationHistoryRepository history,OrganizationRepository organizations,
         UserRepository users,AuthorizationPolicy access,SchoolDelegationAccess delegations,OperationLedger operations,FileBindingChecks files,AuditService audit,VerificationTaxCheckStore taxChecks) {
+        this(records,history,organizations,users,access,delegations,operations,files,audit,taxChecks,null);
+    }
+    @Autowired
+    public VerificationService(VerificationRepository records,VerificationHistoryRepository history,OrganizationRepository organizations,
+        UserRepository users,AuthorizationPolicy access,SchoolDelegationAccess delegations,OperationLedger operations,FileBindingChecks files,AuditService audit,VerificationTaxCheckStore taxChecks,
+        TermReferencePort terms) {
         this.records=records;this.history=history;this.organizations=organizations;this.users=users;this.access=access;
         this.delegations=delegations;this.operations=operations;this.files=files;this.audit=audit;
-        this.taxChecks=taxChecks;
+        this.taxChecks=taxChecks;this.terms=terms;
     }
     @Transactional public VerificationView create(Authentication auth,String organization,String key,VerificationInput data) {
         String org=uuid(organization),actor=enterprise(auth,org,true),school=uuid(data.schoolOrgId());
         return operations.execute(new OperationLedger.Command(actor,org,"VERIFICATION_CREATE",key,data,201),VerificationView.class,()->{
             requireSchool(school);
+            expireOverduePair(org,school,actor);
             if(records.existsByEnterpriseOrgIdAndSchoolOrgIdAndStateIn(org,school,OCCUPIED)) throw failure(409,"VERIFICATION_ALREADY_OPEN");
             String previous=data.previousVerificationId()==null?null:uuid(data.previousVerificationId());
-            if(previous==null && records.existsByEnterpriseOrgIdAndSchoolOrgIdAndStateIn(org,school,List.of(VerificationState.REJECTED))) throw failure(422,"VERIFICATION_DATA_INVALID");
+            if(previous==null && records.existsByEnterpriseOrgIdAndSchoolOrgIdAndStateIn(org,school,RENEWABLE_PRIOR)) throw failure(422,"VERIFICATION_DATA_INVALID");
             if(previous!=null) {
                 var old=find(previous,org,false,false);
-                if(!school.equals(old.schoolOrgId) || old.state!=VerificationState.REJECTED) throw failure(422,"VERIFICATION_DATA_INVALID");
+                if(!school.equals(old.schoolOrgId) || !RENEWABLE_PRIOR.contains(old.state)) throw failure(422,"VERIFICATION_DATA_INVALID");
             }
             EnterpriseVerification row=new EnterpriseVerification();row.enterpriseOrgId=org;row.schoolOrgId=school;row.previousVerificationId=previous;
             apply(row,data);row=records.saveAndFlush(row);
@@ -100,6 +117,23 @@ public class VerificationService implements OrganizationSchoolVerificationPort {
                 || request.decision()!=DecisionType.REQUEST_INFO && !request.missingFields().isEmpty()) throw failure(422,"VERIFICATION_DATA_INVALID");
             var before=row.state;row.state=switch(request.decision()) {case APPROVE->VerificationState.APPROVED;case REJECT->VerificationState.REJECTED;case REQUEST_INFO->VerificationState.NEEDS_CHANGES;};
             row.reviewerId=actor;row.reviewedAt=Instant.now();row.decisionRef=request.decisionRef();row.missingFields=JSON.writeValueAsString(request.missingFields());
+            if(request.decision()==DecisionType.APPROVE) {
+                String termId=request.verifiedTermId()==null?null:uuid(request.verifiedTermId());
+                Instant validUntil=request.validUntil();
+                if(termId!=null) {
+                    if(terms==null) throw failure(422,"VERIFICATION_DATA_INVALID");
+                    var term=terms.findById(termId).filter(t->school.equals(t.schoolOrgId())).orElseThrow(()->failure(422,"VERIFICATION_DATA_INVALID"));
+                    if(validUntil==null && term.endDate()!=null) {
+                        validUntil=term.endDate().atTime(23,59,59).atZone(VN_ZONE).toInstant();
+                    }
+                }
+                if(validUntil!=null && !validUntil.isAfter(Instant.now())) throw failure(422,"VERIFICATION_DATA_INVALID");
+                row.verifiedTermId=termId;
+                row.validUntil=validUntil;
+            } else {
+                row.verifiedTermId=null;
+                row.validUntil=null;
+            }
             String action=switch(request.decision()) {case APPROVE->"ENTERPRISE_VERIFIED";case REJECT->"ENTERPRISE_VERIFICATION_REJECTED";case REQUEST_INFO->"ENTERPRISE_VERIFICATION_CHANGES_REQUESTED";};
             records.saveAndFlush(row);changed(actor,row,before,request.reasonCode(),action);return view(row);
         },VerificationView::verificationId);
@@ -114,7 +148,20 @@ public class VerificationService implements OrganizationSchoolVerificationPort {
         Specification<EnterpriseVerification> scope=(r,q,b)->b.equal(r.get(schoolSide?"schoolOrgId":"enterpriseOrgId"),org);
         if(schoolSide) scope=scope.and((r,q,b)->b.notEqual(r.get("state"),VerificationState.DRAFT));
         if(filter!=null) scope=scope.and((r,q,b)->b.equal(r.get("schoolOrgId"),filter));
-        if(state!=null) scope=scope.and((r,q,b)->b.equal(r.get("state"),state));
+        Instant now=Instant.now();
+        if(state==VerificationState.EXPIRED) {
+            scope=scope.and((r,q,b)->b.or(
+                b.equal(r.get("state"),VerificationState.EXPIRED),
+                b.and(b.equal(r.get("state"),VerificationState.APPROVED),b.lessThan(r.get("validUntil"),now))
+            ));
+        } else if(state==VerificationState.APPROVED) {
+            scope=scope.and((r,q,b)->b.and(
+                b.equal(r.get("state"),VerificationState.APPROVED),
+                b.or(b.isNull(r.get("validUntil")),b.greaterThanOrEqualTo(r.get("validUntil"),now))
+            ));
+        } else if(state!=null) {
+            scope=scope.and((r,q,b)->b.equal(r.get("state"),state));
+        }
         var sort=Sort.by(schoolSide?Sort.Direction.ASC:Sort.Direction.DESC,"createdAt").and(Sort.by("id"));
         var result=records.findAll(scope,PageRequest.of(page,size,sort));
         return new Page<>(result.stream().map(row->schoolSide?schoolView(row):view(row)).toList(),page,size,result.getTotalElements(),result.getTotalPages());
@@ -135,7 +182,9 @@ public class VerificationService implements OrganizationSchoolVerificationPort {
             return new Success(records.findFirstByEnterpriseOrgIdAndSchoolOrgIdOrderByCreatedAtDescIdAsc(enterprise,school)
                 .map(row->{
                     if(!org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()) entityManager.refresh(row,jakarta.persistence.LockModeType.PESSIMISTIC_READ);
-                    return new SchoolVerificationView(enterprise,school,row.id,row.state.name(),row.version,row.state==VerificationState.APPROVED?row.reviewedAt:null,row.state==VerificationState.APPROVED);
+                    boolean activeApproved=isActiveApproved(row,Instant.now());
+                    String effectiveState=activeApproved?VerificationState.APPROVED.name():(row.state==VerificationState.APPROVED?VerificationState.EXPIRED.name():row.state.name());
+                    return new SchoolVerificationView(enterprise,school,row.id,effectiveState,row.version,activeApproved?row.reviewedAt:null,activeApproved);
                 })
                 .orElseGet(()->new SchoolVerificationView(enterprise,school,null,null,null,null,false)));
         } catch(OperationFailure failure) {return new DomainError(failure.code);}
@@ -160,8 +209,45 @@ public class VerificationService implements OrganizationSchoolVerificationPort {
         try {audit.verificationChanged(actor,row.id,action,row.schoolOrgId,row.submissionNo,row.version,reason,row.decisionRef,missingFields(row));entityManager.flush();}
         catch(RuntimeException failure) {throw failure(500,"AUDIT_WRITE_FAILED");}
     }
-    private VerificationView view(EnterpriseVerification row) {return new VerificationView(row.id,row.enterpriseOrgId,row.schoolOrgId,row.state,row.submissionNo,row.version,row.previousVerificationId,
-        new VerificationInput(row.schoolOrgId,row.previousVerificationId,row.registrationCode,row.registeredName,row.address,row.contactName,row.contactEmail,row.contactPhone,evidence(row)),row.submittedAt,row.reviewedAt,row.decisionRef,missingFields(row));}
+    @Scheduled(fixedDelay = 900_000L, initialDelay = 60_000L)
+    @Transactional
+    public void expireOverdueVerifications() {
+        Instant now=Instant.now();
+        var overdue=records.findByStateAndValidUntilBefore(VerificationState.APPROVED,now);
+        for(var row:overdue) {
+            row.state=VerificationState.EXPIRED;
+            records.saveAndFlush(row);
+            String actorId=row.reviewerId!=null?row.reviewerId:row.submitterId;
+            if(actorId!=null) {
+                VerificationHistory entry=new VerificationHistory();
+                entry.verificationId=row.id;entry.fromState=VerificationState.APPROVED.name();entry.toState=VerificationState.EXPIRED.name();
+                entry.actorId=actorId;entry.reasonCode="TERM_EXPIRED";entry.missingFields=row.missingFields;entry.decisionRef=row.decisionRef;
+                entry.submissionNo=row.submissionNo;entry.snapshotJson=JSON.writeValueAsString(view(row));
+                history.save(entry);
+            }
+        }
+    }
+    private void expireOverduePair(String enterpriseOrgId,String schoolOrgId,String actor) {
+        var overdue=records.findByEnterpriseOrgIdAndSchoolOrgIdAndStateAndValidUntilBefore(enterpriseOrgId,schoolOrgId,VerificationState.APPROVED,Instant.now());
+        for(var row:overdue) {
+            row.state=VerificationState.EXPIRED;
+            records.saveAndFlush(row);
+            changed(actor,row,VerificationState.APPROVED,"TERM_EXPIRED","ENTERPRISE_VERIFICATION_EXPIRED");
+        }
+    }
+    private static boolean isExpired(EnterpriseVerification row,Instant now) {
+        return row.state==VerificationState.EXPIRED || (row.state==VerificationState.APPROVED && row.validUntil!=null && row.validUntil.isBefore(now));
+    }
+    private static boolean isActiveApproved(EnterpriseVerification row,Instant now) {
+        return row.state==VerificationState.APPROVED && (row.validUntil==null || !row.validUntil.isBefore(now));
+    }
+    private VerificationView view(EnterpriseVerification row) {
+        boolean expired=isExpired(row,Instant.now());
+        VerificationState effectiveState=(row.state==VerificationState.APPROVED && expired)?VerificationState.EXPIRED:row.state;
+        return new VerificationView(row.id,row.enterpriseOrgId,row.schoolOrgId,effectiveState,row.submissionNo,row.version,row.previousVerificationId,
+            new VerificationInput(row.schoolOrgId,row.previousVerificationId,row.registrationCode,row.registeredName,row.address,row.contactName,row.contactEmail,row.contactPhone,evidence(row)),
+            row.submittedAt,row.reviewedAt,row.decisionRef,missingFields(row),row.verifiedTermId,row.validUntil,expired);
+    }
     private VerificationView schoolView(EnterpriseVerification row) {
         if(row.state==VerificationState.DRAFT) throw missing();
         var current=view(row);
@@ -170,7 +256,8 @@ public class VerificationService implements OrganizationSchoolVerificationPort {
         var submitted=history.findFirstByVerificationIdAndSubmissionNoAndToStateOrderByChangedAtDescIdDesc(row.id,row.submissionNo,"SUBMITTED")
             .map(entry->JSON.readValue(entry.snapshotJson,VerificationView.class)).orElseThrow(VerificationService::missing);
         return new VerificationView(current.verificationId(),current.enterpriseOrgId(),current.schoolOrgId(),current.state(),current.submissionNo(),current.version(),
-            current.previousVerificationId(),submitted.data(),current.submittedAt(),current.decidedAt(),current.decisionRef(),current.missingFields());
+            current.previousVerificationId(),submitted.data(),current.submittedAt(),current.decidedAt(),current.decisionRef(),current.missingFields(),
+            current.verifiedTermId(),current.validUntil(),current.expired());
     }
     private static List<String> list(String value) {return JSON.readValue(value,JSON.getTypeFactory().constructCollectionType(List.class,String.class));}
     private static List<String> evidence(EnterpriseVerification row) {return list(row.evidenceFileIdsJson);}

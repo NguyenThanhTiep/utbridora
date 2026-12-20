@@ -200,12 +200,8 @@ public class PlacementService {
         // Invitation must be ACCEPTED (T5 owns invitation)
         reCheckInvitationAccepted(item);
 
-        // School verification still APPROVED
-        int verified = jdbc.queryForObject(
-            "SELECT COUNT(*) FROM enterprise_verifications " +
-            "WHERE enterprise_org_id=? AND school_org_id=? AND state='APPROVED'",
-            Integer.class, coop.enterpriseOrgId(), schoolOrgId);
-        if (verified == 0) throw failure(422, "SCHOOL_VERIFICATION_REQUIRED");
+        // School verification still APPROVED and not expired
+        reCheckActiveVerificationForCreate(coop.enterpriseOrgId(), schoolOrgId);
 
         // Eligibility check (T2 port, locks record until commit)
         eligibility.assertEligibleForPlacement(
@@ -725,11 +721,30 @@ public class PlacementService {
         return p;
     }
 
+    private void reCheckActiveVerificationForCreate(String enterpriseOrgId, String schoolOrgId) {
+        var rows = jdbc.queryForList(
+            "SELECT state, valid_until FROM enterprise_verifications WHERE enterprise_org_id=? AND school_org_id=? AND state IN ('APPROVED','EXPIRED') ORDER BY created_at DESC, id DESC LIMIT 1",
+            enterpriseOrgId, schoolOrgId);
+        if (rows.isEmpty()) throw failure(422, "SCHOOL_VERIFICATION_REQUIRED");
+        var row = rows.getFirst();
+        if ("EXPIRED".equals(String.valueOf(row.get("state")))) throw failure(422, "SCHOOL_VERIFICATION_EXPIRED");
+        Object rawValid = row.get("valid_until");
+        Instant validUntil = rawValid instanceof java.sql.Timestamp ts ? ts.toInstant() : (rawValid instanceof java.time.LocalDateTime ldt ? ldt.toInstant(java.time.ZoneOffset.UTC) : null);
+        if (validUntil != null && validUntil.isBefore(Instant.now())) throw failure(422, "SCHOOL_VERIFICATION_EXPIRED");
+    }
+
     private void reCheckVerification(String enterpriseOrgId, String schoolOrgId) {
         var states=jdbc.queryForList("SELECT status FROM organizations WHERE id IN (?,?) ORDER BY id FOR SHARE",String.class,enterpriseOrgId,schoolOrgId);
         if(states.size()!=2 || states.stream().anyMatch(state->!state.equals("VERIFIED"))) throw failure(422,"PLACEMENT_GATE_FAILED");
-        int v = jdbc.queryForList("SELECT id FROM enterprise_verifications WHERE enterprise_org_id=? AND school_org_id=? AND state='APPROVED' FOR SHARE",String.class,enterpriseOrgId,schoolOrgId).size();
-        if (v == 0) throw failure(422, "SCHOOL_VERIFICATION_REQUIRED");
+        var rows = jdbc.queryForList(
+            "SELECT state, valid_until FROM enterprise_verifications WHERE enterprise_org_id=? AND school_org_id=? AND state IN ('APPROVED','EXPIRED') ORDER BY created_at DESC, id DESC LIMIT 1 FOR SHARE",
+            enterpriseOrgId, schoolOrgId);
+        if (rows.isEmpty()) throw failure(422, "SCHOOL_VERIFICATION_REQUIRED");
+        var row = rows.getFirst();
+        if ("EXPIRED".equals(String.valueOf(row.get("state")))) throw failure(422, "SCHOOL_VERIFICATION_EXPIRED");
+        Object rawValid = row.get("valid_until");
+        Instant validUntil = rawValid instanceof java.sql.Timestamp ts ? ts.toInstant() : (rawValid instanceof java.time.LocalDateTime ldt ? ldt.toInstant(java.time.ZoneOffset.UTC) : null);
+        if (validUntil != null && validUntil.isBefore(Instant.now())) throw failure(422, "SCHOOL_VERIFICATION_EXPIRED");
     }
 
     private void reCheckQuota(String cooperationId, String demandId) {
