@@ -188,7 +188,8 @@ export function CalendarPopover({
     if (!anchor) return;
     const rect = anchor.getBoundingClientRect();
     const width = Math.min(350, window.innerWidth - 16);
-    const measuredHeight = popRef.current?.getBoundingClientRect().height || 0;
+    // Use the layout height so the opening animation cannot shrink the measurement.
+    const measuredHeight = popRef.current?.offsetHeight || 0;
     const estHeight = measuredHeight > 0 ? measuredHeight : mode === 'month' ? 290 : mode === 'datetime-local' ? 500 : 470;
     const spaceBelow = window.innerHeight - rect.bottom - 8;
     const spaceAbove = rect.top - 8;
