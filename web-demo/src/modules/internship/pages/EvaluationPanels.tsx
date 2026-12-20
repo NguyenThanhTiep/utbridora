@@ -14,6 +14,13 @@ import { FileDropzone } from '../../../ui/FileDropzone';
 import { MentorTemplateEditor } from './MentorTemplateEditor';
 import './mentor-templates.css';
 import './mentor-evaluation-workbench.css';
+import {
+  consumeAutofill,
+  subscribeAutofill,
+  suggestEvaluationDraftForCriteria,
+  type EvaluationTaskMetric,
+} from '../../../ui/formAutofill';
+import '../../../ui/form-autofill.css';
 
 type Scope = { caseId: string; contextId?: string; denied: () => void };
 
@@ -25,6 +32,8 @@ export function MentorEvaluation({ caseId, termId, contextId, denied }: Scope & 
   const [historical,setHistorical]=useState<Evaluation | null>(null), [history,setHistory]=useState<Evaluation[]>([]), [version,setVersion]=useState('');
   const [evidenceCriterion, setEvidenceCriterion] = useState(0);
   const [tab,setTab]=useState<'scores'|'evidence'|'history'>('scores');
+  const [assistBusy,setAssistBusy]=useState(false);
+  const [assistNote,setAssistNote]=useState('');
   const formId=useId(), tabsId=useId();
   const command=useWorkflowCommand(contextId,denied,gradeAccessLost);
   useEffect(()=>{
@@ -73,8 +82,63 @@ export function MentorEvaluation({ caseId, termId, contextId, denied }: Scope & 
     if(blocked || value&&dirty || !value&&dirty && !window.confirm('Điểm và nhận xét chưa lưu. Bỏ các thay đổi để chỉnh mẫu đánh giá?'))return;
     setTemplateEditor({existing});
   };
-  const done=()=>{setDirty(false);setVersion('');setRefresh(n=>n+1);};
+  const done=()=>{setDirty(false);setVersion('');setAssistNote('');setRefresh(n=>n+1);};
   const change=(index:number,patch:Partial<ScoreDraft>)=>{setDirty(true);setScores(old=>old.map((s,i)=>i===index?{...s,...patch}:s));};
+  const suggestFromProgress = async () => {
+    if (!template || assistBusy) return;
+    setAssistBusy(true);
+    setAssistNote('');
+    try {
+      const page = await workflowRead<{ content: { dueAt: string; assignments: { caseId: string; state: string }[] }[] }>(
+        '/t3/tasks?caseId=' + encodeURIComponent(caseId) + '&page=0&size=100',
+        contextId,
+        new AbortController().signal,
+      );
+      const metrics: EvaluationTaskMetric = { total: 0, completed: 0, submitted: 0, inProgress: 0, revision: 0, overdue: 0 };
+      const nowMs = Date.now();
+      for (const task of page?.content || []) {
+        const dueMs = Date.parse(task.dueAt);
+        for (const a of task.assignments || []) {
+          if (a.caseId !== caseId) continue;
+          metrics.total++;
+          if (a.state === 'COMPLETED') metrics.completed++;
+          else if (a.state === 'SUBMITTED') metrics.submitted++;
+          else if (a.state === 'REVISION_REQUIRED') metrics.revision++;
+          else metrics.inProgress++;
+          if (Number.isFinite(dueMs) && dueMs < nowMs && !['COMPLETED', 'SUBMITTED'].includes(a.state)) {
+            metrics.overdue++;
+          }
+        }
+      }
+      const drafted = suggestEvaluationDraftForCriteria(template.criteria, metrics);
+      const byCode = new Map(drafted.scores.map(item => [item.criterionCode, item]));
+      setScores(current => template.criteria.map((c, idx) => {
+        const existing = current[idx] || { criterionCode: c.criterionCode, score: '', comment: '', evidenceFileIds: [] };
+        const rec = byCode.get(c.criterionCode);
+        if (!rec) return existing;
+        return {
+          ...existing,
+          score: existing.score.trim() ? existing.score : rec.score,
+          comment: existing.comment.trim() ? existing.comment : rec.comment,
+        };
+      }));
+      setDirty(true);
+      setAssistNote(drafted.summary);
+    } catch {
+      setAssistNote('Chưa đọc được tiến độ nhiệm vụ của sinh viên để gợi ý. Bạn vẫn có thể nhập điểm thủ công.');
+    } finally {
+      setAssistBusy(false);
+    }
+  };
+  useEffect(() => {
+    if (!editing || !template) return;
+    if (consumeAutofill('mentor-evaluation')) {
+      void suggestFromProgress();
+    }
+    return subscribeAutofill('mentor-evaluation', () => {
+      void suggestFromProgress();
+    });
+  }, [editing, template?.templateId, template?.templateVersion]);
   return <section className="stack enterprise-workspace mew" aria-label="Mentor chấm đánh giá"><div className="t3-card-heading"><div><span className="mew-eyebrow">ĐÁNH GIÁ CỦA MENTOR</span><h2>Chấm đánh giá thực tập</h2></div>
     <button type="button" className="secondary" disabled={command.busy || command.pending || !!templateEditor} onClick={()=>setRefresh(n=>n+1)}>Tải lại đánh giá</button></div>
     {loading && <p role="status">Đang tải đánh giá…</p>}{error && <p role="alert">{error}</p>}<CommandFeedback command={command}/>
@@ -116,7 +180,17 @@ export function MentorEvaluation({ caseId, termId, contextId, denied }: Scope & 
                 onClick={()=>command.run('/t3/evaluations/'+value.evaluationId+'/submit',{expectedVersion:value.version},done)}>Nộp đánh giá</button>}
             </div>
           </footer>
-          <div role="tabpanel" id={tabsId+'-panel-scores'} aria-labelledby={tabsId+'-scores'} hidden={tab!=='scores'}><div className="mew-section-heading"><div><h3>Điểm và nhận xét</h3><p>Chấm từ 0 đến 5. Điểm tổng được tính theo trọng số.</p></div><span>{template.criteria.length} tiêu chí</span></div><div className="mew-criteria">
+          <div role="tabpanel" id={tabsId+'-panel-scores'} aria-labelledby={tabsId+'-scores'} hidden={tab!=='scores'}><div className="mew-section-heading"><div><h3>Điểm và nhận xét</h3><p>Chấm từ 0 đến 5. Điểm tổng được tính theo trọng số.</p></div><span>{template.criteria.length} tiêu chí</span></div>
+          <div className="utb-autofill-box" role="region" aria-label="Gợi ý đánh giá từ tiến độ">
+            <div className="utb-autofill-head">
+              <strong>Gợi ý điểm và nhận xét từ tiến độ thực tập <span className="utb-autofill-badge">Tự điền nhanh</span></strong>
+              <button type="button" className="secondary" disabled={blocked || assistBusy} onClick={() => void suggestFromProgress()}>
+                {assistBusy ? 'Đang tổng hợp…' : 'Điền gợi ý vào các ô trống'}
+              </button>
+            </div>
+            {assistNote && <p className="utb-autofill-status" role="status">{assistNote}</p>}
+          </div>
+          <div className="mew-criteria">
           {template.criteria.map((c,index)=><div className="t3-criterion-card mew-criterion" key={c.criterionCode}>
             <div className="t3-criterion-head">
               <h3><span className="mew-number">{index+1}</span>{c.label} <span className="t3-weight">Trọng số {c.weight}%</span></h3>

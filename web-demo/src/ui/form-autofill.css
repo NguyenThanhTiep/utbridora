@@ -1,0 +1,69 @@
+/* Shared 0-token form autofill assistant panel */
+.utb-autofill-box {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #cce7e2;
+  border-radius: 12px;
+  background: #f4fbf9;
+  margin-bottom: 12px;
+}
+.utb-autofill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.utb-autofill-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: #0f4c5c;
+}
+.utb-autofill-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #e6f6f2;
+  border: 1px solid #b5e4d9;
+  color: #066052;
+}
+.utb-autofill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.utb-autofill-chips button {
+  min-height: 30px;
+  height: auto;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  border-radius: 999px;
+}
+.utb-autofill-input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.utb-autofill-input-row input,
+.utb-autofill-input-row textarea {
+  margin: 0;
+  font-size: 13px;
+}
+.utb-autofill-status {
+  margin: 0;
+  font-size: 12.5px;
+  color: #047857;
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  .utb-autofill-input-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

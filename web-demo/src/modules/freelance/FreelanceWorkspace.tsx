@@ -12,6 +12,7 @@ import {WorkspaceHeader} from '../workspace-ui/WorkspaceViews';
 import {root,labels,reason,type Scope,type Project,type Application,type Agreement,type Page} from './types';
 import './freelance.css';
 import {NotificationHub,useNotificationCenter} from '../notifications/NotificationHub';
+import {peekAutofill,subscribeAutofill} from '../../ui/formAutofill';
 type Tab='browse'|'manage'|'review'|'applications'|'agreements'|'notifications'|'mail'|'cancellations'|'quality'|'evidence';
 type NoticeRow={id:string;eventType:string;resourceType:string;resourceId:string;projectId:string;read:boolean;createdAt:string};
 type MailRow={id:string;state:string;attemptCount:number;version:number;errorCode:string|null};
@@ -35,6 +36,11 @@ export function FreelanceWorkspace({userId,initialRecordId,initialResourceType}:
  refreshRef.current=refresh;
  useEffect(()=>{alive.current=true;clear();void refreshRef.current();return()=>{alive.current=false;generation.current++;};},[userId]);
  useEffect(()=>{if(cmd.outcome&&!cmd.outcome.path.endsWith('/application-drafts'))void refreshRef.current();},[cmd.outcome?.serial]);
+ useEffect(()=>{
+  if(enabled!==true||scopes.length===0)return;
+  if(peekAutofill('freelance-project')){setTab('manage');setSelection(null);setMode('create');}
+  return subscribeAutofill('freelance-project',()=>{setTab('manage');setSelection(null);setMode('create');},{consume:false});
+ },[enabled,scopes.length]);
  // A deep link is resolved for its target/subject, never for a refreshed list reference.
  useEffect(()=>{
   if(!initialRecordId||enabled!==true)return;

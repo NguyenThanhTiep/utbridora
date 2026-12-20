@@ -21,6 +21,16 @@ import {canLeaveDemand} from '../../cooperation/navigation';
 import '../styles.css';
 import './task-workbench.css';
 import './student-task-drawer.css';
+import {
+  TASK_CREATE_PRESETS,
+  consumeAutofill,
+  peekAutofill,
+  presetTaskCreateDraft,
+  subscribeAutofill,
+  suggestTaskCreateDraft,
+  type TaskCreateDraft,
+} from '../../../ui/formAutofill';
+import '../../../ui/form-autofill.css';
 type CalendarEvent = { taskId: string; assignmentId: string | null; title: string; dueAt: string; state: string | null };
 const stateIcons: Record<string, string> = { NEW: 'calendar', IN_PROGRESS: 'clock', SUBMITTED: 'mail', REVISION_REQUIRED: 'edit', COMPLETED: 'check' };
 const states = ['NEW', 'IN_PROGRESS', 'SUBMITTED', 'REVISION_REQUIRED', 'COMPLETED'];
@@ -77,6 +87,11 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [recentTaskIds, setRecentTaskIds] = useState<string[]>([]);
   useEffect(() => { setExpandedDay(null); }, [month, calendarCase]);
+  useEffect(() => {
+    if (student || assignment?.kind !== 'MENTOR' || !group) return;
+    if (peekAutofill('task-create')) setView('create');
+    return subscribeAutofill('task-create', () => setView('create'), { consume: false });
+  }, [student, assignment?.kind, group?.groupId]);
   useEffect(() => {
     const onTasksUpdated = (event: Event) => {
       const detail = (event as CustomEvent<{ groupId?: string; taskIds?: string[] }>).detail;
@@ -383,8 +398,38 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
 }
 function CreateTask({ group, busy, command, caseNames }: { group: InternshipGroup; busy: boolean; command: (path: string, method: string, data: unknown) => Promise<void>; caseNames?: Record<string, string> }) {
   const [title, setTitle] = useState(''), [description, setDescription] = useState(''), [due, setDue] = useState(''), [priority, setPriority] = useState('NORMAL'), [cases, setCases] = useState<string[]>([]);
+  const [assistOpen, setAssistOpen] = useState(false), [assistPrompt, setAssistPrompt] = useState(''), [assistStatus, setAssistStatus] = useState('');
+  const applyTaskDraft = (draft: TaskCreateDraft, statusText: string) => {
+    setTitle(draft.title);
+    setDescription(draft.description);
+    setPriority(draft.priority);
+    if (draft.due) setDue(draft.due);
+    setAssistStatus(statusText);
+  };
+  useEffect(() => {
+    const pending = consumeAutofill('task-create');
+    if (pending) applyTaskDraft(pending, 'Đã nhận mẫu nhiệm vụ từ Trợ lý UTBridora — hãy chọn sinh viên và kiểm tra lại hạn nộp.');
+    return subscribeAutofill('task-create', incoming => applyTaskDraft(incoming, 'Đã nhận mẫu nhiệm vụ từ Trợ lý UTBridora — hãy chọn sinh viên và kiểm tra lại hạn nộp.'));
+  }, [group.groupId]);
   const submit = (event: FormEvent) => { event.preventDefault(); if (cases.length) void command('/t3/tasks', 'POST', { groupId: group.groupId, title, description, dueAt: new Date(due).toISOString(), priority, caseIds: cases, lateAllowed: true }); };
-  return <form className="panel" onSubmit={submit}><h3>Giao nhiệm vụ cho nhóm {formatGroupCode(group.code)}</h3><fieldset disabled={busy}>
+  return <form className="panel" onSubmit={submit}><h3>Giao nhiệm vụ cho nhóm {formatGroupCode(group.code)}</h3>
+    <section className="utb-autofill-box" aria-label="Điền mẫu nhiệm vụ nhanh">
+      <div className="utb-autofill-head">
+        <strong>Điền mẫu nhiệm vụ nhanh <span className="utb-autofill-badge">Tự điền nhanh</span></strong>
+        <button type="button" className="secondary" disabled={busy} aria-expanded={assistOpen} onClick={() => setAssistOpen(v => !v)}>{assistOpen ? 'Thu gọn' : 'Chọn mẫu nhanh'}</button>
+      </div>
+      {assistStatus && <p className="utb-autofill-status" role="status">{assistStatus}</p>}
+      {assistOpen && <>
+        <div className="utb-autofill-chips">
+          {TASK_CREATE_PRESETS.map(p => <button key={p.id} type="button" className="secondary" disabled={busy} onClick={() => applyTaskDraft(presetTaskCreateDraft(p), `Đã điền mẫu "${p.label}". Chọn sinh viên bên dưới để giao.`)}>{p.label}</button>)}
+        </div>
+        <div className="utb-autofill-input-row">
+          <input type="text" maxLength={240} disabled={busy} aria-label="Mô tả ngắn nhiệm vụ cần điền mẫu" placeholder="Ví dụ: Kiểm thử luồng đăng nhập ưu tiên cao" value={assistPrompt} onChange={e => setAssistPrompt(e.target.value)} />
+          <button type="button" className="secondary" disabled={busy || assistPrompt.trim().length < 4} onClick={() => applyTaskDraft(suggestTaskCreateDraft(assistPrompt), 'Đã tự điền tiêu đề, mô tả tiêu chí và hạn mặc định (+5 ngày).')}>Điền mẫu</button>
+        </div>
+      </>}
+    </section>
+    <fieldset disabled={busy}>
     <label>Tiêu đề<input required maxLength={200} value={title} onChange={e => setTitle(e.target.value)} /></label><label>Mô tả<textarea required maxLength={10000} value={description} onChange={e => setDescription(e.target.value)} /></label>
     <label>Hạn hoàn thành<DateInput type="datetime-local" aria-label="Hạn hoàn thành" required value={due} onChange={e => setDue(e.target.value)} /></label><label>Ưu tiên<select value={priority} onChange={e => setPriority(e.target.value)}><option value="LOW">Thấp</option><option value="NORMAL">Bình thường</option><option value="HIGH">Cao</option></select></label>
     <fieldset><legend>Sinh viên được giao · đã chọn {cases.length}/{group.caseIds.length}</legend><div className="button-row"><button type="button" className="secondary" onClick={()=>setCases([...group.caseIds])}>Chọn tất cả sinh viên trong nhóm</button><button type="button" className="secondary" onClick={()=>setCases([])}>Bỏ chọn sinh viên</button></div><div style={{maxHeight:280,overflow:'auto'}}>{group.caseIds.map(id => <label key={id}><input type="checkbox" checked={cases.includes(id)} onChange={e => setCases(e.target.checked ? [...cases, id] : cases.filter(v => v !== id))} />{caseNames?.[id] || 'Hồ sơ ' + formatEntityShort(id)}</label>)}</div></fieldset>

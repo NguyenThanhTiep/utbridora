@@ -3,6 +3,7 @@ import { ApiError, send } from '../api';
 import { Icon } from '../components';
 import { useBrowserRouting } from '../routing/BrowserRouting';
 import { readRoute } from '../routing/routes';
+import { publishAutofill, tryMatchAssistantAutofill, type AssistantAutofillMatch } from '../ui/formAutofill';
 import './portal-assistant.css';
 
 type Action = { label: string; type: string; target: string };
@@ -14,6 +15,7 @@ type Turn = {
   intent?: string;
   confidence?: number;
   actions?: Action[];
+  autofill?: AssistantAutofillMatch;
   alternatives?: string[];
   feedback?: 'helpful' | 'not-helpful';
 };
@@ -21,10 +23,10 @@ function defaultSuggestionsFor(audience?: string, subRole?: 'HR' | 'MENTOR', cur
   const screen = (currentScreen || '').toLowerCase();
   if (screen.includes('freelance')) {
     return audience === 'student'
-      ? ['Tìm và làm dự án Freelance ở đâu?', 'Làm bài test và xem lịch phỏng vấn tuyển chọn ở đâu?']
+      ? ['Tự điền lời giới thiệu ứng tuyển Freelance', 'Tìm và làm dự án Freelance ở đâu?']
       : audience === 'school'
         ? ['Duyệt và theo dõi dự án Freelance ở đâu?', 'Theo dõi và đóng hồ sơ thực tập ở đâu?']
-        : ['Quản lý dự án Freelance ở đâu?', 'Quản lý tuyển chọn và phỏng vấn ứng viên ở đâu?'];
+        : ['Soạn nháp dự án Freelance nhanh', 'Quản lý dự án Freelance ở đâu?'];
   }
   if (screen.includes('screening')) {
     return audience === 'student'
@@ -41,7 +43,7 @@ function defaultSuggestionsFor(audience?: string, subRole?: 'HR' | 'MENTOR', cur
   if (audience === 'enterprise') {
     if (subRole === 'MENTOR' || screen.includes('mentor-invitations')) {
       if (screen.includes('evaluations')) {
-        return ['Đánh giá sinh viên ở đâu?', 'Xem và nhận xét báo cáo tuần của sinh viên ở đâu?'];
+        return ['Gợi ý nhận xét đánh giá thực tập', 'Xem và nhận xét báo cáo tuần của sinh viên ở đâu?'];
       }
       if (screen.includes('mentor-invitations')) {
         return ['Tạo tài khoản và luồng hoạt động của Mentor thế nào?', 'Dùng @chatbot và AI chia việc cho sinh viên thế nào?'];
@@ -159,6 +161,24 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
 
   async function ask(message: string) {
     if (!message || message.length > 800 || request.current) return;
+    const localAutofill = tryMatchAssistantAutofill(message, audience, subRole);
+    if (localAutofill) {
+      setTurns(previous => [
+        ...previous.slice(-22),
+        { role: 'user', content: message },
+        {
+          role: 'assistant',
+          content: localAutofill.reply,
+          query: message,
+          intent: 'AUTOFILL_' + localAutofill.target.toUpperCase(),
+          confidence: 1,
+          autofill: localAutofill,
+        },
+      ]);
+      setInput('');
+      setStatus('');
+      return;
+    }
     const pending = {};
     request.current = pending;
     const history = turns.slice(-6).map(({ role, content }) => ({ role, content }));
@@ -264,6 +284,16 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
               <span>Đi tới: {action.label}</span>
               <Icon name="chevron-right" size={14} />
             </button>)}
+          </div>}
+          {turn.autofill && <div className="portal-assistant-jump-list" aria-label="Điền nhanh biểu mẫu">
+            <button type="button" className="portal-assistant-jump-btn" onClick={() => {
+              const match = turn.autofill!;
+              publishAutofill(match.payload);
+              openRoute({ label: match.routeLabel, type: 'route', target: match.route });
+            }}>
+              <span>{turn.autofill.routeLabel}</span>
+              <Icon name="chevron-right" size={14} />
+            </button>
           </div>}
           {turn.role === 'assistant' && turn.intent && turn.intent !== 'GREETING' && (index === turns.length - 1 || turn.feedback === 'not-helpful') && (
             <div className="portal-assistant-feedback">
