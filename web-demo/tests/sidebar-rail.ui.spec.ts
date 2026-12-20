@@ -58,6 +58,8 @@ for (const width of [1440, 1920]) {
         if (path === '/onboarding/organizations') return route.fulfill({ json: [{ id: organizationId, name, type: schoolRole ? 'UNIVERSITY' : 'ENTERPRISE', status: 'VERIFIED', version: 1 }] });
         if (path.endsWith('/readiness')) return route.fulfill({ json: { missing: [] } });
         if (path.endsWith('/members')) return route.fulfill({ json: pageOf([{ userId: `${role.toLowerCase()}-user`, membershipId: coopId, displayName: 'Đại diện C14', active: true, canRevoke: false }]) });
+        // The header reads the discovery profile only for a viewer the backend admits to discovery.
+        if (path === '/partner-discovery/eligibility') return route.fulfill({ json: { eligible: true } });
         if (path === '/partner-discovery/' + organizationId || path === '/partner-directory/' + organizationId) return route.fulfill({ json: {
           organizationId, legalName: name, media: artwork ? [
             { slot: 'LOGO', url: `/api/v1/partner-media/discovery/${organizationId}/1/LOGO` },
