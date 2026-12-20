@@ -1873,13 +1873,14 @@ test('demand redesign filters only the current page, opens saved details and pre
   const headingBox = (await editor.getByRole('heading', { name: 'Sửa bản nháp nhu cầu', exact: true }).boundingBox())!;
   const contextBox = (await page.locator('.portal-context-bar').boundingBox())!;
   expect(headingBox.y).toBeGreaterThanOrEqual(contextBox.y + contextBox.height + 8);
-  const catalogList = editor.getByRole('list', { name: 'Kết quả tra cứu kỹ năng', exact: true });
+  const requiredSearch = editor.getByRole('combobox', { name: 'Tìm và thêm kỹ năng bắt buộc', exact: true });
+  await requiredSearch.click();
+  const catalogList = editor.getByRole('listbox', { name: 'Danh sách kỹ năng bắt buộc', exact: true });
   await expect(catalogList).toBeVisible();
-  const applyVersionBtn = editor.getByRole('button', { name: 'Áp dụng danh mục kỹ năng', exact: true });
-  const firstCatalogItem = catalogList.getByRole('listitem').first();
-  const applyBox = (await applyVersionBtn.boundingBox())!;
-  const firstItemBox = (await firstCatalogItem.boundingBox())!;
-  expect(firstItemBox.y).toBeGreaterThanOrEqual(applyBox.y + applyBox.height - 1);
+  await expect(catalogList.getByRole('option', { name: /React/ })).toBeDisabled();
+  await expect(catalogList.getByRole('option', { name: /Excel/ })).toBeEnabled();
+  await requiredSearch.press('Escape');
+  await expect(catalogList).toHaveCount(0);
   await expect(editor.locator('.demand-skill-name-tag', { hasText: 'React' })).toBeVisible();
   await page.screenshot({ path: '../target/demand-editor-redesign-1440.png', fullPage: true, animations: 'disabled' });
   for (const width of [390, 320]) {

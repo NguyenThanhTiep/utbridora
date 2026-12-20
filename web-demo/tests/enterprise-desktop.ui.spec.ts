@@ -172,6 +172,7 @@ test('a late deep-link response cannot override a manual navigation choice',asyn
  await expect(page.getByRole('region',{name:'Thực hiện thỏa thuận công việc'})).toHaveCount(0);
 });
 test('manager offer deep link opens the project management context using authorized project lists',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-12-19T12:00:00Z'));
  await setup(page);
  await page.route('**/api/v1/freelance/me/applications*',r=>r.fulfill({json:{content:[],nextCursor:null}}));
  await page.route('**/api/v1/freelance/projects/'+ids.other+'/applications*',r=>r.fulfill({json:{content:[{...row,studentUserId:ids.other}],nextCursor:null}}));

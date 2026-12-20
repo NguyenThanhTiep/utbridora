@@ -23,8 +23,8 @@ import vn.utbridora.auth.support.ClamdFixture;
 import vn.utbridora.auth.user.UserRepository;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={
- // This reviewed fixture importer supports V44/V49; latest-schema upgrades are covered by the migration ITs.
- "spring.flyway.target=49",
+ // The importer runs at V49 before the test migrates to the schema used by current entity mappings.
+ "spring.flyway.target=49","spring.jpa.hibernate.ddl-auto=none",
  "spring.config.import=optional:classpath:no-private-env.properties","app.bootstrap.admin.email=","app.bootstrap.admin.password=",
  "app.partner-directory.enabled=true","app.partner-network.enabled=true","app.partner-network.worker-enabled=false","app.partner-network.activity-enabled=true",
  "app.onboarding.mail.worker-enabled=false","app.onboarding.check-worker-enabled=false","app.onboarding.import-worker-enabled=false","app.onboarding.activation-events-enabled=false","app.files.scan.enabled=false",
@@ -68,7 +68,7 @@ class PartnerDatasetDemoIT {
   var limited=profiles.list(early,null,true,Map.of(),0,25);assertEquals(18,limited.get("totalElements"));assertFalse(PartnerJson.encode(limited).contains("\"contacts\""));assertEquals(25,profiles.list(owner,org,false,Map.of(),0,25).get("totalElements"));
   int audits=jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs",Integer.class);demo.prepare();assertEquals(audits,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs",Integer.class));assertEquals("ALREADY_IMPORTED_NO_CHANGE",importer.load("Synthetic-demo-test-password-20261130",new SyntheticDatasetImporter.EmailBinding("test","")).status());
   var combined=Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-  combined.migrate();combined.validate();assertEquals("75",combined.info().current().getVersion().getVersion());
+  combined.migrate();combined.validate();assertEquals("76",combined.info().current().getVersion().getVersion());
   assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM public_articles",Integer.class));
   long usersBefore=jdbc.queryForObject("SELECT COUNT(*) FROM users",Long.class);
   var upgradedReplay=importer.load(password,binding);

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { EmptyState, Icon, LoadingState, Notice } from '../../../components';
 import { PagerNav } from '../../../ui/PagerNav';
 import { askConfirm } from '../../../confirm';
@@ -44,7 +44,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   const [search, setSearch] = useState(''), [status, setStatus] = useState(''), [previewId, setPreviewId] = useState('');
   const prefix = useId();
   const nextEditor = useRef(0);
-  const editorOpener = useRef<HTMLElement | null>(null);
+  const editorOpenerId = useRef('');
   const previewOpener = useRef<HTMLElement | null>(null);
   const loadedRef = useRef(onLoaded);
   loadedRef.current = onLoaded;
@@ -131,9 +131,16 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
     return () => { active = false; controller.abort(); };
   }, [organizationId, schoolOrgId, termId, scopeKey, pageIndex, refresh, includeDeleted]);
 
+  useLayoutEffect(() => {
+    if (editor || !editorOpenerId.current) return;
+    const opener = document.getElementById(editorOpenerId.current) || document.getElementById(prefix + '-create');
+    editorOpenerId.current = '';
+    opener?.focus();
+  }, [editor, prefix]);
+
   const open = (record: Demand | null) => {
     if (!canLeaveDemand()) return;
-    editorOpener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    editorOpenerId.current = record ? prefix + '-edit-' + record.demandId : prefix + '-create';
     setSuccess(''); setUnconfirmed(false); setPreviewId('');
     setEditor({ record, key: ++nextEditor.current });
   };
@@ -161,7 +168,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   const preview = visible.find(record => record.demandId === previewId);
   return <>
     {editor ? <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
-      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
+      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) setEditor(null); }} onSaved={record => {
         setEditor(null); setUnconfirmed(false);
         setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}. Bước tiếp theo: kiểm tra lại nội dung rồi bấm «Gửi yêu cầu hợp tác» trên dòng nhu cầu để gửi sang nhà trường.`);
         setPageIndex(0); setRefresh(value => value + 1);
@@ -181,7 +188,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
           <button className="secondary" disabled={loading || blocked} onClick={() => {
             setRefresh(value => value + 1); window.dispatchEvent(new Event('cooperation-data-updated'));
           }}><Icon name="refresh" size={16} />Tải lại</button>
-          <button className="t5-btn-teal" disabled={blocked} onClick={() => open(null)}><Icon name="plus" size={16} />Tạo nhu cầu</button>
+          <button id={prefix + '-create'} className="t5-btn-teal" disabled={blocked} onClick={() => open(null)}><Icon name="plus" size={16} />Tạo nhu cầu</button>
         </div>
       </div>
       <Notice message={success} tone="success" />
@@ -246,7 +253,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
                     disabled={blocked} onClick={event => openPreview(record, event.currentTarget, true)}><Icon name="eye" size={15} /></button>
                   {record.softDeletedAt ? lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Khôi phục nhu cầu ' + record.data.title} title="Khôi phục nhu cầu" disabled={blocked} onClick={() => void lifecycle(record, 'restore')}><Icon name="refresh" size={15} /></button>
                     : record.state === 'READY' && lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Mở lại bản nháp ' + record.data.title} title="Mở lại bản nháp" disabled={blocked} onClick={() => void lifecycle(record, 'reopen')}><Icon name="refresh" size={15} /></button>}
-                  {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary demand-icon-btn" aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
+                  {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary demand-icon-btn" id={prefix + '-edit-' + record.demandId} aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
                     onClick={() => open(record)}><Icon name="edit" size={15} /></button>}
                   {!record.softDeletedAt && lifecycleAllowed(record) && <button className="danger demand-icon-btn" aria-label={'Xóa nhu cầu ' + record.data.title} title="Xóa nhu cầu" disabled={blocked}
                     onClick={() => void lifecycle(record, 'soft-delete')}><Icon name="trash" size={15} /></button>}
