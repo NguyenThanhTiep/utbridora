@@ -8,7 +8,7 @@ async function fixture(page:Page,{published=true,student=false,count=2}:{publish
  const row=()=>({id:caseId,planId,proposalItemId:self,roundNo:2,planRoundNo:2,roundCount:rounds.length,studentUserId:self,method:'INTERVIEW',state:'RESULT_PUBLISHED',latestAllowedAt:plan.decisionDueAt,version:4,capabilities:['READ'],roundProgress:rounds.map((r,i)=>({...r,state:i===0&&reviewing?'RESULT_CORRECTION_PENDING':i<2?'RESULT_PUBLISHED':'NOT_INVITED',passed:i<2&&!(i===0&&reviewing)}))});
  const commands:{path:string;body:Record<string,unknown>}[]=[];
  await page.route('**/api/v1/**',route=>{
-  const req=route.request(),u=new URL(req.url()),path=u.pathname.replace('/api/v1','');
+  const req=route.request(),u=new URL(req.url()),path=u.pathname.replace('/api/v1','');if(path.startsWith('/screening/next-actions'))return route.fulfill({json:{source:'java',version:'synthetic-version',actions:[],coverage:'Fixture Java rules; no LLM or business write.'}});
   if(path==='/auth/csrf')return route.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'fixture'}});
   if(path==='/screening/status')return route.fulfill({json:{enabled:true,available:true}});
   if(path==='/collaboration/status'||path==='/meetings/status')return route.fulfill({json:{enabled:false}});

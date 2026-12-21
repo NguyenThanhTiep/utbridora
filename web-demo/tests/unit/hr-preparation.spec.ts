@@ -1,0 +1,18 @@
+import {test,expect} from '@playwright/test';
+import {groupingError,matchesPreparation,preparationDate,preparationMessage,type PreparationPlan,type PreparationDraft} from '../../src/modules/internship/pages/hrPreparationModel';
+for(const value of ['','0','-1','1.5','1001','no'])test('HR group input rejects '+JSON.stringify(value),()=>expect(groupingError(value,20,'count')).not.toBe(''));
+test('20 students 4 groups accepted',()=>expect(groupingError('4',20,'count')).toBe(''));
+test('group count above students blocked',()=>expect(groupingError('21',20,'count')).toContain('lớn hơn'));
+test('maximum group size may exceed total',()=>expect(groupingError('40',20,'size')).toBe(''));
+test('no eligible students blocked',()=>expect(groupingError('1',0,'count')).toContain('ít nhất'));
+const draft={context:{cohort:{version:3}},groups:[['a','b'],['c']]} as PreparationDraft;
+const plan:PreparationPlan={planId:'synthetic',cohortVersion:3,expiresAt:new Date(Date.now()+600000).toISOString(),groups:[{ordinal:1,caseIds:['a','b']},{ordinal:2,caseIds:['c']}]};
+test('backend exact preview accepted',()=>expect(matchesPreparation(plan,draft)).toBe(true));
+test('changed cohort version blocked',()=>expect(matchesPreparation({...plan,cohortVersion:4},draft)).toBe(false));
+test('different membership blocked',()=>expect(matchesPreparation({...plan,groups:[{ordinal:1,caseIds:['a']},{ordinal:2,caseIds:['b','c']}]},draft)).toBe(false));
+test('different order requires review rather than guessing',()=>expect(matchesPreparation({...plan,groups:[{ordinal:1,caseIds:['b','a']},{ordinal:2,caseIds:['c']}]},draft)).toBe(false));
+test('expired backend preview blocked',()=>expect(matchesPreparation({...plan,expiresAt:new Date(Date.now()-1).toISOString()},draft)).toBe(false));
+test('extra or empty group blocked',()=>expect(matchesPreparation({...plan,groups:[...plan.groups,{ordinal:3,caseIds:[]}]},draft)).toBe(false));
+test('wrong ordinal blocked',()=>expect(matchesPreparation({...plan,groups:[{ordinal:2,caseIds:['a','b']},{ordinal:1,caseIds:['c']}]},draft)).toBe(false));
+test('civil date does not shift around midnight',()=>expect(preparationDate('2027-01-01')).toBe('1/1/2027'));
+test('business messages keep guidance and omit enum suffix',()=>expect(preparationMessage('Dữ liệu đã thay đổi; nội dung nhập được giữ. [VERSION_CONFLICT]')).toBe('Dữ liệu đã thay đổi; nội dung nhập được giữ.'));

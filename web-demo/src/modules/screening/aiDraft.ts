@@ -1,0 +1,18 @@
+import type {Plan,ProgressionMode} from './types';
+export type AiSpec={roundNo:number;method:'WRITTEN'|'INTERVIEW';durationMinutes:number;templateId:string|null;focus:string};
+export type AiContext={cooperationId:string;planId:string|null;expectedVersion:number|null};
+export type AiWindow={opensAt:string;activityClosesAt:string;decisionDueAt:string;closesAt:string};
+export type AiRound={roundNo:number;title:string;objective:string;method:AiSpec['method'];durationMinutes:number;templateId:string|null;criteria:string[]};
+export type AiPlanRequest={context:AiContext;window:AiWindow;progressionMode:ProgressionMode;rounds:AiSpec[];requirements:string};
+export type AiContentRequest={context:AiContext;round:AiSpec;part:'QUESTIONS'|'SCORING';requirements:string};
+export type AiDraft={source:string;status:string;contextVersion:string;notices:string[];window?:AiWindow;progressionMode?:ProgressionMode;rounds?:AiRound[];part?:'QUESTIONS'|'SCORING';title?:string;questions?:string[];scoring?:{label:string;points:number}[]};
+export type DraftFields=Record<string,string>;
+export const progressionText:Record<ProgressionMode,string>={EACH_ROUND:'Mỗi vòng gửi và nhận lời mời riêng.',AUTO:'Mời một lần; sau khi người có quyền công bố đạt, hệ thống chuyển vòng theo quy tắc hiện hành.',MANAGER:'Mời một lần; người quản lý xác nhận chuyển vòng sau khi đạt.'};
+export const screeningDraftLabels:Record<string,string>={opensAt:'Mở hoạt động',activityClosesAt:'Hạn hoàn tất hoạt động',decisionDueAt:'Hạn quyết định',closesAt:'Đóng kế hoạch',progressionMode:'Cách chuyển vòng',title:'Tên đề',instructions:'Đề / câu hỏi',criteria:'Tiêu chí công khai',duration:'Thời lượng (phút)',questions:'Câu hỏi riêng',scoring:'Thang điểm gợi ý riêng'};
+export function draftLabel(field:string){const m=/^r(\d+)\.(.+)$/.exec(field);const labels:Record<string,string>={title:'Tên vòng',objective:'Mục tiêu',criteria:'Tiêu chí công khai'};return m?`Vòng ${m[1]} · ${labels[m[2]]||m[2]}`:screeningDraftLabels[field]||field;}
+export function roundFields(rounds:AiRound[]):DraftFields{return Object.fromEntries(rounds.flatMap(r=>[[`r${r.roundNo}.title`,r.title],[`r${r.roundNo}.objective`,r.objective],[`r${r.roundNo}.criteria`,r.criteria.join('\n')]]));}
+export function validLines(value:string,max=500){const lines=value.split('\n').map(s=>s.trim()).filter(Boolean);return lines.length>=1&&lines.length<=10&&lines.every(s=>[...s].length<=max);}
+export function validDraftValue(field:string,value:string){if(field==='duration')return /^\d+$/.test(value)&&Number(value)>=15&&Number(value)<=480;if(field==='scoring'){const rows=value.split('\n').filter(Boolean).map(s=>s.split('|'));return rows.length>0&&rows.length<=10&&rows.every(r=>r.length===2&&!!r[0].trim()&&r[0].length<=500&&/^\s*\d+\s*$/.test(r[1])&&Number(r[1])>0&&Number(r[1])<=100)&&rows.reduce((n,r)=>n+Number(r[1]),0)===100;}if(field.endsWith('criteria'))return validLines(value);if(field==='instructions'||field==='questions')return validLines(value,800)&&value.length<=20000;return !!value.trim()&&value.length<=(field.endsWith('objective')?300:160);}
+export function validWindow(w:AiWindow){const [a,b,c,d]=[w.opensAt,w.activityClosesAt,w.decisionDueAt,w.closesAt].map(Date.parse);return a<b&&b>Date.now()&&b+1800000<=c&&c<=d;}
+export function contentFields(result:AiDraft,template=false):DraftFields {if(result.part==='SCORING')return{scoring:(result.scoring||[]).map(s=>`${s.label} | ${s.points}`).join('\n')};return template?{title:result.title||'',instructions:(result.questions||[]).join('\n')}:{questions:(result.questions||[]).join('\n')};}
+export function planContext(plan:Plan):AiContext{return{cooperationId:plan.cooperationId,planId:plan.id,expectedVersion:plan.version};}

@@ -22,6 +22,7 @@ export function Icon({ name, size = 20, className = '' }: { name: string; size?:
     search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>,
     filter: <><path d="M4 7h16M7 12h10M10 17h4" /><circle cx="8" cy="7" r="1" fill="currentColor" /><circle cx="15" cy="12" r="1" fill="currentColor" /></>,
     plus: <path d="M12 5v14M5 12h14" />,
+    sparkles: <><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="m20 2 .5 1.5L22 4l-1.5.5L20 6l-.5-1.5L18 4l1.5-.5L20 2Z"/></>,
     close: <path d="m6 6 12 12M18 6 6 18" />,
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
     'arrow-right': <path d="M4 12h16m-6-6 6 6-6 6" />,

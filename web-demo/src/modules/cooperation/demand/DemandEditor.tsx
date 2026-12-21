@@ -10,6 +10,7 @@ import { SkillCatalogPicker } from './SkillCatalogPicker';
 import { DemandReferenceFields, useDemandSchools } from './DemandReferenceFields';
 import { useMajorNames } from '../referenceNames';
 import './demands.css';
+import {DemandAiDraft} from './DemandAiDraft';
 
 export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, onClose, onSaved, schoolOrgId = '', termId = '' }: {
   organizationId: string; existing: Demand | null; onBusy: (value: boolean) => void;
@@ -121,6 +122,11 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       <button type="button" className="secondary demand-editor-close" aria-label="Đóng biểu mẫu nhu cầu" disabled={locked} onClick={onClose}><Icon name="close" size={18} /></button>
     </div>
     <form ref={formRef} onSubmit={event => void submit(event)} aria-busy={busy}>
+      <DemandAiDraft organizationId={organizationId} existing={existing} form={form} setForm={setForm} locked={locked} onGoToForm={field=>{
+        const target=formRef.current?.querySelector<HTMLElement>(field==='dates'?'.demand-date-range input:not([type="hidden"])':'.demand-basic-fields input');
+        const fallback=field==='dates'?formRef.current?.querySelector<HTMLElement>('input[type="date"]'):null;
+        const input=target||fallback;input?.scrollIntoView({block:'center',behavior:'auto'});input?.focus({preventScroll:true});
+      }}/>
       <div className="demand-section-box demand-reference-box">
         <fieldset disabled={locked} className="cooperation-fields demand-reference-section">
           <legend className="demand-sr-legend">Trường và kỳ thực tập</legend>

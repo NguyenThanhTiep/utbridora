@@ -1,0 +1,47 @@
+.demand-ai { padding: 10px 0 14px; border-bottom: 1px solid #d1ebe2; margin-bottom: 16px; }
+.demand-ai-heading, .demand-ai-toolbar, .demand-ai-summary, .demand-ai-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.demand-ai-heading { margin-bottom: 8px; }
+.demand-ai .demand-ai-launch { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; box-shadow: 0 2px 5px #087b6826; }
+.demand-ai-collapse { margin-left: auto; }
+.demand-ai .muted, .demand-ai .field-hint { font-size: 12px; }
+.demand-ai-prompt { display: grid; gap: 6px; margin: 8px 0 4px; font-weight: 600; color: #142f40; font-size: 13px; }
+.demand-ai textarea { box-sizing: border-box; border: 1px solid #dce6e3; border-radius: 6px; padding: 8px; background: #fff; font: inherit; line-height: 1.45; }
+.demand-ai-prompt textarea { min-height: 76px; resize: vertical; }
+.demand-ai .field-hint { margin: 5px 0 8px; }
+.demand-ai-toolbar { margin: 8px 0; }
+.demand-ai-source { color: #087b68; font-weight: 600; font-size: 12px; margin-left: auto; }
+.demand-ai-summary { padding: 9px 0; font-size: 12px; border-bottom: 1px solid #dce6e3; }
+.demand-ai-summary strong { color: #087b68; }
+.demand-ai-summary button:first-of-type { margin-left: auto; }
+.demand-ai-notice { margin: 8px 0 0; font-size: 12px; color: #17614f; }
+.demand-ai-facts { font-size: 12px; margin: 10px 0 6px; gap: 24px; }
+.demand-ai-warning { border-left: 3px solid #bd7b10; background: #fff9eb; padding: 9px 12px; margin: 8px 0; color: #754b0b; font-size: 12px; }
+.demand-ai-warning p { margin: 4px 0 8px; }
+.demand-ai-warning.is-reviewed { border-color: #087b68; background: #f0f9f5; color: #17614f; }
+.demand-ai-missing { font-size: 12px; color: #754b0b; margin: 8px 0; }
+.demand-ai-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.demand-ai-table th, .demand-ai-table td { padding: 8px 10px; border-bottom: 1px solid #dce6e3; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.demand-ai-table thead { background: #eef9f5; color: #142f40; }
+.demand-ai-table th:first-child { width: 16%; }
+.demand-ai-table th:last-child { width: 17%; }
+.demand-ai-table textarea { width: 100%; min-height: 36px; resize: vertical; }
+.demand-ai-table input { box-sizing: border-box; width: 100%; min-width: 0; padding: 7px; border: 1px solid #dce6e3; border-radius: 6px; font: inherit; }
+.demand-ai-text-toggle { margin-top: 4px; font-size: 11px; padding: 4px 7px; }
+.demand-ai-table textarea[readonly] { background: #f5f9f7; }
+.demand-ai-current { white-space: pre-wrap; max-height: 108px; overflow: auto; line-height: 1.5; }
+.demand-ai-table small { display: block; margin-top: 4px; color: #52655f; font-size: 11px; font-weight: 400; line-height: 1.45; }
+.demand-ai-table tr.is-pending > th { box-shadow: inset 3px 0 #0b8e76; }
+.demand-ai-table tr.is-pending td:nth-child(3) { background: #f2faf6; }
+.demand-ai-table tr.is-applied { background: #f7fbf9; }
+.demand-ai-table tr.is-changed > th, .demand-ai-table tr.is-review > th, .demand-ai-table tr.is-missing > th { box-shadow: inset 3px 0 #bd7b10; }
+.demand-ai-table .demand-ai-row-state { font-weight: 600; }
+.demand-ai-table .is-pending .demand-ai-row-state { color: #087b68; }
+.demand-ai-apply { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; font-size: 12px; }
+.demand-ai .is-applied .demand-ai-apply:disabled { opacity: 1; color: #17614f; background: #e6f5ed; border-color: #c2e6d2; }
+.demand-ai-skills { display: flex; flex-wrap: wrap; gap: 5px; }
+.demand-ai-skill { display: inline-block; border-radius: 5px; background: #e7f4ee; color: #175b49; padding: 4px 8px; font-weight: 600; font-size: 12px; white-space: normal; }
+.demand-ai-skill small { color: #405d53; }
+.demand-ai-notes { font-size: 12px; margin-top: 10px; color: #52655f; }
+.demand-ai button:focus-visible, .demand-ai textarea:focus-visible { outline: 2px solid #087b68; outline-offset: 2px; }
+.cooperation-next-steps { border-left: 3px solid #087b68; padding: 8px 16px; margin: 16px 0; background: #f5fbf8; }
+.cooperation-next-steps p { margin: 4px 0 10px; }

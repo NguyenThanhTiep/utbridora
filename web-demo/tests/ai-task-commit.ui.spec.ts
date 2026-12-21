@@ -7,6 +7,7 @@ async function planner(page:Page, failure:'lost'|'timeout'|'none'='lost',view='p
     if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('External request forbidden');
     if(!url.pathname.startsWith('/api/v1/'))return route.continue();let body:unknown;
     if(p==='/auth/csrf')body={headerName:'X-CSRF-TOKEN',token:'synthetic'};
+    else if(p.endsWith('/ai-task-plan/validate'))body={groupId:id(7)};
     else if(p.endsWith('/ai-task-plan'))body={groupId:id(7),mode:'gemini',modelUsed:'synthetic',canCommit:true,privacySummary:'Synthetic',notice:null,termEndDate:null,members:[{caseId:id(3),displayLabel:'Student',activeTasks:0,revisionTasks:0,overdueTasks:0}],tasks:[{draftId:'draft',title:'Synthetic task',description:'Synthetic details',priority:'NORMAL',dueAt:'2026-12-25T10:00:00Z',assignees:[{caseId:id(3),displayLabel:'Student'}],reason:'Synthetic',warnings:[]}]};
     else if(p.endsWith('/ai-task-plan/commit')){
       const key=req.headers()['idempotency-key'],scope=req.headers()['x-context-assignment-id'],text=req.postData()!;received.push({key,body:text,scope});

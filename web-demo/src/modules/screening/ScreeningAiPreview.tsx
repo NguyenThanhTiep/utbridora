@@ -1,0 +1,30 @@
+import {useEffect,useReducer,useRef,useState} from 'react';
+import {api,ApiError} from '../../api';
+import {AiPreviewSession} from '../../ai/AiPreviewSession';
+import {aiProviderLabel} from '../../aiSource';
+import {storageLabel} from './aiUx';
+import {Icon} from '../../components';
+import {draftLabel,validDraftValue,type AiDraft,type DraftFields,type AiPlanRequest,type AiContentRequest} from './aiDraft';
+import './screening-ai.css';
+
+export function useScreeningAi(key:string,fields:DraftFields,change:(next:DraftFields)=>void,request:AiPlanRequest|AiContentRequest,kind:'plan'|'content',map:(r:AiDraft)=>DraftFields,denied:(e:unknown)=>boolean){
+  const session=useRef(new AiPreviewSession<AiDraft>()).current,[,redraw]=useReducer(n=>n+1,0),[checking,setChecking]=useState(false),[collapsed,setCollapsed]=useState(false);
+  const latest=useRef({fields,change,key,request});latest.current={fields,change,key,request};session.syncScope(key);
+  const busy=useRef(false),epoch=useRef(0);
+  useEffect(()=>{setChecking(false);setCollapsed(false);busy.current=false;return()=>{epoch.current++;session.cancel();};},[key,session]);
+  const cancel=()=>{epoch.current++;session.cancel();busy.current=false;setChecking(false);setCollapsed(false);redraw();};
+  async function generate(){if(session.busy||busy.current)return;const ticket=session.begin({...fields});setCollapsed(false);redraw();try{const result=await api<AiDraft>('/screening/ai/'+kind+'-draft',{method:'POST',body:JSON.stringify(request),signal:ticket.signal});if(session.finish(ticket,result,map(result)))redraw();}catch(e){if(session.active(ticket)){denied(e);session.fail(ticket,e instanceof ApiError?e.message:'Chưa tạo được gợi ý. Nội dung đang nhập được giữ nguyên.');redraw();}}}
+  async function apply(field?:string){const preview=session.preview,scope=key,n=++epoch.current;if(!preview||busy.current)return;busy.current=true;setChecking(true);try{await api('/screening/ai/validate-context',{method:'POST',body:JSON.stringify({plan:kind==='plan'?request:null,content:kind==='content'?request:null,contextVersion:preview.result.contextVersion})});if(latest.current.key!==scope||epoch.current!==n||session.preview!==preview)return;const current=latest.current.fields,selected=Object.fromEntries(Object.entries(preview.fields).filter(([k,v])=>(!field||k===field)&&session.canApply(k,current[k])&&validDraftValue(k,v)&&v!==current[k]));for(const k of Object.keys(selected))session.apply(k,current[k]);latest.current.change(selected);if(!field&&Object.entries(preview.fields).every(([k,v])=>session.appliedValue(k)===v||current[k]===v))setCollapsed(true);redraw();}catch(e){if(latest.current.key===scope&&epoch.current===n){denied(e);session.cancel();session.error=e instanceof ApiError?e.message:'Chưa kiểm chứng lại quyền. Nội dung được giữ nguyên.';redraw();}}finally{if(epoch.current===n){busy.current=false;setChecking(false);}}}
+  return{session,checking,collapsed,setCollapsed,generate,apply,cancel,edit:(k:string,v:string)=>{session.edit(k,v);redraw();}};
+}
+export type AiSession=ReturnType<typeof useScreeningAi>;
+export function ScreeningAiPreview({ai,fields,disabled=false,storage=storageLabel}:{ai:AiSession;fields:DraftFields;disabled?:boolean;storage?:(field:string)=>string}){
+  const preview=ai.session.preview;return <>
+    {ai.session.busy&&<p role="status">Đang tạo nháp; bạn vẫn có thể sửa nội dung hiện tại.</p>}
+    {ai.session.error&&<p role="alert">{ai.session.error}</p>}
+    {preview&&<>
+      <div className="screening-ai-summary"><strong>{preview.result.source==='local-java'?'Nguồn: Java nội bộ · Dự phòng / nhập tay.':aiProviderLabel(preview.result.source)}{preview.result.source==='ollama'&&' Kênh dự phòng theo cấu hình.'}</strong><span>Đã áp dụng {ai.session.appliedCount} trường · Chưa lưu hoặc phát hành.</span><button type="button" className="secondary" aria-expanded={!ai.collapsed} onClick={()=>ai.setCollapsed(!ai.collapsed)}>{ai.collapsed?'Xem lại gợi ý':'Thu gọn gợi ý'}</button></div>
+      {!ai.collapsed&&<div role="region" aria-label="So sánh tuyển chọn hiện tại và gợi ý"><table className="screening-ai-table"><thead><tr><th>Trường</th><th>Hiện tại</th><th>Gợi ý (có thể sửa)</th><th>Thao tác</th></tr></thead><tbody>{Object.entries(preview.fields).map(([k,v])=>{const applied=ai.session.appliedValue(k)===v&&fields[k]===v,changed=ai.session.appliedValue(k)!==undefined?fields[k]!==ai.session.appliedValue(k):!ai.session.canApply(k,fields[k]),valid=validDraftValue(k,v),same=fields[k]===v;return <tr key={k} data-state={applied?'applied':changed?'changed':!valid?'invalid':same?'same':'pending'}><th scope="row">{draftLabel(k)}<small>{storage(k)}</small></th><td><div className="screening-ai-current">{fields[k]||'Chưa nhập'}</div></td><td><textarea rows={k.endsWith('criteria')||['instructions','questions','scoring'].includes(k)?3:1} aria-invalid={!valid} aria-label={'Gợi ý '+draftLabel(k)} value={v} readOnly={ai.session.appliedValue(k)!==undefined} disabled={disabled||ai.checking} onChange={e=>ai.edit(k,e.target.value)}/></td><td><button type="button" className="secondary" aria-label={(applied?'Đã áp dụng ':'Áp dụng ')+draftLabel(k)} disabled={disabled||ai.checking||applied||changed||!valid||same} onClick={()=>void ai.apply(k)}>{applied?<><Icon name="check" size={14}/>Đã áp dụng</>:'Áp dụng'}</button><small>{applied?'Đã chuyển vào bản soạn.':changed?'Dữ liệu hiện tại đã đổi; giữ nội dung bạn sửa.':!v.trim()?'Thiếu thông tin; hãy bổ sung.':!valid?'Cần kiểm tra giới hạn hoặc tổng điểm 100.':same?'Không thay đổi.':'Có thay đổi.'}</small></td></tr>;})}</tbody></table><div className="screening-ai-actions"><button type="button" className="t5-btn-teal" disabled={disabled||ai.checking||!Object.entries(preview.fields).some(([k,v])=>v!==fields[k]&&ai.session.canApply(k,fields[k])&&validDraftValue(k,v))} onClick={()=>void ai.apply()}>Áp dụng tất cả phần hợp lệ</button>{ai.checking&&<span role="status">Đang kiểm tra lại quyền và phiên bản…</span>}</div><details><summary>Lưu ý nghiệp vụ và nguồn</summary><ul>{preview.result.notices.map((s,i)=><li key={i}>{s}</li>)}</ul></details></div>}
+    </>}
+  </>;
+}

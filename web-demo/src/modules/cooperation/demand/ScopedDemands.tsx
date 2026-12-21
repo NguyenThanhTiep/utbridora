@@ -20,6 +20,7 @@ import type { Resource } from '../portal/data';
 import type { CooperationRecord } from '../workflow/types';
 import { demandInScope } from '../portal/scope';
 import './demands.css';
+import {CooperationNextSteps} from '../CooperationNextSteps';
 
 const demandStatusCards = [
   { key: 'DRAFT', label: 'Bản nháp', tone: 'kpi-draft' },
@@ -263,6 +264,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
       </>}
     </section>
     {preview && <WorkflowDetailDialog key={preview.demandId} className="demand-view-dialog" label="Chi tiết nhu cầu thực tập" onClose={() => setPreviewId('')}>
+      <CooperationNextSteps organizationId={organizationId} id={preview.demandId} version={preview.version} kind="demands" onEdit={()=>open(preview)}/>
       <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} cooperationState={cooperationState(preview)} schoolName={schools[preview.data.schoolOrgId]}
       onClose={() => {
         setPreviewId('');

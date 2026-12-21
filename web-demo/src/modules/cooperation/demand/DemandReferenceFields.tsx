@@ -48,7 +48,7 @@ function ReferenceSelect({ label, value, options, placeholder, disabled, error, 
   label: string; value: string; options: Choice[]; placeholder: string; disabled?: boolean; error: string; change: (value: string) => void; previousLabel?: string;
 }) {
   const id = useId();
-  const previousText = previousLabel || `${value} (đã chọn trước đó)`;
+  const previousText = previousLabel || 'Thông tin đã chọn chưa được xác minh';
   return <div className="demand-required-field"><label htmlFor={id}>{label}</label><select id={id} required value={value} disabled={disabled} title={options.find(option => option.value === value)?.label || (value ? previousText : placeholder)}
     aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} onChange={e => change(e.target.value)}>
     <option value="">{placeholder}</option>
@@ -76,9 +76,11 @@ export function DemandReferenceFields({ org, form, existing, change, fieldError,
   return <div className="cooperation-reference-fields">
     <div className="cooperation-form-grid">
       <ReferenceSelect label="Trường nhận nhu cầu" value={selectedSchool} options={(schools.value || []).map(s => ({ value: s.schoolOrgId, label: s.name }))}
+        previousLabel={schools.loading ? 'Đang tải thông tin trường…' : 'Chưa xác minh được tên trường'}
         placeholder={schools.loading ? 'Đang tải trường…' : 'Chọn trường'} disabled={existing || !!schoolScope || schools.loading || !schools.value?.length}
         error={fieldError('schoolOrgId')} change={schoolOrgId => change({ schoolOrgId, termId: '', academicCatalogVersion: '', majorCodes: '' })} />
       <ReferenceSelect label="Kỳ thực tập" value={selectedSchool ? form.termId : ''} options={termChoices(terms.value || [])}
+        previousLabel={terms.loading ? 'Đang tải thông tin kỳ thực tập…' : 'Chưa xác minh được tên kỳ thực tập'}
         placeholder={!selectedSchool ? 'Chọn trường trước' : terms.loading ? 'Đang tải kỳ…' : 'Chọn kỳ thực tập'}
         disabled={existing || !!termScope || !selectedSchool || terms.loading || !terms.value?.length} error={fieldError('termId')}
         change={termId => change({ termId, academicCatalogVersion: '', majorCodes: '' })} />

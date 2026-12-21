@@ -567,7 +567,7 @@ function AppShell() {
               : screen === 'public-articles-admin' ? <PublicArticlesAdmin/>
               : screen === 'conversation' ? <GroupChat key={me.userId+destination.ownerId} userId={me.userId} viewerName={me.displayName} groupId={destination.ownerId} ownerType={destination.ownerType}/>
               : screen === 'freelance' ? <FreelanceWorkspace key={me.userId} userId={me.userId} initialRecordId={destination.recordId} initialResourceType={destination.resourceType}/>
-              : screen === 'screening' ? <ScreeningWorkspace key={me.userId} userId={me.userId} initialCaseId={destination.recordId}/>
+              : screen === 'screening' ? <ScreeningWorkspace key={me.userId+':'+(destination.cooperationId||'')+':'+(destination.planId||'')} userId={me.userId} initialCaseId={destination.recordId} initialCooperationId={destination.cooperationId} initialPlanId={destination.planId}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>
               : screen === 'organization-review' ? <OrganizationReviewWorkspace key={me.userId} me={me} permissions={permissions}/>
               : screen === 'organization-operations' ? <OrganizationOperationWorkspace key={me.userId+navigation.audience} me={me} audience={navigation.audience}/>

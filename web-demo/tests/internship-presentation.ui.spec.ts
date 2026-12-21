@@ -256,6 +256,7 @@ async function layoutIssues(page: Page) {
 test('Mentor can review the task suggestions before assigning work', async ({page}) => {
   await page.setViewportSize({width:1440,height:900});
   await workspace(page,'MENTOR',true);
+  await page.route('**/api/v1/t3/groups/*/ai-task-plan/validate',route=>route.fulfill({json:{groupId:ids.group}}));
   await page.route('**/api/v1/t3/groups/*/ai-task-plan', route => route.fulfill({json:{
     groupId:ids.group,mode:'fallback',modelUsed:'rule-based-local',canCommit:true,
     privacySummary:'Zero-PII',notice:'API key',termEndDate:null,
@@ -270,6 +271,7 @@ test('Mentor can review the task suggestions before assigning work', async ({pag
   await planner.getByRole('button',{name:'Điền ví dụ',exact:true}).click();
   await expect(planner.getByRole('textbox',{name:'Những việc cần làm'})).not.toHaveValue('');
   await planner.getByRole('button',{name:'Gợi ý chia việc',exact:true}).click();
+  await planner.getByRole('button',{name:'Thêm gợi ý 1',exact:true}).click();
   await expect(planner.getByRole('heading',{name:'Xem lại trước khi giao'})).toBeVisible();
   await expect(planner.getByRole('button',{name:'Giao 1 việc đã chọn',exact:true})).toBeEnabled();
   await expect(planner).not.toContainText(/Zero-PII|API key|rule-based-local/);

@@ -2,6 +2,7 @@ import { Field, Icon } from '../../../components';
 import { skillRow, type SkillRow } from './form';
 import { useKnownSkills } from './SkillCatalogContext';
 import { SkillCodeInput } from './SkillCodeInput';
+import { useTaxonomySkillNames } from '../referenceNames';
 
 export function SkillFields({
   label,
@@ -17,6 +18,7 @@ export function SkillFields({
   const lower = label.toLowerCase();
   const groupTitle = label === 'Bắt buộc' ? 'Kỹ năng bắt buộc' : label === 'Ưu tiên' ? 'Kỹ năng ưu tiên' : label;
   const knownSkills = useKnownSkills();
+  const skillNames = useTaxonomySkillNames();
   const knownList = Object.values(knownSkills);
 
   const update = (id: string, patch: Partial<SkillRow>) =>
@@ -45,13 +47,14 @@ export function SkillFields({
         </p>
       ) : (
         rows.map((row, index) => {
-          const matched = knownSkills[row.skillCode.trim()];
+          const code = row.skillCode.trim();
+          const matchedName = knownSkills[code]?.name || skillNames[code];
           return (
             <div key={row.id} className="cooperation-skill-row">
               <div className="demand-skill-card-heading">
                 <div className="demand-skill-card-title">
                   <span>Kỹ năng {String(index + 1).padStart(2, '0')}</span>
-                  {matched && <span className="demand-skill-name-tag">{matched.name}</span>}
+                  {matchedName && <span className="demand-skill-name-tag">{matchedName}</span>}
                 </div>
                 <button
                   type="button"

@@ -14,7 +14,7 @@ export type ViewRoute = {
   notificationTab?: 'network';
   ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT'|'FREELANCE_APPLICATION';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
-  orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
+  orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; planId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
   permissionArea?:'general'|'organization'|'school'|'internship'|'screening'|'freelance'|'admin';
 };
 export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen;communityReview?:true} | {kind:'not-found'};
@@ -78,7 +78,7 @@ function routeBaseHref(route:AppRoute):string {
   if(route.screen==='student-invitations')return (route.studentTab==='preferences'?'/nguyen-vong':'/loi-moi')+(route.detailId?'/'+encodeURIComponent(route.detailId):'');
   if(route.screen==='freelance'){const q=new URLSearchParams();if(route.recordId){q.set('recordId',route.recordId);q.set('resourceType',route.resourceType||'PROJECT');}return '/freelance'+(q.size?'?'+q:'');}
   if(route.screen==='conversation')return '/trao-doi?'+new URLSearchParams({ownerType:route.ownerType||'GROUP',ownerId:route.ownerId||''});
-  if(route.screen==='screening')return '/tuyen-chon'+(route.recordId?'?recordId='+encodeURIComponent(route.recordId):'');
+  if(route.screen==='screening')return '/tuyen-chon'+(route.cooperationId?'?cooperationId='+encodeURIComponent(route.cooperationId)+(route.planId?'&planId='+encodeURIComponent(route.planId):''):route.recordId?'?recordId='+encodeURIComponent(route.recordId):'');
   if(route.screen==='permission-management')return '/workspace/permissions'+(route.permissionArea?'?area='+route.permissionArea:'');
   const path=Object.hasOwn(screenPaths,route.screen)?screenPaths[route.screen]:undefined;
   return path ? path+(route.screen==='student-opportunities' && route.detailId?'/'+encodeURIComponent(route.detailId):'') : '/404';
@@ -164,7 +164,12 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
   }
   if(path==='/freelance'){const id=q.get('recordId'),type=q.get('resourceType');return [...q.keys()].some(k=>!['recordId','resourceType'].includes(k)||q.getAll(k).length!==1)||id&&!uuid.test(id)||type&&!['PROJECT','APPLICATION','OFFER','AGREEMENT'].includes(type)||type&&!id?{kind:'not-found'}:view('freelance',{...(id?{recordId:id}:{}),...(type?{resourceType:type as ViewRoute['resourceType']}:{})});}
   if(path==='/trao-doi'){const type=q.get('ownerType'),id=q.get('ownerId');return q.size!==2||[...q.keys()].some(k=>!['ownerType','ownerId'].includes(k)||q.getAll(k).length!==1)||!type||!['GROUP','SCREENING_CASE','FREELANCE_AGREEMENT','FREELANCE_APPLICATION'].includes(type)||!id||!uuid.test(id)?{kind:'not-found'}:view('conversation',{ownerType:type as ViewRoute['ownerType'],ownerId:id});}
-  if(path==='/tuyen-chon'){const id=q.get('recordId');return [...q.keys()].some(k=>k!=='recordId')||q.getAll('recordId').length>1||id&&!uuid.test(id)?{kind:'not-found'}:view('screening',id?{recordId:id}:{});}
+  if(path==='/tuyen-chon'){
+    const id=q.get('recordId'),cooperation=q.get('cooperationId'),plan=q.get('planId');
+    return [...q.keys()].some(k=>!['recordId','cooperationId','planId'].includes(k)||q.getAll(k).length!==1)
+      ||id!==null&&!uuid.test(id)||cooperation!==null&&!uuid.test(cooperation)||plan!==null&&!uuid.test(plan)||id&&cooperation||plan&&!cooperation?{kind:'not-found'}
+      :view('screening',cooperation?{cooperationId:cooperation,...(plan?{planId:plan}:{})}:id?{recordId:id}:{});
+  }
   const entry=Object.entries(screenPaths).find(([,p])=>p===path);
   return entry?view(entry[0]):{kind:'not-found'};
 }

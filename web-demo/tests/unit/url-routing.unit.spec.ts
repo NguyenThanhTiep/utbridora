@@ -1,5 +1,12 @@
 import {test,expect} from '@playwright/test';
 import {readRoute,routeHref,view} from '../../src/routing/routes';
+test('G3A2L screening plan link preserves both exact identifiers and rejects ambiguous context',()=>{
+  const c='11111111-1111-4111-8111-111111111111',p='22222222-2222-4222-8222-222222222222';
+  const route=readRoute('/tuyen-chon','?cooperationId='+c+'&planId='+p);
+  expect(route).toMatchObject({screen:'screening',cooperationId:c,planId:p});
+  expect(routeHref(route)).toBe('/tuyen-chon?cooperationId='+c+'&planId='+p);
+  for(const query of ['?planId='+p,'?cooperationId='+c+'&planId=bad','?cooperationId='+c+'&planId='+p+'&planId='+p,'?recordId='+p+'&planId='+p])expect(readRoute('/tuyen-chon',query)).toEqual({kind:'not-found'});
+});
 test('notification focus survives Reload and navigation without carrying credentials',()=>{
   const id='77777777-7777-4777-8777-777777777777';
   for(const [path,focus] of [['/thuc-tap/nhiem-vu','assignment'],['/trao-doi?ownerType=GROUP&ownerId='+id,'meeting'],['/thuc-tap/bao-cao-danh-gia','case'],['/workspace/evaluations','result']]){

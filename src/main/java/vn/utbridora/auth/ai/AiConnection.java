@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  * No permissions, business writes, automatic retries or response cache live here. */
 @Component
 public final class AiConnection {
-    public enum Feature { TASK_PLAN, SUBMISSION_REVIEW, WEEKLY_REVIEW, CHATBOT }
+    public enum Feature { TASK_PLAN, SUBMISSION_REVIEW, WEEKLY_REVIEW, CHATBOT, DEMAND_DRAFT, SCREENING_PLAN, SCREENING_CONTENT }
     public record WireResponse(int status, String body) {}
     @FunctionalInterface public interface Transport { WireResponse exchange(HttpRequest request, int maxBytes) throws IOException, InterruptedException; }
     public record Result(JsonNode content, String provider, String model, String status) {

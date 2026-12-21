@@ -30,14 +30,16 @@ public class WorkspaceController {
     public CohortDto create(Authentication actor,@RequestHeader("Idempotency-Key") String key,@RequestBody String body) {return runtime.createCohort(actor,key,read(body,CreateCohort.class));}
     @PostMapping("/cohorts/{id}/members:batch") public BatchResult intake(Authentication actor,@PathVariable UUID id,
         @RequestHeader("Idempotency-Key") String key,@RequestBody String body) {return runtime.intake(actor,id,key,read(body,BatchCases.class));}
-    public record AutoGroup(String mode,Integer groupSize,UUID planId,Long expectedCohortVersion,List<GroupName> groupNames) {}
+    public record AutoGroup(String mode,Integer groupSize,UUID planId,Long expectedCohortVersion,List<GroupName> groupNames,List<UUID> caseIds,Integer groupCount) {}
     @PostMapping("/cohorts/{id}/groups:auto") public Object grouping(Authentication actor,@PathVariable UUID id,
         @RequestHeader("Idempotency-Key") String key,@RequestBody String body) {
         AutoGroup request=read(body,AutoGroup.class);
         if(request.expectedCohortVersion()==null || request.expectedCohortVersion()<1 || request.expectedCohortVersion()>9_007_199_254_740_991L) throw new IllegalArgumentException("Invalid version");
-        if("PREVIEW".equals(request.mode()) && request.groupSize()!=null && request.planId()==null && request.groupNames()==null)
+        if("PREVIEW".equals(request.mode()) && request.groupSize()==null && request.planId()==null && request.groupNames()==null && request.caseIds()!=null && request.groupCount()!=null)
+            return runtime.previewSelection(actor,id,key,request.caseIds(),request.groupCount(),request.expectedCohortVersion());
+        if("PREVIEW".equals(request.mode()) && request.groupSize()!=null && request.planId()==null && request.groupNames()==null && request.caseIds()==null && request.groupCount()==null)
             return runtime.preview(actor,id,key,request.groupSize(),request.expectedCohortVersion());
-        if("CONFIRM".equals(request.mode()) && request.planId()!=null && request.groupSize()==null)
+        if("CONFIRM".equals(request.mode()) && request.planId()!=null && request.groupSize()==null && request.caseIds()==null && request.groupCount()==null)
             return runtime.confirm(actor,id,key,request.planId(),request.expectedCohortVersion(),
                 request.groupNames()==null?List.of():request.groupNames());
         throw new IllegalArgumentException("Invalid grouping mode");
@@ -75,7 +77,7 @@ public class WorkspaceController {
             if(root==null || !root.isObject()) throw new IllegalArgumentException("Invalid request");
             for(var field:type.getRecordComponents()) {
                 String name=field.getName();var value=root.get(name);
-                boolean optional=name.equals("lateAllowed") || type==AutoGroup.class && Set.of("planId","groupSize","groupNames").contains(name);
+                boolean optional=name.equals("lateAllowed") || type==AutoGroup.class && Set.of("planId","groupSize","groupNames","caseIds","groupCount").contains(name);
                 boolean nullable=type==BatchCases.class && (name.equals("previewId") || name.equals("fileHash"));
                 if(value==null && !optional || value!=null && value.isNull() && !nullable) throw new IllegalArgumentException("Missing required field");
                 if(value!=null && !value.isNull() && field.getType()==UUID.class && (!value.isString() || !uuid(value.asString()))) throw new IllegalArgumentException("Invalid UUID");

@@ -13,6 +13,7 @@ async function prepare(page:Page,view:string){
     const path=url.pathname.replace('/api/v1','');
     let body:unknown;
     if(path==='/auth/csrf')body={headerName:'X-CSRF-TOKEN',token:'synthetic-csrf'};
+    else if(path.endsWith('/ai-task-plan/validate'))body={groupId:id(7)};
     else if(path==='/collaboration/status')body={enabled:false};
     else if(path.endsWith('/ai-review-draft')){
       aiCalls++;await held;body={mode:'local-fallback',suggestedVerdict:'ACCEPT',comment:'Fallback suggestion',privacySummary:'Synthetic privacy note'};

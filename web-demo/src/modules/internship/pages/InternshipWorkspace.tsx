@@ -325,6 +325,7 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
   const cohortActions = cohort && gateway === liveWorkspaceGateway && assignment.kind === 'HR' &&
     (section === 'all' || section === 'cohorts' || section === 'groups') && <HrCohortManagement
       key={cohort.cohortId} assignment={assignment} cohort={cohort} section={section}
+      lockChanged={setIntakeLocked} onIntake={()=>goToJourneyStep('intake')} onOpenSentInvitations={onOpenSentInvitations}
       changed={() => setReload(value => value + 1)} denied={reset}
       versionChanged={version => setState(previous => previous.status === 'ready'
         ? {...previous,value:previous.value.map(item=>item.cohortId===cohort.cohortId?{...item,version}:item)}:previous)} />;

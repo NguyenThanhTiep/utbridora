@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../api';
 import { newIdempotencyKey } from '../../student/api';
 import type { Cohort, WorkspaceAssignment } from '../types';
 import { CohortManagement } from './CohortManagement';
+import { HrPreparation } from './HrPreparation';
 
 type GroupingPlan = {
   planId: string; cohortVersion: number; expiresAt: string;
@@ -65,9 +66,10 @@ export function HrCreateCohort({ assignment, created, close, scopeSummary }: {
   </form>;
 }
 
-export function HrCohortManagement({ assignment, cohort, changed, versionChanged, denied=changed, section = 'all' }: {
+export function HrCohortManagement({ assignment, cohort, changed, versionChanged, denied=changed, section = 'all',lockChanged,onIntake,onOpenSentInvitations }: {
   assignment: WorkspaceAssignment; cohort: Cohort; changed: () => void;
   versionChanged: (version: number) => void; denied?:()=>void; section?: 'all' | 'cohorts' | 'groups';
+  lockChanged?:(value:boolean)=>void;onIntake?:()=>void;onOpenSentInvitations?:()=>void;
 }) {
   const [ids, setIds] = useState(''), [size, setSize] = useState(10);
   const [version, setVersion] = useState(cohort.version), [plan, setPlan] = useState<GroupingPlan | null>(null);
@@ -76,6 +78,8 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
   const [busy, setBusy] = useState(false), [feedback, setFeedback] = useState('');
   const pending = usePendingRequest();
   const path = `/t3/cohorts/${encodeURIComponent(cohort.cohortId)}`;
+  const [preparationLocked,setPreparationLocked]=useState(false);
+  const preparationLockChanged=useCallback((value:boolean)=>{setPreparationLocked(value);lockChanged?.(value);},[lockChanged]);
 
   useEffect(() => {
     setVersion(cohort.version);
@@ -126,6 +130,8 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
     if (value) { setPlan(null); changed(); }
   }
   return <div className="stack t3-cohort-actions">
+    <HrPreparation key={assignment.id+':'+cohort.cohortId} assignment={assignment} cohort={cohort} changed={changed} denied={denied} lockChanged={preparationLockChanged} onIntake={onIntake} onOpenSentInvitations={onOpenSentInvitations}/>
+    <fieldset disabled={preparationLocked} style={{border:0,padding:0,margin:0}}>
     {(section === 'all' || section === 'cohorts') && <form className="panel stack" onSubmit={event => void intake(event)}>
       <h3>Nhận hồ sơ tiếp nhận vào {cohort.name}</h3>
       <p className="muted">Dán mã hồ sơ tiếp nhận đã được duyệt, mỗi dòng một mã. Hệ thống chỉ đối chiếu hồ sơ hợp lệ trong kỳ, không tạo mới.</p>
@@ -160,6 +166,7 @@ export function HrCohortManagement({ assignment, cohort, changed, versionChanged
       </div>}
     </section>}
     {feedback && <p role="status">{feedback}</p>}
+    </fieldset>
   </div>;
 }
 

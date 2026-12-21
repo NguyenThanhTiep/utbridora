@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import {CooperationNextSteps} from '../CooperationNextSteps';
 import { Icon } from '../../../components';
 import { formatDateDMY } from '../../../ui/dateFormat';
 import { states, fieldLabels, type Detail } from './types';
@@ -56,6 +57,7 @@ export function EnterpriseCooperationSummary({ detail, schoolName, termName, bus
       <div><dt><Icon name="calendar" size={16} />Thời gian thực tập</dt><dd>{formatDateDMY(data.required.dateRange.startDate)} – {formatDateDMY(data.required.dateRange.endDate)}</dd></div>
       <div><dt><Icon name="building" size={16} />Địa điểm</dt><dd>{data.location || 'Chưa ghi nhận địa điểm'}</dd></div>
     </dl>
+    <CooperationNextSteps organizationId={cooperation.enterpriseOrgId!} id={cooperation.cooperationId} version={cooperation.version}/>
     <CooperationDescription text={data.description} />
     <div className="enterprise-coop-criteria"><CooperationSkillCriteria label="Tiêu chí bắt buộc" skills={data.required.skills} majorCodes={data.required.majorCodes} majorNames={majorNames} skillNames={skillNames} />
       {data.preferred.length > 0 && <CooperationSkillCriteria label="Tiêu chí ưu tiên" skills={data.preferred} majorNames={majorNames} skillNames={skillNames} />}

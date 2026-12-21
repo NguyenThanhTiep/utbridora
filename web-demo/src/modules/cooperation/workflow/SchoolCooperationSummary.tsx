@@ -1,4 +1,5 @@
 import { Icon } from '../../../components';
+import {CooperationNextSteps} from '../CooperationNextSteps';
 import { fieldLabels, states, type Detail } from './types';
 import { CooperationDescription } from './CooperationDescription';
 import { CooperationSkillCriteria, SKILL_PREVIEW_COUNT } from './CooperationSkillCriteria';
@@ -38,6 +39,7 @@ export function SchoolCooperationSummary({ detail, termName, close, busy = false
         <button type="button" className="secondary school-coop-close" disabled={busy} onClick={close}><Icon name="close" size={15} />Đóng chi tiết</button></div>
     </header>
     {c.state !== 'APPROVED' && <p className="school-coop-status-note" role="note"><Icon name="shield" size={17} /><span>{messages[c.state] || status}</span></p>}
+    <CooperationNextSteps organizationId={c.schoolOrgId!} id={c.cooperationId} version={c.version} side="school"/>
     <CooperationDescription text={data.description} />
     <div className={'school-coop-facts' + (wideCriteria ? ' has-wide-criteria' : '')}>
       <section className="school-coop-fact"><span className="school-coop-fact-icon" aria-hidden="true"><Icon name="users" size={18} /></span><h4>Quy mô và Địa điểm</h4>

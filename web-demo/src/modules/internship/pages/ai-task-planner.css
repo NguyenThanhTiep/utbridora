@@ -672,3 +672,22 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.ai-planner [hidden] { display: none !important; }
+.ai-planner details > summary { cursor: pointer; padding: 8px 0; color: #087f78; font-weight: 600; }
+.ai-planner details textarea { width: 100%; box-sizing: border-box; }
+.ai-planner .ai-draft-grid { min-width: 0; }
+#root#root .ai-planner .ai-draft-grid { align-items: start; }
+#root#root .ai-planner .ai-draft-grid label { align-content: start; }
+#root#root .ai-planner .ai-draft-grid textarea {
+  width: 100%; min-height: 72px; box-sizing: border-box; resize: vertical;
+  font-family: inherit; font-size: 14px; font-weight: 400; line-height: 1.5;
+  padding: 10px 12px; color: #173d50; background: #fff; border: 1px solid #d4e3e9; border-radius: 9px;
+}
+#root#root .ai-planner-body section.stack { gap: 10px; align-content: start; }
+#root#root .ai-planner-body section.stack > button { width: fit-content; justify-self: start; align-self: start; max-width: 100%; }
+#root#root .ai-planner-body section.stack p,
+#root#root .ai-planner-body section.stack h4 { margin: 0; }
+#root#root .ai-planner .ai-roadmap-members { display: flex; flex-wrap: wrap; gap: 7px; align-content: start; }
+#root#root .ai-planner .ai-roadmap-members > strong { width: 100%; }
+#root#root .ai-planner .ai-roadmap-members label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid #d4e3e9; border-radius: 16px; background: #fff; }
+#root#root .ai-planner .ai-roadmap-members input { width: auto; margin: 0; }
