@@ -1,16 +1,11 @@
 package vn.utbridora.auth.partner;
 
-import java.net.URI;
-import java.net.http.*;
-import java.time.Duration;
 import java.util.*;
 import java.util.regex.Pattern;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
+import vn.utbridora.auth.ai.AiConnection;
+import vn.utbridora.auth.ai.AiJsonContract;
 import vn.utbridora.auth.modules.internship.ai.TaskPlanAnonymizer;
 import static vn.utbridora.auth.partner.AssistantController.*;
 
@@ -22,46 +17,17 @@ import static vn.utbridora.auth.partner.AssistantController.*;
  */
 @Component
 public class AssistantLlmResponder {
-    private static final Logger log = LoggerFactory.getLogger(AssistantLlmResponder.class);
     private static final Pattern CCCD_PII = Pattern.compile("(?<!\\d)\\d{9,12}(?!\\d)");
     private static final Pattern URL_SECRET = Pattern.compile("(?i)([?&](?:token|key|secret|password|auth|session)=)[^&\\s]+");
 
-    private final boolean externalLlmEnabled;
-    private final String provider;
-    private final String geminiApiKey;
-    private final String geminiModel;
-    private final String ollamaBaseUrl;
-    private final String ollamaModel;
-    private final int timeoutMs;
-    private final HttpClient http;
-    private final JsonMapper json = JsonMapper.builder().build();
-
-    public AssistantLlmResponder(
-            @Value("${app.ai.external-llm-enabled:false}") boolean externalLlmEnabled,
-            @Value("${app.ai.task-planner.provider:gemini}") String provider,
-            @Value("${app.ai.task-planner.gemini-api-key:}") String geminiApiKey,
-            @Value("${app.ai.task-planner.gemini-model:gemini-3.5-flash-lite}") String geminiModel,
-            @Value("${app.ai.task-planner.ollama-base-url:http://host.docker.internal:11434}") String ollamaBaseUrl,
-            @Value("${app.ai.task-planner.ollama-model:qwen2.5:7b}") String ollamaModel,
-            @Value("${app.ai.task-planner.timeout-ms:15000}") int timeoutMs) {
-        this.externalLlmEnabled = externalLlmEnabled;
-        this.provider = provider == null ? "gemini" : provider.trim().toLowerCase(Locale.ROOT);
-        this.geminiApiKey = geminiApiKey == null ? "" : geminiApiKey.trim();
-        this.geminiModel = geminiModel == null || geminiModel.isBlank() ? "gemini-3.5-flash-lite" : geminiModel.trim();
-        this.ollamaBaseUrl = ollamaBaseUrl == null ? "http://host.docker.internal:11434" : ollamaBaseUrl.trim().replaceAll("/+$", "");
-        this.ollamaModel = ollamaModel == null || ollamaModel.isBlank() ? "qwen2.5:7b" : ollamaModel.trim();
-        this.timeoutMs = Math.max(3000, Math.min(timeoutMs, 25000));
-        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(Math.min(this.timeoutMs, 6000))).build();
-    }
-
-    public boolean isEnabled() {
-        return ("gemini".equals(provider) && externalLlmEnabled && !geminiApiKey.isBlank()) || "ollama".equals(provider);
-    }
+    private final AiConnection connection;
+    public AssistantLlmResponder(AiConnection connection) { this.connection = connection; }
+    public boolean isEnabled() { return connection.enabled(); }
 
     private static final Pattern COMPLEX_QUERY = Pattern.compile(
         "(?iu)\\b(tai sao|vi sao|sao lai|bi loi|khong thay|k thay|chua thay|khong duoc|k duoc|nhung ma|neu nhu|truong hop|buoc tiep theo|sau do|roi sao|khac nhau|so sanh|giai thich)\\b");
 
-    public Optional<Answer> enhance(Chat chat, AssistantKnowledge.Context context, Answer localAnswer) {
+    public Optional<Answer> enhance(String actor, Chat chat, AssistantKnowledge.Context context, Answer localAnswer, Runnable reauthorizeFallback) {
         if (!isEnabled()) return Optional.empty();
         // Local-first token saver: if LocalAssistantEngine already answered confidently and
         // the user is not asking a complex/troubleshooting/multi-part question, serve local at 0 token cost.
@@ -70,8 +36,7 @@ public class AssistantLlmResponder {
         }
         // Privacy circuit-breaker: if using external cloud LLM and the user pasted bulk sensitive data
         // (>= 3 PII markers such as emails/phones/IDs/tokens/names), refuse external egress and stay local.
-        if ("gemini".equals(provider) && TaskPlanAnonymizer.redactGenericPii(chat.message()).count() >= 3) {
-            log.info("Blocked external LLM call due to high-risk PII density in assistant message");
+        if (TaskPlanAnonymizer.redactGenericPii(chat.message()).count() >= 3) {
             return Optional.empty();
         }
 
@@ -89,15 +54,12 @@ public class AssistantLlmResponder {
         }
 
         String prompt = buildPrompt(chat, context, localAnswer, allowedActions);
-        try {
-            String rawJson = "gemini".equals(provider) && !geminiApiKey.isBlank()
-                ? callGemini(prompt)
-                : callOllama(prompt);
-            return parseResponse(rawJson, chat, context, localAnswer, allowedActions);
-        } catch (Exception ex) {
-            log.warn("Assistant LLM fallback to local engine: {}", ex.getMessage());
-            return Optional.empty();
-        }
+        var result = connection.generate(AiConnection.Feature.CHATBOT, actor,
+            context.role() + ":" + context.subRole() + ":" + allowedActions.keySet(), prompt, reauthorizeFallback,
+            node -> AiJsonContract.only(node, Set.of("reply", "actionTargets", "suggestions", "inScope"))
+                && AiJsonContract.text(node, "reply", 1600) && node.path("actionTargets").isArray()
+                && node.path("suggestions").isArray() && node.path("inScope").isBoolean());
+        return result.generated() ? parseResponse(result.content(), result.provider(), chat, context, localAnswer, allowedActions) : Optional.empty();
     }
 
     private static boolean shouldServeLocally(Chat chat, Answer local) {
@@ -123,10 +85,10 @@ public class AssistantLlmResponder {
         sb.append("NGỮ CẢNH NGƯỜI DÙNG (Zero-PII):\n");
         sb.append("- Vai trò hiện tại: ").append(context.publicPage() ? "KHÁCH (trang công khai)" : roleLabel(context.role(), context.subRole())).append("\n");
         if (chat.currentScreen() != null && !chat.currentScreen().isBlank()) {
-            sb.append("- Màn hình đang mở: ").append(chat.currentScreen()).append("\n");
+            sb.append("- Màn hình đang mở: ").append(sanitize(chat.currentScreen())).append("\n");
         }
         if (chat.currentPath() != null && !chat.currentPath().isBlank()) {
-            sb.append("- Đường dẫn hiện tại: ").append(chat.currentPath()).append("\n");
+            sb.append("- Đường dẫn hiện tại: ").append(allowedActions.containsKey(chat.currentPath()) ? chat.currentPath() : "(trang nội bộ)").append("\n");
         }
 
         sb.append("\nKIẾN THỨC NGHIỆP VỤ CHUẨN TOÀN HỆ THỐNG UTBRIDORA (ĐỦ 22 BƯỚC DOANH NGHIỆP + NHÀ TRƯỜNG + SINH VIÊN + ADMIN):\n");
@@ -156,7 +118,7 @@ public class AssistantLlmResponder {
         if (localAnswer.reply() != null && !localAnswer.reply().isBlank()
                 && !"OUT_OF_SCOPE".equals(localAnswer.intent()) && !"CLARIFY".equals(localAnswer.intent())) {
             sb.append("\nGỢI Ý TỪ HỆ THỐNG NỘI BỘ (tham khảo nếu đúng ý người dùng):\n");
-            sb.append(localAnswer.reply()).append("\n");
+            sb.append(sanitize(localAnswer.reply())).append("\n");
         }
 
         if (chat.history() != null && !chat.history().isEmpty()) {
@@ -191,63 +153,7 @@ public class AssistantLlmResponder {
         return sb.toString();
     }
 
-    private String callGemini(String prompt) throws Exception {
-        Map<String, Object> payload = Map.of(
-            "contents", List.of(Map.of(
-                "role", "user",
-                "parts", List.of(Map.of("text", prompt))
-            )),
-            "generationConfig", Map.of(
-                "temperature", 0.25,
-                "responseMimeType", "application/json"
-            )
-        );
-        URI uri = URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + geminiModel + ":generateContent");
-        HttpRequest req = HttpRequest.newBuilder(uri)
-            .timeout(Duration.ofMillis(timeoutMs))
-            .header("Content-Type", "application/json")
-            .header("x-goog-api-key", geminiApiKey)
-            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
-            .build();
-        HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            throw new IllegalStateException("Gemini HTTP " + resp.statusCode());
-        }
-        JsonNode root = json.readTree(resp.body());
-        JsonNode textNode = root.path("candidates").path(0).path("content").path("parts").path(0).path("text");
-        if (textNode.isMissingNode() || !textNode.isString()) {
-            throw new IllegalStateException("Gemini empty response");
-        }
-        return textNode.asString();
-    }
-
-    private String callOllama(String prompt) throws Exception {
-        Map<String, Object> payload = Map.of(
-            "model", ollamaModel,
-            "stream", false,
-            "format", "json",
-            "messages", List.of(Map.of("role", "user", "content", prompt))
-        );
-        URI uri = URI.create(ollamaBaseUrl + "/api/chat");
-        HttpRequest req = HttpRequest.newBuilder(uri)
-            .timeout(Duration.ofMillis(timeoutMs))
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
-            .build();
-        HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-        if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-            throw new IllegalStateException("Ollama HTTP " + resp.statusCode());
-        }
-        JsonNode root = json.readTree(resp.body());
-        return root.path("message").path("content").asString("");
-    }
-
-    private Optional<Answer> parseResponse(String raw, Chat chat, AssistantKnowledge.Context context, Answer localAnswer, Map<String, Action> allowedActions) {
-        String cleaned = raw == null ? "" : raw.trim();
-        if (cleaned.startsWith("```")) {
-            cleaned = cleaned.replaceFirst("^```[a-zA-Z]*\\s*", "").replaceFirst("\\s*```$", "").trim();
-        }
-        JsonNode node = json.readTree(cleaned);
+    private Optional<Answer> parseResponse(JsonNode node, String provider, Chat chat, AssistantKnowledge.Context context, Answer localAnswer, Map<String, Action> allowedActions) {
         String reply = node.path("reply").asString("").trim();
         if (reply.isEmpty()) return Optional.empty();
         // Strip accidental markdown bold markers so plain text UI looks clean.

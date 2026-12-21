@@ -1,3 +1,4 @@
+import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPreview';
 import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '../../../api';
@@ -21,7 +22,6 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   const [url, setUrl] = useState(''), [note, setNote] = useState(''), [comment, setComment] = useState('');
   const [artifactMode,setArtifactMode]=useState<'url'|'files'>('url'),[fileIds,setFileIds]=useState<string[]>([]),[filesReady,setFilesReady]=useState(false);
   const [verdict, setVerdict] = useState<Review['verdict']>('REQUEST_REVISION'), [reviewText, setReviewText] = useState('');
-  const [aiReviewBusy, setAiReviewBusy] = useState(false), [aiReviewNote, setAiReviewNote] = useState('');
   const [selectedReview, setSelectedReview] = useState('');
   const [tab,setTab]=useState<'submission'|'comments'|'history'>('submission');
   const command = useWorkflowCommand(contextId, denied);
@@ -63,6 +63,19 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     || history.reduce<Submission | undefined>((latest, item) => !latest || item.versionNo > latest.versionNo ? item : latest, undefined);
   const Column = 'div', Layout = 'div';
   const latest = history.find(item => item.submissionId === current.currentSubmissionId);
+  const ai = useAiPreview<AiReviewPreview>([taskId, assignment.assignmentId, assignment.caseId, contextId, mentor, blocked, refresh,
+    current.version, current.state, current.currentSubmissionId, latest?.versionNo, selectedReview, verdict], denied);
+  const generateReview = () => {
+    if (blocked || !mentor || !latest || current.state !== 'SUBMITTED') return;
+    void ai.generate({comment: reviewText}, async signal => {
+      const result = await api<AiReviewPreview>('/t3/submissions/' + encodeURIComponent(latest.submissionId) + '/ai-review-draft', {
+        method: 'POST', signal, headers: contextId ? {'X-Context-Assignment-Id': contextId} : {},
+        body: JSON.stringify({verdict, expectedSubmissionVersion: latest.versionNo}),
+      });
+      if (result.sourceRef !== undefined && (result.sourceRef !== 'submission:' + latest.submissionId || result.sourceVersion !== latest.versionNo)) throw new Error('Phiên bản gợi ý không còn phù hợp. Hãy tạo lại.');
+      return result;
+    }, result => ({comment: result.comment}));
+  };
   return <section className="panel stack t3-workflow" aria-label="Bài nộp và trao đổi">
     {student ? <header className="student-submission-header"><span className={'t3-state t3-state-' + current.state}>{assignmentStateLabel(current.state)}</span>
       <button type="button" className="secondary" disabled={command.busy || command.pending} onClick={reload}>Tải lại bài nộp</button></header> : <>
@@ -118,27 +131,15 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
         {mentor && !loading && !historyError && current.state === 'SUBMITTED' && latest && <form className="t3-mentor-review" onSubmit={event => {
           event.preventDefault(); if (!textWithin(reviewText, 1, 2000)) return;
           command.run<Review>('/t3/submissions/' + latest.submissionId + '/reviews',
-            { expectedAssignmentVersion: current.version, verdict, comment: reviewText.trim() }, () => { setSelectedReview(latest.submissionId); setReviewText(''); setAiReviewNote(''); reload(); });
+            { expectedAssignmentVersion: current.version, verdict, comment: reviewText.trim() }, () => { setSelectedReview(latest.submissionId); setReviewText(''); ai.cancel(); reload(); });
         }}><fieldset disabled={blocked}><legend>Nhận xét bản nộp hiện tại</legend>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-            <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
-              setAiReviewBusy(true); setAiReviewNote('');
-              const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
-              void api<{ mode: string; suggestedVerdict?: Review['verdict']; comment: string; privacySummary?: string }>(
-                '/t3/submissions/' + encodeURIComponent(latest.submissionId) + '/ai-review-draft',
-                { method: 'POST', headers, body: JSON.stringify({ verdict }) },
-              ).then(res => {
-                setReviewText(res.comment);
-                if (res.suggestedVerdict === 'ACCEPT' || res.suggestedVerdict === 'REQUEST_REVISION') setVerdict(res.suggestedVerdict);
-                setAiReviewNote(res.privacySummary || 'Đã tạo bản nháp nhận xét. Hãy xem lại trước khi gửi.');
-              }).catch(err => setAiReviewNote(workflowError(err)))
-                .finally(() => setAiReviewBusy(false));
-            }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
-            {aiReviewNote && <small role="status" className="muted">{aiReviewNote}</small>}
+            <button type="button" className="secondary" disabled={blocked || ai.session.busy} onClick={generateReview}>{ai.session.busy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
           </div>
           <label>Kết quả nhận xét<select value={verdict} onChange={event => setVerdict(event.target.value as Review['verdict'])}>
             <option value="REQUEST_REVISION">Yêu cầu sửa</option><option value="ACCEPT">Chấp nhận</option></select></label>
           <label>Nhận xét bài nộp<textarea required value={reviewText} onChange={event => setReviewText(event.target.value)} /></label>
+          <AiDraftPreview draft={ai} values={{comment: reviewText}} labels={{comment:'Nhận xét'}} apply={(_, value) => setReviewText(value)} regenerate={generateReview} note={ai.session.preview?.result.privacySummary}/>
           <button disabled={!textWithin(reviewText, 1, 2000)}>Gửi nhận xét bài nộp</button>
         </fieldset></form>}
     <h4>Trao đổi về nhiệm vụ</h4>

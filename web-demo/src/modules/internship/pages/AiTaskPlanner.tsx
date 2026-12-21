@@ -1,3 +1,6 @@
+import {useAiPreview} from '../AiDraftPreview';
+import {CommandFeedback, useWorkflowCommand} from '../useWorkflowCommand';
+import {aiProviderLabel} from '../../../aiSource';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon, Notice } from '../../../components';
 import { DateInput } from '../../../ui/DateInput';
@@ -84,9 +87,10 @@ export function AiTaskPlanner({
   const [rawText, setRawText] = useState(initialRawText);
   const [strategy, setStrategy] = useState<'BALANCED' | 'ROUND_ROBIN' | 'FOCUS_LIGHTEST' | 'GROUP_ALL'>('BALANCED');
   const [defaultDueDate, setDefaultDueDate] = useState('');
-  const [planning, setPlanning] = useState(false);
-  const [committing, setCommitting] = useState(false);
   const [error, setError] = useState('');
+  const [writeAccessLost,setWriteAccessLost] = useState(false);
+  const command = useWorkflowCommand(contextId,()=>{setWriteAccessLost(true);setError('Quyền truy cập đã đổi. Giữ nội dung và mở lại đúng nhóm.');});
+  const committing=command.busy||command.pending;
   const [plan, setPlan] = useState<AiPlanResponse | null>(null);
   const [drafts, setDrafts] = useState<EditableDraft[]>([]);
   const [committedInfo, setCommittedInfo] = useState<{
@@ -96,6 +100,15 @@ export function AiTaskPlanner({
   } | null>(null);
   const [copiedForMentor, setCopiedForMentor] = useState(false);
   const autoRan = useRef(false);
+  const proposal = useAiPreview<AiPlanResponse & {previewKey:string}>([groupId,contextId,rawText,strategy,defaultDueDate],()=>setError('Quyền truy cập đã thay đổi. Hãy mở lại nhóm.'));
+  const planning = proposal.session.busy;
+  const [added, setAdded] = useState<string[]>([]);
+  useEffect(()=>{
+    if(!committing)return;
+    const leave=(e:Event)=>e.preventDefault(),unload=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
+    window.addEventListener('demand-before-leave',leave);window.addEventListener('beforeunload',unload);
+    return()=>{window.removeEventListener('demand-before-leave',leave);window.removeEventListener('beforeunload',unload);};
+  },[committing]);
 
   const runPlan = useCallback(async (overrideText?: string) => {
     const text = (overrideText ?? rawText).trim();
@@ -103,7 +116,6 @@ export function AiTaskPlanner({
       setError('Hãy mô tả ngắn những việc nhóm cần làm.');
       return;
     }
-    setPlanning(true);
     setError('');
     setCommittedInfo(null);
     try {
@@ -111,22 +123,15 @@ export function AiTaskPlanner({
       if (defaultDueDate) {
         payload.defaultDueAt = new Date(defaultDueDate + 'T17:00:00').toISOString();
       }
-      const res = await api<AiPlanResponse>(`/t3/groups/${encodeURIComponent(groupId)}/ai-task-plan`, {
-        method: 'POST',
-        headers: { 'X-Context-Assignment-Id': contextId },
-        body: JSON.stringify(payload),
-      });
-      setPlan(res);
-      setDrafts(res.tasks.map(t => ({
-        ...t,
-        selected: true,
-        dueLocal: toDateTimeLocal(t.dueAt),
-        caseIds: t.assignees.map(a => a.caseId),
-      })));
+      await proposal.generate({}, async signal => {
+        const res = await api<AiPlanResponse>(`/t3/groups/${encodeURIComponent(groupId)}/ai-task-plan`, {
+          method: 'POST', signal, headers: { 'X-Context-Assignment-Id': contextId }, body: JSON.stringify(payload),
+        });
+        if(res.groupId!==groupId) throw new Error('Nhóm trong gợi ý không còn phù hợp.');
+        return {...res, previewKey:crypto.randomUUID()};
+      },()=>({}));
     } catch (e) {
       setError(workflowError(e));
-    } finally {
-      setPlanning(false);
     }
   }, [rawText, strategy, defaultDueDate, groupId, contextId]);
 
@@ -245,8 +250,7 @@ export function AiTaskPlanner({
     && selectedDrafts.every(d => d.title.trim().length > 0 && d.description.trim().length > 0 && d.caseIds.length > 0 && !!d.dueLocal);
 
   async function commitPlan() {
-    if (!canSubmitCommit || committing) return;
-    setCommitting(true);
+    if (!canSubmitCommit || committing || writeAccessLost) return;
     setError('');
     try {
       const items = selectedDrafts.map(d => ({
@@ -257,14 +261,8 @@ export function AiTaskPlanner({
         caseIds: d.caseIds,
         lateAllowed: true,
       }));
-      const res = await api<AiCommitResponse>(`/t3/groups/${encodeURIComponent(groupId)}/ai-task-plan/commit`, {
-        method: 'POST',
-        headers: {
-          'X-Context-Assignment-Id': contextId,
-          'Idempotency-Key': crypto.randomUUID(),
-        },
-        body: JSON.stringify({ tasks: items }),
-      });
+      command.run<AiCommitResponse>(`/t3/groups/${encodeURIComponent(groupId)}/ai-task-plan/commit`, {tasks:items},res=>{
+      if(res.groupId!==groupId || res.createdCount!==items.length || res.tasks.length!==items.length){setWriteAccessLost(true);setError('Biên nhận không khớp thao tác. Đối chiếu Bảng công việc trước khi tiếp tục.');return;}
       const memberMap = new Map((plan?.members || []).map(m => [m.caseId, m.displayLabel]));
       const createdItems = selectedDrafts.map(d => ({
         title: d.title.trim(),
@@ -276,14 +274,14 @@ export function AiTaskPlanner({
       );
       const summary = `Đã giao ${res.createdCount} nhiệm vụ mới vào Bảng công việc:\n` + lines.join('\n');
       setCommittedInfo({ count: res.createdCount, summary, items: createdItems });
+      setDrafts([]);setPlan(null);proposal.cancel();
       window.dispatchEvent(new CustomEvent('utbridora:tasks-updated', {
         detail: { groupId, taskIds: res.tasks.map(t => t.taskId) },
       }));
       onCommitted?.(res, summary);
+      });
     } catch (e) {
       setError(workflowError(e));
-    } finally {
-      setCommitting(false);
     }
   }
 
@@ -293,11 +291,14 @@ export function AiTaskPlanner({
       <div>
         <h3>Chia việc cho nhóm</h3>
         <p>Nhập các việc cần làm. AI sẽ gợi ý người phụ trách và hạn nộp để bạn xem lại trước khi giao.</p>
+        {(proposal.session.preview || plan) && <small>{aiProviderLabel(proposal.session.preview?.result.mode || plan!.mode)}</small>}
       </div>
-      {onClose && <button type="button" className="ai-planner-close" aria-label="Đóng trợ lý chia việc" onClick={onClose}><Icon name="close" size={18}/></button>}
+      {onClose && <button type="button" className="ai-planner-close" aria-label="Đóng trợ lý chia việc" disabled={committing} onClick={onClose}><Icon name="close" size={18}/></button>}
     </header>
 
     <div className="ai-planner-body">
+    <CommandFeedback command={command}/>
+    <fieldset aria-label="Soạn và xác nhận chia việc" disabled={committing||writeAccessLost} style={{border:0,margin:0,padding:0,minWidth:0,display:'grid',gap:16}}>
     <div className="ai-planner-input-card">
       <div className="ai-planner-writing">
       <div className="ai-planner-input-head">
@@ -333,14 +334,26 @@ export function AiTaskPlanner({
           <small>Dùng cho những việc bạn chưa ghi hạn.</small>
         </label>
         <button type="button" className="t5-btn-teal ai-analyze-btn" disabled={planning || committing || rawText.trim().length < 5} onClick={() => void runPlan()}>
-          {planning ? 'Đang chuẩn bị gợi ý…' : plan ? 'Tạo lại gợi ý' : 'Gợi ý chia việc'} <Icon name="arrow-right" size={16}/>
+          {planning ? 'Đang chuẩn bị gợi ý…' : plan || proposal.session.preview ? 'Tạo lại gợi ý' : 'Gợi ý chia việc'} <Icon name="arrow-right" size={16}/>
         </button>
       </div>
     </div>
 
     {error && <Notice tone="error" message={error} />}
+    {proposal.session.error && <Notice tone="error" message={proposal.session.error}/>}
+    {proposal.session.preview && <section className="stack" aria-label="Bản xem trước chia việc">
+      <h4>Gợi ý để thêm vào danh sách</h4><p>{proposal.session.preview.result.privacySummary} {proposal.session.preview.result.notice} Các nhiệm vụ đang sửa được giữ nguyên.</p>
+      {proposal.session.preview.result.tasks.map((task,index)=>{
+        const preview=proposal.session.preview!.result, key=preview.previewKey+':'+index;
+        return <div key={key}><strong>{task.title}</strong><p>{task.description}</p>
+          <button type="button" className="secondary" disabled={added.includes(key)} onClick={()=>{
+            setPlan(preview);setAdded(old=>[...old,key]);setDrafts(old=>[...old,{...task,draftId:crypto.randomUUID(),selected:true,dueLocal:toDateTimeLocal(task.dueAt),caseIds:task.assignees.map(a=>a.caseId)}]);
+          }}>Thêm gợi ý {index+1}</button></div>;
+      })}
+      <button type="button" className="secondary" onClick={proposal.cancel}>Hủy gợi ý</button>
+    </section>}
     {plan?.mode === 'fallback' && !committedInfo && <Notice tone="info" message="Các gợi ý được tạo từ danh sách bạn nhập. Hãy kiểm tra người phụ trách và hạn nộp trước khi giao." />}
-    {plan && drafts.length === 0 && <Notice tone="info" message="Chưa tìm thấy việc để chia. Hãy thử viết mỗi việc trên một dòng." />}
+    {proposal.session.preview?.result.tasks.length === 0 && <Notice tone="info" message="Chưa tìm thấy việc để chia. Hãy thử viết mỗi việc trên một dòng." />}
 
     {committedInfo && <div className="ai-planner-success" role="status">
       <div className="ai-planner-success-copy">
@@ -360,7 +373,7 @@ export function AiTaskPlanner({
         {onShareSummary && <button type="button" className="secondary" onClick={() => onShareSummary(committedInfo.summary)}>
           Gửi thông báo lịch việc vào nhóm
         </button>}
-        <button type="button" className="secondary" onClick={() => { setPlan(null); setDrafts([]); setRawText(''); setCommittedInfo(null); }}>
+        <button type="button" className="secondary" onClick={() => { proposal.cancel();setPlan(null); setDrafts([]); setRawText(''); setCommittedInfo(null); }}>
           Tạo đợt chia việc mới
         </button>
       </div>
@@ -475,6 +488,7 @@ export function AiTaskPlanner({
         </button>}
       </footer>
     </div>}
+    </fieldset>
     </div>
   </section>;
 }

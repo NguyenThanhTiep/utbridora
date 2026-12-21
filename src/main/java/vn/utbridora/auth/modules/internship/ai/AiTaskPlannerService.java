@@ -1,6 +1,7 @@
 package vn.utbridora.auth.modules.internship.ai;
 
-import java.nio.charset.StandardCharsets;
+import static vn.utbridora.auth.operations.WorkflowValues.actor;
+
 import java.time.*;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -159,7 +160,15 @@ public class AiTaskPlannerService {
 
         var sanitized = TaskPlanAnonymizer.sanitize(request.rawText(), ctx.candidates());
         String strategy = request.strategy() == null || request.strategy().isBlank() ? "BALANCED" : request.strategy().trim();
-        var generated = client.generate(sanitized, strategy, today, termEnd, defaultDue);
+        Runnable reauthorize = () -> tx.execute(status -> {
+            if (!ctx.scopeInfo().equals(authorizeGroupAccess(auth, groupId))) throw new WorkspaceRuleException(DENIED);
+            var current = runtime.groupRoster(auth, groupId).members().stream().map(m -> m.caseId()).collect(java.util.stream.Collectors.toSet());
+            var original = ctx.candidates().stream().map(TaskPlanAnonymizer.Candidate::caseId).collect(java.util.stream.Collectors.toSet());
+            if (!current.equals(original)) throw new OperationFailure(409, "AI_CONTEXT_CHANGED", "Nhóm đã thay đổi. Vui lòng tạo gợi ý mới.", null);
+            return null;
+        });
+        var generated = client.generate(actor(auth), groupId.toString(), sanitized, strategy, today, termEnd, defaultDue, reauthorize);
+        reauthorize.run(); // A late response must not outlive membership or authority changes.
 
         List<DraftTask> drafts = new ArrayList<>();
         Map<UUID, Integer> batchAssignedCount = new HashMap<>();
@@ -218,10 +227,9 @@ public class AiTaskPlannerService {
         if (request == null || request.tasks() == null || request.tasks().isEmpty() || request.tasks().size() > 30) {
             throw new OperationFailure(400, "INVALID_BATCH", "Danh sách xác nhận cần từ 1 đến 30 nhiệm vụ.", null);
         }
-        List<TaskDto> created = new ArrayList<>();
+        List<CreateTask> inputs = new ArrayList<>();
         for (int i = 0; i < request.tasks().size(); i++) {
             var item = request.tasks().get(i);
-            String derivedKey = UUID.nameUUIDFromBytes((idempotencyKey.trim() + ":" + i).getBytes(StandardCharsets.UTF_8)).toString();
             CreateTask input = new CreateTask(
                 groupId,
                 item.title(),
@@ -231,8 +239,9 @@ public class AiTaskPlannerService {
                 item.caseIds(),
                 item.lateAllowed() == null ? true : item.lateAllowed()
             );
-            created.add(runtime.createTask(auth, derivedKey, input));
+            inputs.add(input);
         }
+        var created=runtime.createTaskBatch(auth,idempotencyKey.trim(),groupId,List.copyOf(inputs)).tasks();
         return new CommitResponse(groupId, created.size(), created);
     }
 

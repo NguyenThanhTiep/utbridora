@@ -5,6 +5,8 @@ import org.springframework.security.core.Authentication;
 import vn.utbridora.auth.authorization.AuthorizationPolicy;
 import vn.utbridora.auth.modules.internship.application.SubmissionPorts.*;
 import vn.utbridora.auth.modules.internship.application.WorkspacePorts;
+import vn.utbridora.auth.modules.internship.domain.WorkspaceScope;
+import java.util.UUID;
 import vn.utbridora.auth.user.Role;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 
@@ -51,19 +53,31 @@ public final class CoreSubmissionAccess implements Access {
     }
 
     @Override public void requireReview(Authentication actor, AssignmentContext target) {
+        requireReviewer(actor, target.cohort().scope(), target.assignment().caseId());
+        // Existing owner logic covers the current group OR explicit historical Task handover.
+        if (!authority.canReadTask(actor, target.cohort().scope(), target.task(), target.assignment().caseId())) {
+            throw failure(403, "ACCESS_DENIED");
+        }
+    }
+
+    /** Same Review boundary for server-owned identifiers, before loading Task/artifact text.
+     * This is not a browser input contract and grants no authority from the identifiers alone. */
+    public void requireReview(Authentication actor, WorkspaceScope scope, UUID taskGroupId, UUID caseId) {
+        requireReviewer(actor, scope, caseId);
+        if (!authority.canReadTaskGroup(actor, scope, taskGroupId, caseId)) throw failure(403, "ACCESS_DENIED");
+    }
+
+    private void requireReviewer(Authentication actor, WorkspaceScope scope, UUID caseId) {
         actor(actor);
         if (authority == null) throw failure(503, "DEPENDENCY_UNAVAILABLE");
-        var scope = target.cohort().scope();
         if (!core.holdOrganization(actor, scope.enterpriseOrgId().toString(), Role.ENTERPRISE, "internship:enterprise:task_write")) {
             throw failure(403, "ACCESS_DENIED");
         }
         var selected = authority.selected(actor); // Current, locked parent chain; browser header is only a selector.
         if (!"MENTOR".equals(selected.kind())) throw failure(403, "ACCESS_DENIED");
         if (!WorkspaceAuthority.same(selected.scope(), scope)
-                || selected.scope().caseId() != null && !target.assignment().caseId().toString().equals(selected.scope().caseId())) {
+                || selected.scope().caseId() != null && !caseId.toString().equals(selected.scope().caseId())) {
             throw failure(404, "RESOURCE_NOT_FOUND");
         }
-        // Existing owner logic covers the current group OR explicit historical Task handover.
-        if (!authority.canReadTask(actor, scope, target.task(), target.assignment().caseId())) throw failure(403, "ACCESS_DENIED");
     }
 }

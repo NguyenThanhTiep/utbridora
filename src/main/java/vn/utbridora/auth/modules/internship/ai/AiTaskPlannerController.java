@@ -55,10 +55,11 @@ public class AiTaskPlannerController {
     @GetMapping("/cases/{caseId}/ai-weekly-draft")
     public ResponseEntity<AiWorkflowAssistService.WeeklyDraftResponse> weeklyDraft(
             Authentication auth,
-            @PathVariable UUID caseId) {
+            @PathVariable UUID caseId,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate weekStart) {
         return ResponseEntity.ok()
             .cacheControl(CacheControl.noStore())
-            .body(assist.weeklyReportDraft(auth, caseId));
+            .body(assist.weeklyReportDraft(auth, caseId, weekStart));
     }
 
     @PostMapping("/submissions/{submissionId}/ai-review-draft")
@@ -75,11 +76,12 @@ public class AiTaskPlannerController {
     @PostMapping("/reports/{reportId}/ai-review-draft")
     public ResponseEntity<AiWorkflowAssistService.ReviewDraftResponse> reportReviewDraft(
             Authentication auth,
-            @PathVariable UUID reportId) {
+            @PathVariable UUID reportId,
+            @RequestParam(required = false) Integer revisionNo) {
         enforceRateLimit(actor(auth));
         return ResponseEntity.ok()
             .cacheControl(CacheControl.noStore())
-            .body(assist.weeklyReportReviewDraft(auth, reportId));
+            .body(assist.weeklyReportReviewDraft(auth, reportId, revisionNo));
     }
 
     private synchronized void enforceRateLimit(String userId) {

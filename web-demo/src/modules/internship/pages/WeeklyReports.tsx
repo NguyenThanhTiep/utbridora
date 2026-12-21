@@ -1,3 +1,4 @@
+import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPreview';
 import {caseStateLabel} from '../displayLabels';
 import { DateInput } from '../../../ui/DateInput';
 import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
@@ -392,7 +393,6 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
   const [revision, setRevision] = useState(''), [refresh, setRefresh] = useState(0), [message, setMessage] = useState(''), [loading, setLoading] = useState(true);
   const [completedWork, setCompletedWork] = useState(''), [difficulties, setDifficulties] = useState(''), [nextPlan, setNextPlan] = useState('');
   const [dirty, setDirty] = useState(false), [comment, setComment] = useState(''), [reason, setReason] = useState('');
-  const [aiReviewBusy, setAiReviewBusy] = useState(false), [aiReviewNote, setAiReviewNote] = useState('');
   const [review, setReview] = useState<ReportReview | null>(null), [reviewError, setReviewError] = useState('');
   const [evidence, setEvidence] = useState<string[]>([]), [upload, setUpload] = useState<File | null>(null), [uploadReset, setUploadReset] = useState(0);
   const command = useWorkflowCommand(contextId, denied);
@@ -430,6 +430,16 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
     !validVersion(current.version) || (listedVersion !== undefined && current.version < listedVersion);
   const blocked = sourceBlocked || sharing;
   const isCurrent = !!view && !!current && !revision && view.revisionNo === current.revisionNo;
+  const ai = useAiPreview<AiReviewPreview>([reportId, caseId, contextId, mentor, blocked, revision, refresh, current?.version, view?.revisionNo, view?.weekStart, view?.state], denied);
+  const generateReview = () => {
+    if (blocked || !mentor || !isCurrent || view?.state !== 'SUBMITTED') return;
+    void ai.generate({comment}, async signal => {
+      const result = await api<AiReviewPreview>('/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft?revisionNo=' + view.revisionNo,
+        {method: 'POST', signal, headers: contextId ? {'X-Context-Assignment-Id': contextId} : {}});
+      if (result.sourceRef !== undefined && (result.sourceRef !== 'report:' + reportId || result.sourceVersion !== view.revisionNo)) throw new Error('Phiên bản gợi ý không còn phù hợp. Hãy tạo lại.');
+      return result;
+    }, result => ({comment:result.comment}));
+  };
   const uploadValid = !!upload && upload.size > 0 && upload.size <= 10 * 1024 * 1024
     && ['application/pdf', 'image/png', 'image/jpeg'].includes(upload.type);
 
@@ -589,25 +599,14 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
       {mentor && isCurrent && view.state === 'SUBMITTED' && (
         <form className="t3-mentor-review wr-mentor-form" onSubmit={event => {
           event.preventDefault(); if (current && textWithin(comment, 1, 2000)) command.run('/t3/reports/' + reportId + '/reviews',
-            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); setAiReviewNote(''); done(); });
+            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); ai.cancel(); done(); });
         }}>
           <fieldset disabled={blocked}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-              <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
-                setAiReviewBusy(true); setAiReviewNote('');
-                const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
-                void api<{ mode: string; comment: string; privacySummary?: string }>(
-                  '/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft',
-                  { method: 'POST', headers },
-                ).then(res => {
-                  setComment(res.comment);
-                  setAiReviewNote(res.privacySummary || 'Đã tạo gợi ý nhận xét. Hãy xem lại trước khi gửi.');
-                }).catch(err => setAiReviewNote(workflowError(err)))
-                  .finally(() => setAiReviewBusy(false));
-              }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
-              {aiReviewNote && <small role="status" className="wr-muted">{aiReviewNote}</small>}
+              <button type="button" className="secondary" disabled={blocked || ai.session.busy} onClick={generateReview}>{ai.session.busy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
             </div>
             <label>Nhận xét báo cáo<textarea required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
+            <AiDraftPreview draft={ai} values={{comment}} labels={{comment:'Nhận xét'}} apply={(_,value)=>setComment(value)} regenerate={generateReview} note={ai.session.preview?.result.privacySummary}/>
             <button disabled={!textWithin(comment, 1, 2000)}>Gửi nhận xét báo cáo</button>
           </fieldset>
         </form>

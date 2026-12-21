@@ -1,14 +1,18 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ApiError, send } from '../api';
+import { ApiError, api, send } from '../api';
+import {aiProviderLabel} from '../aiSource';
 import { Icon } from '../components';
 import { useBrowserRouting } from '../routing/BrowserRouting';
 import { readRoute } from '../routing/routes';
 import './portal-assistant.css';
 
 type Action = { label: string; type: string; target: string };
-type Answer = { reply: string; intent: string; confidence: number; actions: Action[]; suggestions: string[]; alternatives?: string[] };
+type Coverage={complete:boolean;evaluatedRecords?:number|null;totalRecords?:number|null;scope:string;notice:string};
+type Answer = { reply: string; mode?: string; intent: string; confidence: number; actions: Action[]; suggestions: string[]; alternatives?: string[];coverage?:Coverage };
 type Turn = {
   role: 'user' | 'assistant';
+  mode?: string;
+  coverage?:Coverage;
   content: string;
   query?: string;
   intent?: string;
@@ -116,7 +120,7 @@ function defaultSuggestionsFor(audience?: string, subRole?: 'HR' | 'MENTOR', cur
   }
 }
 
-export function PortalAssistant({ currentScreen, audience, subRole }: { currentScreen: string; audience?: string; subRole?: 'HR' | 'MENTOR' }) {
+export function PortalAssistant({ currentScreen, audience, subRole,contextAssignmentId }: { currentScreen: string; audience?: string; subRole?: 'HR' | 'MENTOR';contextAssignmentId?:string }) {
   const router = useBrowserRouting();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -125,7 +129,13 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   const [turns, setTurns] = useState<Turn[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(() => defaultSuggestionsFor(audience, subRole, currentScreen));
   const [status, setStatus] = useState('');
-  const request = useRef<object | null>(null);
+  const request = useRef<{controller:AbortController;message:string} | null>(null);
+  const appRoute=router?.route,route=appRoute?.kind==='workspace'?appRoute:undefined;
+  const selectedRole=({enterprise:'ENTERPRISE',school:'SCHOOL_STAFF',student:'STUDENT',admin:'ADMIN'} as Record<string,string>)[audience||''];
+  const statsContextId=audience==='enterprise'&&(location.pathname.startsWith('/workspace/internship/')||subRole==='MENTOR'||!!route?.caseId)?contextAssignmentId:undefined;
+  const scope={organizationId:route?.orgId,schoolId:route?.schoolId,termId:route?.termId,caseId:route?.caseId,contextId:statsContextId,role:selectedRole};
+  const scopeKey=JSON.stringify([scope,subRole]),liveScope=useRef(scopeKey),previousScope=useRef(scopeKey);
+  liveScope.current=scopeKey;
   const log = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -140,7 +150,13 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open, turns, busy, status]);
-  useEffect(() => () => { request.current = null; }, []);
+  useEffect(() => () => { request.current?.controller.abort(); request.current = null; }, []);
+  useEffect(()=>{
+    if(previousScope.current===scopeKey)return;
+    const pending=request.current;pending?.controller.abort();request.current=null;previousScope.current=scopeKey;
+    setTurns([]);setBusy(false);setInput(old=>old||pending?.message||'');setStatus('Phạm vi đã đổi. Hãy hỏi lại để đọc số liệu đúng phạm vi.');
+    setSuggestions(defaultSuggestionsFor(audience,subRole,currentScreen));
+  },[scopeKey]);
 
   function close(restoreFocus = true) {
     setOpen(false);
@@ -148,6 +164,7 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   }
 
   function reset() {
+    request.current?.controller.abort();
     request.current = null;
     setTurns([]);
     setInput('');
@@ -159,7 +176,8 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
 
   async function ask(message: string) {
     if (!message || message.length > 800 || request.current) return;
-    const pending = {};
+    const pending = {controller:new AbortController(),message};
+    const requestedScope=scopeKey;
     request.current = pending;
     const history = turns.slice(-6).map(({ role, content }) => ({ role, content }));
     setTurns(previous => [...previous.slice(-23), { role: 'user', content: message }]);
@@ -167,10 +185,11 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
     setBusy(true);
     setStatus('Đang tìm câu trả lời…');
     try {
-      const payload: Record<string, unknown> = { message, history, currentPath: location.pathname, currentScreen };
+      const payload: Record<string, unknown> = { message, history, currentPath: location.pathname, currentScreen,scope };
       if (subRole) payload.subRole = subRole;
-      const answer = await send<Answer>('/assistant/chat', 'POST', payload);
-      if (request.current !== pending) return;
+      const answer = await api<Answer>('/assistant/chat', {method:'POST',body:JSON.stringify(payload),signal:pending.controller.signal,
+        headers:statsContextId?{'X-Context-Assignment-Id':statsContextId}:{}});
+      if (request.current !== pending || liveScope.current!==requestedScope) return;
       if (typeof answer?.reply !== 'string' || !answer.reply.trim()) throw new Error('Empty assistant reply');
       const seenLabel = new Set<string>();
       const actions = Array.isArray(answer.actions)
@@ -187,6 +206,8 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
         : (Array.isArray(answer.suggestions) ? answer.suggestions.slice(0, 2) : []);
       setTurns(previous => [...previous, {
         role: 'assistant',
+        mode: answer.mode,
+        coverage:answer.coverage,
         content: answer.reply.slice(0, 1800),
         query: message,
         intent: answer.intent,
@@ -197,7 +218,7 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
       setSuggestions(Array.isArray(answer.suggestions) && answer.suggestions.length ? answer.suggestions.slice(0, 2) : defaultSuggestionsFor(audience, subRole, currentScreen));
       setStatus('');
     } catch (error) {
-      if (request.current !== pending) return;
+      if (request.current !== pending || liveScope.current!==requestedScope) return;
       setStatus(error instanceof ApiError && error.status === 429
         ? 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.'
         : 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.');
@@ -259,6 +280,8 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
         {turns.length === 0 && <p className="portal-assistant-intro">Bạn cần tìm chức năng hay hướng dẫn thao tác nào?</p>}
         {turns.map((turn, index) => <div className={'portal-assistant-message is-' + turn.role} key={index}>
           <p style={{ whiteSpace: 'pre-line' }}>{turn.content}</p>
+          {turn.role === 'assistant' && turn.mode && <small className="muted">{aiProviderLabel(turn.mode)}</small>}
+          {turn.coverage && <small className="muted" role="status">Phạm vi: {turn.coverage.scope}. {turn.coverage.notice}{turn.coverage.evaluatedRecords!=null&&turn.coverage.totalRecords!=null?` Đã đọc ${turn.coverage.evaluatedRecords}/${turn.coverage.totalRecords} bản ghi.`:''}</small>}
           {!!turn.actions?.length && <div className="portal-assistant-jump-list" aria-label="Đi tới màn hình liên quan">
             {turn.actions.map(action => <button key={action.target} type="button" className="portal-assistant-jump-btn" onClick={() => openRoute(action)}>
               <span>Đi tới: {action.label}</span>

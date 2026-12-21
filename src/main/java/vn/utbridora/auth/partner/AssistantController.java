@@ -27,6 +27,11 @@ import vn.utbridora.auth.security.AppPrincipal;
 @RestController
 @RequestMapping("/api/v1")
 public class AssistantController {
+    private static final String SCOPE_UUID="[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
+    public record StatsSelection(@Pattern(regexp=SCOPE_UUID) String organizationId,@Pattern(regexp=SCOPE_UUID) String schoolId,
+        @Pattern(regexp=SCOPE_UUID) String termId,@Pattern(regexp=SCOPE_UUID) String contextId,@Pattern(regexp=SCOPE_UUID) String caseId,
+        @Pattern(regexp="ADMIN|SCHOOL_STAFF|ENTERPRISE|STUDENT") String role) {}
+    public record StatsCoverage(boolean complete,Long evaluatedRecords,Long totalRecords,String scope,String notice) {}
     private static final String ADMIN_PERMISSION =
         "@authorizationPolicy.hasGlobal(authentication, 'organization:admin:review')";
     private static final java.util.regex.Pattern EMAIL_PII = java.util.regex.Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
@@ -38,14 +43,21 @@ public class AssistantController {
                        @Size(max = 6) List<@NotNull @Valid Turn> history,
                        @Pattern(regexp = "SCHOOL|ENTERPRISE|STUDENT|GUEST") String audienceHint,
                        @Size(max = 200) String currentPath, @Size(max = 100) String currentScreen,
-                       @Pattern(regexp = "HR|MENTOR") String subRole) {
+                       @Pattern(regexp = "HR|MENTOR") String subRole, @Valid StatsSelection scope) {
+        public Chat(String message,List<Turn> history,String audienceHint,String currentPath,String currentScreen,String subRole) {
+            this(message,history,audienceHint,currentPath,currentScreen,subRole,null);
+        }
         public Chat(String message, List<Turn> history, String audienceHint, String currentPath, String currentScreen) {
             this(message, history, audienceHint, currentPath, currentScreen, null);
         }
     }
     public record Action(String label, String type, String target) {}
     public record Answer(String reply, String mode, String intent, double confidence,
-                         List<Action> actions, List<String> suggestions, List<String> alternatives) {}
+                         List<Action> actions, List<String> suggestions, List<String> alternatives,StatsCoverage coverage) {
+        public Answer(String reply,String mode,String intent,double confidence,List<Action> actions,List<String> suggestions,List<String> alternatives) {
+            this(reply,mode,intent,confidence,actions,suggestions,alternatives,null);
+        }
+    }
     public record Feedback(@NotBlank @Size(max = 800) String query,
                            @NotBlank @Size(max = 64) String intent,
                            double confidence,
@@ -83,7 +95,7 @@ public class AssistantController {
     @PostMapping("/public-assistant/chat")
     public ResponseEntity<Answer> publicChat(@Valid @RequestBody Chat chat, HttpServletRequest request) {
         publicLimit.check(request.getRemoteAddr());
-        return answer(chat, knowledge.publicContext(chat.audienceHint()));
+        return answer("public:" + request.getRemoteAddr(), chat, knowledge.publicContext(chat.audienceHint()), () -> {});
     }
 
     @PostMapping("/assistant/chat")
@@ -91,6 +103,10 @@ public class AssistantController {
         if (principal == null) throw new OperationFailure(401, "SESSION_EXPIRED", "Vui lòng đăng nhập lại.", null);
         portalLimit.check(principal.userId());
         Set<String> roles = activeRoles(principal);
+        Set<String> observedRoles=roles;
+        if(chat.scope()!=null && chat.scope().role()!=null && !roles.contains(chat.scope().role()))
+            throw new OperationFailure(403,"AI_ACCESS_CHANGED","Vai trò đã chọn không còn hiệu lực.",null);
+        if(chat.scope()!=null && chat.scope().role()!=null)roles=Set.of(chat.scope().role());
         var context = knowledge.portalContext(roles, chat.currentPath(), chat.currentScreen(), chat.subRole());
         if (liveStats != null) {
             var live = liveStats.tryAnswer(principal, context, chat);
@@ -98,7 +114,9 @@ public class AssistantController {
                 return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(live.get());
             }
         }
-        return answer(chat, context);
+        return answer(principal.userId(), chat, context, () -> {
+            if (!observedRoles.equals(activeRoles(principal))) throw new OperationFailure(403, "AI_ACCESS_CHANGED", "Quyền truy cập đã thay đổi. Vui lòng tải lại.", null);
+        });
     }
 
     @PostMapping("/public-assistant/feedback")
@@ -148,9 +166,9 @@ public class AssistantController {
             """, String.class, principal.userId(), principal.securityVersion()));
     }
 
-    private ResponseEntity<Answer> answer(Chat chat, AssistantKnowledge.Context context) {
+    private ResponseEntity<Answer> answer(String actor, Chat chat, AssistantKnowledge.Context context, Runnable reauthorizeFallback) {
         Answer local = engine.answer(chat, context);
-        Answer result = llm != null ? llm.enhance(chat, context, local).orElse(local) : local;
+        Answer result = llm != null ? llm.enhance(actor, chat, context, local, reauthorizeFallback).orElse(local) : local;
         if ("OUT_OF_SCOPE".equals(result.intent()) || "CLARIFY".equals(result.intent())) {
             String scope = context.publicPage() ? "PUBLIC" : context.role();
             String kind = "CLARIFY".equals(result.intent()) ? "CLARIFY" : "LOW_CONFIDENCE";

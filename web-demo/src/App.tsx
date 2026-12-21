@@ -630,7 +630,7 @@ function AppShell() {
         </div>
       </footer>
     </div>
-    <PortalAssistant key={me.userId} audience={navigation.audience} subRole={navigation.context.internshipKind ?? internshipKind ?? undefined} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
+    <PortalAssistant key={me.userId} audience={navigation.audience} subRole={navigation.context.internshipKind ?? internshipKind ?? undefined} contextAssignmentId={navigation.selectedAssignmentId || undefined} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
   </div>;
 }
 

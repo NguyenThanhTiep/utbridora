@@ -66,13 +66,35 @@ public class WorkspaceRuntime {
             ()->workspace.createCohort(actor,input),c->c.cohortId().toString());
     }
     @Transactional public TaskDto createTask(Authentication actor,String key,CreateTask input) {
+        var scope=taskCreationScope(actor,input);
+        return ledger.execute(command(actor,scope,"T3_TASK_CREATE",key,input,201),TaskDto.class,
+            ()->workspace.createTask(actor,input),t->t.taskId().toString());
+    }
+    /** One durable receipt for the entire ordered batch; replay still checks current write authority. */
+    public record TaskBatch(List<TaskDto> tasks) {}
+    @Transactional public TaskBatch createTaskBatch(Authentication actor,String key,UUID groupId,List<CreateTask> inputs) {
+        if(inputs==null || inputs.isEmpty() || inputs.size()>30) throw new IllegalArgumentException("Invalid task batch");
+        WorkspaceScope scope=null;
+        for(var input:inputs) {
+            if(!groupId.equals(input.groupId()))throw new WorkspaceRuleException(SCOPE_MISMATCH);
+            scope=taskCreationScope(actor,input);
+        }
+        return ledger.execute(command(actor,scope,"T3_TASK_BATCH_CREATE",key,Map.of("groupId",groupId,"tasks",inputs),201),TaskBatch.class,()->{
+            List<TaskDto> result=new ArrayList<>();
+            for(int i=0;i<inputs.size();i++) {
+                String childKey=UUID.nameUUIDFromBytes((key+":"+i).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+                result.add(createTask(actor,childKey,inputs.get(i)));
+            }
+            return new TaskBatch(List.copyOf(result));
+        },result->groupId.toString());
+    }
+    private WorkspaceScope taskCreationScope(Authentication actor,CreateTask input) {
         var selected=requireKind(actor,"MENTOR");
         if(!core.holdOrganization(actor,selected.scope().enterpriseOrgId(),Role.ENTERPRISE,"internship:enterprise:task_write")) throw new WorkspaceRuleException(DENIED);
         var group=group(input.groupId());var cohort=cohort(group.cohortId());
         for(UUID id:input.caseIds()) authority.requireMentor(actor,cohort.scope(),group.id(),id);
         if(!core.hasOrganization(actor,cohort.scope().enterpriseOrgId().toString(),Role.ENTERPRISE,"internship:enterprise:task_write")) throw new WorkspaceRuleException(DENIED);
-        return ledger.execute(command(actor,cohort.scope(),"T3_TASK_CREATE",key,input,201),TaskDto.class,
-            ()->workspace.createTask(actor,input),t->t.taskId().toString());
+        return cohort.scope();
     }
     @Transactional public TaskDto readTask(Authentication actor,UUID task) {
         try {return workspace.readTask(actor,task);}

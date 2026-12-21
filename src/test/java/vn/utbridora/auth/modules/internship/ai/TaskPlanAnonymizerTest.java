@@ -50,8 +50,8 @@ class TaskPlanAnonymizerTest {
                 new TaskPlanAnonymizer.Candidate(c2, "Sinh viên 2", null, null, 0, 0, 0)
             )
         );
-        var client = new AiTaskPlannerClient("fallback", "", "gemini-3.5-flash-lite", "http://localhost:11434", "qwen2.5:7b", 5000);
-        var result = client.generate(sanitized, "BALANCED", LocalDate.of(2026, 12, 18), LocalDate.of(2027, 1, 31), LocalDate.of(2026, 12, 25));
+        var client = new AiTaskPlannerClient(vn.utbridora.auth.ai.AiTestConnections.disabled());
+        var result = client.generate("synthetic-actor", "synthetic-scope", sanitized, "BALANCED", LocalDate.of(2026, 12, 18), LocalDate.of(2027, 1, 31), LocalDate.of(2026, 12, 25), () -> {});
 
         assertEquals("fallback", result.mode());
         assertEquals(2, result.tasks().size());
@@ -90,9 +90,8 @@ class TaskPlanAnonymizerTest {
         var sanitized = TaskPlanAnonymizer.sanitize("- Hoàn thiện tài liệu", List.of(
             new TaskPlanAnonymizer.Candidate(c1, "Sinh viên 1", null, null, 0, 0, 0)
         ));
-        var lockedClient = new AiTaskPlannerClient(false, "gemini", "fake-key-should-not-be-used",
-            "gemini-3.5-flash-lite", "http://localhost:11434", "qwen2.5:7b", 5000);
-        var result = lockedClient.generate(sanitized, "BALANCED", LocalDate.of(2026, 12, 18), null, LocalDate.of(2026, 12, 25));
+        var lockedClient = new AiTaskPlannerClient(vn.utbridora.auth.ai.AiTestConnections.disabled());
+        var result = lockedClient.generate("synthetic-actor", "synthetic-scope", sanitized, "BALANCED", LocalDate.of(2026, 12, 18), null, LocalDate.of(2026, 12, 25), () -> {});
         assertEquals("fallback", result.mode());
         assertTrue(result.note().contains("đang tắt"));
     }
@@ -101,7 +100,7 @@ class TaskPlanAnonymizerTest {
     void balancesByPriorityWeightAndSupportsRoundRobinRotation() {
         UUID c1 = UUID.fromString("00000000-0000-4000-8000-000000000001");
         UUID c2 = UUID.fromString("00000000-0000-4000-8000-000000000002");
-        var client = new AiTaskPlannerClient("fallback", "", "gemini-3.5-flash-lite", "http://localhost:11434", "qwen2.5:7b", 5000);
+        var client = new AiTaskPlannerClient(vn.utbridora.auth.ai.AiTestConnections.disabled());
 
         var equalLoad = TaskPlanAnonymizer.sanitize(
             "- Việc nhẹ 1 (ưu tiên thấp)\n- Việc nặng chính (ưu tiên cao)\n- Việc nhẹ 2 (ưu tiên thấp)",
@@ -110,7 +109,7 @@ class TaskPlanAnonymizerTest {
                 new TaskPlanAnonymizer.Candidate(c2, "Sinh viên 2", null, null, 0, 0, 0, 0)
             )
         );
-        var weighted = client.generate(equalLoad, "BALANCED", LocalDate.of(2026, 12, 19), LocalDate.of(2027, 1, 31), LocalDate.of(2026, 12, 25));
+        var weighted = client.generate("synthetic-actor", "synthetic-scope", equalLoad, "BALANCED", LocalDate.of(2026, 12, 19), LocalDate.of(2027, 1, 31), LocalDate.of(2026, 12, 25), () -> {});
         assertEquals(3, weighted.tasks().size());
         String highOwner = weighted.tasks().get(1).assigneeTokens().getFirst();
         String low1Owner = weighted.tasks().get(0).assigneeTokens().getFirst();
@@ -125,7 +124,7 @@ class TaskPlanAnonymizerTest {
                 new TaskPlanAnonymizer.Candidate(c2, "Sinh viên 2", null, null, 0, 0, 0, 0)
             )
         );
-        var rotated = client.generate(skewedBacklog, "ROUND_ROBIN", LocalDate.of(2026, 12, 19), LocalDate.of(2027, 1, 31), LocalDate.of(2026, 12, 25));
+        var rotated = client.generate("synthetic-actor", "synthetic-scope", skewedBacklog, "ROUND_ROBIN", LocalDate.of(2026, 12, 19), LocalDate.of(2027, 1, 31), LocalDate.of(2026, 12, 25), () -> {});
         assertEquals(2, rotated.tasks().size());
         assertNotEquals(rotated.tasks().get(0).assigneeTokens().getFirst(), rotated.tasks().get(1).assigneeTokens().getFirst());
     }

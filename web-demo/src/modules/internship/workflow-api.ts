@@ -38,4 +38,4 @@ export function executeAttempt<T>(attempt: WorkflowAttempt, contextId: string | 
     headers: { ...headers, ...contextHeaders(contextId), 'Idempotency-Key': attempt.key }, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) });
 }
 export const uncertainOutcome = (error: unknown) => !(error instanceof ApiError) || error.status >= 500
-  || error.status === 429 || ['REQUEST_IN_PROGRESS', 'CSRF_INVALID'].includes(error.errorCode || '');
+  || error.status === 429 || ['REQUEST_IN_PROGRESS', 'CSRF_INVALID', 'IDEMPOTENCY_RESPONSE_EXPIRED', 'IDEMPOTENCY_KEY_REUSED'].includes(error.errorCode || '');
