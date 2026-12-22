@@ -1,10 +1,10 @@
 # UTBridora Local AI Assistant
 
-**Bắt đầu bằng cách chọn tên mình trong bảng.** Mỗi phiếu có đầu vào, các bước làm, cách kiểm tra và prompt cho agent. Nhánh tích hợp là `feature/ai-local-assistant`. Chờ Thuận công bố SHA G0 trước khi tạo nhánh cá nhân.
+**Bắt đầu tại [trang giao việc](team/HANDOFF.md).** Thuận có checklist phát hành và tin nhắn gửi nhóm. Thành viên chọn phiếu theo tên để lấy mã task đầu tiên, lệnh, tiêu chí nghiệm thu, người nhận kết quả và prompt cho agent. Nhánh tích hợp là `feature/ai-local-assistant`. Tạo nhánh cá nhân từ SHA Thuận công bố.
 
 [Lịch chung và thứ tự bàn giao](team/IMPLEMENTATION_PLAN.md) · [G0 Nền tảng](team/IMPLEMENTATION_PLAN.md#g0) → [G1 Pilot](team/IMPLEMENTATION_PLAN.md#g1) → [G2 Core](team/IMPLEMENTATION_PLAN.md#g2) → [G3 Trợ lý](team/IMPLEMENTATION_PLAN.md#g3) và [G4 Bản nháp](team/IMPLEMENTATION_PLAN.md#g4) → [G5 Bàn giao](team/IMPLEMENTATION_PLAN.md#g5)
 
-**Ngay ở G0, cả năm người có thể bắt đầu kiểm tra song song.** Trong phiếu cá nhân, đọc hàng của mốc được giao. Khi một bước cần người khác bàn giao, tiếp tục các bước độc lập và ghi rõ phần chờ vào [PROGRESS](team/PROGRESS.md). Các mũi tên trên giúp theo dõi mốc nghiệm thu. Toàn có thể dựng bản xem trước G4 từ G1, Quang chuẩn bị kiểm thử G5 từ đầu.
+**Ngay ở G0, cả năm người có thể bắt đầu kiểm tra song song.** Trong phiếu cá nhân, mở mã task được giao. Khi một bước cần người khác bàn giao, tiếp tục các bước độc lập và ghi rõ phần chờ vào [PROGRESS](team/PROGRESS.md). Toàn có thể dựng bản xem trước G4 từ G1. Quang chuẩn bị kiểm thử G5 từ đầu.
 
 | Người phụ trách | Mở phiếu | Nơi làm việc trong `ai-local-assistant/` | Giao cho |
 |---|---|---|---|
@@ -29,7 +29,7 @@ utbridora/
 │   │   └── assistant/              03-TOAN.md
 │   ├── contracts/                  API_CONTRACT.md, openapi.json, examples/
 │   ├── qa/                         04-QUANG.md, TEST_PLAN.md, mock.py, test_mock.py
-│   ├── team/                       00-THUAN.md, lịch, cuộc họp, tiến độ
+│   ├── team/                       HANDOFF.md, 00-THUAN.md, lịch và tiến độ
 │   └── docs/                       Thiết lập, kiến trúc, kế hoạch và tài liệu nghiên cứu
 ├── src/                            Spring Boot, nghiệp vụ và test Java
 ├── web-demo/                       React và Playwright
@@ -69,7 +69,7 @@ Kỳ vọng 8 test qua. Server mock chạy tại `127.0.0.1:18093`. Dừng bằn
 
 ## Chọn tài liệu theo việc cần làm
 
-- **Điều phối** · [Kịch bản họp](team/MEETING_19H.md) · [Phân công G0–G5 trong 3–5 ngày](team/IMPLEMENTATION_PLAN.md) · [Cập nhật tiến độ](team/PROGRESS.md)
+- **Điều phối** · [Giao việc và mở PR](team/HANDOFF.md) · [Phân công G0–G5 trong 3–5 ngày](team/IMPLEMENTATION_PLAN.md) · [Cập nhật tiến độ](team/PROGRESS.md)
 - **Giao cho agent** · File vai trò của Thuận → [AGENTS.md](../AGENTS.md) → README này → [Kế hoạch Local AI](docs/PLAN.md) → [Nghiên cứu tham khảo](docs/RESEARCH.md) → phiếu cá nhân ở bảng trên. Dùng lịch sprint và đường dẫn hiện tại khi ví dụ nghiên cứu khác với thực tế.
 - **Tích hợp** · [Phạm vi MVP](docs/REQUIREMENTS.md) · [Kiểm kê code](docs/REPO_AUDIT.md) · [Kiến trúc](docs/ADR.md) · [Quy tắc dữ liệu](docs/DATA_POLICY.md)
 - **Kiểm thử** · [Hợp đồng API](contracts/API_CONTRACT.md) · [OpenAPI](contracts/openapi.json) · [Mẫu tạo nhu cầu](contracts/examples/draft.json) · [Ca nghiệm thu](qa/TEST_PLAN.md)

@@ -1,17 +1,17 @@
 # Phân công G0–G5 cho UTBridora Local AI
 
-**Thuận điều phối một trợ lý chung.** G là mốc kiểm tra đầu ra, D là ngày làm việc trong đợt này. Có thể bắt đầu một việc ngay khi đủ đầu vào của chính việc đó và được giao. Đến hạn mà chưa đạt thì ghi phần thiếu, người xử lý và giờ thử lại.
+**Thuận điều phối một trợ lý chung.** G là mốc kiểm tra đầu ra, D0 là lúc Thuận phát hành, D1–D5 là các ngày làm việc được đội chốt trong [trang giao việc](HANDOFF.md). Có thể bắt đầu một việc ngay khi đủ đầu vào của chính việc đó và được giao. Đến hạn mà chưa đạt thì ghi phần thiếu, người xử lý và giờ thử lại.
 
 | Mốc | Hạn đề xuất, giờ Việt Nam | Làm song song | Phải theo thứ tự |
 |---|---|---|---|
-| [G0](#g0) Nền tảng | 22/12 → D1 09h | 5 người kiểm tra nguồn, máy và giao diện | Thuận công bố SHA trên remote → 4 người tách nhánh, chạy kiểm tra → Thuận xác nhận 4/4 |
-| [G1](#g1) Pilot | D1 23/12 12h, 17h | Hậu chạy model nền, Hưng đọc file, Toàn dựng UI mẫu, Quang thử contract | Duyệt nguồn và tách nhóm trước khi tạo biến thể. Duyệt pilot trước khi train |
-| [G2](#g2) Core | D2 24/12 12h, 17h | Train, retrieval, memory, Docker | Hưng có đoạn hợp lệ + Hậu ready → thử nối → Toàn và Quang kiểm kết quả |
-| [G3](#g3) Trợ lý | D3 25/12 12h | Từng cặp thử trước, UI tiếp tục với mẫu | Hậu + Hưng → Toàn ghép với Java → Quang thử toàn luồng |
-| [G4](#g4) Nghiệp vụ | D3 25/12 17h | Làm preview từ G1, thử T5 song song G3 | Chốt cách sinh nháp + T5 đủ quyền và danh mục → Toàn nối → Quang đo số bản ghi |
-| [G5](#g5) Bàn giao | D4–D5 26–27/12 17h | Cả đội chuẩn bị tài liệu và test từ sớm | G3 và G4 đạt trên cùng bản → Thuận khóa phiên bản → Quang kiểm độc lập → người nhận dựng lại → Thuận kết luận |
+| [G0](#g0) Nền tảng | D0 → D1 09h | 5 người kiểm tra nguồn, máy và giao diện | Thuận công bố SHA trên remote → 4 người tách nhánh, chạy kiểm tra → Thuận xác nhận 4/4 |
+| [G1](#g1) Pilot | D1 12h và 17h | Hậu chạy model nền, Hưng đọc file, Toàn dựng UI mẫu, Quang thử contract | Duyệt nguồn và tách nhóm trước khi tạo biến thể. Duyệt pilot trước khi train |
+| [G2](#g2) Core | D2 12h và 17h | Train, retrieval, memory, Docker | Hưng có đoạn hợp lệ + Hậu ready → thử nối → Toàn và Quang kiểm kết quả |
+| [G3](#g3) Trợ lý | D3 12h | Từng cặp thử trước, UI tiếp tục với mẫu | Hậu + Hưng → Toàn ghép với Java → Quang thử toàn luồng |
+| [G4](#g4) Nghiệp vụ | D3 17h | Làm preview từ G1, thử T5 song song G3 | Chốt cách sinh nháp + T5 đủ quyền và danh mục → Toàn nối → Quang đo số bản ghi |
+| [G5](#g5) Bàn giao | D4–D5 17h | Cả đội chuẩn bị tài liệu và test từ sớm | G3 và G4 đạt trên cùng bản → Thuận khóa phiên bản → Quang kiểm độc lập → người nhận dựng lại → Thuận kết luận |
 
-**D3 là demo nội bộ.** D5 là mục tiêu có điều kiện, tính cả thứ Bảy và Chủ nhật. Thuận xác nhận lịch trực, GPU, máy nhận và quyền thử với cả đội trước khi cam kết. Đây là lịch đề xuất rút gọn từ [kế hoạch §13–14](../docs/PLAN.md). Giữ nguyên điều kiện nghiệm thu §18.
+**D3 là demo nội bộ.** D5 là mục tiêu có điều kiện. Thuận công bố ngày thực tế, khung giờ GPU, máy nhận và quyền thử với cả đội. Chỉ tính các ngày cuối tuần khi có lịch làm việc đã thống nhất. Đây là lịch đề xuất rút gọn từ [kế hoạch §13–14](../docs/PLAN.md). Giữ nguyên điều kiện nghiệm thu §18.
 
 ## Cách giao việc
 
@@ -25,7 +25,7 @@
 
 ## G0
 
-**Nền tảng chung · 22/12 → 23/12 09h**
+**Nền tảng chung · D0 → D1 09h**
 
 Cả năm bắt đầu cùng lúc. Thuận phát hành mốc nguồn trước khi bốn người tách nhánh. Mỗi người có thể bắt đầu phần G1 đã giao ngay khi xác nhận xong phần G0 của mình.
 
@@ -35,7 +35,7 @@ Cả năm bắt đầu cùng lúc. Thuận phát hành mốc nguồn trước kh
 | [Hậu](../src/model/01-HAU.md) · M01 | Kiểm kê PoC 238eda6, model, tokenizer, adapter, checksum, GPU và CUDA. Báo rõ nếu thiếu gói. | Chạy thử PoC riêng khi có gói. Chờ SHA để tạo nhánh và chạy mock chung. | Gửi Thuận, Quang cấu hình máy và trạng thái gói. Gửi Hưng, Toàn giới hạn đầu vào. |
 | [Hưng](../src/rag/02-HUNG.md) · R01 | Đọc V1 tại 01c0e19. Kiểm tra Python 3.12, PyMuPDF, BGE-M3 và ba file mẫu giả lập. | Kiểm tra reader riêng nếu đủ môi trường. Chờ SHA để tạo nhánh và chạy mock chung. | Gửi Hậu, Toàn ví dụ đoạn có ID và trang hoặc mục. Báo Quang thư viện thiếu. |
 | [Toàn](../src/assistant/03-TOAN.md) · I01 | Lần theo PortalAssistant → AssistantController và DemandEditor. Liệt kê trường, session, quyền và giới hạn. | Trao đổi với Hậu về câu không có file. Chờ SHA để tạo nhánh và chạy mock chung. | Gửi Thuận, Quang bảng Chat/Answer, điểm nối T1/T5 và quyết định cần Team Code. |
-| [Quang](../qa/04-QUANG.md) · Q01 | Thu cấu hình 5 máy, tìm máy train, máy demo và người dựng lại. Thử mock ngay từ ZIP. | Chờ SHA để tạo nhánh, thử lại trên checkout sạch và đối chiếu kết quả của cả đội. | Gửi Thuận ma trận máy, lệnh, phiên bản và danh sách ai còn thiếu môi trường. |
+| [Quang](../qa/04-QUANG.md) · Q01 | Thu cấu hình 5 máy, tìm máy train, máy demo và người dựng lại. Thử mock ngay từ checkout hoặc ZIP. | Chờ SHA để tạo nhánh, thử lại trên checkout sạch và đối chiếu kết quả của cả đội. | Gửi Thuận ma trận máy, lệnh, phiên bản và danh sách ai còn thiếu môi trường. |
 
 **Điều kiện qua G0.** Thuận kiểm tra được SHA trên `origin/feature/ai-local-assistant`, 4/4 xác nhận đúng nhánh gốc, đọc phiếu, chạy 8/8 mock và kiểm tra môi trường phần mình. Mọi giới hạn có người xử lý. Thiếu SHA thì chỉ chuẩn bị ở máy riêng và thử ZIP, chưa tách nhánh từ mốc cũ.
 
@@ -43,7 +43,7 @@ Từng người gửi `nhánh cá nhân • SHA gốc • Python • mock đạt
 
 ## G1
 
-**Chạy thử từng phần · 23/12 12h và 17h**
+**Chạy thử từng phần · D1 12h và 17h**
 
 Bốn luồng độc lập sau khi nhận G0. Lúc 12h đổi mẫu đầu tiên để kiểm tra tương thích, 17h nộp kết quả. Hậu không cần chờ Hưng đọc xong ba file để chạy model nền.
 
@@ -61,7 +61,7 @@ Dùng đúng JSON trong `contracts/examples/` cho mock 18093. Câu tự do, memo
 
 ## G2
 
-**Model, truy xuất, hội thoại và môi trường · 24/12 12h và 17h**
+**Model, truy xuất, hội thoại và môi trường · D2 12h và 17h**
 
 M03 cần pilot đã duyệt. R03 cần KB và embedding. I03 dùng giao diện mẫu. Q02 dựng môi trường theo cấu hình đã thống nhất. Chỉ bước nối Hưng → Hậu cần hai bên cùng sẵn sàng.
 
@@ -79,7 +79,7 @@ Nếu máy train bận, ưu tiên một khung giờ inference cho Hưng và Toà
 
 ## G3
 
-**Trợ lý hỏi đáp có nguồn · 24/12 chiều → 25/12 12h**
+**Trợ lý hỏi đáp có nguồn · D2 chiều → D3 12h**
 
 Có thể thử từng cặp từ G2. Để chạy trọn luồng, Toàn cần model của Hậu, nguồn đã lọc của Hưng và Java xác thực. Quang kiểm thử bản tích hợp. Phần upload thật cần quyết định T1 riêng.
 
@@ -97,7 +97,7 @@ Thiếu duyệt T1 vẫn thử reader và hỏi đáp trên fixture hợp lệ. 
 
 ## G4
 
-**Bản nháp nhu cầu thực tập · Chuẩn bị từ 23/12 → 25/12 17h**
+**Bản nháp nhu cầu thực tập · Chuẩn bị từ D1 → D3 17h**
 
 Toàn làm preview sớm bằng fixture. Luồng chỉ nhập chữ có thể thử song song G3 khi có cách sinh đề xuất đã duyệt và môi trường T5. Chỉ luồng dùng tài liệu mới chờ nguồn đúng quyền từ Hưng. Toàn ưu tiên ghép G3 trước khi chạy lại G4 trên cùng bản.
 
@@ -115,13 +115,13 @@ PoC `/v1/analyze` đòi 1–4 context. Nếu chưa chốt cách sinh draft từ 
 
 ## G5
 
-**Nghiệm thu độc lập và bàn giao · 26/12 → 27/12 17h**
+**Nghiệm thu độc lập và bàn giao · D4 → D5 17h**
 
 Viết hướng dẫn và kịch bản từ G1. Sau khi G3 và G4 đạt trên cùng bản, Thuận khóa SHA, model, adapter, index, cấu hình và bộ test. Quang kiểm thử độc lập. Người nhận dựng lại rồi Thuận mới kết luận.
 
 | Người và task | Có thể làm ngay khi nhận phần việc | Đầu vào cần chờ và bước tiếp theo | Giao gì cho ai |
 |---|---|---|---|
-| [Thuận](00-THUAN.md) · L04, L05 | Tổng hợp PR, thay đổi, quyền dữ liệu, ngưỡng được duyệt và lỗi mở. Chỉ định người nhận khác người đóng gói. | Sau G3 và G4, khóa phiên bản. Cùng Quang mở bộ test độc lập, thu báo cáo máy thứ hai và thử phục hồi. | 17h 27/12 ghi quyết định theo từng tiêu chí §18, người xử lý lỗi, lịch thử lại và phạm vi có thể bàn giao. |
+| [Thuận](00-THUAN.md) · L04, L05 | Tổng hợp PR, thay đổi, quyền dữ liệu, ngưỡng được duyệt và lỗi mở. Chỉ định người nhận khác người đóng gói. | Sau G3 và G4, khóa phiên bản. Cùng Quang mở bộ test độc lập, thu báo cáo máy thứ hai và thử phục hồi. | D5 17h ghi quyết định theo từng tiêu chí §18, người xử lý lỗi, lịch thử lại và phạm vi có thể bàn giao. |
 | [Hậu](../src/model/01-HAU.md) · M04, M05 | Chốt manifest model, tokenizer, adapter, checksum, cấu hình, seed, cách nạp và phục hồi. Bàn giao script so sánh. | Quang chạy bộ kín. Hỗ trợ tái hiện theo version đã khóa, không dùng test để chỉnh prompt hay chọn checkpoint. | Gửi Quang, Thuận báo cáo base, base + RAG, tuned + cùng RAG, lỗi, tốc độ và tài nguyên cho ca Q08. |
 | [Hưng](../src/rag/02-HUNG.md) · R02, R03, R04, R05 | Chốt phiên bản KB, parser, embedding, cấu hình chunk và mapping. Viết cách dựng lại, thu hồi, xóa và kiểm tra cache. | Nhận kết quả chạy độc lập để phân loại lỗi nguồn, đo recall@k, citation và độ bao phủ theo phiên bản. | Gửi người nhận hướng dẫn dựng index và kiểm tra một nguồn mới. Gửi Thuận kết quả có tử số và mẫu số. |
 | [Toàn](../src/assistant/03-TOAN.md) · I03, I04, I05 | Chốt hướng dẫn dùng, bật/tắt tích hợp, kiểm tra phiên, phục hồi cấu hình và kịch bản demo có nhãn. | Trên bản khóa, phối hợp kiểm hồi quy Java và UI, xác nhận hủy, lỗi provider và retry giữ bản nhập. | Gửi Quang, Thuận video hoặc ảnh đã lọc, test report, giới hạn, hướng dẫn rollback và kiểm tra sau phục hồi. |

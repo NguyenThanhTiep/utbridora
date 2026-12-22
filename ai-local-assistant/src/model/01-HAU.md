@@ -6,26 +6,49 @@ Sau khi đối chiếu SHA G0, nếu chưa có nhánh cá nhân, chạy `git swi
 
 [Về sơ đồ thư mục và phân công](../../README.md)
 
-## Phần việc của Hậu theo G0–G5
+[Trang giao việc và mẫu PR](../../team/HANDOFF.md) · [Các mốc G0–G5](../../team/IMPLEMENTATION_PLAN.md)
 
-Bấm vào mốc để xem ai cần kết quả của mình và điều kiện qua mốc. Làm phần độc lập trước. Báo Thuận khi thiếu đầu vào, ghi vào [bảng theo dõi](../../team/PROGRESS.md).
+## Các task theo thứ tự thực hiện
 
-| Mốc và hạn đề xuất | Task và việc bắt đầu | Điều kiện cho bước tiếp theo | Đầu ra và người nhận |
-|---|---|---|---|
-| [G0](../../team/IMPLEMENTATION_PLAN.md#g0) · 22/12 → 23/12 09h | **M01** · Kiểm kê PoC 238eda6, model, tokenizer, adapter, checksum, GPU và CUDA. Báo rõ nếu thiếu gói. | Chạy thử PoC riêng khi có gói. Chờ SHA để tạo nhánh và chạy mock chung. | Gửi Thuận, Quang cấu hình máy và trạng thái gói. Gửi Hưng, Toàn giới hạn đầu vào. |
-| [G1](../../team/IMPLEMENTATION_PLAN.md#g1) · 23/12 12h và 17h | **M01, M02** · 12h thử /ready và một /v1/analyze có context mẫu. Ghi kết quả model nền, revision, cấu hình, lỗi và tài nguyên. | Chỉ dùng nguồn được duyệt. Chia theo nhóm trước khi sinh biến thể, rà 50 mẫu cũ, kiểm trùng, tách metadata, trình duyệt pilot 100–250 mẫu. | Gửi Hưng, Toàn mẫu vào/ra lúc 12h. 17h giao Thuận, Quang manifest, baseline và thống kê từng tập. |
-| [G2](../../team/IMPLEMENTATION_PLAN.md#g2) · 24/12 12h và 17h | **M03, M04, M05** · Khi có baseline, pilot duyệt và GPU, chạy thử SFT/QLoRA nhỏ, kiểm mask, seed, loss, VRAM rồi train. Chọn checkpoint bằng validation. | Nạp lại adapter trong tiến trình mới. Thử readiness, context hợp lệ, rỗng, quá giới hạn và khi bận. So cùng cấu hình trên validation. | 12h báo Hưng, Toàn phiên bản nào sẵn sàng. 17h gửi Quang checksum, lệnh nạp và so sánh sơ bộ. |
-| [G3](../../team/IMPLEMENTATION_PLAN.md#g3) · 24/12 chiều → 25/12 12h | **M04, M05** · Cấp bản suy luận local đã xác định version. Thử thiếu bằng chứng, bận, dừng model và giới hạn context. | Nhận đoạn thực tế từ Hưng, phân loại lỗi sinh câu trả lời và lỗi chọn nguồn cùng Hưng. | Giao Toàn, Quang phản hồi, version và cách tái lập trường hợp sai. Không gắn nhãn tuned khi chỉ chạy base. |
-| [G4](../../team/IMPLEMENTATION_PLAN.md#g4) · Chuẩn bị từ 23/12 → 25/12 17h | **M04, M05** · Đối chiếu mẫu 5 Java, đầu ra có cấu trúc, thiếu trường và giá trị sai với Toàn. Phân loại lỗi sinh tham số. | Chỉ tích hợp cách sinh không có context sau khi được duyệt. Kiểm thay đổi 5 → 7 và đầu ra lỗi. Không bịa đoạn nguồn. | Giao Toàn, Quang mẫu thật có version, giới hạn và cách tái lập. Báo chặn nếu chưa có provider phù hợp. |
-| [G5](../../team/IMPLEMENTATION_PLAN.md#g5) · 26/12 → 27/12 17h | **M04, M05** · Chốt manifest model, tokenizer, adapter, checksum, cấu hình, seed, cách nạp và phục hồi. Bàn giao script so sánh. | Quang chạy bộ kín. Hỗ trợ tái hiện theo version đã khóa, không dùng test để chỉnh prompt hay chọn checkpoint. | Gửi Quang, Thuận báo cáo base, base + RAG, tuned + cùng RAG, lỗi, tốc độ và tài nguyên cho ca Q08. |
+**Bắt đầu LAI-M01.** PR đầu chỉ đưa phần mã suy luận đã rà soát và hướng dẫn chạy vào `src/model/` của Local AI. Thay đổi dữ liệu, huấn luyện và tích hợp provider có thể review ở các PR sau. Dùng Python 3.11, PyTorch, Transformers, PEFT, FastAPI và GPU/CUDA tương thích PoC.
 
-## Trình tự thực hiện
+### LAI-M01 · Xác minh baseline và giao diện local · G0–G1
 
-1. M01 — Đọc `git show origin/feature/ai-finetuning-hau:ml/document-reader/api/README.md`. Kiểm tra gói v0.1, revision, adapter, tokenizer, CUDA và checksum. Dùng môi trường riêng trên máy train. Thử model gốc rồi adapter sau khi nạp lại. Gửi Hưng và Toàn một request/response giả lập, trạng thái ready, giới hạn và lỗi bận ngay D1.
-2. M02 — Dùng generate_dataset.py và validate_dataset.py làm điểm xuất phát. Rà soát 50 mẫu cũ trước khi tính vào pilot 100–250. Chia nhóm theo tài liệu và tình huống rồi mới sinh biến thể. Tách metadata khỏi prompt. Thuận và Quang giữ test riêng.
-3. M03 — Dùng PyTorch, Transformers, PEFT và QLoRA theo PoC. Kiểm tra chat template, token budget, mask, seed, batch, loss và peak VRAM trên smoke run. Chọn checkpoint bằng validation. Lưu log kể cả lỗi. Tránh thay runtime giữa hai lần đo.
-4. M04 — Giữ tương thích /v1/analyze. Chọn mã từ ml/document-reader trên nhánh nghiên cứu sau review. Đặt vào `ai-local-assistant/src/model/`, giữ cấu trúc api, inference, training, configs, evaluation và script data. Kiểm tra lại đường dẫn model và import. Loại đường dẫn máy riêng, pin dependency đã thử, công bố model revision, cách phục hồi và readiness. Chốt adapter riêng với Toàn cho intent/draft không có context. Không bịa context để qua validator.
-5. M05 — So base và tuned trên cùng context, prompt, decoding, giới hạn sinh. Ghi từng trường sai, nguồn sai, tốc độ, RAM/VRAM, số mẫu. Đính kèm bảng chấm 12/20 và 17/20, giải thích trạng thái PENDING_MANUAL_REVIEW.
+1. Đọc `git show 238eda6:ml/document-reader/api/README.md`. Dùng `git ls-tree -r --name-only 238eda6 -- ml/document-reader` để chọn file. Lấy `api/`, `inference/` và config liên quan sau khi review import, đường dẫn máy cá nhân và model mặc định. Không copy `outputs/`, trọng số và JSONL nghiên cứu.
+2. Kiểm Python, driver, CUDA, VRAM và mức dùng bộ nhớ. Đối chiếu checksum, model revision, tokenizer và thông số gói trên máy train. Trước khi chạy runner base của PoC, kiểm revision đã pin và cache local có đủ. Ghi rõ API đang nạp base hay adapter.
+3. Chạy readiness và một yêu cầu có đoạn giả lập với nguồn đã biết. Thử profile không có mạng ngoài sau khi cache đủ gói. Nếu chưa có package, giao interface và request mẫu đã gắn nhãn, ghi BLOCKED cho kết quả thật.
+
+**Đạt khi** người nhận chạy lại được cùng phiên bản và đọc được kết quả đúng dạng. **Giao D1 12h** request, response và giới hạn cho Hưng, Toàn. **D1 17h** giao manifest, thư viện, lệnh, lỗi và kết quả baseline cho Thuận, Quang.
+
+### LAI-M02 · Chuẩn bị pilot · G1
+
+1. Rà bộ 50 mẫu nghiên cứu cũ và quyền sử dụng nguồn. Dùng `data/generate_dataset.py` và `data/validate_dataset.py` làm tham chiếu. Tập pilot đề xuất 100–250 mẫu đã review. Ghi số thật và tập được duyệt.
+2. Nhóm theo tài liệu hoặc tình huống, phân train/validation/test trước khi sinh biến thể. Kiểm không trùng `group_id`, thiếu nguồn, đáp án sai và metadata bị đưa vào prompt.
+3. Phối hợp Thuận và Quang giữ bộ test cuối riêng trước khi train. Dùng validation chọn checkpoint.
+
+**Đạt khi** có version, nguồn, quyền, thống kê split, kết quả validator và người duyệt. **Giao** Thuận phê duyệt trước M03, Quang nhận báo cáo split và phạm vi test.
+
+### LAI-M03 · Huấn luyện SFT/QLoRA · G2
+
+1. Bắt đầu sau khi M01 và M02 đủ bằng chứng, có GPU local và bộ pilot được duyệt. Đọc `training/train_qlora.py` và `training/train_qlora_full.py`; kiểm cấu hình, chat template, label mask, token budget, seed và VRAM.
+2. Chạy một đợt smoke rồi mới tăng số mẫu. Ghi loss, checkpoint, cấu hình, dung lượng GPU và lỗi. Nạp adapter trong tiến trình mới và thử một mẫu validation trước khi phát hành.
+
+**Đạt khi** có log thật, adapter nạp lại được, checksum và quy trình tái lập. **Giao** M04 đường dẫn gói đã duyệt, Quang phiên bản và log đã lọc. Thiếu GPU thì tiếp tục thử tích hợp bằng base nếu được, ghi rõ trạng thái M03.
+
+### LAI-M04 · Cấp provider cho RAG và tích hợp · G2–G4
+
+1. Giữ contract PoC /v1/analyze với 1–4 context, mỗi đoạn có ID, văn bản và đúng một page hoặc section. Cung cấp readiness, version và mã lỗi. Thử context thiếu, thừa, nguồn không hợp lệ, 503 khi bận và timeout phía client.
+2. Nhận đoạn từ Hưng, xác minh nguồn trả về bám đoạn thật. Test lại với gói đã nạp mới trên máy nhận. Chỉ chạy PoC loopback vì chưa có xác thực dịch vụ.
+3. Cùng Toàn và Thuận chốt cách sinh đề xuất cho câu chat không kèm file. Tách thử nghiệm đó khỏi /v1/analyze. Chỉ ghép theo phương án đã duyệt và test output có cấu trúc, thiếu trường và giá trị sai. Thiếu quyết định thì vẫn giao provider hỏi tài liệu.
+
+**Đạt khi** Hưng và Toàn gọi lại được đúng mode, nhận nguồn và lỗi rõ. **Giao** phiên bản base/adapter, mẫu gọi và chi tiết giới hạn. Phần G4 có ca thực riêng.
+
+### LAI-M05 · Đối chứng và bàn giao · G2–G5
+
+1. So base, base + RAG và tuned + cùng RAG. Dùng cùng tập đầu vào, cấu hình sinh và context cho hai lần có RAG. Ghi trường đúng/sai, nguồn, lỗi, latency, RAM/VRAM, số mẫu.
+2. Báo kết quả 12/20 → 17/20 cũ là nghiên cứu chờ review. Tách validation với bộ đánh giá độc lập do Quang chạy. Bàn giao manifest model, revision, adapter, checksum, seed, cấu hình và cách quay lại gói trước.
+
+**Đạt khi** Quang tái lập được ca Q08 và bảng chấm tách theo chế độ. **Giao** Thuận bảng kết quả và giới hạn còn mở.
 
 ## Kiểm tra và bàn giao
 
@@ -42,6 +65,6 @@ Terminal khác kiểm tra `Invoke-RestMethod http://127.0.0.1:18092/ready`. Th�
 
 ## Prompt cho agent sau khi đọc tài liệu
 
-Thay `<G>` bằng mốc Thuận giao, ví dụ `G2`. Dùng lại cho từng mốc.
+Thay `<MÃ TASK>` bằng mã được giao ở trên, ví dụ mã bắt đầu của mình. Dùng lại cho từng task.
 
-> Tôi là Hậu, đang nhận <G> của UTBridora Local AI. Đọc AGENTS.md, ai-local-assistant/README.md, phiếu này và mục tương ứng trong ai-local-assistant/team/IMPLEMENTATION_PLAN.md. Xác minh branch, SHA, working tree và đầu vào của từng task. Nêu việc làm ngay, việc chờ ai, file dự kiến sửa, cách test và điều kiện bàn giao. Ở G0 trước khi có SHA chung chỉ rà soát và thử môi trường riêng. Đối chiếu PoC 238eda6, kiểm tra model, adapter, quyền dữ liệu và chế độ offline. Thiếu package thì dừng phép đo tương ứng. Không sửa Java hay RAG. Chỉ thực hiện phần đã giao trên nhánh đúng, giữ nguyên thay đổi của người khác. Nếu thiếu đầu vào, ghi BLOCKED cho bước đó và làm tiếp phần độc lập. Báo mã task, file, lệnh, máy, version, kết quả thực tế, chế độ MOCK/RULE/REAL_MODEL/E2E, lỗi, cách chạy lại, rollback và người nhận. Không tự chuyển mốc, push, merge, deploy, trả phí hoặc tải dữ liệu ra ngoài.
+> Tôi là Hậu, đang nhận <MÃ TASK> của UTBridora Local AI. Đọc AGENTS.md, ai-local-assistant/README.md, phiếu này và điều kiện mốc liên quan trong ai-local-assistant/team/IMPLEMENTATION_PLAN.md. Dùng mẫu bàn giao tại ai-local-assistant/team/HANDOFF.md. Xác minh branch, SHA, working tree và đầu vào của từng task. Nêu việc làm ngay, việc chờ ai, file dự kiến sửa, cách test và điều kiện bàn giao. Ở G0 trước khi có SHA chung chỉ rà soát và thử môi trường riêng. Đối chiếu PoC 238eda6, kiểm tra model, adapter, quyền dữ liệu và chế độ offline. Thiếu package thì dừng phép đo tương ứng. Không sửa Java hay RAG. Chỉ thực hiện phần đã giao trên nhánh đúng, giữ nguyên thay đổi của người khác. Nếu thiếu đầu vào, ghi BLOCKED cho bước đó và làm tiếp phần độc lập. Báo mã task, file, lệnh, máy, version, kết quả thực tế, chế độ MOCK/RULE/REAL_MODEL/E2E, lỗi, cách chạy lại, rollback và người nhận. Không tự chuyển mốc, push, merge, deploy, trả phí hoặc tải dữ liệu ra ngoài.

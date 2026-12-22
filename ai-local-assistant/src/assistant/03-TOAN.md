@@ -6,26 +6,48 @@ Sau khi đối chiếu SHA G0, nếu chưa có nhánh cá nhân, chạy `git swi
 
 [Về sơ đồ thư mục và phân công](../../README.md)
 
-## Phần việc của Toàn theo G0–G5
+[Trang giao việc và mẫu PR](../../team/HANDOFF.md) · [Các mốc G0–G5](../../team/IMPLEMENTATION_PLAN.md)
 
-Bấm vào mốc để xem ai cần kết quả của mình và điều kiện qua mốc. Làm phần độc lập trước. Báo Thuận khi thiếu đầu vào, ghi vào [bảng theo dõi](../../team/PROGRESS.md).
+## Các task theo thứ tự thực hiện
 
-| Mốc và hạn đề xuất | Task và việc bắt đầu | Điều kiện cho bước tiếp theo | Đầu ra và người nhận |
-|---|---|---|---|
-| [G0](../../team/IMPLEMENTATION_PLAN.md#g0) · 22/12 → 23/12 09h | **I01** · Lần theo PortalAssistant → AssistantController và DemandEditor. Liệt kê trường, session, quyền và giới hạn. | Trao đổi với Hậu về câu không có file. Chờ SHA để tạo nhánh và chạy mock chung. | Gửi Thuận, Quang bảng Chat/Answer, điểm nối T1/T5 và quyết định cần Team Code. |
-| [G1](../../team/IMPLEMENTATION_PLAN.md#g1) · 23/12 12h và 17h | **I01, I02, I04** · 12h chạy fixture chat, map answer sang reply. Tách FAQ, tài liệu, tóm tắt, draft và hỏi lại. | Dùng fixture draft để hiển thị 5 Java, chưa ghi. Thử lỗi bận và từ chối. Chưa cần model hoặc RAG thật. | 17h giao Quang cách chạy UI mẫu, ảnh preview và trạng thái lỗi. Gửi Thuận các trường T5 còn thiếu. |
-| [G2](../../team/IMPLEMENTATION_PLAN.md#g2) · 24/12 12h và 17h | **I02, I03** · Dùng dữ liệu mẫu để thử intent, hỏi lại, đổi tài liệu, logout và giới hạn lịch sử theo user, tổ chức, phiên. Chuẩn bị sửa 5 → 7. | Có kết quả R05 và M04 thì thay từng phần mock, kiểm lỗi JSON, timeout, giữ form. Java kiểm lại quyền mỗi lượt. | Giao Quang các kịch bản hội thoại, cách bật từng chế độ và kết quả thử Java. Báo rõ phần còn mock. |
-| [G3](../../team/IMPLEMENTATION_PLAN.md#g3) · 24/12 chiều → 25/12 12h | **I02, I03, I05** · Nối chat → Java → điều phối → RAG → model → UI. Hiển thị nguồn, hỏi tiếp, đổi file, đổi tài khoản và thử thiếu dữ kiện. | Chỉ bật upload khi T1 duyệt binding, purpose, scanner CLEAN và quyền. Chờ M04, R05 trước khi ghi nhận luồng thật. | Gửi Quang bản tích hợp, tài liệu thử, bước tái lập, ID yêu cầu và bằng chứng chuyển phiên an toàn. |
-| [G4](../../team/IMPLEMENTATION_PLAN.md#g4) · Chuẩn bị từ 23/12 → 25/12 17h | **I04, I05** · Từ 5 Java, hỏi trường và kỳ, sửa thành 7, chuyển sang DemandEditor. Hoàn chỉnh DemandInput, thử hủy và bảo toàn nội dung. | Có quyết định provider và T5 thật thì xác thực session, CSRF, tổ chức, quyền, danh mục. Chỉ lưu khi người dùng xác nhận, giữ khóa khi chưa rõ kết quả. | Giao Quang bước thử hủy, lưu, lặp thao tác và mất kết nối. Đối chiếu 201, một DRAFT số lượng 7, chưa gửi hợp tác. |
-| [G5](../../team/IMPLEMENTATION_PLAN.md#g5) · 26/12 → 27/12 17h | **I03, I04, I05** · Chốt hướng dẫn dùng, bật/tắt tích hợp, kiểm tra phiên, phục hồi cấu hình và kịch bản demo có nhãn. | Trên bản khóa, phối hợp kiểm hồi quy Java và UI, xác nhận hủy, lỗi provider và retry giữ bản nhập. | Gửi Quang, Thuận video hoặc ảnh đã lọc, test report, giới hạn, hướng dẫn rollback và kiểm tra sau phục hồi. |
+**Bắt đầu LAI-I01.** PR đầu định vị điểm nối và thử vòng chat bằng fixture. Đặt điều phối mới trong `src/assistant/` của Local AI. Adapter Java cạnh `AssistantController.java`, UI chat tại `PortalAssistant.tsx`. Tái sử dụng React/TypeScript, Spring Boot và form T5 hiện hữu.
 
-## Trình tự thực hiện
+### LAI-I01 · Đối chiếu chat và T5 · G0–G1
 
-1. I01 — Lần theo web-demo/src/components/PortalAssistant.tsx → partner/AssistantController.java → LocalAssistantEngine, AssistantLiveStatsService và AssistantLlmResponder. Vẽ mapping Chat/Answer hiện tại với contract nội bộ. Giữ đường dẫn public chỉ cho nội dung công khai.
-2. I02 — Đặt logic điều phối Python trong `ai-local-assistant/src/assistant/`. Tích hợp adapter Java cạnh AssistantController tại `src/main/java/vn/utbridora/auth/partner/`. Gọi mock của Quang bằng fixture D1. Chuyển answer thành reply, giữ actions theo allowlist Java. Route FAQ, hỏi tài liệu, tóm tắt, draft, làm rõ. Xử lý timeout, lỗi JSON, model dừng và out-of-scope. Không trỏ Ollama /api/chat sang /v1/analyze.
-3. I03 — Giữ trạng thái theo user, tổ chức và phiên. Giới hạn lịch sử. Kiểm tra lại quyền mỗi lần đổi file hoặc scope, xóa tham chiếu khi logout. Chỉ dùng fixture cho upload chưa được duyệt. Hiển thị trang hoặc đoạn dẫn nguồn, cho phép hỏi tiếp và đổi chủ đề.
-4. I04 — Từ câu “tuyển 5 Java”, hỏi trường/kỳ còn thiếu, sửa 5 thành 7. Dùng catalog và taxonomy thật để resolve. Chuyển sang DemandEditor có thể chỉnh sửa. Khi người dùng bấm lưu, dùng saveDemand, session, CSRF, X-Organization-Id, Idempotency-Key. Giữ key của lần lưu chưa rõ kết quả. Dùng lại DemandValidator và DemandService.
-5. I05 — Cùng Quang tổ chức E2E thật. Tách bằng chứng chat, retrieval, AI và lưu DRAFT. Không tự gửi hợp tác hoặc gọi commit kế hoạch T3. Ưu tiên hồi quy khi chưa đủ thời gian.
+1. Lần theo `PortalAssistant.tsx` → `AssistantController` → `LocalAssistantEngine`, `AssistantLiveStatsService` và `AssistantLlmResponder`. Ghi endpoint truy cập, kiểu Chat/Answer, mapping actions, mode, intent và lỗi. Giữ luồng public chỉ dùng nguồn công khai.
+2. Đọc `DemandEditor.tsx`, `DemandController`, `DemandValidator` và `docs/contracts/t5-demand.openapi.json`. Liệt kê trường cần điền thêm và dịch vụ cho catalog/taxonomy. Cùng Thuận xác nhận dữ liệu thử T5, cùng Hậu xác nhận đề xuất không kèm file.
+
+**Đạt khi** có mapping hiện tại → contract v0.1, ranh giới UI/Java/Python và trường bắt buộc T5. **Giao** Thuận và Quang bảng mapping và danh sách quyết định còn mở.
+
+### LAI-I02 · Điều phối và xử lý lỗi · G1–G3
+
+1. Bắt đầu từ `contracts/examples/` và server mock của Quang. Map `answer` sang `reply`, kiểm allowlist action tại Java và giữ tương thích UI. Dùng fixture đúng nguyên trạng vì server mock chỉ chấp nhận payload mẫu.
+2. Tách FAQ, hỏi tài liệu, tóm tắt, nháp và hỏi lại. Xử lý bận, timeout, JSON sai, ngoài phạm vi. Dịch vụ không sẵn sàng thì giữ form và đưa lỗi; dùng rule nội bộ nếu đã duyệt. Tắt cloud trong luồng Local AI.
+3. Khi M04 và R05 đạt giao tiếp, thay mock từng phần. Java kiểm quyền tài liệu, xác thực dịch vụ riêng theo contract và xác minh output trước khi hiển thị hoặc điền form.
+
+**Đạt khi** fixture, lỗi và chế độ được test. **Giao** Quang cách chạy, mode và thành phần đang dùng mock. Kết quả provider thật ghi riêng ở G3.
+
+### LAI-I03 · Memory, nguồn và quyền mỗi lượt · G2–G3
+
+1. Giới hạn trạng thái theo user, tổ chức, phiên. Thử hỏi tiếp, đổi chủ đề, sửa dữ kiện, đổi file và logout. Kiểm lại quyền mỗi lượt, cả khi truy xuất cache. Client không tự cấp scope.
+2. Hiển thị nguồn và phiên bản từ Hưng. Khi thiếu căn cứ, trả thông báo thẳng. Giai đoạn chờ quyền T1 chỉ chạy file qua fixture đã duyệt; upload thật cần purpose, binding, trạng thái CLEAN và kiểm quyền Java.
+
+**Đạt khi** ca Q04 cho thấy hỏi tiếp đúng ngữ cảnh, đổi phiên/thu hồi không lộ dữ liệu và có thể kiểm lại vị trí nguồn. **Giao** Quang bản chạy chat cùng request ID và bước tái lập.
+
+### LAI-I04 · Preview và xác nhận tạo DRAFT · G1, G4
+
+1. Từ G1 dùng fixture `draft.json`: nhập “tuyển 5 thực tập sinh Java”, hiện gợi ý và hỏi trường/kỳ còn thiếu. Chuyển vào DemandEditor để sửa 5 → 7. Kiểm chưa gọi API ghi dữ liệu.
+2. Ở G4 dùng tài khoản ENTERPRISE đủ quyền, tổ chức VERIFIED, kỳ ACTIVE và danh mục thử do T5 cung cấp. Resolve giá trị qua API Java, giữ trường và version catalog. Java xác thực, phân quyền và validate. Chỉ khi người dùng xác nhận, dùng luồng `saveDemand` với session, CSRF, X-Organization-Id và Idempotency-Key.
+3. Kiểm hủy không ghi, xác nhận trả 201 và một DRAFT số lượng 7, retry cùng khóa vẫn một bản ghi. Giữ khóa và dữ liệu form nếu chưa rõ kết quả. Không gửi hợp tác. Chạy ca có catalog sai/hết hiệu lực và quyền sai.
+
+**Đạt khi** Quang đối chiếu được Q05–Q07. **Giao** mô tả tách preview, provider thật và Java ghi. Nếu chưa được duyệt phương án sinh nháp không context, đánh dấu phần AI thật BLOCKED dù preview hoặc T5 đã chạy được.
+
+### LAI-I05 · Kiểm hồi quy và bàn giao tích hợp · G3–G5
+
+1. Cùng Quang kiểm luồng thật có nguồn từ trên xuống và T5 với dữ liệu test. Ghi SHA, mode, version model/RAG và số bản ghi trước/sau. Tách phần yêu cầu điều kiện bên ngoài phạm vi.
+2. Chạy JUnit, UI và hồi quy T3 liên quan rồi gửi hướng dẫn cấu hình, cách giữ form khi lỗi, cách tắt tích hợp và chạy kiểm tra sau khi quay lại bản ổn định.
+
+**Đạt khi** người nhận có thể dựng đúng SHA, test lại G3/G4 và kiểm cách quay lại. **Giao** Thuận và Quang từng kết quả có bằng chứng và lỗi mở.
 
 ## Kiểm tra và bàn giao
 
@@ -47,6 +69,6 @@ Suite UI hiện mock API. Bổ sung test user khác scope, gợi ý sai mã kỹ
 
 ## Prompt cho agent sau khi đọc tài liệu
 
-Thay `<G>` bằng mốc Thuận giao, ví dụ `G2`. Dùng lại cho từng mốc.
+Thay `<MÃ TASK>` bằng mã được giao ở trên, ví dụ mã bắt đầu của mình. Dùng lại cho từng task.
 
-> Tôi là Toàn, đang nhận <G> của UTBridora Local AI. Đọc AGENTS.md, ai-local-assistant/README.md, phiếu này và mục tương ứng trong ai-local-assistant/team/IMPLEMENTATION_PLAN.md. Xác minh branch, SHA, working tree và đầu vào của từng task. Nêu việc làm ngay, việc chờ ai, file dự kiến sửa, cách test và điều kiện bàn giao. Ở G0 trước khi có SHA chung chỉ rà soát và thử môi trường riêng. Giữ hợp đồng Chat/Answer, phiên và quyền tại Java. Phân biệt fixture với kết quả thật. Chỉ ghi bản nháp qua luồng Java sau xác nhận. Chỉ thực hiện phần đã giao trên nhánh đúng, giữ nguyên thay đổi của người khác. Nếu thiếu đầu vào, ghi BLOCKED cho bước đó và làm tiếp phần độc lập. Báo mã task, file, lệnh, máy, version, kết quả thực tế, chế độ MOCK/RULE/REAL_MODEL/E2E, lỗi, cách chạy lại, rollback và người nhận. Không tự chuyển mốc, push, merge, deploy, trả phí hoặc tải dữ liệu ra ngoài.
+> Tôi là Toàn, đang nhận <MÃ TASK> của UTBridora Local AI. Đọc AGENTS.md, ai-local-assistant/README.md, phiếu này và điều kiện mốc liên quan trong ai-local-assistant/team/IMPLEMENTATION_PLAN.md. Dùng mẫu bàn giao tại ai-local-assistant/team/HANDOFF.md. Xác minh branch, SHA, working tree và đầu vào của từng task. Nêu việc làm ngay, việc chờ ai, file dự kiến sửa, cách test và điều kiện bàn giao. Ở G0 trước khi có SHA chung chỉ rà soát và thử môi trường riêng. Giữ hợp đồng Chat/Answer, phiên và quyền tại Java. Phân biệt fixture với kết quả thật. Chỉ ghi bản nháp qua luồng Java sau xác nhận. Chỉ thực hiện phần đã giao trên nhánh đúng, giữ nguyên thay đổi của người khác. Nếu thiếu đầu vào, ghi BLOCKED cho bước đó và làm tiếp phần độc lập. Báo mã task, file, lệnh, máy, version, kết quả thực tế, chế độ MOCK/RULE/REAL_MODEL/E2E, lỗi, cách chạy lại, rollback và người nhận. Không tự chuyển mốc, push, merge, deploy, trả phí hoặc tải dữ liệu ra ngoài.

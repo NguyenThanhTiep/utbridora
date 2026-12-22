@@ -1,5 +1,7 @@
 # UTBridora Local AI • Họp 19h ngày 22/12/2026
 
+Đây là kịch bản chuẩn bị cho buổi họp ngày 22/12. Dùng [trang giao việc hiện tại](HANDOFF.md) để lấy tin nhắn nhóm và công bố lịch D0–D5.
+
 **Thuận chủ trì · Hậu và Hưng phụ trách AI Core · Toàn và Quang phụ trách tích hợp và QA.** Hẹn demo nội bộ 17h ngày 25/12. Dành đến 17h ngày 27/12 để xử lý lỗi, kiểm thử và bàn giao. Đây là lịch đề xuất tính theo ngày lịch, có cuối tuần. Xác nhận người có mặt trước khi chốt.
 
 ## Lời mở đầu có thể đọc ngay
@@ -26,4 +28,4 @@
 
 ## Tin nhắn gửi nhóm
 
-> Mọi người giải nén gói G0–G5 ở ngoài repo, mở ai-local-assistant/README.md rồi chọn phiếu cạnh tên mình. Bắt đầu ngay hàng G0. Hậu kiểm tra model và GPU, Hưng chuẩn bị một đoạn có nguồn, Toàn rà chat và form tạo nhu cầu, Quang thử mock và tổng hợp máy. Gửi mình kết quả và vướng mắc. Đợi mình công bố SHA G0 rồi mới tách nhánh, mỗi người chạy lại mock trên nhánh của mình. Các mốc sau xem team/IMPLEMENTATION_PLAN.md trong ai-local-assistant. Dự kiến 25/12 demo nội bộ, 27/12 bàn giao nếu đủ điều kiện. Báo ngay nếu không tham gia được cuối tuần.
+Dùng [tin nhắn giao việc hiện tại](HANDOFF.md#4-tin-nhắn-thuận-gửi-nhóm) và điền SHA, lịch trước khi gửi.

@@ -12,9 +12,9 @@ Tài liệu đồng hành: [AGENTS.md](../../AGENTS.md) (quy chuẩn Codex, ph�
 
 ---
 
-## Sprint G0–G5 • 22–27/12/2026
+## Sprint G0–G5
 
-Đọc [phiếu giao việc](../README.md), [lịch 3–5 ngày](../team/IMPLEMENTATION_PLAN.md), [kiểm kê hai nhánh](REPO_AUDIT.md) và [contract G0](../contracts/API_CONTRACT.md) trước khi dùng kế hoạch dài hạn bên dưới. Lịch sprint thay lịch 20 ngày cho đợt này. Dùng SHA do Leader công bố. Các số liệu cũ thuộc báo cáo, không thay thế kết quả chạy lại.
+Đọc [hướng dẫn nhận task](../team/HANDOFF.md), [lịch 3–5 ngày](../team/IMPLEMENTATION_PLAN.md), [kiểm kê hai nhánh](REPO_AUDIT.md) và [contract G0](../contracts/API_CONTRACT.md) trước khi dùng kế hoạch dài hạn bên dưới. Lịch sprint thay lịch 20 ngày cho đợt này. Dùng SHA và ngày bắt đầu do Leader công bố. Các số liệu cũ thuộc báo cáo, không thay thế kết quả chạy lại.
 
 ## 1. Cách bắt đầu — dành cho Leader
 
