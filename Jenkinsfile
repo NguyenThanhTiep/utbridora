@@ -82,7 +82,6 @@ pipeline {
             }
         }
     }
-
     post {
         always {
             junit allowEmptyResults: true,
@@ -93,10 +92,14 @@ pipeline {
             echo 'UTBridora BACKEND AND FRONTEND BUILD SUCCESS'
         }
 
-    unsuccessful {
+        unsuccessful {
             echo 'UTBridora BUILD OR TEST FAILED'
             echo 'Review Console Output and Test Results.'
             echo 'Jira Bug creation is disabled pending defect verification.'
+        }
+
+        cleanup {
+            jiraSendBuildInfo site: 'ut-team-mwffa3g4.atlassian.net'
         }
     }
 }
