@@ -92,4 +92,40 @@ class CollaborationInputsBoundaryTest {
                 )
         );
     }
+
+    // TC-08: Accept message without attachments
+    @Test
+    void shouldAcceptZeroAttachments() {
+        assertEquals(0, messageWithAttachments(0).fileIds().size());
+    }
+
+    // TC-09: Accept 19 mentioned users
+    @Test
+    void shouldAcceptNineteenMentions() {
+        var input = new MessageInput(
+                UUID.randomUUID(),
+                "Test message",
+                List.of(),
+                null,
+                null,
+                generateIds(19)
+        );
+
+        assertEquals(19, input.mentionUserIds().size());
+    }
+
+    // TC-10: Reject 22 mentioned users
+    @Test
+    void shouldRejectTwentyTwoMentions() {
+        assertThrows(OperationFailure.class, () ->
+                new MessageInput(
+                        UUID.randomUUID(),
+                        "Test message",
+                        List.of(),
+                        null,
+                        null,
+                        generateIds(22)
+                )
+        );
+    }
 }
