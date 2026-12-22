@@ -1,4 +1,4 @@
-// UTBridora CI/CD - test/basic-be-fe-20261219
+// UTBridora CI/CD - Jira-aware multibranch pipeline (UCCT-*).
 // Runs on the existing Windows agent. No webhook secrets in source.
 def runCiCommand(String command, String logFile, String stepName, String failureVariable) {
     int code = bat(returnStatus: true, script: """@echo off
@@ -8,7 +8,11 @@ type "${logFile}"
 exit /b %CI_EXIT%
 """)
     if (code != 0) {
-        env[failureVariable] = "${stepName} (exit code: ${code})"
+        if (failureVariable == 'CI_BE_FAILURE') {
+            env.CI_BE_FAILURE = "${stepName} (exit code: ${code})"
+        } else if (failureVariable == 'CI_FE_FAILURE') {
+            env.CI_FE_FAILURE = "${stepName} (exit code: ${code})"
+        }
         error("${stepName} failed with exit code ${code}")
     }
 }
@@ -31,6 +35,7 @@ pipeline {
                     env.CI_CHECKOUT_DONE = 'false'
                     env.CI_BE_FAILURE = ''
                     env.CI_FE_FAILURE = ''
+                    env.JIRA_ISSUE_KEY = ''
                 }
                 bat 'whoami'
                 bat 'java -version'
@@ -58,7 +63,7 @@ pipeline {
                     env.JIRA_ISSUE_KEY = powershell(
                         returnStdout: true,
                         script: '''
-                            $pattern = 'UCCT-[0-9]+'
+                            $pattern = '(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])'
                             $branchName = [string]$env:BRANCH_NAME
                             $branchKeys = @(
                                 [regex]::Matches($branchName, $pattern) |
@@ -166,7 +171,10 @@ pipeline {
 
         unsuccessful {
             script {
-                if (env.BRANCH_NAME == 'test/basic-be-fe-20261219' &&
+                // Only identified Jira work items may generate new Bugs.
+                // Branch selection is configured once in the Multibranch job.
+                if (env.JIRA_ISSUE_KEY &&
+                    env.CI_CHECKOUT_DONE == 'true' &&
                     (currentBuild.currentResult in ['FAILURE', 'UNSTABLE'])) {
 
                     env.CI_FINAL_STATUS = currentBuild.currentResult
@@ -399,7 +407,7 @@ pipeline {
                         '''
                     }
                 } else {
-                    echo 'Skip automatic Jira Bug: branch or status is outside the configured scope.'
+                    echo 'Skip automatic Jira Bug: no unique Jira key, checkout incomplete, or status is outside the configured scope.'
                 }
             }
         }
