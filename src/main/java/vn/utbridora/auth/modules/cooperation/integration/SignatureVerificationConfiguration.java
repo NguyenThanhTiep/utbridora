@@ -30,4 +30,12 @@ public class SignatureVerificationConfiguration {
         }
         return new SignatureTrust(Set.copyOf(anchors), demo);
     }
+
+    /** Each network request waits at most timeout-ms and one check at most twice that; 0 turns network lookups off. */
+    @Bean RevocationChecker revocationChecker(SignatureTrust trust,
+            @org.springframework.beans.factory.annotation.Value("${app.cooperation.signature-verification.revocation-timeout-ms:4000}") long timeoutMs) {
+        var timeout = java.time.Duration.ofMillis(Math.max(0, Math.min(timeoutMs, 10_000)));
+        return new RevocationChecker(timeout.isZero() ? null : new RevocationChecker.HttpFetcher(timeout), java.time.Clock.systemUTC(),
+            trust.demo() == null ? null : trust.demo().certificate(), timeout.multipliedBy(2));
+    }
 }

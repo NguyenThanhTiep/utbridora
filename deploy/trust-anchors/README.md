@@ -17,4 +17,7 @@ Cập nhật khi rootca.gov.vn công bố chứng thư mới (chạy trên máy 
 ./scripts/signature/refresh-trust-anchors.ps1
 ```
 
-Phiên bản hiện tại chưa kiểm thu hồi chứng thư (OCSP/CRL).
+Kiểm thu hồi: với chữ ký đã nối được tới một chứng thư ở đây, backend hỏi OCSP theo địa chỉ ghi trong chứng thư của người ký,
+không được thì tải CRL. Chỉ chấp nhận câu trả lời do chính đơn vị cấp (hoặc máy chủ OCSP được đơn vị cấp ủy quyền) ký, chỉ gọi
+địa chỉ http/https công khai, không theo chuyển hướng. Cần backend ra được internet. `SIGNATURE_REVOCATION_TIMEOUT_MS`
+(mặc định 4000) là thời gian chờ mỗi lần hỏi; đặt `0` để tắt, khi đó mục "Chữ ký chưa bị thu hồi" hiện "Chưa kiểm được".

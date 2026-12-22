@@ -5,9 +5,11 @@ export type SignatureCheck = {
   status: 'NOT_PROVIDED' | 'VALID' | 'INVALID' | 'DISABLED'; attestationCode: string | null;
   fileId: string | null; fileName: string | null; signerName: string | null; certificateTaxCode: string | null;
   issuerName: string | null; serialNumber: string | null; certificateValidFrom: string | null; certificateValidUntil: string | null;
-  signedAt: string | null; revocationChecked: boolean; checks: { key: string; passed: boolean; label: string }[];
+  signedAt: string | null; submittedAt: string | null; revocationChecked: boolean; checks: SignatureCheckItem[];
   reasons: string[]; checkedAt: string;
 };
+/** state UNKNOWN: the issuer could not be asked (for example its revocation service did not answer). */
+export type SignatureCheckItem = { key: string; state?: 'PASS' | 'FAIL' | 'UNKNOWN'; passed: boolean; label: string };
 
 export const fetchSignatureCheck = (org: string, verificationId: string, side: 'enterprise' | 'school', signal: AbortSignal) =>
   api<SignatureCheck>(`/${side}/verifications/${encodeURIComponent(verificationId)}/signature-check`, { signal, headers: { 'X-Organization-Id': org } });

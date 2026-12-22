@@ -46,6 +46,22 @@ class PdfSignatureInspectorTest {
         var result = PdfSignatureInspector.inspect(signed("0300000025"), Set.of(), "UTB-AB12-CD34", "0300000025", now);
         assertTrue(result.intact()); assertFalse(result.trusted()); assertFalse(result.valid());
     }
+    @Test void validityIsJudgedWhenTheFileWasSubmittedNotAtTheClaimedSigningTime() {
+        // The DEMO certificate expires 30 days after signing; a file received 40 days later must not pass on its claimed date.
+        var late = PdfSignatureInspector.inspect(signed("0300000025"), anchors, "UTB-AB12-CD34", "0300000025", now.plus(java.time.Duration.ofDays(40)));
+        assertTrue(late.intact()); assertFalse(late.validAtSubmission()); assertFalse(late.valid());
+        assertTrue(late.trusted(), "an expired certificate is still issued by the same authority");
+    }
+    @Test void aSigningTimeLaterThanTheSubmissionIsRejected() {
+        var result = PdfSignatureInspector.inspect(signed("0300000025"), anchors, "UTB-AB12-CD34", "0300000025", now.minus(java.time.Duration.ofMinutes(30)));
+        assertTrue(result.trusted()); assertFalse(result.validAtSubmission()); assertFalse(result.valid());
+    }
+    @Test void aTrustedSignatureNamesItsIssuerForTheRevocationQuestion() {
+        var trusted = PdfSignatureInspector.inspect(signed("0300000025"), anchors, "UTB-AB12-CD34", "0300000025", now);
+        assertEquals(demo.certificate(), trusted.issuer());
+        assertEquals(trusted.serialNumber(), trusted.certificate().getSerialNumber().toString(16).toUpperCase(java.util.Locale.ROOT));
+        assertNull(PdfSignatureInspector.inspect(signed("0300000025"), Set.of(), "UTB-AB12-CD34", "0300000025", now).issuer());
+    }
     @Test void unsignedAttestationIsNotASignatureButCarriesItsCode() {
         byte[] blank = AttestationPdf.render(fields, null);
         var result = PdfSignatureInspector.inspect(blank, anchors, "UTB-AB12-CD34", "0300000025", now);

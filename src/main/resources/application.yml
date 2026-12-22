@@ -73,6 +73,8 @@ app:
       mode: ${SIGNATURE_VERIFICATION_MODE:${TAX_VERIFICATION_MODE:mock}}
       attestation-secret: ${SIGNATURE_ATTESTATION_SECRET:}
       trust-anchors-dir: ${SIGNATURE_TRUST_ANCHORS_DIR:}
+      # Hỏi đơn vị cấp chữ ký đã bị thu hồi chưa (OCSP, rồi CRL); cần backend ra được internet. 0 = không hỏi.
+      revocation-timeout-ms: ${SIGNATURE_REVOCATION_TIMEOUT_MS:4000}
   matching:
     semantic:
       # Optional school-only shadow processing; no public API or canonical score changes.
