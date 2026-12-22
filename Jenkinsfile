@@ -1,7 +1,8 @@
 
 pipeline {
-    agent any
-
+    agent {
+        label 'utbridora-windows'
+    }
     options {
         skipDefaultCheckout(true)
     }
@@ -92,48 +93,10 @@ pipeline {
             echo 'UTBridora BACKEND AND FRONTEND BUILD SUCCESS'
         }
 
-        unsuccessful {
-            script {
-                if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
-                    echo 'UTBridora BUILD OR TEST FAILED'
-
-                    withCredentials([
-                        string(
-                            credentialsId: 'jira-webhook-url',
-                            variable: 'JIRA_WEBHOOK_URL'
-                        ),
-                        string(
-                            credentialsId: 'jira-webhook-secret',
-                            variable: 'JIRA_WEBHOOK_SECRET'
-                        )
-                    ]) {
-                        powershell '''
-                            $ErrorActionPreference = "Stop"
-
-                            $body = @{
-                                jobName = $env:JOB_NAME
-                                buildNumber = $env:BUILD_NUMBER
-                                status = "FAILURE"
-                                error = "Backend or Frontend build/unit test failed. Check Jenkins Console Output and Test Results."
-                                buildUrl = $env:BUILD_URL
-                            } | ConvertTo-Json
-
-                            $headers = @{
-                                "X-Automation-Webhook-Token" = $env:JIRA_WEBHOOK_SECRET
-                            }
-
-                            Invoke-RestMethod `
-                                -Uri $env:JIRA_WEBHOOK_URL `
-                                -Method Post `
-                                -Headers $headers `
-                                -ContentType "application/json" `
-                                -Body $body
-
-                            Write-Host "Webhook sent to Jira successfully."
-                        '''
-                    }
-                }
-            }
+    unsuccessful {
+            echo 'UTBridora BUILD OR TEST FAILED'
+            echo 'Review Console Output and Test Results.'
+            echo 'Jira Bug creation is disabled pending defect verification.'
         }
     }
 }
