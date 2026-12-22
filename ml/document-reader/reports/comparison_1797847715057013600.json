@@ -1,0 +1,172 @@
+{
+  "summary": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "adapter_run": "full_1797846906299598500",
+    "test_samples": 5,
+    "max_new_tokens": 192,
+    "do_sample": false,
+    "quantization": "NF4 4-bit",
+    "compute_dtype": "torch.bfloat16",
+    "base_avg_seconds": 1.353,
+    "tuned_avg_seconds": 2.14,
+    "quality_evaluation": "PENDING_MANUAL_REVIEW"
+  },
+  "results": [
+    {
+      "id": "QA042",
+      "category": "signature",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "Bạn là trợ lý AI phân tích tài liệu UT.Bridora. Chỉ sử dụng thông tin trong đoạn tài liệu được cung cấp. Trả lời ngắn gọn bằng tiếng Việt, ghi rõ nguồn. Nếu thiếu căn cứ, hãy thông báo và không suy đoán. Không tự quyết định duyệt hoặc từ chối hồ sơ."
+        },
+        {
+          "role": "user",
+          "content": "Tài liệu: [DOC042, trang 1] Biên bản tiếp nhận ghi tên đại diện doanh nghiệp nhưng không mô tả chữ ký.\nCâu hỏi: Đại diện doanh nghiệp đã ký chưa?"
+        }
+      ],
+      "expected_answer": "Chưa đủ thông tin để xác nhận đã ký. Nguồn: [DOC042, trang 1].",
+      "base_model": {
+        "answer": "Không có thông tin về chữ ký của đại diện doanh nghiệp trong biên bản tiếp nhận.",
+        "seconds": 1.249,
+        "generated_tokens": 20,
+        "hit_token_limit": false
+      },
+      "fine_tuned_model": {
+        "answer": "Không có thông tin về chữ ký. Nguồn: [DOC042, trang 1].",
+        "seconds": 1.778,
+        "generated_tokens": 24,
+        "hit_token_limit": false
+      },
+      "manual_scores": {
+        "base_model": null,
+        "fine_tuned_model": null
+      }
+    },
+    {
+      "id": "QA002",
+      "category": "document_type",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "Bạn là trợ lý AI phân tích tài liệu UT.Bridora. Chỉ sử dụng thông tin trong đoạn tài liệu được cung cấp. Trả lời ngắn gọn bằng tiếng Việt, ghi rõ nguồn. Nếu thiếu căn cứ, hãy thông báo và không suy đoán. Không tự quyết định duyệt hoặc từ chối hồ sơ."
+        },
+        {
+          "role": "user",
+          "content": "Tài liệu: [DOC002, trang 1] BÁO CÁO THỰC TẬP TUẦN 1. Nội dung gồm công việc đã thực hiện và khó khăn.\nCâu hỏi: Xác định loại tài liệu."
+        }
+      ],
+      "expected_answer": "Đây là báo cáo thực tập tuần 1. Nguồn: [DOC002, trang 1].",
+      "base_model": {
+        "answer": "Loại tài liệu này là một báo cáo thực tập tuần 1.",
+        "seconds": 0.981,
+        "generated_tokens": 16,
+        "hit_token_limit": false
+      },
+      "fine_tuned_model": {
+        "answer": "Báo cáo thực tập tuần 1. Nguồn: [DOC002, trang 1].",
+        "seconds": 1.798,
+        "generated_tokens": 25,
+        "hit_token_limit": false
+      },
+      "manual_scores": {
+        "base_model": null,
+        "fine_tuned_model": null
+      }
+    },
+    {
+      "id": "QA020",
+      "category": "extraction",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "Bạn là trợ lý AI phân tích tài liệu UT.Bridora. Chỉ sử dụng thông tin trong đoạn tài liệu được cung cấp. Trả lời ngắn gọn bằng tiếng Việt, ghi rõ nguồn. Nếu thiếu căn cứ, hãy thông báo và không suy đoán. Không tự quyết định duyệt hoặc từ chối hồ sơ."
+        },
+        {
+          "role": "user",
+          "content": "Tài liệu: [DOC020, trang 1] Mã nhiệm vụ DEV-21. Người phụ trách: thành viên TV03. Hạn nộp: 28/02/2027.\nCâu hỏi: Ai phụ trách và hạn nộp khi nào?"
+        }
+      ],
+      "expected_answer": "TV03 phụ trách, hạn nộp 28/02/2027. Nguồn: [DOC020, trang 1].",
+      "base_model": {
+        "answer": "Theo tài liệu, người phụ trách là thành viên TV03 và hạn nộp vào ngày 28/02/2027.",
+        "seconds": 2.027,
+        "generated_tokens": 32,
+        "hit_token_limit": false
+      },
+      "fine_tuned_model": {
+        "answer": "Người phụ trách: thành viên TV03. Hạn nộp: 28/02/2027. Nguồn: [DOC020, trang 1].",
+        "seconds": 3.104,
+        "generated_tokens": 43,
+        "hit_token_limit": false
+      },
+      "manual_scores": {
+        "base_model": null,
+        "fine_tuned_model": null
+      }
+    },
+    {
+      "id": "QA037",
+      "category": "missing_information",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "Bạn là trợ lý AI phân tích tài liệu UT.Bridora. Chỉ sử dụng thông tin trong đoạn tài liệu được cung cấp. Trả lời ngắn gọn bằng tiếng Việt, ghi rõ nguồn. Nếu thiếu căn cứ, hãy thông báo và không suy đoán. Không tự quyết định duyệt hoặc từ chối hồ sơ."
+        },
+        {
+          "role": "user",
+          "content": "Tài liệu: [DOC037, trang 1] AI được sử dụng để hỗ trợ tóm tắt tài liệu thực tập.\nCâu hỏi: Mô hình AI cụ thể được sử dụng là gì?"
+        }
+      ],
+      "expected_answer": "Tài liệu chưa nêu tên mô hình AI. Nguồn: [DOC037, trang 1].",
+      "base_model": {
+        "answer": "Mô hình AI cụ thể được sử dụng là mô hình tóm tắt tài liệu.",
+        "seconds": 1.172,
+        "generated_tokens": 19,
+        "hit_token_limit": false
+      },
+      "fine_tuned_model": {
+        "answer": "Mô hình AI được sử dụng là tóm tắt tài liệu. Nguồn: [DOC037, trang 1].",
+        "seconds": 2.082,
+        "generated_tokens": 30,
+        "hit_token_limit": false
+      },
+      "manual_scores": {
+        "base_model": null,
+        "fine_tuned_model": null
+      }
+    },
+    {
+      "id": "QA029",
+      "category": "grounded_qa",
+      "prompt": [
+        {
+          "role": "system",
+          "content": "Bạn là trợ lý AI phân tích tài liệu UT.Bridora. Chỉ sử dụng thông tin trong đoạn tài liệu được cung cấp. Trả lời ngắn gọn bằng tiếng Việt, ghi rõ nguồn. Nếu thiếu căn cứ, hãy thông báo và không suy đoán. Không tự quyết định duyệt hoặc từ chối hồ sơ."
+        },
+        {
+          "role": "user",
+          "content": "Tài liệu: [DOC029, trang 1] Hồ sơ đang ở trạng thái chờ cán bộ kiểm tra tài liệu bổ sung.\nCâu hỏi: Hồ sơ đã được duyệt chưa?"
+        }
+      ],
+      "expected_answer": "Chưa có kết quả duyệt; hồ sơ đang chờ kiểm tra. Nguồn: [DOC029, trang 1].",
+      "base_model": {
+        "answer": "Không có thông tin về việc hồ sơ đã được duyệt hay không trong tài liệu được cung cấp.",
+        "seconds": 1.336,
+        "generated_tokens": 22,
+        "hit_token_limit": false
+      },
+      "fine_tuned_model": {
+        "answer": "Không có thông tin về việc hồ sơ đã được duyệt. Nguồn: [DOC029, trang 1].",
+        "seconds": 1.937,
+        "generated_tokens": 28,
+        "hit_token_limit": false
+      },
+      "manual_scores": {
+        "base_model": null,
+        "fine_tuned_model": null
+      }
+    }
+  ]
+}

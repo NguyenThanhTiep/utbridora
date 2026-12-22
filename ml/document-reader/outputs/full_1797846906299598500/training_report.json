@@ -1,0 +1,220 @@
+{
+  "run_id": "full_1797846906299598500",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "mode": "full_training",
+  "epochs": 3,
+  "epoch_logs": [
+    {
+      "epoch": 1,
+      "step": 10,
+      "validation_loss": 0.5554785110167603
+    },
+    {
+      "epoch": 2,
+      "step": 20,
+      "validation_loss": 0.4157256199352777
+    },
+    {
+      "epoch": 3,
+      "step": 30,
+      "validation_loss": 0.33556740386272543
+    }
+  ],
+  "max_length": 256,
+  "learning_rate": 0.0001,
+  "lora_rank": 8,
+  "lora_alpha": 16,
+  "lora_dropout": 0.05,
+  "gradient_accumulation": 4,
+  "training_steps": 30,
+  "used_training_samples": 120,
+  "validation_samples": 5,
+  "validation_loss_before": 0.9073930809746927,
+  "validation_loss_after": 0.33556740386272543,
+  "tracked_weight_change": 0.0029042852111160755,
+  "training_seconds": 40.88,
+  "peak_allocated_vram_mib": 2054.04,
+  "step_logs": [
+    {
+      "step": 1,
+      "loss": 1.0155,
+      "grad_norm": 1.438,
+      "peak_allocated_vram_mib": 1956.93
+    },
+    {
+      "step": 2,
+      "loss": 1.2528,
+      "grad_norm": 1.4365,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 3,
+      "loss": 0.9603,
+      "grad_norm": 1.3652,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 4,
+      "loss": 0.95,
+      "grad_norm": 1.6721,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 5,
+      "loss": 1.0018,
+      "grad_norm": 1.8377,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 6,
+      "loss": 0.8339,
+      "grad_norm": 1.8172,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 7,
+      "loss": 0.7593,
+      "grad_norm": 1.7286,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 8,
+      "loss": 0.928,
+      "grad_norm": 1.6437,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 9,
+      "loss": 0.4779,
+      "grad_norm": 1.9455,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 10,
+      "loss": 1.0294,
+      "grad_norm": 1.3617,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 11,
+      "loss": 0.672,
+      "grad_norm": 1.2566,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 12,
+      "loss": 0.5785,
+      "grad_norm": 1.1117,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 13,
+      "loss": 0.6919,
+      "grad_norm": 1.0992,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 14,
+      "loss": 0.7012,
+      "grad_norm": 1.1801,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 15,
+      "loss": 0.6244,
+      "grad_norm": 1.2875,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 16,
+      "loss": 0.361,
+      "grad_norm": 1.4393,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 17,
+      "loss": 0.7029,
+      "grad_norm": 1.4176,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 18,
+      "loss": 0.7385,
+      "grad_norm": 1.4915,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 19,
+      "loss": 0.6318,
+      "grad_norm": 1.1862,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 20,
+      "loss": 0.7993,
+      "grad_norm": 1.7476,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 21,
+      "loss": 0.6857,
+      "grad_norm": 1.5051,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 22,
+      "loss": 0.4678,
+      "grad_norm": 1.487,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 23,
+      "loss": 0.5779,
+      "grad_norm": 1.5844,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 24,
+      "loss": 0.1856,
+      "grad_norm": 0.7519,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 25,
+      "loss": 0.5237,
+      "grad_norm": 1.5766,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 26,
+      "loss": 0.6542,
+      "grad_norm": 1.6487,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 27,
+      "loss": 0.5001,
+      "grad_norm": 1.4261,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 28,
+      "loss": 0.4132,
+      "grad_norm": 1.1631,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 29,
+      "loss": 0.5698,
+      "grad_norm": 1.6171,
+      "peak_allocated_vram_mib": 2054.04
+    },
+    {
+      "step": 30,
+      "loss": 0.5711,
+      "grad_norm": 1.4374,
+      "peak_allocated_vram_mib": 2054.04
+    }
+  ]
+}

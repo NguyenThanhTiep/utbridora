@@ -1,0 +1,51 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "max_length": 512,
+  "train": {
+    "samples": 40,
+    "min_tokens": 146,
+    "max_tokens": 189,
+    "avg_tokens": 158.43,
+    "over_limit": 0,
+    "categories": {
+      "grounded_qa": 8,
+      "document_type": 8,
+      "signature": 8,
+      "missing_information": 8,
+      "extraction": 8
+    }
+  },
+  "validation": {
+    "samples": 5,
+    "min_tokens": 146,
+    "max_tokens": 164,
+    "avg_tokens": 154.8,
+    "over_limit": 0,
+    "categories": {
+      "extraction": 1,
+      "signature": 1,
+      "missing_information": 1,
+      "document_type": 1,
+      "grounded_qa": 1
+    }
+  },
+  "test": {
+    "samples": 5,
+    "min_tokens": 154,
+    "max_tokens": 180,
+    "avg_tokens": 162.2,
+    "over_limit": 0,
+    "categories": {
+      "signature": 1,
+      "document_type": 1,
+      "extraction": 1,
+      "missing_information": 1,
+      "grounded_qa": 1
+    }
+  },
+  "total_samples": 50,
+  "group_overlap": false,
+  "exact_input_duplicates": false,
+  "status": "PASS"
+}

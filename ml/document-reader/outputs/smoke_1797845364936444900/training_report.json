@@ -1,0 +1,52 @@
+{
+  "run_id": "smoke_1797845364936444900",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "mode": "smoke_test",
+  "max_length": 256,
+  "learning_rate": 0.0001,
+  "lora_rank": 8,
+  "lora_alpha": 16,
+  "lora_dropout": 0.05,
+  "gradient_accumulation": 4,
+  "training_steps": 5,
+  "used_training_samples": 20,
+  "validation_samples": 5,
+  "validation_loss_before": 0.9073930809746927,
+  "validation_loss_after": 0.7561393736013725,
+  "tracked_weight_change": 0.000501953181810677,
+  "training_seconds": 6.25,
+  "peak_allocated_vram_mib": 2021.51,
+  "step_logs": [
+    {
+      "step": 1,
+      "loss": 1.0155,
+      "grad_norm": 1.438,
+      "peak_allocated_vram_mib": 1956.93
+    },
+    {
+      "step": 2,
+      "loss": 1.2528,
+      "grad_norm": 1.4365,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 3,
+      "loss": 0.9603,
+      "grad_norm": 1.3652,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 4,
+      "loss": 0.95,
+      "grad_norm": 1.6721,
+      "peak_allocated_vram_mib": 2021.51
+    },
+    {
+      "step": 5,
+      "loss": 1.0018,
+      "grad_norm": 1.8377,
+      "peak_allocated_vram_mib": 2021.51
+    }
+  ]
+}

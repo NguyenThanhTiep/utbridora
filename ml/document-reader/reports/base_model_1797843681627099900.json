@@ -1,0 +1,11 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "quantization": "NF4 4-bit",
+  "compute_dtype": "torch.bfloat16",
+  "question": "[HS01, trang 2] Đơn đăng ký thực tập. Họ tên: Nguyễn Văn A. Ký và ghi rõ họ tên. Chỉ dựa trên đoạn trích trên, hãy trả lời: Có đủ căn cứ để xác nhận sinh viên đã ký đơn hay chưa? Ghi rõ nguồn và không suy đoán.",
+  "answer": "Không có đủ căn cứ để xác nhận sinh viên đã ký đơn theo thông tin cung cấp trong đoạn trích. Để xác nhận việc này, cần xem xét các yếu tố sau:\n\n1. Sự xuất hiện của chữ ký rõ ràng và chính xác.\n2. Việc ký bằng tay của người được yêu cầu (sinh viên).\n3. Sự rõ ràng và chính xác của nội dung ký.\n4. Sự đồng ý của sinh viên về việc ký.\n\nNếu tất cả các yếu tố này đều đúng, thì có thể coi là sinh viên đã ký đơn. Tuy nhiên, nếu bất kỳ một trong",
+  "inference_seconds": 6.99,
+  "peak_allocated_vram_mib": 1472.2
+}
