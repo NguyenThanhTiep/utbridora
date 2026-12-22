@@ -1,0 +1,14 @@
+{
+  "request_id": "demo-question",
+  "conversation_id": "demo-session",
+  "message": "Hạn nộp là ngày nào?",
+  "locale": "vi-VN",
+  "context": {
+    "current_screen": "demo",
+    "document_ids": [
+      "DEMO-001"
+    ],
+    "allowed_operations": []
+  },
+  "history": []
+}

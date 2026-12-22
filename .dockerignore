@@ -3,6 +3,7 @@
 target
 web-demo
 docs
+ai-local-assistant
 *.log
 .local-demo-backups
 .local-data

@@ -1,5 +1,7 @@
 # UT.Bridora – Team 1 Core Platform
 
+[Local AI Virtual Assistant — sơ đồ thư mục, phiếu giao việc và cách chạy](ai-local-assistant/README.md)
+
 Nền tảng dùng chung cho T2–T5: xác thực, phân quyền theo tổ chức, quản lý tài khoản, audit log và giao diện quản trị tiếng Việt.
 
 Repository: [NguyenThanhTiep/utbridora](https://github.com/NguyenThanhTiep/utbridora) — private; thành viên cần được cấp quyền truy cập.

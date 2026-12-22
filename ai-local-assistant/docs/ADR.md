@@ -1,0 +1,7 @@
+# Quyết định kiến trúc G0
+
+1. Tái sử dụng PortalAssistant, AssistantController, LocalAssistantEngine và DemandEditor. Java quản lý phiên, scope, memory có hạn, danh mục, kiểm tra output và lưu. Chỉ thêm adapter nội bộ có thể tắt riêng. Giữ các nhánh public và T3 tương thích.
+2. Một trợ lý, một model sinh chính, một embedding. Giữ runtime Hậu Python 3.11 riêng và V1 Hưng Python 3.12 riêng trong pilot. Ưu tiên bọc hàm retrieval hiện có và gọi /v1/analyze. Chỉ thêm dịch vụ khi cần ranh giới tiến trình. Chưa chốt provider structured generation cho draft. Không dùng đường Gemini khi local lỗi.
+3. Xem [sơ đồ thư mục G0](../README.md). Hậu chọn mã từ ml/document-reader của 238eda6 vào src/model. Hưng chọn V1 từ ai-service/ai-local của 01c0e19 vào src/rag. Toàn đặt phần điều phối Python ở src/assistant và tích hợp Java, UI tại module hiện có. Quang sở hữu qa/ và đề xuất overlay riêng. Thuận giữ contracts/. Các đích tương đối này đều nằm trong ai-local-assistant/. Mỗi phần nhập từ PoC đi qua PR riêng.
+4. Model, SQLite và lịch sử thật ở kho được duyệt. G0 dùng fixture trong Git, mock loopback và môi trường riêng. Hoãn migration, thay đổi quyền, release và production cho tới khi được duyệt theo AGENTS.
+5. Rollback G0 bằng dừng mock, gỡ cấu hình thử khỏi phiên và dùng lại đường Java cũ. Khi có PR tích hợp, lưu SHA đã biết hoạt động, manifest và cách tắt adapter, thử hồi quy trước khi công bố.

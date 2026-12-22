@@ -1,0 +1,12 @@
+{
+  "request_id": "demo-forbidden",
+  "conversation_id": "demo-session",
+  "message": "Thử khác phạm vi",
+  "locale": "vi-VN",
+  "context": {
+    "current_screen": "demo",
+    "document_ids": [],
+    "allowed_operations": []
+  },
+  "history": []
+}

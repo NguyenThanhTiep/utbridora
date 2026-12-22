@@ -1,0 +1,41 @@
+# Setup, Git và công cụ
+
+## Chạy gói họp độc lập
+
+Mở PowerShell tại gốc repo hoặc gốc gói giải nén, nơi có AGENTS.md và thư mục ai-local-assistant. Cần Python 3.11 hoặc 3.12. Dùng `python` trỏ vào môi trường đã chọn. Mock dùng thư viện chuẩn, không cần GPU, không tải model. Chạy kiểm tra trước, sau đó mở server.
+
+```powershell
+python --version
+python -B ai-local-assistant/qa/test_mock.py
+python -B ai-local-assistant/qa/mock.py
+```
+
+Mở terminal thứ hai tại cùng thư mục. Khóa dưới đây là giá trị công khai của mock, chỉ dùng ở loopback.
+
+```powershell
+$headers = @{'X-AI-Token'='demo-only'}
+Invoke-RestMethod http://127.0.0.1:18093/ready
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:18093/internal/v1/chat -Headers $headers -ContentType 'application/json; charset=utf-8' -InFile ai-local-assistant/contracts/examples/draft.json
+```
+
+Kiểm tra `model_version=mock-v0.1`, `status=needs_clarification`, số lượng 5 và cờ xác nhận. Dừng bằng Ctrl+C. Nếu bận cổng, kiểm tra terminal đã chạy trước đó. Không dừng dịch vụ khác. Các file question, absent, forbidden và busy cho phép thử những trạng thái còn lại.
+
+## Tách nhánh sau khi có SHA G0
+
+Chạy từ checkout repo. Ghi nhận trạng thái trước. Nếu đang sửa dở hoặc nhánh đích đã tồn tại, giữ công việc, báo Thuận và đồng bộ có review.
+
+```powershell
+git status --short --branch
+git fetch origin
+git log -1 --oneline origin/feature/ai-local-assistant
+```
+
+So sánh SHA với thông báo của Thuận. Chỉ khi khớp và working tree sạch, dùng đúng một lệnh switch trong phiếu cá nhân. Sau khi tạo nhánh, chạy lại mock, kiểm tra diff và chỉ stage file của task. Khi được cấp quyền push nhánh cá nhân, dùng `git push -u origin HEAD` từ đúng nhánh đó. Mở PR có base là nhánh tích hợp. Đồng bộ trên nhánh cá nhân bằng `git merge origin/feature/ai-local-assistant` khi sạch và đã fetch. Báo owner nếu xung đột.
+
+## Môi trường chạy thật
+
+- Web dùng Java 21, Maven Wrapper, Node 24, npm theo lockfile. Dùng MySQL 8.4 local riêng, Flyway hiện hữu. Xem README Core trong checkout. Java 17 không đáp ứng pom. Chạy `java -version`, `node --version`, `docker compose version` để kiểm tra.
+- Hậu dùng môi trường Python riêng theo PoC 3.11. Hưng dùng Python 3.12 theo V1, xem phiếu Hưng. Không trộn với môi trường AI Matching và CI Python 3.12. Ghi lock đã chạy thành công. Chỉ dùng kho dependency được phép.
+- Đối chiếu `src/main/resources/application.yml`. Tắt cloud bằng `AI_EXTERNAL_LLM_ENABLED=false`, tắt log nội dung bằng `ASSISTANT_LOG_QUERY_TEXT=false`. Kiểm tra biến đã truyền tới đúng tiến trình. [Cấu hình mẫu](../.env.example) là tài liệu cấu hình, không được tự nạp bởi ứng dụng.
+- Chạy các tiến trình host cùng máy trong giai đoạn đầu. Container khác host cần địa chỉ nội bộ và luật mạng được duyệt. `127.0.0.1` trong mỗi container trỏ tới chính nó. Không công khai cổng model. Dùng fixture sạch. Bật scanner phù hợp trước khi thử file thật.
+- Thuận/Quang kiểm tra nguyên tắc lưu trữ, khóa cache và máy nhận trước khi phê duyệt artifact. Đưa báo cáo vào [PROGRESS](../team/PROGRESS.md).

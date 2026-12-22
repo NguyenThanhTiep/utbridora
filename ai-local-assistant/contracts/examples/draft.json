@@ -1,0 +1,14 @@
+{
+  "request_id": "demo-draft",
+  "conversation_id": "demo-session",
+  "message": "Tôi cần 5 thực tập sinh Java",
+  "locale": "vi-VN",
+  "context": {
+    "current_screen": "demo",
+    "document_ids": [],
+    "allowed_operations": [
+      "prepare_internship_draft"
+    ]
+  },
+  "history": []
+}

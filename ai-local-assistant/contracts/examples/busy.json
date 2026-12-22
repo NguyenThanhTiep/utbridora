@@ -1,0 +1,12 @@
+{
+  "request_id": "demo-busy",
+  "conversation_id": "demo-session",
+  "message": "Thử model bận",
+  "locale": "vi-VN",
+  "context": {
+    "current_screen": "demo",
+    "document_ids": [],
+    "allowed_operations": []
+  },
+  "history": []
+}

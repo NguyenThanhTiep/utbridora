@@ -1,0 +1,14 @@
+{
+  "request_id": "demo-absent",
+  "conversation_id": "demo-session",
+  "message": "Ai đã duyệt hồ sơ?",
+  "locale": "vi-VN",
+  "context": {
+    "current_screen": "demo",
+    "document_ids": [
+      "DEMO-001"
+    ],
+    "allowed_operations": []
+  },
+  "history": []
+}

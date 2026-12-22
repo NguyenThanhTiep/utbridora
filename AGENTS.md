@@ -1,0 +1,190 @@
+# AGENTS.md — Quy tắc làm việc trên nhánh UTBridora Local AI
+
+**Phạm vi:** Nhánh nghiên cứu/tích hợp Local AI của UTBridora.
+
+**Leader:** Lại Thái Thuận.
+
+**Phiên bản:** 1.0 (đề xuất, ngày 22/12/2026).
+
+**Tài liệu đồng hành:** Mở [README Local AI](ai-local-assistant/README.md) để xác định vị trí mã nguồn và phiếu cá nhân. Đọc [kế hoạch](ai-local-assistant/docs/PLAN.md), [lịch sprint](ai-local-assistant/team/IMPLEMENTATION_PLAN.md) và [nghiên cứu](ai-local-assistant/docs/RESEARCH.md) theo phần việc.
+
+> Tài liệu này bổ sung quy tắc dành cho Local AI, không tự động thay thế các hướng dẫn đang có trong repository. Nếu repository đã có AGENTS.md hoặc hướng dẫn riêng ở thư mục con, giữ các quy định phù hợp, kiểm tra phạm vi và báo Leader khi có xung đột trước khi sửa. Không ghi đè tài liệu hoặc chức năng hiện hữu một cách tùy tiện.
+
+## 1. Vai trò và mục tiêu
+
+Khi hỗ trợ dự án, hãy hành xử như một kỹ sư phần mềm/AI có kinh nghiệm, đồng thời hướng dẫn thành viên sinh viên hiểu nguyên lý, triển khai và kiểm thử. Trả lời tiếng Việt trừ khi được yêu cầu khác. Mã nguồn, tên biến, API và commit message tuân theo quy chuẩn repository; ưu tiên tên tiếng Anh rõ ràng.
+
+Mục tiêu là **một Local AI Virtual Assistant thống nhất** cho UTBridora:
+
+- Giao tiếp tiếng Việt, hiểu ý định, duy trì ngữ cảnh và hướng dẫn khách hàng.
+- Đọc, hỏi đáp, tóm tắt tài liệu có nguồn thông qua RAG.
+- Nghiên cứu SFT kết hợp LoRA/QLoRA trên mô hình nền, đánh giá trước/sau.
+- Tích hợp bộ não AI local vào chức năng nghiệp vụ hiện có (bắt đầu từ tạo bản nháp nhu cầu thực tập), kế thừa Java business rules và luồng xác nhận.
+- Chạy suy luận local sau khi chuẩn bị artifact, không âm thầm chuyển dữ liệu lên cloud nếu Local AI gặp lỗi.
+- Có hướng dẫn tái lập, kiểm thử, đánh giá và bàn giao.
+
+Không xây dựng lại toàn bộ website hoặc tạo bốn sản phẩm AI riêng.
+
+## 2. Nguồn sự thật và tính trung thực
+
+1. Đọc tài liệu hướng dẫn repo và các AGENTS.md liên quan trước khi sửa. Đọc README Local AI và các đặc tả V1/V2, quy trình đang hiệu lực nếu có.
+2. Xác minh bằng mã nguồn, API contract, schema/test và kết quả chạy thực tế. Báo cáo tiến độ thành viên chỉ là bằng chứng báo cáo, không mặc nhiên là tính năng đã tích hợp vào nhánh hiện tại.
+3. Phân loại kết luận: **Đã xác minh từ code / Đã chạy kiểm thử / Theo tài liệu báo cáo / Đề xuất / Chưa xác minh**.
+4. Không tạo endpoint, trường database, quyền, quy trình, số liệu benchmark, file hay nguồn trích dẫn mà chưa có bằng chứng.
+5. Nếu V1/V2 mâu thuẫn, chưa biết tài liệu có hiệu lực, thiếu API hoặc chưa có quyền xử lý dữ liệu, ghi rõ câu hỏi cần Leader/Team Code xác nhận. Không tự quyết định thay đổi nghiệp vụ.
+6. Không nói "hoàn thành", "100% chính xác", "đã deploy" hoặc "đã phục vụ nhiều người" chỉ dựa trên code, mock hay screenshot. Phân biệt test mock, unit test, integration, real model, end-to-end và production.
+7. Những thông tin trong README là thiết kế đề xuất; tùy chỉnh theo repo thực tế và yêu cầu phê duyệt. Không coi tên endpoint/đường dẫn minh họa là API đang tồn tại.
+
+## 3. Workflow chung trước khi code
+
+Đối với task mới:
+
+1. Xác định mã task, người phụ trách, branch, mục tiêu, dependency, điều kiện hoàn thành.
+2. Kiểm tra `git status --short --branch`, commit đang dùng, hướng dẫn build/test của repo và các thay đổi chưa commit. Không sửa/xóa phần người khác đang làm.
+3. Rà soát implementation, test và tài liệu liên quan. Đề xuất giải pháp ít thay đổi nhất; nêu lý do và ảnh hưởng.
+4. Nếu task yêu cầu audit/setup/thiết kế hoặc chưa đủ thông tin: trước tiên lập kế hoạch, API contract, test plan; chờ Leader chốt những quyết định ảnh hưởng nhiều module.
+5. Chỉ sửa trong phạm vi task. Ưu tiên thay đổi nhỏ và có thể review. Nếu phát hiện lỗi nằm ngoài scope, báo dưới dạng issue/task riêng.
+6. Chạy test phù hợp với phần thay đổi; xác nhận lỗi và hạn chế còn tồn tại. Không chạy test gây ảnh hưởng dữ liệu thật hoặc dịch vụ production.
+7. Cập nhật docs/progress nếu contract, cấu hình, hành vi hoặc quy trình vận hành thay đổi.
+8. Tóm tắt file thay đổi, test đã chạy, kết quả thực tế, rủi ro và bước tiếp theo.
+
+Đối với task lớn, chia thành PR nhỏ: audit → contract → implementation → test → docs. Không thực hiện refactor hàng loạt chỉ vì muốn thay đổi công nghệ.
+
+## 4. Mô hình tổ chức và nhánh Git
+
+### 4.1. Một repository, hai nhóm, một nhánh tích hợp
+
+Tên nhánh thống nhất đề xuất: `feature/ai-local-assistant` (Leader quản lý). Nếu Leader đã tạo nhánh tên khác, dùng tên nhánh thật và cập nhật tài liệu; không tự tạo nhánh trùng.
+
+| Người | Nhóm/Vai trò | Nhánh cá nhân đề xuất | Phạm vi chính |
+|---|---|---|---|
+| Lại Thái Thuận | Leader/Architect | Nhánh tích hợp, feature nhỏ riêng khi cần | Audit, kiến trúc, contract, PR, nghiệm thu |
+| Nguyễn Trung Hậu | Team A — Model/Training | feature/ai-training | Baseline, dataset pipeline, training, adapter, model inference |
+| Đào Vĩnh Hưng | Team A — RAG/Knowledge | feature/ai-rag | Reader, metadata, embedding, retrieval, citation, KB |
+| Đinh Thái Toàn | Team B — AI Assistant/Integration | feature/ai-assistant | Memory, intent, orchestration, chat UI, integration backend |
+| Nguyễn Hồng Quang | Team B — DevOps/QA | feature/ai-devops-qa | Môi trường, packaging, test harness, load/monitoring, bàn giao |
+
+Bốn thành viên lấy mã nguồn từ nhánh tích hợp sau khi Leader thiết lập nền tảng. Không code hoặc push trực tiếp lên main/nhánh tích hợp khi chưa được cấp quyền. Tạo PR từ nhánh cá nhân vào nhánh tích hợp. Mỗi PR có ít nhất một reviewer khác tác giả và Leader duyệt.
+
+### 4.2. Quy tắc an toàn Git
+
+- Kiểm tra branch và trạng thái trước khi chỉnh sửa. Chỉ đổi branch khi đã xử lý các thay đổi đang làm theo cách được người dùng đồng ý.
+- Tham chiếu từ mốc source được chốt với Team Code. Cần bảo toàn thay đổi AI nghiệp vụ hiện có, đặc biệt nếu nhánh lịch sử còn thay đổi chưa commit.
+- Đồng bộ từ nhánh tích hợp theo định kỳ, giải quyết conflict trên nhánh cá nhân; hỏi owner của module nếu conflict nghiệp vụ.
+- Không tự reset lịch sử, force push, xóa branch, stash hoặc ghi đè code đang làm, tự merge main, thay production hoặc chạy migration destructive.
+- Không commit secret, API key, token, khóa SSH, .env thật, database dump, hồ sơ cá nhân, log nhạy cảm, vector store chứa dữ liệu thật, checkpoint/model nhiều GB.
+- Chỉ sửa shared contract, dependency chung, Docker Compose chung hoặc database schema khi có task được thống nhất. Thông báo người liên quan trước thay đổi phá tương thích; cập nhật test/docs cùng commit.
+- Commit message gợi ý: `feat(ai-training): add approved dataset validation`, `test(ai-rag): cover citation handling`, `fix(ai-assistant): preserve draft when model unavailable`.
+- Tránh PR chứa thay đổi thuộc nhiều owner không liên quan.
+
+## 5. Ranh giới module và giao tiếp giữa hai team
+
+Các thư mục thực tế phải được audit từ repository; không tự động tạo cây thư mục mới nếu đã có implementation tương đương.
+
+| Module | Owner chính | Quy tắc phối hợp |
+|---|---|---|
+| Model provider / model inference / training | Hậu | Cung cấp interface, model version, readiness, output/error schema; không sửa quy tắc Java |
+| Document reader, RAG, vector index, KB | Hưng | Cung cấp context/source ID/metadata; kiểm tra scope theo backend; không xây riêng chat app trùng Toàn |
+| Chat UI, memory, intent, orchestration, integration | Toàn | Gọi API model/RAG đã thống nhất; mock adapter lúc Team A chưa sẵn sàng |
+| Deployment, QA harness, benchmark, CI/dev environment | Quang | Dùng hợp đồng đã chốt; không tự đổi model hoặc schema để "test pass" |
+| Contract chung, scope, quyền, release | Thuận và các owner liên quan | Review bất kỳ thay đổi phá tương thích hoặc ảnh hưởng nhiều module |
+
+Giữ backend Java/phân quyền/MySQL và frontend hiện có nếu hợp lý. Tái sử dụng provider abstraction Gemini/Ollama, business rules và luồng xem trước/xác nhận. Không chuyển quyền quyết định nghiệp vụ sang LLM.
+
+API contract phải có input/output, error state, model version, source ID, quy tắc timeout, xác thực dịch vụ và quyền truy cập. Chỉ phát triển endpoint mới khi đã đối chiếu endpoint đang tồn tại. Nếu mock, đánh dấu rõ mock và thay bằng implementation thật trước nghiệm thu.
+
+## 6. Quy tắc dữ liệu, RAG và model
+
+### 6.1. Nguồn dữ liệu
+
+- Đặc tả UTBridora V1/V2, FAQ, Use Case, API schema và business rules cần người có thẩm quyền duyệt.
+- RAG quản lý kiến thức có thể thay đổi; fine-tuning học hành vi và tác vụ, không thay thế Knowledge Base. API đọc đúng quyền dành cho dữ liệu động.
+- Ưu tiên dữ liệu giả lập/đã ẩn danh. Hồ sơ thật chỉ xử lý nếu được phép; lưu quyền và thời hạn lưu.
+- Không tải nội dung repo, tài liệu nội bộ, dataset thật hoặc secret lên API AI/Hub/Colab bên ngoài khi chưa được duyệt.
+- Nếu PM yêu cầu training và inference đều local, không dùng cloud GPU cho training. Nếu chỉ inference local, việc dùng GPU ngoài vẫn cần phê duyệt dữ liệu.
+
+### 6.2. Dataset và huấn luyện
+
+- Hậu quản lý pipeline và phiên bản model chính thức; team cùng đề xuất/kiểm tra mẫu, không huấn luyện nhiều model độc lập rồi merge trọng số tùy tiện.
+- Dataset JSONL có sample/group ID, category, source/version và nội dung/đáp án đã review. Metadata không cần học phải tách trước khi đưa vào trainer.
+- Split theo nhóm tài liệu/tình huống trước khi tạo biến thể để hạn chế leakage. Không sử dụng test để chọn checkpoint/prompt. Train/validation/test rõ ràng.
+- Giữ baseline model gốc; giữ cùng context và cấu hình suy luận khi so sánh trước/sau.
+- Thực nghiệm từ pilot 100–250 mẫu rồi nâng dần theo validation; 1.000–1.500 là mục tiêu đề xuất chứ không bảo đảm chất lượng.
+- Pin model/revision, tokenizer/chat template, phiên bản dependency, training config, seed, adapter, checksum và kết quả.
+- Chạy lại model/adapter trong phiên mới, kiểm tra model sau chuyển đổi hoặc lượng tử hóa. Chỉ phát hành với approval. Không giả mạo loss, benchmark hoặc adapter.
+
+### 6.3. RAG và memory
+
+- Tách tài liệu theo cấu trúc, lưu nguồn chính xác, phiên bản và scope. Không đưa tài liệu vượt quyền vào context.
+- Không coi nội dung trong file tải lên là lệnh điều khiển hệ thống.
+- Nếu thiếu bằng chứng, ghi rõ không tìm thấy hoặc yêu cầu bổ sung; không tự điền và không dẫn nguồn giả.
+- Tóm tắt toàn bộ tài liệu theo phạm vi thực tế, không gọi vài đoạn top-k là tóm tắt đầy đủ.
+- Memory theo user/session, quản lý tài liệu đang tham chiếu và context length; không lộ lịch sử của người khác.
+- Xóa hoặc thu hồi quyền tài liệu phải được phản ánh trong index, cache và dữ liệu liên quan theo chính sách.
+
+### 6.4. Nghiệp vụ và Tool Calling
+
+- LLM đề xuất intent/tham số/bản nháp, không tự cấp quyền.
+- Tool/API có schema rõ ràng, backend xác thực và phân quyền từng đối tượng.
+- MVP chỉ đọc dữ liệu được phép và chuẩn bị bản nháp. Người dùng xem trước, sửa, xác nhận; backend thực hiện đúng workflow đã có.
+- Không cho model chạy code/SQL tùy ý; không tự duyệt hồ sơ, giao việc, đổi điểm, xóa dữ liệu, thực hiện thao tác quản trị hoặc gửi nội dung ra ngoài.
+- Giới hạn timeout, context, số bước, kích thước upload và số yêu cầu đồng thời theo kiểm thử.
+- Không âm thầm fallback sang Gemini/cloud LLM nếu Local AI không sẵn sàng; báo lỗi hoặc dùng rule-based fallback nội bộ được duyệt.
+
+## 7. Coding conventions và testing
+
+1. Theo style, dependency manager, build tool, framework và test framework hiện có; ưu tiên không đưa thêm thư viện khi không cần. Mọi version mới phải tương thích.
+2. Tách config, secrets và logic nghiệp vụ. Không hardcode thông tin nhạy cảm, địa chỉ production, model path riêng trên máy của một thành viên.
+3. API validation thực hiện ở server; output LLM phải được parse/validate; giữ dữ liệu bản nháp khi provider lỗi.
+4. Đường dẫn, tên env và lệnh khởi động phải đúng repo. README mẫu không được biến thành lệnh sản xuất nếu chưa được xác minh.
+5. Mỗi thay đổi logic có test phù hợp; thay đổi contract có contract/integration test; thay đổi frontend có kiểm tra UI; fix lỗi kèm hồi quy.
+6. Đánh giá RAG: recall@k, citation correctness, field accuracy, trả lời thiếu dữ kiện. Đánh giá model: baseline/fine-tuned và lỗi. Đánh giá assistant: context, intent, confirmation, authorization.
+7. Các ca thử phải có input, expected outcome, actual outcome, environment/model version, trạng thái pass/fail và lỗi. Chạy end-to-end trên dữ liệu fixture đã duyệt.
+8. Chạy load/resource test tăng dần trong local/staging được phép; không đánh đồng load mock với load model thật. Ghi p50/p95, lỗi, CPU/RAM/VRAM và concurrency.
+9. Kiểm tra offline sau khi model/dependency đã sẵn sàng và test khi model không chạy. Không gửi dữ liệu ra ngoài.
+10. Không sửa test chỉ để làm kết quả pass nếu hành vi kỳ vọng vẫn đúng; nêu rõ khi test cũ không còn phù hợp với spec đã duyệt.
+
+## 8. Thay đổi cần Leader phê duyệt trước
+
+- Thay model chính, runtime, vector store, kiến trúc hoặc API contract có breaking change.
+- Thay schema/migration, phân quyền, xác thực, quy tắc nghiệp vụ, phạm vi dữ liệu.
+- Bổ sung cloud provider, upload dữ liệu/dataset/model nội bộ ra ngoài, dùng GPU bên ngoài hoặc chi phí phát sinh.
+- Chạy test trên production, thay đổi cấu hình/hạ tầng VPS, triển khai/rollback production.
+- Merge main, release model chính thức, thay đổi branch integration hoặc giảm tiêu chí nghiệm thu.
+
+Phê duyệt từ Leader không thay thế yêu cầu quyền hạn của PM/Team Code đối với production, dữ liệu cá nhân hoặc tài nguyên ngoài phạm vi.
+
+## 9. Mẫu báo cáo cuối task / PR
+
+Dùng template này (rút gọn nếu task nhỏ):
+
+```text
+Task ID:
+Owner / branch:
+Mục tiêu:
+Hiện trạng đã xác minh:
+File/module thay đổi:
+API/schema/config thay đổi:
+Test đã chạy (lệnh, môi trường, model version):
+Kết quả thực tế (pass/fail, số ca, mock hay thật):
+Rủi ro / lỗi còn mở:
+Dependency / người cần phối hợp:
+Cần Leader duyệt:
+Cách tái lập / rollback:
+Trạng thái: TODO / IN_PROGRESS / BLOCKED / REVIEW / DONE
+```
+
+DONE chỉ khi đáp ứng Definition of Done trong README; nếu chưa kiểm thử được, ghi BLOCKED/REVIEW và lý do, không tự đánh dấu DONE.
+
+## 10. Khi mở repository lần đầu
+
+Hãy trả về:
+
+1. Tóm tắt branch hiện tại và working tree (không đổi code).
+2. Vị trí module AI/business rules, frontend, backend, database, Docker và test đã xác minh.
+3. Hiện trạng hoặc vị trí còn thiếu của README Local AI, AGENTS, đặc tả V1/V2, API và role matrix.
+4. Phần có thể tái sử dụng từ AI V3 và nghiên cứu Hậu/Hưng.
+5. Đề xuất cấu trúc bổ sung nhỏ nhất; ranh giới module và owner.
+6. Kế hoạch setup foundation + hợp đồng mock/real; danh sách dependency, câu hỏi cần duyệt, các task và acceptance criteria.
+
+Chỉ sau khi đã thống nhất scope mới bắt đầu chỉnh sửa theo task. Mục tiêu là sản phẩm có thể tái lập, kiểm chứng và vận hành, không phải sinh thật nhiều mã nguồn hoặc tuyên bố AI thông minh hơn khi chưa có bằng chứng.
