@@ -1,4 +1,5 @@
 // UTBridora CI/CD - Jira-aware multibranch pipeline (UCCT-*).
+// One webhook per failed test, with a stable SHA-256 fingerprint across controllers.
 // Runs on the existing Windows agent. No webhook secrets in source.
 def runCiCommand(String command, String logFile, String stepName, String failureVariable) {
     int code = bat(returnStatus: true, script: """@echo off
@@ -178,7 +179,7 @@ pipeline {
                     (currentBuild.currentResult in ['FAILURE', 'UNSTABLE'])) {
 
                     env.CI_FINAL_STATUS = currentBuild.currentResult
-                    echo 'Build/test unsuccessful - Sending detailed Jira Bug webhook'
+                    echo 'Build/test unsuccessful - Checking failed test cases for Jira reporting'
 
                     withCredentials([
                         string(
@@ -222,13 +223,26 @@ pipeline {
                                 return $result
                             }
 
+                            # A test identity is independent of build, commit, machine and Jira task.
+                            # Use an unambiguous JSON tuple; do not include changing error/stack text.
+                            function Get-TestFingerprint([string]$module, [string]$class, [string]$name) {
+                                $identity = ConvertTo-Json -InputObject @('utbridora-test-v1', $module, $class.Trim(), $name.Trim()) -Compress
+                                $sha = [System.Security.Cryptography.SHA256]::Create()
+                                try {
+                                    $bytes = [System.Text.Encoding]::UTF8.GetBytes($identity)
+                                    return ([System.BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLowerInvariant()
+                                } finally {
+                                    $sha.Dispose()
+                                }
+                            }
+
                             # Parse JUnit XML without counting nested suites twice.
                             function Read-JunitReports($files, [string]$module) {
                                 $total = 0
                                 $failed = 0
                                 $skipped = 0
                                 $parsed = 0
-                                $details = @()
+                                $failures = @()
                                 $warnings = @()
 
                                 foreach ($file in @($files)) {
@@ -251,20 +265,34 @@ pipeline {
 
                                             if ($null -ne $failure) {
                                                 $failed++
-                                                if ($details.Count -lt 5) {
-                                                    $class = Safe-Text ($case.GetAttribute('classname')) 180
-                                                    $name = Safe-Text ($case.GetAttribute('name')) 180
-                                                    $fileName = Safe-Text ($case.GetAttribute('file')) 180
-                                                    $errorType = Safe-Text ($failure.GetAttribute('type')) 100
-                                                    $message = Safe-Text ($failure.GetAttribute('message')) 500
-                                                    $stack = Safe-Text ($failure.InnerText) 700
+                                                $rawClass = [string]$case.GetAttribute('classname')
+                                                $rawName = [string]$case.GetAttribute('name')
+                                                if ([string]::IsNullOrWhiteSpace($rawClass)) {
+                                                    $suite = $case.SelectSingleNode("ancestor::*[local-name()='testsuite'][1]")
+                                                    if ($null -ne $suite) { $rawClass = [string]$suite.GetAttribute('name') }
+                                                }
+                                                if ([string]::IsNullOrWhiteSpace($rawName)) {
+                                                    $warnings += "[$module] Failed test has no name; see Jenkins test report."
+                                                    continue
+                                                }
 
-                                                    $entry = "[$module] $class / $name"
-                                                    if ($fileName) { $entry += "$nl    File: $fileName" }
-                                                    if ($errorType) { $entry += "$nl    Type: $errorType" }
-                                                    if ($message) { $entry += "$nl    Message: $message" }
-                                                    if ($stack) { $entry += "$nl    Detail: $stack" }
-                                                    $details += $entry
+                                                $fingerprint = Get-TestFingerprint $module $rawClass $rawName
+                                                $class = Safe-Text $rawClass 180
+                                                $name = Safe-Text $rawName 180
+                                                $fileName = Safe-Text ($case.GetAttribute('file')) 180
+                                                $errorType = Safe-Text ($failure.GetAttribute('type')) 100
+                                                $message = Safe-Text ($failure.GetAttribute('message')) 500
+                                                $stack = Safe-Text ($failure.InnerText) 700
+
+                                                $entry = "[$module] $class / $name"
+                                                if ($fileName) { $entry += "$nl    File: $fileName" }
+                                                if ($errorType) { $entry += "$nl    Type: $errorType" }
+                                                if ($message) { $entry += "$nl    Message: $message" }
+                                                if ($stack) { $entry += "$nl    Detail: $stack" }
+                                                $failures += @{
+                                                    fingerprint = $fingerprint
+                                                    testName = Safe-Text ("[$module] $class / $name") 180
+                                                    detail = $entry
                                                 }
                                             } elseif ($null -ne $skip) {
                                                 $skipped++
@@ -276,10 +304,6 @@ pipeline {
                                     }
                                 }
 
-                                if ($failed -gt $details.Count) {
-                                    $details += "[$module] $($failed - $details.Count) additional failures; see Jenkins test report."
-                                }
-
                                 return @{
                                     module = $module
                                     reports = $parsed
@@ -287,7 +311,7 @@ pipeline {
                                     passed = $total - $failed - $skipped
                                     failed = $failed
                                     skipped = $skipped
-                                    details = $details
+                                    failures = $failures
                                     warnings = $warnings
                                 }
                             }
@@ -352,58 +376,75 @@ pipeline {
                                 }
                             }
 
-                            $caseDetails = @($be.details) + @($fe.details)
-                            if ($caseDetails.Count -gt 0) {
-                                $errorLines += 'FAILED TEST CASES'
-                                $errorLines += $caseDetails
-                            } elseif (-not $env:CI_BE_FAILURE -and -not $env:CI_FE_FAILURE) {
-                                $errorLines += "Last pipeline stage: $env:CI_STAGE. No failed test case was recorded; check the console or report publication."
+                            $failedCases = @($be.failures) + @($fe.failures)
+                            if ($failedCases.Count -eq 0) {
+                                # No reliable testcase identity: keep the build failed and logs
+                                # available locally, but do not create a misleading product Bug.
+                                Write-Host 'No identifiable failed JUnit testcase; no automatic Jira Bug sent.'
+                                exit 0
                             }
-
-                            $errorText = Safe-Text ($errorLines -join $nl) 12000
-
-                            $body = @{
-                                jobName = $env:JOB_NAME
-                                buildNumber = $env:BUILD_NUMBER
-                                status = $env:CI_FINAL_STATUS
-                                error = $errorText
-                                buildUrl = $env:BUILD_URL
-                                jiraTask = $env:JIRA_ISSUE_KEY
-                                branchName = $env:BRANCH_NAME
-                                backendTotal = $be.total
-                                backendPassed = $be.passed
-                                backendFailed = $be.failed
-                                backendSkipped = $be.skipped
-                                frontendTotal = $fe.total
-                                frontendPassed = $fe.passed
-                                frontendFailed = $fe.failed
-                                frontendSkipped = $fe.skipped
-                            } | ConvertTo-Json -Compress -Depth 5
 
                             $headers = @{
                                 'X-Automation-Webhook-Token' = $env:JIRA_WEBHOOK_SECRET
                             }
 
-                            try {
-                                $response = Invoke-WebRequest `
-                                    -Uri $env:JIRA_WEBHOOK_URL `
-                                    -Method Post `
-                                    -Headers $headers `
-                                    -ContentType 'application/json; charset=utf-8' `
-                                    -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) `
-                                    -UseBasicParsing `
-                                    -TimeoutSec 30 `
-                                    -MaximumRedirection 0
+                            # A repeated testcase within one build is reported just once.
+                            # Jira Automation handles matching across different Jenkins installations.
+                            $sentFingerprints = @{}
+                            $sendErrors = 0
+                            foreach ($caseFailure in $failedCases) {
+                                $fingerprint = [string]$caseFailure.fingerprint
+                                if ($sentFingerprints.ContainsKey($fingerprint)) { continue }
+                                $sentFingerprints[$fingerprint] = $true
 
-                                Write-Host "Jira webhook HTTP status: $($response.StatusCode)"
-                            }
-                            catch {
-                                Write-Host "Jira webhook error: $($_.Exception.GetType().FullName)"
-                                if ($_.Exception.Response) {
-                                    Write-Host "HTTP Status: $([int]$_.Exception.Response.StatusCode)"
+                                $caseLines = @($errorLines) + @(
+                                    'FAILED TEST CASE',
+                                    $caseFailure.detail
+                                )
+                                $errorText = Safe-Text ($caseLines -join $nl) 12000
+                                $body = @{
+                                    jobName = $env:JOB_NAME
+                                    buildNumber = $env:BUILD_NUMBER
+                                    status = $env:CI_FINAL_STATUS
+                                    error = $errorText
+                                    buildUrl = $env:BUILD_URL
+                                    jiraTask = $env:JIRA_ISSUE_KEY
+                                    branchName = $env:BRANCH_NAME
+                                    bugFingerprint = $fingerprint
+                                    testName = $caseFailure.testName
+                                    backendTotal = $be.total
+                                    backendPassed = $be.passed
+                                    backendFailed = $be.failed
+                                    backendSkipped = $be.skipped
+                                    frontendTotal = $fe.total
+                                    frontendPassed = $fe.passed
+                                    frontendFailed = $fe.failed
+                                    frontendSkipped = $fe.skipped
+                                } | ConvertTo-Json -Compress -Depth 5
+
+                                try {
+                                    $response = Invoke-WebRequest `
+                                        -Uri $env:JIRA_WEBHOOK_URL `
+                                        -Method Post `
+                                        -Headers $headers `
+                                        -ContentType 'application/json; charset=utf-8' `
+                                        -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) `
+                                        -UseBasicParsing `
+                                        -TimeoutSec 30 `
+                                        -MaximumRedirection 0
+
+                                    Write-Host "Jira webhook HTTP status: $($response.StatusCode) fingerprint: $fingerprint"
                                 }
-                                exit 1
+                                catch {
+                                    $sendErrors++
+                                    Write-Host "Jira webhook error: $($_.Exception.GetType().FullName) fingerprint: $fingerprint"
+                                    if ($_.Exception.Response) {
+                                        Write-Host "HTTP Status: $([int]$_.Exception.Response.StatusCode)"
+                                    }
+                                }
                             }
+                            Write-Host "Unique failed tests reported/attempted: $($sentFingerprints.Count); webhook errors: $sendErrors"
+                            if ($sendErrors -gt 0) { exit 1 }
                         '''
                     }
                 } else {
