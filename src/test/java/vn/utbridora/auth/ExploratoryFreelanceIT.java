@@ -78,8 +78,8 @@ class ExploratoryFreelanceIT {
 
             boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
             var command = windows
-                ? List.of("cmd.exe", "/c", "npx.cmd", "--no-install", "playwright", "test", "tests/qa-exploratory.spec.ts", "--repeat-each=2")
-                : List.of("npx", "--no-install", "playwright", "test", "tests/qa-exploratory.spec.ts", "--repeat-each=2");
+                ? List.of("cmd.exe", "/c", "npx.cmd", "--no-install", "playwright", "test", "--config", "playwright.exploratory.config.ts", "--repeat-each=2")
+                : List.of("npx", "--no-install", "playwright", "test", "--config", "playwright.exploratory.config.ts", "--repeat-each=2");
             var runner = new ProcessBuilder(command).directory(new File("web-demo"));
             var env = runner.environment();
             env.put("API_PROXY_TARGET", "http://127.0.0.1:" + port);
