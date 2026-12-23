@@ -180,7 +180,8 @@ pipeline {
                     env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
                     env.CI_JIRA_FL_KEYS = fields[2].substring(10)
                     env.JIRA_ISSUE_KEY = fields[3].substring(7)
-                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
+                    def manualBasicOnly = (env.CI_MANUAL_CONFIRMED == 'true' && env.CI_MANUAL_SUITE == 'BASIC' && !(env.CI_MANUAL_KEYS ?: '').toUpperCase().tokenize(',; ').any { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] })
+                    def qa05Keys = manualBasicOnly ? [] : env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
                     env.CI_QA05_KEYS = qa05Keys.unique().join(',')
                     env.CI_JIRA_BASIC_KEYS = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + qa05Keys).unique().join(',')
                     def qa05Suites = []
@@ -1206,9 +1207,11 @@ exit /b %CI_EXIT%
         }
 
         success {
-            echo "All selected tests passed (mode: ${env.CI_TEST_MODE}) - No Jira Bug created"
-            if (env.CI_TEST_MODE == 'QUICK') {
-                echo 'QUICK is not a full GitHub Actions verification; use FULL before final acceptance.'
+            script {
+                echo "All selected tests passed (mode: ${env.CI_TEST_MODE}) - No Jira Bug created"
+                if (env.CI_TEST_MODE == 'QUICK') {
+                    echo 'QUICK is not a full GitHub Actions verification; use FULL before final acceptance.'
+                }
             }
         }
     }
