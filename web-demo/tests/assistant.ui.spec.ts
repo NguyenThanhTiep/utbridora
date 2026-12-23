@@ -79,3 +79,150 @@ test('portal assistant opens a status page without losing the current portal sco
   await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
   await expect(log).toContainText('Mở Hợp tác để xem trạng thái mới nhất.');
 });
+
+test.describe('Local AI G1 fixture', () => {
+  const org = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/**', route => route.fulfill({ json: { content: [], totalPages: 0 } }));
+    await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+      userId: 'assistant-fixture-user', email: 'demo@example.test', displayName: 'Demo HR',
+      memberships: [{ role: 'ENTERPRISE', organizationId: org }],
+    } }));
+    await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [
+      { role: 'ENTERPRISE', organizationId: org, permissions: ['cooperation:enterprise:create'] },
+    ] }));
+    await page.route('**/api/v1/cooperation/organizations', route => route.fulfill({ json: [{ id: org, name: 'Demo', type: 'ENTERPRISE' }] }));
+    await page.route('**/api/v1/auth/csrf', route => route.fulfill({ json: {
+      headerName: 'X-CSRF-TOKEN', token: 'fixture-csrf',
+    } }));
+  });
+
+  test('previews 5 Java interns, edits to 7 and cancels without a demand write', async ({ page }, testInfo) => {
+    const writes: string[] = [];
+    await page.route('**/api/v1/enterprise/demands**', route => {
+      if (route.request().method() !== 'GET') writes.push(route.request().method());
+      return route.fulfill({ json: { content: [], totalPages: 0 } });
+    });
+    await page.route('**/api/v1/assistant/chat', route => {
+      expect(route.request().headers()['x-csrf-token']).toBe('fixture-csrf');
+      expect(route.request().postDataJSON().message).toBe('Tuyển 5 thực tập sinh Java');
+      return route.fulfill({ json: {
+        mode: 'mock', intent: 'create_internship_draft', confidence: 0, actions: [], suggestions: [], alternatives: [],
+        reply: 'Bạn muốn tuyển sinh viên trường nào và trong học kỳ nào?',
+        fixture: { modelVersion: 'mock-v0.1', draft: { quantity: 5, skillCandidates: ['Java'] }, source: null },
+      } });
+    });
+    await page.goto('/enterprise/overview?orgId=' + org);
+    await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+    await page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }).fill('Tuyển 5 thực tập sinh Java');
+    await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
+    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+    await expect(log).toContainText('Bạn muốn tuyển sinh viên trường nào và trong học kỳ nào?');
+    await expect(log).toContainText('mock-v0.1');
+    await log.getByRole('button', { name: 'Xem trước bản nháp' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Bản xem trước nhu cầu' });
+    const quantity = dialog.getByRole('spinbutton', { name: 'Số lượng vị trí' });
+    await expect(quantity).toHaveValue('5');
+    await expect(dialog).toContainText('Gợi ý kỹ năng cần đối chiếu danh mục: Java');
+    await quantity.fill('7');
+    await expect(quantity).toHaveValue('7');
+    await expect(dialog.getByRole('button', { name: 'Lưu bản nháp' })).toHaveCount(0);
+    await dialog.screenshot({ path: testInfo.outputPath('g1-preview.png') });
+    await dialog.getByRole('button', { name: 'Hủy xem trước' }).click();
+    await expect(dialog).toHaveCount(0);
+    await log.getByRole('button', { name: 'Xem trước bản nháp' }).click();
+    await expect(quantity).toHaveValue('5');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    expect(writes).toEqual([]);
+  });
+
+  test('shows fixture failures and preserves each question', async ({ page }) => {
+    const failures = new Map([
+      ['Thử model bận', { status: 503, errorCode: 'ASSISTANT_FIXTURE_BUSY', message: 'Trợ lý thử nghiệm đang bận' }],
+      ['Thử khác phạm vi', { status: 403, errorCode: 'ASSISTANT_FIXTURE_FORBIDDEN', message: 'Yêu cầu nằm ngoài phạm vi thử nghiệm được phép' }],
+      ['Thử phản hồi sai định dạng', { status: 502, errorCode: 'ASSISTANT_FIXTURE_INVALID', message: 'Trợ lý thử nghiệm trả kết quả không hợp lệ' }],
+      ['Thử khi mock đã dừng', { status: 503, errorCode: 'ASSISTANT_FIXTURE_UNAVAILABLE', message: 'Chưa kết nối được trợ lý thử nghiệm' }],
+    ]);
+    await page.route('**/api/v1/assistant/chat', route => {
+      const failure = failures.get(route.request().postDataJSON().message);
+      if (!failure) throw new Error('Unexpected fixture failure case');
+      return route.fulfill({ status: failure.status, json: { errorCode: failure.errorCode } });
+    });
+    await page.goto('/enterprise/overview?orgId=' + org);
+    await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+    const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+    const status = page.getByRole('log', { name: 'Cuộc trò chuyện' }).getByRole('status');
+    for (const [message, { message: expected }] of failures) {
+      await input.fill(message);
+      await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
+      await expect(status).toContainText(expected);
+      await expect(input).toHaveValue(message);
+    }
+    await expect(page.getByRole('button', { name: 'Xem trước bản nháp' })).toHaveCount(0);
+  });
+
+  test('keeps conversation within the current organization and resets the history', async ({ page }) => {
+    const other = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+    await page.route('**/api/v1/auth/me', route => route.fulfill({ json: {
+      userId: 'assistant-fixture-user', email: 'demo@example.test', displayName: 'Demo HR',
+      memberships: [org, other].map(organizationId => ({ role: 'ENTERPRISE', organizationId })),
+    } }));
+    await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [org, other].map(
+      organizationId => ({ role: 'ENTERPRISE', organizationId, permissions: ['cooperation:enterprise:create'] }),
+    ) }));
+    await page.route('**/api/v1/cooperation/organizations', route => route.fulfill({
+      json: [org, other].map((id, index) => ({ id, name: 'Demo ' + index, type: 'ENTERPRISE' })),
+    }));
+
+    const seen: { conversation?: string; organization?: string; history: unknown[] }[] = [];
+    await page.route('**/api/v1/assistant/chat', route => {
+      const headers = route.request().headers();
+      const chat = route.request().postDataJSON();
+      seen.push({ conversation: headers['x-assistant-conversation'], organization: headers['x-organization-id'], history: chat.history });
+      if (chat.message === 'Thử sau khi thu hồi quyền') {
+        return route.fulfill({ status: 403, json: { errorCode: 'ASSISTANT_SCOPE_REVOKED' } });
+      }
+      return route.fulfill({ json: {
+        mode: 'rule', intent: 'document_qa', confidence: 0, actions: [], suggestions: [],
+        reply: 'Kết quả cho ' + chat.message,
+        fixture: { modelVersion: 'mock-v0.1', draft: null, source: null },
+      } });
+    });
+
+    await page.goto('/enterprise/overview?orgId=' + org);
+    const open = page.getByRole('button', { name: 'Mở trợ lý UTBridora' });
+    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+    async function ask(message: string) {
+      await page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }).fill(message);
+      await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
+      await expect(log).toContainText('Kết quả cho ' + message);
+    }
+    await open.click();
+    await ask('Chọn tài liệu DEMO-001');
+    await ask('Còn hạn nộp?');
+    expect(seen[0].organization).toBe(org);
+    expect(seen[0].conversation).toMatch(/^[a-f0-9-]{36}$/);
+    expect(seen[1].conversation).toBe(seen[0].conversation);
+    expect(seen[1].history).toHaveLength(2);
+
+    await page.getByRole('button', { name: 'Xóa lịch sử' }).click();
+    await expect(log).not.toContainText('DEMO-001');
+    await ask('Câu hỏi sau khi xóa lịch sử');
+    expect(seen[2].history).toEqual([]);
+    expect(seen[2].conversation).not.toBe(seen[0].conversation);
+
+    await page.getByRole('combobox', { name: 'Doanh nghiệp đang làm việc' }).selectOption(other);
+    await open.click();
+    await expect(log).not.toContainText('Câu hỏi sau khi xóa lịch sử');
+    await ask('Câu hỏi ở tổ chức mới');
+    expect(seen[3].organization).toBe(other);
+    expect(seen[3].conversation).not.toBe(seen[2].conversation);
+    expect(seen[3].history).toEqual([]);
+
+    await page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }).fill('Thử sau khi thu hồi quyền');
+    await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
+    await expect(log).toContainText('Bạn không có quyền dùng trợ lý trong tổ chức đã chọn.');
+    await expect(log).not.toContainText('Câu hỏi ở tổ chức mới');
+  });
+});

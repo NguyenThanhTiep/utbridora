@@ -1,5 +1,6 @@
 package vn.utbridora.auth.partner;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -9,6 +10,7 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -44,8 +46,17 @@ public class AssistantController {
         }
     }
     public record Action(String label, String type, String target) {}
+    public record DraftPreview(int quantity, List<String> skillCandidates) {}
+    public record Source(String documentId, String version, int page) {}
+    public record FixturePreview(String modelVersion, DraftPreview draft, Source source) {}
     public record Answer(String reply, String mode, String intent, double confidence,
-                         List<Action> actions, List<String> suggestions, List<String> alternatives) {}
+                         List<Action> actions, List<String> suggestions, List<String> alternatives,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) FixturePreview fixture) {
+        public Answer(String reply, String mode, String intent, double confidence,
+                      List<Action> actions, List<String> suggestions, List<String> alternatives) {
+            this(reply, mode, intent, confidence, actions, suggestions, alternatives, null);
+        }
+    }
     public record Feedback(@NotBlank @Size(max = 800) String query,
                            @NotBlank @Size(max = 64) String intent,
                            double confidence,
@@ -60,45 +71,70 @@ public class AssistantController {
     private final AssistantLlmResponder llm;
     private final AssistantLiveStatsService liveStats;
     private final boolean logQueryText;
+    private final AssistantFixtureConversation fixtureConversation;
     private final RateLimit publicLimit = new RateLimit();
     private final RateLimit portalLimit = new RateLimit();
 
     public AssistantController(AssistantKnowledge knowledge, LocalAssistantEngine engine, JdbcTemplate jdbc) {
-        this(knowledge, engine, jdbc, null, null, false);
+        this(knowledge, engine, jdbc, null, null, false, Optional.empty());
     }
 
     @org.springframework.beans.factory.annotation.Autowired
     public AssistantController(AssistantKnowledge knowledge, LocalAssistantEngine engine, JdbcTemplate jdbc,
                                @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLlmResponder llm,
                                @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLiveStatsService liveStats,
-                               @Value("${app.ai.assistant.log-query-text:false}") boolean logQueryText) {
+                               @Value("${app.ai.assistant.log-query-text:false}") boolean logQueryText,
+                               Optional<AssistantFixtureConversation> fixtureConversation) {
         this.knowledge = knowledge;
         this.engine = engine;
         this.jdbc = jdbc;
         this.llm = llm;
         this.liveStats = liveStats;
         this.logQueryText = logQueryText;
+        this.fixtureConversation = fixtureConversation.orElse(null);
     }
 
     @PostMapping("/public-assistant/chat")
     public ResponseEntity<Answer> publicChat(@Valid @RequestBody Chat chat, HttpServletRequest request) {
         publicLimit.check(request.getRemoteAddr());
-        return answer(chat, knowledge.publicContext(chat.audienceHint()));
+        return answer(chat, knowledge.publicContext(chat.audienceHint()), llm);
     }
 
     @PostMapping("/assistant/chat")
-    public ResponseEntity<Answer> portalChat(@Valid @RequestBody Chat chat, @AuthenticationPrincipal AppPrincipal principal) {
+    public ResponseEntity<Answer> portalChat(@Valid @RequestBody Chat chat, @AuthenticationPrincipal AppPrincipal principal,
+            HttpServletRequest request,
+            @RequestHeader(value = "X-Assistant-Conversation", required = false) UUID conversationId,
+            @RequestHeader(value = "X-Organization-Id", required = false) UUID organizationId) {
         if (principal == null) throw new OperationFailure(401, "SESSION_EXPIRED", "Vui lòng đăng nhập lại.", null);
         portalLimit.check(principal.userId());
-        Set<String> roles = activeRoles(principal);
+        String organization = fixtureConversation != null && organizationId != null ? organizationId.toString() : null;
+        Set<String> roles = activeRoles(principal, organization);
         var context = knowledge.portalContext(roles, chat.currentPath(), chat.currentScreen(), chat.subRole());
+        if (fixtureConversation != null) {
+            var session = request.getSession(false);
+            var key = session != null && conversationId != null
+                    ? new AssistantFixtureConversation.Key(session.getId(), principal.userId(), conversationId) : null;
+            if (roles.isEmpty()) {
+                fixtureConversation.discard(key);
+                if (organization != null) {
+                    throw new OperationFailure(403, "ASSISTANT_SCOPE_REVOKED",
+                            "Bạn không có quyền dùng trợ lý trong tổ chức đã chọn.", null);
+                }
+            } else if (!context.publicPage()) {
+                var scope = new AssistantFixtureConversation.Scope(organization, principal.securityVersion(), roles, context.subRole());
+                var fixture = fixtureConversation.answer(chat.message(), context, key, scope);
+                if (fixture.isPresent()) return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(fixture.get());
+            } else {
+                fixtureConversation.discard(key);
+            }
+        }
         if (liveStats != null) {
             var live = liveStats.tryAnswer(principal, context, chat);
             if (live.isPresent()) {
                 return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(live.get());
             }
         }
-        return answer(chat, context);
+        return answer(chat, context, fixtureConversation == null ? llm : null);
     }
 
     @PostMapping("/public-assistant/feedback")
@@ -114,7 +150,7 @@ public class AssistantController {
     public void portalFeedback(@Valid @RequestBody Feedback feedback, @AuthenticationPrincipal AppPrincipal principal) {
         if (principal == null) throw new OperationFailure(401, "SESSION_EXPIRED", "Vui lòng đăng nhập lại.", null);
         portalLimit.check(principal.userId());
-        String scope = activeRoles(principal).stream().findFirst().orElse("AUTHENTICATED");
+        String scope = activeRoles(principal, null).stream().findFirst().orElse("AUTHENTICATED");
         recordLearning(scope, feedback.currentScreen(), feedback.query(), feedback.intent(),
             feedback.confidence(), feedback.helpful() ? "HELPFUL" : "NOT_HELPFUL");
     }
@@ -137,18 +173,22 @@ public class AssistantController {
         }, args);
     }
 
-    private Set<String> activeRoles(AppPrincipal principal) {
-        return Set.copyOf(jdbc.queryForList("""
+    private Set<String> activeRoles(AppPrincipal principal, String organizationId) {
+        String sql = """
             SELECT DISTINCT m.role FROM memberships m JOIN users u ON u.id=m.user_id
             LEFT JOIN organizations o ON o.id=m.organization_id
             WHERE m.user_id=? AND u.security_version=? AND u.status='ACTIVE' AND m.active=TRUE
               AND ((m.role='ADMIN' AND m.organization_id IS NULL)
                 OR (o.status='VERIFIED' AND ((o.type='UNIVERSITY' AND m.role IN ('SCHOOL_STAFF','STUDENT'))
                   OR (o.type='ENTERPRISE' AND m.role='ENTERPRISE'))))
-            """, String.class, principal.userId(), principal.securityVersion()));
+            """;
+        return Set.copyOf(organizationId == null
+                ? jdbc.queryForList(sql, String.class, principal.userId(), principal.securityVersion())
+                : jdbc.queryForList(sql + " AND m.organization_id=?", String.class,
+                        principal.userId(), principal.securityVersion(), organizationId));
     }
 
-    private ResponseEntity<Answer> answer(Chat chat, AssistantKnowledge.Context context) {
+    private ResponseEntity<Answer> answer(Chat chat, AssistantKnowledge.Context context, AssistantLlmResponder llm) {
         Answer local = engine.answer(chat, context);
         Answer result = llm != null ? llm.enhance(chat, context, local).orElse(local) : local;
         if ("OUT_OF_SCOPE".equals(result.intent()) || "CLARIFY".equals(result.intent())) {

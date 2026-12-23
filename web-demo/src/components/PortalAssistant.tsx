@@ -1,12 +1,33 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ApiError, send } from '../api';
+import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { api, ApiError, send } from '../api';
 import { Icon } from '../components';
+import type { DemandPreview } from '../modules/cooperation/demand/DemandEditor';
 import { useBrowserRouting } from '../routing/BrowserRouting';
 import { readRoute } from '../routing/routes';
 import './portal-assistant.css';
 
+const DemandEditor = lazy(async () => {
+  const module = await import('../modules/cooperation/demand/DemandEditor');
+  return { default: module.DemandEditor };
+});
+
+const fixtureErrors: Record<string, string> = {
+  ASSISTANT_FIXTURE_BUSY: 'Trợ lý thử nghiệm đang bận. Vui lòng thử lại.',
+  ASSISTANT_FIXTURE_FORBIDDEN: 'Yêu cầu nằm ngoài phạm vi thử nghiệm được phép.',
+  ASSISTANT_FIXTURE_INVALID: 'Trợ lý thử nghiệm trả kết quả không hợp lệ.',
+  ASSISTANT_FIXTURE_CONTEXT_CHANGED: 'Ngữ cảnh trò chuyện đã đổi. Hãy gửi lại câu hỏi.',
+  ASSISTANT_SCOPE_REVOKED: 'Bạn không có quyền dùng trợ lý trong tổ chức đã chọn.',
+  ASSISTANT_FIXTURE_UNAVAILABLE: 'Chưa kết nối được trợ lý thử nghiệm. Bạn có thể thử lại.',
+};
+
+type Fixture = {
+  modelVersion: string;
+  draft: DemandPreview | null;
+  source: { documentId: string; version: string; page: number } | null;
+};
+
 type Action = { label: string; type: string; target: string };
-type Answer = { reply: string; intent: string; confidence: number; actions: Action[]; suggestions: string[]; alternatives?: string[] };
+type Answer = { mode?: string; fixture?: Fixture; reply: string; intent: string; confidence: number; actions: Action[]; suggestions: string[]; alternatives?: string[] };
 type Turn = {
   role: 'user' | 'assistant';
   content: string;
@@ -16,6 +37,8 @@ type Turn = {
   actions?: Action[];
   alternatives?: string[];
   feedback?: 'helpful' | 'not-helpful';
+  fixture?: Fixture;
+  mode?: string;
 };
 function defaultSuggestionsFor(audience?: string, subRole?: 'HR' | 'MENTOR', currentScreen?: string): string[] {
   const screen = (currentScreen || '').toLowerCase();
@@ -116,7 +139,9 @@ function defaultSuggestionsFor(audience?: string, subRole?: 'HR' | 'MENTOR', cur
   }
 }
 
-export function PortalAssistant({ currentScreen, audience, subRole }: { currentScreen: string; audience?: string; subRole?: 'HR' | 'MENTOR' }) {
+export function PortalAssistant({ currentScreen, audience, subRole, organizationId }: {
+  currentScreen: string; audience?: string; subRole?: 'HR' | 'MENTOR'; organizationId?: string;
+}) {
   const router = useBrowserRouting();
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -125,7 +150,16 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   const [turns, setTurns] = useState<Turn[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(() => defaultSuggestionsFor(audience, subRole, currentScreen));
   const [status, setStatus] = useState('');
-  const request = useRef<object | null>(null);
+  const [preview, setPreview] = useState<DemandPreview | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!preview || !element) return;
+    element.showModal();
+    return () => element.close();
+  }, [preview]);
+  const request = useRef<AbortController | null>(null);
+  const conversation = useRef<string | undefined>(undefined);
   const log = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -140,7 +174,7 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [open, turns, busy, status]);
-  useEffect(() => () => { request.current = null; }, []);
+  useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
 
   function close(restoreFocus = true) {
     setOpen(false);
@@ -148,7 +182,10 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   }
 
   function reset() {
+    request.current?.abort();
     request.current = null;
+    conversation.current = undefined;
+    setPreview(null);
     setTurns([]);
     setInput('');
     setBusy(false);
@@ -159,7 +196,7 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
 
   async function ask(message: string) {
     if (!message || message.length > 800 || request.current) return;
-    const pending = {};
+    const pending = new AbortController();
     request.current = pending;
     const history = turns.slice(-6).map(({ role, content }) => ({ role, content }));
     setTurns(previous => [...previous.slice(-23), { role: 'user', content: message }]);
@@ -169,7 +206,13 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
     try {
       const payload: Record<string, unknown> = { message, history, currentPath: location.pathname, currentScreen };
       if (subRole) payload.subRole = subRole;
-      const answer = await send<Answer>('/assistant/chat', 'POST', payload);
+      conversation.current ??= globalThis.crypto?.randomUUID?.();
+      const headers = new Headers();
+      if (conversation.current) headers.set('X-Assistant-Conversation', conversation.current);
+      if (organizationId) headers.set('X-Organization-Id', organizationId);
+      const answer = await api<Answer>('/assistant/chat', {
+        method: 'POST', body: JSON.stringify(payload), headers, signal: pending.signal,
+      });
       if (request.current !== pending) return;
       if (typeof answer?.reply !== 'string' || !answer.reply.trim()) throw new Error('Empty assistant reply');
       const seenLabel = new Set<string>();
@@ -193,14 +236,23 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
         confidence: answer.confidence,
         actions,
         alternatives,
+        mode: answer.mode,
+        fixture: (answer.mode === 'mock' || answer.mode === 'rule') && answer.fixture?.modelVersion === 'mock-v0.1'
+          ? answer.fixture : undefined,
       }]);
       setSuggestions(Array.isArray(answer.suggestions) && answer.suggestions.length ? answer.suggestions.slice(0, 2) : defaultSuggestionsFor(audience, subRole, currentScreen));
       setStatus('');
     } catch (error) {
       if (request.current !== pending) return;
-      setStatus(error instanceof ApiError && error.status === 429
+      if (error instanceof ApiError && error.errorCode === 'ASSISTANT_SCOPE_REVOKED') {
+        conversation.current = undefined;
+        setTurns([]);
+        setPreview(null);
+      }
+      const fixtureError = error instanceof ApiError && error.errorCode && fixtureErrors[error.errorCode];
+      setStatus(fixtureError || (error instanceof ApiError && error.status === 429
         ? 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.'
-        : 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.');
+        : 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.'));
       setInput(message);
     } finally {
       if (request.current === pending) {
@@ -246,7 +298,7 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
   }
 
   return <aside className="portal-assistant" aria-label="Trợ lý UTBridora" onKeyDown={event => {
-    if (event.key === 'Escape' && open) { event.stopPropagation(); close(); }
+    if (event.key === 'Escape' && open && !preview) { event.stopPropagation(); close(); }
   }}>
     <section id={id} className="portal-assistant-panel" hidden={!open} aria-labelledby={id + '-title'}>
       <header className="portal-assistant-header">
@@ -259,13 +311,21 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
         {turns.length === 0 && <p className="portal-assistant-intro">Bạn cần tìm chức năng hay hướng dẫn thao tác nào?</p>}
         {turns.map((turn, index) => <div className={'portal-assistant-message is-' + turn.role} key={index}>
           <p style={{ whiteSpace: 'pre-line' }}>{turn.content}</p>
+          {turn.fixture && <small>{turn.mode === 'rule' ? 'Quy tắc · dữ liệu mẫu' : 'Mẫu thử'} · {turn.fixture.modelVersion}</small>}
+          {turn.fixture?.source && <p>Nguồn mẫu: {turn.fixture.source.documentId} · {turn.fixture.source.version} · trang {turn.fixture.source.page}</p>}
+          {turn.fixture?.draft && <div className="portal-assistant-jump-list">
+            <p>Gợi ý: {turn.fixture.draft.quantity} thực tập sinh · {turn.fixture.draft.skillCandidates.join(', ')}</p>
+            <button type="button" className="portal-assistant-jump-btn" onClick={() => setPreview(turn.fixture?.draft ?? null)}>
+              Xem trước bản nháp
+            </button>
+          </div>}
           {!!turn.actions?.length && <div className="portal-assistant-jump-list" aria-label="Đi tới màn hình liên quan">
             {turn.actions.map(action => <button key={action.target} type="button" className="portal-assistant-jump-btn" onClick={() => openRoute(action)}>
               <span>Đi tới: {action.label}</span>
               <Icon name="chevron-right" size={14} />
             </button>)}
           </div>}
-          {turn.role === 'assistant' && turn.intent && turn.intent !== 'GREETING' && (index === turns.length - 1 || turn.feedback === 'not-helpful') && (
+          {turn.role === 'assistant' && !turn.fixture && turn.intent && turn.intent !== 'GREETING' && (index === turns.length - 1 || turn.feedback === 'not-helpful') && (
             <div className="portal-assistant-feedback">
               {!turn.feedback ? <>
                 <span className="pa-fb-label">Hữu ích?</span>
@@ -303,6 +363,12 @@ export function PortalAssistant({ currentScreen, audience, subRole }: { currentS
         <button type="submit" disabled={busy || !input.trim()} aria-label="Gửi câu hỏi"><Icon name="arrow-right" size={18} /></button>
       </form>
     </section>
+    {preview && <dialog ref={dialog} className="portal-assistant-preview" aria-label="Bản xem trước nhu cầu"
+      onCancel={event => { event.preventDefault(); setPreview(null); }}>
+      <Suspense fallback={<p role="status">Đang mở bản xem trước…</p>}>
+        <DemandEditor preview={preview} onClose={() => setPreview(null)} />
+      </Suspense>
+    </dialog>}
     <button ref={launch} type="button" className="portal-assistant-launch" aria-expanded={open} aria-controls={id}
       aria-label={open ? 'Thu gọn trợ lý UTBridora' : 'Mở trợ lý UTBridora'} onClick={() => open ? close() : setOpen(true)}>
       <span aria-hidden="true">U</span><Icon name="chat" size={16} />

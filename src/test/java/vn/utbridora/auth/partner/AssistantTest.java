@@ -73,16 +73,16 @@ class AssistantTest {
         var controller = controller();
         var principal = new AppPrincipal("student-id", "student@example.test", null, 2, List.of());
         var chat = new Chat("Tạo nhu cầu rồi làm gì?", List.of(), "ENTERPRISE", "/enterprise/demands", "demands");
-        assertEquals(401, assertThrows(OperationFailure.class, () -> controller.portalChat(chat, null)).status);
-        var answer = controller.portalChat(chat, principal).getBody();
+        assertEquals(401, assertThrows(OperationFailure.class, () -> controller.portalChat(chat, null, new MockHttpServletRequest(), null, null)).status);
+        var answer = controller.portalChat(chat, principal, new MockHttpServletRequest(), null, null).getBody();
         assertEquals("local-ml", answer.mode());
         assertTrue(answer.actions().stream().noneMatch(action -> action.target().startsWith("/enterprise")));
-        var current = controller.portalChat(chat("Trang này dùng để làm gì?", "/nguyen-vong"), principal).getBody();
+        var current = controller.portalChat(chat("Trang này dùng để làm gì?", "/nguyen-vong"), principal, new MockHttpServletRequest(), null, null).getBody();
         assertEquals("/nguyen-vong", current.actions().getFirst().target());
         var multiRole = knowledge.portalContext(Set.of("ENTERPRISE", "SCHOOL_STAFF"), "/school/matching", "school");
         assertEquals("SCHOOL_STAFF", multiRole.role());
         assertTrue(multiRole.topics().stream().flatMap(topic -> topic.actions().stream()).noneMatch(action -> action.target().startsWith("/enterprise")));
-        var forged = controller.portalChat(new Chat("Xem nhật ký kiểm toán Admin", List.of(), null, "/admin/audit", "admin-audit"), principal).getBody();
+        var forged = controller.portalChat(new Chat("Xem nhật ký kiểm toán Admin", List.of(), null, "/admin/audit", "admin-audit"), principal, new MockHttpServletRequest(), null, null).getBody();
         assertTrue(forged.actions().stream().noneMatch(action -> action.target().startsWith("/admin") || action.target().startsWith("/school")));
     }
 

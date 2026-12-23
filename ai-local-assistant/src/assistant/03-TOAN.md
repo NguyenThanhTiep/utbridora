@@ -72,3 +72,44 @@ Suite UI hiện mock API. Bổ sung test user khác scope, gợi ý sai mã kỹ
 Thay `<MÃ TASK>` bằng mã được giao ở trên, ví dụ mã bắt đầu của mình. Dùng lại cho từng task.
 
 > Tôi là Toàn, đang nhận <MÃ TASK> của UTBridora Local AI. Đọc AGENTS.md, ai-local-assistant/README.md, phiếu này và điều kiện mốc liên quan trong ai-local-assistant/team/IMPLEMENTATION_PLAN.md. Dùng mẫu bàn giao tại ai-local-assistant/team/HANDOFF.md. Xác minh branch, SHA, working tree và đầu vào của từng task. Nêu việc làm ngay, việc chờ ai, file dự kiến sửa, cách test và điều kiện bàn giao. Ở G0 trước khi có SHA chung chỉ rà soát và thử môi trường riêng. Giữ hợp đồng Chat/Answer, phiên và quyền tại Java. Phân biệt fixture với kết quả thật. Chỉ ghi bản nháp qua luồng Java sau xác nhận. Chỉ thực hiện phần đã giao trên nhánh đúng, giữ nguyên thay đổi của người khác. Nếu thiếu đầu vào, ghi BLOCKED cho bước đó và làm tiếp phần độc lập. Báo mã task, file, lệnh, máy, version, kết quả thực tế, chế độ MOCK/RULE/REAL_MODEL/E2E, lỗi, cách chạy lại, rollback và người nhận. Không tự chuyển mốc, push, merge, deploy, trả phí hoặc tải dữ liệu ra ngoài.
+
+## Chạy thử G1 trên Portal
+
+Dùng checkout gốc repo và tài khoản doanh nghiệp trên môi trường thử. Mở mock Python trong terminal riêng từ gốc repo.
+
+```sh
+python -B ai-local-assistant/qa/mock.py
+```
+
+Bật thử nghiệm khi chạy Spring Boot trên host với MySQL local. Frontend dùng Vite proxy tới Spring Boot. Ví dụ dưới đây giả định backend dùng cổng 8080.
+
+```sh
+AI_EXTERNAL_LLM_ENABLED=false ./mvnw spring-boot:run '-Dspring-boot.run.arguments=--app.ai.assistant.fixture.enabled=true'
+```
+
+```sh
+cd web-demo
+API_PROXY_TARGET=http://127.0.0.1:8080 npm run dev
+```
+
+- Trong Portal, nhập “Tuyển 5 thực tập sinh Java”. Java gửi nguyên fixture `draft.json` đến mock ở `127.0.0.1:18093`. Portal hiện `mock-v0.1`, số lượng 5, gợi ý Java và câu hỏi bổ sung trường/kỳ.
+- Mở **Xem trước bản nháp**, sửa số lượng thành 7 rồi bấm **Hủy xem trước**. Kỹ năng Java được hiển thị dưới dạng gợi ý. Trường, kỳ và bản ghi T5 thuộc bước kiểm thử G4.
+- Các câu mẫu khác gồm “Hạn nộp là ngày nào?”, “Ai đã duyệt hồ sơ?”, “Thử model bận” và “Thử khác phạm vi”. Hai ca cuối hiển thị lỗi và giữ lại câu nhập.
+- Chat ngoài các mẫu vẫn đi qua engine Java hiện hữu trong Portal. Chế độ này dùng phiên và quyền Java, không gửi lịch sử hoặc câu tự do sang mock. Tóm tắt tài liệu và tạo nháp bằng model thật cần đầu ra các bước tiếp theo.
+- Để quay lại luồng thường, khởi động lại backend với cờ fixture mặc định và dừng mock. Contract nội bộ v0.1 và các tệp mẫu vẫn theo phiên bản của Thuận.
+
+Chạy kiểm thử Java từ gốc repo bằng `./mvnw -Dtest=AssistantFixtureClientTest,AssistantTest,AssistantLiveStatsServiceTest,DemandServiceTest,DemandDomainTest test`. Chạy UI trong `web-demo` bằng `npm run test:e2e -- assistant.ui.spec.ts`.
+
+## Thử memory và intent ở G2
+
+Dùng cờ chạy G1 ở trên. Portal gửi ID cuộc trò chuyện và tổ chức đang chọn qua header. Java chỉ dùng trạng thái sau khi kiểm phiên và vai trò đang hoạt động tại tổ chức đó. Lịch sử hiển thị giữ trong UI. Backend chỉ giữ ID tài liệu mẫu hoặc gợi ý bản nháp hiện tại trong RAM, tối đa 256 cuộc trò chuyện và hết hiệu lực sau 15 phút không hoạt động. Đổi tổ chức, đăng xuất hoặc xóa lịch sử tạo ngữ cảnh UI mới. Nếu quyền tổ chức đã bị thu hồi, Java từ chối và Portal xóa nội dung đang hiển thị của cuộc trò chuyện.
+
+| Câu thử | Kết quả dự kiến |
+| --- | --- |
+| Muốn tuyển 5 thực tập sinh Java → Sửa số lượng thành 7 → Nhắc lại số lượng | Bắt đầu bằng MOCK, hai lượt sau dùng RULE và giữ kỹ năng Java. Mở xem trước thấy 7. |
+| Đổi mật khẩu ở đâu? → Nhắc lại số lượng | Engine Java xử lý FAQ. Lượt sau cần nêu lại yêu cầu tuyển dụng. |
+| Chọn tài liệu DEMO-001 → Còn hạn nộp? | Trả fixture nguồn `synthetic-v1`, trang 2. |
+| Đổi sang DEMO-002 → Hạn nộp là ngày nào? → Tóm tắt tài liệu này | Báo thiếu dữ kiện cho DEMO-002. Câu tóm tắt có intent riêng và báo chưa đủ nội dung. |
+| Xóa lịch sử → Còn hạn nộp? | Hỏi lại tài liệu cần dùng. |
+
+Dùng đúng kho fixture G0. DEMO-002 chỉ là lựa chọn tổng hợp để kiểm thiếu dữ kiện và tránh dùng nhầm nguồn. Java gửi các JSON mẫu nguyên trạng tới mock. Đầu vào model thật, RAG và quyền tài liệu thật thuộc bước tích hợp sau.
