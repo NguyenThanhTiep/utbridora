@@ -84,6 +84,8 @@ The Jira issue keys are confirmed as UCCT-53/54/55. All three use `test/basic-be
 
 `EnterpriseProposalIT` and `InternshipRuntimeIT` compiled and passed 83 + 14 cases with no failures, errors or skips. Docker Desktop provided the Testcontainers MySQL 8.4 database. Covered concurrency, quota, cancellation, outbox delivery, retry and terminal-state behavior.
 
+The reported concurrency checks include `twentyCompetingApprovalsKeepOneActiveKeyAndOneApprovedOutbox` and `twentyApprovalsCannotExceedQuotaWhenLegacyPlacementsHaveNoProposalBacklinks`. Runtime checks include duplicate delivery, out-of-order activation, cancellation before delivery, transaction rollback and retry-to-DLQ behavior. Jenkins runs these Failsafe classes when a new commit starts with `UCCT-54`.
+
 ### UCCT-55 / T5-12 local evidence
 
 `placement-week4.ui.spec.ts` passed all 33 Playwright cases using Chromium. Maven integration regressions passed 97 cases total; UI tests use mock HTTP and validate state refresh, conflict presentation, selected record version, and idempotent retry behavior.
