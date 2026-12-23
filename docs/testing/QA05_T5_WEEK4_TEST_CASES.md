@@ -69,8 +69,8 @@ Các test tự động đã có trong source là regression của dự án, khô
 | `npm ci` | PASS | Cài dependencies trên nhánh chung. |
 | `npm run build` | PASS | Vite build hoàn tất; có cảnh báo chunk lớn. |
 | Playwright `placement-week4.ui.spec.ts` | PASS, 33/33 | Chromium, mock HTTP fixture tại port 5178; JUnit `web-demo/test-results/TEST-placement-week4.xml`. |
-| `EnterpriseProposalIT` | PASS, 83 cases | Docker Desktop + Testcontainers MySQL 8.4; 0 failures/errors, 1 unrelated optional real-browser scenario skipped. |
-| `InternshipRuntimeIT` | PASS, 14 cases | Docker Desktop + Testcontainers MySQL 8.4; 0 failures/errors, 1 optional real-browser scenario skipped. |
+| `EnterpriseProposalIT` | PASS, 82 passed / 1 skipped | Docker Desktop + Testcontainers MySQL 8.4; 0 failures/errors; unrelated optional real-browser scenario skipped. |
+| `InternshipRuntimeIT` | PASS, 13 passed / 1 skipped | Docker Desktop + Testcontainers MySQL 8.4; 0 failures/errors; optional real-browser scenario skipped. |
 
 Jenkins end-to-end, GitHub branch discovery và Jira webhook/Automation chưa được xác minh trong lần local này; job cần dùng filter `^test/basic-be-fe-20261219$`, agent `utbridora-windows` cùng Jira credentials đã mô tả trong setup guide. If XML contains assertion `<failure>`, webhook sends the failing names/details for create-or-update Bug automation. `<error>`, build/setup failure or unavailable report is TEST_ERROR/BLOCKED and does not create product Bugs. PASS updates the source task; QA still reviews the fix and closes its Bug.
 
@@ -82,7 +82,7 @@ The Jira issue keys are confirmed as UCCT-53/54/55. All three use `test/basic-be
 
 ### UCCT-54 / T5-11 local evidence
 
-`EnterpriseProposalIT` and `InternshipRuntimeIT` compiled and passed 83 + 14 cases with no failures or errors. One separately gated real-browser scenario in each class was skipped because `t5.week3.browser` was not enabled; Docker Desktop provided the Testcontainers MySQL 8.4 database. Covered concurrency, quota, cancellation, outbox delivery, retry and terminal-state behavior.
+`EnterpriseProposalIT` and `InternshipRuntimeIT` compiled and ran 97 cases: 95 passed, 2 skipped, and no failures or errors. One separately gated real-browser scenario in each class was skipped because `t5.week3.browser` was not enabled; Docker Desktop provided the Testcontainers MySQL 8.4 database. Covered concurrency, quota, cancellation, outbox delivery, retry and terminal-state behavior.
 
 The reported concurrency checks include `twentyCompetingApprovalsKeepOneActiveKeyAndOneApprovedOutbox` and `twentyApprovalsCannotExceedQuotaWhenLegacyPlacementsHaveNoProposalBacklinks`. Runtime checks include duplicate delivery, out-of-order activation, cancellation before delivery, transaction rollback and retry-to-DLQ behavior. Jenkins runs these Failsafe classes when a new commit starts with `UCCT-54`.
 
