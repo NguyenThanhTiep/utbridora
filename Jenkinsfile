@@ -54,6 +54,8 @@ pipeline {
                     env.CI_JIRA_KEYS = ''
                     env.CI_JIRA_BASIC_KEYS = ''
                     env.CI_JIRA_FL_KEYS = ''
+                    env.CI_QA05_KEYS = ''
+                    env.CI_QA05_IT_CLASSES = ''
                     env.CI_JIRA_PRIMARY = 'false'
                     env.CI_BASIC_PASS = 'false'
                     env.CI_FL_PASS = 'false'
@@ -167,9 +169,21 @@ pipeline {
                     env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
                     env.CI_JIRA_FL_KEYS = fields[2].substring(10)
                     env.JIRA_ISSUE_KEY = fields[3].substring(7)
+                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
+                    env.CI_QA05_KEYS = qa05Keys.unique().join(',')
+                    env.CI_JIRA_BASIC_KEYS = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + qa05Keys).unique().join(',')
+                    def qa05Suites = []
+                    if (qa05Keys.any { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }) {
+                        qa05Suites.add('EnterpriseProposalIT')
+                    }
+                    if (qa05Keys.any { it in ['UCCT-54', 'UCCT-55'] }) {
+                        qa05Suites.add('InternshipRuntimeIT')
+                    }
+                    env.CI_QA05_IT_CLASSES = qa05Suites.unique().join(',')
                     env.CI_FL_REVIEW_PARENT = env.CI_JIRA_KEYS.tokenize(',').contains('UCCT-35') ? 'true' : 'false'
                     echo "Detected Jira keys: ${env.CI_JIRA_KEYS ?: '(none)'}"
                     echo "Retest scopes: Basic=${env.CI_JIRA_BASIC_KEYS}; Freelance=${env.CI_JIRA_FL_KEYS}"
+                    echo "QA05 Placement tasks: ${env.CI_QA05_KEYS ?: '(none)'}; integration suites: ${env.CI_QA05_IT_CLASSES ?: '(none)'}"
                     echo "Basic Bug parent: ${env.JIRA_ISSUE_KEY ?: '(ambiguous or absent - hold reporting)'}"
                     echo "Primary Jira publisher: ${env.CI_JIRA_PRIMARY}"
                 }
@@ -188,6 +202,28 @@ pipeline {
                             'mvnw.cmd "-Dtest=Basic*Test" test',
                             'ci-backend.log',
                             'Backend: Maven Basic tests',
+                            'CI_BE_FAILURE'
+                        )
+                    }
+                }
+            }
+        }
+
+        stage('QA05 Placement Integration Testing') {
+            when {
+                expression { return !env.CI_QA05_KEYS.isEmpty() }
+            }
+            steps {
+                script {
+                    env.CI_STAGE = 'QA05 Placement Integration Testing'
+                    powershell '''
+                        if (Test-Path -LiteralPath 'target/failsafe-reports') { Remove-Item -LiteralPath 'target/failsafe-reports' -Recurse -Force -ErrorAction Stop }
+                    '''
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                        runCiCommand(
+                            "mvnw.cmd -B \"-Dit.test=${env.CI_QA05_IT_CLASSES}\" test-compile failsafe:integration-test failsafe:verify",
+                            'ci-qa05-placement-backend.log',
+                            'Backend: QA05 Placement integration tests',
                             'CI_BE_FAILURE'
                         )
                     }
@@ -241,6 +277,64 @@ pipeline {
                             if ((Check-Reports $be) -and (Check-Reports $fe)) { Write-Output 'PASS' } else { Write-Output 'NOT_QUALIFIED' }
                         ''').trim()
                         if (basicProof == 'PASS') { env.CI_BASIC_PASS = 'true' }
+                    }
+                }
+            }
+        }
+
+        stage('QA05 Placement Playwright Testing') {
+            when {
+                expression { return !env.CI_QA05_KEYS.isEmpty() }
+            }
+            steps {
+                script {
+                    env.CI_STAGE = 'QA05 Placement Playwright Testing'
+                    powershell '''
+                        $ErrorActionPreference = 'Stop'
+                        $listener = @(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue)
+                        if ($listener.Count -gt 0) { throw 'QA05 Playwright fixture port 5178 is already in use.' }
+                    '''
+                    dir('web-demo') {
+                        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                            runCiCommand(
+                                'set "E2E_PORT=5178" && set "E2E_REPORT_FILE=test-results/TEST-placement-week4.xml" && set "API_PROXY_TARGET=http://127.0.0.1:9" && npx.cmd playwright test tests/placement-week4.ui.spec.ts',
+                                'ci-placement-playwright.log',
+                                'Frontend: QA05 Placement Playwright tests',
+                                'CI_FE_FAILURE'
+                            )
+                        }
+                    }
+
+                    if (!env.CI_BE_FAILURE && !env.CI_FE_FAILURE && env.CI_BASIC_PASS == 'true') {
+                        def qa05Proof = powershell(returnStdout: true, script: '''
+                            $ErrorActionPreference = 'Stop'
+                            function Check-Reports($files) {
+                                $total = 0
+                                foreach ($file in $files) {
+                                    $settings = New-Object System.Xml.XmlReaderSettings
+                                    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+                                    $settings.XmlResolver = $null
+                                    $doc = New-Object System.Xml.XmlDocument
+                                    $doc.XmlResolver = $null
+                                    $reader = [System.Xml.XmlReader]::Create($file.FullName, $settings)
+                                    try { $doc.Load($reader) } finally { $reader.Dispose() }
+                                    $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
+                                    if ($cases.Count -eq 0) { return $false }
+                                    foreach ($case in $cases) {
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error' or local-name()='skipped']")) { return $false }
+                                    }
+                                    $total += $cases.Count
+                                }
+                                return ($total -gt 0)
+                            }
+                            $be = @(Get-ChildItem 'target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*ExploratoryFreelanceIT.xml' })
+                            $fe = @(Get-Item 'web-demo/test-results/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
+                            if ((Check-Reports $be) -and (Check-Reports $fe)) { Write-Output 'PASS' } else { Write-Output 'NOT_QUALIFIED' }
+                        ''').trim()
+                        if (qa05Proof != 'PASS') {
+                            env.CI_BASIC_PASS = 'false'
+                            echo 'QA05 Placement reports did not qualify for Jira PASS publication.'
+                        }
                     }
                 }
             }
@@ -515,6 +609,18 @@ exit /b %CI_EXIT%
                                   skipPublishingChecks: true
                         }
                     }
+                    if (!env.CI_QA05_KEYS.isEmpty()) {
+                        catchError(buildResult: 'FAILURE') {
+                            junit testResults: 'target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml',
+                                  skipPublishingChecks: true
+                        }
+                        catchError(buildResult: 'FAILURE') {
+                            junit testResults: 'web-demo/test-results/TEST-placement-week4.xml',
+                                  skipPublishingChecks: true
+                        }
+                        archiveArtifacts artifacts: 'ci-qa05-placement-backend.log,web-demo/ci-placement-playwright.log,target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml,web-demo/test-results/TEST-placement-week4.xml,web-demo/test-results/TEST-placement-week4/**',
+                                         allowEmptyArchive: true
+                    }
                     archiveArtifacts artifacts: 'web-demo/test-results/codecept/*.failed.png',
                                      allowEmptyArchive: true
                 }
@@ -731,7 +837,13 @@ exit /b %CI_EXIT%
                             $feFiles = @()
                             if ($env:CI_CHECKOUT_DONE -eq 'true') {
                                 $beFiles = @(Get-ChildItem -Path 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml' -File -ErrorAction SilentlyContinue)
+                                if (-not [string]::IsNullOrWhiteSpace($env:CI_QA05_KEYS)) {
+                                    $beFiles += @(Get-ChildItem -Path 'target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*ExploratoryFreelanceIT.xml' })
+                                }
                                 $feFiles = @(Get-Item -LiteralPath 'web-demo/test-results/codecept/junit.xml' -ErrorAction SilentlyContinue)
+                                if (-not [string]::IsNullOrWhiteSpace($env:CI_QA05_KEYS)) {
+                                    $feFiles += @(Get-Item -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
+                                }
                             }
 
                             $be = Read-JunitReports $beFiles 'BACKEND'
@@ -752,7 +864,7 @@ exit /b %CI_EXIT%
                             if ($env:CI_BE_FAILURE) {
                                 $errorLines += "Failed step: $env:CI_BE_FAILURE"
                                 if ($be.failed -eq 0 -and $env:CI_CHECKOUT_DONE -eq 'true') {
-                                    $errorLines += @(Get-LogHints @('ci-backend.log'))
+                                    $errorLines += @(Get-LogHints @('ci-backend.log', 'ci-qa05-placement-backend.log'))
                                 }
                             }
                             if ($env:CI_FE_FAILURE) {
@@ -761,7 +873,8 @@ exit /b %CI_EXIT%
                                     $errorLines += @(Get-LogHints @(
                                         'web-demo/ci-npm.log',
                                         'web-demo/ci-codecept-install.log',
-                                        'web-demo/ci-codecept-test.log'
+                                        'web-demo/ci-codecept-test.log',
+                                        'web-demo/ci-placement-playwright.log'
                                     ))
                                 }
                             }
