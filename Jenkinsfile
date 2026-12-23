@@ -1,4 +1,10 @@
-// UTBridora CI/CD v5 - multi-commit Jira detection and scoped retest publication (UCCT-*).
+// UTBridora CI/CD v6.1 - V5 scoped retests + QA05 Placement + QUICK/FULL verification on the same SHA.
+// QUICK: existing Windows tests and Jira behavior. FULL: also runs Freelance on the shared branch
+// and requires all actual GitHub Actions verify.yml jobs for this exact checkout to succeed.
+// GitHub executes the Core jobs on its isolated Linux runners; never impersonate GITHUB_ACTIONS
+// or run the official scanner smoke test on the developer Docker daemon.
+// FULL reuses the push workflow result; it does NOT dispatch/rerun GitHub Actions.
+// No new credentials or plugins for this public repository. API access errors fail closed.
 // Basic: stable per-test SHA-256. Freelance: reviewed root-cause SHA-256.
 // Runs on the existing Windows agent. No webhook secrets in source.
 def runCiCommand(String command, String logFile, String stepName, String failureVariable) {
@@ -29,6 +35,7 @@ pipeline {
     }
 
     parameters {
+        choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
         choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
         booleanParam(name: 'CONFIRM_RETEST_SCOPE', defaultValue: false, description: 'Confirm the selected suite covers every manually listed issue. Required for auto-close eligibility.')
@@ -42,6 +49,9 @@ pipeline {
             steps {
                 script {
                     env.CI_STAGE = 'Check Windows Agent'
+                    env.CI_TEST_MODE = params.CI_TEST_MODE == 'FULL' ? 'FULL' : 'QUICK'
+                    env.CI_FULL_PASS = 'false'
+                    echo "UTBridora CI V6 mode: ${env.CI_TEST_MODE}"
                     env.CI_CHECKOUT_DONE = 'false'
                     env.CI_BE_FAILURE = ''
                     env.CI_FE_FAILURE = ''
@@ -56,6 +66,7 @@ pipeline {
                     env.CI_JIRA_FL_KEYS = ''
                     env.CI_QA05_KEYS = ''
                     env.CI_QA05_IT_CLASSES = ''
+                    env.CI_QA05_PASS = 'false'
                     env.CI_JIRA_PRIMARY = 'false'
                     env.CI_BASIC_PASS = 'false'
                     env.CI_FL_PASS = 'false'
@@ -211,13 +222,16 @@ pipeline {
 
         stage('QA05 Placement Integration Testing') {
             when {
-                expression { return !env.CI_QA05_KEYS.isEmpty() }
+                expression { return (env.CI_QA05_KEYS ?: '') != '' }
             }
             steps {
                 script {
                     env.CI_STAGE = 'QA05 Placement Integration Testing'
                     powershell '''
-                        if (Test-Path -LiteralPath 'target/failsafe-reports') { Remove-Item -LiteralPath 'target/failsafe-reports' -Recurse -Force -ErrorAction Stop }
+                        $ErrorActionPreference = 'Stop'
+                        foreach ($path in @('target/failsafe-reports', 'target/ci-qa05-failsafe')) {
+                            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+                        }
                     '''
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                         runCiCommand(
@@ -227,6 +241,15 @@ pipeline {
                             'CI_BE_FAILURE'
                         )
                     }
+                    // Preserve the QA05 Failsafe XML before Freelance clears its own target reports.
+                    powershell '''
+                        $ErrorActionPreference = 'Stop'
+                        New-Item -ItemType Directory -Path 'target/ci-qa05-failsafe' -Force | Out-Null
+                        $reports = @(Get-ChildItem -LiteralPath 'target/failsafe-reports' -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+                        foreach ($report in $reports) {
+                            Copy-Item -LiteralPath $report.FullName -Destination 'target/ci-qa05-failsafe' -Force
+                        }
+                    '''
                 }
             }
         }
@@ -284,13 +307,16 @@ pipeline {
 
         stage('QA05 Placement Playwright Testing') {
             when {
-                expression { return !env.CI_QA05_KEYS.isEmpty() }
+                expression { return (env.CI_QA05_KEYS ?: '') != '' }
             }
             steps {
                 script {
                     env.CI_STAGE = 'QA05 Placement Playwright Testing'
                     powershell '''
                         $ErrorActionPreference = 'Stop'
+                        if (Test-Path -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml') {
+                            Remove-Item -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml' -Force
+                        }
                         $listener = @(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue)
                         if ($listener.Count -gt 0) { throw 'QA05 Playwright fixture port 5178 is already in use.' }
                     '''
@@ -304,13 +330,22 @@ pipeline {
                             )
                         }
                     }
+                    // Copy the report out of Playwright's results directory before another suite starts.
+                    powershell '''
+                        $ErrorActionPreference = 'Stop'
+                        New-Item -ItemType Directory -Path 'target/ci-qa05-playwright' -Force | Out-Null
+                        if (Test-Path -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml') {
+                            Copy-Item -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml' -Destination 'target/ci-qa05-playwright' -Force
+                        }
+                    '''
 
                     if (!env.CI_BE_FAILURE && !env.CI_FE_FAILURE && env.CI_BASIC_PASS == 'true') {
                         def qa05Proof = powershell(returnStdout: true, script: '''
                             $ErrorActionPreference = 'Stop'
-                            function Check-Reports($files) {
+                            function Read-Proof($files, [bool]$allowKnownLiveSkips) {
+                                $names = @()
                                 $total = 0
-                                foreach ($file in $files) {
+                                foreach ($file in @($files)) {
                                     $settings = New-Object System.Xml.XmlReaderSettings
                                     $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
                                     $settings.XmlResolver = $null
@@ -319,23 +354,50 @@ pipeline {
                                     $reader = [System.Xml.XmlReader]::Create($file.FullName, $settings)
                                     try { $doc.Load($reader) } finally { $reader.Dispose() }
                                     $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
-                                    if ($cases.Count -eq 0) { return $false }
+                                    if ($cases.Count -eq 0) { throw 'QA05 empty JUnit report' }
+                                    $passed = 0
                                     foreach ($case in $cases) {
-                                if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) { return $false }
-                                $skip = $case.SelectSingleNode("./*[local-name()='skipped']")
-                                if ($null -ne $skip -and $case.GetAttribute('name') -notin @('browserUsesRealSchoolStudentEnterpriseSharingAndPlacementHandoff', 'realHrAndMentorBrowserFlow')) { return $false }
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) { throw 'QA05 failed testcase' }
+                                        $skip = $case.SelectSingleNode("./*[local-name()='skipped']")
+                                        if ($null -ne $skip) {
+                                            # The supplied QA05 scope intentionally excludes these two live-browser flows.
+                                            if (-not $allowKnownLiveSkips -or $case.GetAttribute('name') -notin @('browserUsesRealSchoolStudentEnterpriseSharingAndPlacementHandoff', 'realHrAndMentorBrowserFlow')) {
+                                                throw 'QA05 unexpected skipped testcase'
+                                            }
+                                        } else { $passed++ }
                                     }
-                                    $total += $cases.Count
+                                    if ($passed -eq 0) { throw 'QA05 report has no executed passing testcases' }
+                                    $total += $passed
+                                    $names += [string]$doc.DocumentElement.GetAttribute('name')
                                 }
-                                return ($total -gt 0)
+                                if ($total -eq 0) { throw 'QA05 reports missing' }
+                                return $names
                             }
-                            $be = @(Get-ChildItem 'target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*ExploratoryFreelanceIT.xml' })
-                            $fe = @(Get-Item 'web-demo/test-results/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
-                            if ((Check-Reports $be) -and (Check-Reports $fe)) { Write-Output 'PASS' } else { Write-Output 'NOT_QUALIFIED' }
+                            try {
+                                $be = @(Get-ChildItem 'target/ci-qa05-failsafe/TEST-*.xml' -File -ErrorAction SilentlyContinue)
+                                $fe = @(Get-Item -LiteralPath 'target/ci-qa05-playwright/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
+                                $expected = @($env:CI_QA05_IT_CLASSES -split ',' | Where-Object { $_ })
+                                $actual = @(Read-Proof $be $true)
+                                if ($actual.Count -ne $expected.Count) { throw 'QA05 integration suite count differs' }
+                                foreach ($class in $expected) {
+                                    if (@($actual | Where-Object { ($_ -split '[.]')[-1] -ceq $class }).Count -ne 1) {
+                                        throw ('QA05 missing or duplicate suite: ' + $class)
+                                    }
+                                }
+                                $null = Read-Proof $fe $false
+                                Write-Output 'PASS'
+                            } catch {
+                                Write-Output 'NOT_QUALIFIED'
+                            }
                         ''').trim()
-                        if (qa05Proof != 'PASS') {
+                        if (qa05Proof == 'PASS') {
+                            env.CI_QA05_PASS = 'true'
+                            echo 'QA05 Placement qualified: expected integration suites and mocked Playwright PASS; two named live-browser skips allowed.'
+                        } else {
                             env.CI_BASIC_PASS = 'false'
-                            echo 'QA05 Placement reports did not qualify for Jira PASS publication.'
+                            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                error('QA05 Placement reports incomplete or failed; no Jira PASS publication.')
+                            }
                         }
                     }
                 }
@@ -346,7 +408,7 @@ pipeline {
             when {
                 expression {
                     env.BRANCH_NAME == 'test/basic-be-fe-20261219' &&
-                    (env.CI_JIRA_FL_KEYS || params.RUN_FREELANCE == true)
+                    (env.CI_JIRA_FL_KEYS || params.RUN_FREELANCE == true || env.CI_TEST_MODE == 'FULL')
                 }
             }
             steps {
@@ -591,6 +653,146 @@ exit /b %CI_EXIT%
                 }
             }
         }
+
+        stage('FULL - Core platform verification (GitHub Actions)') {
+            when { expression { env.CI_TEST_MODE == 'FULL' } }
+            steps {
+                script {
+                    env.CI_STAGE = 'FULL GitHub Actions verification'
+                    // Read-only status check. Never send Jira credentials to GitHub.
+                    // The push workflow already executes the complete test matrix.
+                    // Keep V5 JUnit files intact; store separate provenance/evidence.
+                    timeout(time: 46, unit: 'MINUTES') {
+                        powershell '''
+                            $ErrorActionPreference = 'Stop'
+                            $repo = 'NguyenThanhTiep/utbridora'
+                            $sha = [string]$env:CI_CHECKOUT_SHA
+                            $branch = [string]$env:BRANCH_NAME
+                            $evidence = 'target/ci-github-full.json'
+                            New-Item -ItemType Directory -Path 'target' -Force | Out-Null
+                            $expected = @('contracts','fast','integration (1)','integration (2)','integration (3)','integration (4)','integration (5)','verify')
+                            $proof = [ordered]@{
+                                mode = 'FULL'
+                                repository = $repo
+                                workflow = 'verify.yml'
+                                event = 'push'
+                                sha = $sha
+                                branch = $branch
+                                jenkinsBuild = $env:BUILD_NUMBER
+                                checkedAtUtc = ''
+                                status = 'WAITING'
+                                expectedJobs = $expected
+                                runId = $null
+                                runAttempt = $null
+                                runUrl = ''
+                                runConclusion = ''
+                                jobs = @()
+                                reason = ''
+                            }
+                            function Save-Proof {
+                                $proof.checkedAtUtc = [DateTime]::UtcNow.ToString('o')
+                                $proof | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $evidence -Encoding UTF8
+                            }
+                            function Get-GitHub([string]$path) {
+                                Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repo + $path) -Method Get -Headers @{
+                                    'Accept' = 'application/vnd.github+json'
+                                    'X-GitHub-Api-Version' = '2022-11-28'
+                                    'User-Agent' = 'UTBridora-Jenkins-V6'
+                                } -TimeoutSec 30 -MaximumRedirection 0 -ErrorAction Stop
+                            }
+                            try {
+                                $head = (git rev-parse HEAD | Out-String).Trim()
+                                if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[a-f0-9]{40}$' -or $head -ne $sha -or -not $branch) {
+                                    throw 'Cannot verify the checked-out commit/branch.'
+                                }
+                                # Prevent a fork/other repository from satisfying the gate.
+                                $remote = (git config --get remote.origin.url | Out-String).Trim()
+                                if ($LASTEXITCODE -ne 0 -or $remote -notmatch '^(https://github[.]com/|git@github[.]com:|ssh://git@github[.]com/)NguyenThanhTiep/utbridora([.]git)?/?$') {
+                                    throw 'FULL gate is configured only for the UTBridora GitHub origin.'
+                                }
+                                if (-not (Test-Path -LiteralPath '.github/workflows/verify.yml')) {
+                                    throw 'Expected workflow verify.yml missing in this checkout.'
+                                }
+                                $query = '/actions/workflows/verify.yml/runs?event=push&per_page=20&head_sha=' + $sha + '&branch=' + [Uri]::EscapeDataString($branch)
+                                $deadline = [DateTime]::UtcNow.AddMinutes(44)
+                                Save-Proof
+                                while ([DateTime]::UtcNow -lt $deadline) {
+                                    $response = Get-GitHub $query
+                                    $runs = @($response.workflow_runs | Where-Object {
+                                        $_.head_sha -eq $sha -and $_.head_branch -eq $branch -and
+                                        $_.event -eq 'push' -and $_.head_repository.full_name -eq $repo
+                                    } | Sort-Object run_number -Descending)
+                                    if ($runs.Count -gt 0) {
+                                        $run = $runs[0]
+                                        $proof.runId = $run.id
+                                        $proof.runAttempt = $run.run_attempt
+                                        $proof.runUrl = 'https://github.com/' + $repo + '/actions/runs/' + $run.id
+                                        $proof.runConclusion = [string]$run.conclusion
+                                        Write-Host ('GitHub workflow run ' + $run.id + ', attempt ' + $run.run_attempt + ': ' + $run.status + ' ' + $run.conclusion)
+                                        Save-Proof
+                                        if ($run.status -eq 'completed') {
+                                            $jobResponse = Get-GitHub ('/actions/runs/' + $run.id + '/jobs?filter=latest&per_page=100')
+                                            $jobs = @($jobResponse.jobs | Where-Object { $_ -and $_.run_id -eq $run.id -and $_.head_sha -eq $sha })
+                                            $proof.jobs = @($jobs | ForEach-Object {
+                                                [ordered]@{
+                                                    name = [string]$_.name
+                                                    status = [string]$_.status
+                                                    conclusion = [string]$_.conclusion
+                                                    url = ('https://github.com/' + $repo + '/actions/runs/' + $run.id + '/job/' + $_.id)
+                                                }
+                                            })
+                                            foreach ($job in $proof.jobs) {
+                                                Write-Host ('  ' + $job.name + ': ' + $job.status + ' / ' + $job.conclusion + ' - ' + $job.url)
+                                            }
+                                            Save-Proof
+                                            # Re-read latest run state to avoid accepting a run that began
+                                            # another attempt while job results were being collected.
+                                            $latest = Get-GitHub ('/actions/runs/' + $run.id)
+                                            if ($latest.run_attempt -ne $run.run_attempt -or $latest.status -ne 'completed') {
+                                                Write-Host 'GitHub workflow was rerun during verification; checking again.'
+                                            } else {
+                                                $missing = @($expected | Where-Object {
+                                                    $name = $_
+                                                    @($jobs | Where-Object { $_.name -ceq $name }).Count -ne 1
+                                                })
+                                                $bad = @($jobs | Where-Object { $_.status -ne 'completed' -or $_.conclusion -ne 'success' })
+                                                if ($latest.head_sha -ne $sha -or $latest.conclusion -ne 'success' -or
+                                                    $run.conclusion -ne 'success' -or $missing.Count -gt 0 -or
+                                                    $bad.Count -gt 0 -or $jobResponse.total_count -ne $jobs.Count) {
+                                                    $proof.reason = 'GitHub workflow failed, cancelled, incomplete, or expected job inventory differs. See job links.'
+                                                    throw $proof.reason
+                                                }
+                                                $proof.status = 'PASS'
+                                                $proof.reason = 'All eight required jobs and every returned job succeeded for checkout SHA.'
+                                                Save-Proof
+                                                Write-Host ('FULL GitHub verification PASS: ' + $sha + ' ' + $proof.runUrl)
+                                                exit 0
+                                            }
+                                        }
+                                    } else {
+                                        Write-Host ('Waiting for verify.yml push run: ' + $sha)
+                                    }
+                                    Start-Sleep -Seconds 120
+                                }
+                                throw 'No completed matching GitHub workflow within the FULL gate deadline.'
+                            } catch {
+                                $proof.status = 'NOT_PASSED'
+                                if (-not $proof.reason) {
+                                    # Do not expose response bodies or environment details in evidence.
+                                    $proof.reason = 'GitHub verification not qualified; see status and job links. API access, timeout, or workflow checks may be the cause.'
+                                }
+                                Save-Proof
+                                Write-Host ('FULL verification blocked/failed: ' + $_.Exception.Message)
+                                Write-Host 'GitHub CI failure alone does not identify a product defect. No automatic Bug from the gate.'
+                                exit 1
+                            }
+                        '''
+                    }
+                    env.CI_FULL_PASS = 'true'
+                }
+            }
+        }
+
     }
 
     post {
@@ -611,33 +813,38 @@ exit /b %CI_EXIT%
                                   skipPublishingChecks: true
                         }
                     }
-                    if (!env.CI_QA05_KEYS.isEmpty()) {
+                    if (env.CI_QA05_KEYS) {
                         catchError(buildResult: 'FAILURE') {
-                            junit testResults: 'target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml',
+                            junit testResults: 'target/ci-qa05-failsafe/TEST-*.xml',
                                   skipPublishingChecks: true
                         }
                         catchError(buildResult: 'FAILURE') {
-                            junit testResults: 'web-demo/test-results/TEST-placement-week4.xml',
+                            junit testResults: 'target/ci-qa05-playwright/TEST-placement-week4.xml',
                                   skipPublishingChecks: true
                         }
-                        archiveArtifacts artifacts: 'ci-qa05-placement-backend.log,web-demo/ci-placement-playwright.log,target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml,web-demo/test-results/TEST-placement-week4.xml,web-demo/test-results/TEST-placement-week4/**',
+                        archiveArtifacts artifacts: 'ci-qa05-placement-backend.log,web-demo/ci-placement-playwright.log,target/ci-qa05-failsafe/TEST-*.xml,target/ci-qa05-playwright/TEST-placement-week4.xml,web-demo/test-results/TEST-placement-week4/**',
                                          allowEmptyArchive: true
                     }
                     archiveArtifacts artifacts: 'web-demo/test-results/codecept/*.failed.png',
                                      allowEmptyArchive: true
+                    if (env.CI_TEST_MODE == 'FULL') {
+                        archiveArtifacts artifacts: 'target/ci-github-full.json', allowEmptyArchive: true
+                    }
                 }
 
                 // On SUCCESS, send only keys with reviewed scope and complete PASS reports.
                 // All keys are detected, but unknown scope must not trigger Auto Status - Done.
                 if (env.CI_JIRA_PRIMARY == 'true' && env.CI_CHECKOUT_DONE == 'true') {
                     def keys = []
-                    if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true') {
+                    if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true' &&
+                        (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true')) {
                         def basicKeys = env.CI_JIRA_BASIC_KEYS.tokenize(',')
                         def freelanceKeys = env.CI_JIRA_FL_KEYS.tokenize(',')
                         // Keys mapped to both suites require both to pass.
                         for (String key : (basicKeys + freelanceKeys).unique()) {
                             if ((!basicKeys.contains(key) || env.CI_BASIC_PASS == 'true') &&
-                                (!freelanceKeys.contains(key) || env.CI_FL_PASS == 'true')) {
+                                (!freelanceKeys.contains(key) || env.CI_FL_PASS == 'true') &&
+                                (!((env.CI_QA05_KEYS ?: '').tokenize(',').contains(key)) || env.CI_QA05_PASS == 'true')) {
                                 keys.add(key)
                             }
                         }
@@ -667,6 +874,8 @@ exit /b %CI_EXIT%
                 // Branch selection is configured once in the Multibranch job.
                 if (env.CI_JIRA_PRIMARY == 'true' && (env.JIRA_ISSUE_KEY || env.CI_FL_APPROVED == 'true') &&
                     env.CI_CHECKOUT_DONE == 'true' &&
+                    !(env.CI_TEST_MODE == 'FULL' && env.CI_BASIC_PASS == 'true' &&
+                      env.CI_FL_PASS == 'true' && env.CI_FULL_PASS != 'true') &&
                     (currentBuild.currentResult in ['FAILURE', 'UNSTABLE'])) {
 
                     env.CI_FINAL_STATUS = currentBuild.currentResult
@@ -759,7 +968,7 @@ exit /b %CI_EXIT%
                                                 $rawFailureType = [string]$failure.GetAttribute('type')
                                                 $rawFailureText = $rawFailureType + ' ' + [string]$failure.GetAttribute('message') + ' ' + [string]$failure.InnerText
                                                 if ($failure.LocalName -ne 'failure' -or $rawFailureText -notmatch '(?i)Assertion(?:Failed)?Error|ComparisonFailure|AssertionError' -or
-                                                    $rawFailureText -match '(?i)fixture|beforeAll|beforeEach|afterAll|afterEach|timed out|timeout|testcontainers|docker engine|connection refused|browser.*(closed|crash)') {
+                                                    $rawFailureText -match '(?i)fixture|\\[DEMO\\]|intentional QA|no product defect|beforeAll|beforeEach|afterAll|afterEach|timed out|timeout|testcontainers|docker engine|connection refused|browser.*(closed|crash)') {
                                                     $warnings += "[$module] Non-assertion or setup-like failure held for manual review."
                                                     continue
                                                 }
@@ -839,12 +1048,15 @@ exit /b %CI_EXIT%
                             $feFiles = @()
                             if ($env:CI_CHECKOUT_DONE -eq 'true') {
                                 $beFiles = @(Get-ChildItem -Path 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml' -File -ErrorAction SilentlyContinue)
-                                if (-not [string]::IsNullOrWhiteSpace($env:CI_QA05_KEYS)) {
-                                    $beFiles += @(Get-ChildItem -Path 'target/failsafe-reports/TEST-vn.utbridora.auth.*IT.xml' -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*ExploratoryFreelanceIT.xml' })
+                                # QA05 results must not be assigned to an unrelated Jira task.
+                                $qa05Parent = ($env:JIRA_ISSUE_KEY -in @('UCCT-53','UCCT-54','UCCT-55')) -and
+                                    (($env:CI_QA05_KEYS -split ',') -contains $env:JIRA_ISSUE_KEY)
+                                if ($qa05Parent) {
+                                    $beFiles += @(Get-ChildItem -Path 'target/ci-qa05-failsafe/TEST-*.xml' -File -ErrorAction SilentlyContinue)
                                 }
                                 $feFiles = @(Get-Item -LiteralPath 'web-demo/test-results/codecept/junit.xml' -ErrorAction SilentlyContinue)
-                                if (-not [string]::IsNullOrWhiteSpace($env:CI_QA05_KEYS)) {
-                                    $feFiles += @(Get-Item -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
+                                if ($qa05Parent) {
+                                    $feFiles += @(Get-Item -LiteralPath 'target/ci-qa05-playwright/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
                                 }
                             }
 
@@ -988,13 +1200,16 @@ exit /b %CI_EXIT%
                         '''
                     }
                 } else {
-                    echo 'Skip automatic Jira Bug: no unique Jira key, checkout incomplete, or status is outside the configured scope.'
+                    echo 'Skip automatic Jira Bug: no qualified local failure, no unique Jira key, checkout incomplete, or status outside scope.'
                 }
             }
         }
 
         success {
-            echo 'All tests passed - No Jira Bug created'
+            echo "All selected tests passed (mode: ${env.CI_TEST_MODE}) - No Jira Bug created"
+            if (env.CI_TEST_MODE == 'QUICK') {
+                echo 'QUICK is not a full GitHub Actions verification; use FULL before final acceptance.'
+            }
         }
     }
 }
