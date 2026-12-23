@@ -1343,7 +1343,16 @@ exit /b %CI_EXIT%
                                     $caseFailure.detail
                                 )
                                 $errorText = Safe-Text ($caseLines -join $nl) 12000
+                                $failureSummary = Safe-Text ([string]$caseFailure.testName) 240
                                 $body = @{
+                                    # Current Jira Automation smart values, kept alongside the legacy names below.
+                                    issueKey = $reportParent
+                                    outcome = 'TEST_FAILED'
+                                    failureCount = $failedCases.Count
+                                    summary = $failureSummary
+                                    errorSummary = $errorText
+                                    branch = $env:BRANCH_NAME
+                                    commit = $env:GIT_COMMIT
                                     jobName = $env:JOB_NAME
                                     buildNumber = $env:BUILD_NUMBER
                                     status = $env:CI_FINAL_STATUS
