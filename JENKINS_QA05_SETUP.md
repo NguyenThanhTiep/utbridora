@@ -1,58 +1,108 @@
 # Jenkins CI – QA05 / Phan Nguyên Khôi
 
-## Scope and test command
+## QA05 task branches
 
-QA05 current week 4 assignments from `docs/handoffs/T5_TUAN3_BAN_GIAO_TUAN4.md` are T5-10 placement scope/search/summary, T5-11 concurrency/capacity/cancel/outbox idempotency, and T5-12 Placement UI state/version conflict. The detailed test design is [QA05_T5_WEEK4_TEST_CASES.md](docs/testing/QA05_T5_WEEK4_TEST_CASES.md).
+| Jira task | Scope | Branch name supported |
+|---|---|---|
+| UCCT-53 | T5-10 – placement list/search/summary scope | `test/UCCT-53-t5-10-placement` |
+| UCCT-54 | T5-11 – race/capacity/cancel/outbox idempotency | `test/UCCT-54-t5-11-placement` |
+| UCCT-55 | T5-12 – UI state/version conflict/retry | `test/UCCT-55-t5-12-placement-ui` |
 
-The Jenkinsfile runs this backend command and the targeted Playwright UI suite:
+The Jenkinsfile accepts `test/UCCT-<key>-...`, compatible `qa05/UCCT-<key>-...`, and a developer `fix/...` branch if it retains the source UCCT-53/54/55 key. Its task map runs `EnterpriseProposalIT` for UCCT-53, adds `InternshipRuntimeIT` for UCCT-54/55, and runs the Placement Playwright suite for all three as a UI regression gate. Jenkins comments and failure webhooks are routed to the UCCT task key parsed from the branch.
+
+Create each branch from the current QA05 integration branch after its Jenkinsfile changes have been pushed:
 
 ```powershell
-.\mvnw.cmd -B '-Dit.test=EnterpriseProposalIT,InternshipRuntimeIT,Week2WorkflowIT,Week3MigrationIT' '-Dfrontend.e2e=true' '-Dt5.week3.browser=true' verify
+git fetch origin
+git switch qa05/UCCT-2-jenkins-jira
+git pull --ff-only origin qa05/UCCT-2-jenkins-jira
+
+git switch -c test/UCCT-53-t5-10-placement qa05/UCCT-2-jenkins-jira
+git push -u origin test/UCCT-53-t5-10-placement
+
+git switch -c test/UCCT-54-t5-11-placement qa05/UCCT-2-jenkins-jira
+git push -u origin test/UCCT-54-t5-11-placement
+
+git switch -c test/UCCT-55-t5-12-placement-ui qa05/UCCT-2-jenkins-jira
+git push -u origin test/UCCT-55-t5-12-placement-ui
+```
+
+Keep the UCCT task key in a developer fix branch during retest too (for example `fix/UCCT-53-bug-123`). This lets Jenkins rerun and report against the correct QA task.
+
+## Jenkins agent prerequisites
+
+1. Configure a **full JDK 21** Jenkins tool named exactly `JDK-21` (must include `bin/javac.exe`; the JRE used to start the controller is insufficient for Maven builds).
+2. Install Git and Node.js/npm on the agent. Use a Windows agent for the current `bat`/PowerShell pipeline, or port the steps before switching to Linux.
+3. Install Docker Desktop/Engine and make it available to the agent. The targeted Maven integration tests use Testcontainers and require a working Docker daemon.
+4. Create Jenkins Username/Password credential ID `jira-api` using a Jira service account and API token. Configure `JIRA_BASE_URL` at controller or job level. Never put the token in Git or a build parameter.
+5. Create Secret Text credential ID `jira-automation-webhook` containing the secret URL from Jira Automation's incoming-webhook trigger. Keep the URL out of source and console output.
+6. Create a Multibranch Pipeline for repository `NguyenThanhTiep/utbridora`, use GitHub checkout credentials and discover QA branches with regex `^(test|qa05|fix)/UCCT-(53|54|55)-.*$`. This excludes the unrelated integration branch `qa05/UCCT-2-jenkins-jira` while allowing Dev fix branches to retain their QA task key. Enable branch indexing on push. `test/` is the preferred tester naming convention.
+7. Jenkins running only at localhost cannot receive GitHub Cloud webhooks. For local Jenkins use periodic branch indexing (for example every 2 minutes); configure a secure externally reachable HTTPS endpoint before enabling a GitHub push webhook.
+
+On Windows the pipeline uses `D:\jenkins\.m2-qa05` and `D:\jenkins\.playwright-qa05` as caches. Check agent readiness with `java -version`, `javac -version`, `node --version`, `npm --version`, `git --version`, and `docker info`.
+
+## Pipeline steps and local UI service
+
+Each supported branch runs Maven `verify`, which executes unit tests plus the selected Failsafe integration suites. Playwright runs `web-demo/tests/placement-week4.ui.spec.ts` with JUnit output. The UI suite uses mocked API routes, not the production backend or the Jenkins controller URL.
+
+Playwright's `web-demo/playwright.config.ts` owns the local UI fixture service: it starts Vite on `127.0.0.1:5178`, waits up to 30 seconds for readiness, and stops it after the suite. `reuseExistingServer` is false and `API_PROXY_TARGET` points to the closed port `127.0.0.1:9` so fixture tests cannot silently attach to the demo backend. Jenkins checks that 5178 is free before starting the suite. The UI test does not depend on `localhost:8080`, `9090`, or `9091`.
+
+Equivalent local commands on a configured Windows agent:
+
+```powershell
+# UCCT-53 / T5-10
+.\mvnw.cmd -B '-Dit.test=EnterpriseProposalIT' '-Dfrontend.e2e=true' '-Dt5.week3.browser=true' verify
+
+# UCCT-54 / T5-11
+.\mvnw.cmd -B '-Dit.test=EnterpriseProposalIT,InternshipRuntimeIT' '-Dfrontend.e2e=true' '-Dt5.week3.browser=true' verify
+
+# UCCT-55 / T5-12
+.\mvnw.cmd -B '-Dit.test=EnterpriseProposalIT,InternshipRuntimeIT' '-Dfrontend.e2e=true' '-Dt5.week3.browser=true' verify
+
 Push-Location web-demo
 npm.cmd ci
 npx.cmd playwright install chromium
+$env:E2E_PORT = '5178'
+$env:E2E_REPORT_FILE = 'test-results/TEST-placement-week4.xml'
+$env:API_PROXY_TARGET = 'http://127.0.0.1:9'
 npx.cmd playwright test tests/placement-week4.ui.spec.ts
 Pop-Location
 ```
 
-Backend integration tests use Testcontainers, so the Jenkins agent needs working Docker Desktop/engine access. The browser suite uses Playwright Chromium. The pipeline requires JDK 21, Node.js/npm and Git.
+The Maven `verify` suites need JDK 21 and Docker; installing/downloading dependencies also needs Maven/npm network access or populated caches. The Playwright spec needs Node/npm and Chromium but its mocked API tests need no backend service.
 
-## Jenkins configuration
+## Result and failure routing
 
-1. Install/configure JDK 21 as a Jenkins tool named exactly `JDK-21`. It must be a full JDK with `bin/javac.exe`, not the JRE bundled with Jenkins.
-2. Create Username/Password credential ID `jira-api`; use a Jira service account and API token. Set `JIRA_BASE_URL` to the Jira site URL at controller or job level. Do not commit credentials.
-3. Create Secret Text credential ID `jira-automation-webhook`, containing the secret URL generated by Jira Automation's incoming webhook trigger. Do not put the URL in source or console output.
-4. Create a Multibranch Pipeline for `NguyenThanhTiep/utbridora`; configure GitHub checkout credentials, include `qa05/*`, and enable branch indexing on push. For GitHub Cloud, use GitHub plugin endpoint `https://<jenkins-host>/github-webhook/` only when Jenkins is securely reachable; otherwise use periodic branch indexing for a local demo.
-5. Make sure Jenkins agents have `docker version`, `java -version`, `node --version`, `npm --version`, and `git --version` available. The pipeline uses `D:\jenkins\.m2-qa05` and `D:\jenkins\.playwright-qa05` for its caches on Windows agents.
+- PASS: Jenkins comments `[QA05_PASS]`, parsed Jira key, T5 task name, branch, commit, test totals and build URL on UCCT-53/54/55.
+- TEST_FAILED: an XML `<failure>` is present. Jenkins collects failed test names and a short message from Surefire/Failsafe/Playwright XML, comments the details on the source Task and posts JSON to Jira Automation: `event`, `issueKey`, `taskName`, `outcome`, `failureCount`, `errorCount`, `failedTests`, `errorSummary`, `failureFingerprint`, `buildUrl`, `branch`, `commit`.
+- TEST_ERROR: test XML has `<error>`, or the build fails without an assertion failure (compile, agent, Docker/Testcontainers, browser setup or similar). Jenkins comments a warning on the source task and sends no Bug webhook.
+- BLOCKED: no valid test XML/report is available, such as setup or report collection failure. Jenkins comments the blocked result and sends no Bug webhook.
+- Retest FAIL sends a new webhook with the same fingerprint for the same failing test set; Automation comments the build on the existing open Bug. Retest PASS is commented on the source task; QA reviews the successful build and manually confirms/closes the Bug. CI does not close Bugs by itself.
 
-## Jira Automation rule
+## Jira Automation rule: create once, update on retest
 
-Create a Jira Automation rule with these settings:
+Create one rule with these actions and conditions:
 
-1. Trigger: **Incoming webhook**. Store the generated URL in Jenkins credential `jira-automation-webhook`.
-2. Condition: `{{webhookData.event}}` equals `QA05_TEST_RESULT`.
-3. Condition: `{{webhookData.outcome}}` equals `TEST_FAILED`.
-4. Condition: `{{webhookData.failureCount}}` is greater than `0`.
-5. Branch to the source issue using `{{webhookData.issueKey}}`; create a Bug linked to that issue. Put `{{webhookData.buildUrl}}`, branch, commit and failure count in the Bug description. Add a label such as `qa05-ci` and use an entity/property or JQL lookup to avoid creating another open Bug for the same source issue/build or test failure.
-6. If the incoming webhook cannot resolve the source issue, do not create an unlinked Bug; log the automation audit failure for correction.
+1. **Trigger:** Incoming webhook. Store its generated URL in Jenkins credential `jira-automation-webhook`.
+2. **Conditions:** `{{webhookData.event}}` equals `QA05_TEST_RESULT`; `{{webhookData.outcome}}` equals `TEST_FAILED`; `{{webhookData.failureCount}}` is greater than `0`; `{{webhookData.issueKey}}` starts with `UCCT-`.
+3. **Lookup issues:** query open QA CI Bugs in project UCCT linked to the source task and carrying this failure signature. Use JQL equivalent to:
 
-Jenkins also adds a `[QA05_*]` comment to the task for PASS, TEST_FAILED, TEST_ERROR or BLOCKED. Only XML assertion failures produce the webhook. Compile/dependency/agent/Docker/Testcontainers/browser/report errors must not create product Bugs. Jira Automation must retain the `TEST_FAILED` and positive failure count conditions as a second guard.
+   ```jql
+   project = UCCT AND issuetype = Bug AND statusCategory != Done
+   AND labels = qa05-ci
+   AND issue in linkedIssues("{{webhookData.issueKey}}")
+   AND summary ~ "{{webhookData.failureFingerprint}}"
+   ```
 
-## Task-key mapping
+4. **If `{{lookupIssues.size}}` is greater than 0:** branch by JQL `key = {{lookupIssues.first.key}}` and add a comment with the new build URL, branch, commit, error summary and failed test names. Keep the existing Bug open; do not create another Bug.
+5. **Else:** create one Bug in UCCT with summary containing `{{webhookData.issueKey}}` and `{{webhookData.failureFingerprint}}`, description containing failed tests, `{{webhookData.errorSummary}}`, commit and build URL, and label `qa05-ci`. Then link the created Bug to `{{webhookData.issueKey}}` (for example, `relates to`). Put the same fingerprint in the Bug summary so later lookup finds it.
+6. Configure an automation audit log and notify the project owner if issue creation or linking fails. Never create an unlinked Bug when the source task cannot be found.
 
-The pipeline extracts a Jira key from the branch name. The current branch `qa05/UCCT-2-jenkins-jira` maps to UCCT-2, which is the CI integration task documented by the repo README. The QA handoff provides T5-10/T5-11/T5-12 internal IDs but no Jira keys. For accurate per-task reporting, create/use each actual Jira task key and run it on its own branch, e.g. `qa05/UCCT-15-t5-10-placement`. Do not assume `T5-10` itself is a Jira key.
+Manual test defects remain a normal Jira workflow: QA creates/updates them manually. This CI rule only handles XML assertion failures. After a fix, Dev pushes a branch retaining its source QA key; Jenkins retests. A repeated FAIL comments on the open Bug, while PASS updates the Task so QA can review and close the Bug.
 
-## Local verification
+## Local verification status
 
-From the repository root with JDK 21, Docker and Node/npm installed:
-
-```powershell
-.\mvnw.cmd -B '-Dit.test=EnterpriseProposalIT,InternshipRuntimeIT,Week2WorkflowIT,Week3MigrationIT' '-Dfrontend.e2e=true' '-Dt5.week3.browser=true' verify
-Push-Location web-demo
-npm.cmd ci
-npx.cmd playwright install chromium
-npx.cmd playwright test tests/placement-week4.ui.spec.ts
-Pop-Location
-```
-
-The test design is complete, but this branch does not claim a QA pass until the pipeline has run successfully on a configured agent and QA reviews the result.
+- Jenkinsfile Groovy syntax and Jira-key matching for `test/UCCT-53-*`, `qa05/UCCT-54-*`, and `test/UCCT-55-*` were checked locally.
+- `npm ci` was attempted but blocked because this workstation could not resolve `registry.npmjs.org`; Playwright did not run.
+- Maven integration tests were not runnable here: the available Java runtime has no `javac.exe`, Docker CLI/daemon is unavailable, and the local `jdk21.zip` cannot be opened as a valid ZIP archive. Run Maven `verify` on a Jenkins agent with a full JDK 21 and Docker.
+- No test PASS or QA sign-off is claimed from these static checks.

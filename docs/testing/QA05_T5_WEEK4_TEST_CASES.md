@@ -3,7 +3,7 @@
 **Tester:** Phan Nguyên Khôi (QA05)  
 **Trạng thái:** Đã phân tích và lập test; chưa có kết quả chạy/QA sign-off.  
 **Nguồn giao việc:** `docs/handoffs/T5_TUAN3_BAN_GIAO_TUAN4.md`, §3, Plan rows 67–69.  
-**Phạm vi nhánh:** `qa05/UCCT-2-jenkins-jira`.
+**Jira tasks / branches:** UCCT-53 / `test/UCCT-53-t5-10-placement`; UCCT-54 / `test/UCCT-54-t5-11-placement`; UCCT-55 / `test/UCCT-55-t5-12-placement-ui`.
 
 ## Phân tích chức năng và nghiệp vụ
 
@@ -43,13 +43,13 @@ QA05 được giao ba hạng mục tuần 4:
 
 ## Map tới test tự động hiện có
 
-- Backend: `EnterpriseProposalIT` có `placementSearchFiltersBeforePagingAcrossBothRouteStyles`, các test summary/read/delegation/reference và hai race test `twentyCompetingApprovalsKeepOneActiveKeyAndOneApprovedOutbox`, `twentyApprovalsCannotExceedQuotaWhenLegacyPlacementsHaveNoProposalBacklinks`.
-- Event/runtime: `InternshipRuntimeIT` có duplicate/reorder/cancel-before-delivery, consumer retry và outbox rollback tests.
-- Browser UI mock: `web-demo/tests/placement-week4.ui.spec.ts` kiểm scope/filter/summary, reload/focus, conflict 409 và retry cùng idempotency key. Vì dùng mock HTTP, nó không thay thế kiểm thử quyền và arithmetic backend.
-- Jenkins chạy nhóm backend tuần 4 cùng UI spec nói trên; báo cáo Surefire/Failsafe/Playwright được lưu artifact. Xem `JENKINS_QA05_SETUP.md`.
+- **UCCT-53 / T5-10:** Jenkins chọn `EnterpriseProposalIT`; các điểm neo gồm `placementSearchFiltersBeforePagingAcrossBothRouteStyles`, `placementProgressSeparatesReservationConsentPendingAndApproval`, `placementProgressIncludesNoCooperationAndRejectedWithoutInflatingApprovedTargets`, `placementReadFiltersAndSummaryFollowApprovalAndCancellation`, `placementSummaryUsesApprovedSnapshotAndCountsWithoutProposalBacklink`, `placementSummaryExcludesExpiredCandidatesAndExistingPendingPlacements`, `placementReadReferencesRejectForeignMissingDeletedAndMalformedFilters`, `placementReadsSupportReadOnlyDelegationWithoutGrantingMutations`. UI regression có các test `placement ... sends state, search and every scope filter ...`, `overview filters all five statuses and search ...`, và `enterprise overview keeps operational totals across pages ...`.
+- **UCCT-54 / T5-11:** Jenkins chọn `EnterpriseProposalIT,InternshipRuntimeIT`; điểm neo race/quota gồm `twentyCompetingApprovalsKeepOneActiveKeyAndOneApprovedOutbox`, `twentyApprovalsCannotExceedQuotaWhenLegacyPlacementsHaveNoProposalBacklinks`; runtime có `activatedBeforeApprovedProjectsLatestSourceAndDeduplicates`, `cancellationBeforeFirstDeliveryCannotOpenTasksAndDelayedApprovalStaysTerminal`, `outboxDeliversThroughRealConsumerAndMarksAckAfterCommit`, `sourceAndProducerAuditOutboxRollBackTogether`, `committedOutboxDoesNotOverrideSourceScopeAndRetryHasFiveStepsThenDlq`, `cancellationTerminatesWithoutReopeningFromALaterActiveEnvelope`.
+- **UCCT-55 / T5-12:** Jenkins chọn `EnterpriseProposalIT,InternshipRuntimeIT` và Playwright spec. UI test names include `placement focus and visibility reload data while an open decision preserves input`, `uncertain placement response preserves its key and blocks focus refresh until retry resolves`, plus `school placement table selects one detail and sends the selected record version`. The UI suite uses mock HTTP; backend stale-version/permission authority remains covered by Maven integration tests.
+- Mỗi branch chạy unit tests (`verify`), task-mapped Maven integration suites và shared `web-demo/tests/placement-week4.ui.spec.ts` regression. Surefire/Failsafe/Playwright XML are parsed and archived. See `JENKINS_QA05_SETUP.md` for local commands and Jira Automation mapping.
 
 ## Kết quả hiện tại
 
-Tất cả test cases ở trên đang **NOT RUN trong vai trò QA05**. Các test tự động đã có trong source là regression của dự án, không phải bằng chứng lần chạy pipeline này hay QA sign-off. Jenkins cần JDK 21, Node/npm, Docker/Testcontainers, quyền GitHub checkout và Jira credentials. Nếu có assertion failure, webhook chuyển kết quả tới Jira Automation; lỗi compile, thiếu dependency, Docker/Testcontainers/browser hoặc report không đọc được phải đánh dấu BLOCKED/TEST_ERROR, không tạo Bug sản phẩm.
+Tất cả test cases ở trên đang **NOT RUN trong vai trò QA05**. Các test tự động đã có trong source là regression của dự án, không phải bằng chứng lần chạy pipeline này hay QA sign-off. Jenkins cần JDK 21, Node/npm, Docker/Testcontainers, quyền GitHub checkout và Jira credentials. If XML contains assertion `<failure>`, webhook sends the failing names/details for create-or-update Bug automation. `<error>`, build/setup failure or unavailable report is TEST_ERROR/BLOCKED and does not create product Bugs. PASS updates the source task; QA still reviews the fix and closes its Bug.
 
-Handoff liệt kê task theo mã nội bộ T5-10/11/12 và Plan rows, không đưa Jira issue key. `UCCT-2` hiện có trong branch là task tích hợp CI theo README; cần đổi/tạo nhánh chứa key Jira thật của test task để kết quả gắn đúng issue, ví dụ `qa05/UCCT-15-t5-10-placement`. Không suy đoán key từ mã T5.
+The Jira issue keys are confirmed as UCCT-53/54/55. Create/push branches with these keys so Jenkins can route results to their matching tasks. Commands are documented in `JENKINS_QA05_SETUP.md`.
