@@ -1,10 +1,11 @@
-// UTBridora CI/CD v6.2 - V6.1 + scoped QA unit retests + label-free QA PASS webhook.
+// UTBridora CI/CD v6.3 - V6.2 + Khoi fixes + immutable SHA FULL acceptance.
 // QUICK: existing Windows tests and Jira behavior. FULL: also runs Freelance on the shared branch
 // and requires all actual GitHub Actions verify.yml jobs for this exact checkout to succeed.
 // GitHub executes the Core jobs on its isolated Linux runners; never impersonate GITHUB_ACTIONS
 // or run the official scanner smoke test on the developer Docker daemon.
 // FULL reuses the push workflow result; it does NOT dispatch/rerun GitHub Actions.
-// FULL needs no new credentials. Optional QA auto-close uses a separate authenticated webhook.
+// FULL needs no new credentials. QA PASS and Bug FAIL use separate authenticated webhooks.
+// Pinned FULL is read-only for Jira; optional Jira REST comments reuse existing jira-api if available.
 // Basic: stable per-test SHA-256. Freelance: reviewed root-cause SHA-256.
 // Runs on the existing Windows agent. No webhook secrets in source.
 def runCiCommand(String command, String logFile, String stepName, String failureVariable) {
@@ -24,6 +25,30 @@ exit /b %CI_EXIT%
     }
 }
 
+// Compatibility with both existing failure URL credential names. Never retry a
+// report once its body was entered; duplicate webhooks must not be sent.
+def withFailureWebhook(Closure body) {
+    boolean entered = false
+    try {
+        withCredentials([
+            string(credentialsId: 'utbridora-jira-test-webhook-url', variable: 'JIRA_WEBHOOK_URL'),
+            string(credentialsId: 'utbridora-jira-test-webhook-secret', variable: 'JIRA_WEBHOOK_SECRET')
+        ]) {
+            entered = true
+            body()
+        }
+    } catch (Exception e) {
+        if (entered || !(e instanceof org.jenkinsci.plugins.credentialsbinding.impl.CredentialNotFoundException)) { throw e }
+        echo 'Using existing alternate failure URL credential ID.'
+        withCredentials([
+            string(credentialsId: 'jira-automation-webhook', variable: 'JIRA_WEBHOOK_URL'),
+            string(credentialsId: 'utbridora-jira-test-webhook-secret', variable: 'JIRA_WEBHOOK_SECRET')
+        ]) {
+            body()
+        }
+    }
+}
+
 pipeline {
     agent {
         label 'utbridora-windows'
@@ -36,6 +61,7 @@ pipeline {
 
     parameters {
         choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
+        string(name: 'CI_TARGET_SHA', defaultValue: '', description: 'Optional full 40-character SHA on the shared branch, FULL only. Read-only acceptance: no Jira transitions or Bug publishing.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
         choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE', 'UNIT'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
         booleanParam(name: 'CONFIRM_RETEST_SCOPE', defaultValue: false, description: 'Confirm the selected suite covers every manually listed issue. Required for auto-close eligibility.')
@@ -51,7 +77,20 @@ pipeline {
                     env.CI_STAGE = 'Check Windows Agent'
                     env.CI_TEST_MODE = params.CI_TEST_MODE == 'FULL' ? 'FULL' : 'QUICK'
                     env.CI_FULL_PASS = 'false'
-                    echo "UTBridora CI V6.2 mode: ${env.CI_TEST_MODE}"
+                    env.CI_TARGET_SHA = (params.CI_TARGET_SHA ?: '').trim().toLowerCase()
+                    env.CI_PINNED = env.CI_TARGET_SHA ? 'true' : 'false'
+                    if (env.CI_PINNED == 'true') {
+                        if (env.CI_TEST_MODE != 'FULL' || !(env.CI_TARGET_SHA ==~ /[a-f0-9]{40}/)) {
+                            error('CI_TARGET_SHA requires FULL and a complete 40-character hexadecimal SHA.')
+                        }
+                        if (env.BRANCH_NAME != 'test/basic-be-fe-20261219') {
+                            error('Pinned acceptance is restricted to the shared testing branch.')
+                        }
+                        if (params.REVIEW_FREELANCE_JIRA == true) {
+                            error('Pinned acceptance cannot publish reviewed Jira Bugs. Use a normal build instead.')
+                        }
+                    }
+                    echo "UTBridora CI V6.3 mode: ${env.CI_TEST_MODE}"
                     env.CI_CHECKOUT_DONE = 'false'
                     env.CI_BE_FAILURE = ''
                     env.CI_FE_FAILURE = ''
@@ -89,17 +128,41 @@ pipeline {
                 script { env.CI_STAGE = 'Checkout GitHub' }
                 deleteDir()
                 script {
-                    def checkoutInfo = checkout scm
-                    // The controller can leave a malformed counted Git override in the
-                    // environment after checkout (GIT_CONFIG_COUNT without matching values).
-                    // Checkout has already completed, so clear counted overrides before any
-                    // post-checkout Git commands used for Jira task detection.
-                    env.GIT_CONFIG_COUNT = '0'
-                    env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
-                    env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
+                    // Clear malformed counted Git overrides (Khoi). For a pinned run use
+                    // a separate read-only Git clone, not Jenkins SCM build-data/changelog.
+                    if (env.CI_PINNED == 'true') {
+                        env.GIT_CONFIG_COUNT = '0'
+                        powershell '''
+                            $ErrorActionPreference = 'Stop'
+                            $sha = [string]$env:CI_TARGET_SHA
+                            if ($sha -notmatch '^[a-f0-9]{40}$') { throw 'Invalid target SHA' }
+                            $branch = 'test/basic-be-fe-20261219'
+                            git clone --no-tags --no-checkout --single-branch --branch $branch https://github.com/NguyenThanhTiep/utbridora.git .
+                            if ($LASTEXITCODE -ne 0) { throw 'Could not fetch shared branch for pinned acceptance' }
+                            $ref = 'refs/remotes/origin/' + $branch
+                            git merge-base --is-ancestor $sha $ref
+                            if ($LASTEXITCODE -ne 0) { throw 'Target SHA is not reachable from the shared branch' }
+                            git checkout --detach $sha
+                            if ($LASTEXITCODE -ne 0) { throw 'Could not check out target SHA' }
+                            $actual = (git rev-parse HEAD | Out-String).Trim()
+                            if ($LASTEXITCODE -ne 0 -or $actual -ne $sha) { throw 'Pinned checkout SHA mismatch' }
+                        '''
+                        env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
+                        if (env.CI_CHECKOUT_SHA != env.CI_TARGET_SHA) { error('Pinned SHA mismatch') }
+                        env.GIT_COMMIT = env.CI_CHECKOUT_SHA
+                        env.CI_PREVIOUS_SHA = ''
+                        env.CI_JIRA_PRIMARY = 'false'
+                        echo ('Pinned FULL: ' + env.CI_CHECKOUT_SHA + '; Jira publication disabled for acceptance.')
+                    } else {
+                        def checkoutInfo = checkout scm
+                        // Khoi: counted override may be malformed after checkout.
+                        env.GIT_CONFIG_COUNT = '0'
+                        env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
+                        env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
+                        env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
+                    }
                     env.CI_CHECKOUT_DONE = 'true'
-                    // Configure this environment variable only on the primary Jenkins controller.
-                    env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
+                    echo ('Checked-out SHA: ' + env.CI_CHECKOUT_SHA)
                 }
                 echo "Git Branch: ${env.BRANCH_NAME}"
                 bat 'git log -1 --oneline'
@@ -808,6 +871,9 @@ exit /b %CI_EXIT%
                             $expected = @('contracts','fast','integration (1)','integration (2)','integration (3)','integration (4)','integration (5)','verify')
                             $proof = [ordered]@{
                                 mode = 'FULL'
+                                pinned = ($env:CI_PINNED -eq 'true')
+                                requestedSha = [string]$env:CI_TARGET_SHA
+                                classification = 'WAITING'
                                 repository = $repo
                                 workflow = 'verify.yml'
                                 event = 'push'
@@ -832,7 +898,7 @@ exit /b %CI_EXIT%
                                 Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repo + $path) -Method Get -Headers @{
                                     'Accept' = 'application/vnd.github+json'
                                     'X-GitHub-Api-Version' = '2022-11-28'
-                                    'User-Agent' = 'UTBridora-Jenkins-V6'
+                                    'User-Agent' = 'UTBridora-Jenkins-V6.3'
                                 } -TimeoutSec 30 -MaximumRedirection 0 -ErrorAction Stop
                             }
                             try {
@@ -894,10 +960,19 @@ exit /b %CI_EXIT%
                                                 if ($latest.head_sha -ne $sha -or $latest.conclusion -ne 'success' -or
                                                     $run.conclusion -ne 'success' -or $missing.Count -gt 0 -or
                                                     $bad.Count -gt 0 -or $jobResponse.total_count -ne $jobs.Count) {
-                                                    $proof.reason = 'GitHub workflow failed, cancelled, incomplete, or expected job inventory differs. See job links.'
+                                                    if ($latest.conclusion -eq 'failure' -or @($bad | Where-Object { $_.conclusion -in @('failure','timed_out','action_required') }).Count -gt 0) {
+                                                        $proof.classification = 'CHECK_FAILED'
+                                                    } elseif ($latest.conclusion -eq 'cancelled' -or $run.conclusion -eq 'cancelled' -or
+                                                        @($bad | Where-Object { $_.conclusion -eq 'cancelled' }).Count -gt 0) {
+                                                        $proof.classification = 'CANCELLED'
+                                                    } else {
+                                                        $proof.classification = 'INCOMPLETE_OR_INVENTORY'
+                                                    }
+                                                    $proof.reason = 'GitHub verification not qualified: ' + $proof.classification + '. See exact SHA and job links.'
                                                     throw $proof.reason
                                                 }
                                                 $proof.status = 'PASS'
+                                                $proof.classification = 'PASS'
                                                 $proof.reason = 'All eight required jobs and every returned job succeeded for checkout SHA.'
                                                 Save-Proof
                                                 Write-Host ('FULL GitHub verification PASS: ' + $sha + ' ' + $proof.runUrl)
@@ -912,6 +987,7 @@ exit /b %CI_EXIT%
                                 throw 'No completed matching GitHub workflow within the FULL gate deadline.'
                             } catch {
                                 $proof.status = 'NOT_PASSED'
+                                if ($proof.classification -eq 'WAITING') { $proof.classification = 'BLOCKED_API_OR_TIMEOUT' }
                                 if (-not $proof.reason) {
                                     # Do not expose response bodies or environment details in evidence.
                                     $proof.reason = 'GitHub verification not qualified; see status and job links. API access, timeout, or workflow checks may be the cause.'
@@ -986,11 +1062,14 @@ exit /b %CI_EXIT%
                                 keys.add(key)
                             }
                         }
+                        // Unit-only proof is eligible for the dedicated PASS webhook.
+                        // Keep legacy build-info event scoped to V6.2 Basic/Freelance mappings.
                         echo "Jira successful retest eligible keys: ${keys.join(',') ?: '(none)'}"
                     } else if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
                         keys = env.CI_JIRA_KEYS.tokenize(',')
                     }
-                    // V6.2: a separate task-only flow; never remove the old Bug label gate.
+                    def commentKeys = keys
+                    // V6.3: a separate task-only flow; never remove the old Bug label gate.
                     if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true' &&
                         (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true')) {
                         def unitKeys = (env.CI_UNIT_KEYS ?: '').tokenize(',')
@@ -1000,13 +1079,14 @@ exit /b %CI_EXIT%
                             (!((env.CI_JIRA_FL_KEYS ?: '').tokenize(',').contains(key)) || env.CI_FL_PASS == 'true') &&
                             (!((env.CI_QA05_KEYS ?: '').tokenize(',').contains(key)) || env.CI_QA05_PASS == 'true')
                         }
+                        commentKeys = qaKeys
                         echo ('QA PASS webhook eligible keys: ' + qaKeys.join(','))
                         if (qaKeys && env.UTBRIDORA_JIRA_QA_AUTOCLOSE == 'true') {
                             withEnv(['CI_QA_PASS_KEYS=' + qaKeys.join(',')]) {
                                 try {
                                     withCredentials([
-                                        string(credentialsId: 'jira-automation-webhook', variable: 'JIRA_PASS_URL'),
-                                        string(credentialsId: 'utbridora-jira-test-webhook-secret', variable: 'JIRA_PASS_SECRET')
+                                        string(credentialsId: 'utbridora-jira-pass-webhook-url', variable: 'JIRA_PASS_URL'),
+                                        string(credentialsId: 'utbridora-jira-pass-webhook-secret', variable: 'JIRA_PASS_SECRET')
                                     ]) {
                                         powershell '''
                                             $ErrorActionPreference = 'Stop'
@@ -1051,8 +1131,20 @@ exit /b %CI_EXIT%
                         }
                     }
                     if (keys) {
+                        try {
+                            jiraSendBuildInfo(site: 'ut-team-mwffa3g4.atlassian.net', branch: keys.join('/'))
+                        } catch (Exception e) {
+                            echo 'Warning: Jira build-info delivery failed; check existing plugin configuration.'
+                        }
+                    } else {
+                        echo 'No eligible legacy build-info keys.'
+                    }
+                    // Khoi's direct REST comments are optional: missing REST credentials
+                    // must never block build-info, QA PASS, or the failure webhook.
+                    if (commentKeys) {
                         env.CI_FINAL_STATUS = currentBuild.currentResult
-                        withEnv(['CI_JIRA_REPORT_KEYS=' + keys.join(',')]) {
+                        try {
+                            withEnv(['CI_JIRA_REPORT_KEYS=' + commentKeys.join(',')]) {
                             withCredentials([usernamePassword(
                                 credentialsId: 'jira-api',
                                 usernameVariable: 'JIRA_API_USER',
@@ -1060,8 +1152,8 @@ exit /b %CI_EXIT%
                             )]) {
                                 powershell '''
                                     $ErrorActionPreference = 'Stop'
-                                    $baseUrl = ([string]$env:JIRA_BASE_URL).TrimEnd('/')
-                                    if ($baseUrl -notmatch '^https://[^/]+$') { throw 'JIRA_BASE_URL must be the Jira site origin (https://host.atlassian.net)' }
+                                    $baseUrl = 'https://ut-team-mwffa3g4.atlassian.net'
+                                    if ($env:JIRA_BASE_URL -and ([string]$env:JIRA_BASE_URL).TrimEnd('/') -ne $baseUrl) { throw 'JIRA_BASE_URL does not match the configured Jira site' }
                                     $authBytes = [Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN))
                                     $authHeader = [Convert]::ToBase64String($authBytes)
                                     foreach ($key in @($env:CI_JIRA_REPORT_KEYS -split ',' | Where-Object { $_ })) {
@@ -1083,14 +1175,15 @@ exit /b %CI_EXIT%
                                         $null = Invoke-RestMethod -Uri "$baseUrl/rest/api/3/issue/$key/comment" -Method Post -Headers @{
                                             Authorization = "Basic $authHeader"
                                             Accept = 'application/json'
-                                        } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30
+                                        } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
                                         Write-Host "Jira $resultText build comment added to $key"
                                     }
                                 '''
+                                }
                             }
+                        } catch (Exception e) {
+                            echo 'Optional Jira REST comment skipped or failed; existing webhook and build-info remain independent.'
                         }
-                    } else {
-                        echo 'No eligible Jira task keys; no task result comment sent.'
                     }
                 } else {
                     echo 'Jira publication disabled on this controller/branch.'
@@ -1111,21 +1204,7 @@ exit /b %CI_EXIT%
                     env.CI_FINAL_STATUS = currentBuild.currentResult
                     echo 'Build/test unsuccessful - Checking failed test cases for Jira reporting'
 
-                    withCredentials([
-                        string(
-                            credentialsId: 'jira-automation-webhook',
-                            variable: 'JIRA_WEBHOOK_URL'
-                        ),
-                        string(
-                            credentialsId: 'utbridora-jira-test-webhook-secret',
-                            variable: 'JIRA_WEBHOOK_SECRET'
-                        ),
-                        usernamePassword(
-                            credentialsId: 'jira-api',
-                            usernameVariable: 'JIRA_API_USER',
-                            passwordVariable: 'JIRA_API_TOKEN'
-                        )
-                    ]) {
+                    withFailureWebhook {
                         powershell '''
                             $ErrorActionPreference = 'Stop'
                             $nl = [Environment]::NewLine
@@ -1367,32 +1446,11 @@ exit /b %CI_EXIT%
                                 # Environment/build errors are comments on their unique source Task,
                                 # never product Bugs. Keep the task comment separate from assertions.
                                 if (($env:CI_BE_FAILURE -or $env:CI_FE_FAILURE) -and $reportParent -match '^UCCT-[0-9]+$') {
-                                    $baseUrl = ([string]$env:JIRA_BASE_URL).TrimEnd('/')
-                                    if ($baseUrl -notmatch '^https://[^/]+$') { throw 'JIRA_BASE_URL must be the Jira site origin (https://host.atlassian.net)' }
                                     $warningText = Safe-Text (($errorLines -join $nl)) 3000
-                                    $comment = @{
-                                        body = @{
-                                            type = 'doc'
-                                            version = 1
-                                            content = @(
-                                                @{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Jenkins result: TEST_ERROR/BLOCKED. No product Bug was created.' }) },
-                                                @{ type = 'paragraph'; content = @(@{ type = 'text'; text = $warningText }) },
-                                                @{ type = 'paragraph'; content = @(@{ type = 'text'; text = "Build: $($env:BUILD_URL)" }) }
-                                            )
-                                        }
-                                    } | ConvertTo-Json -Compress -Depth 8
-                                    $authBytes = [Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN))
-                                    $authHeader = [Convert]::ToBase64String($authBytes)
-                                    $commentUri = "$baseUrl/rest/api/3/issue/$reportParent/comment"
-                                    try {
-                                        $null = Invoke-RestMethod -Uri $commentUri -Method Post -Headers @{
-                                            Authorization = "Basic $authHeader"
-                                            Accept = 'application/json'
-                                        } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($comment)) -UseBasicParsing -TimeoutSec 30
-                                        Write-Host "Jira TEST_ERROR/BLOCKED comment added to $reportParent; no Bug webhook sent."
-                                    } catch {
-                                        Write-Host "Jira TEST_ERROR/BLOCKED comment could not be added to $reportParent; no Bug webhook sent. Check jira-api browse/comment permission and JIRA_BASE_URL."
-                                    }
+                                    New-Item -ItemType Directory -Path 'target' -Force | Out-Null
+                                    @{ key = $reportParent; detail = $warningText; buildUrl = $env:BUILD_URL; sha = $env:CI_CHECKOUT_SHA } |
+                                        ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -LiteralPath 'target/ci-jira-blocked.json'
+                                    Write-Host 'TEST_ERROR/BLOCKED: no product Bug created; diagnostic evidence saved.'
                                 } else {
                                     Write-Host 'No identifiable assertion failure or unique Jira task; no automatic Jira Bug sent.'
                                 }
@@ -1426,7 +1484,7 @@ exit /b %CI_EXIT%
                                     summary = $failureSummary
                                     errorSummary = $errorText
                                     branch = $env:BRANCH_NAME
-                                    commit = $env:GIT_COMMIT
+                                    commit = $env:CI_CHECKOUT_SHA
                                     jobName = $env:JOB_NAME
                                     buildNumber = $env:BUILD_NUMBER
                                     status = $env:CI_FINAL_STATUS
@@ -1471,6 +1529,33 @@ exit /b %CI_EXIT%
                             Write-Host "Unique failed tests reported/attempted: $($sentFingerprints.Count); webhook errors: $sendErrors"
                             if ($sendErrors -gt 0) { exit 1 }
                         '''
+                    }
+                    if (fileExists('target/ci-jira-blocked.json')) {
+                        archiveArtifacts artifacts: 'target/ci-jira-blocked.json', allowEmptyArchive: false
+                        try {
+                            withCredentials([usernamePassword(credentialsId: 'jira-api', usernameVariable: 'JIRA_API_USER', passwordVariable: 'JIRA_API_TOKEN')]) {
+                                powershell '''
+                                    $ErrorActionPreference = 'Stop'
+                                    $baseUrl = 'https://ut-team-mwffa3g4.atlassian.net'
+                                    if ($env:JIRA_BASE_URL -and ([string]$env:JIRA_BASE_URL).TrimEnd('/') -ne $baseUrl) { throw 'Unexpected Jira origin' }
+                                    $proof = Get-Content -Raw -LiteralPath 'target/ci-jira-blocked.json' | ConvertFrom-Json
+                                    if ($proof.key -notmatch '^UCCT-[0-9]+$' -or $proof.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Invalid blocked proof' }
+                                    $content = @(
+                                        @{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Jenkins result: TEST_ERROR/BLOCKED. No product Bug was created.' }) },
+                                        @{ type = 'paragraph'; content = @(@{ type = 'text'; text = [string]$proof.detail }) },
+                                        @{ type = 'paragraph'; content = @(@{ type = 'text'; text = ('Build: ' + $proof.buildUrl) }) }
+                                    )
+                                    $body = @{ body = @{ type = 'doc'; version = 1; content = $content } } | ConvertTo-Json -Compress -Depth 8
+                                    $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN)))
+                                    $null = Invoke-RestMethod -Uri ($baseUrl + '/rest/api/3/issue/' + $proof.key + '/comment') -Method Post -Headers @{
+                                        Authorization = "Basic $auth"; Accept = 'application/json'
+                                    } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
+                                    Write-Host 'Jira TEST_ERROR/BLOCKED comment added.'
+                                '''
+                            }
+                        } catch (Exception e) {
+                            echo 'Optional TEST_ERROR/BLOCKED comment skipped; diagnostic artifact retained.'
+                        }
                     }
                 } else {
                     echo 'Skip automatic Jira Bug: no qualified local failure, no unique Jira key, checkout incomplete, or status outside scope.'
