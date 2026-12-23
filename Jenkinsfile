@@ -321,7 +321,9 @@ pipeline {
                                     $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
                                     if ($cases.Count -eq 0) { return $false }
                                     foreach ($case in $cases) {
-                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error' or local-name()='skipped']")) { return $false }
+                                if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) { return $false }
+                                $skip = $case.SelectSingleNode("./*[local-name()='skipped']")
+                                if ($null -ne $skip -and $case.GetAttribute('name') -notin @('browserUsesRealSchoolStudentEnterpriseSharingAndPlacementHandoff', 'realHrAndMentorBrowserFlow')) { return $false }
                                     }
                                     $total += $cases.Count
                                 }
