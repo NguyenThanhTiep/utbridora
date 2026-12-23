@@ -1,14 +1,14 @@
 import {test,expect,type Page} from '@playwright/test';
 
 const user='11111111-1111-4111-8111-111111111111',org='22222222-2222-4222-8222-222222222222',project='33333333-3333-4333-8333-333333333333',notice='44444444-4444-4444-8444-444444444444';
-type Options={role?:'reviewer'|'manager'|'student';paginated?:boolean;denied?:number;delayed?:boolean;cycle?:boolean};
+type Options={role?:'reviewer'|'manager'|'student';paginated?:boolean;managerPageTwo?:boolean;denied?:number;delayed?:boolean;cycle?:boolean};
 async function fixture(page:Page,o:Options={}){
  const role=o.role||'reviewer',membership=role==='reviewer'?'SCHOOL_STAFF':role==='manager'?'ENTERPRISE':'STUDENT';
  const reads:string[]=[],writes:string[]=[],errors:string[]=[];
  page.on('pageerror',e=>errors.push(e.message));
  let release!:()=>void;const hold=new Promise<void>(resolve=>{release=resolve;});
  const terms={schoolId:org,title:'Dự án từ thông báo',scope:'Phạm vi dự án được gửi trường duyệt.',deliverables:'Công cụ và tài liệu',acceptanceCriteria:'Có minh chứng kiểm thử',skills:['SQL'],capacity:1,applyFrom:'2026-01-01T00:00:00Z',applyUntil:'2099-01-01T00:00:00Z',workStart:'2099-02-01T00:00:00Z',dueAt:'2099-03-01T00:00:00Z',referenceFee:'1500000.00',currency:'VND'};
- const target={id:project,enterpriseOrgId:org,terms,revision:1,state:role==='student'?'PUBLISHED':'UNDER_REVIEW',version:2,capabilities:role==='reviewer'?['REVIEW']:role==='manager'?['MANAGE']:[]};
+ const target={id:project,enterpriseOrgId:org,terms,revision:1,state:role==='manager'&&o.managerPageTwo?'DRAFT':role==='student'?'PUBLISHED':'UNDER_REVIEW',version:2,capabilities:role==='reviewer'?['REVIEW']:role==='manager'?['MANAGE']:[]};
  const wrap=(content:unknown[],nextCursor:string|null=null)=>({content,nextCursor});
  await page.route('**/api/v1/**',async route=>{
   const req=route.request(),url=new URL(req.url()),path=url.pathname.replace('/api/v1','');
@@ -37,12 +37,14 @@ async function fixture(page:Page,o:Options={}){
    if(o.delayed&&reads.filter(p=>p==='/freelance/review-queue').length>1)await hold;
    value=wrap(role==='reviewer'&&!o.denied&&(!o.paginated||url.searchParams.has('cursor'))?[target]:[],o.cycle?'same-cursor':role==='reviewer'&&o.paginated&&!url.searchParams.has('cursor')?'second-page':null);
   }
+  else if(path==='/freelance/me/projects'&&role==='manager'&&o.managerPageTwo)value=url.searchParams.has('cursor')?wrap([target]):wrap(Array.from({length:25},(_,i)=>({...target,id:`manager-page-one-${i}`})),'manager-page-two');
   else if(path==='/freelance/me/projects')value=wrap(role==='manager'?[target]:[]);
-  else if(path==='/freelance/projects')value=wrap([{...target,capabilities:[],state:'PUBLISHED'}]);
+  else if(path==='/freelance/projects')value=wrap(role==='manager'&&o.managerPageTwo?[]:[{...target,capabilities:[],state:'PUBLISHED'}]);
   else if(path===`/freelance/projects/${project}`){
    if(o.denied)return route.fulfill({status:o.denied,json:{errorCode:'RESOURCE_NOT_FOUND'}});
    value={...target,capabilities:[],state:'PUBLISHED'};
   }
+  else if(path===`/freelance/projects/${project}/draft`)value={...target,state:'DRAFT'};
   else if(path.endsWith('/draft'))return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});
   else if(path.endsWith('/application-options'))value={canApply:role==='student'};
   else if(path==='/freelance/mail-deliveries')return route.fulfill({status:403,json:{errorCode:'ACCESS_DENIED'}});
@@ -73,6 +75,24 @@ test('review deep link traverses later authorized queue pages',async({page})=>{
  const f=await fixture(page,{paginated:true});await page.goto(link);
  await expect(page.getByRole('button',{name:'Duyệt dự án',exact:true})).toBeVisible();
  expect(f.reads).toContain('/freelance/review-queue?cursor=second-page');expect(f.writes).toEqual([]);
+});
+test('page-two draft detail survives refresh and browser reload while API access remains available',async({page})=>{
+ const f=await fixture(page,{role:'manager',managerPageTwo:true});await page.goto(link);
+ const detail=page.locator('.fl-detail h3');
+ await expect(detail).toBeVisible();
+ expect(f.reads).toContain('/freelance/me/projects?cursor=manager-page-two');
+ await page.getByRole('button',{name:'Tải lại',exact:true}).click();
+ await expect(detail).toBeVisible();
+ await expect.poll(()=>f.reads.filter(path=>path==='/freelance/me/projects?cursor=manager-page-two').length).toBeGreaterThan(1);
+ const apiResponse=await page.evaluate(async id=>{
+  const response=await fetch(`/api/v1/freelance/projects/${id}/draft`);
+  return {status:response.status,body:await response.json()};
+ },project);
+ expect(apiResponse.status).toBe(200);
+ await page.reload();
+ await expect(detail).toBeVisible();
+ await expect.poll(()=>f.reads.filter(path=>path==='/freelance/me/projects?cursor=manager-page-two').length).toBeGreaterThan(2);
+ expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
 });
 for(const role of ['manager','student'] as const)test(`${role} project deep link retains its workspace`,async({page})=>{
  const f=await fixture(page,{role});await page.goto(link);
