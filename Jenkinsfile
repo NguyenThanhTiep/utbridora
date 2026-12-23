@@ -9,7 +9,7 @@ pipeline {
 
     parameters {
         booleanParam(name: 'SEND_JIRA_BUILD', defaultValue: false, description: 'Enable after the Jenkins for Jira connection is ready.')
-        booleanParam(name: 'CREATE_JIRA_BUG', defaultValue: false, description: 'Enable after the team test webhook credentials are ready.')
+        booleanParam(name: 'CREATE_JIRA_BUG', defaultValue: true, description: 'Create Jira bugs through the team test webhook when JUnit records failures.')
     }
 
     environment {
@@ -90,21 +90,53 @@ call mvnw.cmd -B "-Dfrontend.e2e=true" "-Dit.test=InternshipRuntimeIT,MentorOnbo
                         ]) {
                             powershell '''
 $ErrorActionPreference = 'Stop'
-$body = @{
-    jobName = $env:JOB_NAME
-    buildNumber = $env:BUILD_NUMBER
-    status = 'FAILURE'
-    error = 'T3 test failures were recorded in the Jenkins JUnit report.'
-    buildUrl = $env:BUILD_URL
-    jiraTask = $env:JIRA_ISSUE_KEY
-    branchName = $env:BRANCH_NAME
-} | ConvertTo-Json -Compress
+$reportPaths = @(
+    'target/surefire-reports/TEST-*.xml',
+    'target/failsafe-reports/TEST-*.xml',
+    'web-demo/test-results/e2e.xml',
+    'web-demo/test-results/t3-ui-unit.xml'
+)
+$failedTests = @{}
+foreach ($reportPath in $reportPaths) {
+    foreach ($report in (Get-ChildItem -Path $reportPath -File -ErrorAction SilentlyContinue)) {
+        $document = [System.Xml.XmlDocument]::new()
+        $document.Load($report.FullName)
+        foreach ($test in $document.SelectNodes('//testcase[failure or error]')) {
+            $identity = '{0}::{1}' -f $test.GetAttribute('classname'), $test.GetAttribute('name')
+            $failedTests[$identity] = $true
+        }
+    }
+}
+if ($failedTests.Count -eq 0) {
+    throw 'Jenkins reported failures, but no failing testcase was found in the JUnit reports.'
+}
+
 $headers = @{ 'X-Automation-Webhook-Token' = $env:JIRA_WEBHOOK_SECRET }
+$hasher = [System.Security.Cryptography.SHA256]::Create()
 try {
-    $response = Invoke-WebRequest -Uri $env:JIRA_WEBHOOK_URL -Method Post -Headers $headers -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
-    Write-Host "Jira Automation webhook returned $($response.StatusCode)."
-} catch {
-    Write-Error 'Jira Automation webhook failed. Check the credentials and network from the agent.'
+    foreach ($identity in ($failedTests.Keys | Sort-Object)) {
+        # Keep the same fingerprint for a recurring failure in this Jira task.
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes("$($env:JIRA_ISSUE_KEY)::$identity")
+        $fingerprint = [System.BitConverter]::ToString($hasher.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant()
+        $body = @{
+            jobName = $env:JOB_NAME
+            buildNumber = $env:BUILD_NUMBER
+            status = 'FAILURE'
+            error = "JUnit testcase failed: $identity"
+            buildUrl = $env:BUILD_URL
+            jiraTask = $env:JIRA_ISSUE_KEY
+            branchName = $env:BRANCH_NAME
+            bugFingerprint = $fingerprint
+        } | ConvertTo-Json -Compress
+        try {
+            $response = Invoke-WebRequest -Uri $env:JIRA_WEBHOOK_URL -Method Post -Headers $headers -ContentType 'application/json' -Body $body -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
+            Write-Host "Jira Automation webhook returned $($response.StatusCode) for $identity."
+        } catch {
+            throw 'Jira Automation webhook failed. Check the credentials and network from the agent.'
+        }
+    }
+} finally {
+    $hasher.Dispose()
 }
 '''
                         }
