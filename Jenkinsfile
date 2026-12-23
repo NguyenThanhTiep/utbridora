@@ -1,10 +1,10 @@
-// UTBridora CI/CD v6.1 - V5 scoped retests + QA05 Placement + QUICK/FULL verification on the same SHA.
+// UTBridora CI/CD v6.2 - V6.1 + scoped QA unit retests + label-free QA PASS webhook.
 // QUICK: existing Windows tests and Jira behavior. FULL: also runs Freelance on the shared branch
 // and requires all actual GitHub Actions verify.yml jobs for this exact checkout to succeed.
 // GitHub executes the Core jobs on its isolated Linux runners; never impersonate GITHUB_ACTIONS
 // or run the official scanner smoke test on the developer Docker daemon.
 // FULL reuses the push workflow result; it does NOT dispatch/rerun GitHub Actions.
-// No new credentials or plugins for this public repository. API access errors fail closed.
+// FULL needs no new credentials. Optional QA auto-close uses a separate authenticated webhook.
 // Basic: stable per-test SHA-256. Freelance: reviewed root-cause SHA-256.
 // Runs on the existing Windows agent. No webhook secrets in source.
 def runCiCommand(String command, String logFile, String stepName, String failureVariable) {
@@ -37,7 +37,7 @@ pipeline {
     parameters {
         choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
-        choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
+        choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE', 'UNIT'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
         booleanParam(name: 'CONFIRM_RETEST_SCOPE', defaultValue: false, description: 'Confirm the selected suite covers every manually listed issue. Required for auto-close eligibility.')
         string(name: 'JIRA_BUG_PARENT', defaultValue: '', description: 'Optional single detected UCCT parent for Basic failure reporting when several commits are present.')
         booleanParam(name: 'RUN_FREELANCE', defaultValue: false, description: 'Also run Freelance suite for other Jira tasks (mapped Freelance keys run automatically).')
@@ -51,7 +51,7 @@ pipeline {
                     env.CI_STAGE = 'Check Windows Agent'
                     env.CI_TEST_MODE = params.CI_TEST_MODE == 'FULL' ? 'FULL' : 'QUICK'
                     env.CI_FULL_PASS = 'false'
-                    echo "UTBridora CI V6 mode: ${env.CI_TEST_MODE}"
+                    echo "UTBridora CI V6.2 mode: ${env.CI_TEST_MODE}"
                     env.CI_CHECKOUT_DONE = 'false'
                     env.CI_BE_FAILURE = ''
                     env.CI_FE_FAILURE = ''
@@ -67,6 +67,8 @@ pipeline {
                     env.CI_QA05_KEYS = ''
                     env.CI_QA05_IT_CLASSES = ''
                     env.CI_QA05_PASS = 'false'
+                    env.CI_UNIT_KEYS = ''
+                    env.CI_UNIT_PASS_KEYS = ''
                     env.CI_JIRA_PRIMARY = 'false'
                     env.CI_BASIC_PASS = 'false'
                     env.CI_FL_PASS = 'false'
@@ -133,13 +135,13 @@ pipeline {
                         $detected = @(Keys ((@($env:BRANCH_NAME) + $messages) -join [string][char]10))
                         $manual = @()
                         if (-not [string]::IsNullOrWhiteSpace($env:CI_MANUAL_KEYS)) {
-                            $manual = @($env:CI_MANUAL_KEYS.ToUpperInvariant() -split '[,; ]+' | Where-Object { $_ } | Select-Object -Unique)
+                            $manual = @(([string]$env:CI_MANUAL_KEYS).ToUpperInvariant() -split '[,; ]+' | Where-Object { $_ } | Select-Object -Unique)
                             if (@($manual | Where-Object { $_ -notmatch '^UCCT-[0-9]+$' }).Count -gt 0) { throw 'Invalid JIRA_RETEST_KEYS' }
                             $history = @(git log --format=%B $head)
                             if ($LASTEXITCODE -ne 0) { throw 'Cannot verify manual Jira keys against history' }
                             $known = @(Keys (($history + @($env:BRANCH_NAME)) -join [string][char]10))
                             foreach ($key in $manual) { if ($known -notcontains $key) { throw ('Retest key not found in checkout history: ' + $key) } }
-                            if ($env:CI_MANUAL_CONFIRMED -ne 'true' -or $env:CI_MANUAL_SUITE -notin @('BASIC','FREELANCE')) { throw 'Select the correct retest suite and confirm scope for manual keys' }
+                            if ($env:CI_MANUAL_CONFIRMED -ne 'true' -or $env:CI_MANUAL_SUITE -notin @('BASIC','FREELANCE','UNIT')) { throw 'Select the correct retest suite and confirm scope for manual keys' }
                         }
                         if ($env:CI_MANUAL_SUITE -eq 'BASIC' -and @($manual | Where-Object { $_ -in @('UCCT-35','UCCT-36') }).Count -gt 0) { throw 'UCCT-35/36 require FREELANCE retest suite' }
                         $all = @($detected + $manual | Select-Object -Unique)
@@ -180,8 +182,7 @@ pipeline {
                     env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
                     env.CI_JIRA_FL_KEYS = fields[2].substring(10)
                     env.JIRA_ISSUE_KEY = fields[3].substring(7)
-                    def manualBasicOnly = (env.CI_MANUAL_CONFIRMED == 'true' && env.CI_MANUAL_SUITE == 'BASIC' && !(env.CI_MANUAL_KEYS ?: '').toUpperCase().tokenize(',; ').any { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] })
-                    def qa05Keys = manualBasicOnly ? [] : env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
+                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
                     env.CI_QA05_KEYS = qa05Keys.unique().join(',')
                     env.CI_JIRA_BASIC_KEYS = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + qa05Keys).unique().join(',')
                     def qa05Suites = []
@@ -198,6 +199,73 @@ pipeline {
                     echo "QA05 Placement tasks: ${env.CI_QA05_KEYS ?: '(none)'}; integration suites: ${env.CI_QA05_IT_CLASSES ?: '(none)'}"
                     echo "Basic Bug parent: ${env.JIRA_ISSUE_KEY ?: '(ambiguous or absent - hold reporting)'}"
                     echo "Primary Jira publisher: ${env.CI_JIRA_PRIMARY}"
+                }
+            }
+        }
+
+        stage('Plan Jira QA unit retests') {
+            when { expression { return (env.CI_JIRA_KEYS ?: '') != '' } }
+            steps {
+                script {
+                    env.CI_STAGE = 'Plan Jira QA unit retests'
+                    // Only unambiguous single-key conventional test commits qualify automatically.
+                    env.CI_UNIT_KEYS = powershell(returnStdout: true, script: '''
+                        $ErrorActionPreference = 'Stop'
+                        $head = (git rev-parse HEAD | Out-String).Trim()
+                        if ($LASTEXITCODE -ne 0 -or $head -ne $env:CI_CHECKOUT_SHA) { throw 'Checkout SHA mismatch' }
+                        $manual = @(([string]$env:CI_MANUAL_KEYS).ToUpperInvariant() -split '[,; ]+' | Where-Object { $_ })
+                        $plan = [ordered]@{}
+                        foreach ($key in @($env:CI_JIRA_KEYS -split ',' | Where-Object { $_ })) {
+                            if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid Jira key' }
+                            $isManual = $env:CI_MANUAL_SUITE -eq 'UNIT' -and $manual -contains $key
+                            if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55')) {
+                                if ($isManual) { throw "Use existing mapped suite for $key" }
+                                continue
+                            }
+                            # Known mismatched login/registration commit keys: require reviewed scope.
+                            if (-not $isManual -and $key -in @('UCCT-40','UCCT-41','UCCT-42')) { continue }
+                            if (-not $isManual -and $manual -contains $key) { continue }
+                            $rows = @(git log --no-merges --format='%H%x09%s' --grep=$key $head)
+                            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect history for $key" }
+                            $classes = @(); $commits = @(); $ambiguous = $false
+                            foreach ($row in $rows) {
+                                $parts = $row -split [char]9,2
+                                if ($parts.Count -ne 2 -or $parts[0] -notmatch '^[a-f0-9]{40}$') { continue }
+                                $subject = $parts[1]
+                                $keys = @([regex]::Matches($subject,'(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])') | ForEach-Object { $_.Value } | Select-Object -Unique)
+                                $prefix = '^' + [regex]::Escape($key) + ' +'
+                                if ($subject -notmatch $prefix) { continue }
+                                if (-not $isManual -and $subject -notmatch ($prefix + 'test(?:[(][^)]*[)])?:')) { continue }
+                                if ($keys.Count -ne 1 -or $keys[0] -ne $key) { $ambiguous = $true; continue }
+                                $sha = $parts[0]
+                                $paths = @(git diff-tree --root --no-commit-id --name-only --no-renames -r $sha)
+                                if ($LASTEXITCODE -ne 0) { throw "Cannot inspect commit $sha" }
+                                $found = @()
+                                foreach ($path in $paths) {
+                                    if ($path -match '^src/test/java/((?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*(?:Test|Tests))[.]java$') {
+                                        $class = $Matches[1].Replace('/','.')
+                                        if (Test-Path -LiteralPath $path -PathType Leaf) { $found += $class }
+                                        else { $ambiguous = $true }
+                                    } elseif ($path -match '^src/test/|^web-demo/(tests|test)/') {
+                                        $ambiguous = $true
+                                    } elseif (-not $isManual -and $path -notmatch '^docs/|[.]md$') {
+                                        $ambiguous = $true
+                                    }
+                                }
+                                if ($found.Count -gt 0) { $classes += $found; $commits += $sha }
+                            }
+                            $classes = @($classes | Sort-Object -Unique)
+                            if ($ambiguous -or $classes.Count -eq 0) {
+                                if ($isManual) { throw "UNIT scope for $key is missing or ambiguous; inspect actual tests" }
+                                continue
+                            }
+                            $plan[$key] = @{ classes = $classes; commits = @($commits | Sort-Object -Unique) }
+                        }
+                        New-Item -ItemType Directory -Force 'target/ci-jira-unit' | Out-Null
+                        @{ sha = $head; issues = $plan } | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 'target/ci-jira-unit/plan.json'
+                        Write-Output (@($plan.Keys) -join ',')
+                    ''').trim()
+                    echo ('Scoped Java Unit keys: ' + env.CI_UNIT_KEYS)
                 }
             }
         }
@@ -655,6 +723,67 @@ exit /b %CI_EXIT%
             }
         }
 
+        stage('Scoped Jira QA unit testing') {
+            when { expression { return (env.CI_UNIT_KEYS ?: '') != '' } }
+            steps {
+                script {
+                    env.CI_STAGE = 'Scoped Jira QA unit testing'
+                    catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                        env.CI_UNIT_PASS_KEYS = powershell(returnStdout: true, script: '''
+                            $ErrorActionPreference = 'Stop'
+                            $root = 'target/ci-jira-unit'
+                            $plan = Get-Content -Raw -LiteralPath "$root/plan.json" | ConvertFrom-Json
+                            if ($plan.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Unit plan SHA mismatch' }
+                            $entries = @($plan.issues.PSObject.Properties)
+                            $classes = @($entries | ForEach-Object { $_.Value.classes } | Sort-Object -Unique)
+                            if ($classes.Count -eq 0 -or @($classes | Where-Object { $_ -notmatch '^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)*$' }).Count -gt 0) { throw 'Invalid unit selectors' }
+                            $reports = 'target/surefire-reports'
+                            $backup = "$root/basic-backup"
+                            $unitReports = "$root/reports"
+                            if (Test-Path $backup) { throw 'Unexpected Basic report backup' }
+                            if (-not (Test-Path $reports)) { throw 'Basic reports missing' }
+                            Move-Item -LiteralPath $reports -Destination $backup
+                            try {
+                                $command = 'mvnw.cmd -B "-Dtest=' + ($classes -join ',') + '" "-Dsurefire.failIfNoSpecifiedTests=true" test > "target/ci-jira-unit/maven.log" 2>&1'
+                                & cmd.exe /d /c $command
+                                $code = $LASTEXITCODE
+                            } finally {
+                                if (Test-Path $reports) { Move-Item -LiteralPath $reports -Destination $unitReports }
+                                Move-Item -LiteralPath $backup -Destination $reports
+                            }
+                            if ($code -ne 0) { throw "Scoped Maven Unit failed ($code); inspect maven.log" }
+                            $passed = @()
+                            $settings = New-Object System.Xml.XmlReaderSettings
+                            $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+                            $settings.XmlResolver = $null
+                            foreach ($entry in $entries) {
+                                $ok = $true
+                                foreach ($class in @($entry.Value.classes)) {
+                                    $report = Get-Item -LiteralPath "$unitReports/TEST-$class.xml" -ErrorAction SilentlyContinue
+                                    if (-not $report) { $ok = $false; continue }
+                                    $xml = New-Object System.Xml.XmlDocument
+                                    $xml.XmlResolver = $null
+                                    $reader = [System.Xml.XmlReader]::Create($report.FullName, $settings)
+                                    try { $xml.Load($reader) } finally { $reader.Dispose() }
+                                    $cases = @($xml.SelectNodes("//*[local-name()='testcase']"))
+                                    if ($cases.Count -eq 0) { $ok = $false }
+                                    foreach ($case in $cases) {
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error' or local-name()='skipped']")) { $ok = $false }
+                                    }
+                                }
+                                if ($ok) { $passed += $entry.Name }
+                            }
+                            @{ sha = $env:CI_CHECKOUT_SHA; passed = @($passed); expected = @($entries | ForEach-Object { $_.Name }) } |
+                                ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 "$root/proof.json"
+                            if ($passed.Count -ne $entries.Count) { throw 'Missing, skipped or non-PASS Jira Unit evidence' }
+                            Write-Output ($passed -join ',')
+                        ''').trim()
+                    }
+                    echo ('Verified Java Unit keys: ' + env.CI_UNIT_PASS_KEYS)
+                }
+            }
+        }
+
         stage('FULL - Core platform verification (GitHub Actions)') {
             when { expression { env.CI_TEST_MODE == 'FULL' } }
             steps {
@@ -828,6 +957,9 @@ exit /b %CI_EXIT%
                     }
                     archiveArtifacts artifacts: 'web-demo/test-results/codecept/*.failed.png',
                                      allowEmptyArchive: true
+                    if (fileExists('target/ci-jira-unit/plan.json')) {
+                        archiveArtifacts artifacts: 'target/ci-jira-unit/plan.json,target/ci-jira-unit/proof.json,target/ci-jira-unit/maven.log,target/ci-jira-unit/reports/TEST-*.xml', allowEmptyArchive: true
+                    }
                     if (env.CI_TEST_MODE == 'FULL') {
                         archiveArtifacts artifacts: 'target/ci-github-full.json', allowEmptyArchive: true
                     }
@@ -852,6 +984,63 @@ exit /b %CI_EXIT%
                         echo "Jira successful retest eligible keys: ${keys.join(',') ?: '(none)'}"
                     } else if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
                         keys = env.CI_JIRA_KEYS.tokenize(',')
+                    }
+                    // V6.2: a separate task-only flow; never remove the old Bug label gate.
+                    if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true' &&
+                        (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true')) {
+                        def unitKeys = (env.CI_UNIT_KEYS ?: '').tokenize(',')
+                        def unitPassed = (env.CI_UNIT_PASS_KEYS ?: '').tokenize(',')
+                        def qaKeys = (keys + unitPassed).unique().findAll { key ->
+                            (!unitKeys.contains(key) || unitPassed.contains(key)) &&
+                            (!((env.CI_JIRA_FL_KEYS ?: '').tokenize(',').contains(key)) || env.CI_FL_PASS == 'true') &&
+                            (!((env.CI_QA05_KEYS ?: '').tokenize(',').contains(key)) || env.CI_QA05_PASS == 'true')
+                        }
+                        echo ('QA PASS webhook eligible keys: ' + qaKeys.join(','))
+                        if (qaKeys && env.UTBRIDORA_JIRA_QA_AUTOCLOSE == 'true') {
+                            withEnv(['CI_QA_PASS_KEYS=' + qaKeys.join(',')]) {
+                                try {
+                                    withCredentials([
+                                        string(credentialsId: 'utbridora-jira-pass-webhook-url', variable: 'JIRA_PASS_URL'),
+                                        string(credentialsId: 'utbridora-jira-pass-webhook-secret', variable: 'JIRA_PASS_SECRET')
+                                    ]) {
+                                        powershell '''
+                                            $ErrorActionPreference = 'Stop'
+                                            $errors = 0
+                                            foreach ($key in @($env:CI_QA_PASS_KEYS -split ',')) {
+                                                if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid QA PASS key' }
+                                                $suites = @()
+                                                if (($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key) { $suites += 'BASIC' }
+                                                if (($env:CI_JIRA_FL_KEYS -split ',') -contains $key) { $suites += 'FREELANCE' }
+                                                if (($env:CI_QA05_KEYS -split ',') -contains $key) { $suites += 'QA05' }
+                                                if (($env:CI_UNIT_PASS_KEYS -split ',') -contains $key) { $suites += 'UNIT' }
+                                                if ($suites.Count -eq 0) { throw 'Missing QA PASS suite' }
+                                                $body = @{
+                                                    event = 'qa-test-passed'; result = 'PASS'; jiraTask = $key
+                                                    jobName = $env:JOB_NAME; buildNumber = $env:BUILD_NUMBER
+                                                    buildUrl = $env:BUILD_URL; branchName = $env:BRANCH_NAME
+                                                    commitSha = $env:CI_CHECKOUT_SHA; suite = ($suites -join ',')
+                                                    mode = $env:CI_TEST_MODE
+                                                } | ConvertTo-Json -Compress
+                                                try {
+                                                    $null = Invoke-WebRequest -Uri $env:JIRA_PASS_URL -Method Post -Headers @{
+                                                        'X-Automation-Webhook-Token' = $env:JIRA_PASS_SECRET
+                                                    } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
+                                                    Write-Host "QA PASS webhook accepted for $key; verify Jira audit log"
+                                                } catch {
+                                                    $errors++
+                                                    Write-Host "QA PASS webhook delivery failed for $key (credentials/network/configuration)"
+                                                }
+                                            }
+                                            if ($errors -gt 0) { exit 1 }
+                                        '''
+                                    }
+                                } catch (Exception e) {
+                                    echo 'Warning: QA PASS webhook incomplete; verify Jira audit log and credentials.'
+                                }
+                            }
+                        } else if (qaKeys) {
+                            echo 'QA auto-close disabled; configure PASS webhook and UTBRIDORA_JIRA_QA_AUTOCLOSE=true on primary controller.'
+                        }
                     }
                     if (keys) {
                         try {
@@ -1207,8 +1396,8 @@ exit /b %CI_EXIT%
         }
 
         success {
+            echo "All selected tests passed (mode: ${env.CI_TEST_MODE}) - No Jira Bug created"
             script {
-                echo "All selected tests passed (mode: ${env.CI_TEST_MODE}) - No Jira Bug created"
                 if (env.CI_TEST_MODE == 'QUICK') {
                     echo 'QUICK is not a full GitHub Actions verification; use FULL before final acceptance.'
                 }
