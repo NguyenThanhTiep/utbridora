@@ -1,4 +1,7 @@
-// UTBridora CI/CD v6.3 - V6.2 + Khoi fixes + immutable SHA FULL acceptance.
+// UTBridora CI/CD v6.4 - V6.3 + optional central Jira backlog retest.
+// AUTO_RETEST_OPEN_JIRA is opt-in, uses existing jira-api credential only on primary shared branch.
+// Query open Task/Bug keys; require reachable history and reviewed scope or unambiguous unit plan.
+// Unknown scopes remain open; never assume BASIC covers every issue. Normal V6.3 path unchanged.
 // QUICK: existing Windows tests and Jira behavior. FULL: also runs Freelance on the shared branch
 // and requires all actual GitHub Actions verify.yml jobs for this exact checkout to succeed.
 // GitHub executes the Core jobs on its isolated Linux runners; never impersonate GITHUB_ACTIONS
@@ -61,6 +64,7 @@ pipeline {
 
     parameters {
         choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
+        booleanParam(name: 'AUTO_RETEST_OPEN_JIRA', defaultValue: false, description: 'Primary shared-branch controller only: query active Jira Task/Bug keys with jira-api; run known scopes; unknown scopes stay open. Do not combine with manual retest keys or pinned SHA.')
         string(name: 'CI_TARGET_SHA', defaultValue: '', description: 'Optional full 40-character SHA on the shared branch, FULL only. Read-only acceptance: no Jira transitions or Bug publishing.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
         choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE', 'UNIT'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
@@ -90,7 +94,16 @@ pipeline {
                             error('Pinned acceptance cannot publish reviewed Jira Bugs. Use a normal build instead.')
                         }
                     }
-                    echo "UTBridora CI V6.3 mode: ${env.CI_TEST_MODE}"
+                    echo "UTBridora CI V6.4 mode: ${env.CI_TEST_MODE}"
+                    env.CI_OPEN_SCAN = params.AUTO_RETEST_OPEN_JIRA == true ? 'true' : 'false'
+                    env.CI_OPEN_KEYS = ''
+                    env.CI_OPEN_BUG_KEYS = ''
+                    if (env.CI_OPEN_SCAN == 'true' &&
+                        (env.CI_PINNED == 'true' || (params.JIRA_RETEST_KEYS ?: '').trim() ||
+                         (params.JIRA_BUG_PARENT ?: '').trim() || params.REVIEW_FREELANCE_JIRA == true ||
+                         (params.JIRA_RETEST_SUITE ?: 'AUTO') != 'AUTO')) {
+                        error('AUTO_RETEST_OPEN_JIRA requires AUTO suite, no manual keys/parent, no pinned SHA and no manual Freelance review.')
+                    }
                     env.CI_CHECKOUT_DONE = 'false'
                     env.CI_BE_FAILURE = ''
                     env.CI_FE_FAILURE = ''
@@ -169,6 +182,70 @@ pipeline {
             }
         }
 
+        stage('Discover active Jira work items') {
+            when { expression { return env.CI_OPEN_SCAN == 'true' } }
+            steps {
+                script {
+                    env.CI_STAGE = 'Discover active Jira work items'
+                    if (env.CI_JIRA_PRIMARY != 'true') {
+                        error('Open Jira retest is restricted to the configured primary shared-branch controller.')
+                    }
+                    try {
+                        withCredentials([usernamePassword(credentialsId: 'jira-api', usernameVariable: 'JIRA_API_USER', passwordVariable: 'JIRA_API_TOKEN')]) {
+                            powershell '''
+                                $ErrorActionPreference = 'Stop'
+                                $baseUrl = 'https://ut-team-mwffa3g4.atlassian.net'
+                                if ($env:JIRA_BASE_URL -and ([string]$env:JIRA_BASE_URL).TrimEnd('/') -ne $baseUrl) { throw 'Unexpected Jira origin' }
+                                $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN)))
+                                $headers = @{ Authorization = "Basic $auth"; Accept = 'application/json' }
+                                $jql = 'project = UCCT AND issuetype IN (Task, Bug) AND status IN ("In Progress", "Testing", "Ready For Test") ORDER BY key ASC'
+                                $next = ''; $seen = @{}; $items = @{}; $complete = $false
+                                # Bounded pagination. Fail closed if the result is incomplete.
+                                for ($page = 0; $page -lt 100; $page++) {
+                                    $request = @{ jql = $jql; maxResults = 100; fields = @('issuetype', 'status') }
+                                    if ($next) { $request.nextPageToken = $next }
+                                    $response = Invoke-RestMethod -Uri ($baseUrl + '/rest/api/3/search/jql') -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ($request | ConvertTo-Json -Compress -Depth 5) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
+                                    if ($null -eq $response -or $null -eq $response.issues) { throw 'Invalid Jira search response' }
+                                    foreach ($item in @($response.issues)) {
+                                        $key = [string]$item.key
+                                        $type = [string]$item.fields.issuetype.name
+                                        $status = [string]$item.fields.status.name
+                                        if ($key -notmatch '^UCCT-[0-9]+$' -or $type -notin @('Task','Bug') -or $status -notin @('In Progress','Testing','Ready For Test')) { throw 'Unexpected Jira search result' }
+                                        $items[$key] = $type
+                                    }
+                                    $next = [string]$response.nextPageToken
+                                    if (-not $next) {
+                                        if ($response.isLast -eq $false) { throw 'Incomplete Jira page' }
+                                        $complete = $true; break
+                                    }
+                                    if ($response.isLast -eq $true -or $seen.ContainsKey($next)) { throw 'Invalid Jira page token' }
+                                    $seen[$next] = $true
+                                }
+                                if (-not $complete) { throw 'Jira search page limit reached' }
+                                New-Item -ItemType Directory -Force 'target/ci-jira-scan' | Out-Null
+                                $keys = @($items.Keys | Sort-Object)
+                                $bugs = @($keys | Where-Object { $items[$_] -eq 'Bug' })
+                                @{ sha = $env:CI_CHECKOUT_SHA; keys = $keys; bugs = $bugs } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 'target/ci-jira-scan/discovered.json'
+                                Write-Host ('Active Jira keys: ' + ($keys -join ','))
+                            '''
+                        }
+                    } catch (Exception e) {
+                        error('Open Jira retest discovery failed. Check primary jira-api credential, project Browse permission, Jira network/API and query. No automatic closure from this scan.')
+                    }
+                    def found = powershell(returnStdout: true, script: '''
+                        $ErrorActionPreference = 'Stop'
+                        $data = Get-Content -Raw -LiteralPath 'target/ci-jira-scan/discovered.json' | ConvertFrom-Json
+                        if ($data.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Scan SHA mismatch' }
+                        Write-Output ('keys=' + (@($data.keys) -join ','))
+                        Write-Output ('bugs=' + (@($data.bugs) -join ','))
+                    ''').trim().readLines()
+                    if (found.size() != 2 || !found[0].startsWith('keys=') || !found[1].startsWith('bugs=')) { error('Invalid Jira scan output') }
+                    env.CI_OPEN_KEYS = found[0].substring(5)
+                    env.CI_OPEN_BUG_KEYS = found[1].substring(5)
+                }
+            }
+        }
+
         stage('Detect Jira Task') {
             steps {
                 script {
@@ -213,13 +290,36 @@ pipeline {
                         }
                         if ($env:CI_MANUAL_SUITE -eq 'BASIC' -and @($manual | Where-Object { $_ -in @('UCCT-35','UCCT-36') }).Count -gt 0) { throw 'UCCT-35/36 require FREELANCE retest suite' }
                         $all = @($detected + $manual | Select-Object -Unique)
+                        $scopeMessages = $messages
+                        if ($env:CI_OPEN_SCAN -eq 'true') {
+                            $open = @($env:CI_OPEN_KEYS -split ',' | Where-Object { $_ })
+                            $bugs = @($env:CI_OPEN_BUG_KEYS -split ',' | Where-Object { $_ })
+                            $history = @(git log --format=%B $head)
+                            if ($LASTEXITCODE -ne 0) { throw 'Cannot read history for active Jira scan' }
+                            $known = @(Keys ($history -join [string][char]10))
+                            # Open Bug requires an explicit reviewed BASIC/FREELANCE marker;
+                            # a mere issue key or a generic test commit is not a verified fix.
+                            $scopeMessages = @()
+                            $all = @()
+                            foreach ($key in $open) {
+                                if ($known -notcontains $key) { continue }
+                                $marker = '^CI-RETEST: ' + [regex]::Escape($key) + ' (BASIC|FREELANCE)$'
+                                $markers = @($history | Where-Object { $_ -match $marker } | Select-Object -Unique)
+                                if ($markers.Count -gt 1) { continue }
+                                if ($bugs -contains $key -and $markers.Count -ne 1) { continue }
+                                # Explicit contradictory marker cannot override known Freelance mapping.
+                                if ($key -in @('UCCT-35','UCCT-36') -and $markers -contains ('CI-RETEST: ' + $key + ' BASIC')) { continue }
+                                $all += $key
+                                $scopeMessages += $markers
+                            }
+                        }
                         $basic = @()
                         $fl = @()
                         # Known UTBridora scopes: handoff task and Unicode title regression.
                         foreach ($key in @('UCCT-35','UCCT-36')) { if ($all -contains $key) { $fl += $key } }
                         # A reviewed commit can explicitly declare which suite covers its Jira fix.
                         # Syntax (on its own line): CI-RETEST: UCCT-123 BASIC or FREELANCE.
-                        foreach ($line in $messages) {
+                        foreach ($line in $scopeMessages) {
                             if ($line -match '^CI-RETEST: (UCCT-[0-9]+) (BASIC|FREELANCE)$') {
                                 $key = $Matches[1]; $suite = $Matches[2]
                                 if ($all -contains $key) {
@@ -285,6 +385,11 @@ pipeline {
                         $plan = [ordered]@{}
                         foreach ($key in @($env:CI_JIRA_KEYS -split ',' | Where-Object { $_ })) {
                             if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid Jira key' }
+                            # In backlog mode, do not infer UNIT for a Bug or an explicit mapped suite.
+                            if ($env:CI_OPEN_SCAN -eq 'true' -and
+                                (($env:CI_OPEN_BUG_KEYS -split ',') -contains $key -or
+                                 ($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key -or
+                                 ($env:CI_JIRA_FL_KEYS -split ',') -contains $key)) { continue }
                             $isManual = $env:CI_MANUAL_SUITE -eq 'UNIT' -and $manual -contains $key
                             if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55')) {
                                 if ($isManual) { throw "Use existing mapped suite for $key" }
@@ -334,6 +439,27 @@ pipeline {
                         Write-Output (@($plan.Keys) -join ',')
                     ''').trim()
                     echo ('Scoped Java Unit keys: ' + env.CI_UNIT_KEYS)
+                }
+            }
+        }
+
+        stage('Report active Jira retest coverage') {
+            when { expression { return env.CI_OPEN_SCAN == 'true' } }
+            steps {
+                script {
+                    def active = env.CI_OPEN_KEYS.tokenize(',')
+                    def mapped = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + env.CI_JIRA_FL_KEYS.tokenize(',') + env.CI_UNIT_KEYS.tokenize(',')).unique()
+                    def pending = active.findAll { !mapped.contains(it) }
+                    echo ('Active Jira scan - mapped scopes: ' + (mapped.join(',') ?: '(none)'))
+                    echo ('Active Jira scan - no verified scope, leave open: ' + (pending.join(',') ?: '(none)'))
+                    writeFile file: 'target/ci-jira-scan/coverage.txt', text: "SHA: ${env.CI_CHECKOUT_SHA}\nMapped: ${mapped.join(',')}\nNo verified scope: ${pending.join(',')}\n"
+                    archiveArtifacts artifacts: 'target/ci-jira-scan/discovered.json,target/ci-jira-scan/coverage.txt', allowEmptyArchive: false
+                    // Unknown scope does not participate in status changes or failure attribution.
+                    env.CI_JIRA_KEYS = mapped.join(',')
+                    // Only a single unambiguous BASIC/QA05 Task may own a new Basic Bug.
+                    // A UNIT-only or Freelance-only scope cannot own unrelated Basic failures.
+                    env.JIRA_ISSUE_KEY = mapped.size() == 1 && env.CI_JIRA_BASIC_KEYS.tokenize(',').contains(mapped[0]) &&
+                        !env.CI_OPEN_BUG_KEYS.tokenize(',').contains(mapped[0]) ? mapped[0] : ''
                 }
             }
         }
@@ -898,7 +1024,7 @@ exit /b %CI_EXIT%
                                 Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $repo + $path) -Method Get -Headers @{
                                     'Accept' = 'application/vnd.github+json'
                                     'X-GitHub-Api-Version' = '2022-11-28'
-                                    'User-Agent' = 'UTBridora-Jenkins-V6.3'
+                                    'User-Agent' = 'UTBridora-Jenkins-V6.4'
                                 } -TimeoutSec 30 -MaximumRedirection 0 -ErrorAction Stop
                             }
                             try {
@@ -1130,7 +1256,11 @@ exit /b %CI_EXIT%
                             echo 'QA auto-close disabled; configure PASS webhook and UTBRIDORA_JIRA_QA_AUTOCLOSE=true on primary controller.'
                         }
                     }
-                    if (keys) {
+                    if (keys && env.CI_OPEN_SCAN == 'true' && currentBuild.currentResult == 'SUCCESS') {
+                        // The legacy plugin can infer extra commit keys. Backlog auto-close
+                        // uses only the explicit per-key PASS webhook.
+                        echo 'Open Jira scan: legacy successful build-info omitted; use scoped PASS webhook.'
+                    } else if (keys) {
                         try {
                             jiraSendBuildInfo(site: 'ut-team-mwffa3g4.atlassian.net', branch: keys.join('/'))
                         } catch (Exception e) {
