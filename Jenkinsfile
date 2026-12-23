@@ -1,4 +1,4 @@
-// UTBridora CI/CD - Jira-aware multibranch pipeline (UCCT-*).
+// UTBridora CI/CD v5 - multi-commit Jira detection and scoped retest publication (UCCT-*).
 // Basic: stable per-test SHA-256. Freelance: reviewed root-cause SHA-256.
 // Runs on the existing Windows agent. No webhook secrets in source.
 def runCiCommand(String command, String logFile, String stepName, String failureVariable) {
@@ -29,7 +29,11 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'RUN_FREELANCE', defaultValue: false, description: 'Also run Freelance suite for other Jira tasks (UCCT-35 runs automatically).')
+        string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
+        choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
+        booleanParam(name: 'CONFIRM_RETEST_SCOPE', defaultValue: false, description: 'Confirm the selected suite covers every manually listed issue. Required for auto-close eligibility.')
+        string(name: 'JIRA_BUG_PARENT', defaultValue: '', description: 'Optional single detected UCCT parent for Basic failure reporting when several commits are present.')
+        booleanParam(name: 'RUN_FREELANCE', defaultValue: false, description: 'Also run Freelance suite for other Jira tasks (mapped Freelance keys run automatically).')
         booleanParam(name: 'REVIEW_FREELANCE_JIRA', defaultValue: false, description: 'Enable same-build manual review before sending verified UCCT-35 Freelance Bugs.')
     }
 
@@ -47,6 +51,15 @@ pipeline {
                     env.CI_FL_SHA = ''
                     env.CI_FL_CANDIDATES = ''
                     env.JIRA_ISSUE_KEY = ''
+                    env.CI_JIRA_KEYS = ''
+                    env.CI_JIRA_BASIC_KEYS = ''
+                    env.CI_JIRA_FL_KEYS = ''
+                    env.CI_JIRA_PRIMARY = 'false'
+                    env.CI_BASIC_PASS = 'false'
+                    env.CI_FL_PASS = 'false'
+                    env.CI_FL_REVIEW_PARENT = 'false'
+                    env.CI_PREVIOUS_SHA = ''
+                    env.CI_CHECKOUT_SHA = ''
                 }
                 bat 'whoami'
                 bat 'java -version'
@@ -60,8 +73,14 @@ pipeline {
             steps {
                 script { env.CI_STAGE = 'Checkout GitHub' }
                 deleteDir()
-                checkout scm
-                script { env.CI_CHECKOUT_DONE = 'true' }
+                script {
+                    def checkoutInfo = checkout scm
+                    env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
+                    env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
+                    env.CI_CHECKOUT_DONE = 'true'
+                    // Configure this environment variable only on the primary Jenkins controller.
+                    env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
+                }
                 echo "Git Branch: ${env.BRANCH_NAME}"
                 bat 'git log -1 --oneline'
             }
@@ -71,43 +90,88 @@ pipeline {
             steps {
                 script {
                     env.CI_STAGE = 'Detect Jira Task'
-                    env.JIRA_ISSUE_KEY = powershell(
-                        returnStdout: true,
-                        script: '''
-                            $pattern = '(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])'
-                            $branchName = [string]$env:BRANCH_NAME
-                            $branchKeys = @(
-                                [regex]::Matches($branchName, $pattern) |
-                                ForEach-Object { $_.Value } |
-                                Select-Object -Unique
-                            )
-
-                            $commit = git log -1 --format=%B
-                            $commitKeys = @(
-                                [regex]::Matches(
-                                    ($commit -join ' '), $pattern
-                                ) |
-                                ForEach-Object { $_.Value } |
-                                Select-Object -Unique
-                            )
-
-                            if ($branchKeys.Count -eq 1) {
-                                Write-Output $branchKeys[0]
+                    // Keep manual input in environment variables, never interpolate it into shell code.
+                    env.CI_MANUAL_KEYS = params.JIRA_RETEST_KEYS ?: ''
+                    env.CI_MANUAL_SUITE = params.JIRA_RETEST_SUITE ?: 'AUTO'
+                    env.CI_MANUAL_CONFIRMED = params.CONFIRM_RETEST_SCOPE == true ? 'true' : 'false'
+                    env.CI_MANUAL_PARENT = params.JIRA_BUG_PARENT ?: ''
+                    def detection = powershell(returnStdout: true, script: '''
+                        $ErrorActionPreference = 'Stop'
+                        $pattern = '(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])'
+                        function Keys([string]$text) {
+                            [regex]::Matches($text, $pattern) | ForEach-Object { $_.Value } | Select-Object -Unique
+                        }
+                        $head = (git rev-parse HEAD | Out-String).Trim()
+                        if ($LASTEXITCODE -ne 0 -or $head -notmatch '^[a-f0-9]{40}$' -or $head -ne $env:CI_CHECKOUT_SHA) { throw 'Invalid checkout SHA' }
+                        $base = [string]$env:CI_PREVIOUS_SHA
+                        $range = $false
+                        if ($base -match '^[a-f0-9]{40}$') {
+                            git merge-base --is-ancestor $base $head 2>$null
+                            $range = ($LASTEXITCODE -eq 0)
+                        }
+                        if ($range -and $base -ne $head) {
+                            $messages = @(git log --format=%B "$base..$head")
+                            if ($LASTEXITCODE -ne 0) { throw 'Cannot read commit range' }
+                        } else {
+                            # No usable baseline or rebuild of same SHA: inspect HEAD only.
+                            $messages = @(git log -1 --format=%B $head)
+                            if ($LASTEXITCODE -ne 0) { throw 'Cannot read HEAD message' }
+                        }
+                        $detected = @(Keys ((@($env:BRANCH_NAME) + $messages) -join [string][char]10))
+                        $manual = @()
+                        if (-not [string]::IsNullOrWhiteSpace($env:CI_MANUAL_KEYS)) {
+                            $manual = @($env:CI_MANUAL_KEYS.ToUpperInvariant() -split '[,; ]+' | Where-Object { $_ } | Select-Object -Unique)
+                            if (@($manual | Where-Object { $_ -notmatch '^UCCT-[0-9]+$' }).Count -gt 0) { throw 'Invalid JIRA_RETEST_KEYS' }
+                            $history = @(git log --format=%B $head)
+                            if ($LASTEXITCODE -ne 0) { throw 'Cannot verify manual Jira keys against history' }
+                            $known = @(Keys (($history + @($env:BRANCH_NAME)) -join [string][char]10))
+                            foreach ($key in $manual) { if ($known -notcontains $key) { throw ('Retest key not found in checkout history: ' + $key) } }
+                            if ($env:CI_MANUAL_CONFIRMED -ne 'true' -or $env:CI_MANUAL_SUITE -notin @('BASIC','FREELANCE')) { throw 'Select the correct retest suite and confirm scope for manual keys' }
+                        }
+                        if ($env:CI_MANUAL_SUITE -eq 'BASIC' -and @($manual | Where-Object { $_ -in @('UCCT-35','UCCT-36') }).Count -gt 0) { throw 'UCCT-35/36 require FREELANCE retest suite' }
+                        $all = @($detected + $manual | Select-Object -Unique)
+                        $basic = @()
+                        $fl = @()
+                        # Known UTBridora scopes: handoff task and Unicode title regression.
+                        foreach ($key in @('UCCT-35','UCCT-36')) { if ($all -contains $key) { $fl += $key } }
+                        # A reviewed commit can explicitly declare which suite covers its Jira fix.
+                        # Syntax (on its own line): CI-RETEST: UCCT-123 BASIC or FREELANCE.
+                        foreach ($line in $messages) {
+                            if ($line -match '^CI-RETEST: (UCCT-[0-9]+) (BASIC|FREELANCE)$') {
+                                $key = $Matches[1]; $suite = $Matches[2]
+                                if ($all -contains $key) {
+                                    if ($suite -eq 'BASIC') { $basic += $key } else { $fl += $key }
+                                }
                             }
-                            elseif (
-                                $branchKeys.Count -eq 0 -and
-                                $commitKeys.Count -eq 1
-                            ) {
-                                Write-Output $commitKeys[0]
-                            }
-                        '''
-                    ).trim()
-
-                    if (env.JIRA_ISSUE_KEY) {
-                        echo "Jira Task: ${env.JIRA_ISSUE_KEY}"
-                    } else {
-                        echo 'Khong xac dinh duoc Jira Task'
+                        }
+                        if ($env:CI_MANUAL_SUITE -eq 'BASIC') { $basic += $manual }
+                        if ($env:CI_MANUAL_SUITE -eq 'FREELANCE') { $fl += $manual }
+                        # Never mark known Freelance work covered by Basic alone.
+                        $basic = @($basic | Where-Object { $_ -notin @('UCCT-35','UCCT-36') } | Select-Object -Unique)
+                        $fl = @($fl | Select-Object -Unique)
+                        $parent = ([string]$env:CI_MANUAL_PARENT).Trim().ToUpperInvariant()
+                        if ($parent) {
+                            if ($parent -notmatch '^UCCT-[0-9]+$' -or $all -notcontains $parent) { throw 'JIRA_BUG_PARENT must be one detected Jira key' }
+                        } elseif ($all.Count -eq 1) { $parent = $all[0] }
+                        # Four lines with explicit prefixes retain empty fields when Jenkins trims output.
+                        Write-Output ('keys=' + ($all -join ','))
+                        Write-Output ('basic=' + ($basic -join ','))
+                        Write-Output ('freelance=' + ($fl -join ','))
+                        Write-Output ('parent=' + $parent)
+                    ''').trim()
+                    def fields = detection.readLines()
+                    if (fields.size() != 4 || !fields[0].startsWith('keys=') || !fields[1].startsWith('basic=') || !fields[2].startsWith('freelance=') || !fields[3].startsWith('parent=')) {
+                        error('Invalid Jira detection output')
                     }
+                    env.CI_JIRA_KEYS = fields[0].substring(5)
+                    env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
+                    env.CI_JIRA_FL_KEYS = fields[2].substring(10)
+                    env.JIRA_ISSUE_KEY = fields[3].substring(7)
+                    env.CI_FL_REVIEW_PARENT = env.CI_JIRA_KEYS.tokenize(',').contains('UCCT-35') ? 'true' : 'false'
+                    echo "Detected Jira keys: ${env.CI_JIRA_KEYS ?: '(none)'}"
+                    echo "Retest scopes: Basic=${env.CI_JIRA_BASIC_KEYS}; Freelance=${env.CI_JIRA_FL_KEYS}"
+                    echo "Basic Bug parent: ${env.JIRA_ISSUE_KEY ?: '(ambiguous or absent - hold reporting)'}"
+                    echo "Primary Jira publisher: ${env.CI_JIRA_PRIMARY}"
                 }
             }
         }
@@ -116,6 +180,9 @@ pipeline {
             steps {
                 script {
                     env.CI_STAGE = 'Backend Testing'
+                    powershell '''
+                        if (Test-Path -LiteralPath 'target/surefire-reports') { Remove-Item -LiteralPath 'target/surefire-reports' -Recurse -Force -ErrorAction Stop }
+                    '''
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                         runCiCommand(
                             'mvnw.cmd "-Dtest=Basic*Test" test',
@@ -132,6 +199,9 @@ pipeline {
             steps {
                 script {
                     env.CI_STAGE = 'Frontend Testing'
+                    powershell '''
+                        if (Test-Path -LiteralPath 'web-demo/test-results/codecept') { Remove-Item -LiteralPath 'web-demo/test-results/codecept' -Recurse -Force -ErrorAction Stop }
+                    '''
                     dir('web-demo') {
                         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                             runCiCommand('npm.cmd ci', 'ci-npm.log',
@@ -144,6 +214,34 @@ pipeline {
                         }
                     }
                     env.CI_STAGE = 'Test report publication'
+                    if (!env.CI_BE_FAILURE && !env.CI_FE_FAILURE && env.CI_FE_PREP_DONE == 'true') {
+                        def basicProof = powershell(returnStdout: true, script: '''
+                            $ErrorActionPreference = 'Stop'
+                            function Check-Reports($files) {
+                                $total = 0
+                                foreach ($file in $files) {
+                                    $settings = New-Object System.Xml.XmlReaderSettings
+                                    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+                                    $settings.XmlResolver = $null
+                                    $doc = New-Object System.Xml.XmlDocument
+                                    $doc.XmlResolver = $null
+                                    $reader = [System.Xml.XmlReader]::Create($file.FullName, $settings)
+                                    try { $doc.Load($reader) } finally { $reader.Dispose() }
+                                    $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
+                                    if ($cases.Count -eq 0) { return $false }
+                                    foreach ($case in $cases) {
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error' or local-name()='skipped']")) { return $false }
+                                    }
+                                    $total += $cases.Count
+                                }
+                                return ($total -gt 0)
+                            }
+                            $be = @(Get-ChildItem 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml' -File -ErrorAction SilentlyContinue)
+                            $fe = @(Get-Item 'web-demo/test-results/codecept/junit.xml' -ErrorAction SilentlyContinue)
+                            if ((Check-Reports $be) -and (Check-Reports $fe)) { Write-Output 'PASS' } else { Write-Output 'NOT_QUALIFIED' }
+                        ''').trim()
+                        if (basicProof == 'PASS') { env.CI_BASIC_PASS = 'true' }
+                    }
                 }
             }
         }
@@ -152,7 +250,7 @@ pipeline {
             when {
                 expression {
                     env.BRANCH_NAME == 'test/basic-be-fe-20261219' &&
-                    (env.JIRA_ISSUE_KEY == 'UCCT-35' || params.RUN_FREELANCE == true)
+                    (env.CI_JIRA_FL_KEYS || params.RUN_FREELANCE == true)
                 }
             }
             steps {
@@ -373,9 +471,12 @@ exit /b %CI_EXIT%
                     if (!fileExists('target/ci-freelance-evidence.json')) {
                         error('Freelance evidence missing or not qualified; no Freelance Jira Bug will be sent.')
                     }
+                    if (flCode == 0 && !env.CI_FL_CANDIDATES) {
+                        env.CI_FL_PASS = 'true'
+                    }
                     if (env.CI_FL_CANDIDATES) {
                         echo "Freelance candidates: ${env.CI_FL_CANDIDATES}"
-                        if (params.REVIEW_FREELANCE_JIRA == true && env.JIRA_ISSUE_KEY == 'UCCT-35') {
+                        if (params.REVIEW_FREELANCE_JIRA == true && env.CI_FL_REVIEW_PARENT == 'true' && env.CI_JIRA_PRIMARY == 'true') {
                             try {
                                 timeout(time: 15, unit: 'MINUTES') {
                                     input message: "Review build #${env.BUILD_NUMBER}, SHA ${env.CI_FL_SHA}, archived JUnit/screenshots, fixture/API and Jira duplicate search. Approve ALL listed product bugs for UCCT-35 only if verified: ${env.CI_FL_CANDIDATES}", ok: 'Approve verified Jira reporting'
@@ -418,18 +519,36 @@ exit /b %CI_EXIT%
                                      allowEmptyArchive: true
                 }
 
-                if (env.JIRA_ISSUE_KEY && env.CI_CHECKOUT_DONE == 'true') {
-                    // Integration errors must not be mistaken for failed tests.
-                    try {
-                        jiraSendBuildInfo(
-                            site: 'ut-team-mwffa3g4.atlassian.net',
-                            branch: env.JIRA_ISSUE_KEY
-                        )
-                    } catch (Exception e) {
-                        echo 'Warning: Jira build info could not be published. Check Jenkins logs.'
+                // On SUCCESS, send only keys with reviewed scope and complete PASS reports.
+                // All keys are detected, but unknown scope must not trigger Auto Status - Done.
+                if (env.CI_JIRA_PRIMARY == 'true' && env.CI_CHECKOUT_DONE == 'true') {
+                    def keys = []
+                    if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true') {
+                        def basicKeys = env.CI_JIRA_BASIC_KEYS.tokenize(',')
+                        def freelanceKeys = env.CI_JIRA_FL_KEYS.tokenize(',')
+                        // Keys mapped to both suites require both to pass.
+                        for (String key : (basicKeys + freelanceKeys).unique()) {
+                            if ((!basicKeys.contains(key) || env.CI_BASIC_PASS == 'true') &&
+                                (!freelanceKeys.contains(key) || env.CI_FL_PASS == 'true')) {
+                                keys.add(key)
+                            }
+                        }
+                        echo "Jira successful retest eligible keys: ${keys.join(',') ?: '(none)'}"
+                    } else if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
+                        keys = env.CI_JIRA_KEYS.tokenize(',')
+                    }
+                    if (keys) {
+                        try {
+                            // A single build-info event, with each issue key in the branch override.
+                            jiraSendBuildInfo(site: 'ut-team-mwffa3g4.atlassian.net', branch: keys.join('/'))
+                        } catch (Exception e) {
+                            echo 'Warning: Jira build info could not be published. Check Jenkins logs.'
+                        }
+                    } else {
+                        echo 'No eligible Jira build-info keys; no automatic status transition.'
                     }
                 } else {
-                    echo 'Bo qua gui Jira Build Info: chua xac dinh Task'
+                    echo 'Jira publication disabled on this controller/branch.'
                 }
             }
         }
@@ -438,7 +557,7 @@ exit /b %CI_EXIT%
             script {
                 // Only identified Jira work items may generate new Bugs.
                 // Branch selection is configured once in the Multibranch job.
-                if (env.JIRA_ISSUE_KEY &&
+                if (env.CI_JIRA_PRIMARY == 'true' && (env.JIRA_ISSUE_KEY || env.CI_FL_APPROVED == 'true') &&
                     env.CI_CHECKOUT_DONE == 'true' &&
                     (currentBuild.currentResult in ['FAILURE', 'UNSTABLE'])) {
 
@@ -529,6 +648,13 @@ exit /b %CI_EXIT%
 
                                             if ($null -ne $failure) {
                                                 $failed++
+                                                $rawFailureType = [string]$failure.GetAttribute('type')
+                                                $rawFailureText = $rawFailureType + ' ' + [string]$failure.GetAttribute('message') + ' ' + [string]$failure.InnerText
+                                                if ($failure.LocalName -ne 'failure' -or $rawFailureText -notmatch '(?i)Assertion(?:Failed)?Error|ComparisonFailure|AssertionError' -or
+                                                    $rawFailureText -match '(?i)fixture|beforeAll|beforeEach|afterAll|afterEach|timed out|timeout|testcontainers|docker engine|connection refused|browser.*(closed|crash)') {
+                                                    $warnings += "[$module] Non-assertion or setup-like failure held for manual review."
+                                                    continue
+                                                }
                                                 $rawClass = [string]$case.GetAttribute('classname')
                                                 $rawName = [string]$case.GetAttribute('name')
                                                 if ([string]::IsNullOrWhiteSpace($rawClass)) {
@@ -642,7 +768,11 @@ exit /b %CI_EXIT%
 
                             $failedCases = @($be.failures) + @($fe.failures)
                             # Do not attribute unrelated Basic failures to the Freelance handoff task.
-                            if ($env:JIRA_ISSUE_KEY -eq 'UCCT-35') {
+                            $reportParent = [string]$env:JIRA_ISSUE_KEY
+                            if (-not $reportParent) { $failedCases = @() }
+                            if ($reportParent -eq 'UCCT-36') { $failedCases = @() }
+                            if ($reportParent -eq 'UCCT-35' -or $env:CI_FL_APPROVED -eq 'true') {
+                                $reportParent = 'UCCT-35'
                                 $failedCases = @()
                                 if ($env:CI_FL_APPROVED -eq 'true' -and $env:CI_FL_STARTED -eq 'true' -and $env:BRANCH_NAME -eq 'test/basic-be-fe-20261219') {
                                     try {
@@ -702,7 +832,7 @@ exit /b %CI_EXIT%
                                     status = $env:CI_FINAL_STATUS
                                     error = $errorText
                                     buildUrl = $env:BUILD_URL
-                                    jiraTask = $env:JIRA_ISSUE_KEY
+                                    jiraTask = $reportParent
                                     branchName = $env:BRANCH_NAME
                                     bugFingerprint = $fingerprint
                                     testName = $caseFailure.testName
