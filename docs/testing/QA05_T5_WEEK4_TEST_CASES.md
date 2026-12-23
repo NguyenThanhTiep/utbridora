@@ -89,3 +89,5 @@ The reported concurrency checks include `twentyCompetingApprovalsKeepOneActiveKe
 ### UCCT-55 / T5-12 local evidence
 
 `placement-week4.ui.spec.ts` passed all 33 Playwright cases using Chromium. Maven integration regressions passed 97 cases total; UI tests use mock HTTP and validate state refresh, conflict presentation, selected record version, and idempotent retry behavior.
+
+The cases `placement focus and visibility reload data while an open decision preserves input`, `uncertain placement response preserves its key and blocks focus refresh until retry resolves`, and `school placement table selects one detail and sends the selected record version` passed in that run. Jenkins sets `E2E_PORT=5178`, uses the closed proxy target `http://127.0.0.1:9`, and records `TEST-placement-week4.xml`; a port collision is reported as an environment error instead of a product Bug.
