@@ -253,7 +253,7 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
       setStatus(fixtureError || (error instanceof ApiError && error.status === 429
         ? 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.'
         : 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.'));
-      setInput(message);
+      setInput(current => current || message);
     } finally {
       if (request.current === pending) {
         request.current = null;

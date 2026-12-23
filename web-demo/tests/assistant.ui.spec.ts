@@ -80,7 +80,7 @@ test('portal assistant opens a status page without losing the current portal sco
   await expect(log).toContainText('Mở Hợp tác để xem trạng thái mới nhất.');
 });
 
-test.describe('Local AI G1 fixture', () => {
+test.describe('Local AI fixtures', () => {
   const org = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   test.beforeEach(async ({ page }) => {
     await page.route('**/api/v1/**', route => route.fulfill({ json: { content: [], totalPages: 0 } }));
@@ -160,6 +160,92 @@ test.describe('Local AI G1 fixture', () => {
       await expect(input).toHaveValue(message);
     }
     await expect(page.getByRole('button', { name: 'Xem trước bản nháp' })).toHaveCount(0);
+  });
+
+  test('renders a citation on its own answer and preserves a retry after changing documents', async ({ page }, testInfo) => {
+    const firstDocument = { documentId: 'DEMO-001', version: 'synthetic-v1', page: 2 };
+    const replies = [
+      { message: 'Chọn tài liệu DEMO-001', reply: 'Đã chọn tài liệu mẫu DEMO-001.', source: null },
+      { message: 'Còn hạn nộp?', reply: 'Hạn nộp là 14/05/2027.', source: firstDocument },
+      { message: 'Đổi sang DEMO-002', reply: 'Đã chọn tài liệu mẫu DEMO-002.', source: null },
+      { message: 'Hạn nộp là ngày nào?', error: true },
+      { message: 'Hạn nộp là ngày nào?', reply: 'Fixture chưa có dữ kiện trả lời cho tài liệu DEMO-002.', source: null },
+      { message: 'Đổi sang DEMO-001', reply: 'Đã chọn lại tài liệu mẫu DEMO-001.', source: null },
+      { message: 'Còn hạn nộp?', reply: 'Hạn nộp là 14/05/2027.', source: firstDocument },
+    ];
+    const conversations: string[] = [];
+    await page.route('**/api/v1/assistant/chat', route => {
+      const payload = route.request().postDataJSON();
+      const expected = replies[conversations.length];
+      expect(expected?.message).toBe(payload.message);
+      conversations.push(route.request().headers()['x-assistant-conversation']);
+      if (expected.error) return route.abort('connectionreset');
+      return route.fulfill({ json: {
+        reply: expected.reply, mode: expected.source ? 'mock' : 'rule', intent: 'document_qa',
+        confidence: 0, actions: [], suggestions: [],
+        fixture: { modelVersion: 'mock-v0.1', draft: null, source: expected.source },
+      } });
+    });
+
+    await page.goto('/enterprise/overview?orgId=' + org);
+    await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+    const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+    const send = page.getByRole('button', { name: 'Gửi câu hỏi' });
+    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+    const answers = log.locator('.portal-assistant-message.is-assistant');
+    const citation = 'Nguồn mẫu: DEMO-001 · synthetic-v1 · trang 2';
+    async function ask(message: string, reply: string) {
+      await input.fill(message);
+      await send.click();
+      await expect(answers.last()).toContainText(reply);
+    }
+    await ask('Chọn tài liệu DEMO-001', 'Đã chọn tài liệu mẫu DEMO-001.');
+    await ask('Còn hạn nộp?', 'Hạn nộp là 14/05/2027.');
+    await expect(answers.last()).toContainText(citation);
+    await ask('Đổi sang DEMO-002', 'Đã chọn tài liệu mẫu DEMO-002.');
+    await expect(answers.last()).not.toContainText('Nguồn mẫu');
+
+    const question = 'Hạn nộp là ngày nào?';
+    await input.fill(question);
+    await send.click();
+    await expect(log.getByRole('status')).toContainText('Chưa kết nối được trợ lý');
+    await expect(input).toHaveValue(question);
+    await expect(answers).toHaveCount(3);
+    await send.click();
+    await expect(answers.last()).toContainText('Fixture chưa có dữ kiện trả lời cho tài liệu DEMO-002.');
+    await expect(answers.last()).not.toContainText('Nguồn mẫu');
+    await expect(log.getByText(citation, { exact: true })).toHaveCount(1);
+    await log.screenshot({ path: testInfo.outputPath('g3-doi-tai-lieu.png') });
+
+    await ask('Đổi sang DEMO-001', 'Đã chọn lại tài liệu mẫu DEMO-001.');
+    await ask('Còn hạn nộp?', 'Hạn nộp là 14/05/2027.');
+    await expect(answers.last()).toContainText(citation);
+    await expect(log.getByText(citation, { exact: true })).toHaveCount(2);
+    expect(conversations).toHaveLength(replies.length);
+    expect(conversations[0]).toBeTruthy();
+    expect(new Set(conversations).size).toBe(1);
+  });
+
+  test('keeps newer input when an earlier question fails', async ({ page }) => {
+    let failRequest!: () => void;
+    const waitForFailure = new Promise<void>(resolve => { failRequest = resolve; });
+    await page.route('**/api/v1/assistant/chat', async route => {
+      await waitForFailure;
+      await route.abort('connectionreset');
+    });
+    await page.goto('/enterprise/overview?orgId=' + org);
+    await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+    const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+    await input.fill('Hạn nộp là ngày nào?');
+    const pending = page.waitForRequest(request => request.url().endsWith('/api/v1/assistant/chat') && request.method() === 'POST');
+    await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
+    await pending;
+    await input.fill('Tài liệu mới có gì?');
+    failRequest();
+    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+    await expect(log.getByRole('status')).toContainText('Chưa kết nối được trợ lý');
+    await expect(input).toHaveValue('Tài liệu mới có gì?');
+    await expect(log).toContainText('Hạn nộp là ngày nào?');
   });
 
   test('keeps conversation within the current organization and resets the history', async ({ page }) => {
