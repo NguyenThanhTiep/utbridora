@@ -90,6 +90,11 @@ pipeline {
                 deleteDir()
                 script {
                     def checkoutInfo = checkout scm
+                    // The controller can leave a malformed counted Git override in the
+                    // environment after checkout (GIT_CONFIG_COUNT without matching values).
+                    // Checkout has already completed, so clear counted overrides before any
+                    // post-checkout Git commands used for Jira task detection.
+                    env.GIT_CONFIG_COUNT = '0'
                     env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
                     env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
                     env.CI_CHECKOUT_DONE = 'true'
