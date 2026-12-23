@@ -1051,14 +1051,46 @@ exit /b %CI_EXIT%
                         }
                     }
                     if (keys) {
-                        try {
-                            // A single build-info event, with each issue key in the branch override.
-                            jiraSendBuildInfo(site: 'ut-team-mwffa3g4.atlassian.net', branch: keys.join('/'))
-                        } catch (Exception e) {
-                            echo 'Warning: Jira build info could not be published. Check Jenkins logs.'
+                        env.CI_FINAL_STATUS = currentBuild.currentResult
+                        withEnv(['CI_JIRA_REPORT_KEYS=' + keys.join(',')]) {
+                            withCredentials([usernamePassword(
+                                credentialsId: 'jira-api',
+                                usernameVariable: 'JIRA_API_USER',
+                                passwordVariable: 'JIRA_API_TOKEN'
+                            )]) {
+                                powershell '''
+                                    $ErrorActionPreference = 'Stop'
+                                    $baseUrl = ([string]$env:JIRA_BASE_URL).TrimEnd('/')
+                                    if ($baseUrl -notmatch '^https://[^/]+$') { throw 'JIRA_BASE_URL must be the Jira site origin (https://host.atlassian.net)' }
+                                    $authBytes = [Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN))
+                                    $authHeader = [Convert]::ToBase64String($authBytes)
+                                    foreach ($key in @($env:CI_JIRA_REPORT_KEYS -split ',' | Where-Object { $_ })) {
+                                        if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid Jira report key' }
+                                        $suites = @()
+                                        if (($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key) { $suites += 'BASIC' }
+                                        if (($env:CI_JIRA_FL_KEYS -split ',') -contains $key) { $suites += 'FREELANCE' }
+                                        if (($env:CI_QA05_KEYS -split ',') -contains $key) { $suites += 'QA05 Placement' }
+                                        if (($env:CI_UNIT_PASS_KEYS -split ',') -contains $key) { $suites += 'UNIT' }
+                                        $resultText = if ($env:CI_FINAL_STATUS -eq 'SUCCESS') { 'PASS' } else { [string]$env:CI_FINAL_STATUS }
+                                        $commit = if ($env:CI_CHECKOUT_SHA) { $env:CI_CHECKOUT_SHA } else { $env:GIT_COMMIT }
+                                        $summary = "Jenkins result: $resultText. Suites: $($suites -join ', ')"
+                                        $content = @(
+                                            @{ type = 'paragraph'; content = @(@{ type = 'text'; text = $summary }) },
+                                            @{ type = 'paragraph'; content = @(@{ type = 'text'; text = "Branch: $($env:BRANCH_NAME); commit: $commit" }) },
+                                            @{ type = 'paragraph'; content = @(@{ type = 'text'; text = "Build: $($env:BUILD_URL)" }) }
+                                        )
+                                        $body = @{ body = @{ type = 'doc'; version = 1; content = $content } } | ConvertTo-Json -Compress -Depth 8
+                                        $null = Invoke-RestMethod -Uri "$baseUrl/rest/api/3/issue/$key/comment" -Method Post -Headers @{
+                                            Authorization = "Basic $authHeader"
+                                            Accept = 'application/json'
+                                        } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30
+                                        Write-Host "Jira $resultText build comment added to $key"
+                                    }
+                                '''
+                            }
                         }
                     } else {
-                        echo 'No eligible Jira build-info keys; no automatic status transition.'
+                        echo 'No eligible Jira task keys; no task result comment sent.'
                     }
                 } else {
                     echo 'Jira publication disabled on this controller/branch.'
@@ -1352,11 +1384,15 @@ exit /b %CI_EXIT%
                                     $authBytes = [Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN))
                                     $authHeader = [Convert]::ToBase64String($authBytes)
                                     $commentUri = "$baseUrl/rest/api/3/issue/$reportParent/comment"
-                                    $null = Invoke-RestMethod -Uri $commentUri -Method Post -Headers @{
-                                        Authorization = "Basic $authHeader"
-                                        Accept = 'application/json'
-                                    } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($comment)) -UseBasicParsing -TimeoutSec 30
-                                    Write-Host "Jira TEST_ERROR/BLOCKED comment added to $reportParent; no Bug webhook sent."
+                                    try {
+                                        $null = Invoke-RestMethod -Uri $commentUri -Method Post -Headers @{
+                                            Authorization = "Basic $authHeader"
+                                            Accept = 'application/json'
+                                        } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($comment)) -UseBasicParsing -TimeoutSec 30
+                                        Write-Host "Jira TEST_ERROR/BLOCKED comment added to $reportParent; no Bug webhook sent."
+                                    } catch {
+                                        Write-Host "Jira TEST_ERROR/BLOCKED comment could not be added to $reportParent; no Bug webhook sent. Check jira-api browse/comment permission and JIRA_BASE_URL."
+                                    }
                                 } else {
                                     Write-Host 'No identifiable assertion failure or unique Jira task; no automatic Jira Bug sent.'
                                 }
