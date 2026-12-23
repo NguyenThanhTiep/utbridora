@@ -102,7 +102,13 @@ Manual test defects remain a normal Jira workflow: QA creates/updates them manua
 
 ## Local verification status
 
-- Jenkinsfile Groovy syntax and Jira-key matching for `test/UCCT-53-*`, `qa05/UCCT-54-*`, and `test/UCCT-55-*` were checked locally.
-- `npm ci` was attempted but blocked because this workstation could not resolve `registry.npmjs.org`; Playwright did not run.
-- Maven integration tests were not runnable here: the available Java runtime has no `javac.exe`, Docker CLI/daemon is unavailable, and the local `jdk21.zip` cannot be opened as a valid ZIP archive. Run Maven `verify` on a Jenkins agent with a full JDK 21 and Docker.
-- No test PASS or QA sign-off is claimed from these static checks.
+- Installed Temurin JDK 21 and configured Jenkins Global Tool `JDK-21` to `D:\jenkins\tools\temurin-jdk-21\jdk-21.0.13.1+2`.
+- Docker Desktop's Linux engine is running after reboot (`docker info`: server 29.10.2). Testcontainers pulled MySQL 8.4 and ClamAV images successfully.
+- `npm ci` completed, the required `esbuild` install script was approved, Playwright Chromium was installed, and `npm run build` succeeded.
+- `npx playwright test tests/placement-week4.ui.spec.ts` passed 33 tests.
+- `mvnw -B -DskipITs test` passed 1,713 tests (0 failures, 0 errors, 1 skipped).
+- `mvnw -B -Dit.test=EnterpriseProposalIT -Dfrontend.e2e=true -Dt5.week3.browser=true verify` passed 83 integration tests for UCCT-53.
+- `mvnw -B -Dit.test=EnterpriseProposalIT,InternshipRuntimeIT -Dfrontend.e2e=true -Dt5.week3.browser=true verify` passed 97 integration tests for the UCCT-54/55 backend selection (83 EnterpriseProposalIT + 14 InternshipRuntimeIT); all 1,713 unit tests also passed in that build.
+- Jenkins is available locally at `http://localhost:9091/`. Multibranch job `QA05-Placement-CI` is connected to the public repository, filters `^(test|qa05|fix)/UCCT-(53|54|55)-.*$`, and scans every 2 minutes. The initial indexing succeeded; no matching task branches exist yet, so Jenkins has no branch builds to run.
+- GitHub Cloud cannot send webhooks directly to localhost, so this job uses periodic indexing. Jira reporting/Bug automation still needs the project Jira API credential, `JIRA_BASE_URL`, Jira Automation incoming-webhook secret, and configured Jira Automation rule described above.
+- The hosted GitHub-to-Jenkins-to-Jira flow still needs a dedicated run after those credentials/rules are configured. Passing local test suites are not a Jira QA sign-off.
