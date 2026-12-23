@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { DemandInput } from '../src/modules/cooperation/types';
 import type { TaxAssessment } from '../src/modules/cooperation/workflow/taxApi';
 import { openWorkspacePage } from './helpers/workspace';
 import {isSessionActivity} from './helpers/session-activity';
@@ -616,6 +617,92 @@ test('phone demand editor stacks its columns and keeps all input values readable
   expect(columns).toHaveLength(2); expect(columns[0].x).toBeCloseTo(columns[1].x, 0); expect(columns[1].y).toBeGreaterThan(columns[0].y);
   for (const input of await editor.locator('input:not([type="checkbox"]):not([type="hidden"]), select, textarea').all()) await expect(input).toHaveCSS('font-size', '16px');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});
+
+test('T5 draft retry keeps the same key and Java demand after the response is lost', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await session(page);
+  await page.route('**/api/v1/enterprise/demand-references/academic-catalog?*', route => route.fulfill({
+    json: { schoolOrgId: school, termId: term, academicCatalogVersion: 'v1' },
+  }));
+  await page.route('**/api/v1/taxonomy/skills?*', route => route.fulfill({
+    json: { taxonomyVersion: 'skills-v2', skills: rows([{ skillCode: 'JAVA', name: 'Java' }]) },
+  }));
+
+  const draftTitle = 'Tuyển thực tập sinh Java';
+  const draftId = '77777777-7777-4777-8777-777777777777';
+  const submissions: { key: string; body: string }[] = [];
+  const savedDrafts = new Map<string, DemandInput>();
+  const cooperationWrites: string[] = [];
+  page.on('request', request => {
+    if (request.method() !== 'GET' && new URL(request.url()).pathname.startsWith('/api/v1/enterprise/cooperations')) {
+      cooperationWrites.push(request.method());
+    }
+  });
+  function fixtureDraft(data: DemandInput) {
+    return { ...demand, demandId: draftId, state: 'DRAFT', version: 1, cooperationId: null, data };
+  }
+
+  await page.route(url => url.pathname === '/api/v1/enterprise/demands', async route => {
+    const request = route.request();
+    if (request.method() === 'GET') {
+      return route.fulfill({ json: rows([...savedDrafts.values()].map(fixtureDraft)) });
+    }
+    expect(request.method()).toBe('POST');
+    const headers = request.headers();
+    expect(headers['x-organization-id']).toBe(enterprise);
+    expect(headers['x-csrf-token']).toBe('test-token');
+    const key = headers['idempotency-key'];
+    expect(key).toMatch(/^[a-f0-9-]{36}$/);
+    const payload: DemandInput = request.postDataJSON();
+    submissions.push({ key, body: request.postData()! });
+    expect(payload).toMatchObject({
+      title: draftTitle, quantity: 7, schoolOrgId: school, termId: term,
+      academicCatalogVersion: 'v1', taxonomyVersion: 'skills-v2',
+      required: { skills: [{ skillCode: 'JAVA' }] },
+    });
+    if (submissions.length === 1) {
+      savedDrafts.set(key, payload);
+      return route.abort('connectionreset');
+    }
+    expect(submissions).toHaveLength(2);
+    expect(submissions[1]).toEqual(submissions[0]);
+    return route.fulfill({ status: 201, json: fixtureDraft(savedDrafts.get(key)!) });
+  });
+
+  await openWorkspacePage(page, 'Nhu cầu thực tập');
+  await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
+  const editor = page.getByRole('region', { name: 'Tạo bản nháp nhu cầu', exact: true });
+  await editor.getByLabel('Trường nhận nhu cầu', { exact: true }).selectOption(school);
+  await editor.getByLabel('Kỳ thực tập', { exact: true }).selectOption(term);
+  await editor.getByLabel('Danh mục ngành của trường', { exact: true }).selectOption('v1');
+  await editor.getByLabel('Tên nhu cầu', { exact: true }).fill(draftTitle);
+  const quantity = editor.getByLabel('Số lượng vị trí', { exact: true });
+  await quantity.fill('5');
+  await quantity.fill('7');
+  await editor.getByLabel('Mô tả công việc', { exact: true }).fill('Thực tập phát triển phần mềm Java.');
+  await editor.getByLabel('Hạn tuyển', { exact: true }).fill('2027-01-20T09:00');
+  await editor.getByLabel('Ngày bắt đầu thực tập', { exact: true }).fill('2027-02-01');
+  await editor.getByLabel('Ngày kết thúc thực tập', { exact: true }).fill('2027-05-01');
+  await editor.getByRole('button', { name: 'Chọn JAVA bắt buộc', exact: true }).click();
+  expect(submissions).toHaveLength(0);
+
+  await editor.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+  await expect(editor).toContainText('Chưa xác nhận được kết quả lưu');
+  await expect(quantity).toHaveValue('7');
+  await expect(quantity).toBeDisabled();
+  await expect(editor.getByRole('button', { name: 'Đóng bản nhập', exact: true })).toBeDisabled();
+  expect(submissions).toHaveLength(1);
+
+  await editor.getByRole('button', { name: 'Thử lưu lại', exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByText(`Đã lưu bản nháp “${draftTitle}”, phiên bản 1.`, { exact: false })).toBeVisible();
+  const draftRows = page.locator('.portal-demands-table').getByRole('rowheader');
+  await expect(draftRows).toHaveCount(1);
+  await expect(draftRows.getByRole('heading', { name: draftTitle, exact: true })).toBeVisible();
+  expect(submissions).toHaveLength(2);
+  expect(savedDrafts.size).toBe(1);
+  expect(cooperationWrites).toEqual([]);
 });
 
 for (const schoolSide of [false, true]) {

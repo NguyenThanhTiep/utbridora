@@ -97,45 +97,67 @@ test.describe('Local AI fixtures', () => {
     } }));
   });
 
-  test('previews 5 Java interns, edits to 7 and cancels without a demand write', async ({ page }, testInfo) => {
-    const writes: string[] = [];
-    await page.route('**/api/v1/enterprise/demands**', route => {
-      if (route.request().method() !== 'GET') writes.push(route.request().method());
-      return route.fulfill({ json: { content: [], totalPages: 0 } });
+  for (const eligibilityStatus of [200, 503]) {
+    test(`previews 5 Java interns, edits to 7 and cancels without a demand write (eligibility ${eligibilityStatus})`, async ({ page }, testInfo) => {
+      const writes: string[] = [];
+      let eligibilityCalls = 0;
+      await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
+      await page.route('**/api/v1/partner-discovery/eligibility', route => {
+        eligibilityCalls += 1;
+        return route.fulfill({
+          status: eligibilityStatus,
+          json: eligibilityStatus === 503 ? { errorCode: 'DEPENDENCY_UNAVAILABLE' } : { eligible: false },
+        });
+      });
+      await page.route('**/api/v1/enterprise/demands**', route => {
+        if (route.request().method() !== 'GET') writes.push(route.request().method());
+        return route.fulfill({ json: { content: [], totalPages: 0 } });
+      });
+      await page.route('**/api/v1/assistant/chat', route => {
+        expect(route.request().headers()['x-csrf-token']).toBe('fixture-csrf');
+        expect(route.request().postDataJSON().message).toBe('Tuyển 5 thực tập sinh Java');
+        return route.fulfill({ json: {
+          mode: 'mock', intent: 'create_internship_draft', confidence: 0, actions: [], suggestions: [], alternatives: [],
+          reply: 'Bạn muốn tuyển sinh viên trường nào và trong học kỳ nào?',
+          fixture: { modelVersion: 'mock-v0.1', draft: { quantity: 5, skillCandidates: ['Java'] }, source: null },
+        } });
+      });
+      await page.goto('/enterprise/overview?orgId=' + org);
+      await expect.poll(() => eligibilityCalls).toBeGreaterThan(0);
+      const scopeWarning = page.getByText('Chưa tải được một số phạm vi.', { exact: false });
+      if (eligibilityStatus === 503) {
+        await expect(scopeWarning).toBeVisible();
+        const callsBeforeReload = eligibilityCalls;
+        await page.getByRole('button', { name: 'Tải lại phạm vi', exact: true }).click();
+        await expect.poll(() => eligibilityCalls).toBeGreaterThan(callsBeforeReload);
+        await expect(scopeWarning).toBeVisible();
+        await scopeWarning.screenshot({ path: testInfo.outputPath('scope-warning.png') });
+      }
+      await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+      await page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }).fill('Tuyển 5 thực tập sinh Java');
+      await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
+      const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+      await expect(log).toContainText('Bạn muốn tuyển sinh viên trường nào và trong học kỳ nào?');
+      await expect(log).toContainText('mock-v0.1');
+      if (eligibilityStatus === 200) await expect(scopeWarning).toBeHidden();
+      await log.getByRole('button', { name: 'Xem trước bản nháp' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Bản xem trước nhu cầu' });
+      const quantity = dialog.getByRole('spinbutton', { name: 'Số lượng vị trí' });
+      await expect(quantity).toHaveValue('5');
+      await expect(dialog).toContainText('Gợi ý kỹ năng cần đối chiếu danh mục: Java');
+      await quantity.fill('7');
+      await expect(quantity).toHaveValue('7');
+      await expect(dialog.getByRole('button', { name: 'Lưu bản nháp' })).toHaveCount(0);
+      await dialog.screenshot({ path: testInfo.outputPath('g1-preview.png') });
+      await dialog.getByRole('button', { name: 'Hủy xem trước' }).click();
+      await expect(dialog).toHaveCount(0);
+      await log.getByRole('button', { name: 'Xem trước bản nháp' }).click();
+      await expect(quantity).toHaveValue('5');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      expect(writes).toEqual([]);
     });
-    await page.route('**/api/v1/assistant/chat', route => {
-      expect(route.request().headers()['x-csrf-token']).toBe('fixture-csrf');
-      expect(route.request().postDataJSON().message).toBe('Tuyển 5 thực tập sinh Java');
-      return route.fulfill({ json: {
-        mode: 'mock', intent: 'create_internship_draft', confidence: 0, actions: [], suggestions: [], alternatives: [],
-        reply: 'Bạn muốn tuyển sinh viên trường nào và trong học kỳ nào?',
-        fixture: { modelVersion: 'mock-v0.1', draft: { quantity: 5, skillCandidates: ['Java'] }, source: null },
-      } });
-    });
-    await page.goto('/enterprise/overview?orgId=' + org);
-    await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
-    await page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' }).fill('Tuyển 5 thực tập sinh Java');
-    await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
-    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
-    await expect(log).toContainText('Bạn muốn tuyển sinh viên trường nào và trong học kỳ nào?');
-    await expect(log).toContainText('mock-v0.1');
-    await log.getByRole('button', { name: 'Xem trước bản nháp' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Bản xem trước nhu cầu' });
-    const quantity = dialog.getByRole('spinbutton', { name: 'Số lượng vị trí' });
-    await expect(quantity).toHaveValue('5');
-    await expect(dialog).toContainText('Gợi ý kỹ năng cần đối chiếu danh mục: Java');
-    await quantity.fill('7');
-    await expect(quantity).toHaveValue('7');
-    await expect(dialog.getByRole('button', { name: 'Lưu bản nháp' })).toHaveCount(0);
-    await dialog.screenshot({ path: testInfo.outputPath('g1-preview.png') });
-    await dialog.getByRole('button', { name: 'Hủy xem trước' }).click();
-    await expect(dialog).toHaveCount(0);
-    await log.getByRole('button', { name: 'Xem trước bản nháp' }).click();
-    await expect(quantity).toHaveValue('5');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    expect(writes).toEqual([]);
-  });
+  }
 
   test('shows fixture failures and preserves each question', async ({ page }) => {
     const failures = new Map([
