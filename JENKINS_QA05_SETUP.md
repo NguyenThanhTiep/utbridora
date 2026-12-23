@@ -47,7 +47,8 @@ Separate commits preserve per-task attribution. The pipeline scans new commits s
 
 - The shared Jenkinsfile requires the Windows agent label `utbridora-windows`, JDK 21, Git, Node/npm, Maven wrapper dependencies, Docker Desktop/Engine, and Chromium.
 - `npm ci` uses the `allowScripts` entry for `esbuild@0.28.2`; Playwright installs Chromium as part of the existing frontend setup.
-- The shared Jira reporter is gated by `UTBRIDORA_JIRA_REPORTER=true` on `test/basic-be-fe-20261219`. It uses existing credentials `utbridora-jira-test-webhook-url` and `utbridora-jira-test-webhook-secret`. Keep their values out of Git and build logs.
+- The shared Jira reporter is gated by `UTBRIDORA_JIRA_REPORTER=true` on `test/basic-be-fe-20261219`. Assertion-failure and optional PASS callbacks use `jira-automation-webhook` as the URL and `utbridora-jira-test-webhook-secret` for the `X-Automation-Webhook-Token` header. `jira-api` plus `JIRA_BASE_URL` are used only to add a warning comment for TEST_ERROR/BLOCKED on a uniquely identified Task; this path does not create a Bug. Keep all credential values out of Git and build logs.
+- Failure webhook payload includes both the Jira Flow keys (`issueKey`, `outcome`, `failureCount`, `summary`, `errorSummary`, `buildUrl`, `branch`, `commit`) and legacy keys (`jiraTask`, `status`, `error`, `branchName`, `commitSha`, report counts).
 - The QA05 stages are conditional on UCCT-53/54/55 appearing in new commit messages or confirmed retest parameters. Other team builds keep the current Basic, Codecept and Freelance paths.
 - Configure the local/team multibranch job to include exactly `^test/basic-be-fe-20261219$`; the old per-task branch filter will not discover this branch.
 

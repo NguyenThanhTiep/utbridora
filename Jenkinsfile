@@ -1000,8 +1000,8 @@ exit /b %CI_EXIT%
                             withEnv(['CI_QA_PASS_KEYS=' + qaKeys.join(',')]) {
                                 try {
                                     withCredentials([
-                                        string(credentialsId: 'utbridora-jira-pass-webhook-url', variable: 'JIRA_PASS_URL'),
-                                        string(credentialsId: 'utbridora-jira-pass-webhook-secret', variable: 'JIRA_PASS_SECRET')
+                                        string(credentialsId: 'jira-automation-webhook', variable: 'JIRA_PASS_URL'),
+                                        string(credentialsId: 'utbridora-jira-test-webhook-secret', variable: 'JIRA_PASS_SECRET')
                                     ]) {
                                         powershell '''
                                             $ErrorActionPreference = 'Stop'
@@ -1015,6 +1015,9 @@ exit /b %CI_EXIT%
                                                 if (($env:CI_UNIT_PASS_KEYS -split ',') -contains $key) { $suites += 'UNIT' }
                                                 if ($suites.Count -eq 0) { throw 'Missing QA PASS suite' }
                                                 $body = @{
+                                                    issueKey = $key; outcome = 'TEST_PASSED'; failureCount = 0
+                                                    summary = 'QA test suites passed'; errorSummary = ''
+                                                    branch = $env:BRANCH_NAME; commit = $env:CI_CHECKOUT_SHA
                                                     event = 'qa-test-passed'; result = 'PASS'; jiraTask = $key
                                                     jobName = $env:JOB_NAME; buildNumber = $env:BUILD_NUMBER
                                                     buildUrl = $env:BUILD_URL; branchName = $env:BRANCH_NAME
@@ -1073,12 +1076,17 @@ exit /b %CI_EXIT%
 
                     withCredentials([
                         string(
-                            credentialsId: 'utbridora-jira-test-webhook-url',
+                            credentialsId: 'jira-automation-webhook',
                             variable: 'JIRA_WEBHOOK_URL'
                         ),
                         string(
                             credentialsId: 'utbridora-jira-test-webhook-secret',
                             variable: 'JIRA_WEBHOOK_SECRET'
+                        ),
+                        usernamePassword(
+                            credentialsId: 'jira-api',
+                            usernameVariable: 'JIRA_API_USER',
+                            passwordVariable: 'JIRA_API_TOKEN'
                         )
                     ]) {
                         powershell '''
@@ -1319,9 +1327,34 @@ exit /b %CI_EXIT%
                                 }
                             }
                             if ($failedCases.Count -eq 0) {
-                                # No reliable testcase identity: keep the build failed and logs
-                                # available locally, but do not create a misleading product Bug.
-                                Write-Host 'No identifiable failed JUnit testcase; no automatic Jira Bug sent.'
+                                # Environment/build errors are comments on their unique source Task,
+                                # never product Bugs. Keep the task comment separate from assertions.
+                                if (($env:CI_BE_FAILURE -or $env:CI_FE_FAILURE) -and $reportParent -match '^UCCT-[0-9]+$') {
+                                    $baseUrl = ([string]$env:JIRA_BASE_URL).TrimEnd('/')
+                                    if ($baseUrl -notmatch '^https://[^/]+$') { throw 'JIRA_BASE_URL must be the Jira site origin (https://host.atlassian.net)' }
+                                    $warningText = Safe-Text (($errorLines -join $nl)) 3000
+                                    $comment = @{
+                                        body = @{
+                                            type = 'doc'
+                                            version = 1
+                                            content = @(
+                                                @{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Jenkins result: TEST_ERROR/BLOCKED. No product Bug was created.' }) },
+                                                @{ type = 'paragraph'; content = @(@{ type = 'text'; text = $warningText }) },
+                                                @{ type = 'paragraph'; content = @(@{ type = 'text'; text = "Build: $($env:BUILD_URL)" }) }
+                                            )
+                                        }
+                                    } | ConvertTo-Json -Compress -Depth 8
+                                    $authBytes = [Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN))
+                                    $authHeader = [Convert]::ToBase64String($authBytes)
+                                    $commentUri = "$baseUrl/rest/api/3/issue/$reportParent/comment"
+                                    $null = Invoke-RestMethod -Uri $commentUri -Method Post -Headers @{
+                                        Authorization = "Basic $authHeader"
+                                        Accept = 'application/json'
+                                    } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($comment)) -UseBasicParsing -TimeoutSec 30
+                                    Write-Host "Jira TEST_ERROR/BLOCKED comment added to $reportParent; no Bug webhook sent."
+                                } else {
+                                    Write-Host 'No identifiable assertion failure or unique Jira task; no automatic Jira Bug sent.'
+                                }
                                 exit 0
                             }
 
