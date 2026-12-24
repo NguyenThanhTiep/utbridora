@@ -16,8 +16,8 @@ def evaluate(data):
     if data.get("classification") != "public-synthetic-example":
         raise ValueError("Chỉ chấp nhận dữ liệu minh họa công khai")
     cases = data.get("cases")
-    if not isinstance(cases, list) or not cases:
-        raise ValueError("Danh sách cases phải có ít nhất một case")
+    if not isinstance(cases, list):
+        raise ValueError("cases phải là danh sách")
     seen, results = set(), []
     for case in cases:
         cid, group = case.get("case_id"), case.get("main_group")

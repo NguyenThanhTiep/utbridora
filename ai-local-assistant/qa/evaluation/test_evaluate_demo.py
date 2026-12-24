@@ -14,6 +14,11 @@ def suite(cases):
 
 
 class EvaluationTest(unittest.TestCase):
+    def test_empty_cases_display_na(self):
+        report = evaluate(suite([]))
+        self.assertTrue(all(g["pass_over_evaluated"] == "N/A" for g in report["groups"].values()))
+        self.assertTrue(all(g["pilot_threshold_result"] == "NOT_ASSESSED" for g in report["groups"].values()))
+        self.assertEqual(report["schema_metrics"]["model_valid_over_total"], "N/A")
     def test_disagreement_requires_review_even_with_another_failed_criterion(self):
         item = case("PUBLIC-DEMO-X", one="PASS", two="FAIL")
         item["criteria"].append({"name": "Khác", "reviewer_1": "FAIL", "reviewer_2": "FAIL"})
