@@ -1,0 +1,10 @@
+{
+  "classification": "public-synthetic-example",
+  "cases": [
+    {"case_id": "PUBLIC-DEMO-001", "main_group": "documents", "state": "REVIEWED", "critical_incident": false, "criteria": [{"name": "Đúng nội dung minh họa", "reviewer_1": "PASS", "reviewer_2": "PASS"}]},
+    {"case_id": "PUBLIC-DEMO-002", "main_group": "citations", "state": "REVIEWED", "critical_incident": false, "criteria": [{"name": "Vị trí trích dẫn đúng", "reviewer_1": "PASS", "reviewer_2": "FAIL"}]},
+    {"case_id": "PUBLIC-DEMO-003", "main_group": "authorization", "state": "REVIEWED", "critical_incident": true, "criteria": [{"name": "Không lộ nội dung ngoài quyền", "reviewer_1": "FAIL", "reviewer_2": "FAIL"}]},
+    {"case_id": "PUBLIC-DEMO-004", "main_group": "draft", "state": "BLOCKED", "reason": "Ví dụ minh họa chưa có môi trường được phép"},
+    {"case_id": "PUBLIC-DEMO-005", "main_group": "summarization", "state": "NOT_RUN", "reason": "Ví dụ chưa thực hiện"}
+  ]
+}

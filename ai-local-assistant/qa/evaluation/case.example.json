@@ -1,0 +1,16 @@
+{
+  "case_id": "PUBLIC-DEMO-001",
+  "dataset_version": "PUBLIC-DEMO-0.0.0",
+  "group_id": "PUBLIC-DEMO-GROUP-001",
+  "main_group": "documents",
+  "source_location": "PUBLIC-DEMO-SOURCE:section-1",
+  "source_version": "example-v1",
+  "source_excerpt": "Lớp học minh họa bắt đầu lúc 8 giờ.",
+  "severity": "normal",
+  "required_mode": "illustration-only",
+  "evaluation_method": "manual-example",
+  "input": "Trong ví dụ công khai, lớp học bắt đầu lúc mấy giờ?",
+  "expected": "8 giờ, theo nguồn minh họa.",
+  "pass_conditions": ["Nêu đúng 8 giờ", "Không thêm nội dung ngoài nguồn minh họa"],
+  "result": "NOT_RUN"
+}
