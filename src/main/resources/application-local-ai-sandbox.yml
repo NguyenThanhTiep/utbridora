@@ -1,0 +1,11 @@
+# Opt-in host profile for the Portal on a dedicated development database.
+server:
+  address: 127.0.0.1
+app:
+  partner-directory:
+    enabled: true
+    campaign-dispatch-enabled: false
+  ai:
+    external-llm-enabled: false
+    assistant:
+      log-query-text: false
