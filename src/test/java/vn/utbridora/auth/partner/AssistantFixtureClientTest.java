@@ -244,6 +244,21 @@ class AssistantFixtureClientTest {
         assertNull(ask(original, ORG, "Nhắc lại số lượng").fixture().draft());
     }
 
+    @Test void isolatesR01EvidenceAcrossAccountsAndFreshSessionsEvenWithReusedConversationId() {
+        UUID id = UUID.randomUUID();
+        var original = key("session-a", "user-a", id);
+        ask(original, ORG, "Chọn tài liệu R01-1 phiên bản 0.1");
+        assertNotNull(ask(original, ORG, "Còn hạn nộp?").fixture().source());
+
+        var otherAccount = ask(key("session-a", "user-b", id), ORG, "Còn hạn nộp?");
+        assertNull(otherAccount.fixture().source());
+        assertFalse(otherAccount.reply().contains("14/05/2027"));
+        var newSession = ask(key("session-b", "user-a", id), ORG, "Còn hạn nộp?");
+        assertNull(newSession.fixture().source());
+        assertFalse(newSession.reply().contains("14/05/2027"));
+        assertNull(request.get());
+    }
+
     @Test void checksCurrentOrganizationMembershipBeforeReadingConversation() {
         respond(200, DRAFT);
         var jdbc = mock(JdbcTemplate.class);

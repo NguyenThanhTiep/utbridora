@@ -813,6 +813,97 @@ test('G4 T5 draft catalog refresh preserves input and saves the corrected versio
   await page.locator('.portal-demands-table').screenshot({ path: testInfo.outputPath('g5-draft-catalog-saved.png') });
 });
 
+test('G5 T5 draft blocks missing term and invalid quantity before any write', async ({ page }, testInfo) => {
+  await javaDraftFixtures(page);
+  const writes: string[] = [];
+  await page.route(url => url.pathname === '/api/v1/enterprise/demands', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: rows([]) });
+    writes.push(route.request().method());
+    return route.fulfill({ status: 422, json: { errorCode: 'INVALID_REQUEST' } });
+  });
+  const editor = await fillJavaDraft(page);
+  const save = editor.getByRole('button', { name: 'Lưu bản nháp', exact: true });
+  const termField = editor.getByLabel('Kỳ thực tập', { exact: true });
+  const quantity = editor.getByLabel('Số lượng vị trí', { exact: true });
+  await termField.selectOption('');
+  await save.click();
+  await expect(termField).toHaveValue('');
+  expect(await termField.evaluate(element => (element as HTMLSelectElement).validity.valueMissing)).toBe(true);
+  await expect(editor.getByLabel('Tên nhu cầu', { exact: true })).toHaveValue(draftTitle);
+  await expect(quantity).toHaveValue('7');
+  expect(writes).toEqual([]);
+  await editor.screenshot({ path: testInfo.outputPath('g5-draft-missing-term.png') });
+
+  await termField.selectOption(term);
+  await editor.getByLabel('Danh mục ngành của trường', { exact: true }).selectOption('v1');
+  await quantity.fill('0');
+  await save.click();
+  expect(await quantity.evaluate(element => (element as HTMLInputElement).validity.rangeUnderflow)).toBe(true);
+  await expect(editor.getByLabel('Tên nhu cầu', { exact: true })).toHaveValue(draftTitle);
+  expect(writes).toEqual([]);
+  await editor.screenshot({ path: testInfo.outputPath('g5-draft-invalid-quantity.png') });
+  await quantity.fill('7');
+  expect(await editor.locator('form').evaluate(element => (element as HTMLFormElement).checkValidity())).toBe(true);
+  await expect(page.getByText('Đã lưu bản nháp', { exact: false })).toHaveCount(0);
+  expect(writes).toEqual([]);
+});
+
+test('G5 T5 draft rejects unknown skill then saves corrected data only on confirmation', async ({ page }, testInfo) => {
+  await javaDraftFixtures(page);
+  const attempts: { key: string; body: DemandInput }[] = [];
+  let fixtureDraft: Demand | undefined;
+  await page.route(url => url.pathname === '/api/v1/enterprise/demands', route => {
+    const request = route.request();
+    if (request.method() === 'GET') return route.fulfill({ json: rows(fixtureDraft ? [fixtureDraft] : []) });
+    expect(request.method()).toBe('POST');
+    expect(request.headers()['x-organization-id']).toBe(enterprise);
+    const body: DemandInput = request.postDataJSON();
+    const key = request.headers()['idempotency-key'];
+    expect(key).toMatch(/^[a-f0-9-]{36}$/);
+    attempts.push({ key, body });
+    if (body.required.skills.some(skill => skill.skillCode !== 'JAVA')) {
+      return route.fulfill({ status: 422, json: { errorCode: 'INVALID_SKILL_CODE',
+        message: 'Kỹ năng chưa thuộc danh mục chuẩn đang hoạt động.' } });
+    }
+    fixtureDraft = { ...demand, state: 'DRAFT', version: 1, cooperationId: null, data: body };
+    return route.fulfill({ status: 201, json: fixtureDraft });
+  });
+
+  const editor = await fillJavaDraft(page);
+  const skill = editor.getByRole('combobox', { name: 'Bắt buộc: mã kỹ năng 1', exact: true });
+  const save = editor.getByRole('button', { name: 'Lưu bản nháp', exact: true });
+  const quantity = editor.getByLabel('Số lượng vị trí', { exact: true });
+  await skill.fill('UNKNOWN_DEV_SKILL');
+  await save.click();
+  await expect(editor.getByText('Thông tin hoặc tiêu chí chưa hợp lệ. Kiểm tra mã danh mục, kỳ, ngày và các ngưỡng kỹ năng.')).toBeVisible();
+  await expect(skill).toHaveValue('UNKNOWN_DEV_SKILL');
+  await expect(quantity).toHaveValue('7');
+  await expect(editor.getByLabel('Tên nhu cầu', { exact: true })).toHaveValue(draftTitle);
+  await expect(skill).toBeEditable();
+  expect(attempts).toHaveLength(1);
+  expect(fixtureDraft).toBeUndefined();
+  await expect(page.getByText('Đã lưu bản nháp', { exact: false })).toHaveCount(0);
+  await editor.screenshot({ path: testInfo.outputPath('g5-draft-invalid-skill.png') });
+
+  await skill.fill('JAVA');
+  await expect(skill).toHaveValue('JAVA');
+  expect(attempts).toHaveLength(1);
+  expect(fixtureDraft).toBeUndefined();
+  await save.click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByText(`Đã lưu bản nháp “${draftTitle}”, phiên bản 1.`, { exact: false })).toBeVisible();
+  const draftRows = page.locator('.portal-demands-table').getByRole('rowheader');
+  await expect(draftRows).toHaveCount(1);
+  expect(attempts).toHaveLength(2);
+  expect(attempts[0].body.required.skills[0].skillCode).toBe('UNKNOWN_DEV_SKILL');
+  expect(attempts[1].body.required.skills[0].skillCode).toBe('JAVA');
+  expect(attempts[1].body).toEqual({ ...attempts[0].body, required: {
+    ...attempts[0].body.required, skills: [{ ...attempts[0].body.required.skills[0], skillCode: 'JAVA' }],
+  } });
+  expect(attempts[1].key).not.toBe(attempts[0].key);
+  await page.locator('.portal-demands-table').screenshot({ path: testInfo.outputPath('g5-draft-corrected-skill-saved.png') });
+});
+
 for (const schoolSide of [false, true]) {
   const title = schoolSide ? 'Tổng quan Nhà trường' : 'Tổng quan doanh nghiệp';
   test(`${schoolSide ? 'school' : 'enterprise'} opens its overview on session restore and keeps the portal navigation on the account page`, async ({ page }) => {

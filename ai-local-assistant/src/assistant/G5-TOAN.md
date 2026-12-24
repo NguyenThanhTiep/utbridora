@@ -96,3 +96,25 @@ Lượt hồi quy ngày 24/12/2026 trên macOS Intel với JDK 21, Python 3.12.1
 | Build frontend và typecheck test | Đạt |
 
 Đã lưu 17 ảnh UI trong quá trình kiểm thử fixture. Vite có cảnh báo kích thước chunk sau minify vượt 500 kB, build vẫn thành công. Không đổi bundling trong task này. Chờ chạy độc lập và đầu vào thật trước khi Thuận chốt G5.
+
+## 6. Hồi quy bổ sung trong lúc chờ đầu vào thật
+
+| Ca | Điều kiện đạt |
+| --- | --- |
+| Q04 – Đăng xuất rồi đăng nhập tài khoản B trong cùng tổ chức development | Portal xóa lịch sử của A, ID hội thoại mới và history rỗng. JUnit còn thử tái sử dụng UUID hội thoại giữa tài khoản và phiên khác, không trả nguồn R01 cũ. |
+| Q07 – HTTP 504, HTTP 429 rồi provider sẵn sàng | Portal báo lỗi phù hợp, giữ câu nhập và không tự gửi lại. Khi người dùng chủ động gửi lại, giữ ID hội thoại, hiển thị phản hồi fixture và không gọi API ghi nhu cầu hoặc hợp tác. |
+| Q06 – Thiếu kỳ, số lượng 0 | Form chặn gửi qua kiểm tra hợp lệ của trình duyệt. Giữ dữ liệu liên quan và không POST. |
+| Q06 – Mã kỹ năng không thuộc danh mục | Fixture trả 422 INVALID_SKILL_CODE tương ứng mã lỗi của adapter T4. Người dùng sửa mã JAVA, giữ dữ liệu còn lại, bấm lưu thì nhận 201 và một DRAFT fixture với khóa idempotency mới. |
+
+Chạy các test bổ sung và hồi quy liên quan:
+
+```sh
+./mvnw -B -ntp -Dtest=AssistantFixtureClientTest,AssistantTest,DemandServiceTest,DemandDomainTest test
+cd web-demo
+npm run typecheck:tests
+npm run test:e2e -- --timeout=120000 assistant.ui.spec.ts cooperation-portal.ui.spec.ts -g 'G5 assistant|G5 T5 draft|keeps conversation within|shows fixture failures|T5 draft retry|G4 T5 draft'
+```
+
+Ảnh các bước được lưu trong outputDir Playwright theo tiền tố `g5-account-`, `g5-http-`, `g5-draft-`. Mọi phản hồi login, logout, timeout, rate limit và ghi nháp ở UI test là API giả lập. JUnit kiểm memory nội bộ Java. Cần kiểm lại chính sách phiên và quyền tài liệu Java thực, thời gian timeout/rate limit của provider thật và bản ghi DB khi có môi trường.
+
+Kết quả lượt bổ sung ngày 24/12/2026: JUnit 52/52, TypeScript đạt. Playwright lượt đầu 10/11 vì panel Assistant mở che nút Đăng xuất của menu tài khoản. Ca này đạt 1/1 khi chạy lại với thao tác đóng panel trước khi đăng xuất. Các ca còn lại đạt ở lượt đầu. Lưu tổng cộng 11 ảnh minh chứng mới. Thông báo lỗi riêng trong khung chat đúng với HTTP 429; toast thao tác chung có mô tả mặc định chưa rõ nghĩa. Ghi lại hai điểm UI để phối hợp review, giữ nguyên mã runtime ngoài phạm vi kiểm thử fixture.

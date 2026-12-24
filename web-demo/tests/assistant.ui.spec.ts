@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readRoute } from '../src/routing/routes';
+import { signOutFromAccountMenu } from './helpers/workspace';
 
 for (const width of [390, 1440]) {
   test(`marketing assistant safely opens a published article at ${width}px`, async ({ page }) => {
@@ -183,6 +184,143 @@ test.describe('Local AI fixtures', () => {
       await page.locator('.portal-assistant-panel').screenshot({ path: testInfo.outputPath('g5-' + errorCode + '.png') });
     }
     await expect(page.getByRole('button', { name: 'Xem trước bản nháp' })).toHaveCount(0);
+  });
+
+  for (const failure of [
+    { status: 504, errorCode: 'TIMEOUT', notice: 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.' },
+    { status: 429, errorCode: 'RATE_LIMITED', notice: 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.' },
+  ]) {
+    test(`G5 assistant recovers from HTTP ${failure.status} without auto retry or losing the question`, async ({ page }, testInfo) => {
+      const question = 'Hạn nộp hồ sơ là ngày nào?';
+      const requests: { conversation: string; message: string }[] = [];
+      const writes: string[] = [];
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname;
+        if (request.method() !== 'GET' && (path.startsWith('/api/v1/enterprise/demands')
+            || path.startsWith('/api/v1/enterprise/cooperations'))) writes.push(path);
+      });
+      await page.route('**/api/v1/assistant/chat', route => {
+        const request = route.request();
+        const body = request.postDataJSON();
+        requests.push({ conversation: request.headers()['x-assistant-conversation'], message: body.message });
+        expect(body.message).toBe(question);
+        if (requests.length === 1) {
+          return route.fulfill({
+            status: failure.status,
+            headers: failure.status === 429 ? { 'Retry-After': '1' } : {},
+            json: { errorCode: failure.errorCode },
+          });
+        }
+        expect(requests).toHaveLength(2);
+        return route.fulfill({ json: {
+          reply: 'Hạn nộp hồ sơ là ngày 14/05/2027.', mode: 'mock', intent: 'document_qa',
+          confidence: 0, actions: [], suggestions: [],
+          fixture: { modelVersion: 'mock-v0.1', draft: null, source: { documentId: 'R01-1', version: '0.1', page: 2 } },
+        } });
+      });
+      await page.goto('/enterprise/overview?orgId=' + org);
+      await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+      const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+      const send = page.getByRole('button', { name: 'Gửi câu hỏi' });
+      const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+      const panel = page.locator('.portal-assistant-panel');
+      await input.fill(question);
+      await send.click();
+      await expect(log.getByRole('status')).toContainText(failure.notice);
+      await expect(input).toHaveValue(question);
+      await expect(send).toBeEnabled();
+      await expect(log.locator('.portal-assistant-message.is-assistant')).toHaveCount(0);
+      await panel.screenshot({ path: testInfo.outputPath(`g5-http-${failure.status}.png`) });
+      // The second response represents the provider being ready again. Retry remains an explicit user action.
+      expect(requests).toHaveLength(1);
+      expect(requests[0].conversation).toBeTruthy();
+      await send.click();
+      await expect(log.locator('.portal-assistant-message.is-assistant')).toHaveCount(1);
+      await expect(log).toContainText('Nguồn mẫu: R01-1 · 0.1 · trang 2');
+      await expect(input).toHaveValue('');
+      await expect(log.getByRole('status')).toHaveCount(0);
+      expect(requests[1]).toEqual(requests[0]);
+      expect(writes).toEqual([]);
+      await panel.screenshot({ path: testInfo.outputPath(`g5-http-${failure.status}-recovered.png`) });
+    });
+  }
+
+  test('G5 assistant isolates R01 history after logout and login as another account', async ({ page }, testInfo) => {
+    const first = { userId: 'fixture-account-a', email: 'account-a@example.test', displayName: 'Demo A', memberships: [{ role: 'ENTERPRISE', organizationId: org }] };
+    const second = { userId: 'fixture-account-b', email: 'account-b@example.test', displayName: 'Demo B', memberships: [{ role: 'ENTERPRISE', organizationId: org }] };
+    let user: typeof first | null = first;
+    let logoutCalls = 0;
+    let loginCalls = 0;
+    await page.route('**/api/v1/auth/me', route => user
+      ? route.fulfill({ json: user })
+      : route.fulfill({ status: 401, json: { errorCode: 'SESSION_EXPIRED' } }));
+    await page.route('**/api/v1/auth/logout', route => {
+      expect(user?.userId).toBe(first.userId);
+      logoutCalls++;
+      user = null;
+      return route.fulfill({ status: 204 });
+    });
+    await page.route('**/api/v1/auth/login', route => {
+      expect(user).toBeNull();
+      expect(route.request().postDataJSON().email).toBe(second.email);
+      loginCalls++;
+      user = second;
+      return route.fulfill({ json: second });
+    });
+    const calls: { userId: string; conversation: string; history: unknown[] }[] = [];
+    const evidence = 'Hạn nộp hồ sơ là ngày 14/05/2027.';
+    const askText = 'Còn hạn nộp?';
+    await page.route('**/api/v1/assistant/chat', route => {
+      expect(user).not.toBeNull();
+      const request = route.request();
+      expect(request.headers()['x-organization-id']).toBe(org);
+      const body = request.postDataJSON();
+      calls.push({ userId: user!.userId, conversation: request.headers()['x-assistant-conversation'], history: body.history });
+      const hasContext = user?.userId === first.userId;
+      return route.fulfill({ json: {
+        reply: hasContext ? evidence : 'Bạn muốn hỏi tài liệu nào? Hãy chọn tài liệu mẫu trước.',
+        mode: hasContext ? 'mock' : 'rule', intent: 'document_qa', confidence: 0, actions: [], suggestions: [],
+        fixture: { modelVersion: 'mock-v0.1', draft: null, source: hasContext ? { documentId: 'R01-1', version: '0.1', page: 2 } : null },
+      } });
+    });
+    await page.goto('/enterprise/overview?orgId=' + org);
+    const open = page.getByRole('button', { name: 'Mở trợ lý UTBridora' });
+    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+    const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+    const send = page.getByRole('button', { name: 'Gửi câu hỏi' });
+    const panel = page.locator('.portal-assistant-panel');
+    await open.click();
+    await input.fill(askText);
+    await send.click();
+    await expect(log).toContainText('Nguồn mẫu: R01-1 · 0.1 · trang 2');
+    await panel.screenshot({ path: testInfo.outputPath('g5-account-a-r01.png') });
+    await page.getByRole('button', { name: 'Đóng trợ lý', exact: true }).click();
+    await signOutFromAccountMenu(page);
+    await expect(log).toHaveCount(0);
+    expect(logoutCalls).toBe(1);
+    await page.screenshot({ path: testInfo.outputPath('g5-account-logged-out.png') });
+
+    await page.getByLabel('Email', { exact: true }).fill(second.email);
+    await page.getByLabel('Mật khẩu', { exact: true }).fill('Test-only-password-123!');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
+    await open.click();
+    await expect(log).not.toContainText(evidence);
+    await expect(log).not.toContainText('Nguồn mẫu');
+    await expect(input).toHaveValue('');
+    await input.fill(askText);
+    await send.click();
+    await expect(log).toContainText('Bạn muốn hỏi tài liệu nào?');
+    await expect(log).not.toContainText(evidence);
+    await expect(log).not.toContainText('Nguồn mẫu');
+    expect(loginCalls).toBe(1);
+    expect(calls).toHaveLength(2);
+    expect(calls.map(call => call.userId)).toEqual([first.userId, second.userId]);
+    expect(calls[0].conversation).toBeTruthy();
+    expect(calls[1].conversation).toBeTruthy();
+    expect(calls[1].conversation).not.toBe(calls[0].conversation);
+    expect(calls[1].history).toEqual([]);
+    await panel.screenshot({ path: testInfo.outputPath('g5-account-b-isolated.png') });
   });
 
   test('renders a citation on its own answer and preserves a retry after changing documents', async ({ page }, testInfo) => {
