@@ -248,6 +248,68 @@ test.describe('Local AI fixtures', () => {
     expect(new Set(conversations).size).toBe(1);
   });
 
+  test('renders R01 development citations, rejects stale versions and clears them on scope revocation', async ({ page }, testInfo) => {
+    const source = { documentId: 'R01-1', version: '0.1', page: 2 };
+    const evidence = 'Hạn nộp hồ sơ là ngày 14/05/2027.';
+    const question = 'Còn hạn nộp?';
+    const citation = 'Nguồn mẫu: R01-1 · 0.1 · trang 2';
+    const steps = [
+      { message: 'Chọn tài liệu R01-1 phiên bản 0.1', reply: 'Đã chọn tài liệu development R01-1@0.1.', source: null },
+      { message: question, reply: evidence, source },
+      { message: 'Đổi sang R01-3', reply: 'Đã chọn tài liệu development R01-3@0.1.', source: null },
+      { message: question, reply: 'Fixture R01 chưa có dữ kiện được phép trả lời cho tài liệu R01-3@0.1.', source: null },
+      { message: 'Đổi sang R01-1 phiên bản 0.2', reply: 'Đã chọn tài liệu development R01-1@0.2.', source: null },
+      { message: question, reply: 'Fixture R01 chưa có dữ kiện được phép trả lời cho tài liệu R01-1@0.2.', source: null },
+      { message: 'Đổi sang R01-1 phiên bản 0.1', reply: 'Đã chọn tài liệu development R01-1@0.1.', source: null },
+      { message: question, reply: evidence, source },
+    ];
+    let calls = 0;
+    let conversation: string | undefined;
+    await page.route('**/api/v1/assistant/chat', route => {
+      const request = route.request();
+      const payload = request.postDataJSON();
+      expect(request.headers()['x-organization-id']).toBe(org);
+      conversation ??= request.headers()['x-assistant-conversation'];
+      expect(conversation).toBeTruthy();
+      expect(request.headers()['x-assistant-conversation']).toBe(conversation);
+      const step = steps[calls++];
+      if (!step) {
+        expect(payload.message).toBe(question);
+        return route.fulfill({ status: 403, json: { errorCode: 'ASSISTANT_SCOPE_REVOKED' } });
+      }
+      expect(payload.message).toBe(step.message);
+      return route.fulfill({ json: {
+        reply: step.reply, mode: step.source ? 'mock' : 'rule', intent: 'document_qa',
+        confidence: 0, actions: [], suggestions: [],
+        fixture: { modelVersion: 'mock-v0.1', draft: null, source: step.source },
+      } });
+    });
+    await page.goto('/enterprise/overview?orgId=' + org);
+    await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+    const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
+    const send = page.getByRole('button', { name: 'Gửi câu hỏi' });
+    const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
+    const answers = log.locator('.portal-assistant-message.is-assistant');
+    for (const [index, step] of steps.entries()) {
+      await input.fill(step.message);
+      await send.click();
+      await expect(answers).toHaveCount(index + 1);
+      await expect(answers.last()).toContainText(step.reply);
+      if (step.source) await expect(answers.last()).toContainText(citation);
+      else await expect(answers.last()).not.toContainText('Nguồn mẫu');
+      if (index === 1) await log.screenshot({ path: testInfo.outputPath('r01-citation.png') });
+      if (index === 5) await log.screenshot({ path: testInfo.outputPath('r01-stale-version.png') });
+    }
+    await input.fill(question);
+    await send.click();
+    await expect(log.getByRole('status')).toContainText('Bạn không có quyền dùng trợ lý trong tổ chức đã chọn.');
+    await expect(input).toHaveValue(question);
+    await expect(log.getByText(citation, { exact: true })).toHaveCount(0);
+    await expect(log.getByText(evidence, { exact: true })).toHaveCount(0);
+    await log.screenshot({ path: testInfo.outputPath('r01-revoked.png') });
+    expect(calls).toBe(steps.length + 1);
+  });
+
   test('keeps newer input when an earlier question fails', async ({ page }) => {
     let failRequest!: () => void;
     const waitForFailure = new Promise<void>(resolve => { failRequest = resolve; });

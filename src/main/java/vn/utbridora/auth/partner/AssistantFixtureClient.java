@@ -32,6 +32,7 @@ class AssistantFixtureClient {
 
     private final Map<Scenario, Fixture> fixtures;
     private final URI endpoint;
+    private final AssistantR01Fixture r01;
 
     AssistantFixtureClient(ObjectMapper json,
             @Value("${app.ai.assistant.fixture.directory:ai-local-assistant/contracts/examples}") Path directory,
@@ -45,6 +46,14 @@ class AssistantFixtureClient {
             examples.put(scenario, new Fixture(request.get("message").asString(), request.get("request_id").asString(), body));
         }
         fixtures = Map.copyOf(examples);
+        Path r01Directory = directory.resolve("r01");
+        r01 = Files.exists(r01Directory) ? new AssistantR01Fixture(json, r01Directory) : null;
+    }
+
+    Optional<AssistantR01Fixture.Evidence> r01Evidence(String documentId, String version) {
+        String scenario = !"0.1".equals(version) ? "wrong_version"
+                : "R01-1".equals(documentId) ? "allowed" : "different_document";
+        return r01 == null ? Optional.empty() : r01.find(scenario, documentId, version);
     }
 
     Optional<Scenario> match(String message) {

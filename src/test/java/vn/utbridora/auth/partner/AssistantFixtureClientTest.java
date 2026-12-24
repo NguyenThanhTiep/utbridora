@@ -156,6 +156,79 @@ class AssistantFixtureClientTest {
         assertNotNull(ask(key, ORG, "Còn hạn nộp?").fixture().source());
     }
 
+    @Test void mapsR01DevelopmentContextAndExactVersionWithoutCallingModel() {
+        var key = key("session-a", "user-a", UUID.randomUUID());
+        ask(key, ORG, "Chọn tài liệu R01-1 phiên bản 0.1");
+        var answer = ask(key, ORG, "Hạn nộp hồ sơ là ngày nào?");
+        assertEquals("Hạn nộp hồ sơ là ngày 14/05/2027.", answer.reply());
+        assertEquals(new AssistantController.Source("R01-1", "0.1", 2), answer.fixture().source());
+        assertEquals("mock", answer.mode());
+        assertTrue(answer.actions().isEmpty());
+
+        ask(key, ORG, "Đổi sang R01-3");
+        assertNull(ask(key, ORG, "Còn hạn nộp?").fixture().source());
+        ask(key, ORG, "Đổi sang R01-1 phiên bản 0.2");
+        assertNull(ask(key, ORG, "Còn hạn nộp?").fixture().source());
+        ask(key, ORG, "Đổi sang R01-1 phiên bản 0.1");
+        assertNotNull(ask(key, ORG, "Còn hạn nộp?").fixture().source());
+        assertNull(ask(key, OTHER_ORG, "Còn hạn nộp?").fixture().source());
+        assertNull(request.get(), "R01 is replayed locally, without the Python mock or model");
+    }
+
+    @Test void rejectsR01EvidenceWhenRecordedScopeOrExactPairDoesNotPermitIt() throws IOException {
+        var fixture = new AssistantR01Fixture(JsonMapper.builder().build(), EXAMPLES.resolve("r01"));
+        assertTrue(fixture.find("allowed", "R01-1", "0.1").isPresent());
+        assertTrue(fixture.find("allowed", "R01-1", "0.2").isEmpty());
+        assertTrue(fixture.find("different_document", "R01-3", "0.1").isEmpty());
+        assertTrue(fixture.find("wrong_version", "R01-1", "0.2").isEmpty());
+        for (String scenario : List.of("cross_pair", "empty", "wrong_scope", "revoked")) {
+            assertTrue(fixture.find(scenario, "R01-1", "0.1").isEmpty(), scenario);
+        }
+    }
+
+    @Test void rechecksR01EvidenceAfterSimulatedDocumentGrantIsRevokedInSameConversation() throws IOException {
+        var fixture = new AssistantR01Fixture(JsonMapper.builder().build(), EXAMPLES.resolve("r01"));
+        var client = mock(AssistantFixtureClient.class);
+        when(client.r01Evidence("R01-1", "0.1")).thenReturn(
+                fixture.find("allowed", "R01-1", "0.1"),
+                fixture.find("revoked", "R01-1", "0.1"));
+        var session = new AssistantFixtureConversation(client, clock);
+        var key = key("session-a", "user-a", UUID.randomUUID());
+        session.answer("Chọn tài liệu R01-1 phiên bản 0.1", context("ENTERPRISE"), key, scope(ORG));
+        var first = session.answer("Còn hạn nộp?", context("ENTERPRISE"), key, scope(ORG)).orElseThrow();
+        assertNotNull(first.fixture().source());
+        var afterRevocation = session.answer("Còn hạn nộp?", context("ENTERPRISE"), key, scope(ORG)).orElseThrow();
+        assertNull(afterRevocation.fixture().source());
+        assertFalse(afterRevocation.reply().contains("14/05/2027"));
+        org.mockito.Mockito.verify(client, org.mockito.Mockito.times(2)).r01Evidence("R01-1", "0.1");
+    }
+
+    @Test void revocationClearsR01SelectionEvenWhenClientResendsHistory() {
+        var jdbc = mock(JdbcTemplate.class);
+        var principal = new AppPrincipal("user-a", "fixture@example.test", null, 3, List.of());
+        when(jdbc.queryForList(contains("m.organization_id=?"), eq(String.class), eq("user-a"), eq(3L), eq(ORG)))
+                .thenReturn(List.of("ENTERPRISE"), List.of("ENTERPRISE"), List.of(), List.of("ENTERPRISE"));
+        var controller = new AssistantController(new AssistantKnowledge(jdbc), null, jdbc, null, null, false,
+                Optional.of(conversation));
+        var request = new MockHttpServletRequest();
+        request.setSession(new MockHttpSession());
+        UUID id = UUID.randomUUID();
+        UUID orgId = UUID.fromString(ORG);
+        controller.portalChat(chat("Chọn tài liệu R01-1 phiên bản 0.1"), principal, request, id, orgId);
+        var answer = controller.portalChat(chat("Còn hạn nộp?"), principal, request, id, orgId).getBody();
+        assertEquals(new AssistantController.Source("R01-1", "0.1", 2), answer.fixture().source());
+        var revoked = assertThrows(OperationFailure.class, () ->
+                controller.portalChat(chat("Còn hạn nộp?"), principal, request, id, orgId));
+        assertEquals(403, revoked.status);
+        assertEquals("ASSISTANT_SCOPE_REVOKED", revoked.code);
+        var history = new AssistantController.Chat("Còn hạn nộp?",
+                List.of(new AssistantController.Turn("assistant", answer.reply())), null, "/enterprise/overview", "demands");
+        var restored = controller.portalChat(history, principal, request, id, orgId).getBody();
+        assertNull(restored.fixture().source());
+        assertFalse(restored.reply().contains("14/05/2027"));
+        assertNull(this.request.get());
+    }
+
     @Test void isolatesDraftByUserSessionOrganizationAndConversationAndExpires() {
         respond(200, DRAFT);
         UUID id = UUID.randomUUID();

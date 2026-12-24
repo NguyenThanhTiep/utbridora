@@ -113,3 +113,19 @@ Dùng cờ chạy G1 ở trên. Portal gửi ID cuộc trò chuyện và tổ ch
 | Xóa lịch sử → Còn hạn nộp? | Hỏi lại tài liệu cần dùng. |
 
 Dùng đúng kho fixture G0. DEMO-002 chỉ là lựa chọn tổng hợp để kiểm thiếu dữ kiện và tránh dùng nhầm nguồn. Java gửi các JSON mẫu nguyên trạng tới mock. Đầu vào model thật, RAG và quyền tài liệu thật thuộc bước tích hợp sau.
+
+## Thử context R01 ở G3
+
+Hai JSON trong `contracts/examples/r01/` là mẫu nguyên trạng Hưng bàn giao từ development R01. Chỉ dùng khi bật fixture, với phiên Portal và tổ chức đang hoạt động. Adapter phát lại đoạn đã truy xuất và kiểm cặp document ID/version, scope, context ID, nội dung và trang trước khi tạo nguồn. Không gọi model hoặc chạy lại SQLite FTS5. Nhãn UI vẫn là mẫu thử `mock-v0.1`.
+
+| Câu thử trong cùng cuộc trò chuyện | Kết quả dự kiến |
+| --- | --- |
+| Chọn tài liệu R01-1 phiên bản 0.1 → Hạn nộp hồ sơ là ngày nào? | Đoạn nguyên văn và nguồn R01-1 · 0.1 · trang 2 (R01_Tuyen_dung.pdf). |
+| Đổi sang R01-3 → Còn hạn nộp? | Báo thiếu dữ kiện được phép. |
+| Đổi sang R01-1 phiên bản 0.2 → Còn hạn nộp? | Không trả đoạn hoặc nguồn của 0.1. |
+| Đổi sang R01-1 phiên bản 0.1 → Còn hạn nộp? | Trả đúng nguồn R01-1. |
+| Thu hồi quyền tổ chức trong fixture kiểm thử → hỏi tiếp | Java trả 403, bỏ ngữ cảnh; Portal xóa hội thoại và giữ câu nhập. |
+
+Lệnh chọn R01 không có phiên bản dùng mặc định 0.1 của tập phát lại. Thử thu hồi bằng JUnit (mock kết quả tra membership Java) và Playwright (403 từ API fixture), không đổi quyền tài khoản thật. JUnit còn phát lại ca permitted → revoked trong cùng hội thoại để kiểm không dùng lại đoạn đã mất quyền và kiểm các case wrong_scope, cross_pair, empty từ JSON truy xuất. Phân quyền tài liệu mỗi lượt, truy xuất BGE-M3 và suy luận thật vẫn cần Hưng, Hậu và Java/T1 cung cấp đầu vào đã duyệt.
+
+Chạy `./mvnw -Dtest=AssistantFixtureClientTest,AssistantTest test` ở gốc repo và `npm run test:e2e -- assistant.ui.spec.ts -g 'R01 development'` trong `web-demo`.

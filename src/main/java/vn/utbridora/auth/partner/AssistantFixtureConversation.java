@@ -28,6 +28,8 @@ class AssistantFixtureConversation {
     private static final Pattern SELECT_DOCUMENT = Pattern.compile(
             "(?:doi sang|chuyen sang|chon|mo) (?:tai lieu )?demo (001|002)");
     private static final Pattern DOCUMENT_REFERENCE = Pattern.compile("\\bdemo ([0-9]{3})\\b");
+    private static final Pattern SELECT_R01 = Pattern.compile(
+            "(?:doi sang|chuyen sang|chon|mo) (?:tai lieu )?r01 ([13])(?: phien ban ([0-9]+) ([0-9]+))?");
     private static final Pattern EDIT_QUANTITY = Pattern.compile(
             "(?:sua|doi|cap nhat)(?: so luong)?(?: thanh| con)? ([0-9]{1,8})(?: (?:nguoi|vi tri|thuc tap sinh))?");
     private static final Pattern DRAFT_REQUEST = Pattern.compile(
@@ -103,6 +105,19 @@ class AssistantFixtureConversation {
             return new Result(new State(null, answer.fixture().draft()), answer);
         }
 
+        var r01 = SELECT_R01.matcher(text);
+        if (r01.matches()) {
+            if (entry.scope().organizationId() == null) throw AssistantFixtureClient.forbidden();
+            String version = r01.group(2) == null ? "0.1" : r01.group(2) + "." + r01.group(3);
+            String id = "R01-" + r01.group(1) + "@" + version;
+            return new Result(new State(id, null), rule("document_qa",
+                    "Đã chọn tài liệu development " + id + ". Bạn muốn hỏi nội dung nào?", null));
+        }
+        if (text.matches(".*\\br01\\b.*")) {
+            return new Result(State.EMPTY, rule("document_qa",
+                    "Hãy chọn tài liệu development R01-1 hoặc R01-3 và phiên bản trước khi hỏi.", null));
+        }
+
         var document = SELECT_DOCUMENT.matcher(text);
         if (document.matches()) {
             String id = "DEMO-" + document.group(1);
@@ -130,6 +145,20 @@ class AssistantFixtureConversation {
             String id = selected;
             if (id == null && (match == Scenario.QUESTION || match == Scenario.ABSENT)) id = SOURCE_FIXTURE;
             State next = new State(id, null);
+            if (id != null && id.startsWith("R01-")) {
+                if (entry.scope().organizationId() == null) throw AssistantFixtureClient.forbidden();
+                String[] pair = id.split("@", 2);
+                var evidence = deadline && !approval && match != Scenario.ABSENT
+                        ? fixtures.r01Evidence(pair[0], pair[1]) : Optional.<AssistantR01Fixture.Evidence>empty();
+                if (evidence.isPresent()) {
+                    var hit = evidence.get();
+                    return new Result(next, new Answer(hit.text(), "mock", "document_qa", 0,
+                            List.of(), List.of(), List.of(),
+                            new FixturePreview(AssistantFixtureClient.VERSION, null, hit.source())));
+                }
+                return new Result(next, rule("document_qa",
+                        "Fixture R01 chưa có dữ kiện được phép trả lời cho tài liệu " + id + ".", null));
+            }
             if (!SOURCE_FIXTURE.equals(id)) {
                 String reply = id == null ? "Bạn muốn hỏi tài liệu nào? Hãy chọn tài liệu mẫu trước."
                         : "Fixture chưa có dữ kiện trả lời cho tài liệu " + id + ".";
