@@ -129,3 +129,7 @@ Hai JSON trong `contracts/examples/r01/` là mẫu nguyên trạng Hưng bàn gi
 Lệnh chọn R01 không có phiên bản dùng mặc định 0.1 của tập phát lại. Thử thu hồi bằng JUnit (mock kết quả tra membership Java) và Playwright (403 từ API fixture), không đổi quyền tài khoản thật. JUnit còn phát lại ca permitted → revoked trong cùng hội thoại để kiểm không dùng lại đoạn đã mất quyền và kiểm các case wrong_scope, cross_pair, empty từ JSON truy xuất. Phân quyền tài liệu mỗi lượt, truy xuất BGE-M3 và suy luận thật vẫn cần Hưng, Hậu và Java/T1 cung cấp đầu vào đã duyệt.
 
 Chạy `./mvnw -Dtest=AssistantFixtureClientTest,AssistantTest test` ở gốc repo và `npm run test:e2e -- assistant.ui.spec.ts -g 'R01 development'` trong `web-demo`.
+
+## Chuẩn bị G5
+
+[Hướng dẫn hồi quy và phục hồi Assistant](G5-TOAN.md) ghi lệnh kiểm thử G3/G4 cùng cây mã, minh chứng UI, quy trình bật/tắt fixture, kết quả trên máy Toàn và các điều kiện còn chờ.

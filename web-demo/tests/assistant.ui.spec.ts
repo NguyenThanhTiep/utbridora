@@ -159,7 +159,7 @@ test.describe('Local AI fixtures', () => {
     });
   }
 
-  test('shows fixture failures and preserves each question', async ({ page }) => {
+  test('shows fixture failures and preserves each question', async ({ page }, testInfo) => {
     const failures = new Map([
       ['Thử model bận', { status: 503, errorCode: 'ASSISTANT_FIXTURE_BUSY', message: 'Trợ lý thử nghiệm đang bận' }],
       ['Thử khác phạm vi', { status: 403, errorCode: 'ASSISTANT_FIXTURE_FORBIDDEN', message: 'Yêu cầu nằm ngoài phạm vi thử nghiệm được phép' }],
@@ -175,11 +175,12 @@ test.describe('Local AI fixtures', () => {
     await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
     const input = page.getByRole('textbox', { name: 'Câu hỏi cho trợ lý' });
     const status = page.getByRole('log', { name: 'Cuộc trò chuyện' }).getByRole('status');
-    for (const [message, { message: expected }] of failures) {
+    for (const [message, { message: expected, errorCode }] of failures) {
       await input.fill(message);
       await page.getByRole('button', { name: 'Gửi câu hỏi' }).click();
       await expect(status).toContainText(expected);
       await expect(input).toHaveValue(message);
+      await page.locator('.portal-assistant-panel').screenshot({ path: testInfo.outputPath('g5-' + errorCode + '.png') });
     }
     await expect(page.getByRole('button', { name: 'Xem trước bản nháp' })).toHaveCount(0);
   });
@@ -306,7 +307,7 @@ test.describe('Local AI fixtures', () => {
     await expect(input).toHaveValue(question);
     await expect(log.getByText(citation, { exact: true })).toHaveCount(0);
     await expect(log.getByText(evidence, { exact: true })).toHaveCount(0);
-    await log.screenshot({ path: testInfo.outputPath('r01-revoked.png') });
+    await page.locator('.portal-assistant-panel').screenshot({ path: testInfo.outputPath('r01-revoked.png') });
     expect(calls).toBe(steps.length + 1);
   });
 

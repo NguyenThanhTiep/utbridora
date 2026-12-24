@@ -651,7 +651,7 @@ async function fillJavaDraft(page: Page) {
   return editor;
 }
 
-test('T5 draft retry keeps the same key and Java demand after the response is lost', async ({ page }) => {
+test('T5 draft retry keeps the same key and Java demand after the response is lost', async ({ page }, testInfo) => {
   await javaDraftFixtures(page);
 
   const draftId = '77777777-7777-4777-8777-777777777777';
@@ -704,6 +704,7 @@ test('T5 draft retry keeps the same key and Java demand after the response is lo
   await expect(quantity).toBeDisabled();
   await expect(editor.getByRole('button', { name: 'Đóng bản nhập', exact: true })).toBeDisabled();
   expect(submissions).toHaveLength(1);
+  await editor.screenshot({ path: testInfo.outputPath('g5-draft-retry-pending.png') });
 
   await editor.getByRole('button', { name: 'Thử lưu lại', exact: true }).click();
   await expect(editor).toHaveCount(0);
@@ -714,13 +715,14 @@ test('T5 draft retry keeps the same key and Java demand after the response is lo
   expect(submissions).toHaveLength(2);
   expect(savedDrafts.size).toBe(1);
   expect(cooperationWrites).toEqual([]);
+  await page.locator('.portal-demands-table').screenshot({ path: testInfo.outputPath('g5-draft-retry-saved.png') });
 });
 
 for (const scenario of [
   { name: 'write permission revoked', organization: enterprise },
   { name: 'wrong enterprise selected', organization: other },
 ]) {
-  test(`G4 T5 draft scope rejects ${scenario.name} and keeps the input`, async ({ page }) => {
+  test(`G4 T5 draft scope rejects ${scenario.name} and keeps the input`, async ({ page }, testInfo) => {
     await javaDraftFixtures(page);
     if (scenario.organization === other) {
       await page.getByLabel('Doanh nghiệp đang làm việc', { exact: true }).selectOption(other);
@@ -748,10 +750,11 @@ for (const scenario of [
     await expect(page.locator('.portal-demands-table').getByRole('rowheader')).toHaveCount(0);
     expect(submissions).toHaveLength(1);
     expect(submissions[0]).toMatchObject({ title: draftTitle, quantity: 7 });
+    await editor.screenshot({ path: testInfo.outputPath('g5-draft-' + scenario.name.replaceAll(' ', '-') + '.png') });
   });
 }
 
-test('G4 T5 draft catalog refresh preserves input and saves the corrected version only on confirmation', async ({ page }) => {
+test('G4 T5 draft catalog refresh preserves input and saves the corrected version only on confirmation', async ({ page }, testInfo) => {
   let catalogVersion = 'v1';
   await javaDraftFixtures(page, () => catalogVersion);
 
@@ -789,6 +792,7 @@ test('G4 T5 draft catalog refresh preserves input and saves the corrected versio
   await expect(editor.getByLabel('Số lượng vị trí', { exact: true })).toHaveValue('7');
   await expect(catalog).toHaveValue('v1');
   expect(fixtureDraft).toBeUndefined();
+  await editor.screenshot({ path: testInfo.outputPath('g5-draft-catalog-changed.png') });
 
   await editor.getByRole('button', { name: 'Tải lại trường, kỳ và danh mục', exact: true }).click();
   await expect(catalog.locator('option[value="v2"]')).toHaveCount(1);
@@ -806,6 +810,7 @@ test('G4 T5 draft catalog refresh preserves input and saves the corrected versio
   expect(attempts[0].payload).toMatchObject({ title: draftTitle, quantity: 7, academicCatalogVersion: 'v1' });
   expect(attempts[1].payload).toEqual({ ...attempts[0].payload, academicCatalogVersion: 'v2' });
   expect(attempts[1].key).not.toBe(attempts[0].key);
+  await page.locator('.portal-demands-table').screenshot({ path: testInfo.outputPath('g5-draft-catalog-saved.png') });
 });
 
 for (const schoolSide of [false, true]) {
