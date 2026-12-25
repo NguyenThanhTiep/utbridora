@@ -1122,7 +1122,9 @@ exit /b %CI_EXIT%
                                 } else {
                                     $engine = docker info --format '{{.OSType}}'
                                     $dockerOk = ($LASTEXITCODE -eq 0 -and ($engine -join '').Trim() -eq 'linux')
-                                    $portBusy = (@(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0)
+                                    # PublicContentIT allocates its own browser port. Keep the preflight for other harnesses.
+                                    $needsPortCheck = @($itClasses | Where-Object { $_ -ne 'vn.utbridora.auth.PublicContentIT' }).Count -gt 0
+                                    $portBusy = $needsPortCheck -and (@(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0)
                                     if (-not $dockerOk) {
                                         $beFailed = $true
                                         $failureNotes += 'Scoped IT blocked: Linux Docker Engine unavailable.'
@@ -1680,7 +1682,17 @@ exit /b %CI_EXIT%
                                             if ($scopedSuites.Count -gt 0) { $suites += $scopedSuites } else { $suites += 'SCOPED' }
                                         }
                                         $suites = @($suites | Select-Object -Unique)
-                                        $resultText = if ($passReportKeys -contains $key) { 'PASS' } elseif ($env:CI_FINAL_STATUS -eq 'SUCCESS') { 'PASS' } else { [string]$env:CI_FINAL_STATUS }
+                                        $resultText = if ($passReportKeys -contains $key) {
+                                            'PASS'
+                                        } elseif (($env:CI_SCOPED_KEYS -split ',') -contains $key) {
+                                            if ($null -eq $scopedProof -or $scopedProof.sha -ne $env:CI_CHECKOUT_SHA -or $scopedProof.expected -notcontains $key) {
+                                                'BLOCKED (missing current scoped report)'
+                                            } elseif ($scopedProof.passed -contains $key) {
+                                                'BLOCKED (scoped tests passed, required gates incomplete)'
+                                            } else {
+                                                'Scoped tests failed or incomplete (see target/ci-jira-scoped/proof.json)'
+                                            }
+                                        } elseif ($env:CI_FINAL_STATUS -eq 'SUCCESS') { 'PASS' } else { [string]$env:CI_FINAL_STATUS }
                                         $commit = if ($env:CI_CHECKOUT_SHA) { $env:CI_CHECKOUT_SHA } else { $env:GIT_COMMIT }
                                         $summary = "Jenkins result: $resultText. Suites: $($suites -join ', ')"
                                         $content = @(
