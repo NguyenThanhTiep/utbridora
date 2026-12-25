@@ -106,7 +106,15 @@ class Week2WorkflowIT {
         var task=workspace.createTask(mentor,key(),new vn.utbridora.auth.modules.internship.api.TaskDtos.CreateTask(UUID.fromString(group),"W2 integration task","Real task from assigned Mentor",Instant.now().plusSeconds(3600),vn.utbridora.auth.modules.internship.api.TaskDtos.TaskPriority.NORMAL,List.of(UUID.fromString(caseId)),true));
         assertEquals(1,task.assignments().size());
         var intern=as(7);var started=taskActions.start(intern,task.assignments().getFirst().assignmentId().toString(),key(),new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceTaskActions.StartAssignment(1L,"IN_PROGRESS"));
-        assertEquals("IN_PROGRESS",started.state().name());assertEquals(1,taskActions.calendar(intern,Instant.now(),Instant.now().plusSeconds(86400),null,0,25).content().size());
+               assertEquals("IN_PROGRESS", started.state().name());
+        var events = taskActions.calendar(intern, Instant.now(), Instant.now().plusSeconds(86400), null, 0, 25).content();
+        assertEquals(1, events.size());
+        var event = events.getFirst();
+        assertEquals(task.taskId().toString(), event.taskId());
+        assertEquals(started.assignmentId().toString(), event.assignmentId());
+        assertEquals("IN_PROGRESS", event.state());
+        assertTrue(java.time.Duration.between(task.dueAt(), event.dueAt()).abs()
+                .compareTo(java.time.Duration.ofMillis(1)) < 0);
         assertEquals(409,assertThrows(OperationFailure.class,()->taskActions.start(intern,started.assignmentId().toString(),key(),new vn.utbridora.auth.modules.internship.infrastructure.WorkspaceTaskActions.StartAssignment(2L,"COMPLETED"))).status);
 
         var hrAuth=as(4);context(workspace.assignments(hrAuth).stream().filter(a->a.kind().equals("HR")).findFirst().orElseThrow().id());
