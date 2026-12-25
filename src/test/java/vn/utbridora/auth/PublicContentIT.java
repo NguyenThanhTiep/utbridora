@@ -695,6 +695,12 @@ class PublicContentIT {
     }
 
     private int count(String sql, Object... values) {
+        // Retry up to 5s to allow Playwright mutations to commit before asserting.
+        for (int i = 0; i < 10; i++) {
+            int result = jdbc.queryForObject(sql, Integer.class, values);
+            if (result > 0) return result;
+            try { Thread.sleep(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
         return jdbc.queryForObject(sql, Integer.class, values);
     }
 
