@@ -3,12 +3,17 @@ package vn.utbridora.auth.partner;
 import java.util.List;
 import java.util.Set;
 import java.util.Arrays;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpSession;
+import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 import vn.utbridora.auth.operations.OperationFailure;
 import vn.utbridora.auth.security.AppPrincipal;
@@ -73,16 +78,16 @@ class AssistantTest {
         var controller = controller();
         var principal = new AppPrincipal("student-id", "student@example.test", null, 2, List.of());
         var chat = new Chat("Tạo nhu cầu rồi làm gì?", List.of(), "ENTERPRISE", "/enterprise/demands", "demands");
-        assertEquals(401, assertThrows(OperationFailure.class, () -> controller.portalChat(chat, null)).status);
-        var answer = controller.portalChat(chat, principal).getBody();
+        assertEquals(401, assertThrows(OperationFailure.class, () -> controller.portalChat(chat, null, new MockHttpServletRequest(), null, null)).status);
+        var answer = controller.portalChat(chat, principal, new MockHttpServletRequest(), null, null).getBody();
         assertEquals("local-ml", answer.mode());
         assertTrue(answer.actions().stream().noneMatch(action -> action.target().startsWith("/enterprise")));
-        var current = controller.portalChat(chat("Trang này dùng để làm gì?", "/nguyen-vong"), principal).getBody();
+        var current = controller.portalChat(chat("Trang này dùng để làm gì?", "/nguyen-vong"), principal, new MockHttpServletRequest(), null, null).getBody();
         assertEquals("/nguyen-vong", current.actions().getFirst().target());
         var multiRole = knowledge.portalContext(Set.of("ENTERPRISE", "SCHOOL_STAFF"), "/school/matching", "school");
         assertEquals("SCHOOL_STAFF", multiRole.role());
         assertTrue(multiRole.topics().stream().flatMap(topic -> topic.actions().stream()).noneMatch(action -> action.target().startsWith("/enterprise")));
-        var forged = controller.portalChat(new Chat("Xem nhật ký kiểm toán Admin", List.of(), null, "/admin/audit", "admin-audit"), principal).getBody();
+        var forged = controller.portalChat(new Chat("Xem nhật ký kiểm toán Admin", List.of(), null, "/admin/audit", "admin-audit"), principal, new MockHttpServletRequest(), null, null).getBody();
         assertTrue(forged.actions().stream().noneMatch(action -> action.target().startsWith("/admin") || action.target().startsWith("/school")));
     }
 
@@ -94,6 +99,68 @@ class AssistantTest {
         assertEquals(60, rejected.retryAfterSeconds);
         assertDoesNotThrow(() -> limit.check("second", 20));
         assertDoesNotThrow(() -> limit.check("first", TimeUnit.MINUTES.toNanos(1)));
+    }
+
+    @Test void fixtureCanBeDisabledAndReenabledWithoutReusingConversationOrChangingLocalFaq() {
+        var runner = new ApplicationContextRunner()
+                .withBean(ObjectMapper.class, () -> JSON)
+                .withUserConfiguration(AssistantFixtureClient.class, AssistantFixtureConversation.class);
+        UUID org = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+        UUID conversation = UUID.randomUUID();
+        var principal = new AppPrincipal("fixture-user", "fixture@example.test", null, 3, List.of());
+        when(jdbc.queryForList(contains("m.user_id=?"), eq(String.class), eq("fixture-user"), eq(3L)))
+                .thenReturn(List.of("ENTERPRISE"));
+        when(jdbc.queryForList(contains("m.organization_id=?"), eq(String.class), eq("fixture-user"), eq(3L), eq(org.toString())))
+                .thenReturn(List.of("ENTERPRISE"));
+        var request = new MockHttpServletRequest();
+        request.setSession(new MockHttpSession());
+        var faq = chat("Trang này dùng để làm gì?", "/enterprise/overview");
+        var question = chat("Còn hạn nộp?", "/enterprise/overview");
+        var baseline = controller().portalChat(faq, principal, request, conversation, org).getBody();
+        assertNotNull(baseline);
+        assertNull(baseline.fixture());
+        assertEquals("local-ml", baseline.mode());
+
+        runner.run(context -> {
+            assertNull(context.getStartupFailure());
+            assertTrue(context.getBeansOfType(AssistantFixtureClient.class).isEmpty());
+            assertTrue(context.getBeansOfType(AssistantFixtureConversation.class).isEmpty());
+        });
+
+        var enabled = runner.withPropertyValues("app.ai.assistant.fixture.enabled=true");
+        enabled.run(context -> {
+            assertNull(context.getStartupFailure());
+            var fixture = context.getBean(AssistantFixtureConversation.class);
+            var controller = new AssistantController(knowledge, engine(), jdbc, null, null, false, Optional.of(fixture));
+            controller.portalChat(chat("Chọn tài liệu R01-1 phiên bản 0.1", "/enterprise/overview"),
+                    principal, request, conversation, org);
+            var answer = controller.portalChat(question, principal, request, conversation, org).getBody();
+            assertNotNull(answer);
+            assertEquals(new Source("R01-1", "0.1", 2), answer.fixture().source());
+            assertEquals("mock", answer.mode());
+        });
+
+        runner.withPropertyValues("app.ai.assistant.fixture.enabled=false",
+                "app.ai.assistant.fixture.directory=missing-g5-fixtures").run(context -> {
+            assertNull(context.getStartupFailure());
+            assertTrue(context.getBeansOfType(AssistantFixtureClient.class).isEmpty());
+            assertTrue(context.getBeansOfType(AssistantFixtureConversation.class).isEmpty());
+            var restored = controller().portalChat(faq, principal, request, conversation, org).getBody();
+            assertEquals(baseline, restored);
+            var answer = controller().portalChat(question, principal, request, conversation, org).getBody();
+            assertNotNull(answer);
+            assertNull(answer.fixture());
+        });
+
+        enabled.run(context -> {
+            assertNull(context.getStartupFailure());
+            var fixture = context.getBean(AssistantFixtureConversation.class);
+            var controller = new AssistantController(knowledge, engine(), jdbc, null, null, false, Optional.of(fixture));
+            var answer = controller.portalChat(question, principal, request, conversation, org).getBody();
+            assertNotNull(answer);
+            assertNull(answer.fixture().source());
+            assertFalse(answer.reply().contains("14/05/2027"));
+        });
     }
 
     @Test void pagePurposeUsesTheActiveScreenInsteadOfThePreviousTopic() {
