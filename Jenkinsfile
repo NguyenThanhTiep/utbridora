@@ -1528,42 +1528,47 @@ exit /b %CI_EXIT%
                     }
                 }
 
-                // On SUCCESS, send only keys with reviewed scope and complete PASS reports.
-                // All keys are detected, but unknown scope must not trigger Auto Status - Done.
+                // Send PASS only for keys with reviewed scope and complete PASS reports.
+                // A passing scoped key can still complete independently when Basic (and FULL if selected) passed,
+                // even if another unrelated key failed its own scoped suite in the same build.
                 if (env.CI_JIRA_PRIMARY == 'true' && env.CI_CHECKOUT_DONE == 'true') {
-                    def keys = []
-                    if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true' &&
-                        (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true')) {
-                        def basicKeys = env.CI_JIRA_BASIC_KEYS.tokenize(',')
-                        def freelanceKeys = env.CI_JIRA_FL_KEYS.tokenize(',')
-                        // Keys mapped to both suites require both to pass.
+                    def basicKeys = env.CI_JIRA_BASIC_KEYS.tokenize(',')
+                    def freelanceKeys = env.CI_JIRA_FL_KEYS.tokenize(',')
+                    def qa05KeysList = (env.CI_QA05_KEYS ?: '').tokenize(',')
+                    def scopedKeys = (env.CI_SCOPED_KEYS ?: '').tokenize(',')
+                    def scopedPassed = (env.CI_SCOPED_PASS_KEYS ?: '').tokenize(',')
+                    def baseGatePassed = (env.CI_BASIC_PASS == 'true' && (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true'))
+
+                    def passedLegacyKeys = []
+                    def qaKeys = []
+                    if (baseGatePassed) {
                         for (String key : (basicKeys + freelanceKeys).unique()) {
                             if ((!basicKeys.contains(key) || env.CI_BASIC_PASS == 'true') &&
                                 (!freelanceKeys.contains(key) || env.CI_FL_PASS == 'true') &&
-                                (!((env.CI_QA05_KEYS ?: '').tokenize(',').contains(key)) || env.CI_QA05_PASS == 'true')) {
-                                keys.add(key)
+                                (!qa05KeysList.contains(key) || env.CI_QA05_PASS == 'true') &&
+                                (!scopedKeys.contains(key) || scopedPassed.contains(key))) {
+                                passedLegacyKeys.add(key)
                             }
                         }
-                        // Scoped QA proof (Unit/IT/Playwright) is eligible for the dedicated PASS webhook.
-                        // Keep legacy build-info event scoped to V6.2 Basic/Freelance mappings.
-                        echo "Jira successful retest eligible keys: ${keys.join(',') ?: '(none)'}"
-                    } else if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
-                        keys = env.CI_JIRA_KEYS.tokenize(',')
-                    }
-                    def commentKeys = keys
-                    // V6.3: a separate task-only flow; never remove the old Bug label gate.
-                    if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true' &&
-                        (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true')) {
-                        def scopedKeys = (env.CI_SCOPED_KEYS ?: '').tokenize(',')
-                        def scopedPassed = (env.CI_SCOPED_PASS_KEYS ?: '').tokenize(',')
-                        def qaKeys = (keys + scopedPassed).unique().findAll { key ->
+                        qaKeys = (passedLegacyKeys + scopedPassed).unique().findAll { key ->
                             (!scopedKeys.contains(key) || scopedPassed.contains(key)) &&
-                            (!((env.CI_JIRA_FL_KEYS ?: '').tokenize(',').contains(key)) || env.CI_FL_PASS == 'true') &&
-                            (!((env.CI_QA05_KEYS ?: '').tokenize(',').contains(key)) || env.CI_QA05_PASS == 'true')
+                            (!freelanceKeys.contains(key) || env.CI_FL_PASS == 'true') &&
+                            (!qa05KeysList.contains(key) || env.CI_QA05_PASS == 'true')
                         }
-                        commentKeys = qaKeys
-                        echo ('QA PASS webhook eligible keys: ' + qaKeys.join(','))
-                        if (qaKeys && env.UTBRIDORA_JIRA_QA_AUTOCLOSE == 'true') {
+                        echo "Jira successful retest eligible keys: ${passedLegacyKeys.join(',') ?: '(none)'}"
+                        echo ('QA PASS webhook eligible keys: ' + (qaKeys.join(',') ?: '(none)'))
+                    }
+
+                    def failedKeys = []
+                    if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
+                        failedKeys = env.CI_JIRA_KEYS.tokenize(',').findAll { !qaKeys.contains(it) }
+                    }
+                    def keys = (currentBuild.currentResult == 'SUCCESS') ? passedLegacyKeys : failedKeys
+                    def commentKeys = (qaKeys + failedKeys).unique()
+
+                    // V6.3: a separate task-only flow; never remove the old Bug label gate.
+                    if (baseGatePassed && qaKeys) {
+                        if (env.UTBRIDORA_JIRA_QA_AUTOCLOSE == 'true') {
                             withEnv(['CI_QA_PASS_KEYS=' + qaKeys.join(',')]) {
                                 try {
                                     withCredentials([
@@ -1619,7 +1624,7 @@ exit /b %CI_EXIT%
                                     echo 'Warning: QA PASS webhook incomplete; verify Jira audit log and credentials.'
                                 }
                             }
-                        } else if (qaKeys) {
+                        } else {
                             echo 'QA auto-close disabled; configure PASS webhook and UTBRIDORA_JIRA_QA_AUTOCLOSE=true on primary controller.'
                         }
                     }
@@ -1641,7 +1646,10 @@ exit /b %CI_EXIT%
                     if (commentKeys) {
                         env.CI_FINAL_STATUS = currentBuild.currentResult
                         try {
-                            withEnv(['CI_JIRA_REPORT_KEYS=' + commentKeys.join(',')]) {
+                            withEnv([
+                                'CI_JIRA_REPORT_KEYS=' + commentKeys.join(','),
+                                'CI_QA_PASS_REPORT_KEYS=' + qaKeys.join(',')
+                            ]) {
                             withCredentials([usernamePassword(
                                 credentialsId: 'jira-api',
                                 usernameVariable: 'JIRA_API_USER',
@@ -1657,13 +1665,14 @@ exit /b %CI_EXIT%
                                     if (Test-Path -LiteralPath 'target/ci-jira-scoped/proof.json') {
                                         $scopedProof = Get-Content -Raw -LiteralPath 'target/ci-jira-scoped/proof.json' | ConvertFrom-Json
                                     }
+                                    $passReportKeys = @($env:CI_QA_PASS_REPORT_KEYS -split ',' | Where-Object { $_ })
                                     foreach ($key in @($env:CI_JIRA_REPORT_KEYS -split ',' | Where-Object { $_ })) {
                                         if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid Jira report key' }
                                         $suites = @()
                                         if (($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key) { $suites += 'BASIC' }
                                         if (($env:CI_JIRA_FL_KEYS -split ',') -contains $key) { $suites += 'FREELANCE' }
                                         if (($env:CI_QA05_KEYS -split ',') -contains $key) { $suites += 'QA05 Placement' }
-                                        if (($env:CI_SCOPED_PASS_KEYS -split ',') -contains $key) {
+                                        if (($env:CI_SCOPED_KEYS -split ',') -contains $key) {
                                             $scopedSuites = @()
                                             if ($null -ne $scopedProof -and $null -ne $scopedProof.suitesByKey -and $null -ne $scopedProof.suitesByKey.$key) {
                                                 $scopedSuites = @($scopedProof.suitesByKey.$key | Where-Object { $_ })
@@ -1671,7 +1680,7 @@ exit /b %CI_EXIT%
                                             if ($scopedSuites.Count -gt 0) { $suites += $scopedSuites } else { $suites += 'SCOPED' }
                                         }
                                         $suites = @($suites | Select-Object -Unique)
-                                        $resultText = if ($env:CI_FINAL_STATUS -eq 'SUCCESS') { 'PASS' } else { [string]$env:CI_FINAL_STATUS }
+                                        $resultText = if ($passReportKeys -contains $key) { 'PASS' } elseif ($env:CI_FINAL_STATUS -eq 'SUCCESS') { 'PASS' } else { [string]$env:CI_FINAL_STATUS }
                                         $commit = if ($env:CI_CHECKOUT_SHA) { $env:CI_CHECKOUT_SHA } else { $env:GIT_COMMIT }
                                         $summary = "Jenkins result: $resultText. Suites: $($suites -join ', ')"
                                         $content = @(
