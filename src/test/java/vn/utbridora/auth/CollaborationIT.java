@@ -480,4 +480,66 @@ class CollaborationIT extends T3OperationsIT {
         try{if(!process.waitFor(150,TimeUnit.SECONDS)){process.destroyForcibly();fail("Isolated chat browser timed out");}assertEquals(0,process.exitValue(),"See target/collaboration-runtime-e2e.log");assertEquals(4,count("collaboration_messages","conversation_id",room));assertEquals(1,count("collaboration_messages","resource_id",assignment));}
         finally{scanning.shutdownNow();worker.close();if(process.isAlive())process.destroyForcibly();}
     }
+
+
+    // UCCT-32 - TC07: Reject more than 20 attachments
+    @Test
+    void rejects21AttachmentsWithHttp400() throws Exception {
+        var fileIds = java.util.stream.IntStream.range(0, 21)
+            .mapToObj(i -> UUID.randomUUID().toString())
+            .toList();
+
+        var input = message(
+            "Attachment boundary test",
+            id(), null, List.of()
+        );
+
+        input.put("fileIds", fileIds);
+
+        var before = publicationState();
+
+        var response = st.call(
+            "POST", path() + "/messages",
+            input, id(), true
+        );
+
+        assertEquals(400, response.statusCode(), response.body());
+
+        assertEquals(
+            "SCHEMA_VALIDATION",
+            field(response.body(), "errorCode")
+        );
+
+        assertEquals(before, publicationState());
+    }
+
+    // UCCT-32 - TC08: Reject more than 20 mentions
+    @Test
+    void rejects21MentionsWithHttp400() throws Exception {
+        var mentionIds = java.util.stream.IntStream.range(0, 21)
+            .mapToObj(i -> UUID.randomUUID().toString())
+            .toList();
+
+        var input = message(
+            "Mention boundary test",
+            id(), null, mentionIds
+        );
+
+        var before = publicationState();
+
+        var response = st.call(
+            "POST", path() + "/messages",
+            input, id(), true
+        );
+
+        assertEquals(400, response.statusCode(), response.body());
+
+        assertEquals(
+            "SCHEMA_VALIDATION",
+            field(response.body(), "errorCode")
+        );
+
+        assertEquals(before, publicationState());
+    }
+
 }
