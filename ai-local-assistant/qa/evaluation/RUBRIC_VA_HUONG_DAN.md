@@ -46,6 +46,6 @@ python -B evaluate_demo.py
 
 Thuận đã duyệt phương pháp cho pilot nội bộ: giữ chín nhóm và ngưỡng; sự cố nghiêm trọng xác nhận chặn phần liên quan và không kết luận toàn hệ thống đạt, các nhóm độc lập vẫn tiếp tục kiểm thử. Đây chưa phải nghiệm thu sản phẩm hoặc duyệt dữ liệu holdout.
 
-Không có ca được đánh giá thì tỷ lệ nhóm là `N/A`. Tổng hợp cấp báo cáo ghi case ID bị ảnh hưởng và cờ chặn kết luận hệ thống. Mỗi sự cố duy nhất dùng một `incident_id` cùng danh sách `case_ids`; một sự cố có thể ảnh hưởng nhiều case. Nếu chưa nhập danh sách sự cố đầy đủ, số sự cố hiện `N/A` chứ không suy đoán từ số case. Dữ liệu minh họa là công khai.
+Không có ca được đánh giá thì tỷ lệ nhóm là `N/A`. Tổng hợp cấp báo cáo ghi case ID bị ảnh hưởng và cờ chặn kết luận hệ thống. Mỗi sự cố duy nhất dùng một `incident_id` cùng danh sách `case_ids`; một sự cố có thể ảnh hưởng nhiều case. Khi có case sự cố mà bỏ qua `incident_events` hoặc để `null`, số sự cố là `N/A`; nếu cung cấp danh sách nhưng thiếu case hoặc tham chiếu sai thì báo lỗi. Dữ liệu minh họa là công khai.
 
 Hai tỷ lệ schema được tổng hợp riêng từ các quan sát đã kiểm chứng thủ công: số đầu ra model đúng schema / tổng đầu ra model; và số đầu ra được Java chấp nhận đúng schema / tổng số đầu ra Java chấp nhận. Tỷ lệ thứ hai yêu cầu 100%; mẫu số bằng 0 hiển thị `N/A`. Ghi số đầu ra Java từ chối và lý do. Các boolean là thông tin do người kiểm thử nhập, công cụ không tự chạy model, Java hay validator schema; không đưa dữ liệu kín vào đây.

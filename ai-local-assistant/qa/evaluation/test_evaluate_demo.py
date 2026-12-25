@@ -54,6 +54,14 @@ class EvaluationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate(data)
 
+    def test_null_events_are_na_but_partial_list_is_rejected(self):
+        data = suite([case("PUBLIC-DEMO-X", critical=True), case("PUBLIC-DEMO-Y", critical=True)])
+        data["incident_events"] = None
+        self.assertEqual(evaluate(data)["critical_incidents"]["incident_count"], "N/A")
+        data["incident_events"] = [{"incident_id": "INC-1", "case_ids": ["PUBLIC-DEMO-X"]}]
+        with self.assertRaisesRegex(ValueError, "bao phủ"):
+            evaluate(data)
+
     def test_schema_metrics_empty_and_real_denominators(self):
         empty = schema_metrics([])
         self.assertEqual(empty["model_valid_over_total"], "N/A")
