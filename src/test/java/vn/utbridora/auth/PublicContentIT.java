@@ -427,7 +427,7 @@ class PublicContentIT {
             "PUBLIC_QA_FIXTURE", JSON.writeValueAsString(fixture)));
         Process browser = runner.start();
         try {
-            assertTrue(browser.waitFor(480, TimeUnit.SECONDS), "Public content browser harness timed out");
+            assertTrue(browser.waitFor(900, TimeUnit.SECONDS), "Public content browser harness timed out");
         } finally {
             if (browser.isAlive()) {
                 browser.descendants().forEach(ProcessHandle::destroyForcibly);

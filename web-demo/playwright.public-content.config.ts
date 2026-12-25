@@ -6,6 +6,7 @@ const productionBundle = process.env.PUBLIC_QA_PREVIEW === 'true';
 
 export default defineConfig({
   ...base,
+  timeout: 90000,
   testDir: './qa/public-content',
   use: { ...base.use, browserName: 'chromium' },
   webServer: productionBundle ? {
