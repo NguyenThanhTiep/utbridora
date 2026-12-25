@@ -9,11 +9,12 @@ const object = (value: unknown): value is Record<string, unknown> => !!value && 
 export function schoolEvaluation(value: unknown, scope: { caseId: string; placementId?: string; termId: string }): SchoolEvaluation | null {
   if (!object(value)) throw new Error('Invalid evaluation');
   if (typeof value.caseId !== 'string' && typeof value.placementId !== 'string') throw new Error('Unscoped evaluation');
-  if (value.caseId !== undefined && value.caseId !== scope.caseId || value.placementId !== undefined && value.placementId !== scope.placementId
+  if (value.caseId != null && value.caseId !== scope.caseId
+    || value.placementId != null && (scope.placementId !== undefined || value.caseId == null) && value.placementId !== scope.placementId
     || value.termId !== undefined && value.termId !== scope.termId) return null;
   const state = value.publicationStatus ?? value.state, score = value.summaryScore ?? value.total100 ?? null;
   if (typeof value.evaluationId !== 'string' || typeof state !== 'string' || !Object.hasOwn(evaluationLabels, state)
-    || value.state !== undefined && value.publicationStatus !== undefined && value.state !== value.publicationStatus
+    || value.state != null && value.publicationStatus != null && value.state !== value.publicationStatus
     || score !== null && (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 100)
     || state === 'PUBLISHED' && score === null
     || value.revisionNo != null && (!Number.isSafeInteger(value.revisionNo) || Number(value.revisionNo) < 1)

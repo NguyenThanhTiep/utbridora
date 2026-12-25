@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { schoolEvaluation } from '../../src/modules/cooperation/proposals/schoolEvaluation';
 
+test('schoolEvaluation requires a matching identifier and rejects conflicting placements', () => {
+  const dto = { evaluationId: 'e', placementId: 'p', state: 'DRAFT' };
+  const scope = { caseId: 'c', termId: 't' };
+  expect(schoolEvaluation(dto, scope)).toBeNull();
+  expect(schoolEvaluation({ ...dto, caseId: 'c' }, { ...scope, placementId: 'other' })).toBeNull();
+});
+
 test('schoolEvaluation preserves valid evaluation when optional scope.placementId is omitted', () => {
   const dto = {
     evaluationId: 'eval-1',
