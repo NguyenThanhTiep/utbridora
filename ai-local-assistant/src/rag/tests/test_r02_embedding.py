@@ -1,7 +1,9 @@
 import json
 import os
 import socket
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from unittest.mock import patch
@@ -107,6 +109,86 @@ class TestR02Embedding(unittest.TestCase):
 
         return fake_urlopen, calls
 
+    def _assert_redirect_is_rejected(self, status_code, redirect_path):
+        origin_requests = []
+        target_requests = []
+
+        class TargetHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def respond(self):
+                target_requests.append((self.command, self.path))
+                self.send_response(200)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = respond
+            do_POST = respond
+
+        target = ThreadingHTTPServer(("127.0.0.1", 0), TargetHandler)
+
+        class OriginHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def respond_json(self, body):
+                encoded = json.dumps(body).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(encoded)))
+                self.end_headers()
+                self.wfile.write(encoded)
+
+            def respond(self):
+                if self.command == "POST":
+                    body_length = int(self.headers.get("Content-Length", "0"))
+                    self.rfile.read(body_length)
+                origin_requests.append((self.command, self.path))
+                if self.path == "/api/tags" and redirect_path != self.path:
+                    self.respond_json(self.tags_response())
+                    return
+                self.send_response(status_code)
+                self.send_header(
+                    "Location",
+                    f"http://127.0.0.1:{target.server_port}{self.path}",
+                )
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            do_GET = respond
+            do_POST = respond
+
+        OriginHandler.tags_response = staticmethod(self.tags_response)
+        origin = ThreadingHTTPServer(("127.0.0.1", 0), OriginHandler)
+        threads = [
+            threading.Thread(target=server.serve_forever, daemon=True)
+            for server in (target, origin)
+        ]
+        for thread in threads:
+            thread.start()
+
+        try:
+            embedder = OllamaEmbedder(
+                endpoint=f"http://127.0.0.1:{origin.server_port}/api/embed",
+                timeout_seconds=2,
+            )
+            with self.assertRaises(EmbeddingHTTPError) as caught:
+                embedder.embed_query("loopback redirect test")
+
+            self.assertEqual(caught.exception.status_code, status_code)
+            self.assertEqual(target_requests, [])
+            expected_origin_requests = [("GET", "/api/tags")]
+            if redirect_path == "/api/embed":
+                expected_origin_requests.append(("POST", "/api/embed"))
+            self.assertEqual(origin_requests, expected_origin_requests)
+        finally:
+            for server in (origin, target):
+                server.shutdown()
+                server.server_close()
+            for thread in threads:
+                thread.join(timeout=2)
+
     def test_batches_vectors_in_order_and_preserves_chunk_metadata(self):
         input_chunks = self.chunks[:5]
         transport, calls = self.make_transport()
@@ -173,6 +255,72 @@ class TestR02Embedding(unittest.TestCase):
             with self.subTest(endpoint=endpoint):
                 with self.assertRaises(ValueError):
                     OllamaEmbedder(endpoint=endpoint)
+
+    def test_rejects_redirects_from_api_tags(self):
+        for status_code in (301, 302, 303, 307, 308):
+            with self.subTest(status_code=status_code):
+                self._assert_redirect_is_rejected(status_code, "/api/tags")
+
+    def test_rejects_redirects_from_api_embed(self):
+        for status_code in (301, 302, 303, 307, 308):
+            with self.subTest(status_code=status_code):
+                self._assert_redirect_is_rejected(status_code, "/api/embed")
+
+    def test_valid_loopback_endpoint_works_without_redirects(self):
+        requests = []
+
+        class OllamaHandler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def respond_json(self, body):
+                encoded = json.dumps(body).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(encoded)))
+                self.end_headers()
+                self.wfile.write(encoded)
+
+            def do_GET(self):
+                requests.append((self.command, self.path))
+                self.respond_json(
+                    {"models": [{"name": BGE_M3_MODEL, "digest": MODEL_DIGEST}]}
+                )
+
+            def do_POST(self):
+                body_length = int(self.headers.get("Content-Length", "0"))
+                self.rfile.read(body_length)
+                requests.append((self.command, self.path))
+                self.respond_json(
+                    {
+                        "model": BGE_M3_MODEL,
+                        "embeddings": [TestR02Embedding.vector()],
+                    }
+                )
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), OllamaHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            result = OllamaEmbedder(
+                endpoint=f"http://127.0.0.1:{server.server_port}/api/embed",
+                timeout_seconds=2,
+            ).embed_query("local endpoint check")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(result.model_digest, MODEL_DIGEST)
+        self.assertEqual(len(result.vector), EMBEDDING_DIMENSIONS)
+        self.assertEqual(
+            requests,
+            [
+                ("GET", "/api/tags"),
+                ("POST", "/api/embed"),
+                ("GET", "/api/tags"),
+            ],
+        )
 
     def test_rejects_invalid_timeout_and_batch_size(self):
         with self.assertRaises(ValueError):
@@ -319,6 +467,79 @@ class TestR02Embedding(unittest.TestCase):
         payload = json.loads(embed_requests[0].data.decode("utf-8"))
         self.assertEqual(payload["model"], BGE_M3_MODEL)
         self.assertEqual(payload["input"], ["Hạn nộp bản nhu cầu là khi nào?"])
+
+    def test_embedding_requires_a_valid_digest_before_sending_vectors(self):
+        for digest in (None, "not-a-digest", "g" * 64, "f" * 63):
+            with self.subTest(digest=digest):
+                transport, calls = self.make_transport(
+                    tags_response=self.tags_response(digest=digest)
+                )
+                with patch("app.embedder.urlopen", side_effect=transport):
+                    with self.assertRaises(InvalidEmbeddingResponse):
+                        OllamaEmbedder().embed_query("approved question")
+                self.assertEqual(len(calls), 1)
+                self.assertTrue(calls[0][0].full_url.endswith("/api/tags"))
+
+    def test_embed_query_rejects_digest_change_after_embedding(self):
+        calls = []
+        tags_calls = 0
+
+        def changing_digest(request, timeout):
+            nonlocal tags_calls
+            calls.append(request.full_url)
+            if request.full_url.endswith("/api/tags"):
+                tags_calls += 1
+                digest = MODEL_DIGEST if tags_calls == 1 else "e" * 64
+                return self.response(self.tags_response(digest=digest))
+            return self.response(
+                {
+                    "model": BGE_M3_MODEL,
+                    "embeddings": [self.vector()],
+                }
+            )
+
+        with patch("app.embedder.urlopen", side_effect=changing_digest):
+            with self.assertRaisesRegex(
+                InvalidEmbeddingResponse,
+                "digest changed",
+            ):
+                OllamaEmbedder().embed_query("approved question")
+
+        self.assertEqual(
+            [url.rsplit("/", 1)[-1] for url in calls],
+            ["tags", "embed", "tags"],
+        )
+
+    def test_embed_chunks_rejects_digest_change_before_next_batch(self):
+        calls = []
+        tags_calls = 0
+
+        def changing_digest(request, timeout):
+            nonlocal tags_calls
+            calls.append(request.full_url)
+            if request.full_url.endswith("/api/tags"):
+                tags_calls += 1
+                digest = MODEL_DIGEST if tags_calls == 1 else "e" * 64
+                return self.response(self.tags_response(digest=digest))
+            payload = json.loads(request.data.decode("utf-8"))
+            return self.response(
+                {
+                    "model": BGE_M3_MODEL,
+                    "embeddings": [self.vector() for _ in payload["input"]],
+                }
+            )
+
+        with patch("app.embedder.urlopen", side_effect=changing_digest):
+            with self.assertRaisesRegex(
+                InvalidEmbeddingResponse,
+                "digest changed",
+            ):
+                OllamaEmbedder(batch_size=1).embed_chunks(self.chunks[:2])
+
+        self.assertEqual(
+            [url.rsplit("/", 1)[-1] for url in calls],
+            ["tags", "embed", "tags"],
+        )
 
     def test_embed_query_rejects_empty_wrong_type_and_duplicate_inputs(self):
         embedder = OllamaEmbedder()

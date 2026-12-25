@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
@@ -13,7 +14,11 @@ from app.embedder import (
     OllamaEmbedder,
     QueryEmbedding,
 )
-from app.retrieval import DEFAULT_TOP_K, PermissionAwareRetriever
+from app.retrieval import (
+    DEFAULT_TOP_K,
+    PermissionAwareRetriever,
+    RetrievalError,
+)
 from app.sqlite_index import SQLiteIndex
 from app.source_manifest import DEVELOPMENT_SCOPE
 
@@ -106,6 +111,20 @@ class TestR03QueryRetrieval(unittest.TestCase):
                         ),
                     )
 
+    def _update_chunk_metadata(self, chunk_id, column, value):
+        if column not in {
+            "embedding_model",
+            "embedding_model_digest",
+            "embedding_dimensions",
+        }:
+            raise ValueError(f"Unsupported test metadata column: {column}")
+        with closing(sqlite3.connect(self.database_path)) as connection:
+            with connection:
+                connection.execute(
+                    f"UPDATE chunks SET {column} = ? WHERE chunk_id = ?",
+                    (value, chunk_id),
+                )
+
     def set_cosine_test_vectors(self):
         vectors = {
             "chunk-0": [1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1),
@@ -171,6 +190,143 @@ class TestR03QueryRetrieval(unittest.TestCase):
         self.assertEqual(len(result.ranked_chunks), 3)
         self.assertEqual(result.ranked_chunks[0].chunk_id, "chunk-0")
         self.assertEqual(result.ranked_chunks[0].chunk.page, 1)
+
+    def test_missing_or_malformed_index_digest_fails_before_embedding(self):
+        for digest in (None, "not-a-digest", "g" * 64):
+            with self.subTest(digest=digest):
+                self._update_chunk_metadata(
+                    "chunk-0",
+                    "embedding_model_digest",
+                    digest,
+                )
+                embedder = self._query_embedder()
+                retriever = PermissionAwareRetriever(
+                    self.database_path,
+                    embedder=embedder,
+                )
+                with patch.object(
+                    embedder,
+                    "embed_query",
+                    wraps=embedder.embed_query,
+                ) as query_embed:
+                    with self.assertRaises(RetrievalError):
+                        retriever.retrieve("q", [("DOC-A", "1")])
+                query_embed.assert_not_called()
+
+    def test_equal_but_invalid_index_and_query_digests_are_rejected(self):
+        invalid_digest = "not-a-digest"
+        self._update_chunk_metadata(
+            "chunk-0",
+            "embedding_model_digest",
+            invalid_digest,
+        )
+        embedder = self._query_embedder()
+        embedder.embed_query = lambda _query: QueryEmbedding(
+            vector=(1.0,) + (0.0,) * (EMBEDDING_DIMENSIONS - 1),
+            model_name=BGE_M3_MODEL,
+            model_digest=invalid_digest,
+            elapsed_seconds=0.01,
+        )
+        retriever = PermissionAwareRetriever(self.database_path, embedder=embedder)
+
+        with self.assertRaises(RetrievalError):
+            retriever.retrieve("q", [("DOC-A", "1")])
+
+    def test_inconsistent_index_digests_fail_before_embedding(self):
+        self._update_chunk_metadata(
+            "chunk-1",
+            "embedding_model_digest",
+            "e" * 64,
+        )
+        embedder = self._query_embedder()
+        retriever = PermissionAwareRetriever(
+            self.database_path,
+            embedder=embedder,
+        )
+
+        with patch.object(
+            embedder,
+            "embed_query",
+            wraps=embedder.embed_query,
+        ) as query_embed:
+            with self.assertRaisesRegex(RetrievalError, "inconsistent model digests"):
+                retriever.retrieve("q", [("DOC-A", "1")])
+        query_embed.assert_not_called()
+
+    def test_same_model_tag_with_different_valid_digest_fails_closed(self):
+        self._update_chunk_metadata(
+            "chunk-2",
+            "embedding_model_digest",
+            "e" * 64,
+        )
+        embedder = self._query_embedder()
+        retriever = PermissionAwareRetriever(
+            self.database_path,
+            embedder=embedder,
+        )
+
+        with self.assertRaisesRegex(RetrievalError, "incompatible model digests"):
+            retriever.retrieve("q", [("DOC-B", "1")])
+
+    def test_missing_or_malformed_query_digest_fails_closed(self):
+        vector = (1.0,) + (0.0,) * (EMBEDDING_DIMENSIONS - 1)
+        for digest in (None, "not-a-digest", "g" * 64):
+            with self.subTest(digest=digest):
+                embedder = self._query_embedder()
+                embedder.embed_query = lambda _query, value=digest: QueryEmbedding(
+                    vector=vector,
+                    model_name=BGE_M3_MODEL,
+                    model_digest=value,
+                    elapsed_seconds=0.01,
+                )
+                retriever = PermissionAwareRetriever(
+                    self.database_path,
+                    embedder=embedder,
+                )
+
+                with self.assertRaises(RetrievalError):
+                    retriever.retrieve("q", [("DOC-A", "1")])
+
+    def test_incompatible_index_model_and_dimensions_fail_before_embedding(self):
+        valid_embedder = self._query_embedder()
+        retriever = PermissionAwareRetriever(
+            self.database_path,
+            embedder=valid_embedder,
+        )
+        candidate = retriever.reader.read_candidates([("DOC-B", "1")])[0]
+
+        for changes in (
+            {"embedding_model": "other-model:latest"},
+            {"embedding_dimensions": EMBEDDING_DIMENSIONS - 1},
+        ):
+            with self.subTest(changes=changes):
+                retriever.reader.read_candidates = lambda _grants, changes=changes: [
+                    replace(candidate, **changes)
+                ]
+                with patch.object(
+                    valid_embedder,
+                    "embed_query",
+                    wraps=valid_embedder.embed_query,
+                ) as query_embed:
+                    with self.assertRaises(RetrievalError):
+                        retriever.retrieve("q", [("DOC-B", "1")])
+                query_embed.assert_not_called()
+
+    def test_incompatible_query_dimensions_fail_before_ranking(self):
+        embedder = self._query_embedder()
+        embedder.embed_query = lambda _query: QueryEmbedding(
+            vector=(1.0,) * (EMBEDDING_DIMENSIONS - 1),
+            model_name=BGE_M3_MODEL,
+            model_digest=MODEL_DIGEST,
+            elapsed_seconds=0.01,
+        )
+        retriever = PermissionAwareRetriever(
+            self.database_path,
+            embedder=embedder,
+        )
+
+        with self.assertRaisesRegex(RetrievalError, "invalid vector"):
+            retriever.retrieve("q", [("DOC-A", "1")])
 
     def test_default_top_k_is_three(self):
         self.assertEqual(DEFAULT_TOP_K, 3)

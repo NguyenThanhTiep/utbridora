@@ -1,12 +1,13 @@
 import ipaddress
 import json
 import math
+import re
 import socket
 import time
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlunsplit
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from app.chunker import DocumentChunk
 
@@ -16,7 +17,22 @@ EMBEDDING_DIMENSIONS = 1024
 DEFAULT_ENDPOINT = "http://127.0.0.1:11435/api/embed"
 DEFAULT_TIMEOUT_SECONDS = 30.0
 DEFAULT_BATCH_SIZE = 4
-_DIRECT_OPENER = build_opener(ProxyHandler({}))
+_SHA256_DIGEST = re.compile(r"[0-9a-fA-F]{64}\Z")
+
+
+class _RejectRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_DIRECT_OPENER = build_opener(
+    ProxyHandler({}),
+    _RejectRedirectHandler(),
+)
+
+
+def _is_valid_sha256_digest(value: object) -> bool:
+    return isinstance(value, str) and _SHA256_DIGEST.fullmatch(value) is not None
 
 
 def urlopen(request: Request, timeout: float):
@@ -206,7 +222,7 @@ class OllamaEmbedder:
             )
         return result
 
-    def _installed_model_digest(self) -> str | None:
+    def _installed_model_digest(self) -> str:
         response = self._request_json(self._tags_endpoint)
         models = response.get("models")
         if not isinstance(models, list):
@@ -228,13 +244,18 @@ class OllamaEmbedder:
             )
 
         digest = model.get("digest")
-        if digest is not None and (
-            not isinstance(digest, str) or not digest.strip()
-        ):
+        if not isinstance(digest, str) or not _is_valid_sha256_digest(digest):
             raise InvalidEmbeddingResponse(
-                "Ollama model digest must be a non-empty string when present."
+                "Ollama model digest must be a 64-character hexadecimal SHA-256."
             )
-        return digest
+        return digest.lower()
+
+    def _assert_model_digest_unchanged(self, expected_digest: str) -> None:
+        current_digest = self._installed_model_digest()
+        if current_digest != expected_digest:
+            raise InvalidEmbeddingResponse(
+                "BGE-M3 model digest changed during embedding."
+            )
 
     @staticmethod
     def _validate_chunks(chunks: list[DocumentChunk]) -> tuple[DocumentChunk, ...]:
@@ -314,7 +335,11 @@ class OllamaEmbedder:
         started = time.perf_counter()
         digest = self._installed_model_digest()
         embedded = []
-        for offset in range(0, len(validated_chunks), self.batch_size):
+        for batch_index, offset in enumerate(
+            range(0, len(validated_chunks), self.batch_size)
+        ):
+            if batch_index > 0:
+                self._assert_model_digest_unchanged(digest)
             batch = validated_chunks[offset:offset + self.batch_size]
             response = self._request_json(
                 self.endpoint,
@@ -337,6 +362,7 @@ class OllamaEmbedder:
                 )
                 for chunk, vector in zip(batch, vectors)
             )
+        self._assert_model_digest_unchanged(digest)
 
         return EmbeddingResult(
             embeddings=tuple(embedded),
@@ -361,6 +387,7 @@ class OllamaEmbedder:
             },
         )
         vectors = self._validate_vectors(response, BGE_M3_MODEL, 1)
+        self._assert_model_digest_unchanged(digest)
         return QueryEmbedding(
             vector=vectors[0],
             model_name=BGE_M3_MODEL,

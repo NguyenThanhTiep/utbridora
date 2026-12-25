@@ -10,6 +10,7 @@ from app.embedder import (
     OllamaEmbedder,
     QueryEmbedding,
     cosine_similarity,
+    _is_valid_sha256_digest,
 )
 from app.permission_filter import PermissionAwareCandidateReader
 from app.sqlite_index import IndexedChunk
@@ -83,13 +84,7 @@ class PermissionAwareRetriever:
                 elapsed_seconds=time.perf_counter() - started,
             )
 
-        query_embedding = self.embedder.embed_query(query)
-        if query_embedding.model_name != BGE_M3_MODEL:
-            raise RetrievalError(
-                f"Query embedding model must be {BGE_M3_MODEL!r}."
-            )
-
-        ranked = []
+        candidate_digests = set()
         for candidate in candidates:
             if candidate.scope != DEVELOPMENT_SCOPE:
                 raise RetrievalError(
@@ -103,24 +98,73 @@ class PermissionAwareRetriever:
                 raise RetrievalError(
                     f"Candidate {candidate.chunk_id} has incompatible dimensions."
                 )
+            candidate_digest = candidate.embedding_model_digest
             if (
-                candidate.embedding_model_digest is not None
-                and query_embedding.model_digest is not None
-                and candidate.embedding_model_digest
-                != query_embedding.model_digest
+                not isinstance(candidate_digest, str)
+                or not _is_valid_sha256_digest(candidate_digest)
             ):
                 raise RetrievalError(
-                    f"Candidate {candidate.chunk_id} uses an incompatible model digest."
+                    f"Candidate {candidate.chunk_id} has an invalid model digest."
                 )
-            if len(candidate.vector) != EMBEDDING_DIMENSIONS:
+            candidate_digests.add(candidate_digest.lower())
+            if (
+                not isinstance(candidate.vector, (list, tuple))
+                or len(candidate.vector) != EMBEDDING_DIMENSIONS
+            ):
                 raise RetrievalError(
                     f"Candidate {candidate.chunk_id} has an invalid vector."
                 )
-            if not all(math.isfinite(value) for value in candidate.vector):
+            if any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                for value in candidate.vector
+            ):
                 raise RetrievalError(
-                    f"Candidate {candidate.chunk_id} has a non-finite vector."
+                    f"Candidate {candidate.chunk_id} has an invalid vector value."
+                )
+            if not any(value != 0.0 for value in candidate.vector):
+                raise RetrievalError(
+                    f"Candidate {candidate.chunk_id} has an all-zero vector."
                 )
 
+        if len(candidate_digests) != 1:
+            raise RetrievalError(
+                "Authorized index candidates have inconsistent model digests."
+            )
+
+        query_embedding = self.embedder.embed_query(query)
+        if not isinstance(query_embedding, QueryEmbedding):
+            raise RetrievalError("Query embedder returned an invalid result.")
+        if query_embedding.model_name != BGE_M3_MODEL:
+            raise RetrievalError(
+                f"Query embedding model must be {BGE_M3_MODEL!r}."
+            )
+        query_digest = query_embedding.model_digest
+        if (
+            not isinstance(query_digest, str)
+            or not _is_valid_sha256_digest(query_digest)
+        ):
+            raise RetrievalError("Query embedding has an invalid model digest.")
+        if query_digest.lower() != next(iter(candidate_digests)):
+            raise RetrievalError(
+                "Query embedding and authorized index use incompatible model digests."
+            )
+        if (
+            not isinstance(query_embedding.vector, (list, tuple))
+            or len(query_embedding.vector) != EMBEDDING_DIMENSIONS
+            or any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                for value in query_embedding.vector
+            )
+            or not any(value != 0.0 for value in query_embedding.vector)
+        ):
+            raise RetrievalError("Query embedding has an invalid vector.")
+
+        ranked = []
+        for candidate in candidates:
             try:
                 score = cosine_similarity(
                     query_embedding.vector,
