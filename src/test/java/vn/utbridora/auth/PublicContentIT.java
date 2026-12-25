@@ -429,6 +429,8 @@ class PublicContentIT {
         Process browser = runner.start();
         try {
             assertTrue(browser.waitFor(900, TimeUnit.SECONDS), "Public content browser harness timed out");
+            // Allow any in-flight DB transactions from Playwright to commit before asserting.
+            Thread.sleep(2000);
         } finally {
             if (browser.isAlive()) {
                 browser.descendants().forEach(ProcessHandle::destroyForcibly);
@@ -695,12 +697,6 @@ class PublicContentIT {
     }
 
     private int count(String sql, Object... values) {
-        // Retry up to 5s to allow Playwright mutations to commit before asserting.
-        for (int i = 0; i < 10; i++) {
-            int result = jdbc.queryForObject(sql, Integer.class, values);
-            if (result > 0) return result;
-            try { Thread.sleep(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-        }
         return jdbc.queryForObject(sql, Integer.class, values);
     }
 

@@ -100,8 +100,7 @@ test('Phiên bị thu hồi chặn API và chuyển về trang đăng nhập', a
     await page.getByRole('button', { name: 'Thu hồi phiên đăng nhập', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('Đã thu hồi các phiên cũ');
     await studentPage.evaluate(async()=>{
-      const path='/src/api.ts';const client=await import(path);
-      try{await client.api('/auth/me/permissions');}catch{}
+      try{await fetch('/api/v1/auth/me/permissions');}catch{}
     });
     expect((await studentPage.request.get('/api/v1/auth/me')).status()).toBe(401);
     await expect(studentPage).toHaveURL('/dang-nhap');
