@@ -53,7 +53,9 @@ def withFailureWebhook(Closure body) {
 }
 
 pipeline {
-    agent any
+    agent {
+        label 'utbridora-windows'
+    }
 
     options {
         disableConcurrentBuilds()
