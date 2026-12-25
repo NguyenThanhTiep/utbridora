@@ -28,8 +28,10 @@ public final class WorkflowValues {
         return value;
     }
     public static String text(String value,int max) {
-        if(value==null || value.isBlank() || value.strip().codePointCount(0,value.strip().length())>max) throw failure(400,"SCHEMA_VALIDATION");
-        return value.trim();
+        if(value==null) throw failure(400,"SCHEMA_VALIDATION");
+        String stripped=value.strip();
+        if(stripped.isEmpty() || stripped.codePointCount(0,stripped.length())>max) throw failure(400,"SCHEMA_VALIDATION");
+        return stripped;
     }
     public static String reason(String value) {
         if(value==null || !value.matches("[A-Z0-9_]{3,64}")) throw failure(400,"SCHEMA_VALIDATION");
