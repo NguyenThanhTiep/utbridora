@@ -172,7 +172,7 @@ pipeline {
                         env.GIT_CONFIG_COUNT = '0'
                         env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
                         env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
-                        env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
+                        env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME in ['test/basic-be-fe-20261219', 'test/UCCT-58-59-60-qa05']) ? 'true' : 'false'
                     }
                     env.CI_CHECKOUT_DONE = 'true'
                     echo ('Checked-out SHA: ' + env.CI_CHECKOUT_SHA)
@@ -350,7 +350,7 @@ pipeline {
                     env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
                     env.CI_JIRA_FL_KEYS = fields[2].substring(10)
                     env.JIRA_ISSUE_KEY = fields[3].substring(7)
-                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
+                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55', 'UCCT-58', 'UCCT-59', 'UCCT-60'] }
                     env.CI_QA05_KEYS = qa05Keys.unique().join(',')
                     env.CI_JIRA_BASIC_KEYS = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + qa05Keys).unique().join(',')
                     def qa05Suites = []
@@ -360,7 +360,21 @@ pipeline {
                     if (qa05Keys.any { it in ['UCCT-54', 'UCCT-55'] }) {
                         qa05Suites.add('InternshipRuntimeIT')
                     }
+                    if (qa05Keys.contains('UCCT-58')) {
+                        qa05Suites.addAll(['BusinessModulesIT', 'DemandIT'])
+                    }
+                    if (qa05Keys.contains('UCCT-59')) {
+                        qa05Suites.addAll(['BusinessModulesIT', 'Week2WorkflowIT'])
+                    }
+                    if (qa05Keys.contains('UCCT-60')) {
+                        qa05Suites.addAll(['EnterpriseProposalIT', 'InternshipRuntimeIT'])
+                    }
                     env.CI_QA05_IT_CLASSES = qa05Suites.unique().join(',')
+                    def qa05BrowserProps = []
+                    if (qa05Keys.any { it in ['UCCT-58', 'UCCT-59', 'UCCT-60'] }) { qa05BrowserProps.add('-Dfrontend.e2e=true') }
+                    if (qa05Keys.contains('UCCT-59')) { qa05BrowserProps.add('-Dt5.week2.browser=true') }
+                    if (qa05Keys.contains('UCCT-60')) { qa05BrowserProps.add('-Dt5.week3.browser=true') }
+                    env.CI_QA05_MAVEN_PROPS = qa05BrowserProps.join(' ')
                     env.CI_FL_REVIEW_PARENT = env.CI_JIRA_KEYS.tokenize(',').contains('UCCT-35') ? 'true' : 'false'
                     echo "Detected Jira keys: ${env.CI_JIRA_KEYS ?: '(none)'}"
                     echo "Retest scopes: Basic=${env.CI_JIRA_BASIC_KEYS}; Freelance=${env.CI_JIRA_FL_KEYS}"
@@ -391,7 +405,7 @@ pipeline {
                                  ($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key -or
                                  ($env:CI_JIRA_FL_KEYS -split ',') -contains $key)) { continue }
                             $isManual = $env:CI_MANUAL_SUITE -eq 'UNIT' -and $manual -contains $key
-                            if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55')) {
+                            if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55','UCCT-58','UCCT-59','UCCT-60')) {
                                 if ($isManual) { throw "Use existing mapped suite for $key" }
                                 continue
                             }
@@ -498,7 +512,7 @@ pipeline {
                     '''
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                         runCiCommand(
-                            "mvnw.cmd -B \"-Dit.test=${env.CI_QA05_IT_CLASSES}\" test-compile failsafe:integration-test failsafe:verify",
+                            "mvnw.cmd -B \"-Dit.test=${env.CI_QA05_IT_CLASSES}\" ${env.CI_QA05_MAVEN_PROPS ?: ''} test-compile failsafe:integration-test failsafe:verify",
                             'ci-qa05-placement-backend.log',
                             'Backend: QA05 Placement integration tests',
                             'CI_BE_FAILURE'
@@ -570,7 +584,7 @@ pipeline {
 
         stage('QA05 Placement Playwright Testing') {
             when {
-                expression { return (env.CI_QA05_KEYS ?: '') != '' }
+                expression { return (env.CI_QA05_KEYS ?: '').tokenize(',').any { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] } }
             }
             steps {
                 script {
@@ -660,6 +674,80 @@ pipeline {
                             env.CI_BASIC_PASS = 'false'
                             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                                 error('QA05 Placement reports incomplete or failed; no Jira PASS publication.')
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('QA05 Week 1-3 Browser Evidence') {
+            when {
+                expression { return (env.CI_QA05_KEYS ?: '').tokenize(',').any { it in ['UCCT-58', 'UCCT-59', 'UCCT-60'] } }
+            }
+            steps {
+                script {
+                    env.CI_STAGE = 'QA05 Week 1-3 Browser Evidence'
+                    if (!env.CI_BE_FAILURE && !env.CI_FE_FAILURE && env.CI_BASIC_PASS == 'true') {
+                        def qa05RuntimeProof = powershell(returnStdout: true, script: '''
+                            $ErrorActionPreference = 'Stop'
+                            try {
+                                $expectedClasses = @($env:CI_QA05_IT_CLASSES -split ',' | Where-Object { $_ })
+                                $backend = @(Get-ChildItem -LiteralPath 'target/ci-qa05-failsafe' -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+                                $backendNames = @()
+                                foreach ($file in $backend) {
+                                    $settings = New-Object System.Xml.XmlReaderSettings
+                                    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+                                    $settings.XmlResolver = $null
+                                    $doc = New-Object System.Xml.XmlDocument
+                                    $doc.XmlResolver = $null
+                                    $reader = [System.Xml.XmlReader]::Create($file.FullName, $settings)
+                                    try { $doc.Load($reader) } finally { $reader.Dispose() }
+                                    $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
+                                    if ($cases.Count -eq 0) { throw ('Empty Failsafe report: ' + $file.Name) }
+                                    foreach ($case in $cases) {
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) { throw ('Failed Failsafe testcase: ' + $file.Name) }
+                                    }
+                                    $backendNames += [string]$doc.DocumentElement.GetAttribute('name')
+                                }
+                                if ($backendNames.Count -ne $expectedClasses.Count) { throw 'QA05 Failsafe class report count differs from mapping' }
+                                foreach ($class in $expectedClasses) {
+                                    if (@($backendNames | Where-Object { ($_ -split '[.]')[-1] -ceq $class }).Count -ne 1) { throw ('Missing QA05 Failsafe report: ' + $class) }
+                                }
+                                $required = @()
+                                $keys = @($env:CI_QA05_KEYS -split ',' | Where-Object { $_ })
+                                if ($keys -contains 'UCCT-58') { $required += 'target/demand-browser-results.xml' }
+                                if ($keys -contains 'UCCT-59') { $required += 'target/week2-browser-results.xml' }
+                                if ($keys -contains 'UCCT-60') { $required += @('target/week3-browser-results.xml','target/internship-browser-results.xml') }
+                                foreach ($path in $required) {
+                                    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw ('Missing browser evidence: ' + $path) }
+                                    $settings = New-Object System.Xml.XmlReaderSettings
+                                    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
+                                    $settings.XmlResolver = $null
+                                    $doc = New-Object System.Xml.XmlDocument
+                                    $doc.XmlResolver = $null
+                                    $reader = [System.Xml.XmlReader]::Create((Resolve-Path -LiteralPath $path).Path, $settings)
+                                    try { $doc.Load($reader) } finally { $reader.Dispose() }
+                                    $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
+                                    if ($cases.Count -eq 0) { throw ('Empty browser evidence: ' + $path) }
+                                    foreach ($case in $cases) {
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error' or local-name()='skipped']")) {
+                                            throw ('Non-passing browser case in ' + $path)
+                                        }
+                                    }
+                                }
+                                Write-Output 'PASS'
+                            } catch {
+                                Write-Output 'NOT_QUALIFIED'
+                            }
+                        ''').trim()
+                        if (qa05RuntimeProof == 'PASS') {
+                            env.CI_QA05_PASS = 'true'
+                            echo 'QA05 Week 1-3 qualified: mapped Failsafe classes and each requested live-browser JUnit report passed.'
+                        } else {
+                            env.CI_BASIC_PASS = 'false'
+                            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                                error('QA05 Week 1-3 evidence incomplete or failed; no Jira PASS publication.')
                             }
                         }
                     }
