@@ -11,7 +11,7 @@ record FileByteRange(long start,long end,boolean partial) {
         String[] bounds=header.substring(6).split("-",-1);
         try {
             if(bounds[0].isEmpty()) {
-                long suffix=Long.parseLong(bounds[1]);if(suffix<=0) throw failure(416,"INVALID_RANGE");
+                long suffix=Long.parseLong(bounds[1]);if(suffix<=0 || size<=0) throw failure(416,"INVALID_RANGE");
                 return new FileByteRange(Math.max(0,size-suffix),size-1,true);
             }
             long start=Long.parseLong(bounds[0]);long end=bounds[1].isEmpty()?size-1:Long.parseLong(bounds[1]);
