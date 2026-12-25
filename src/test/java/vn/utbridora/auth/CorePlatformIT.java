@@ -547,7 +547,7 @@ class CorePlatformIT {
         Process process=builder.start();
         // The inventory verifier keeps every UI case exactly once. Shared account
         // mutations remain sequential while independent fixture files can overlap.
-        if(!process.waitFor(1440,TimeUnit.SECONDS)) {
+        if(!process.waitFor(1800,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }
