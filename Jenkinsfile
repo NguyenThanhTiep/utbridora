@@ -1,6 +1,6 @@
-// UTBridora CI/CD v6.4 - V6.3 + optional central Jira backlog retest.
+// UTBridora CI/CD v6.5 - V6.4 + dynamic scoped Jira QA (Unit, Integration/IT, Playwright).
 // AUTO_RETEST_OPEN_JIRA is opt-in, uses existing jira-api credential only on primary shared branch.
-// Query open Task/Bug keys; require reachable history and reviewed scope or unambiguous unit plan.
+// Query open Task/Bug keys; require reachable history and reviewed scope or unambiguous test plan.
 // Unknown scopes remain open; never assume BASIC covers every issue. Normal V6.3 path unchanged.
 // QUICK: existing Windows tests and Jira behavior. FULL: also runs Freelance on the shared branch
 // and requires all actual GitHub Actions verify.yml jobs for this exact checkout to succeed.
@@ -67,7 +67,7 @@ pipeline {
         booleanParam(name: 'AUTO_RETEST_OPEN_JIRA', defaultValue: false, description: 'Primary shared-branch controller only: query active Jira Task/Bug keys with jira-api; run known scopes; unknown scopes stay open. Do not combine with manual retest keys or pinned SHA.')
         string(name: 'CI_TARGET_SHA', defaultValue: '', description: 'Optional full 40-character SHA on the shared branch, FULL only. Read-only acceptance: no Jira transitions or Bug publishing.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
-        choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'BASIC', 'FREELANCE', 'UNIT'], description: 'For manually selected keys, choose the suite that verifies their actual fixes.')
+        choice(name: 'JIRA_RETEST_SUITE', choices: ['AUTO', 'SCOPED', 'BASIC', 'FREELANCE', 'UNIT'], description: 'For manually selected keys, choose the suite that verifies their actual fixes (SCOPED runs discovered Unit/IT/Playwright tests).')
         booleanParam(name: 'CONFIRM_RETEST_SCOPE', defaultValue: false, description: 'Confirm the selected suite covers every manually listed issue. Required for auto-close eligibility.')
         string(name: 'JIRA_BUG_PARENT', defaultValue: '', description: 'Optional single detected UCCT parent for Basic failure reporting when several commits are present.')
         booleanParam(name: 'RUN_FREELANCE', defaultValue: false, description: 'Also run Freelance suite for other Jira tasks (mapped Freelance keys run automatically).')
@@ -94,7 +94,7 @@ pipeline {
                             error('Pinned acceptance cannot publish reviewed Jira Bugs. Use a normal build instead.')
                         }
                     }
-                    echo "UTBridora CI V6.4 mode: ${env.CI_TEST_MODE}"
+                    echo "UTBridora CI V6.5 mode: ${env.CI_TEST_MODE}"
                     env.CI_OPEN_SCAN = params.AUTO_RETEST_OPEN_JIRA == true ? 'true' : 'false'
                     env.CI_OPEN_KEYS = ''
                     env.CI_OPEN_BUG_KEYS = ''
@@ -116,11 +116,12 @@ pipeline {
                     env.CI_JIRA_KEYS = ''
                     env.CI_JIRA_BASIC_KEYS = ''
                     env.CI_JIRA_FL_KEYS = ''
+                    env.CI_JIRA_SCOPED_MARKED_KEYS = ''
                     env.CI_QA05_KEYS = ''
                     env.CI_QA05_IT_CLASSES = ''
                     env.CI_QA05_PASS = 'false'
-                    env.CI_UNIT_KEYS = ''
-                    env.CI_UNIT_PASS_KEYS = ''
+                    env.CI_SCOPED_KEYS = ''
+                    env.CI_SCOPED_PASS_KEYS = ''
                     env.CI_JIRA_PRIMARY = 'false'
                     env.CI_BASIC_PASS = 'false'
                     env.CI_FL_PASS = 'false'
@@ -286,7 +287,7 @@ pipeline {
                             if ($LASTEXITCODE -ne 0) { throw 'Cannot verify manual Jira keys against history' }
                             $known = @(Keys (($history + @($env:BRANCH_NAME)) -join [string][char]10))
                             foreach ($key in $manual) { if ($known -notcontains $key) { throw ('Retest key not found in checkout history: ' + $key) } }
-                            if ($env:CI_MANUAL_CONFIRMED -ne 'true' -or $env:CI_MANUAL_SUITE -notin @('BASIC','FREELANCE','UNIT')) { throw 'Select the correct retest suite and confirm scope for manual keys' }
+                            if ($env:CI_MANUAL_CONFIRMED -ne 'true' -or $env:CI_MANUAL_SUITE -notin @('SCOPED','BASIC','FREELANCE','UNIT')) { throw 'Select the correct retest suite and confirm scope for manual keys' }
                         }
                         if ($env:CI_MANUAL_SUITE -eq 'BASIC' -and @($manual | Where-Object { $_ -in @('UCCT-35','UCCT-36') }).Count -gt 0) { throw 'UCCT-35/36 require FREELANCE retest suite' }
                         $all = @($detected + $manual | Select-Object -Unique)
@@ -297,13 +298,13 @@ pipeline {
                             $history = @(git log --format=%B $head)
                             if ($LASTEXITCODE -ne 0) { throw 'Cannot read history for active Jira scan' }
                             $known = @(Keys ($history -join [string][char]10))
-                            # Open Bug requires an explicit reviewed BASIC/FREELANCE marker;
+                            # Open Bug requires an explicit reviewed BASIC/FREELANCE/SCOPED marker;
                             # a mere issue key or a generic test commit is not a verified fix.
                             $scopeMessages = @()
                             $all = @()
                             foreach ($key in $open) {
                                 if ($known -notcontains $key) { continue }
-                                $marker = '^CI-RETEST: ' + [regex]::Escape($key) + ' (BASIC|FREELANCE)$'
+                                $marker = '^CI-RETEST: ' + [regex]::Escape($key) + ' (BASIC|FREELANCE|SCOPED)$'
                                 $markers = @($history | Where-Object { $_ -match $marker } | Select-Object -Unique)
                                 if ($markers.Count -gt 1) { continue }
                                 if ($bugs -contains $key -and $markers.Count -ne 1) { continue }
@@ -315,15 +316,18 @@ pipeline {
                         }
                         $basic = @()
                         $fl = @()
+                        $scopedMarked = @()
                         # Known UTBridora scopes: handoff task and Unicode title regression.
                         foreach ($key in @('UCCT-35','UCCT-36')) { if ($all -contains $key) { $fl += $key } }
                         # A reviewed commit can explicitly declare which suite covers its Jira fix.
-                        # Syntax (on its own line): CI-RETEST: UCCT-123 BASIC or FREELANCE.
+                        # Syntax (on its own line): CI-RETEST: UCCT-123 BASIC, FREELANCE or SCOPED.
                         foreach ($line in $scopeMessages) {
-                            if ($line -match '^CI-RETEST: (UCCT-[0-9]+) (BASIC|FREELANCE)$') {
+                            if ($line -match '^CI-RETEST: (UCCT-[0-9]+) (BASIC|FREELANCE|SCOPED)$') {
                                 $key = $Matches[1]; $suite = $Matches[2]
                                 if ($all -contains $key) {
-                                    if ($suite -eq 'BASIC') { $basic += $key } else { $fl += $key }
+                                    if ($suite -eq 'BASIC') { $basic += $key }
+                                    elseif ($suite -eq 'FREELANCE') { $fl += $key }
+                                    else { $scopedMarked += $key }
                                 }
                             }
                         }
@@ -332,24 +336,27 @@ pipeline {
                         # Never mark known Freelance work covered by Basic alone.
                         $basic = @($basic | Where-Object { $_ -notin @('UCCT-35','UCCT-36') } | Select-Object -Unique)
                         $fl = @($fl | Select-Object -Unique)
+                        $scopedMarked = @($scopedMarked | Where-Object { $_ -notin @('UCCT-35','UCCT-36') } | Select-Object -Unique)
                         $parent = ([string]$env:CI_MANUAL_PARENT).Trim().ToUpperInvariant()
                         if ($parent) {
                             if ($parent -notmatch '^UCCT-[0-9]+$' -or $all -notcontains $parent) { throw 'JIRA_BUG_PARENT must be one detected Jira key' }
                         } elseif ($all.Count -eq 1) { $parent = $all[0] }
-                        # Four lines with explicit prefixes retain empty fields when Jenkins trims output.
+                        # Five lines with explicit prefixes retain empty fields when Jenkins trims output.
                         Write-Output ('keys=' + ($all -join ','))
                         Write-Output ('basic=' + ($basic -join ','))
                         Write-Output ('freelance=' + ($fl -join ','))
                         Write-Output ('parent=' + $parent)
+                        Write-Output ('scopedMarked=' + ($scopedMarked -join ','))
                     ''').trim()
                     def fields = detection.readLines()
-                    if (fields.size() != 4 || !fields[0].startsWith('keys=') || !fields[1].startsWith('basic=') || !fields[2].startsWith('freelance=') || !fields[3].startsWith('parent=')) {
+                    if (fields.size() != 5 || !fields[0].startsWith('keys=') || !fields[1].startsWith('basic=') || !fields[2].startsWith('freelance=') || !fields[3].startsWith('parent=') || !fields[4].startsWith('scopedMarked=')) {
                         error('Invalid Jira detection output')
                     }
                     env.CI_JIRA_KEYS = fields[0].substring(5)
                     env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
                     env.CI_JIRA_FL_KEYS = fields[2].substring(10)
                     env.JIRA_ISSUE_KEY = fields[3].substring(7)
+                    env.CI_JIRA_SCOPED_MARKED_KEYS = fields[4].substring(13)
                     def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
                     env.CI_QA05_KEYS = qa05Keys.unique().join(',')
                     env.CI_JIRA_BASIC_KEYS = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + qa05Keys).unique().join(',')
@@ -363,7 +370,7 @@ pipeline {
                     env.CI_QA05_IT_CLASSES = qa05Suites.unique().join(',')
                     env.CI_FL_REVIEW_PARENT = env.CI_JIRA_KEYS.tokenize(',').contains('UCCT-35') ? 'true' : 'false'
                     echo "Detected Jira keys: ${env.CI_JIRA_KEYS ?: '(none)'}"
-                    echo "Retest scopes: Basic=${env.CI_JIRA_BASIC_KEYS}; Freelance=${env.CI_JIRA_FL_KEYS}"
+                    echo "Retest scopes: Basic=${env.CI_JIRA_BASIC_KEYS}; Freelance=${env.CI_JIRA_FL_KEYS}; ScopedMarker=${env.CI_JIRA_SCOPED_MARKED_KEYS}"
                     echo "QA05 Placement tasks: ${env.CI_QA05_KEYS ?: '(none)'}; integration suites: ${env.CI_QA05_IT_CLASSES ?: '(none)'}"
                     echo "Basic Bug parent: ${env.JIRA_ISSUE_KEY ?: '(ambiguous or absent - hold reporting)'}"
                     echo "Primary Jira publisher: ${env.CI_JIRA_PRIMARY}"
@@ -371,74 +378,197 @@ pipeline {
             }
         }
 
-        stage('Plan Jira QA unit retests') {
+        stage('Plan Jira QA scoped retests') {
             when { expression { return (env.CI_JIRA_KEYS ?: '') != '' } }
             steps {
                 script {
-                    env.CI_STAGE = 'Plan Jira QA unit retests'
-                    // Only unambiguous single-key conventional test commits qualify automatically.
-                    env.CI_UNIT_KEYS = powershell(returnStdout: true, script: '''
+                    env.CI_STAGE = 'Plan Jira QA scoped retests'
+                    // Automatically plans Unit (*Test/*Tests), Integration (*IT/*ITCase),
+                    // and Playwright (*.spec.ts) tests for any conventional QA commit (UCCT-N test: ...)
+                    // or explicit CI-TEST-* / CI-RETEST: UCCT-N SCOPED markers without editing Jenkinsfile.
+                    env.CI_SCOPED_KEYS = powershell(returnStdout: true, script: '''
                         $ErrorActionPreference = 'Stop'
                         $head = (git rev-parse HEAD | Out-String).Trim()
                         if ($LASTEXITCODE -ne 0 -or $head -ne $env:CI_CHECKOUT_SHA) { throw 'Checkout SHA mismatch' }
                         $manual = @(([string]$env:CI_MANUAL_KEYS).ToUpperInvariant() -split '[,; ]+' | Where-Object { $_ })
+                        $scopedMarkedKeys = @($env:CI_JIRA_SCOPED_MARKED_KEYS -split ',' | Where-Object { $_ })
+                        function Resolve-JavaTestClass([string]$token, [string]$kind) {
+                            $clean = $token.Trim()
+                            if ($clean -notmatch '^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)*$') { return $null }
+                            $isUnit = ($kind -eq 'UNIT')
+                            $namePattern = if ($isUnit) { '(?:Test|Tests)$' } else { '^(?:IT[A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*(?:IT|ITCase))$' }
+                            $simple = ($clean -split '[.]')[-1]
+                            if ($simple -notmatch $namePattern) { return $null }
+                            if ($clean.Contains('.')) {
+                                $rel = 'src/test/java/' + $clean.Replace('.', '/') + '.java'
+                                if (Test-Path -LiteralPath $rel -PathType Leaf) { return $clean }
+                                return $null
+                            }
+                            $matches = @(Get-ChildItem -Path 'src/test/java' -Recurse -File -Filter ($simple + '.java') -ErrorAction SilentlyContinue)
+                            if ($matches.Count -ne 1) { return $null }
+                            $root = (Resolve-Path -LiteralPath 'src/test/java').Path.TrimEnd('\','/')
+                            $relPath = $matches[0].FullName.Substring($root.Length).TrimStart('\','/').Replace('\','/')
+                            return $relPath -replace '[.]java$', '' -replace '/', '.'
+                        }
+                        function Test-HarnessDrivenSpec([string]$fullPath) {
+                            $norm = $fullPath.Replace('\','/')
+                            if ($norm -match '(?:^|/)qa-exploratory[.]spec[.]ts$|(?:^|/)advisory[.]ui[.]spec[.]ts$|-(?:runtime|live)[.]spec[.]ts$') {
+                                return $true
+                            }
+                            $text = Get-Content -Raw -LiteralPath $fullPath -ErrorAction SilentlyContinue
+                            if ([string]::IsNullOrEmpty($text)) { return $false }
+                            return ($text -match 'test[.]beforeEach\([^)]*\)\s*=>\s*test[.]skip\(|Requires private [A-Za-z0-9_]+IT|Run [A-Za-z0-9_]+IT to start|Missing disposable .* fixture')
+                        }
                         $plan = [ordered]@{}
+                        $summaryLines = @()
                         foreach ($key in @($env:CI_JIRA_KEYS -split ',' | Where-Object { $_ })) {
                             if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid Jira key' }
-                            # In backlog mode, do not infer UNIT for a Bug or an explicit mapped suite.
-                            if ($env:CI_OPEN_SCAN -eq 'true' -and
+                            $isScopedMarked = $scopedMarkedKeys -contains $key
+                            # In backlog mode, do not infer scoped tests for an unmarked Bug or an already mapped BASIC/FREELANCE key.
+                            if ($env:CI_OPEN_SCAN -eq 'true' -and -not $isScopedMarked -and
                                 (($env:CI_OPEN_BUG_KEYS -split ',') -contains $key -or
                                  ($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key -or
                                  ($env:CI_JIRA_FL_KEYS -split ',') -contains $key)) { continue }
-                            $isManual = $env:CI_MANUAL_SUITE -eq 'UNIT' -and $manual -contains $key
+                            $isManualUnit = $env:CI_MANUAL_SUITE -eq 'UNIT' -and $manual -contains $key
+                            $isManualScoped = $env:CI_MANUAL_SUITE -eq 'SCOPED' -and $manual -contains $key
+                            $isManual = $isManualUnit -or $isManualScoped
                             if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55')) {
                                 if ($isManual) { throw "Use existing mapped suite for $key" }
                                 continue
                             }
                             # Known mismatched login/registration commit keys: require reviewed scope.
-                            if (-not $isManual -and $key -in @('UCCT-40','UCCT-41','UCCT-42')) { continue }
+                            if (-not $isManual -and -not $isScopedMarked -and $key -in @('UCCT-40','UCCT-41','UCCT-42')) { continue }
                             if (-not $isManual -and $manual -contains $key) { continue }
                             $rows = @(git log --no-merges --format='%H%x09%s' --grep=$key $head)
                             if ($LASTEXITCODE -ne 0) { throw "Cannot inspect history for $key" }
-                            $classes = @(); $commits = @(); $ambiguous = $false
+                            $unit = @(); $it = @(); $pw = @(); $pwUnit = @()
+                            $commits = @(); $ambiguous = $false; $sawHarnessSpec = $false
                             foreach ($row in $rows) {
                                 $parts = $row -split [char]9,2
                                 if ($parts.Count -ne 2 -or $parts[0] -notmatch '^[a-f0-9]{40}$') { continue }
-                                $subject = $parts[1]
-                                $keys = @([regex]::Matches($subject,'(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])') | ForEach-Object { $_.Value } | Select-Object -Unique)
-                                $prefix = '^' + [regex]::Escape($key) + ' +'
-                                if ($subject -notmatch $prefix) { continue }
-                                if (-not $isManual -and $subject -notmatch ($prefix + 'test(?:[(][^)]*[)])?:')) { continue }
-                                if ($keys.Count -ne 1 -or $keys[0] -ne $key) { $ambiguous = $true; continue }
                                 $sha = $parts[0]
+                                $subject = $parts[1]
+                                $bodyLines = @(git log -1 --format=%B $sha)
+                                if ($LASTEXITCODE -ne 0) { throw "Cannot inspect commit body $sha" }
+                                $commitHasScopedMarker = (@($bodyLines | Where-Object { $_ -match ('^CI-RETEST:\s*' + [regex]::Escape($key) + '\s+SCOPED\s*$') }).Count -gt 0)
+                                $explicitAdded = $false
+                                foreach ($bLine in $bodyLines) {
+                                    if ($bLine -match ('^CI-TEST-(UNIT|IT|PW|PW-UNIT):\s*' + [regex]::Escape($key) + '\s+(.+)$')) {
+                                        $mKind = $Matches[1]
+                                        $tokens = @($Matches[2] -split '[,; ]+' | Where-Object { $_ })
+                                        if ($tokens.Count -eq 0) { $ambiguous = $true; continue }
+                                        foreach ($tok in $tokens) {
+                                            if ($mKind -eq 'UNIT') {
+                                                $resolved = Resolve-JavaTestClass $tok 'UNIT'
+                                                if ($resolved) { $unit += $resolved; $explicitAdded = $true } else { $ambiguous = $true }
+                                            } elseif ($mKind -eq 'IT') {
+                                                $resolved = Resolve-JavaTestClass $tok 'IT'
+                                                if ($resolved) { $it += $resolved; $explicitAdded = $true } else { $ambiguous = $true }
+                                            } elseif ($mKind -eq 'PW') {
+                                                $normTok = $tok.Trim().Replace('\','/')
+                                                if ($normTok -match '^tests/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts$' -and
+                                                    $normTok -notmatch '^tests/unit/' -and
+                                                    (Test-Path -LiteralPath ('web-demo/' + $normTok) -PathType Leaf)) {
+                                                    $pw += $normTok; $explicitAdded = $true
+                                                } else { $ambiguous = $true }
+                                            } elseif ($mKind -eq 'PW-UNIT') {
+                                                $normTok = $tok.Trim().Replace('\','/')
+                                                if ($normTok -match '^tests/unit/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts$' -and
+                                                    (Test-Path -LiteralPath ('web-demo/' + $normTok) -PathType Leaf)) {
+                                                    $pwUnit += $normTok; $explicitAdded = $true
+                                                } else { $ambiguous = $true }
+                                            }
+                                        }
+                                    }
+                                }
+                                if ($explicitAdded) { $commits += $sha }
+
+                                $keys = @([regex]::Matches($subject,'(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])') | ForEach-Object { $_.Value } | Select-Object -Unique)
+                                $keyEsc = [regex]::Escape($key)
+                                $leadingKeysMatch = [regex]::Match($subject, '^\[?(UCCT-[0-9]+(?:[\s,/+&-]+UCCT-[0-9]+)*)\]?(?:\s+|:)')
+                                if (-not $leadingKeysMatch.Success) { continue }
+                                $leadingKeys = @([regex]::Matches($leadingKeysMatch.Groups[1].Value, 'UCCT-[0-9]+') | ForEach-Object { $_.Value } | Select-Object -Unique)
+                                if ($leadingKeys -notcontains $key) { continue }
+                                $isTestSubject = ($subject -match '^\[?UCCT-[0-9]+(?:[\s,/+&-]+UCCT-[0-9]+)*\]?(?:\s+test(?:[(][^)]*[)])?:|:\s*test\b)')
+                                if (-not $isManual -and -not $commitHasScopedMarker -and -not $isTestSubject) { continue }
+                                # Reject subjects mentioning stray unrelated keys outside the leading key prefix.
+                                if ($keys.Count -ne $leadingKeys.Count) { $ambiguous = $true; continue }
                                 $paths = @(git diff-tree --root --no-commit-id --name-only --no-renames -r $sha)
                                 if ($LASTEXITCODE -ne 0) { throw "Cannot inspect commit $sha" }
-                                $found = @()
+                                $commitFound = 0
                                 foreach ($path in $paths) {
                                     if ($path -match '^src/test/java/((?:[A-Za-z_][A-Za-z0-9_]*/)*[A-Za-z_][A-Za-z0-9_]*(?:Test|Tests))[.]java$') {
                                         $class = $Matches[1].Replace('/','.')
-                                        if (Test-Path -LiteralPath $path -PathType Leaf) { $found += $class }
+                                        if (Test-Path -LiteralPath $path -PathType Leaf) { $unit += $class; $commitFound++ }
                                         else { $ambiguous = $true }
-                                    } elseif ($path -match '^src/test/|^web-demo/(tests|test)/') {
-                                        $ambiguous = $true
-                                    } elseif (-not $isManual -and $path -notmatch '^docs/|[.]md$') {
+                                    } elseif ($path -match '^src/test/java/((?:[A-Za-z_][A-Za-z0-9_]*/)*(?:IT[A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_]*(?:IT|ITCase)))[.]java$') {
+                                        $class = $Matches[1].Replace('/','.')
+                                        if (Test-Path -LiteralPath $path -PathType Leaf) { $it += $class; $commitFound++ }
+                                        else { $ambiguous = $true }
+                                    } elseif ($path -match '^src/test/java/.*[.]java$|^src/test/resources/') {
+                                        # Test helper, fixture or resource file alongside executable test classes.
+                                    } elseif ($path -match '^web-demo/tests/unit/((?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts)$') {
+                                        if (Test-Path -LiteralPath $path -PathType Leaf) { $pwUnit += ('tests/unit/' + $Matches[1]); $commitFound++ }
+                                        else { $ambiguous = $true }
+                                    } elseif ($path -match '^web-demo/tests/((?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts)$') {
+                                        if (Test-Path -LiteralPath $path -PathType Leaf) {
+                                            if (Test-HarnessDrivenSpec $path) {
+                                                $sawHarnessSpec = $true
+                                            } else {
+                                                $pw += ('tests/' + $Matches[1]); $commitFound++
+                                            }
+                                        } else { $ambiguous = $true }
+                                    } elseif ($path -match '^web-demo/qa/') {
+                                        $sawHarnessSpec = $true
+                                    } elseif ($path -match '^web-demo/playwright(?:[.][A-Za-z0-9_-]+)?[.]config[.]ts$|^web-demo/tests/(?:helpers|fixtures|navigation)/|^web-demo/tests/tsconfig[.]json$') {
+                                        # Playwright config, fixture or helper support file.
+                                    } elseif ($path -match '^docs/|[.]md$') {
+                                        # Documentation or QA checklist.
+                                    } elseif (-not $isManual -and -not $commitHasScopedMarker) {
                                         $ambiguous = $true
                                     }
                                 }
-                                if ($found.Count -gt 0) { $classes += $found; $commits += $sha }
+                                if ($commitFound -gt 0 -or $sawHarnessSpec) { $commits += $sha }
                             }
-                            $classes = @($classes | Sort-Object -Unique)
-                            if ($ambiguous -or $classes.Count -eq 0) {
-                                if ($isManual) { throw "UNIT scope for $key is missing or ambiguous; inspect actual tests" }
+                            $unit = @($unit | Sort-Object -Unique)
+                            $it = @($it | Sort-Object -Unique)
+                            $pw = @($pw | Sort-Object -Unique)
+                            $pwUnit = @($pwUnit | Sort-Object -Unique)
+                            $commits = @($commits | Sort-Object -Unique)
+                            if ($sawHarnessSpec -and $it.Count -eq 0) { $ambiguous = $true }
+                            if ($isManualUnit) {
+                                if ($ambiguous -or $unit.Count -eq 0 -or $it.Count -gt 0 -or $pw.Count -gt 0 -or $pwUnit.Count -gt 0) {
+                                    throw "UNIT scope for $key is missing or contains non-unit tests; use SCOPED suite instead"
+                                }
+                            }
+                            $totalTargets = $unit.Count + $it.Count + $pw.Count + $pwUnit.Count
+                            if ($ambiguous -or $totalTargets -eq 0) {
+                                if ($isManual) { throw "Scoped QA plan for $key is missing or ambiguous; inspect actual tests or add CI-TEST-* markers" }
                                 continue
                             }
-                            $plan[$key] = @{ classes = $classes; commits = @($commits | Sort-Object -Unique) }
+                            $plan[$key] = [ordered]@{
+                                unit = @($unit)
+                                it = @($it)
+                                pw = @($pw)
+                                pwUnit = @($pwUnit)
+                                commits = @($commits)
+                            }
+                            $summaryParts = @()
+                            if ($unit.Count -gt 0) { $summaryParts += ('UNIT=' + ($unit -join ';')) }
+                            if ($it.Count -gt 0) { $summaryParts += ('IT=' + ($it -join ';')) }
+                            if ($pw.Count -gt 0) { $summaryParts += ('PW=' + ($pw -join ';')) }
+                            if ($pwUnit.Count -gt 0) { $summaryParts += ('PW_UNIT=' + ($pwUnit -join ';')) }
+                            $summaryLines += ("$key [" + ($summaryParts -join ' | ') + ']')
                         }
-                        New-Item -ItemType Directory -Force 'target/ci-jira-unit' | Out-Null
-                        @{ sha = $head; issues = $plan } | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 'target/ci-jira-unit/plan.json'
+                        New-Item -ItemType Directory -Force 'target/ci-jira-scoped' | Out-Null
+                        @{ sha = $head; issues = $plan } | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 'target/ci-jira-scoped/plan.json'
+                        ($summaryLines -join [Environment]::NewLine) | Set-Content -Encoding UTF8 'target/ci-jira-scoped/plan-summary.txt'
                         Write-Output (@($plan.Keys) -join ',')
                     ''').trim()
-                    echo ('Scoped Java Unit keys: ' + env.CI_UNIT_KEYS)
+                    echo ('Scoped Jira QA keys: ' + (env.CI_SCOPED_KEYS ?: '(none)'))
+                    if (env.CI_SCOPED_KEYS && fileExists('target/ci-jira-scoped/plan-summary.txt')) {
+                        echo ("Scoped Jira QA plan:\n" + readFile('target/ci-jira-scoped/plan-summary.txt').trim())
+                    }
                 }
             }
         }
@@ -448,7 +578,7 @@ pipeline {
             steps {
                 script {
                     def active = env.CI_OPEN_KEYS.tokenize(',')
-                    def mapped = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + env.CI_JIRA_FL_KEYS.tokenize(',') + env.CI_UNIT_KEYS.tokenize(',')).unique()
+                    def mapped = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + env.CI_JIRA_FL_KEYS.tokenize(',') + env.CI_SCOPED_KEYS.tokenize(',')).unique()
                     def pending = active.findAll { !mapped.contains(it) }
                     echo ('Active Jira scan - mapped scopes: ' + (mapped.join(',') ?: '(none)'))
                     echo ('Active Jira scan - no verified scope, leave open: ' + (pending.join(',') ?: '(none)'))
@@ -456,9 +586,10 @@ pipeline {
                     archiveArtifacts artifacts: 'target/ci-jira-scan/discovered.json,target/ci-jira-scan/coverage.txt', allowEmptyArchive: false
                     // Unknown scope does not participate in status changes or failure attribution.
                     env.CI_JIRA_KEYS = mapped.join(',')
-                    // Only a single unambiguous BASIC/QA05 Task may own a new Basic Bug.
-                    // A UNIT-only or Freelance-only scope cannot own unrelated Basic failures.
-                    env.JIRA_ISSUE_KEY = mapped.size() == 1 && env.CI_JIRA_BASIC_KEYS.tokenize(',').contains(mapped[0]) &&
+                    // A single unambiguous BASIC/QA05 or Scoped Task may own a Bug for its own scope.
+                    // Basic failures are still guarded in post/unsuccessful so scoped-only tasks never own unrelated Basic Bugs.
+                    env.JIRA_ISSUE_KEY = mapped.size() == 1 &&
+                        (env.CI_JIRA_BASIC_KEYS.tokenize(',').contains(mapped[0]) || env.CI_SCOPED_KEYS.tokenize(',').contains(mapped[0])) &&
                         !env.CI_OPEN_BUG_KEYS.tokenize(',').contains(mapped[0]) ? mapped[0] : ''
                 }
             }
@@ -917,63 +1048,283 @@ exit /b %CI_EXIT%
             }
         }
 
-        stage('Scoped Jira QA unit testing') {
-            when { expression { return (env.CI_UNIT_KEYS ?: '') != '' } }
+        stage('Scoped Jira QA testing') {
+            when { expression { return (env.CI_SCOPED_KEYS ?: '') != '' } }
             steps {
                 script {
-                    env.CI_STAGE = 'Scoped Jira QA unit testing'
+                    env.CI_STAGE = 'Scoped Jira QA testing'
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                        env.CI_UNIT_PASS_KEYS = powershell(returnStdout: true, script: '''
+                        powershell '''
                             $ErrorActionPreference = 'Stop'
-                            $root = 'target/ci-jira-unit'
+                            $root = 'target/ci-jira-scoped'
                             $plan = Get-Content -Raw -LiteralPath "$root/plan.json" | ConvertFrom-Json
-                            if ($plan.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Unit plan SHA mismatch' }
+                            if ($plan.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Scoped plan SHA mismatch' }
                             $entries = @($plan.issues.PSObject.Properties)
-                            $classes = @($entries | ForEach-Object { $_.Value.classes } | Sort-Object -Unique)
-                            if ($classes.Count -eq 0 -or @($classes | Where-Object { $_ -notmatch '^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)*$' }).Count -gt 0) { throw 'Invalid unit selectors' }
-                            $reports = 'target/surefire-reports'
-                            $backup = "$root/basic-backup"
-                            $unitReports = "$root/reports"
-                            if (Test-Path $backup) { throw 'Unexpected Basic report backup' }
-                            if (-not (Test-Path $reports)) { throw 'Basic reports missing' }
-                            Move-Item -LiteralPath $reports -Destination $backup
-                            try {
-                                $command = 'mvnw.cmd -B "-Dtest=' + ($classes -join ',') + '" "-Dsurefire.failIfNoSpecifiedTests=true" test > "target/ci-jira-unit/maven.log" 2>&1'
-                                & cmd.exe /d /c $command
-                                $code = $LASTEXITCODE
-                            } finally {
-                                if (Test-Path $reports) { Move-Item -LiteralPath $reports -Destination $unitReports }
-                                Move-Item -LiteralPath $backup -Destination $reports
+                            if ($entries.Count -eq 0) { throw 'Empty scoped QA plan' }
+                            $unitReports = "$root/unit-reports"
+                            $itReports = "$root/it-reports"
+                            $itBrowser = "$root/it-browser"
+                            $pwReports = "$root/pw-reports"
+                            $pwUnitReports = "$root/pw-unit-reports"
+                            foreach ($dir in @($unitReports, $itReports, $itBrowser, $pwReports, $pwUnitReports)) {
+                                if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
+                                New-Item -ItemType Directory -Path $dir -Force | Out-Null
                             }
-                            if ($code -ne 0) { throw "Scoped Maven Unit failed ($code); inspect maven.log" }
-                            $passed = @()
+
+                            $unitClasses = @($entries | ForEach-Object { @($_.Value.unit) } | Where-Object { $_ } | Sort-Object -Unique)
+                            $itClasses = @($entries | ForEach-Object { @($_.Value.it) } | Where-Object { $_ } | Sort-Object -Unique)
+                            $beFailed = $false
+                            $feFailed = $false
+                            $failureNotes = @()
+
+                            if ($unitClasses.Count -gt 0) {
+                                if (@($unitClasses | Where-Object { $_ -notmatch '^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)*$' }).Count -gt 0) {
+                                    throw 'Invalid scoped unit selectors'
+                                }
+                                Write-Host ('Running scoped Java Unit tests: ' + ($unitClasses -join ', '))
+                                $reports = 'target/surefire-reports'
+                                $backup = "$root/basic-surefire-backup"
+                                if (Test-Path -LiteralPath $backup) { Remove-Item -LiteralPath $backup -Recurse -Force }
+                                $hadBasicReports = Test-Path -LiteralPath $reports
+                                if ($hadBasicReports) { Move-Item -LiteralPath $reports -Destination $backup }
+                                $code = 1
+                                try {
+                                    $command = 'mvnw.cmd -B "-Dtest=' + ($unitClasses -join ',') + '" "-Dsurefire.failIfNoSpecifiedTests=true" test > "target/ci-jira-scoped/unit-maven.log" 2>&1'
+                                    & cmd.exe /d /c $command
+                                    $code = $LASTEXITCODE
+                                } finally {
+                                    if (Test-Path -LiteralPath $reports) {
+                                        Get-ChildItem -LiteralPath $reports -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
+                                            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $unitReports -Force }
+                                        Remove-Item -LiteralPath $reports -Recurse -Force
+                                    }
+                                    if ($hadBasicReports -and (Test-Path -LiteralPath $backup)) {
+                                        Move-Item -LiteralPath $backup -Destination $reports
+                                    }
+                                }
+                                Write-Host "Scoped Java Unit Maven exit code: $code"
+                                if ($code -ne 0) {
+                                    $beFailed = $true
+                                    $failureNotes += "Scoped Java Unit failed (exit code $code)"
+                                    if (Test-Path -LiteralPath "$root/unit-maven.log") {
+                                        Get-Content -LiteralPath "$root/unit-maven.log" -Tail 40 | ForEach-Object { Write-Host $_ }
+                                    }
+                                }
+                            }
+
+                            if ($itClasses.Count -gt 0) {
+                                if (@($itClasses | Where-Object { $_ -notmatch '^[A-Za-z_][A-Za-z0-9_]*(?:[.][A-Za-z_][A-Za-z0-9_]*)*$' }).Count -gt 0) {
+                                    throw 'Invalid scoped integration selectors'
+                                }
+                                if ($env:CI_FE_PREP_DONE -ne 'true') {
+                                    $beFailed = $true
+                                    $failureNotes += 'Scoped IT blocked: frontend dependencies/Chromium were not prepared.'
+                                } else {
+                                    $engine = docker info --format '{{.OSType}}'
+                                    $dockerOk = ($LASTEXITCODE -eq 0 -and ($engine -join '').Trim() -eq 'linux')
+                                    $portBusy = (@(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0)
+                                    if (-not $dockerOk) {
+                                        $beFailed = $true
+                                        $failureNotes += 'Scoped IT blocked: Linux Docker Engine unavailable.'
+                                    } elseif ($portBusy) {
+                                        $beFailed = $true
+                                        $failureNotes += 'Scoped IT blocked: Vite port 5178 is already in use.'
+                                    } else {
+                                        Write-Host ('Running scoped Java Integration/E2E tests: ' + ($itClasses -join ', '))
+                                        if (Test-Path -LiteralPath 'target/failsafe-reports') {
+                                            Remove-Item -LiteralPath 'target/failsafe-reports' -Recurse -Force
+                                        }
+                                        $code = 1
+                                        try {
+                                            $command = 'mvnw.cmd -B "-Dit.test=' + ($itClasses -join ',') + '" "-DfailIfNoTests=true" "-Dfrontend.e2e=true" test-compile failsafe:integration-test failsafe:verify > "target/ci-jira-scoped/it-maven.log" 2>&1'
+                                            & cmd.exe /d /c $command
+                                            $code = $LASTEXITCODE
+                                        } finally {
+                                            if (Test-Path -LiteralPath 'target/failsafe-reports') {
+                                                Get-ChildItem -LiteralPath 'target/failsafe-reports' -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
+                                                    ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $itReports -Force }
+                                            }
+                                            Get-ChildItem -LiteralPath 'target' -Filter 'qa-*-browser.*' -File -ErrorAction SilentlyContinue |
+                                                ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $itBrowser -Force }
+                                        }
+                                        Write-Host "Scoped Java IT Maven exit code: $code"
+                                        if ($code -ne 0) {
+                                            $beFailed = $true
+                                            $failureNotes += "Scoped Java IT failed (exit code $code)"
+                                            if (Test-Path -LiteralPath "$root/it-maven.log") {
+                                                Get-Content -LiteralPath "$root/it-maven.log" -Tail 50 | ForEach-Object { Write-Host $_ }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            foreach ($entry in $entries) {
+                                $key = $entry.Name
+                                $pwSpecs = @($entry.Value.pw | Where-Object { $_ })
+                                if ($pwSpecs.Count -gt 0) {
+                                    if (@($pwSpecs | Where-Object { $_ -notmatch '^tests/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts$' }).Count -gt 0) {
+                                        throw "Invalid scoped Playwright UI selectors for $key"
+                                    }
+                                    if ($env:CI_FE_PREP_DONE -ne 'true') {
+                                        $feFailed = $true
+                                        $failureNotes += "Scoped Playwright UI blocked for ${key}: frontend dependencies/Chromium were not prepared."
+                                    } elseif (@(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0) {
+                                        $feFailed = $true
+                                        $failureNotes += "Scoped Playwright UI blocked for ${key}: port 5178 is already in use."
+                                    } else {
+                                        Write-Host ("Running scoped Playwright UI tests for ${key}: " + ($pwSpecs -join ', '))
+                                        $specArgs = ($pwSpecs | ForEach-Object { '"' + $_ + '"' }) -join ' '
+                                        $pwCmd = 'set "E2E_PORT=5178" && set "E2E_REPORT_FILE=../target/ci-jira-scoped/pw-reports/TEST-' + $key + '.xml" && set "API_PROXY_TARGET=http://127.0.0.1:9" && npx.cmd --no-install playwright test ' + $specArgs + ' > "../target/ci-jira-scoped/pw-' + $key + '.log" 2>&1'
+                                        Push-Location 'web-demo'
+                                        try {
+                                            & cmd.exe /d /c $pwCmd
+                                            $code = $LASTEXITCODE
+                                        } finally {
+                                            Pop-Location
+                                        }
+                                        Write-Host "Scoped Playwright UI exit code for ${key}: $code"
+                                        if ($code -ne 0) {
+                                            $feFailed = $true
+                                            $failureNotes += "Scoped Playwright UI failed for $key (exit code $code)"
+                                            if (Test-Path -LiteralPath "$root/pw-$key.log") {
+                                                Get-Content -LiteralPath "$root/pw-$key.log" -Tail 40 | ForEach-Object { Write-Host $_ }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                $pwUnitSpecs = @($entry.Value.pwUnit | Where-Object { $_ })
+                                if ($pwUnitSpecs.Count -gt 0) {
+                                    if (@($pwUnitSpecs | Where-Object { $_ -notmatch '^tests/unit/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts$' }).Count -gt 0) {
+                                        throw "Invalid scoped Playwright unit selectors for $key"
+                                    }
+                                    if ($env:CI_FE_PREP_DONE -ne 'true') {
+                                        $feFailed = $true
+                                        $failureNotes += "Scoped Playwright Unit blocked for ${key}: frontend dependencies were not prepared."
+                                    } else {
+                                        Write-Host ("Running scoped Playwright Unit tests for ${key}: " + ($pwUnitSpecs -join ', '))
+                                        $specArgs = ($pwUnitSpecs | ForEach-Object { '"' + $_ + '"' }) -join ' '
+                                        $pwuCmd = 'set "PLAYWRIGHT_JUNIT_OUTPUT_FILE=../target/ci-jira-scoped/pw-unit-reports/TEST-' + $key + '.xml" && npx.cmd --no-install playwright test --config playwright.unit.config.ts --reporter=list,junit ' + $specArgs + ' > "../target/ci-jira-scoped/pw-unit-' + $key + '.log" 2>&1'
+                                        Push-Location 'web-demo'
+                                        try {
+                                            & cmd.exe /d /c $pwuCmd
+                                            $code = $LASTEXITCODE
+                                        } finally {
+                                            Pop-Location
+                                        }
+                                        Write-Host "Scoped Playwright Unit exit code for ${key}: $code"
+                                        if ($code -ne 0) {
+                                            $feFailed = $true
+                                            $failureNotes += "Scoped Playwright Unit failed for $key (exit code $code)"
+                                            if (Test-Path -LiteralPath "$root/pw-unit-$key.log") {
+                                                Get-Content -LiteralPath "$root/pw-unit-$key.log" -Tail 40 | ForEach-Object { Write-Host $_ }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
                             $settings = New-Object System.Xml.XmlReaderSettings
                             $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
                             $settings.XmlResolver = $null
-                            foreach ($entry in $entries) {
-                                $ok = $true
-                                foreach ($class in @($entry.Value.classes)) {
-                                    $report = Get-Item -LiteralPath "$unitReports/TEST-$class.xml" -ErrorAction SilentlyContinue
-                                    if (-not $report) { $ok = $false; continue }
+                            function Test-XmlPass([string]$path, [bool]$allowVisualSkip) {
+                                $report = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue
+                                if (-not $report) { return $false }
+                                try {
                                     $xml = New-Object System.Xml.XmlDocument
                                     $xml.XmlResolver = $null
                                     $reader = [System.Xml.XmlReader]::Create($report.FullName, $settings)
                                     try { $xml.Load($reader) } finally { $reader.Dispose() }
                                     $cases = @($xml.SelectNodes("//*[local-name()='testcase']"))
-                                    if ($cases.Count -eq 0) { $ok = $false }
+                                    if ($cases.Count -eq 0) { return $false }
+                                    $passedCases = 0
                                     foreach ($case in $cases) {
-                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error' or local-name()='skipped']")) { $ok = $false }
+                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) { return $false }
+                                        $skip = $case.SelectSingleNode("./*[local-name()='skipped']")
+                                        if ($null -ne $skip) {
+                                            $skipText = [string]$skip.GetAttribute('message') + ' ' + [string]$skip.InnerText
+                                            if (-not $allowVisualSkip -or $skipText -notmatch 'Visual capture opt-in') { return $false }
+                                        } else {
+                                            $passedCases++
+                                        }
+                                    }
+                                    return ($passedCases -gt 0)
+                                } catch {
+                                    return $false
+                                }
+                            }
+
+                            $passed = @()
+                            $suitesByKey = [ordered]@{}
+                            foreach ($entry in $entries) {
+                                $key = $entry.Name
+                                $ok = $true
+                                $keySuites = @()
+                                $uList = @($entry.Value.unit | Where-Object { $_ })
+                                $iList = @($entry.Value.it | Where-Object { $_ })
+                                $pList = @($entry.Value.pw | Where-Object { $_ })
+                                $puList = @($entry.Value.pwUnit | Where-Object { $_ })
+                                if ($uList.Count -gt 0) {
+                                    $keySuites += 'UNIT'
+                                    foreach ($class in $uList) {
+                                        if (-not (Test-XmlPass "$unitReports/TEST-$class.xml" $false)) { $ok = $false }
                                     }
                                 }
-                                if ($ok) { $passed += $entry.Name }
+                                if ($iList.Count -gt 0) {
+                                    $keySuites += 'IT'
+                                    foreach ($class in $iList) {
+                                        if (-not (Test-XmlPass "$itReports/TEST-$class.xml" $false)) { $ok = $false }
+                                    }
+                                }
+                                if ($pList.Count -gt 0) {
+                                    $keySuites += 'PW'
+                                    if (-not (Test-XmlPass "$pwReports/TEST-$key.xml" $true)) { $ok = $false }
+                                }
+                                if ($puList.Count -gt 0) {
+                                    $keySuites += 'PW_UNIT'
+                                    if (-not (Test-XmlPass "$pwUnitReports/TEST-$key.xml" $false)) { $ok = $false }
+                                }
+                                if ($keySuites.Count -eq 0) { $ok = $false }
+                                $suitesByKey[$key] = @($keySuites)
+                                if ($ok) { $passed += $key }
                             }
-                            @{ sha = $env:CI_CHECKOUT_SHA; passed = @($passed); expected = @($entries | ForEach-Object { $_.Name }) } |
-                                ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 "$root/proof.json"
-                            if ($passed.Count -ne $entries.Count) { throw 'Missing, skipped or non-PASS Jira Unit evidence' }
-                            Write-Output ($passed -join ',')
-                        ''').trim()
+                            @{
+                                sha = $env:CI_CHECKOUT_SHA
+                                passed = @($passed)
+                                expected = @($entries | ForEach-Object { $_.Name })
+                                suitesByKey = $suitesByKey
+                                beFailed = $beFailed
+                                feFailed = $feFailed
+                                notes = @($failureNotes)
+                            } | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 "$root/proof.json"
+                            if ($beFailed -or $feFailed -or $passed.Count -ne $entries.Count) {
+                                $reason = if ($failureNotes.Count -gt 0) { $failureNotes -join '; ' } else { 'Missing, skipped or non-PASS scoped Jira QA evidence' }
+                                throw $reason
+                            }
+                            Write-Host ('Verified Scoped Jira QA keys: ' + ($passed -join ','))
+                        '''
                     }
-                    echo ('Verified Java Unit keys: ' + env.CI_UNIT_PASS_KEYS)
+                    if (fileExists('target/ci-jira-scoped/proof.json')) {
+                        def proofLines = powershell(returnStdout: true, script: '''
+                            $ErrorActionPreference = 'Stop'
+                            $p = Get-Content -Raw -LiteralPath 'target/ci-jira-scoped/proof.json' | ConvertFrom-Json
+                            if ($p.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Scoped proof SHA mismatch' }
+                            Write-Output ('passed=' + (@($p.passed | Where-Object { $_ }) -join ','))
+                            Write-Output ('beFailed=' + ([bool]$p.beFailed).ToString().ToLowerInvariant())
+                            Write-Output ('feFailed=' + ([bool]$p.feFailed).ToString().ToLowerInvariant())
+                        ''').trim().readLines()
+                        if (proofLines.size() == 3 && proofLines[0].startsWith('passed=')) {
+                            env.CI_SCOPED_PASS_KEYS = proofLines[0].substring(7)
+                            if (proofLines[1] == 'beFailed=true' && !env.CI_BE_FAILURE) {
+                                env.CI_BE_FAILURE = 'Scoped Jira QA backend/IT tests failed'
+                            }
+                            if (proofLines[2] == 'feFailed=true' && !env.CI_FE_FAILURE) {
+                                env.CI_FE_FAILURE = 'Scoped Jira QA Playwright tests failed'
+                            }
+                        }
+                    }
+                    echo ('Verified Scoped Jira QA keys: ' + (env.CI_SCOPED_PASS_KEYS ?: '(none)'))
                 }
             }
         }
@@ -1164,8 +1515,13 @@ exit /b %CI_EXIT%
                     }
                     archiveArtifacts artifacts: 'web-demo/test-results/codecept/*.failed.png',
                                      allowEmptyArchive: true
-                    if (fileExists('target/ci-jira-unit/plan.json')) {
-                        archiveArtifacts artifacts: 'target/ci-jira-unit/plan.json,target/ci-jira-unit/proof.json,target/ci-jira-unit/maven.log,target/ci-jira-unit/reports/TEST-*.xml', allowEmptyArchive: true
+                    if (fileExists('target/ci-jira-scoped/plan.json')) {
+                        catchError(buildResult: 'FAILURE') {
+                            junit testResults: 'target/ci-jira-scoped/*-reports/TEST-*.xml',
+                                  allowEmptyResults: true,
+                                  skipPublishingChecks: true
+                        }
+                        archiveArtifacts artifacts: 'target/ci-jira-scoped/**', allowEmptyArchive: true
                     }
                     if (env.CI_TEST_MODE == 'FULL') {
                         archiveArtifacts artifacts: 'target/ci-github-full.json', allowEmptyArchive: true
@@ -1188,7 +1544,7 @@ exit /b %CI_EXIT%
                                 keys.add(key)
                             }
                         }
-                        // Unit-only proof is eligible for the dedicated PASS webhook.
+                        // Scoped QA proof (Unit/IT/Playwright) is eligible for the dedicated PASS webhook.
                         // Keep legacy build-info event scoped to V6.2 Basic/Freelance mappings.
                         echo "Jira successful retest eligible keys: ${keys.join(',') ?: '(none)'}"
                     } else if (currentBuild.currentResult in ['FAILURE', 'UNSTABLE']) {
@@ -1198,10 +1554,10 @@ exit /b %CI_EXIT%
                     // V6.3: a separate task-only flow; never remove the old Bug label gate.
                     if (currentBuild.currentResult == 'SUCCESS' && env.CI_BASIC_PASS == 'true' &&
                         (env.CI_TEST_MODE != 'FULL' || env.CI_FULL_PASS == 'true')) {
-                        def unitKeys = (env.CI_UNIT_KEYS ?: '').tokenize(',')
-                        def unitPassed = (env.CI_UNIT_PASS_KEYS ?: '').tokenize(',')
-                        def qaKeys = (keys + unitPassed).unique().findAll { key ->
-                            (!unitKeys.contains(key) || unitPassed.contains(key)) &&
+                        def scopedKeys = (env.CI_SCOPED_KEYS ?: '').tokenize(',')
+                        def scopedPassed = (env.CI_SCOPED_PASS_KEYS ?: '').tokenize(',')
+                        def qaKeys = (keys + scopedPassed).unique().findAll { key ->
+                            (!scopedKeys.contains(key) || scopedPassed.contains(key)) &&
                             (!((env.CI_JIRA_FL_KEYS ?: '').tokenize(',').contains(key)) || env.CI_FL_PASS == 'true') &&
                             (!((env.CI_QA05_KEYS ?: '').tokenize(',').contains(key)) || env.CI_QA05_PASS == 'true')
                         }
@@ -1217,13 +1573,24 @@ exit /b %CI_EXIT%
                                         powershell '''
                                             $ErrorActionPreference = 'Stop'
                                             $errors = 0
+                                            $scopedProof = $null
+                                            if (Test-Path -LiteralPath 'target/ci-jira-scoped/proof.json') {
+                                                $scopedProof = Get-Content -Raw -LiteralPath 'target/ci-jira-scoped/proof.json' | ConvertFrom-Json
+                                            }
                                             foreach ($key in @($env:CI_QA_PASS_KEYS -split ',')) {
                                                 if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid QA PASS key' }
                                                 $suites = @()
                                                 if (($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key) { $suites += 'BASIC' }
                                                 if (($env:CI_JIRA_FL_KEYS -split ',') -contains $key) { $suites += 'FREELANCE' }
                                                 if (($env:CI_QA05_KEYS -split ',') -contains $key) { $suites += 'QA05' }
-                                                if (($env:CI_UNIT_PASS_KEYS -split ',') -contains $key) { $suites += 'UNIT' }
+                                                if (($env:CI_SCOPED_PASS_KEYS -split ',') -contains $key) {
+                                                    $scopedSuites = @()
+                                                    if ($null -ne $scopedProof -and $null -ne $scopedProof.suitesByKey -and $null -ne $scopedProof.suitesByKey.$key) {
+                                                        $scopedSuites = @($scopedProof.suitesByKey.$key | Where-Object { $_ })
+                                                    }
+                                                    if ($scopedSuites.Count -gt 0) { $suites += $scopedSuites } else { $suites += 'SCOPED' }
+                                                }
+                                                $suites = @($suites | Select-Object -Unique)
                                                 if ($suites.Count -eq 0) { throw 'Missing QA PASS suite' }
                                                 $body = @{
                                                     issueKey = $key; outcome = 'TEST_PASSED'; failureCount = 0
@@ -1286,13 +1653,24 @@ exit /b %CI_EXIT%
                                     if ($env:JIRA_BASE_URL -and ([string]$env:JIRA_BASE_URL).TrimEnd('/') -ne $baseUrl) { throw 'JIRA_BASE_URL does not match the configured Jira site' }
                                     $authBytes = [Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN))
                                     $authHeader = [Convert]::ToBase64String($authBytes)
+                                    $scopedProof = $null
+                                    if (Test-Path -LiteralPath 'target/ci-jira-scoped/proof.json') {
+                                        $scopedProof = Get-Content -Raw -LiteralPath 'target/ci-jira-scoped/proof.json' | ConvertFrom-Json
+                                    }
                                     foreach ($key in @($env:CI_JIRA_REPORT_KEYS -split ',' | Where-Object { $_ })) {
                                         if ($key -notmatch '^UCCT-[0-9]+$') { throw 'Invalid Jira report key' }
                                         $suites = @()
                                         if (($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key) { $suites += 'BASIC' }
                                         if (($env:CI_JIRA_FL_KEYS -split ',') -contains $key) { $suites += 'FREELANCE' }
                                         if (($env:CI_QA05_KEYS -split ',') -contains $key) { $suites += 'QA05 Placement' }
-                                        if (($env:CI_UNIT_PASS_KEYS -split ',') -contains $key) { $suites += 'UNIT' }
+                                        if (($env:CI_SCOPED_PASS_KEYS -split ',') -contains $key) {
+                                            $scopedSuites = @()
+                                            if ($null -ne $scopedProof -and $null -ne $scopedProof.suitesByKey -and $null -ne $scopedProof.suitesByKey.$key) {
+                                                $scopedSuites = @($scopedProof.suitesByKey.$key | Where-Object { $_ })
+                                            }
+                                            if ($scopedSuites.Count -gt 0) { $suites += $scopedSuites } else { $suites += 'SCOPED' }
+                                        }
+                                        $suites = @($suites | Select-Object -Unique)
                                         $resultText = if ($env:CI_FINAL_STATUS -eq 'SUCCESS') { 'PASS' } else { [string]$env:CI_FINAL_STATUS }
                                         $commit = if ($env:CI_CHECKOUT_SHA) { $env:CI_CHECKOUT_SHA } else { $env:GIT_COMMIT }
                                         $summary = "Jenkins result: $resultText. Suites: $($suites -join ', ')"
@@ -1325,7 +1703,7 @@ exit /b %CI_EXIT%
             script {
                 // Only identified Jira work items may generate new Bugs.
                 // Branch selection is configured once in the Multibranch job.
-                if (env.CI_JIRA_PRIMARY == 'true' && (env.JIRA_ISSUE_KEY || env.CI_FL_APPROVED == 'true') &&
+                if (env.CI_JIRA_PRIMARY == 'true' && (env.JIRA_ISSUE_KEY || env.CI_FL_APPROVED == 'true' || env.CI_SCOPED_KEYS) &&
                     env.CI_CHECKOUT_DONE == 'true' &&
                     !(env.CI_TEST_MODE == 'FULL' && env.CI_BASIC_PASS == 'true' &&
                       env.CI_FL_PASS == 'true' && env.CI_FULL_PASS != 'true') &&
@@ -1411,8 +1789,13 @@ exit /b %CI_EXIT%
                                                 $failed++
                                                 $rawFailureType = [string]$failure.GetAttribute('type')
                                                 $rawFailureText = $rawFailureType + ' ' + [string]$failure.GetAttribute('message') + ' ' + [string]$failure.InnerText
-                                                if ($failure.LocalName -ne 'failure' -or $rawFailureText -notmatch '(?i)Assertion(?:Failed)?Error|ComparisonFailure|AssertionError' -or
-                                                    $rawFailureText -match '(?i)fixture|\\[DEMO\\]|intentional QA|no product defect|beforeAll|beforeEach|afterAll|afterEach|timed out|timeout|testcontainers|docker engine|connection refused|browser.*(closed|crash)') {
+                                                $isPlaywrightExpect = ($rawFailureText -match '(?i)expect\([^)]*\)[.]')
+                                                $isKnownAssertion = ($rawFailureText -match '(?i)Assertion(?:Failed)?Error|ComparisonFailure|AssertionError') -or $isPlaywrightExpect
+                                                $isInfraOrSetup = ($rawFailureText -match '(?i)fixture|\[DEMO\]|intentional QA|no product defect|beforeAll|beforeEach|afterAll|afterEach|testcontainers|docker engine|connection refused|browser.*(closed|crash)|Test timeout of [0-9]+ms|harness timed out')
+                                                if (-not $isPlaywrightExpect -and ($rawFailureText -match '(?i)timed out|timeout')) {
+                                                    $isInfraOrSetup = $true
+                                                }
+                                                if ($failure.LocalName -ne 'failure' -or -not $isKnownAssertion -or $isInfraOrSetup) {
                                                     $warnings += "[$module] Non-assertion or setup-like failure held for manual review."
                                                     continue
                                                 }
@@ -1490,17 +1873,38 @@ exit /b %CI_EXIT%
 
                             $beFiles = @()
                             $feFiles = @()
+                            $reportParentKey = [string]$env:JIRA_ISSUE_KEY
                             if ($env:CI_CHECKOUT_DONE -eq 'true') {
-                                $beFiles = @(Get-ChildItem -Path 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml' -File -ErrorAction SilentlyContinue)
+                                $includeBasicForParent = ($env:CI_OPEN_SCAN -ne 'true') -or (($env:CI_JIRA_BASIC_KEYS -split ',') -contains $reportParentKey)
+                                if ($includeBasicForParent) {
+                                    $beFiles = @(Get-ChildItem -Path 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml' -File -ErrorAction SilentlyContinue)
+                                    $feFiles = @(Get-Item -LiteralPath 'web-demo/test-results/codecept/junit.xml' -ErrorAction SilentlyContinue)
+                                }
                                 # QA05 results must not be assigned to an unrelated Jira task.
-                                $qa05Parent = ($env:JIRA_ISSUE_KEY -in @('UCCT-53','UCCT-54','UCCT-55')) -and
-                                    (($env:CI_QA05_KEYS -split ',') -contains $env:JIRA_ISSUE_KEY)
+                                $qa05Parent = ($reportParentKey -in @('UCCT-53','UCCT-54','UCCT-55')) -and
+                                    (($env:CI_QA05_KEYS -split ',') -contains $reportParentKey)
                                 if ($qa05Parent) {
                                     $beFiles += @(Get-ChildItem -Path 'target/ci-qa05-failsafe/TEST-*.xml' -File -ErrorAction SilentlyContinue)
-                                }
-                                $feFiles = @(Get-Item -LiteralPath 'web-demo/test-results/codecept/junit.xml' -ErrorAction SilentlyContinue)
-                                if ($qa05Parent) {
                                     $feFiles += @(Get-Item -LiteralPath 'target/ci-qa05-playwright/TEST-placement-week4.xml' -ErrorAction SilentlyContinue)
+                                }
+                                # Scoped Jira QA results belong strictly to their planned Jira parent.
+                                if ($reportParentKey -and (Test-Path -LiteralPath 'target/ci-jira-scoped/plan.json')) {
+                                    try {
+                                        $scopedPlan = Get-Content -Raw -LiteralPath 'target/ci-jira-scoped/plan.json' | ConvertFrom-Json
+                                        if ($scopedPlan.sha -eq $env:CI_CHECKOUT_SHA -and $null -ne $scopedPlan.issues -and $null -ne $scopedPlan.issues.$reportParentKey) {
+                                            $scopedEntry = $scopedPlan.issues.$reportParentKey
+                                            foreach ($cls in @($scopedEntry.unit | Where-Object { $_ })) {
+                                                $beFiles += @(Get-Item -LiteralPath ("target/ci-jira-scoped/unit-reports/TEST-$cls.xml") -ErrorAction SilentlyContinue)
+                                            }
+                                            foreach ($cls in @($scopedEntry.it | Where-Object { $_ })) {
+                                                $beFiles += @(Get-Item -LiteralPath ("target/ci-jira-scoped/it-reports/TEST-$cls.xml") -ErrorAction SilentlyContinue)
+                                            }
+                                            $feFiles += @(Get-Item -LiteralPath ("target/ci-jira-scoped/pw-reports/TEST-$reportParentKey.xml") -ErrorAction SilentlyContinue)
+                                            $feFiles += @(Get-Item -LiteralPath ("target/ci-jira-scoped/pw-unit-reports/TEST-$reportParentKey.xml") -ErrorAction SilentlyContinue)
+                                        }
+                                    } catch {
+                                        Write-Host 'Could not load scoped Jira QA plan for failure reporting.'
+                                    }
                                 }
                             }
 
@@ -1522,7 +1926,7 @@ exit /b %CI_EXIT%
                             if ($env:CI_BE_FAILURE) {
                                 $errorLines += "Failed step: $env:CI_BE_FAILURE"
                                 if ($be.failed -eq 0 -and $env:CI_CHECKOUT_DONE -eq 'true') {
-                                    $errorLines += @(Get-LogHints @('ci-backend.log', 'ci-qa05-placement-backend.log'))
+                                    $errorLines += @(Get-LogHints @('ci-backend.log', 'ci-qa05-placement-backend.log', 'target/ci-jira-scoped/unit-maven.log', 'target/ci-jira-scoped/it-maven.log'))
                                 }
                             }
                             if ($env:CI_FE_FAILURE) {
@@ -1532,7 +1936,9 @@ exit /b %CI_EXIT%
                                         'web-demo/ci-npm.log',
                                         'web-demo/ci-codecept-install.log',
                                         'web-demo/ci-codecept-test.log',
-                                        'web-demo/ci-placement-playwright.log'
+                                        'web-demo/ci-placement-playwright.log',
+                                        ("target/ci-jira-scoped/pw-$reportParentKey.log"),
+                                        ("target/ci-jira-scoped/pw-unit-$reportParentKey.log")
                                     ))
                                 }
                             }
@@ -1540,7 +1946,53 @@ exit /b %CI_EXIT%
                             $failedCases = @($be.failures) + @($fe.failures)
                             # Do not attribute unrelated Basic failures to the Freelance handoff task.
                             $reportParent = [string]$env:JIRA_ISSUE_KEY
-                            if (-not $reportParent) { $failedCases = @() }
+                            if (-not $reportParent) {
+                                $failedCases = @()
+                                # Even when multiple Jira keys are in one build (e.g. AUTO_RETEST_OPEN_JIRA or multi-task push),
+                                # attribute a failed scoped test strictly to its unique owning Task in plan.json.
+                                if ($env:CI_CHECKOUT_DONE -eq 'true' -and (Test-Path -LiteralPath 'target/ci-jira-scoped/plan.json')) {
+                                    try {
+                                        $multiPlan = Get-Content -Raw -LiteralPath 'target/ci-jira-scoped/plan.json' | ConvertFrom-Json
+                                        if ($multiPlan.sha -eq $env:CI_CHECKOUT_SHA -and $null -ne $multiPlan.issues) {
+                                            $openBugSet = @($env:CI_OPEN_BUG_KEYS -split ',' | Where-Object { $_ })
+                                            $classOwners = @{}
+                                            foreach ($p in @($multiPlan.issues.PSObject.Properties)) {
+                                                foreach ($cls in (@($p.Value.unit) + @($p.Value.it) | Where-Object { $_ } | Select-Object -Unique)) {
+                                                    if (-not $classOwners.ContainsKey($cls)) { $classOwners[$cls] = @() }
+                                                    $classOwners[$cls] += $p.Name
+                                                }
+                                            }
+                                            foreach ($p in @($multiPlan.issues.PSObject.Properties)) {
+                                                $k = [string]$p.Name
+                                                if ($k -notmatch '^UCCT-[0-9]+$' -or $openBugSet -contains $k) { continue }
+                                                $kBeFiles = @()
+                                                foreach ($cls in @($p.Value.unit | Where-Object { $_ })) {
+                                                    if (@($classOwners[$cls]).Count -eq 1) {
+                                                        $kBeFiles += @(Get-Item -LiteralPath ("target/ci-jira-scoped/unit-reports/TEST-$cls.xml") -ErrorAction SilentlyContinue)
+                                                    }
+                                                }
+                                                foreach ($cls in @($p.Value.it | Where-Object { $_ })) {
+                                                    if (@($classOwners[$cls]).Count -eq 1) {
+                                                        $kBeFiles += @(Get-Item -LiteralPath ("target/ci-jira-scoped/it-reports/TEST-$cls.xml") -ErrorAction SilentlyContinue)
+                                                    }
+                                                }
+                                                $kFeFiles = @(
+                                                    Get-Item -LiteralPath ("target/ci-jira-scoped/pw-reports/TEST-$k.xml") -ErrorAction SilentlyContinue
+                                                    Get-Item -LiteralPath ("target/ci-jira-scoped/pw-unit-reports/TEST-$k.xml") -ErrorAction SilentlyContinue
+                                                )
+                                                $kBe = Read-JunitReports $kBeFiles 'BACKEND'
+                                                $kFe = Read-JunitReports $kFeFiles 'FRONTEND'
+                                                foreach ($item in (@($kBe.failures) + @($kFe.failures))) {
+                                                    $item['parent'] = $k
+                                                    $failedCases += $item
+                                                }
+                                            }
+                                        }
+                                    } catch {
+                                        Write-Host 'Could not evaluate multi-key scoped failure attribution.'
+                                    }
+                                }
+                            }
                             if ($reportParent -eq 'UCCT-36') { $failedCases = @() }
                             if ($reportParent -eq 'UCCT-35' -or $env:CI_FL_APPROVED -eq 'true') {
                                 $reportParent = 'UCCT-35'
@@ -1596,9 +2048,12 @@ exit /b %CI_EXIT%
                             $sentFingerprints = @{}
                             $sendErrors = 0
                             foreach ($caseFailure in $failedCases) {
+                                $caseParent = if ($caseFailure.ContainsKey('parent') -and $caseFailure.parent) { [string]$caseFailure.parent } else { $reportParent }
+                                if ($caseParent -notmatch '^UCCT-[0-9]+$') { continue }
                                 $fingerprint = [string]$caseFailure.fingerprint
-                                if ($sentFingerprints.ContainsKey($fingerprint)) { continue }
-                                $sentFingerprints[$fingerprint] = $true
+                                $dedupeKey = "$caseParent|$fingerprint"
+                                if ($sentFingerprints.ContainsKey($dedupeKey)) { continue }
+                                $sentFingerprints[$dedupeKey] = $true
 
                                 $caseLines = @($errorLines) + @(
                                     'FAILED TEST CASE',
@@ -1608,7 +2063,7 @@ exit /b %CI_EXIT%
                                 $failureSummary = Safe-Text ([string]$caseFailure.testName) 240
                                 $body = @{
                                     # Current Jira Automation smart values, kept alongside the legacy names below.
-                                    issueKey = $reportParent
+                                    issueKey = $caseParent
                                     outcome = 'TEST_FAILED'
                                     failureCount = $failedCases.Count
                                     summary = $failureSummary
@@ -1620,7 +2075,7 @@ exit /b %CI_EXIT%
                                     status = $env:CI_FINAL_STATUS
                                     error = $errorText
                                     buildUrl = $env:BUILD_URL
-                                    jiraTask = $reportParent
+                                    jiraTask = $caseParent
                                     branchName = $env:BRANCH_NAME
                                     bugFingerprint = $fingerprint
                                     testName = $caseFailure.testName
