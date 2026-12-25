@@ -375,6 +375,7 @@ test('DEV05 HR adds and moves a Case using current Case and group versions', asy
   await expect(page.getByRole('heading', { name: second.name, exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Về danh sách nhóm' }).click();
   await search.clear();
+  await expect(page.locator('.t3-group-row')).toHaveCount(2)
   const opener = page.getByRole('button', { name: 'Xem nhóm ' + group.code });
   await opener.focus();
   await opener.press('Enter');
