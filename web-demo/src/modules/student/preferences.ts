@@ -25,13 +25,17 @@ export const date = (value: string) => formatDateDMY(value);
 
 // Mỗi sinh viên/cơ hội/kỳ có một intent hiện hành: intentVersion lớn nhất; các bản trước là lịch sử.
 export type PreferenceGroup = { current: PreferenceView; history: PreferenceView[] };
+const createdAtMillis = (value: string) => {
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+};
 export function groupPreferences(preferences: PreferenceView[]): PreferenceGroup[] {
   const groups = new Map<string, PreferenceView[]>();
   for (const item of preferences) groups.set(item.termId + ':' + item.opportunityId, [...(groups.get(item.termId + ':' + item.opportunityId) ?? []), item]);
   return [...groups.values()].map(items => {
     const [current, ...history] = [...items].sort((a, b) => b.intentVersion - a.intentVersion || b.version - a.version);
     return { current, history };
-  }).sort((a, b) => b.current.createdAt.localeCompare(a.current.createdAt));
+  }).sort((a, b) => createdAtMillis(b.current.createdAt) - createdAtMillis(a.current.createdAt) || b.current.createdAt.localeCompare(a.current.createdAt));
 }
 
 // Học kỳ ACTIVE của các trường sinh viên đang thuộc (BC21, T5 sở hữu); chỉ một kỳ thì tự chọn.
