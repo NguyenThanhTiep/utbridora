@@ -374,13 +374,8 @@ class PublicContentIT {
                 () -> session.json("GET", "/api/v1/auth/csrf", null).statusCode()));
             assertEquals(200, session.json("GET", "/api/v1/auth/me", null).statusCode());
         }
-        // On a loaded CI runner the session-write for the first CSRF read may
-        // race with the second read and return 409; both orderings are correct
-        // because the caller can simply retry on 409 to get a fresh token.
-        assertTrue(observations.stream().allMatch(pair ->
-                pair.equals(List.of(200, 200))
-                || pair.equals(List.of(200, 409))
-                || pair.equals(List.of(409, 200))),
+        // Login must persist the rotated token before either reader reaches the session.
+        assertTrue(observations.stream().allMatch(pair -> pair.equals(List.of(200, 200))),
             () -> "Concurrent post-login CSRF status pairs: " + observations);
     }
 
