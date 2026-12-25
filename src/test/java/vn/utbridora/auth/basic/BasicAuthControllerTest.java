@@ -48,7 +48,7 @@ class BasicAuthControllerTest {
 
     @BeforeEach void setup() {
         mvc = MockMvcBuilders.standaloneSetup(new AuthController(manager, contexts,
-                mock(CsrfTokenRepository.class), accounts, users, memberships, tokens, audit, permissions, strategy))
+                new HttpSessionCsrfTokenRepository(), accounts, users, memberships, tokens, audit, permissions, strategy))
                 .setControllerAdvice(new ApiErrorHandler()).build();
     }
     @AfterEach void cleanup() { SecurityContextHolder.clearContext(); }
@@ -82,6 +82,7 @@ class BasicAuthControllerTest {
         order.verify(strategy).onAuthentication(eq(auth), any(), any());
         order.verify(contexts).saveContext(argThat(c -> c.getAuthentication() == auth), any(), any());
         assertNotNull(result.getRequest().getSession(false));
+        assertNotNull(new HttpSessionCsrfTokenRepository().loadToken(result.getRequest()));
     }
     static Stream<Arguments> invalidLogin() {
         return Stream.of(Arguments.of("", "valid-password"), Arguments.of("invalid", "valid-password"),

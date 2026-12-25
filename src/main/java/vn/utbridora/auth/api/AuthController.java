@@ -55,6 +55,8 @@ public class AuthController {
             AppPrincipal principal=(AppPrincipal)authentication.getPrincipal();
             accounts.successfulLogin(principal);
             sessionStrategy.onAuthentication(authentication,request,response);
+            // Persist the rotated token before parallel post-login reads can race to create it.
+            csrfTokens.loadDeferredToken(request,response).get();
             SecurityContext context=SecurityContextHolder.createEmptyContext();context.setAuthentication(authentication);
             SecurityContextHolder.setContext(context);
             contexts.saveContext(context,request,response); // mandatory for manually-authenticated requests
