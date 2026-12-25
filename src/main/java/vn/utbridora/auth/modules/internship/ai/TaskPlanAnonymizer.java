@@ -13,11 +13,11 @@ import java.util.regex.Pattern;
 public final class TaskPlanAnonymizer {
     private static final Pattern EMAIL_PII = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final Pattern PHONE_PII = Pattern.compile("(?<!\\d)(?:\\+?84|0)[235789](?:[\\s.-]?\\d){8,9}(?!\\d)");
-    private static final Pattern TAX_ID_PII = Pattern.compile("(?i)(?:\\b(?:mst|mã số thuế|ma so thue)\\s*[:#-]?\\s*)?\\b\\d{10}-\\d{3}\\b|\\b(?:mst|mã số thuế|ma so thue)\\s*[:#-]?\\s*\\d{10}\\b");
+    private static final Pattern TAX_ID_PII = Pattern.compile("(?iu)(?:(?<![\\p{L}\\p{N}_])(?:mst|mã số thuế|ma so thue)\\s*[:#-]?\\s*)?\\b\\d{10}-\\d{3}\\b|(?<![\\p{L}\\p{N}_])(?:mst|mã số thuế|ma so thue)\\s*[:#-]?\\s*\\d{10}\\b");
     private static final Pattern CCCD_OR_ACCOUNT_PII = Pattern.compile("(?<!\\d)\\d{9,16}(?!\\d)");
-    private static final Pattern STUDENT_CODE_PII = Pattern.compile("(?i)\\b(?:MSSV|MSV)\\s*[:#-]?\\s*[A-Z0-9_-]{4,16}\\b|\\b(?!SV_\\d+\\b)(?:SYN|UTB|CTU|DH|SV)[A-Z]{0,3}\\d{5,10}\\b");
+    private static final Pattern STUDENT_CODE_PII = Pattern.compile("(?iu)\\b(?:MSSV|MSV)\\s*[:#-]?\\s*[A-Z0-9_-]{4,16}\\b|\\b(?!SV_\\d+\\b)(?:SYN|UTB|CTU|DH|SV)[A-Z]{0,3}\\d{5,10}\\b");
     private static final Pattern URL_SECRET = Pattern.compile("(?i)([?&](?:token|key|secret|password|pass|auth|session|apikey|api_key)=)[^&\\s]+");
-    private static final Pattern SECRET_VALUE = Pattern.compile("(?i)\\b(?:Bearer\\s+[A-Za-z0-9._~+/-]{12,}|(?:AIza|AQ\\.Ab|sk-)[A-Za-z0-9._-]{16,}|(?:mật khẩu|mat khau|password|pass|secret|api[_-]?key)\\s*[:=]\\s*\\S+)");
+    private static final Pattern SECRET_VALUE = Pattern.compile("(?iu)(?<![\\p{L}\\p{N}_])(?:Bearer\\s+[A-Za-z0-9._~+/-]{12,}|(?:AIza|AQ\\.Ab|sk-)[A-Za-z0-9._-]{16,}|(?:mật khẩu|mat khau|password|pass|secret|api[_-]?key)\\s*[:=]\\s*\\S+)");
     private static final Pattern PRIVATE_IP = Pattern.compile("\\b(?:10\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}|192\\.168\\.\\d{1,3}\\.\\d{1,3}|172\\.(?:1[6-9]|2\\d|3[0-1])\\.\\d{1,3}\\.\\d{1,3}|127\\.0\\.0\\.1)(?::\\d{2,5})?\\b");
     private static final Pattern CONTEXTUAL_VN_NAME = Pattern.compile(
         "(?u)(\\b(?i:anh|chị|chi|em|bạn|ban|ông|ong|bà|ba|thầy|thay|cô|co|mentor|hr|sinh viên|sinh vien|cán bộ|can bo|trưởng nhóm|leader|họ tên|ho ten)\\s*:?\\s+)(\\p{Lu}\\p{Ll}+(?:\\s+\\p{Lu}\\p{Ll}+){1,3})\\b");
@@ -80,7 +80,7 @@ public final class TaskPlanAnonymizer {
             slots.add(slot);
             byToken.put(token, slot);
             if (c.studentName() != null && !c.studentName().isBlank()) {
-                String full = c.studentName().trim();
+                String full = Normalizer.normalize(c.studentName().trim(), Normalizer.Form.NFC);
                 nameAliases.add(Map.entry(full, token));
                 String[] parts = full.split("\\s+");
                 if (parts.length >= 2) {
@@ -88,14 +88,14 @@ public final class TaskPlanAnonymizer {
                 }
             }
             if (c.studentCode() != null && !c.studentCode().isBlank()) {
-                nameAliases.add(Map.entry(c.studentCode().trim(), token));
+                nameAliases.add(Map.entry(Normalizer.normalize(c.studentCode().trim(), Normalizer.Form.NFC), token));
             }
         }
 
         // Match longest names/codes first so partial tokens never shadow full names.
         nameAliases.sort((a, b) -> Integer.compare(b.getKey().length(), a.getKey().length()));
 
-        String text = rawText == null ? "" : rawText;
+        String text = rawText == null ? "" : Normalizer.normalize(rawText, Normalizer.Form.NFC);
         int redacted = 0;
 
         for (var alias : nameAliases) {
@@ -132,7 +132,7 @@ public final class TaskPlanAnonymizer {
      */
     public static RedactionResult redactGenericPii(String input) {
         if (input == null || input.isBlank()) return new RedactionResult("", 0);
-        String text = input;
+        String text = Normalizer.normalize(input, Normalizer.Form.NFC);
         int count = 0;
 
         var emailMatcher = EMAIL_PII.matcher(text);
