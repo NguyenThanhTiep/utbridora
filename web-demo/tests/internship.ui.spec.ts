@@ -36,6 +36,7 @@ test('T3 UI fixture: HR selects assignment, cohort and group; navigation returns
 test('T3 UI fixture: Mentor only opens the assigned group', async ({ page }) => {
   await defaults(page); await page.goto(fixtureUrl); await choose(page, ids.mentor);
   await expect(page.getByText('KHÔNG GIAN MENTOR', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Xem nhóm / })).toHaveCount(1);
   await page.getByRole('button', { name: 'Xem nhóm N-01' }).click();
   await expect(page.getByRole('heading', { name: 'Nhóm N-01' })).toBeVisible();
 });
