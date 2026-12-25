@@ -3,6 +3,7 @@ package vn.utbridora.auth;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.CookieManager;
 import java.net.CookiePolicy;
 import java.net.ServerSocket;
@@ -419,16 +420,12 @@ class PublicContentIT {
         try (var socket = new ServerSocket(0)) {
             browserPort = Integer.toString(socket.getLocalPort());
         }
-        boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
-        var command = new ArrayList<>(windows ? List.of("cmd.exe", "/c", "npx.cmd") : List.of("npx"));
-        command.addAll(List.of("--no-install", "playwright", "test", "--config=playwright.public-content.config.ts"));
-        var runner = new ProcessBuilder(command).directory(Path.of("web-demo").toFile());
+        var runner = new ProcessBuilder(publicContentBrowserCommand(System.getProperty("os.name")))
+            .directory(Path.of("web-demo").toFile());
         Path output = Files.createDirectories(Path.of("target"));
         runner.redirectErrorStream(true).redirectOutput(output.resolve("qa-public-content-browser.log").toFile());
-        runner.environment().putAll(Map.of("E2E_PORT", browserPort, "MEETING_CLOUD_E2E", "false",
-            "API_PROXY_TARGET", "http://127.0.0.1:" + port, "E2E_REPORT_FILE", "../target/qa-public-content-browser.xml",
-            "PUBLIC_QA_ADMIN", administrator.email, "PUBLIC_QA_PASSWORD", PASSWORD,
-            "PUBLIC_QA_FIXTURE", JSON.writeValueAsString(fixture)));
+        configureBrowserEnvironment(runner.environment(), output, browserPort, port, administrator.email, PASSWORD,
+            JSON.writeValueAsString(fixture));
         Process browser = runner.start();
         try {
             assertTrue(browser.waitFor(900, TimeUnit.SECONDS), "Public content browser harness timed out");
@@ -455,6 +452,39 @@ class PublicContentIT {
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND rating=5", fiveStars.id));
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND organization_id=? AND public_name=?", representative.id, second.id, second.name));
         assertEquals(0, browser.exitValue(), () -> browserFailureDetails(output));
+    }
+
+    static List<String> publicContentBrowserCommand(String osName) {
+        String node = osName.toLowerCase(Locale.ROOT).contains("win") ? "node.exe" : "node";
+        return List.of(node, "node_modules/@playwright/test/cli.js", "test",
+            "--config=playwright.public-content.config.ts");
+    }
+
+    static void configureBrowserEnvironment(Map<String, String> environment, Path output, String browserPort,
+                                            int apiPort, String adminEmail, String password, String fixture)
+        throws IOException {
+        Path absoluteOutput = output.toAbsolutePath();
+        Path npmCache = Files.createDirectories(absoluteOutput.resolve("public-content-npm-cache"));
+        Path browserTemp = Files.createDirectories(absoluteOutput.resolve("public-content-browser-tmp"));
+        Path xdgCache = Files.createDirectories(absoluteOutput.resolve("public-content-xdg-cache"));
+        Path xdgConfig = Files.createDirectories(absoluteOutput.resolve("public-content-xdg-config"));
+        String cachePath = npmCache.toString();
+        String tempPath = browserTemp.toString();
+        environment.put("npm_config_cache", cachePath);
+        environment.put("NPM_CONFIG_CACHE", cachePath);
+        environment.put("npm_config_update_notifier", "false");
+        environment.put("npm_config_audit", "false");
+        environment.put("npm_config_fund", "false");
+        environment.put("TMPDIR", tempPath);
+        environment.put("TEMP", tempPath);
+        environment.put("TMP", tempPath);
+        environment.put("XDG_CACHE_HOME", xdgCache.toString());
+        environment.put("XDG_CONFIG_HOME", xdgConfig.toString());
+        environment.putAll(Map.of("E2E_PORT", browserPort, "MEETING_CLOUD_E2E", "false",
+            "API_PROXY_TARGET", "http://127.0.0.1:" + apiPort,
+            "E2E_REPORT_FILE", "../target/qa-public-content-browser.xml",
+            "PUBLIC_QA_ADMIN", adminEmail, "PUBLIC_QA_PASSWORD", password, "PUBLIC_QA_FIXTURE", fixture));
+        // Preserve HOME and PLAYWRIGHT_BROWSERS_PATH so Chromium uses the location installed by CI.
     }
 
     static String browserFailureDetails(Path output) {
