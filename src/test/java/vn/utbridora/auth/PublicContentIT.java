@@ -28,9 +28,13 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -450,7 +454,81 @@ class PublicContentIT {
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND rating=1", oneStar.id));
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND rating=5", fiveStars.id));
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND organization_id=? AND public_name=?", representative.id, second.id, second.name));
-        assertEquals(0, browser.exitValue(), "See qa-public-content-browser.xml and runner log");
+        assertEquals(0, browser.exitValue(), () -> browserFailureDetails(output));
+    }
+
+    static String browserFailureDetails(Path output) {
+        var details = new StringBuilder("Public content Playwright runner failed.");
+        Path report = output.resolve("qa-public-content-browser.xml");
+        if (Files.isRegularFile(report)) {
+            try {
+                var factory = DocumentBuilderFactory.newInstance();
+                factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+                factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+                var root = factory.newDocumentBuilder().parse(report.toFile()).getDocumentElement();
+                details.append("\nPlaywright JUnit: tests=").append(root.getAttribute("tests"))
+                    .append(", failures=").append(root.getAttribute("failures"))
+                    .append(", errors=").append(root.getAttribute("errors"))
+                    .append(", skipped=").append(root.getAttribute("skipped"));
+                NodeList cases = root.getElementsByTagName("testcase");
+                int includedProblems = 0;
+                int omittedProblems = 0;
+                for (int i = 0; i < cases.getLength(); i++) {
+                    var testCase = (Element) cases.item(i);
+                    for (String tag : List.of("failure", "error")) {
+                        NodeList problems = testCase.getElementsByTagName(tag);
+                        for (int j = 0; j < problems.getLength(); j++) {
+                            if (includedProblems >= 5) {
+                                omittedProblems++;
+                                continue;
+                            }
+                            var problem = (Element) problems.item(j);
+                            var message = problem.getAttribute("message");
+                            if (message.isBlank()) message = problem.getTextContent();
+                            details.append("\nFailed case: ").append(testCase.getAttribute("name"))
+                                .append(" — ").append(compact(message, 260));
+                            includedProblems++;
+                        }
+                    }
+                }
+                if (omittedProblems > 0) {
+                    details.append("\nAdditional Playwright failures omitted: ").append(omittedProblems);
+                }
+            } catch (Exception e) {
+                details.append("\nCould not read Playwright JUnit report: ").append(e.getClass().getSimpleName());
+            }
+        } else {
+            details.append("\nPlaywright JUnit report was not created.");
+        }
+
+        Path log = output.resolve("qa-public-content-browser.log");
+        if (Files.isRegularFile(log)) {
+            try {
+                List<String> lines = Files.readAllLines(log, StandardCharsets.UTF_8);
+                int first = Math.max(0, lines.size() - 25);
+                details.append("\nLast Playwright runner lines:");
+                for (int i = first; i < lines.size(); i++) {
+                    String line = lines.get(i).strip();
+                    if (line.matches("(?i).*(password|passwd|secret|token|authorization|cookie|credential|bearer).*")) {
+                        line = "[sensitive runner line omitted]";
+                    }
+                    details.append("\n").append(compact(line, 150));
+                }
+            } catch (Exception e) {
+                details.append("\nCould not read Playwright runner log: ").append(e.getClass().getSimpleName());
+            }
+        } else {
+            details.append("\nPlaywright runner log was not created.");
+        }
+        String message = details.toString();
+        return message.length() <= 6000 ? message : message.substring(0, 5999) + " …";
+    }
+
+    private static String compact(String text, int limit) {
+        String value = text == null ? "" : text.replaceAll("\\s+", " ").trim();
+        return value.length() <= limit ? value : value.substring(0, limit) + " …";
     }
 
     private Organization organization(String name, Organization.Type type) {
