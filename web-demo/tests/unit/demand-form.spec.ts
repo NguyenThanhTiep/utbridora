@@ -50,6 +50,13 @@ test('validateDemandForm reports DUPLICATE_SKILL even when another skill row is 
 test('demandInput rejects whitespace-only schoolOrgId and termId', () => {
   const form = validForm({ schoolOrgId: '   ', termId: '   ' });
   expect(() => demandInput(form, null)).toThrow();
+  for (const field of ['schoolOrgId', 'termId'] as const) {
+    const invalid = validForm({ [field]: '\t\u3000' });
+    expect(validateDemandForm(invalid)).toContainEqual(expect.objectContaining({ field, code: 'REQUIRED' }));
+    expect(() => demandInput(invalid, null)).toThrow();
+  }
+  expect(demandInput(validForm({ schoolOrgId: ' school-1 ', termId: ' term-1 ' }), null))
+    .toMatchObject({ schoolOrgId: 'school-1', termId: 'term-1' });
 });
 
 test('validateDemandForm and demandInput reject inverted date range with leading whitespace', () => {
