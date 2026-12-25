@@ -14,6 +14,15 @@ class PublicContentBrowserFailureDetailsTest {
     @TempDir Path output;
 
     @Test
+    void preservesLinuxBrowserCacheWithoutExplicitPlaywrightPath() throws Exception {
+        var environment = new HashMap<String, String>();
+        environment.put("XDG_CACHE_HOME", "/ci/cache");
+        PublicContentIT.configureBrowserEnvironment(environment, output, "5177", 8080,
+            "admin@example.test", "synthetic-password", "{}");
+        assertEquals("/ci/cache", environment.get("XDG_CACHE_HOME"));
+    }
+
+    @Test
     void invokesPlaywrightWithNodeDirectlyOnWindowsAndLinux() {
         assertEquals(List.of("node.exe", "node_modules/@playwright/test/cli.js", "test",
             "--config=playwright.public-content.config.ts"), PublicContentIT.publicContentBrowserCommand("Windows 11"));
@@ -40,7 +49,7 @@ class PublicContentBrowserFailureDetailsTest {
         assertEquals("false", environment.get("npm_config_audit"));
         assertEquals("false", environment.get("npm_config_fund"));
         assertTrue(Path.of(environment.get("TMPDIR")).startsWith(output.toAbsolutePath()));
-        assertTrue(Path.of(environment.get("XDG_CACHE_HOME")).startsWith(output.toAbsolutePath()));
+        org.junit.jupiter.api.Assertions.assertFalse(environment.containsKey("XDG_CACHE_HOME"));
         assertTrue(Path.of(environment.get("XDG_CONFIG_HOME")).startsWith(output.toAbsolutePath()));
         assertEquals("/root", environment.get("HOME"));
         assertEquals("/ms-playwright", environment.get("PLAYWRIGHT_BROWSERS_PATH"));

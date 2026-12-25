@@ -429,6 +429,7 @@ class PublicContentIT {
         Process browser = runner.start();
         try {
             assertTrue(browser.waitFor(900, TimeUnit.SECONDS), "Public content browser harness timed out");
+            assertEquals(0, browser.exitValue(), () -> browserFailureDetails(output));
             // Allow any in-flight DB transactions from Playwright to commit before asserting.
             Thread.sleep(2000);
         } finally {
@@ -453,7 +454,6 @@ class PublicContentIT {
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND rating=1", oneStar.id));
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND rating=5", fiveStars.id));
         assertEquals(1, count("SELECT COUNT(*) FROM partner_community_reviews WHERE user_id=? AND organization_id=? AND public_name=?", representative.id, second.id, second.name));
-        assertEquals(0, browser.exitValue(), () -> browserFailureDetails(output));
     }
 
     static List<String> publicContentBrowserCommand(String osName) {
@@ -468,7 +468,6 @@ class PublicContentIT {
         Path absoluteOutput = output.toAbsolutePath();
         Path npmCache = Files.createDirectories(absoluteOutput.resolve("public-content-npm-cache"));
         Path browserTemp = Files.createDirectories(absoluteOutput.resolve("public-content-browser-tmp"));
-        Path xdgCache = Files.createDirectories(absoluteOutput.resolve("public-content-xdg-cache"));
         Path xdgConfig = Files.createDirectories(absoluteOutput.resolve("public-content-xdg-config"));
         String cachePath = npmCache.toString();
         String tempPath = browserTemp.toString();
@@ -480,13 +479,12 @@ class PublicContentIT {
         environment.put("TMPDIR", tempPath);
         environment.put("TEMP", tempPath);
         environment.put("TMP", tempPath);
-        environment.put("XDG_CACHE_HOME", xdgCache.toString());
         environment.put("XDG_CONFIG_HOME", xdgConfig.toString());
         environment.putAll(Map.of("E2E_PORT", browserPort, "MEETING_CLOUD_E2E", "false",
             "API_PROXY_TARGET", "http://127.0.0.1:" + apiPort,
             "E2E_REPORT_FILE", "../target/qa-public-content-browser.xml",
             "PUBLIC_QA_ADMIN", adminEmail, "PUBLIC_QA_PASSWORD", password, "PUBLIC_QA_FIXTURE", fixture));
-        // Preserve HOME and PLAYWRIGHT_BROWSERS_PATH so Chromium uses the location installed by CI.
+        // Preserve HOME, XDG_CACHE_HOME and PLAYWRIGHT_BROWSERS_PATH so Chromium uses the location installed by CI.
     }
 
     static String browserFailureDetails(Path output) {
