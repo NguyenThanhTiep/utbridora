@@ -22,7 +22,11 @@ import tools.jackson.databind.json.JsonMapper;
 public class AiTaskPlannerClient {
     private static final Logger log = LoggerFactory.getLogger(AiTaskPlannerClient.class);
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final Pattern DATE_DMY = Pattern.compile("\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{2,4}))?\\b");
+    // Match ISO dates as a whole. Require a full year for dotted dates to avoid software versions.
+    private static final Pattern TASK_DATE = Pattern.compile(
+        "\\b(?<!\\d\\.)(?:(\\d{4}-\\d{2}-\\d{2})|"
+        + "(?=\\d{1,2}[/\\-]|\\d{1,2}\\.\\d{1,2}\\.\\d{4}\\b)"
+        + "(\\d{1,2})([/.-])(\\d{1,2})(?:\\3(\\d{4}|\\d{2}))?)\\b(?![.]\\d)");
     private static final Pattern SV_TOKEN = Pattern.compile("\\bSV_(\\d+)\\b", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_BULLET = Pattern.compile("^(?:[-*•–—]|\\d+[.)]|\\[\\s?\\])\\s*");
 
@@ -475,20 +479,21 @@ public class AiTaskPlannerClient {
     }
 
     private LocalDate extractDate(String text, LocalDate today, LocalDate fallback) {
-        Matcher m = DATE_DMY.matcher(text);
-        if (m.find()) {
+        Matcher m = TASK_DATE.matcher(text);
+        while (m.find()) {
             try {
-                int day = Integer.parseInt(m.group(1));
-                int month = Integer.parseInt(m.group(2));
-                int year = m.group(3) != null ? Integer.parseInt(m.group(3)) : today.getYear();
+                if (m.group(1) != null) return LocalDate.parse(m.group(1));
+                int day = Integer.parseInt(m.group(2));
+                int month = Integer.parseInt(m.group(4));
+                int year = m.group(5) != null ? Integer.parseInt(m.group(5)) : today.getYear();
                 if (year < 100) year += 2000;
                 LocalDate d = LocalDate.of(year, month, day);
-                if (m.group(3) == null && d.isBefore(today.minusDays(7))) {
+                if (m.group(5) == null && d.isBefore(today.minusDays(7))) {
                     d = d.plusYears(1);
                 }
                 return d;
-            } catch (Exception ignored) {
-                return fallback;
+            } catch (DateTimeException ignored) {
+                // A later candidate may still be a valid deadline.
             }
         }
         return fallback;
