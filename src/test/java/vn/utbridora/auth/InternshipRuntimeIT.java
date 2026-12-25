@@ -179,6 +179,7 @@ class InternshipRuntimeIT {
         var hrBrowser=login(hr,hrGrant);String cohort=cohort(hrBrowser);String group=group(hrBrowser,cohort,List.of(placement));
         String mentorGrant=grant("MENTOR",mentor.id,hr.id,hrGrant,null,group);var mentorBrowser=login(mentor,mentorGrant);String caseId=caseId(placement);
         ok(mentorBrowser.call("POST","/t3/tasks",task(group,List.of(caseId)),id(),true),409);
+        assertEquals(0, count("internship_tasks", "group_id", group));
         activate(placement);consume(publish(placement));
         String key=id();var input=task(group,List.of(caseId));
         String created=ok(mentorBrowser.call("POST","/t3/tasks",input,key,true),201);
