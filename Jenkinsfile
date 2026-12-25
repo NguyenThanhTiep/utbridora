@@ -406,18 +406,18 @@ pipeline {
                             }
                             $matches = @(Get-ChildItem -Path 'src/test/java' -Recurse -File -Filter ($simple + '.java') -ErrorAction SilentlyContinue)
                             if ($matches.Count -ne 1) { return $null }
-                            $root = (Resolve-Path -LiteralPath 'src/test/java').Path.TrimEnd('\','/')
-                            $relPath = $matches[0].FullName.Substring($root.Length).TrimStart('\','/').Replace('\','/')
+                            $root = (Resolve-Path -LiteralPath 'src/test/java').Path.TrimEnd('\\','/')
+                            $relPath = $matches[0].FullName.Substring($root.Length).TrimStart('\\','/').Replace('\\','/')
                             return $relPath -replace '[.]java$', '' -replace '/', '.'
                         }
                         function Test-HarnessDrivenSpec([string]$fullPath) {
-                            $norm = $fullPath.Replace('\','/')
+                            $norm = $fullPath.Replace('\\','/')
                             if ($norm -match '(?:^|/)qa-exploratory[.]spec[.]ts$|(?:^|/)advisory[.]ui[.]spec[.]ts$|-(?:runtime|live)[.]spec[.]ts$') {
                                 return $true
                             }
                             $text = Get-Content -Raw -LiteralPath $fullPath -ErrorAction SilentlyContinue
                             if ([string]::IsNullOrEmpty($text)) { return $false }
-                            return ($text -match 'test[.]beforeEach\([^)]*\)\s*=>\s*test[.]skip\(|Requires private [A-Za-z0-9_]+IT|Run [A-Za-z0-9_]+IT to start|Missing disposable .* fixture')
+                            return ($text -match 'test[.]beforeEach[(][^)]*[)]\\s*=>\\s*test[.]skip[(]|Requires private [A-Za-z0-9_]+IT|Run [A-Za-z0-9_]+IT to start|Missing disposable .* fixture')
                         }
                         $plan = [ordered]@{}
                         $summaryLines = @()
@@ -450,10 +450,10 @@ pipeline {
                                 $subject = $parts[1]
                                 $bodyLines = @(git log -1 --format=%B $sha)
                                 if ($LASTEXITCODE -ne 0) { throw "Cannot inspect commit body $sha" }
-                                $commitHasScopedMarker = (@($bodyLines | Where-Object { $_ -match ('^CI-RETEST:\s*' + [regex]::Escape($key) + '\s+SCOPED\s*$') }).Count -gt 0)
+                                $commitHasScopedMarker = (@($bodyLines | Where-Object { $_ -match ('^CI-RETEST:\\s*' + [regex]::Escape($key) + '\\s+SCOPED\\s*$') }).Count -gt 0)
                                 $explicitAdded = $false
                                 foreach ($bLine in $bodyLines) {
-                                    if ($bLine -match ('^CI-TEST-(UNIT|IT|PW|PW-UNIT):\s*' + [regex]::Escape($key) + '\s+(.+)$')) {
+                                    if ($bLine -match ('^CI-TEST-(UNIT|IT|PW|PW-UNIT):\\s*' + [regex]::Escape($key) + '\\s+(.+)$')) {
                                         $mKind = $Matches[1]
                                         $tokens = @($Matches[2] -split '[,; ]+' | Where-Object { $_ })
                                         if ($tokens.Count -eq 0) { $ambiguous = $true; continue }
@@ -465,14 +465,14 @@ pipeline {
                                                 $resolved = Resolve-JavaTestClass $tok 'IT'
                                                 if ($resolved) { $it += $resolved; $explicitAdded = $true } else { $ambiguous = $true }
                                             } elseif ($mKind -eq 'PW') {
-                                                $normTok = $tok.Trim().Replace('\','/')
+                                                $normTok = $tok.Trim().Replace('\\','/')
                                                 if ($normTok -match '^tests/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts$' -and
                                                     $normTok -notmatch '^tests/unit/' -and
                                                     (Test-Path -LiteralPath ('web-demo/' + $normTok) -PathType Leaf)) {
                                                     $pw += $normTok; $explicitAdded = $true
                                                 } else { $ambiguous = $true }
                                             } elseif ($mKind -eq 'PW-UNIT') {
-                                                $normTok = $tok.Trim().Replace('\','/')
+                                                $normTok = $tok.Trim().Replace('\\','/')
                                                 if ($normTok -match '^tests/unit/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+[.]spec[.]ts$' -and
                                                     (Test-Path -LiteralPath ('web-demo/' + $normTok) -PathType Leaf)) {
                                                     $pwUnit += $normTok; $explicitAdded = $true
@@ -485,11 +485,11 @@ pipeline {
 
                                 $keys = @([regex]::Matches($subject,'(?<![A-Z0-9])UCCT-[0-9]+(?![A-Z0-9])') | ForEach-Object { $_.Value } | Select-Object -Unique)
                                 $keyEsc = [regex]::Escape($key)
-                                $leadingKeysMatch = [regex]::Match($subject, '^\[?(UCCT-[0-9]+(?:[\s,/+&-]+UCCT-[0-9]+)*)\]?(?:\s+|:)')
+                                $leadingKeysMatch = [regex]::Match($subject, '^[[]?(UCCT-[0-9]+(?:[ ,/+&-]+UCCT-[0-9]+)*)[]]?(?: +|:)')
                                 if (-not $leadingKeysMatch.Success) { continue }
                                 $leadingKeys = @([regex]::Matches($leadingKeysMatch.Groups[1].Value, 'UCCT-[0-9]+') | ForEach-Object { $_.Value } | Select-Object -Unique)
                                 if ($leadingKeys -notcontains $key) { continue }
-                                $isTestSubject = ($subject -match '^\[?UCCT-[0-9]+(?:[\s,/+&-]+UCCT-[0-9]+)*\]?(?:\s+test(?:[(][^)]*[)])?:|:\s*test\b)')
+                                $isTestSubject = ($subject -match '^[[]?UCCT-[0-9]+(?:[ ,/+&-]+UCCT-[0-9]+)*[]]?(?: +test(?:[(][^)]*[)])?:|: *test(?:[^A-Za-z0-9_]|$))')
                                 if (-not $isManual -and -not $commitHasScopedMarker -and -not $isTestSubject) { continue }
                                 # Reject subjects mentioning stray unrelated keys outside the leading key prefix.
                                 if ($keys.Count -ne $leadingKeys.Count) { $ambiguous = $true; continue }
@@ -1789,9 +1789,9 @@ exit /b %CI_EXIT%
                                                 $failed++
                                                 $rawFailureType = [string]$failure.GetAttribute('type')
                                                 $rawFailureText = $rawFailureType + ' ' + [string]$failure.GetAttribute('message') + ' ' + [string]$failure.InnerText
-                                                $isPlaywrightExpect = ($rawFailureText -match '(?i)expect\([^)]*\)[.]')
+                                                $isPlaywrightExpect = ($rawFailureText -match '(?i)expect[(][^)]*[)][.]')
                                                 $isKnownAssertion = ($rawFailureText -match '(?i)Assertion(?:Failed)?Error|ComparisonFailure|AssertionError') -or $isPlaywrightExpect
-                                                $isInfraOrSetup = ($rawFailureText -match '(?i)fixture|\[DEMO\]|intentional QA|no product defect|beforeAll|beforeEach|afterAll|afterEach|testcontainers|docker engine|connection refused|browser.*(closed|crash)|Test timeout of [0-9]+ms|harness timed out')
+                                                $isInfraOrSetup = ($rawFailureText -match '(?i)fixture|\\[DEMO\\]|intentional QA|no product defect|beforeAll|beforeEach|afterAll|afterEach|testcontainers|docker engine|connection refused|browser.*(closed|crash)|Test timeout of [0-9]+ms|harness timed out')
                                                 if (-not $isPlaywrightExpect -and ($rawFailureText -match '(?i)timed out|timeout')) {
                                                     $isInfraOrSetup = $true
                                                 }
