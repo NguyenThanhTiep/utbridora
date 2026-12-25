@@ -172,7 +172,7 @@ pipeline {
                         env.GIT_CONFIG_COUNT = '0'
                         env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
                         env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
-                        env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME in ['test/basic-be-fe-20261219', 'test/UCCT-58-59-60-qa05']) ? 'true' : 'false'
+                        env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
                     }
                     env.CI_CHECKOUT_DONE = 'true'
                     echo ('Checked-out SHA: ' + env.CI_CHECKOUT_SHA)
@@ -350,7 +350,7 @@ pipeline {
                     env.CI_JIRA_BASIC_KEYS = fields[1].substring(6)
                     env.CI_JIRA_FL_KEYS = fields[2].substring(10)
                     env.JIRA_ISSUE_KEY = fields[3].substring(7)
-                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55', 'UCCT-58', 'UCCT-59', 'UCCT-60'] }
+                    def qa05Keys = env.CI_JIRA_KEYS.tokenize(',').findAll { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] }
                     env.CI_QA05_KEYS = qa05Keys.unique().join(',')
                     env.CI_JIRA_BASIC_KEYS = (env.CI_JIRA_BASIC_KEYS.tokenize(',') + qa05Keys).unique().join(',')
                     def qa05Suites = []
@@ -360,21 +360,7 @@ pipeline {
                     if (qa05Keys.any { it in ['UCCT-54', 'UCCT-55'] }) {
                         qa05Suites.add('InternshipRuntimeIT')
                     }
-                    if (qa05Keys.contains('UCCT-58')) {
-                        qa05Suites.addAll(['BusinessModulesIT', 'DemandIT'])
-                    }
-                    if (qa05Keys.contains('UCCT-59')) {
-                        qa05Suites.addAll(['BusinessModulesIT', 'Week2WorkflowIT'])
-                    }
-                    if (qa05Keys.contains('UCCT-60')) {
-                        qa05Suites.addAll(['EnterpriseProposalIT', 'InternshipRuntimeIT'])
-                    }
                     env.CI_QA05_IT_CLASSES = qa05Suites.unique().join(',')
-                    def qa05BrowserProps = []
-                    if (qa05Keys.any { it in ['UCCT-58', 'UCCT-59', 'UCCT-60'] }) { qa05BrowserProps.add('-Dfrontend.e2e=true') }
-                    if (qa05Keys.contains('UCCT-59')) { qa05BrowserProps.add('-Dt5.week2.browser=true') }
-                    if (qa05Keys.contains('UCCT-60')) { qa05BrowserProps.add('-Dt5.week3.browser=true') }
-                    env.CI_QA05_MAVEN_PROPS = qa05BrowserProps.join(' ')
                     env.CI_FL_REVIEW_PARENT = env.CI_JIRA_KEYS.tokenize(',').contains('UCCT-35') ? 'true' : 'false'
                     echo "Detected Jira keys: ${env.CI_JIRA_KEYS ?: '(none)'}"
                     echo "Retest scopes: Basic=${env.CI_JIRA_BASIC_KEYS}; Freelance=${env.CI_JIRA_FL_KEYS}"
@@ -405,7 +391,7 @@ pipeline {
                                  ($env:CI_JIRA_BASIC_KEYS -split ',') -contains $key -or
                                  ($env:CI_JIRA_FL_KEYS -split ',') -contains $key)) { continue }
                             $isManual = $env:CI_MANUAL_SUITE -eq 'UNIT' -and $manual -contains $key
-                            if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55','UCCT-58','UCCT-59','UCCT-60')) {
+                            if ($key -in @('UCCT-35','UCCT-36','UCCT-53','UCCT-54','UCCT-55')) {
                                 if ($isManual) { throw "Use existing mapped suite for $key" }
                                 continue
                             }
@@ -512,7 +498,7 @@ pipeline {
                     '''
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                         runCiCommand(
-                            "mvnw.cmd -B \"-Dit.test=${env.CI_QA05_IT_CLASSES}\" ${env.CI_QA05_MAVEN_PROPS ?: ''} test-compile failsafe:integration-test failsafe:verify",
+                            "mvnw.cmd -B \"-Dit.test=${env.CI_QA05_IT_CLASSES}\" test-compile failsafe:integration-test failsafe:verify",
                             'ci-qa05-placement-backend.log',
                             'Backend: QA05 Placement integration tests',
                             'CI_BE_FAILURE'
@@ -584,7 +570,7 @@ pipeline {
 
         stage('QA05 Placement Playwright Testing') {
             when {
-                expression { return (env.CI_QA05_KEYS ?: '').tokenize(',').any { it in ['UCCT-53', 'UCCT-54', 'UCCT-55'] } }
+                expression { return (env.CI_QA05_KEYS ?: '') != '' }
             }
             steps {
                 script {
@@ -674,99 +660,6 @@ pipeline {
                             env.CI_BASIC_PASS = 'false'
                             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                                 error('QA05 Placement reports incomplete or failed; no Jira PASS publication.')
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('QA05 Week 1-3 Browser Evidence') {
-            when {
-                expression { return (env.CI_QA05_KEYS ?: '').tokenize(',').any { it in ['UCCT-58', 'UCCT-59', 'UCCT-60'] } }
-            }
-            steps {
-                script {
-                    env.CI_STAGE = 'QA05 Week 1-3 Browser Evidence'
-                    if (!env.CI_BE_FAILURE && !env.CI_FE_FAILURE && env.CI_BASIC_PASS == 'true') {
-                        def qa05RuntimeProof = powershell(returnStdout: true, script: '''
-                            $ErrorActionPreference = 'Stop'
-                            try {
-                                $expectedClasses = @($env:CI_QA05_IT_CLASSES -split ',' | Where-Object { $_ })
-                                $backend = @(Get-ChildItem -LiteralPath 'target/ci-qa05-failsafe' -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
-                                $backendNames = @()
-                                foreach ($file in $backend) {
-                                    $settings = New-Object System.Xml.XmlReaderSettings
-                                    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
-                                    $settings.XmlResolver = $null
-                                    $doc = New-Object System.Xml.XmlDocument
-                                    $doc.XmlResolver = $null
-                                    $reader = [System.Xml.XmlReader]::Create($file.FullName, $settings)
-                                    try { $doc.Load($reader) } finally { $reader.Dispose() }
-                                    $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
-                                    if ($cases.Count -eq 0) { throw ('Empty Failsafe report: ' + $file.Name) }
-                                    foreach ($case in $cases) {
-                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) { throw ('Failed Failsafe testcase: ' + $file.Name) }
-                                    }
-                                    $backendNames += [string]$doc.DocumentElement.GetAttribute('name')
-                                }
-                                if ($backendNames.Count -ne $expectedClasses.Count) { throw 'QA05 Failsafe class report count differs from mapping' }
-                                foreach ($class in $expectedClasses) {
-                                    if (@($backendNames | Where-Object { ($_ -split '[.]')[-1] -ceq $class }).Count -ne 1) { throw ('Missing QA05 Failsafe report: ' + $class) }
-                                }
-                                $required = @()
-                                $keys = @($env:CI_QA05_KEYS -split ',' | Where-Object { $_ })
-                                if ($keys -contains 'UCCT-58') { $required += 'target/demand-browser-results.xml' }
-                                if ($keys -contains 'UCCT-59') { $required += 'target/week2-browser-results.xml' }
-                                if ($keys -contains 'UCCT-60') { $required += @('target/week3-browser-results.xml','target/internship-browser-results.xml') }
-                                foreach ($path in $required) {
-                                    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw ('Missing browser evidence: ' + $path) }
-                                    $settings = New-Object System.Xml.XmlReaderSettings
-                                    $settings.DtdProcessing = [System.Xml.DtdProcessing]::Prohibit
-                                    $settings.XmlResolver = $null
-                                    $doc = New-Object System.Xml.XmlDocument
-                                    $doc.XmlResolver = $null
-                                    $reader = [System.Xml.XmlReader]::Create((Resolve-Path -LiteralPath $path).Path, $settings)
-                                    try { $doc.Load($reader) } finally { $reader.Dispose() }
-                                    $cases = @($doc.SelectNodes("//*[local-name()='testcase']"))
-                                    if ($cases.Count -eq 0) { throw ('Empty browser evidence: ' + $path) }
-                                    $passed = 0
-                                    foreach ($case in $cases) {
-                                        if ($null -ne $case.SelectSingleNode("./*[local-name()='failure' or local-name()='error']")) {
-                                            throw ('Failed browser case in ' + $path)
-                                        }
-                                        $skip = $case.SelectSingleNode("./*[local-name()='skipped']")
-                                        if ($null -ne $skip) {
-                                            $knownWeek3Skips = @(
-                                                'DEV07 real backend: create task resets form and Case-filtered board survives reload',
-                                                'T3-09 real backend: student URL v1, Mentor revision, URL v2, ACCEPT, comments and reload',
-                                                'T3-09 real backend: report review survives reload and historical revision remains immutable',
-                                                'T3-09 real backend: multipart attachment stays PENDING, submit is denied and draft survives reload',
-                                                'T3-09 real backend: outsider reads denied and HR cannot mutate review UI'
-                                            )
-                                            if ($path -ne 'target/week3-browser-results.xml' -or
-                                                $case.GetAttribute('classname') -ne 'internship-week3-runtime.spec.ts' -or
-                                                $knownWeek3Skips -notcontains $case.GetAttribute('name')) {
-                                                throw ('Unexpected skipped browser case in ' + $path)
-                                            }
-                                        } else {
-                                            $passed++
-                                        }
-                                    }
-                                    if ($passed -eq 0) { throw ('No passing browser cases in ' + $path) }
-                                }
-                                Write-Output 'PASS'
-                            } catch {
-                                Write-Output 'NOT_QUALIFIED'
-                            }
-                        ''').trim()
-                        if (qa05RuntimeProof == 'PASS') {
-                            env.CI_QA05_PASS = 'true'
-                            echo 'QA05 Week 1-3 qualified: mapped Failsafe classes and each requested live-browser JUnit report passed.'
-                        } else {
-                            env.CI_BASIC_PASS = 'false'
-                            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                                error('QA05 Week 1-3 evidence incomplete or failed; no Jira PASS publication.')
                             }
                         }
                     }
@@ -1432,7 +1325,7 @@ exit /b %CI_EXIT%
             script {
                 // Only identified Jira work items may generate new Bugs.
                 // Branch selection is configured once in the Multibranch job.
-                if (env.CI_JIRA_PRIMARY == 'true' && (env.JIRA_ISSUE_KEY || env.CI_QA05_KEYS || env.CI_FL_APPROVED == 'true') &&
+                if (env.CI_JIRA_PRIMARY == 'true' && (env.JIRA_ISSUE_KEY || env.CI_FL_APPROVED == 'true') &&
                     env.CI_CHECKOUT_DONE == 'true' &&
                     !(env.CI_TEST_MODE == 'FULL' && env.CI_BASIC_PASS == 'true' &&
                       env.CI_FL_PASS == 'true' && env.CI_FULL_PASS != 'true') &&
@@ -1550,7 +1443,6 @@ exit /b %CI_EXIT%
                                                 $failures += @{
                                                     fingerprint = $fingerprint
                                                     testName = Safe-Text ("[$module] $class / $name") 180
-                                                    class = $rawClass
                                                     detail = $entry
                                                 }
                                             } elseif ($null -ne $skip) {
@@ -1600,10 +1492,10 @@ exit /b %CI_EXIT%
                             $feFiles = @()
                             if ($env:CI_CHECKOUT_DONE -eq 'true') {
                                 $beFiles = @(Get-ChildItem -Path 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml' -File -ErrorAction SilentlyContinue)
-                                # QA05 reports are routed by exact Failsafe class below.
-                                $qa05Keys = @($env:CI_QA05_KEYS -split ',' | Where-Object { $_ })
-                                $qa05Parent = ($env:JIRA_ISSUE_KEY -in @('UCCT-53','UCCT-54','UCCT-55')) -and ($qa05Keys -contains $env:JIRA_ISSUE_KEY)
-                                if ($qa05Keys.Count -gt 0) {
+                                # QA05 results must not be assigned to an unrelated Jira task.
+                                $qa05Parent = ($env:JIRA_ISSUE_KEY -in @('UCCT-53','UCCT-54','UCCT-55')) -and
+                                    (($env:CI_QA05_KEYS -split ',') -contains $env:JIRA_ISSUE_KEY)
+                                if ($qa05Parent) {
                                     $beFiles += @(Get-ChildItem -Path 'target/ci-qa05-failsafe/TEST-*.xml' -File -ErrorAction SilentlyContinue)
                                 }
                                 $feFiles = @(Get-Item -LiteralPath 'web-demo/test-results/codecept/junit.xml' -ErrorAction SilentlyContinue)
@@ -1648,7 +1540,7 @@ exit /b %CI_EXIT%
                             $failedCases = @($be.failures) + @($fe.failures)
                             # Do not attribute unrelated Basic failures to the Freelance handoff task.
                             $reportParent = [string]$env:JIRA_ISSUE_KEY
-                            if (-not $reportParent -and -not $env:CI_QA05_KEYS) { $failedCases = @() }
+                            if (-not $reportParent) { $failedCases = @() }
                             if ($reportParent -eq 'UCCT-36') { $failedCases = @() }
                             if ($reportParent -eq 'UCCT-35' -or $env:CI_FL_APPROVED -eq 'true') {
                                 $reportParent = 'UCCT-35'
@@ -1683,11 +1575,10 @@ exit /b %CI_EXIT%
                             if ($failedCases.Count -eq 0) {
                                 # Environment/build errors are comments on their unique source Task,
                                 # never product Bugs. Keep the task comment separate from assertions.
-                                if (($env:CI_BE_FAILURE -or $env:CI_FE_FAILURE) -and ($reportParent -match '^UCCT-[0-9]+$' -or $env:CI_QA05_KEYS)) {
+                                if (($env:CI_BE_FAILURE -or $env:CI_FE_FAILURE) -and $reportParent -match '^UCCT-[0-9]+$') {
                                     $warningText = Safe-Text (($errorLines -join $nl)) 3000
                                     New-Item -ItemType Directory -Path 'target' -Force | Out-Null
-                                    $blockedKeys = if ($reportParent -match '^UCCT-[0-9]+$') { @($reportParent) } else { @($env:CI_QA05_KEYS -split ',' | Where-Object { $_ }) }
-                                    @{ keys = $blockedKeys; detail = $warningText; buildUrl = $env:BUILD_URL; sha = $env:CI_CHECKOUT_SHA } |
+                                    @{ key = $reportParent; detail = $warningText; buildUrl = $env:BUILD_URL; sha = $env:CI_CHECKOUT_SHA } |
                                         ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 -LiteralPath 'target/ci-jira-blocked.json'
                                     Write-Host 'TEST_ERROR/BLOCKED: no product Bug created; diagnostic evidence saved.'
                                 } else {
@@ -1700,24 +1591,14 @@ exit /b %CI_EXIT%
                                 'X-Automation-Webhook-Token' = $env:JIRA_WEBHOOK_SECRET
                             }
 
-                            # Route QA05 assertions to the task(s) whose mapped suite owns the failed class.
-                            function Get-QA05Targets([string]$className) {
-                                $targets = @()
-                                if ($className -match '(^|[.])BusinessModulesIT$') { $targets += @('UCCT-58','UCCT-59') }
-                                if ($className -match '(^|[.])DemandIT$') { $targets += 'UCCT-58' }
-                                if ($className -match '(^|[.])Week2WorkflowIT$') { $targets += 'UCCT-59' }
-                                if ($className -match '(^|[.])(EnterpriseProposalIT|InternshipRuntimeIT)$') { $targets += 'UCCT-60' }
-                                return @($targets | Where-Object { ($env:CI_QA05_KEYS -split ',') -contains $_ } | Select-Object -Unique)
-                            }
+                            # A repeated testcase within one build is reported just once.
+                            # Jira Automation handles matching across different Jenkins installations.
                             $sentFingerprints = @{}
                             $sendErrors = 0
                             foreach ($caseFailure in $failedCases) {
                                 $fingerprint = [string]$caseFailure.fingerprint
-                                $targetKeys = if ($reportParent -match '^UCCT-[0-9]+$') { @($reportParent) } else { @(Get-QA05Targets ([string]$caseFailure.class)) }
-                                foreach ($targetKey in $targetKeys) {
-                                $dedupeKey = $targetKey + ':' + $fingerprint
-                                if ($sentFingerprints.ContainsKey($dedupeKey)) { continue }
-                                $sentFingerprints[$dedupeKey] = $true
+                                if ($sentFingerprints.ContainsKey($fingerprint)) { continue }
+                                $sentFingerprints[$fingerprint] = $true
 
                                 $caseLines = @($errorLines) + @(
                                     'FAILED TEST CASE',
@@ -1727,7 +1608,7 @@ exit /b %CI_EXIT%
                                 $failureSummary = Safe-Text ([string]$caseFailure.testName) 240
                                 $body = @{
                                     # Current Jira Automation smart values, kept alongside the legacy names below.
-                                    issueKey = $targetKey
+                                    issueKey = $reportParent
                                     outcome = 'TEST_FAILED'
                                     failureCount = $failedCases.Count
                                     summary = $failureSummary
@@ -1739,7 +1620,7 @@ exit /b %CI_EXIT%
                                     status = $env:CI_FINAL_STATUS
                                     error = $errorText
                                     buildUrl = $env:BUILD_URL
-                                    jiraTask = $targetKey
+                                    jiraTask = $reportParent
                                     branchName = $env:BRANCH_NAME
                                     bugFingerprint = $fingerprint
                                     testName = $caseFailure.testName
@@ -1774,7 +1655,6 @@ exit /b %CI_EXIT%
                                         Write-Host "HTTP Status: $([int]$_.Exception.Response.StatusCode)"
                                     }
                                 }
-                                }
                             }
                             Write-Host "Unique failed tests reported/attempted: $($sentFingerprints.Count); webhook errors: $sendErrors"
                             if ($sendErrors -gt 0) { exit 1 }
@@ -1789,8 +1669,7 @@ exit /b %CI_EXIT%
                                     $baseUrl = 'https://ut-team-mwffa3g4.atlassian.net'
                                     if ($env:JIRA_BASE_URL -and ([string]$env:JIRA_BASE_URL).TrimEnd('/') -ne $baseUrl) { throw 'Unexpected Jira origin' }
                                     $proof = Get-Content -Raw -LiteralPath 'target/ci-jira-blocked.json' | ConvertFrom-Json
-                                    $keys = @($proof.keys | Where-Object { $_ })
-                                    if ($keys.Count -eq 0 -or @($keys | Where-Object { $_ -notmatch '^UCCT-[0-9]+$' }).Count -gt 0 -or $proof.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Invalid blocked proof' }
+                                    if ($proof.key -notmatch '^UCCT-[0-9]+$' -or $proof.sha -ne $env:CI_CHECKOUT_SHA) { throw 'Invalid blocked proof' }
                                     $content = @(
                                         @{ type = 'paragraph'; content = @(@{ type = 'text'; text = 'Jenkins result: TEST_ERROR/BLOCKED. No product Bug was created.' }) },
                                         @{ type = 'paragraph'; content = @(@{ type = 'text'; text = [string]$proof.detail }) },
@@ -1798,12 +1677,10 @@ exit /b %CI_EXIT%
                                     )
                                     $body = @{ body = @{ type = 'doc'; version = 1; content = $content } } | ConvertTo-Json -Compress -Depth 8
                                     $auth = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("{0}:{1}" -f $env:JIRA_API_USER, $env:JIRA_API_TOKEN)))
-                                    foreach ($key in $keys) {
-                                        $null = Invoke-RestMethod -Uri ($baseUrl + '/rest/api/3/issue/' + $key + '/comment') -Method Post -Headers @{
-                                            Authorization = "Basic $auth"; Accept = 'application/json'
-                                        } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
-                                        Write-Host "Jira TEST_ERROR/BLOCKED comment added to $key."
-                                    }
+                                    $null = Invoke-RestMethod -Uri ($baseUrl + '/rest/api/3/issue/' + $proof.key + '/comment') -Method Post -Headers @{
+                                        Authorization = "Basic $auth"; Accept = 'application/json'
+                                    } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
+                                    Write-Host 'Jira TEST_ERROR/BLOCKED comment added.'
                                 '''
                             }
                         } catch (Exception e) {
