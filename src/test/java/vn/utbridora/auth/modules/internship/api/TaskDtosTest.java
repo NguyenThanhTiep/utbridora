@@ -175,4 +175,13 @@ class TaskDtosTest {
             assertEquals(state, JSON.readValue('"' + state.name() + '"', AssignmentState.class));
         }
     }
+    @Test void jsonRejectsNonBooleanLateAllowed() {
+        var body = new LinkedHashMap<>(fields(create(List.of(CASE), true)));
+
+        for (Object invalid : List.of("false", 0, 1)) {
+            body.put("lateAllowed", invalid);
+            assertThrows(JacksonException.class,
+                    () -> JSON.readValue(JSON.writeValueAsString(body), CreateTask.class));
+        }
+    }
 }
