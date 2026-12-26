@@ -482,9 +482,15 @@ public class AiTaskPlannerClient {
         Matcher m = TASK_DATE.matcher(text);
         while (m.find()) {
             try {
-                if (m.group(1) != null) return LocalDate.parse(m.group(1));
+                if (m.group(1) != null) {
+                    // ISO-8601 yyyy-MM-dd: parse strictly with explicit formatter to avoid locale swaps.
+                    return LocalDate.parse(m.group(1), DateTimeFormatter.ISO_LOCAL_DATE);
+                }
+                // Non-ISO dotted/slashed date: group(2)=day, group(4)=month (Vietnamese dd/mm/yyyy).
                 int day = Integer.parseInt(m.group(2));
                 int month = Integer.parseInt(m.group(4));
+                // Reject if values look like a technology version (e.g. 3.4 or 21.0).
+                if (day > 31 || month > 12) continue;
                 int year = m.group(5) != null ? Integer.parseInt(m.group(5)) : today.getYear();
                 if (year < 100) year += 2000;
                 LocalDate d = LocalDate.of(year, month, day);

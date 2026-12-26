@@ -5276,7 +5276,7 @@
     "src/main/java/vn/utbridora/auth/modules/cooperation/port/ScreeningDecisionPort.java": "6cfc3f3a3ece8b601406dd3a97a828433d5df3d0262efdb5ae033295ab249325",
     "src/main/java/vn/utbridora/auth/modules/cooperation/port/ScreeningSourcePort.java": "4a3eda74753a0588aee4fafeb185c59f58443151ea0dd79931842fbb7631750f",
     "src/main/java/vn/utbridora/auth/modules/cooperation/port/TaxAuthorityLookupPort.java": "bc86f83952915bdd142f20fc5c96ef651a928c21df92ca08e0e59eaccd69b9d0",
-    "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerClient.java": "01bcb71378224d5626e207b4ed9e0b91e6a901e29e43035cde8e6f1ba50d4cad",
+    "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerClient.java": "c8949c9bb15a929196045db90176e3b43724f9ce532369a9d02299ba2dd74d8d",
     "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerController.java": "addd6fc60e2fe1e19d145966487c94cc6430c0f88f420be83bdc7145af7ffdde",
     "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerService.java": "08ec92969b1df12b1a8292c30fd164e57442b37fd110bad72d003fdc35b95812",
     "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java": "1d05f4227d28f42ce89b9dbe7ade3c1fe06b02fc9d3cdde17c44adfc36b25a7d",
