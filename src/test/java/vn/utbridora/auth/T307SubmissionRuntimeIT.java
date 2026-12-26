@@ -115,7 +115,6 @@ class T307SubmissionRuntimeIT {
         var history=node(owner.call("GET",submissions(),null,null,false),200);assertEquals(first,history.get("content").get(0));
         assertEquals("SUBMITTED",jdbc.queryForObject("SELECT state FROM internship_task_assignments WHERE id=?",String.class,assignment));
     }
-
     @Test void realRevisionCycleKeepsV1V2AndRejectsOldReview() throws Exception {
         var owner=login(student,null);var reviewer=login(mentor,mentorGrant);
         var first=node(owner.call("POST",submissions(),input(2,"https://example.test/v1"),id(),true),201);String firstId=first.get("submissionId").asString();
@@ -126,6 +125,9 @@ class T307SubmissionRuntimeIT {
         node(owner.call("PATCH","/api/v1/t3/assignments/"+assignment+"/status",Map.of("expectedVersion",4,"state","IN_PROGRESS"),id(),true),200);
         var second=node(owner.call("POST",submissions(),input(5,"https://example.test/v2"),id(),true),201);String secondId=second.get("submissionId").asString();
         assertEquals(2,second.get("versionNo").asInt());
+        assertEquals(secondId, jdbc.queryForObject(
+                "SELECT current_submission_id FROM internship_task_assignments WHERE id=?",
+                String.class, assignment));
         assertEquals("STALE_SUBMISSION",node(reviewer.call("POST",reviews(firstId),Map.of("expectedAssignmentVersion",6,"verdict","ACCEPT","comment","Old"),id(),true),409).get("errorCode").asString());
         assertEquals(204,owner.call("GET",reviews(secondId),null,null,false).statusCode());
         var secondReview=node(reviewer.call("POST",reviews(secondId),Map.of("expectedAssignmentVersion",6,"verdict","ACCEPT","comment","Accepted"),id(),true),201);
