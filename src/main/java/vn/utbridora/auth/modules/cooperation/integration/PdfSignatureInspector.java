@@ -30,7 +30,7 @@ public final class PdfSignatureInspector {
         static Inspection unsigned() { return new Inspection(false, false, false, false, false, false, null, null, null, null, null, null, null); }
     }
     private static final Pattern BYTE_RANGE = Pattern.compile("/ByteRange\\s*\\[\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]");
-    private static final Pattern TAX_CODE = Pattern.compile("(?i)MST\\s*[:=]?\\s*([0-9]{10}(?:-?[0-9]{3})?)");
+    private static final Pattern TAX_CODE = Pattern.compile("(?i)MST\\s*(?:[:=]\\s*)?([0-9]{10}(?:-?[0-9]{3})?)");
     private static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
     private PdfSignatureInspector() {}
 

@@ -261,6 +261,7 @@ public class LocalAssistantEngine {
 
     private Answer guided(AssistantKnowledge.Context context, AssistantKnowledge.Topic topic, AssistantKnowledge.Article article,
                           String query, double confidence, List<String> alternatives) {
+        Objects.requireNonNull(topic, "topic");
         var g = knowledge.guidance(context, topic, article, query);
         var alts = alternatives.isEmpty() ? g.suggestions() : alternatives;
         return new Answer(g.reply(), "local-ml", topic.intent(), confidence, g.actions(), g.suggestions(), alts);

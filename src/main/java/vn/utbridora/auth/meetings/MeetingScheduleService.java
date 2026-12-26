@@ -22,24 +22,21 @@ public class MeetingScheduleService {
     public record Calendar(Page page,boolean canOrganize) {}
     public record Invitation(String userId,String role,String response,long scheduleVersion,Instant suggestedStartsAt,String note) {}
     private final JdbcTemplate jdbc;private final GroupMeetingOwner owners;private final OperationLedger ledger;private final AuditService audit;private final CollaborationPageCursors cursors;
-    @org.springframework.beans.factory.annotation.Autowired private MeetingNotifications notifications;
-    public MeetingScheduleService(JdbcTemplate jdbc,GroupMeetingOwner owners,OperationLedger ledger,AuditService audit,CollaborationPageCursors cursors){this.jdbc=jdbc;this.owners=owners;this.ledger=ledger;this.audit=audit;this.cursors=cursors;}
+    private final MeetingNotifications notifications;
+    public MeetingScheduleService(JdbcTemplate jdbc,GroupMeetingOwner owners,OperationLedger ledger,AuditService audit,CollaborationPageCursors cursors,@org.springframework.context.annotation.Lazy MeetingNotifications notifications){this.jdbc=jdbc;this.owners=owners;this.ledger=ledger;this.audit=audit;this.cursors=cursors;this.notifications=notifications;}
     @Transactional public Calendar list(Authentication auth,String type,UUID owner,Instant from,Instant until,String cursor,int limit){
         if(from==null||until==null||!from.isBefore(until)||Duration.between(from,until).compareTo(Duration.ofDays(90))>0||limit<1||limit>100)throw failure(400,"INVALID_PAGINATION");
         var a=owners.require(auth,type,owner.toString());boolean canOrganize=owners.organize(auth,a);String filter=OperationLedger.payloadHash(List.of(from,until)).substring(0,40);
         String anchor=cursors.anchor(auth,"MEETINGS",owner.toString(),filter,cursor);
-        var args=new ArrayList<Object>(List.of(type,owner.toString(),utc(until),utc(from)));String boundary="";
-        String inviteBoundary = "EXISTS(SELECT 1 FROM workspace_meeting_participants mp WHERE mp.meeting_id=workspace_meetings.id AND mp.schedule_version=workspace_meetings.schedule_version AND mp.user_id=? AND mp.removed_at IS NULL)";
-        if (!canOrganize) {
-            boundary += " AND " + inviteBoundary;
-            args.add(actor(auth));
-        } else if ("GROUP".equals(type)) {
-            boundary += " AND (organizer_id=? OR " + inviteBoundary + ")";
-            args.add(actor(auth));
-            args.add(actor(auth));
-        }
-        if(anchor!=null){int split=anchor.indexOf('|');var after=utc(Instant.parse(anchor.substring(0,split)));boundary+=" AND (starts_at>? OR (starts_at=? AND id>?))";args.add(after);args.add(after);args.add(anchor.substring(split+1));}args.add(limit+1);
-        var rows=jdbc.queryForList("SELECT * FROM workspace_meetings WHERE owner_type=? AND owner_id=? AND starts_at<? AND ends_at>?"+boundary+" ORDER BY starts_at,id LIMIT ?",args.toArray());
+        boolean unrestricted=canOrganize && !"GROUP".equals(type);
+        boolean allowOrganizer=canOrganize && "GROUP".equals(type);
+        LocalDateTime after=null;String anchorId=null;
+        if(anchor!=null){int split=anchor.indexOf('|');after=utc(Instant.parse(anchor.substring(0,split)));anchorId=anchor.substring(split+1);}
+        var rows=jdbc.queryForList(
+            "SELECT * FROM workspace_meetings WHERE owner_type=? AND owner_id=? AND starts_at<? AND ends_at>?"
+            +" AND (? OR (? AND organizer_id=?) OR EXISTS(SELECT 1 FROM workspace_meeting_participants mp WHERE mp.meeting_id=workspace_meetings.id AND mp.schedule_version=workspace_meetings.schedule_version AND mp.user_id=? AND mp.removed_at IS NULL))"
+            +" AND (? IS NULL OR starts_at>? OR (starts_at=? AND id>?)) ORDER BY starts_at,id LIMIT ?",
+            type,owner.toString(),utc(until),utc(from),unrestricted,allowOrganizer,actor(auth),actor(auth),after,after,after,anchorId,limit+1);
         boolean more=rows.size()>limit;if(more)rows.removeLast();
         return new Calendar(new Page(rows.stream().map(r->view(auth,a,r)).toList(),more?cursors.next(auth,"MEETINGS",owner.toString(),filter,time(rows.getLast(),"starts_at").toString()+"|"+rows.getLast().get("id")):null),canOrganize&&a.canSend());
     }

@@ -15,7 +15,7 @@ public final class EvaluationDtos {
             criterionCode = text(criterionCode, 64, "criterionCode");
             score = decimal(score, BigDecimal.ZERO, new BigDecimal("5"));
             if (comment != null) {
-                comment=comment.replaceAll("(?U)^\\s+|\\s+$", "");
+                comment=vn.utbridora.auth.operations.WorkflowValues.stripUnicode(comment);
                 if (comment.codePointCount(0,comment.length()) > 2000) throw new IllegalArgumentException("comment length");
             }
             evidenceFileIds = ids(evidenceFileIds, "evidenceFileIds");

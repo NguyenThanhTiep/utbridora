@@ -14,8 +14,8 @@ import static vn.utbridora.auth.operations.WorkflowValues.actor;
 public class GroupConversationIdentity {
     private final JdbcTemplate jdbc;private final AuthorizationPolicy core;private final ConversationIdentityProjection projection;
     private final InternshipNameSharing internshipNames;
-    public GroupConversationIdentity(JdbcTemplate jdbc,AuthorizationPolicy core,ConversationIdentityProjection projection,InternshipNameSharing internshipNames){this.jdbc=jdbc;this.core=core;this.projection=projection;this.internshipNames=internshipNames;}
-    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<GroupConversationOwner> owners;
+    private final org.springframework.beans.factory.ObjectProvider<GroupConversationOwner> owners;
+    public GroupConversationIdentity(JdbcTemplate jdbc,AuthorizationPolicy core,ConversationIdentityProjection projection,InternshipNameSharing internshipNames,org.springframework.beans.factory.ObjectProvider<GroupConversationOwner> owners){this.jdbc=jdbc;this.core=core;this.projection=projection;this.internshipNames=internshipNames;this.owners=owners;}
     public Map<String,String> labels(Authentication auth,GroupConversationOwner.Access access,Set<String> requested){
         var labels=new HashMap<String,String>();
         if(!access.ownerType().equals("GROUP"))return owners.getObject().adapter(access.ownerType()).labels(auth,access,requested);

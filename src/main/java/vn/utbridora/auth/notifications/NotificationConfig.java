@@ -15,6 +15,6 @@ public record NotificationConfig(boolean enabled,boolean workerEnabled,boolean m
         @Value("${app.public-url}") String publicUrl,
         @Value("${app.mail-from}") String from) {
         this.enabled=enabled;this.workerEnabled=workerEnabled;this.mailEnabled=mailEnabled;
-        this.localPreview=localPreview;this.publicUrl=publicUrl.replaceAll("/+$","");this.from=from;
+        this.localPreview=localPreview;this.publicUrl=vn.utbridora.auth.operations.WorkflowValues.stripTrailingSlashes(publicUrl);this.from=from;
     }
 }

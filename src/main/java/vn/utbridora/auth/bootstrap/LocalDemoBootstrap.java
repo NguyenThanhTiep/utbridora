@@ -63,7 +63,7 @@ public class LocalDemoBootstrap {
                         throw new IllegalStateException("Local demo requires a new database; disable LOCAL_DEMO_ENABLED to keep existing data. No accounts or passwords were overwritten");
                     PasswordPolicy.requireValid(demoPassword);
                     String email=adminEmail.trim().toLowerCase(Locale.ROOT);
-                    if(!email.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")
+                    if(!email.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+")
                         || Set.of("school@example.test","coordinator@example.test","hr@example.test","mentor@example.test","student@example.test","intern@example.test").contains(email))
                         throw new IllegalStateException("Configure a distinct local bootstrap admin email");
                     String fixture=sql;

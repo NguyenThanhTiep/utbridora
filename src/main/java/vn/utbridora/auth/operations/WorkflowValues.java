@@ -70,4 +70,27 @@ public final class WorkflowValues {
     public static OperationFailure failure(int status,String code) {
         return new OperationFailure(status,code,"Không thể thực hiện thao tác ("+code+").",null);
     }
+    public static String stripUnicode(String value) {
+        int start=0,end=value.length();
+        while(start<end) {
+            int cp=value.codePointAt(start);
+            if(!isUnicodeWhitespace(cp)) break;
+            start+=Character.charCount(cp);
+        }
+        while(end>start) {
+            int cp=value.codePointBefore(end);
+            if(!isUnicodeWhitespace(cp)) break;
+            end-=Character.charCount(cp);
+        }
+        return value.substring(start,end);
+    }
+    private static boolean isUnicodeWhitespace(int cp) {
+        return cp=='\t' || (cp>='\n' && cp<='\r') || cp==' ' || cp==0x0085 || cp==0x00A0 || cp==0x1680
+            || (cp>=0x2000 && cp<=0x200A) || cp==0x2028 || cp==0x2029 || cp==0x202F || cp==0x205F || cp==0x3000;
+    }
+    public static String stripTrailingSlashes(String value) {
+        int end=value.length();
+        while(end>0 && value.charAt(end-1)=='/') end--;
+        return value.substring(0,end);
+    }
 }

@@ -1,0 +1,59 @@
+dk	đăng ký
+đk	đăng ký
+sv	sinh viên
+dn	doanh nghiệp
+mk	mật khẩu
+pass	mật khẩu
+password	mật khẩu
+pwd	mật khẩu
+tt	thực tập
+intern	thực tập
+internship	thực tập
+hs	hồ sơ
+cty	công ty
+company	doanh nghiệp
+school	nhà trường
+uni	nhà trường
+student	sinh viên
+faq	câu hỏi thường gặp
+tv	tư vấn
+nv	nguyện vọng
+bc	báo cáo
+dg	đánh giá
+review	đánh giá
+hd	hướng dẫn
+ql	quản lý
+tk	tài khoản
+acc	tài khoản
+nick	tài khoản
+dt	đối tác
+ht	hợp tác
+kn	kỹ năng
+tb	thông báo
+mn	mọi người
+k	không
+ko	không
+kh	không
+dc	được
+đc	được
+j	gì
+ntn	như thế nào
+vs	với
+r	rồi
+login	đăng nhập
+signin	đăng nhập
+logout	đăng xuất
+apply	ứng tuyển
+offer	lời mời
+admin	quản trị viên
+ad	quản trị viên
+mail	email
+sdt	số điện thoại
+news	bài viết
+blog	bài viết
+audit	nhật ký
+err	lỗi
+bug	lỗi
+tui	tôi
+sp	hỗ trợ
+kq	kết quả

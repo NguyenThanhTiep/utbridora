@@ -14,16 +14,13 @@ public class AdvisoryRepository {
     public AdvisoryRepository(JdbcTemplate jdbc) {this.jdbc=jdbc;}
     public void admission(String run,String school) {
         jdbc.queryForObject("SELECT id FROM matching_advisory_control WHERE id=1 FOR UPDATE",Integer.class);
-        if(count("run_id=? AND state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6)",run)>0) throw failure(409,"AI_ADVISORY_JOB_ACTIVE");
-        if(count("state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6)")>=32
-            || count("school_org_id=? AND state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6)",school)>=2
-            || count("run_id=? AND created_at>UTC_TIMESTAMP(6)-INTERVAL 24 HOUR",run)>=10)
-            throw new vn.utbridora.auth.operations.OperationFailure(429,"AI_ADVISORY_CAPACITY_EXCEEDED","Hàng đợi đang đầy.",30);
-    }
-    private int count(String condition,Object... args) {
-        // A locking current read is essential: earlier scope/ledger reads may have
+        // Locking current reads are essential: earlier scope/ledger reads may have
         // established a REPEATABLE READ snapshot before the admission guard wait.
-        return jdbc.queryForList("SELECT id FROM matching_advisory_jobs WHERE "+condition+" FOR UPDATE",String.class,args).size();
+        if(!jdbc.queryForList("SELECT id FROM matching_advisory_jobs WHERE run_id=? AND state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6) FOR UPDATE",String.class,run).isEmpty()) throw failure(409,"AI_ADVISORY_JOB_ACTIVE");
+        if(jdbc.queryForList("SELECT id FROM matching_advisory_jobs WHERE state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6) FOR UPDATE",String.class).size()>=32
+            || jdbc.queryForList("SELECT id FROM matching_advisory_jobs WHERE school_org_id=? AND state IN ('QUEUED','RUNNING') AND expires_at>UTC_TIMESTAMP(6) FOR UPDATE",String.class,school).size()>=2
+            || jdbc.queryForList("SELECT id FROM matching_advisory_jobs WHERE run_id=? AND created_at>UTC_TIMESTAMP(6)-INTERVAL 24 HOUR FOR UPDATE",String.class,run).size()>=10)
+            throw new vn.utbridora.auth.operations.OperationFailure(429,"AI_ADVISORY_CAPACITY_EXCEEDED","Hàng đợi đang đầy.",30);
     }
     public boolean schoolOrigin(String run) {
         return jdbc.queryForObject("SELECT COUNT(*) FROM matching_run_origins o JOIN match_runs r ON r.id=o.run_id WHERE o.run_id=? AND o.audience='SCHOOL' AND NOT EXISTS(SELECT 1 FROM matching_privacy_releases p WHERE p.match_run_id=o.run_id) AND NOT EXISTS(SELECT 1 FROM matching_demo_batches b WHERE b.dataset_snapshot_id=r.dataset_id)",Integer.class,run)==1;

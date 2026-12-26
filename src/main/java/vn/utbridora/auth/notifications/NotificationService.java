@@ -15,16 +15,20 @@ public class NotificationService {
     public NotificationService(JdbcTemplate j,NotificationAccess a,NotificationTargets t){jdbc=j;access=a;targets=t;}
     public record Item(String id,String category,String title,String message,Instant createdAt,Instant readAt,long version,boolean available,String schoolOrgId,String enterpriseOrgId,String termId,String emailState){}
     public record Page(List<Item> content,String nextCursor,long unreadCount){}
+    private static final String LIST_SQL="SELECT * FROM notification_center_items WHERE recipient_id=?"
+        +" AND (?='all' OR (?='unread' AND read_at IS NULL) OR (?='read' AND read_at IS NOT NULL))"
+        +" AND (?='' OR category=?)"
+        +" AND (? IS NULL OR school_org_id=? OR enterprise_org_id=?)"
+        +" AND (? IS NULL OR term_id=?)"
+        +" AND (?='' OR LOCATE(?,title)>0 OR LOCATE(?,message)>0)"
+        +" AND (? IS NULL OR sequence<?) ORDER BY sequence DESC LIMIT ?";
     @Transactional public Page list(Authentication auth,String state,String category,String org,String term,String search,Long cursor,int limit){
         String user=access.self(auth);if(!Set.of("all","unread","read").contains(state)||limit<1||limit>100||cursor!=null&&cursor<1||search.length()>120)throw failure(400,"SCHEMA_VALIDATION");
-        var args=new ArrayList<Object>();args.add(user);String filter=" WHERE recipient_id=?";
-        if(!state.equals("all"))filter+=state.equals("unread")?" AND read_at IS NULL":" AND read_at IS NOT NULL";
-        if(!category.isBlank()){filter+=" AND category=?";args.add(category);}
-        if(org!=null){vn.utbridora.auth.operations.WorkflowValues.uuid(org);filter+=" AND (school_org_id=? OR enterprise_org_id=?)";args.add(org);args.add(org);}
-        if(term!=null){vn.utbridora.auth.operations.WorkflowValues.uuid(term);filter+=" AND term_id=?";args.add(term);}
-        if(!search.isBlank()){filter+=" AND (LOCATE(?,title)>0 OR LOCATE(?,message)>0)";args.add(search.trim());args.add(search.trim());}
-        if(cursor!=null){filter+=" AND sequence<?";args.add(cursor);}args.add(limit+1);
-        var rows=jdbc.queryForList("SELECT * FROM notification_center_items"+filter+" ORDER BY sequence DESC LIMIT ?",args.toArray());
+        if(org!=null)vn.utbridora.auth.operations.WorkflowValues.uuid(org);
+        if(term!=null)vn.utbridora.auth.operations.WorkflowValues.uuid(term);
+        String categoryFilter=category.isBlank()?"":category;
+        String searchFilter=search.isBlank()?"":search.trim();
+        var rows=jdbc.queryForList(LIST_SQL,user,state,state,state,categoryFilter,categoryFilter,org,org,org,term,term,searchFilter,searchFilter,searchFilter,cursor,cursor,limit+1);
         boolean more=rows.size()>limit;if(more)rows.removeLast();var items=new ArrayList<Item>();
         for(var n:rows)items.add(item(auth,n));
         return new Page(items,more?str(rows.getLast(),"sequence"):null,unread(user));
@@ -61,12 +65,18 @@ public class NotificationService {
         List<String> states;
         if("ORG".equals(n.get("source_type")))states=jdbc.queryForList("SELECT state FROM org_notification_outbox WHERE id=?",String.class,n.get("source_id"));
         else if("NETWORK".equals(n.get("source_type")))states=jdbc.queryForList("SELECT o.state FROM org_notification_outbox o JOIN network_notification_recipients r ON r.outbox_id=o.id WHERE r.notification_id=? ORDER BY o.created_at,o.id LIMIT 1",String.class,n.get("source_id"));
-        else if("chat".equals(n.get("category"))){String bucket="CHAT:"+n.get("recipient_id")+":"+n.get("owner_id")+":"+((time(n,"created_at").getEpochSecond()/900+1)*900);states=jdbc.queryForList("SELECT state FROM notification_center_mail WHERE recipient_id=? AND bucket_key=?",String.class,n.get("recipient_id"),bucket);}
+        else if("chat".equals(n.get("category"))){Instant createdAt=time(n,"created_at");if(createdAt==null)return "HISTORY";String bucket="CHAT:"+n.get("recipient_id")+":"+n.get("owner_id")+":"+((createdAt.getEpochSecond()/900+1)*900);states=jdbc.queryForList("SELECT state FROM notification_center_mail WHERE recipient_id=? AND bucket_key=?",String.class,n.get("recipient_id"),bucket);}
         else states=jdbc.queryForList("SELECT state FROM notification_center_mail WHERE notification_id=?",String.class,n.get("id"));
         return states.isEmpty()?"HISTORY":states.getFirst();
     }
-    private void legacyRead(Map<String,Object> n,String user){String table,column;
-        switch(str(n,"source_type")){case "COLLAB"-> {table="collaboration_notifications";column="recipient_id";}case "NETWORK"->{table="network_notifications";column="recipient_user_id";}case "FREELANCE"->{table="freelance_notifications";column="recipient_id";}default->{return;}}
-        jdbc.update("UPDATE "+table+" SET read_at=COALESCE(read_at,UTC_TIMESTAMP(6)) WHERE id=? AND "+column+"=?",n.get("source_id"),user);
+    private void legacyRead(Map<String,Object> n,String user){
+        String sourceType=str(n,"source_type");
+        if(sourceType==null)return;
+        switch(sourceType){
+            case "COLLAB" -> jdbc.update("UPDATE collaboration_notifications SET read_at=COALESCE(read_at,UTC_TIMESTAMP(6)) WHERE id=? AND recipient_id=?",n.get("source_id"),user);
+            case "NETWORK" -> jdbc.update("UPDATE network_notifications SET read_at=COALESCE(read_at,UTC_TIMESTAMP(6)) WHERE id=? AND recipient_user_id=?",n.get("source_id"),user);
+            case "FREELANCE" -> jdbc.update("UPDATE freelance_notifications SET read_at=COALESCE(read_at,UTC_TIMESTAMP(6)) WHERE id=? AND recipient_id=?",n.get("source_id"),user);
+            default -> { }
+        }
     }
 }

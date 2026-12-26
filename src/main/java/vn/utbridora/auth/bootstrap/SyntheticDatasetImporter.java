@@ -26,7 +26,11 @@ public final class SyntheticDatasetImporter {
     private static final Set<String> FORBIDDEN=Set.of("one_time_tokens","invitation_claims","SPRING_SESSION","SPRING_SESSION_ATTRIBUTES","activation_mail_outbox","operation_records","files","file_bindings","audit_logs","flyway_schema_history","enterprise_verifications");
     private record Column(String name,String type) {}
     private record Table(String name,List<Column> columns,List<String> keys,int count) {}
-    private record Prepared(byte[] bytes,JsonNode fixture,Map<String,Table> tables) {}
+    private record Prepared(byte[] bytes,JsonNode fixture,Map<String,Table> tables) {
+        @Override public boolean equals(Object o){return o instanceof Prepared p&&Arrays.equals(bytes,p.bytes)&&Objects.equals(fixture,p.fixture)&&Objects.equals(tables,p.tables);}
+        @Override public int hashCode(){return 31*Objects.hash(fixture,tables)+Arrays.hashCode(bytes);}
+        @Override public String toString(){return "Prepared[bytes="+(bytes==null?0:bytes.length)+"B, tables="+tables+"]";}
+    }
     public record Outcome(String status,int accounts,long rows,String fixtureHash) {}
     public record EmailBinding(String mode,String gmailBase) {
         public EmailBinding {

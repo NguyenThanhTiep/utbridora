@@ -27,7 +27,11 @@ import static vn.utbridora.auth.operations.WorkflowValues.failure;
  */
 @Service
 public class SignatureAttestationService {
-    public record PdfFile(String fileName, byte[] content) {}
+    public record PdfFile(String fileName, byte[] content) {
+        @Override public boolean equals(Object o) { return o instanceof PdfFile p && java.util.Objects.equals(fileName, p.fileName) && java.util.Arrays.equals(content, p.content); }
+        @Override public int hashCode() { return 31 * java.util.Objects.hash(fileName) + java.util.Arrays.hashCode(content); }
+        @Override public String toString() { return "PdfFile[fileName=" + fileName + ", content=" + (content == null ? 0 : content.length) + "B]"; }
+    }
     private record StoredFile(String id, String name, String key, long size, String sha256) {}
     private record Candidate(StoredFile file, Inspection inspection) {}
     private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

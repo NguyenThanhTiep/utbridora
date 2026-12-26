@@ -49,7 +49,7 @@ public class StudentRosterProvisionService implements StudentRosterProvisionPort
         uuid(in.schoolOrgId());uuid(in.termId());uuid(in.operationId());
         if(in.studentCode()==null || !in.studentCode().equals(in.studentCode().trim()) || in.studentCode().isEmpty() || in.studentCode().codePointCount(0,in.studentCode().length())>32
             || in.emailCanonical()==null || !in.emailCanonical().equals(in.emailCanonical().trim().toLowerCase(Locale.ROOT))
-            || !in.emailCanonical().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+") || in.emailCanonical().length()>254
+            || !in.emailCanonical().matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+") || in.emailCanonical().length()>254
             || in.fullName()==null || in.fullName().codePointCount(0,in.fullName().length())<2 || in.fullName().codePointCount(0,in.fullName().length())>150) throw failure(422,"PERMANENT_VALIDATION");
         access.require(actor.authentication(),in.schoolOrgId(),in.termId(),"schoolRosterImport:manage");
         var term=terms.findById(in.termId()).orElseThrow(()->failure(422,"REFERENCE_DATA_CHANGED"));

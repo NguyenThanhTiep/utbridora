@@ -15,7 +15,7 @@ class AcademicPriorityTest {
         var facts=Map.of("b",new AcademicProgress(3,new BigDecimal("150")),"c",new AcademicProgress(4,new BigDecimal("90")),"d",new AcademicProgress(4,new BigDecimal("110")));
         var ranked=List.of(unknown,junior,senior,moreCredits).stream().sorted(AcademicPriority.ranking(facts)).toList();
         assertEquals(List.of(moreCredits,senior,junior,unknown),ranked);
-        assertEquals(4,ranked.size());assertTrue(ranked.stream().allMatch(r->r.overallStatus().equals("MATCH") && r.fitScore().equals(new BigDecimal("80"))));
+        assertEquals(4,ranked.size());assertTrue(ranked.stream().allMatch(r->r.overallStatus().equals("MATCH") && r.fitScore()!=null && r.fitScore().compareTo(new BigDecimal("80"))==0));
         assertEquals(List.of(unknown,junior),List.of(junior,unknown).stream().sorted(AcademicPriority.ranking(Map.of())).toList());
     }
     @Test void academicsNeverOverrideHigherFitScoresOrRankNonMatchingStudents() {

@@ -17,8 +17,8 @@ public class VerificationFilePolicy implements FileResourcePolicy {
     private record Verification(String enterprise,String state,long version) {}
     private final JdbcTemplate jdbc;
     private final AuthorizationPolicy core;
-    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.modules.cooperation.application.VerificationService verifications;
-    public VerificationFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core) {this.jdbc=jdbc;this.core=core;}
+    private final vn.utbridora.auth.modules.cooperation.application.VerificationService verifications;
+    public VerificationFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core,@org.springframework.context.annotation.Lazy vn.utbridora.auth.modules.cooperation.application.VerificationService verifications) {this.jdbc=jdbc;this.core=core;this.verifications=verifications;}
     @Override public ResourceType resourceType() {return ResourceType.ENTERPRISE_VERIFICATION;}
     @Override public Grant check(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,Instant now) {
         if(purpose!=FilePurpose.VERIFICATION) return Grant.deny();

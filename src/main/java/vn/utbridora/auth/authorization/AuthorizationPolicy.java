@@ -9,7 +9,7 @@ import vn.utbridora.auth.user.*;
 /** Never authorize by role alone for organization-scoped resources. */
 @Component("authorizationPolicy")
 public class AuthorizationPolicy {
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private EmergencyAuthority emergency;
+    private EmergencyAuthority emergency;
     private final MembershipRepository memberships;
     private final OrganizationRepository organizations;
     private final PermissionCatalog catalog;
@@ -22,6 +22,8 @@ public class AuthorizationPolicy {
         this.catalog=catalog;this.profileVisibility=profileVisibility;
         this.users=users;
     }
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    void setEmergency(EmergencyAuthority emergency) { this.emergency=emergency; }
     private String userId(Authentication auth) {
         if(auth == null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof AppPrincipal p)) return null;
         if(emergency!=null&&emergency.denied(p.userId(),null,null))return null;

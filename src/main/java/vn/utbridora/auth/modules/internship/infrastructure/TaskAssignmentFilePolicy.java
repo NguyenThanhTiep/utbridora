@@ -18,10 +18,10 @@ public class TaskAssignmentFilePolicy implements FileResourcePolicy {
     private record Assignment(String task,String caseId,String state,long version) {}
     private final JdbcTemplate jdbc;private final AuthorizationPolicy core;
     private final WorkspaceRuntime runtime;private final CaseRuntime cases;private final JdbcWorkspaceSession session;
-    @org.springframework.beans.factory.annotation.Autowired private JdbcSubmissionSession submissions;
-    @org.springframework.beans.factory.annotation.Autowired private WorkspaceAuthority authority;
-    public TaskAssignmentFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceRuntime runtime,CaseRuntime cases,JdbcWorkspaceSession session) {
-        this.jdbc=jdbc;this.core=core;this.runtime=runtime;this.cases=cases;this.session=session;
+    private final JdbcSubmissionSession submissions;
+    private final WorkspaceAuthority authority;
+    public TaskAssignmentFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceRuntime runtime,CaseRuntime cases,JdbcWorkspaceSession session,@org.springframework.context.annotation.Lazy JdbcSubmissionSession submissions,@org.springframework.context.annotation.Lazy WorkspaceAuthority authority) {
+        this.jdbc=jdbc;this.core=core;this.runtime=runtime;this.cases=cases;this.session=session;this.submissions=submissions;this.authority=authority;
     }
     @Override public ResourceType resourceType() {return ResourceType.TASK_ASSIGNMENT;}
     @Override public Grant check(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,Instant now) {

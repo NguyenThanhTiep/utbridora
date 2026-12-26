@@ -25,8 +25,17 @@ public class InvitationClaims {
     public Optional<Claim> inspectEmail(String address) {return find("email_canonical",canonical(address),false);}
     public Claim lock(String id) {return find("id",uuid(id),true).orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));}
     private Optional<Claim> find(String column,String value,boolean lock) {
-        if(!Set.of("id","email_canonical").contains(column)) throw new IllegalArgumentException();
-        return jdbc.query("SELECT * FROM invitation_claims WHERE "+column+"=?"+(lock?" FOR UPDATE":""),(r,n)->new Claim(r.getString("id"),r.getString("email_canonical"),r.getString("context_kind"),r.getString("school_org_id"),r.getString("roster_id"),r.getString("invitation_ref_id"),r.getString("expected_user_id"),r.getString("user_id"),r.getString("claim_state"),r.getLong("version"),r.getLong("generation"),r.getString("current_token_id"),instant(r,"last_issued_at")),value).stream().findFirst();
+        org.springframework.jdbc.core.RowMapper<Claim> mapper=(r,n)->new Claim(r.getString("id"),r.getString("email_canonical"),r.getString("context_kind"),r.getString("school_org_id"),r.getString("roster_id"),r.getString("invitation_ref_id"),r.getString("expected_user_id"),r.getString("user_id"),r.getString("claim_state"),r.getLong("version"),r.getLong("generation"),r.getString("current_token_id"),instant(r,"last_issued_at"));
+        var rows=switch(column){
+            case "id" -> lock
+                ? jdbc.query("SELECT * FROM invitation_claims WHERE id=? FOR UPDATE",mapper,value)
+                : jdbc.query("SELECT * FROM invitation_claims WHERE id=?",mapper,value);
+            case "email_canonical" -> lock
+                ? jdbc.query("SELECT * FROM invitation_claims WHERE email_canonical=? FOR UPDATE",mapper,value)
+                : jdbc.query("SELECT * FROM invitation_claims WHERE email_canonical=?",mapper,value);
+            default -> throw new IllegalArgumentException();
+        };
+        return rows.stream().findFirst();
     }
     public boolean permitsRoster(Claim c,String school,String roster) {
         return c.context().equals("LEGACY") && c.generation()==0 && c.token()==null && c.state().equals("PENDING")

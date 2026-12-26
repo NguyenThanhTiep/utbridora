@@ -243,16 +243,16 @@ public class CollaborationService implements GroupConversationLifecyclePort {
         return view(auth,c);
     }
     public record Inbox(Page<Notification> page,long unreadCount) {}
+    private static final String NO_SELF_MEETING_INVITE=" AND NOT (resource_type='MEETING' AND safe_title='Bạn có lời mời họp mới' AND EXISTS (SELECT 1 FROM workspace_meetings wm WHERE wm.id=resource_id AND wm.organizer_id=recipient_id))";
     @Transactional public Inbox notifications(Authentication auth,String before,int limit,boolean unreadOnly) {
         bounds(limit);
         owners.requireSubject(auth);String user=actor(auth);var result=new ArrayList<Notification>();
         String anchor=pages.anchor(auth,"INBOX","SELF",unreadOnly?"UNREAD":"ALL",before);
         // Fetch only caller-owned generic metadata. Resource access is still checked when opened.
-        String noSelfMeetingInvite=" AND NOT (resource_type='MEETING' AND safe_title='Bạn có lời mời họp mới' AND EXISTS (SELECT 1 FROM workspace_meetings wm WHERE wm.id=resource_id AND wm.organizer_id=recipient_id))";
-        long unread=jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notifications WHERE recipient_id=? AND read_at IS NULL"+noSelfMeetingInvite,Long.class,user);
-        var args=new ArrayList<Object>();args.add(user);String filter=(unreadOnly?" AND read_at IS NULL":"")+noSelfMeetingInvite;
-        if(anchor!=null){var values=anchor.split("\\|",-1);var at=LocalDateTime.ofInstant(Instant.parse(values[0]),ZoneOffset.UTC);filter+=" AND (created_at<? OR (created_at=? AND id<?))";args.add(at);args.add(at);args.add(values[1]);}
-        args.add(limit+1);var rows=jdbc.queryForList("SELECT * FROM collaboration_notifications WHERE recipient_id=?"+filter+" ORDER BY created_at DESC,id DESC LIMIT ?",args.toArray());
+        long unread=jdbc.queryForObject("SELECT COUNT(*) FROM collaboration_notifications WHERE recipient_id=? AND read_at IS NULL"+NO_SELF_MEETING_INVITE,Long.class,user);
+        LocalDateTime at=null;String anchorId=null;
+        if(anchor!=null){var values=anchor.split("\\|",-1);at=LocalDateTime.ofInstant(Instant.parse(values[0]),ZoneOffset.UTC);anchorId=values[1];}
+        var rows=jdbc.queryForList("SELECT * FROM collaboration_notifications WHERE recipient_id=? AND (? OR read_at IS NULL)"+NO_SELF_MEETING_INVITE+" AND (? IS NULL OR created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT ?",user,!unreadOnly,at,at,at,anchorId,limit+1);
         boolean more=rows.size()>limit;if(more)rows.removeLast();
         for(var r:rows)result.add(notification(r));return new Inbox(new Page<>(result,more?pages.next(auth,"INBOX","SELF",unreadOnly?"UNREAD":"ALL",time(rows.getLast().get("created_at"))+"|"+rows.getLast().get("id")):null),unread);
     }

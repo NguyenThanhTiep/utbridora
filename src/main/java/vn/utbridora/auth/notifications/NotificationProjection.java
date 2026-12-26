@@ -18,8 +18,9 @@ public class NotificationProjection {
         int count=collaboration()+network()+organization()+freelance()+audit();reconcileRead();return count;
     }
     private void reconcileRead(){
-        for(String[] s:List.of(new String[]{"COLLAB","collaboration_notifications","recipient_id"},new String[]{"NETWORK","network_notifications","recipient_user_id"},new String[]{"FREELANCE","freelance_notifications","recipient_id"}))
-            jdbc.update("UPDATE notification_center_items n JOIN "+s[1]+" s ON n.source_id=s.id AND n.recipient_id=s."+s[2]+" SET n.read_at=s.read_at,n.version=n.version+1 WHERE n.source_type=? AND n.read_at IS NULL AND s.read_at IS NOT NULL",s[0]);
+        jdbc.update("UPDATE notification_center_items n JOIN collaboration_notifications s ON n.source_id=s.id AND n.recipient_id=s.recipient_id SET n.read_at=s.read_at,n.version=n.version+1 WHERE n.source_type='COLLAB' AND n.read_at IS NULL AND s.read_at IS NOT NULL");
+        jdbc.update("UPDATE notification_center_items n JOIN network_notifications s ON n.source_id=s.id AND n.recipient_id=s.recipient_user_id SET n.read_at=s.read_at,n.version=n.version+1 WHERE n.source_type='NETWORK' AND n.read_at IS NULL AND s.read_at IS NOT NULL");
+        jdbc.update("UPDATE notification_center_items n JOIN freelance_notifications s ON n.source_id=s.id AND n.recipient_id=s.recipient_id SET n.read_at=s.read_at,n.version=n.version+1 WHERE n.source_type='FREELANCE' AND n.read_at IS NULL AND s.read_at IS NOT NULL");
     }
     private int collaboration(){
         var rows=jdbc.queryForList("SELECT n.*,c.owner_type,c.owner_id FROM collaboration_notifications n JOIN collaboration_conversations c ON c.id=n.conversation_id LEFT JOIN notification_center_sources x ON x.source_type='COLLAB' AND x.source_id=n.id WHERE x.source_id IS NULL ORDER BY n.created_at,n.id LIMIT 200");
@@ -59,7 +60,7 @@ public class NotificationProjection {
         for(var r:rows){try{projectAudit(r);}catch(vn.utbridora.auth.operations.OperationFailure missing){if(missing.status!=404)throw missing;}store.processedNow("AUDIT",str(r,"id"));}return rows.size();
     }
     private void projectAudit(Map<String,Object> e){
-        String action=str(e,"action"),id=str(e,"resource_id");if(id==null)return;
+        String action=str(e,"action"),id=str(e,"resource_id");if(action==null||id==null)return;
         String resource=null,rid=id,category=null,title=null,owner=null,ownerId=null;
         Map<String,Object> scope=null;String student=null;
         if(Set.of("ENTERPRISE_VERIFICATION_SUBMITTED","ENTERPRISE_VERIFICATION_REJECTED","ENTERPRISE_VERIFICATION_CHANGES_REQUESTED","ENTERPRISE_VERIFIED").contains(action)){
@@ -106,9 +107,11 @@ public class NotificationProjection {
             var users=jdbc.queryForList("SELECT user_id FROM internship_context_assignments WHERE id=? UNION SELECT user_id FROM school_delegations WHERE id=?",String.class,id,id);
             for(String user:users)store.insert(user,notice("AUDIT:"+str(e,"id"),"AUDIT",str(e,"id"),"organization","SELF",id,null,null,Map.of(),"Phân công hoặc quyền nghiệp vụ của bạn đã thay đổi","Mở tài khoản để kiểm tra phạm vi và nhiệm vụ hiện hành.",time(e,"created_at")),null,true);return;
         }else if(action.startsWith("ORG_MANDATE_")||action.startsWith("CONTEXT_ASSIGNMENT_")){
-            String table=action.startsWith("ORG_")?"organization_mandates":"internship_context_assignments",column=action.startsWith("ORG_")?"subject_user_id":"user_id";
             if(action.equals("ORG_MANDATE_REVOKED")&&jdbc.queryForObject("SELECT COUNT(*) FROM org_notification_outbox o JOIN organization_mandates m ON m.subject_user_id=o.recipient_user_id WHERE m.id=? AND o.template_code='ORG_MANDATE_REVOKED_V1' AND o.created_at BETWEEN DATE_SUB(?,INTERVAL 5 SECOND) AND DATE_ADD(?,INTERVAL 5 SECOND)",Integer.class,id,e.get("created_at"),e.get("created_at"))>0)return;
-            var users=jdbc.queryForList("SELECT "+column+" FROM "+table+" WHERE id=?",String.class,id);for(String user:users)store.insert(user,notice("AUDIT:"+str(e,"id"),"AUDIT",str(e,"id"),"organization","SELF",id,null,null,Map.of(),"Phân công hoặc quyền đại diện của bạn đã thay đổi","Mở tài khoản và kiểm tra phạm vi hiện hành.",time(e,"created_at")),null,true);return;
+            var users=action.startsWith("ORG_")
+                ? jdbc.queryForList("SELECT subject_user_id FROM organization_mandates WHERE id=?",String.class,id)
+                : jdbc.queryForList("SELECT user_id FROM internship_context_assignments WHERE id=?",String.class,id);
+            for(String user:users)store.insert(user,notice("AUDIT:"+str(e,"id"),"AUDIT",str(e,"id"),"organization","SELF",id,null,null,Map.of(),"Phân công hoặc quyền đại diện của bạn đã thay đổi","Mở tài khoản và kiểm tra phạm vi hiện hành.",time(e,"created_at")),null,true);return;
         }else return;
         var n=notice("AUDIT:"+str(e,"id"),"AUDIT",str(e,"id"),category,resource,rid,owner,ownerId,scope,title,"Mở nội dung liên quan để kiểm tra và xử lý theo quyền hiện hành.",time(e,"created_at"));
         if(category.equals("grades")&&!action.equals("EVALUATION_PUBLISHED"))student=null;

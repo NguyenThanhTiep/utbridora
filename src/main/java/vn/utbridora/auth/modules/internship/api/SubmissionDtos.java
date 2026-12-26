@@ -81,7 +81,7 @@ public final class SubmissionDtos {
 
     private static String optionalNote(String value) {
         if (value == null) return null;
-        String normalized = value.replaceAll("(?U)^\\s+|\\s+$", "");
+        String normalized = vn.utbridora.auth.operations.WorkflowValues.stripUnicode(value);
         if (normalized.codePointCount(0, normalized.length()) > 2_000) {
             throw new IllegalArgumentException("note exceeds contract Text range");
         }

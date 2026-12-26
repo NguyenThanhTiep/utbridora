@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name="app.notification-center.enabled",havingValue="true")
 public class NotificationController {
     final NotificationService service;
-    public NotificationController(NotificationService s){service=s;}
-    @org.springframework.beans.factory.annotation.Autowired NotificationPolicies policies;
+    final NotificationPolicies policies;
+    public NotificationController(NotificationService s,NotificationPolicies policies){service=s;this.policies=policies;}
     public record Version(Long expectedVersion){}
     @GetMapping public Object list(Authentication auth,@RequestParam(defaultValue="all") String state,@RequestParam(defaultValue="") String category,
         @RequestParam(required=false) String organizationId,@RequestParam(required=false) String termId,@RequestParam(defaultValue="") String search,

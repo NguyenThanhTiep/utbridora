@@ -17,8 +17,8 @@ public class ActivationMailQueue {
         ActivationMailCipher.Encrypted payload,String slot,String owner,int attempt,String operation,String initiatedBy,String school,String template) {}
     private final JdbcTemplate jdbc;private final InvitationClaims claims;private final AuditService audit;private final Clock clock;
     private final int perMinute;
-    @Autowired private org.springframework.beans.factory.ObjectProvider<PublicationNoticePort> publicationNotices;
-    @Autowired private org.springframework.beans.factory.ObjectProvider<NetworkNoticePort> networkNotices;
+    private final org.springframework.beans.factory.ObjectProvider<PublicationNoticePort> publicationNotices;
+    private final org.springframework.beans.factory.ObjectProvider<NetworkNoticePort> networkNotices;
     @Transactional public boolean currentNetworkNotice(Dispatch d){return networkNotices!=null&&networkNotices.getIfAvailable()!=null&&networkNotices.getObject().current(d.id());}
     @Transactional public String networkNoticeLink(String id){return networkNotices.getObject().link(id); }
     @Transactional public String publicationOrganizationId(String notificationId){if(publicationNotices==null||publicationNotices.getIfAvailable()==null)throw failure(503,"DEPENDENCY_UNAVAILABLE");return publicationNotices.getObject().organization(notificationId);}
@@ -26,9 +26,12 @@ public class ActivationMailQueue {
     @Transactional public boolean currentPublicationNotice(Dispatch d){return publicationNotices!=null&&publicationNotices.getIfAvailable()!=null&&publicationNotices.getObject().current(d.id());}
     @Transactional(readOnly=true)public String publicationInvitationId(String id){return publicationNotices.getObject().invitation(id);}
     public ActivationMailQueue(JdbcTemplate jdbc,InvitationClaims claims,AuditService audit,@Qualifier("onboardingClock") Clock clock,
-        @Value("${app.onboarding.mail.dispatch-per-minute:60}") int perMinute) {
+        @Value("${app.onboarding.mail.dispatch-per-minute:60}") int perMinute,
+        org.springframework.beans.factory.ObjectProvider<PublicationNoticePort> publicationNotices,
+        org.springframework.beans.factory.ObjectProvider<NetworkNoticePort> networkNotices) {
         if(perMinute<5 || perMinute>300) throw new IllegalArgumentException("Activation dispatch limit must be 5..300");
         this.jdbc=jdbc;this.claims=claims;this.audit=audit;this.clock=clock;this.perMinute=perMinute;
+        this.publicationNotices=publicationNotices;this.networkNotices=networkNotices;
     }
     @Transactional public Dispatch claim(String owner) {
         Instant now=clock.instant();

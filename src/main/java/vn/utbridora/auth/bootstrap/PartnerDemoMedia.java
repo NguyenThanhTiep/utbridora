@@ -31,5 +31,8 @@ final class PartnerDemoMedia {
         public long getSize(){return bytes.length;}public byte[] getBytes(){return bytes.clone();}
         public InputStream getInputStream(){return new ByteArrayInputStream(bytes);}
         public void transferTo(File file)throws IOException {Files.write(file.toPath(),bytes);}
+        @Override public boolean equals(Object o){return o instanceof Upload u&&java.util.Objects.equals(filename,u.filename)&&java.util.Objects.equals(contentType,u.contentType)&&java.util.Arrays.equals(bytes,u.bytes);}
+        @Override public int hashCode(){return 31*java.util.Objects.hash(filename,contentType)+java.util.Arrays.hashCode(bytes);}
+        @Override public String toString(){return "Upload[filename="+filename+", contentType="+contentType+", bytes="+bytes.length+"B]";}
     }
 }

@@ -15,7 +15,26 @@ public class TrainedIntentModel {
                             Map<String, Integer> charVocab, double[] charIdf,
                             String[] classes, double[][] coef, double[] intercept,
                             Map<String, Double> featureWeights, double confidenceThreshold,
-                            List<ParityCase> parity) {}
+                            List<ParityCase> parity) {
+        @Override public boolean equals(Object o) {
+            return o instanceof Artifact a && Objects.equals(wordVocab, a.wordVocab) && Arrays.equals(wordIdf, a.wordIdf)
+                && Objects.equals(charVocab, a.charVocab) && Arrays.equals(charIdf, a.charIdf)
+                && Arrays.equals(classes, a.classes) && Arrays.deepEquals(coef, a.coef) && Arrays.equals(intercept, a.intercept)
+                && Objects.equals(featureWeights, a.featureWeights) && Double.compare(confidenceThreshold, a.confidenceThreshold) == 0
+                && Objects.equals(parity, a.parity);
+        }
+        @Override public int hashCode() {
+            int result = Objects.hash(wordVocab, charVocab, featureWeights, confidenceThreshold, parity);
+            result = 31 * result + Arrays.hashCode(wordIdf);
+            result = 31 * result + Arrays.hashCode(charIdf);
+            result = 31 * result + Arrays.hashCode(classes);
+            result = 31 * result + Arrays.deepHashCode(coef);
+            return 31 * result + Arrays.hashCode(intercept);
+        }
+        @Override public String toString() {
+            return "Artifact[classes=" + Arrays.toString(classes) + ", confidenceThreshold=" + confidenceThreshold + "]";
+        }
+    }
     private record ParityCase(String text, List<String> top3, List<Double> probabilities) {}
 
     private final AssistantFeatures features;

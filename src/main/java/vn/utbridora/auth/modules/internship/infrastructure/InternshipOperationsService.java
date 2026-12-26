@@ -69,17 +69,32 @@ public class InternshipOperationsService {
         if(ids.isEmpty()) return new WorkspaceRuntime.Page<>(List.of(),page,size,0,0);
         // Keep each term's actor mode. A student role in one term must not turn school events
         // from another term into individual assignment/state disclosures.
-        List<String> staffIds=new ArrayList<>(ids);staffIds.removeAll(studentIds);List<String> parts=new ArrayList<>();List<Object> args=new ArrayList<>();
-        for(boolean own:List.of(true,false)) {
-            var scoped=own?studentIds:staffIds;if(scoped.isEmpty())continue;
-            parts.add("SELECT "+(own?"t.id task_id,a.id assignment_id,t.title,t.due_at,a.state":"DISTINCT t.id task_id,NULL assignment_id,t.title,t.due_at,NULL state")+" FROM internship_tasks t JOIN internship_task_assignments a ON a.task_id=t.id WHERE a.case_id IN ("+marks(scoped)+") AND t.due_at>=? AND t.due_at<?");
-            args.addAll(scoped);args.add(utc(from));args.add(utc(until));
+        List<String> staffIds=new ArrayList<>(ids);staffIds.removeAll(studentIds);
+        var named=new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        var params=new HashMap<String,Object>();
+        params.put("from",utc(from));params.put("until",utc(until));params.put("limit",size);params.put("offset",page*size);
+        if(!studentIds.isEmpty()) params.put("studentIds",studentIds);
+        if(!staffIds.isEmpty()) params.put("staffIds",staffIds);
+        long total;
+        List<CalendarEvent> rows;
+        org.springframework.jdbc.core.RowMapper<CalendarEvent> mapper=(r,n)->new CalendarEvent(UUID.fromString(r.getString("task_id")),r.getString("assignment_id")==null?null:UUID.fromString(r.getString("assignment_id")),r.getString("title"),instant(r,"due_at"),r.getString("state"));
+        if(!studentIds.isEmpty() && !staffIds.isEmpty()) {
+            total=named.queryForObject("SELECT COUNT(*)"+CALENDAR_BOTH_FROM,params,Long.class);
+            rows=named.query("SELECT *"+CALENDAR_BOTH_FROM+" ORDER BY due_at,task_id,assignment_id LIMIT :limit OFFSET :offset",params,mapper);
+        } else if(!studentIds.isEmpty()) {
+            total=named.queryForObject("SELECT COUNT(*)"+CALENDAR_STUDENT_FROM,params,Long.class);
+            rows=named.query("SELECT *"+CALENDAR_STUDENT_FROM+" ORDER BY due_at,task_id,assignment_id LIMIT :limit OFFSET :offset",params,mapper);
+        } else {
+            total=named.queryForObject("SELECT COUNT(*)"+CALENDAR_STAFF_FROM,params,Long.class);
+            rows=named.query("SELECT *"+CALENDAR_STAFF_FROM+" ORDER BY due_at,task_id,assignment_id LIMIT :limit OFFSET :offset",params,mapper);
         }
-        String sql=" FROM ("+String.join(" UNION ALL ",parts)+") scoped_events";
-        long total=jdbc.queryForObject("SELECT COUNT(*)"+sql,Long.class,args.toArray());
-        var rows=jdbc.query("SELECT *"+sql+" ORDER BY due_at,task_id,assignment_id LIMIT ? OFFSET ?",(r,n)->new CalendarEvent(UUID.fromString(r.getString("task_id")),r.getString("assignment_id")==null?null:UUID.fromString(r.getString("assignment_id")),r.getString("title"),instant(r,"due_at"),r.getString("state")),append(args,size,page*size));
         return new WorkspaceRuntime.Page<>(rows,page,size,total,(int)Math.ceilDiv(total,size));
     }
+    private static final String CALENDAR_STUDENT_SQL="SELECT t.id task_id,a.id assignment_id,t.title,t.due_at,a.state FROM internship_tasks t JOIN internship_task_assignments a ON a.task_id=t.id WHERE a.case_id IN (:studentIds) AND t.due_at>=:from AND t.due_at<:until";
+    private static final String CALENDAR_STAFF_SQL="SELECT DISTINCT t.id task_id,NULL assignment_id,t.title,t.due_at,NULL state FROM internship_tasks t JOIN internship_task_assignments a ON a.task_id=t.id WHERE a.case_id IN (:staffIds) AND t.due_at>=:from AND t.due_at<:until";
+    private static final String CALENDAR_STUDENT_FROM=" FROM ("+CALENDAR_STUDENT_SQL+") scoped_events";
+    private static final String CALENDAR_STAFF_FROM=" FROM ("+CALENDAR_STAFF_SQL+") scoped_events";
+    private static final String CALENDAR_BOTH_FROM=" FROM ("+CALENDAR_STUDENT_SQL+" UNION ALL "+CALENDAR_STAFF_SQL+") scoped_events";
     public WorkspaceRuntime.Page<EnterpriseQualityTemplate> templates(Authentication auth,UUID term,int page,int size) {
         page(page,size);String school=access.school(auth,term,"t3:workspace:read");
         var all=jdbc.queryForList("SELECT template_json FROM internship_enterprise_quality_templates WHERE school_org_id=? AND term_id=? ORDER BY id,version",String.class,school,term.toString()).stream().map(s->JSON.readValue(s,EnterpriseQualityTemplate.class)).toList();

@@ -22,7 +22,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class ProposalService implements InternshipInvitationPort {
-    @org.springframework.beans.factory.annotation.Autowired private T5ScreeningBoundary screening;
+    private final T5ScreeningBoundary screening;
     public record Nominate(List<String> studentUserIds,Long expectedDemandVersion,Long expectedCriteriaVersion,Long expectedCooperationVersion,Long expectedBatchVersion) {}
     public record Item(String proposalItemId,String batchId,String studentUserId,String cooperationId,String state,long version,Instant reservationUntil,String invitationId,String shareId,String placementId) {}
     public record SchoolItem(String proposalItemId,String batchId,String studentUserId,String cooperationId,String state,long version,Instant reservationUntil,String invitationId,String shareId,String placementId,
@@ -50,11 +50,12 @@ public class ProposalService implements InternshipInvitationPort {
     private final JdbcTemplate jdbc;private final MatchingService matching;private final DemandRepository demands;private final CooperationService cooperations;
     private final StudentProfileSnapshotPort profiles;private final StudentEligibilityPort eligibility;private final SchoolDelegationAccess scope;private final AuthorizationPolicy core;private final OperationLedger ledger;private final AuditService audit;
     private final vn.utbridora.auth.modules.cooperation.integration.DemandReferencePort references;
-    public ProposalService(JdbcTemplate jdbc,MatchingService matching,DemandRepository demands,CooperationService cooperations,StudentProfileSnapshotPort profiles,StudentEligibilityPort eligibility,SchoolDelegationAccess scope,AuthorizationPolicy core,OperationLedger ledger,AuditService audit,vn.utbridora.auth.modules.cooperation.integration.DemandReferencePort references,ProposalShareAccess shareAccess,ProposalConsentSummary consentSummary) {
+    public ProposalService(JdbcTemplate jdbc,MatchingService matching,DemandRepository demands,CooperationService cooperations,StudentProfileSnapshotPort profiles,StudentEligibilityPort eligibility,SchoolDelegationAccess scope,AuthorizationPolicy core,OperationLedger ledger,AuditService audit,vn.utbridora.auth.modules.cooperation.integration.DemandReferencePort references,ProposalShareAccess shareAccess,ProposalConsentSummary consentSummary,@org.springframework.context.annotation.Lazy T5ScreeningBoundary screening) {
         this.jdbc=jdbc;this.matching=matching;this.demands=demands;this.cooperations=cooperations;this.profiles=profiles;this.eligibility=eligibility;this.scope=scope;this.core=core;this.ledger=ledger;this.audit=audit;
         this.references=references;
         this.shareAccess=shareAccess;
         this.consentSummary=consentSummary;
+        this.screening=screening;
     }
     @Transactional public NominationResult nominate(Authentication auth,String runId,String key,Nominate request) {
         var stored=matching.read(auth,runId,"matching:school:nominate");scope.require(auth,stored.schoolOrgId(),stored.termId(),"t5:proposal:manage");

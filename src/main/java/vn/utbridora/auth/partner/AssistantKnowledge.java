@@ -476,6 +476,7 @@ public class AssistantKnowledge {
     }
 
     Guidance guidance(Context context, Topic topic, Article article, String query) {
+        Objects.requireNonNull(topic, "topic");
         var suggestions = suggestions(context, topic);
         if (article != null) {
             return new Guidance(article.title() + "\n" + article.summary(),

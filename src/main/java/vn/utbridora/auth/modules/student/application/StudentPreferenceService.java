@@ -73,16 +73,17 @@ public class StudentPreferenceService {
         this.audit = audit;
     }
 
+    private static final String MINE_WHERE = " WHERE student_user_id=? AND (? IS NULL OR term_id=?)";
+    private static final String SCHOOL_WHERE = " WHERE school_org_id=? AND term_id=? AND (? IS NULL OR status=?)";
     @Transactional(readOnly = true)
     public Page<PreferenceView> mine(Authentication auth, String requestedTerm, int page, int size) {
         page(page, size);
         String student = actor(auth);
         String term = requestedTerm == null ? null : uuid(requestedTerm);
         requireStudent(auth, student, term);
-        String where = " WHERE student_user_id=? AND (? IS NULL OR term_id=?)";
-        long total = jdbc.queryForObject("SELECT COUNT(*) FROM student_preferences" + where, Long.class,
+        long total = jdbc.queryForObject("SELECT COUNT(*) FROM student_preferences" + MINE_WHERE, Long.class,
             student, term, term);
-        List<PreferenceView> all = jdbc.query("SELECT * FROM student_preferences" + where +
+        List<PreferenceView> all = jdbc.query("SELECT * FROM student_preferences" + MINE_WHERE +
                 " ORDER BY updated_at DESC,preference_id ASC LIMIT ? OFFSET ?",
             (row, index) -> StudentPreferenceService.map(row, index).view(),
             student, term, term, size, (long) page * size);
@@ -102,9 +103,8 @@ public class StudentPreferenceService {
         page(page,size);String school=uuid(schoolId),term=uuid(termId);
         schoolAccess.require(auth,school,term,"student:preference:school:review");
         if(status!=null && !java.util.Set.of("SUBMITTED","WITHDRAWN","REVIEWED").contains(status)) throw failure(400,"SCHEMA_VALIDATION");
-        String where=" WHERE school_org_id=? AND term_id=? AND (? IS NULL OR status=?)";
-        long total=jdbc.queryForObject("SELECT COUNT(*) FROM student_preferences"+where,Long.class,school,term,status,status);
-        var rows=jdbc.query("SELECT * FROM student_preferences"+where+" ORDER BY updated_at DESC,preference_id LIMIT ? OFFSET ?",
+        long total=jdbc.queryForObject("SELECT COUNT(*) FROM student_preferences"+SCHOOL_WHERE,Long.class,school,term,status,status);
+        var rows=jdbc.query("SELECT * FROM student_preferences"+SCHOOL_WHERE+" ORDER BY updated_at DESC,preference_id LIMIT ? OFFSET ?",
             StudentPreferenceService::map,school,term,status,status,size,(long)page*size);
         return new Page<>(schoolViews(auth, school, term, rows),page,size,total,(int)((total+size-1)/size));
     }

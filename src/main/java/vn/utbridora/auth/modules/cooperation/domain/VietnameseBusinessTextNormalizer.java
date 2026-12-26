@@ -38,8 +38,8 @@ public final class VietnameseBusinessTextNormalizer {
         int score = (int) Math.round(200.0 * common.size() / (x.size() + y.size()));
         // Similar address words cannot disguise a different street/ward/house number.
         Set<String> nx = new HashSet<>(), ny = new HashSet<>();
-        x.stream().filter(t -> t.matches(".*[0-9].*")).forEach(nx::add);
-        y.stream().filter(t -> t.matches(".*[0-9].*")).forEach(ny::add);
+        x.stream().filter(t -> t.chars().anyMatch(c -> c >= '0' && c <= '9')).forEach(nx::add);
+        y.stream().filter(t -> t.chars().anyMatch(c -> c >= '0' && c <= '9')).forEach(ny::add);
         if (!nx.equals(ny)) score = Math.min(score, 60);
         return new Match(score >= 60 ? MatchKind.PARTIAL : MatchKind.MISMATCH, score);
     }

@@ -23,7 +23,6 @@ import static vn.utbridora.auth.modules.internship.domain.WorkspaceRuleException
 /** Week 1 runtime for create/read cohorts, direct-ID intake, grouping, membership and task creation. */
 @Service
 public class WorkspaceRuntime {
-    @org.springframework.beans.factory.annotation.Autowired(required=false)
     private vn.utbridora.auth.contracts.GroupConversationLifecyclePort groupConversations;
     public record Page<T>(List<T> content,int page,int size,long totalElements,int totalPages) {}
     public record BatchCases(Long expectedVersion,List<UUID> placementIds,UUID previewId,String fileHash) {
@@ -48,14 +47,18 @@ public class WorkspaceRuntime {
     private final vn.utbridora.auth.audit.AuditService audit;
     private final PlacementIntakeService intakePreview;
     private final OperationsAccess operationsAccess;
-    @org.springframework.beans.factory.annotation.Autowired private PlacementCandidateIdentity rosterIdentities;
-    @org.springframework.beans.factory.annotation.Autowired private InternshipNameSharing nameSharing;
+    private final PlacementCandidateIdentity rosterIdentities;
+    private final InternshipNameSharing nameSharing;
     private final JsonMapper json=JsonMapper.builder().build();
     public WorkspaceRuntime(JdbcTemplate jdbc,JdbcWorkspaceSession session,WorkspaceService workspace,WorkspaceAuthority authority,
-            CaseRuntime cases,PlacementReadPort placements,AuthorizationPolicy core,SchoolDelegationAccess delegations,OperationLedger ledger,vn.utbridora.auth.audit.AuditService audit,PlacementIntakeService intakePreview,OperationsAccess operationsAccess) {
+            CaseRuntime cases,PlacementReadPort placements,AuthorizationPolicy core,SchoolDelegationAccess delegations,OperationLedger ledger,vn.utbridora.auth.audit.AuditService audit,PlacementIntakeService intakePreview,OperationsAccess operationsAccess,
+            @org.springframework.context.annotation.Lazy PlacementCandidateIdentity rosterIdentities,@org.springframework.context.annotation.Lazy InternshipNameSharing nameSharing) {
         this.jdbc=jdbc;this.session=session;this.workspace=workspace;this.authority=authority;this.cases=cases;
         this.placements=placements;this.core=core;this.delegations=delegations;this.ledger=ledger;this.audit=audit;this.intakePreview=intakePreview;this.operationsAccess=operationsAccess;
+        this.rosterIdentities=rosterIdentities;this.nameSharing=nameSharing;
     }
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    void setGroupConversations(vn.utbridora.auth.contracts.GroupConversationLifecyclePort groupConversations) { this.groupConversations=groupConversations; }
     @Transactional public CohortDto createCohort(Authentication actor,String key,CreateCohort input) {
         var selected=authority.selected(actor);
         if(!selected.kind().equals("HR")) throw new WorkspaceRuleException(DENIED);

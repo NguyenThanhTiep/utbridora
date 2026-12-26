@@ -14,8 +14,8 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class SchoolDelegationService {
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private OrganizationMutationBoundary lifecycleBoundary;
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private vn.utbridora.auth.onboarding.OrganizationAuthority organizationAuthority;
+    private OrganizationMutationBoundary lifecycleBoundary;
+    private vn.utbridora.auth.onboarding.OrganizationAuthority organizationAuthority;
     public record Grant(String userId,List<String> permissionCodes,List<String> profileReadFields,
                         Instant validFrom,Instant validUntil,String decisionRef) {}
     public record Bootstrap(String userId,String schoolOrgId,String termId,List<String> permissionCodes,
@@ -40,6 +40,10 @@ public class SchoolDelegationService {
         this.jdbc=jdbc;this.core=core;this.access=access;this.security=security;this.ledger=ledger;this.audit=audit;
         this.administration=administration;
     }
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    void setLifecycleBoundary(OrganizationMutationBoundary lifecycleBoundary) { this.lifecycleBoundary=lifecycleBoundary; }
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    void setOrganizationAuthority(vn.utbridora.auth.onboarding.OrganizationAuthority organizationAuthority) { this.organizationAuthority=organizationAuthority; }
     @Transactional public Delegation bootstrap(Authentication auth,String key,Bootstrap request) {
         String user=actor(auth),school=uuid(request.schoolOrgId()),term=uuid(request.termId());
         if(!core.hasGlobal(auth,"membership:admin:write") || user.equals(request.userId())) throw failure(403,"ACCESS_DENIED");

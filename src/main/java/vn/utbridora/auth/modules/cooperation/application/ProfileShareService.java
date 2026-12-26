@@ -21,7 +21,7 @@ import static vn.utbridora.auth.modules.cooperation.application.SchoolSharingPol
 /** T5 owns share lifecycle; current access and profile projection stay behind the BC24 owner ports. */
 @Service
 public class ProfileShareService {
-    @org.springframework.beans.factory.annotation.Autowired private T5ScreeningBoundary screening;
+    private final T5ScreeningBoundary screening;
     public record GrantProfileShare(String proposalItemId,String consentId,Long expectedConsentVersion,Long expectedProposalVersion,List<String> fieldWhitelist,Instant expiresAt) {}
     public record Share(String shareId,long shareVersion,String consentId,long consentVersion,String studentUserId,String schoolOrgId,String termId,String recipientOrgId,String proposalItemId,String purpose,List<String> fieldWhitelist,Instant validFrom,Instant expiresAt,Instant revokedAt,String grantedByUserId) {}
     public record Revoke(Long expectedVersion,String reasonCode) {}
@@ -29,8 +29,8 @@ public class ProfileShareService {
     private final JdbcTemplate jdbc;private final ProposalService proposals;private final StudentConsentPort consents;
     private final SchoolSharingPolicyPort policies;private final SchoolDelegationAccess scope;
     private final StudentProfileProjectionPort profiles;private final OperationLedger ledger;private final AuditService audit;
-    public ProfileShareService(JdbcTemplate jdbc,ProposalService proposals,StudentConsentPort consents,SchoolSharingPolicyPort policies,SchoolDelegationAccess scope,StudentProfileProjectionPort profiles,OperationLedger ledger,AuditService audit) {
-        this.jdbc=jdbc;this.proposals=proposals;this.consents=consents;this.policies=policies;this.scope=scope;this.profiles=profiles;this.ledger=ledger;this.audit=audit;
+    public ProfileShareService(JdbcTemplate jdbc,ProposalService proposals,StudentConsentPort consents,SchoolSharingPolicyPort policies,SchoolDelegationAccess scope,StudentProfileProjectionPort profiles,OperationLedger ledger,AuditService audit,@org.springframework.context.annotation.Lazy T5ScreeningBoundary screening) {
+        this.jdbc=jdbc;this.proposals=proposals;this.consents=consents;this.policies=policies;this.scope=scope;this.profiles=profiles;this.ledger=ledger;this.audit=audit;this.screening=screening;
     }
     @Transactional public Share grant(Authentication auth,String id,String key,GrantProfileShare request) {
         if(!uuid(id).equals(uuid(request.proposalItemId()))) throw failure(400,"SCHEMA_VALIDATION");fields(request.fieldWhitelist(),false);version(request.expectedConsentVersion());version(request.expectedProposalVersion());

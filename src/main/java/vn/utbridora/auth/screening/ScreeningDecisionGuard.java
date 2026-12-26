@@ -10,8 +10,10 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 @Component @ConditionalOnProperty(name="app.screening.enabled",havingValue="true")
 public class ScreeningDecisionGuard implements ScreeningDecisionPort {
     private final ScreeningStore s;private final ScreeningPlans plans;private final ScreeningResults results;
-    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.authorization.AuthorizationPolicy core;
-    public ScreeningDecisionGuard(ScreeningStore s,ScreeningPlans plans,ScreeningResults results){this.s=s;this.plans=plans;this.results=results;}
+    private vn.utbridora.auth.authorization.AuthorizationPolicy core;
+    public ScreeningDecisionGuard(ScreeningStore s,ScreeningPlans plans,ScreeningResults results){this(s,plans,results,null);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public ScreeningDecisionGuard(ScreeningStore s,ScreeningPlans plans,ScreeningResults results,@org.springframework.context.annotation.Lazy vn.utbridora.auth.authorization.AuthorizationPolicy core){this.s=s;this.plans=plans;this.results=results;this.core=core;}
     @Override public Summary summary(Authentication auth,String proposal,long version){
         var requirements=s.jdbc.queryForList("SELECT * FROM screening_requirements WHERE proposal_item_id=? FOR UPDATE",proposal);
         if(requirements.isEmpty())return Summary.notRequired();

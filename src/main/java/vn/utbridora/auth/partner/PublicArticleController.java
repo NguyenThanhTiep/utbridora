@@ -336,8 +336,16 @@ public class PublicArticleController {
         return ((AppPrincipal) actor.getPrincipal()).userId();
     }
 
-    private record CoverBlob(String contentType, byte[] data) {}
-    private record SanitizedCover(String contentType, byte[] data) {}
+    private record CoverBlob(String contentType, byte[] data) {
+        @Override public boolean equals(Object o) { return o instanceof CoverBlob c && java.util.Objects.equals(contentType, c.contentType) && java.util.Arrays.equals(data, c.data); }
+        @Override public int hashCode() { return 31 * java.util.Objects.hash(contentType) + java.util.Arrays.hashCode(data); }
+        @Override public String toString() { return "CoverBlob[contentType=" + contentType + ", data=" + (data == null ? 0 : data.length) + "B]"; }
+    }
+    private record SanitizedCover(String contentType, byte[] data) {
+        @Override public boolean equals(Object o) { return o instanceof SanitizedCover c && java.util.Objects.equals(contentType, c.contentType) && java.util.Arrays.equals(data, c.data); }
+        @Override public int hashCode() { return 31 * java.util.Objects.hash(contentType) + java.util.Arrays.hashCode(data); }
+        @Override public String toString() { return "SanitizedCover[contentType=" + contentType + ", data=" + (data == null ? 0 : data.length) + "B]"; }
+    }
     private record ValidatedArticle(
         String category, String title, String summary, String content, String coverUrl,
         String photoCredit, boolean featured, ArticleStatus status, int displayOrder

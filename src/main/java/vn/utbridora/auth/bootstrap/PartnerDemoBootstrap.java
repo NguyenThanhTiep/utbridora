@@ -29,14 +29,27 @@ import static vn.utbridora.auth.partner.PartnerJson.obj;
 @ConditionalOnProperty(name="app.demo.partner.enabled",havingValue="true")
 public class PartnerDemoBootstrap {
     public static final String SCOPE="PARTNER_DEMO_20261130";
-    @Autowired JdbcTemplate jdbc;@Autowired DataSource dataSource;@Autowired AuthorizationPolicy core;
-    @Autowired OnboardingIdentity identity;@Autowired ActivationMailCipher cipher;
-    @Autowired OrganizationApplications applications;@Autowired OrganizationReview review;
-    @Autowired PartnerProfiles profiles;@Autowired PartnerConnections connections;
-    @Autowired FileService files;@Autowired FileScanService scans;@Autowired FileStorage storage;@Autowired FileScanner scanner;
-    @Autowired @Qualifier("onboardingClock") Clock clock;
+    JdbcTemplate jdbc;DataSource dataSource;AuthorizationPolicy core;
+    OnboardingIdentity identity;ActivationMailCipher cipher;
+    OrganizationApplications applications;OrganizationReview review;
+    PartnerProfiles profiles;PartnerConnections connections;
+    FileService files;FileScanService scans;FileStorage storage;FileScanner scanner;
+    Clock clock;
     @Value("${app.demo.partner.expected-server-uuid:}") String expectedServer;
     @Value("${app.bootstrap.admin.email:}") String adminEmail;
+    @Autowired void wire(JdbcTemplate jdbc,DataSource dataSource,AuthorizationPolicy core,
+                         OnboardingIdentity identity,ActivationMailCipher cipher,
+                         OrganizationApplications applications,OrganizationReview review,
+                         PartnerProfiles profiles,PartnerConnections connections,
+                         FileService files,FileScanService scans,FileStorage storage,FileScanner scanner,
+                         @Qualifier("onboardingClock") Clock clock){
+        this.jdbc=jdbc;this.dataSource=dataSource;this.core=core;
+        this.identity=identity;this.cipher=cipher;
+        this.applications=applications;this.review=review;
+        this.profiles=profiles;this.connections=connections;
+        this.files=files;this.scans=scans;this.storage=storage;this.scanner=scanner;
+        this.clock=clock;
+    }
     private record Org(String id,String name,String type,String user){}
     private String key(){return UUID.randomUUID().toString();}
     private JsonNode input(Object value,String schema){return OrganizationJson.input(OrganizationJson.encode(value),schema);}

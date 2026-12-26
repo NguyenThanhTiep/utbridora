@@ -32,7 +32,8 @@ public class NotificationReminders {
     }
     private void task(Map<String,Object> r){
         Instant due=time(r,"due_at"),now=clock.instant();var p=policy(str(r,"group_id"),str(r,"term_id"));
-        if(due.isBefore(time(jdbc.queryForMap("SELECT started_at FROM notification_center_settings WHERE id=1"),"started_at").minusSeconds(86400)))return;
+        Instant startedAt=time(jdbc.queryForMap("SELECT started_at FROM notification_center_settings WHERE id=1"),"started_at");
+        if(startedAt==null||due.isBefore(startedAt.minusSeconds(86400)))return;
         List<Integer> offsets=p.beforeMinutes().stream().distinct().sorted().toList();int slot=-1;
         if(!now.isBefore(due.plusSeconds(p.overdueMinutes()*60L)))slot=0;
         else if(now.isBefore(due))for(int offset:offsets)if(!now.isBefore(due.minusSeconds(offset*60L))){slot=offset;break;}
@@ -47,7 +48,10 @@ public class NotificationReminders {
     private void weekly(){
         String after=jdbc.queryForObject("SELECT report_cursor FROM notification_center_settings WHERE id=1",String.class);
         var rows=jdbc.queryForList("SELECT c.*,p.start_date,p.end_date,(SELECT group_id FROM internship_cohort_cases cc WHERE cc.case_id=c.id LIMIT 1) AS group_id FROM internship_cases c JOIN placements p ON p.id=c.placement_id WHERE c.state='IN_PROGRESS' AND p.state='ACTIVE' AND p.effective_at<=UTC_TIMESTAMP(6) AND (? IS NULL OR c.id>?) ORDER BY c.id LIMIT 200",after,after);
-        Instant now=clock.instant(),cutoff=time(jdbc.queryForMap("SELECT started_at FROM notification_center_settings WHERE id=1"),"started_at").minusSeconds(86400);
+        Instant now=clock.instant();
+        Instant startedAt=time(jdbc.queryForMap("SELECT started_at FROM notification_center_settings WHERE id=1"),"started_at");
+        if(startedAt==null)return;
+        Instant cutoff=startedAt.minusSeconds(86400);
         LocalDate monday=now.atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate().with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         for(var c:rows)for(LocalDate week:List.of(monday.minusWeeks(1),monday)){
             LocalDate start=LocalDate.parse(c.get("start_date").toString()),end=LocalDate.parse(c.get("end_date").toString());
@@ -77,8 +81,10 @@ public class NotificationReminders {
     }
     boolean currentForMail(Map<String,Object> n){
         String key=str(n,"event_key");
+        if(key==null)return true;
         if(key.startsWith("WEEKLY_DUE:")){
             String[] parts=key.split(":");
+            if(parts.length<5)return false;
             var scopes=jdbc.queryForList("SELECT c.term_id,(SELECT group_id FROM internship_cohort_cases cc WHERE cc.case_id=c.id LIMIT 1) AS group_id FROM internship_cases c JOIN placements p ON p.id=c.placement_id WHERE c.id=? AND c.state='IN_PROGRESS' AND p.state='ACTIVE'",n.get("resource_id"));if(scopes.isEmpty())return false;
             var scope=scopes.getFirst();Instant due=vn.utbridora.auth.modules.internship.domain.WeeklyReportPolicy.dueAt(LocalDate.parse(parts[2]));
             if(slot(due,clock.instant(),policy(str(scope,"group_id"),str(scope,"term_id")))!=Integer.parseInt(parts[4]))return false;
@@ -86,11 +92,18 @@ public class NotificationReminders {
             return reports.isEmpty()?parts[3].equals("1"):"DRAFT".equals(reports.getFirst().get("state"))&&num(reports.getFirst(),"current_revision_no")==Integer.parseInt(parts[3]);
         }
         if(key.startsWith("TASK_DUE:")){
-            String[] parts=key.split(":");var rows=jdbc.queryForList("SELECT a.state,t.due_at,t.group_id,c.term_id,c.state AS case_state,p.state AS placement_state FROM internship_task_assignments a JOIN internship_tasks t ON t.id=a.task_id JOIN internship_cases c ON c.id=a.case_id JOIN placements p ON p.id=c.placement_id WHERE a.id=?",n.get("resource_id"));
+            String[] parts=key.split(":");
+            if(parts.length<4)return false;
+            var rows=jdbc.queryForList("SELECT a.state,t.due_at,t.group_id,c.term_id,c.state AS case_state,p.state AS placement_state FROM internship_task_assignments a JOIN internship_tasks t ON t.id=a.task_id JOIN internship_cases c ON c.id=a.case_id JOIN placements p ON p.id=c.placement_id WHERE a.id=?",n.get("resource_id"));
             if(rows.isEmpty())return false;var r=rows.getFirst();
-            return Set.of("NEW","IN_PROGRESS","REVISION_REQUIRED").contains(r.get("state"))&&"IN_PROGRESS".equals(r.get("case_state"))&&"ACTIVE".equals(r.get("placement_state"))&&time(r,"due_at").toEpochMilli()==Long.parseLong(parts[2])&&slot(time(r,"due_at"),clock.instant(),policy(str(r,"group_id"),str(r,"term_id")))==Integer.parseInt(parts[3]);
+            Instant dueAt=time(r,"due_at");
+            return dueAt!=null&&Set.of("NEW","IN_PROGRESS","REVISION_REQUIRED").contains(r.get("state"))&&"IN_PROGRESS".equals(r.get("case_state"))&&"ACTIVE".equals(r.get("placement_state"))&&dueAt.toEpochMilli()==Long.parseLong(parts[2])&&slot(dueAt,clock.instant(),policy(str(r,"group_id"),str(r,"term_id")))==Integer.parseInt(parts[3]);
         }
-        if(key.startsWith("RSVP_DUE:"))return jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meetings m JOIN workspace_meeting_participants p ON p.meeting_id=m.id AND p.schedule_version=m.schedule_version WHERE m.id=? AND m.schedule_version=? AND p.user_id=? AND p.response IS NULL AND p.removed_at IS NULL AND m.state IN ('SCHEDULED','OPEN') AND m.ends_at>UTC_TIMESTAMP(6)",Integer.class,n.get("resource_id"),Long.parseLong(key.split(":")[2]),n.get("recipient_id"))==1;
+        if(key.startsWith("RSVP_DUE:")){
+            String[] parts=key.split(":");
+            if(parts.length<3)return false;
+            return jdbc.queryForObject("SELECT COUNT(*) FROM workspace_meetings m JOIN workspace_meeting_participants p ON p.meeting_id=m.id AND p.schedule_version=m.schedule_version WHERE m.id=? AND m.schedule_version=? AND p.user_id=? AND p.response IS NULL AND p.removed_at IS NULL AND m.state IN ('SCHEDULED','OPEN') AND m.ends_at>UTC_TIMESTAMP(6)",Integer.class,n.get("resource_id"),Long.parseLong(parts[2]),n.get("recipient_id"))==1;
+        }
         return true;
     }
 }

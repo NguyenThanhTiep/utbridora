@@ -19,14 +19,14 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 
 @Service
 public class FileService implements FileReadPort {
-    @org.springframework.beans.factory.annotation.Autowired private FileReviewContextPort reviewContexts;
+    private final FileReviewContextPort reviewContexts;
     private final JdbcTemplate jdbc;
     private final FileAccess access;
     private final FileStorage storage;
     private final OperationLedger ledger;
     private final AuditService audit;
-    public FileService(JdbcTemplate jdbc,FileAccess access,FileStorage storage,OperationLedger ledger,AuditService audit) {
-        this.jdbc=jdbc;this.access=access;this.storage=storage;this.ledger=ledger;this.audit=audit;
+    public FileService(JdbcTemplate jdbc,FileAccess access,FileStorage storage,OperationLedger ledger,AuditService audit,@org.springframework.context.annotation.Lazy FileReviewContextPort reviewContexts) {
+        this.jdbc=jdbc;this.access=access;this.storage=storage;this.ledger=ledger;this.audit=audit;this.reviewContexts=reviewContexts;
     }
     private record Stored(FileDto dto,String owner,String organization,String storageKey) {}
     @Transactional public FileDto metadata(Authentication auth,String file,FileReviewContextPort.Context context){return metadata(auth,file,context,null);}

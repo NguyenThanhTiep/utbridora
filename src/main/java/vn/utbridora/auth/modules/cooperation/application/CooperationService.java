@@ -52,7 +52,7 @@ public class CooperationService {
             if(c.version()!=request.expectedVersion()) throw failure(409,"VERSION_CONFLICT");
             if(!"APPROVED".equals(c.state())) throw failure(409,"STATE_CONFLICT");
             jdbc.update("UPDATE cooperations SET published_at=?,closed_at=?,version=version+1 WHERE id=?",utc(request.publishedAt()),utc(request.closedAt()),id);
-            var result=opportunityProjection("c.id=?",id).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
+            var result=jdbc.query(OPPORTUNITY_SELECT+" AND c.id=? ORDER BY c.published_at DESC,c.id",OPPORTUNITY_MAPPER,id).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
             audit.workflow(actor(auth),"OPPORTUNITY_PUBLICATION_CHANGED",id,school,Map.of("publishedAt",request.publishedAt().toString(),"closedAt",request.closedAt().toString(),"version",result.version(),"operation",request.closedAt().isAfter(Instant.now())?"PUBLISH":"CLOSE"));
             return result;
         },OpportunityView::cooperationId);
@@ -62,14 +62,14 @@ public class CooperationService {
         if(major!=null) text(major,64);if(enterprise!=null) uuid(enterprise);
         String school=jdbc.queryForList("SELECT school_org_id FROM terms WHERE id=?",String.class,term).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
         studentScope(auth,school,term);
-        var visible=opportunityRows("c.school_org_id=? AND c.term_id=? AND (? IS NULL OR c.enterprise_org_id=?)",school,term,enterprise,enterprise).stream()
+        var visible=jdbc.query(OPPORTUNITY_SELECT+" AND c.published_at<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<c.closed_at AND c.school_org_id=? AND c.term_id=? AND (? IS NULL OR c.enterprise_org_id=?) ORDER BY c.published_at DESC,c.id",OPPORTUNITY_MAPPER,school,term,enterprise,enterprise).stream()
             .filter(v->major==null || v.majorCodes().contains(major))
             .filter(v->query==null || (v.title()+" "+v.enterpriseName()).toLowerCase(Locale.ROOT).contains(query.strip().toLowerCase(Locale.ROOT))).toList();
         int from=Math.min(page*size,visible.size());
         return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
     }
     @Transactional public OpportunityView opportunity(Authentication auth,String id) {
-        var result=opportunityRows("c.id=?",uuid(id)).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
+        var result=jdbc.query(OPPORTUNITY_SELECT+" AND c.published_at<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<c.closed_at AND c.id=? ORDER BY c.published_at DESC,c.id",OPPORTUNITY_MAPPER,uuid(id)).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
         studentScope(auth,result.schoolOrgId(),result.termId());return result;
     }
     private void studentScope(Authentication auth,String school,String term) {
@@ -78,15 +78,11 @@ public class CooperationService {
     private PublicationView publicationOf(CooperationDto c) {
         return jdbc.queryForObject("SELECT published_at,closed_at FROM cooperations WHERE id=?",(r,n)->new PublicationView(c.cooperationId(),instant(r,"published_at"),instant(r,"closed_at"),c.version()),c.cooperationId());
     }
-    private List<OpportunityView> opportunityRows(String filter,Object... args) {
-        return opportunityProjection("c.published_at<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<c.closed_at AND "+filter,args);
-    }
-    private List<OpportunityView> opportunityProjection(String filter,Object... args) {
-        return jdbc.query("SELECT c.*,d.data_json,o.name AS enterprise_name FROM cooperations c JOIN demands d ON d.id=c.demand_id JOIN organizations o ON o.id=c.enterprise_org_id WHERE c.state='APPROVED' AND d.soft_deleted_at IS NULL AND "+filter+" ORDER BY c.published_at DESC,c.id",(r,n)->{
-            var d=JSON.readValue(r.getString("data_json"),DemandInput.class);
-            return new OpportunityView(r.getString("id"),r.getString("id"),r.getString("demand_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),r.getString("enterprise_name"),d.title(),d.required().majorCodes(),d.required().dateRange(),d.benefits(),d.location(),instant(r,"published_at"),instant(r,"closed_at"),r.getLong("version"));
-        },args);
-    }
+    private static final String OPPORTUNITY_SELECT="SELECT c.*,d.data_json,o.name AS enterprise_name FROM cooperations c JOIN demands d ON d.id=c.demand_id JOIN organizations o ON o.id=c.enterprise_org_id WHERE c.state='APPROVED' AND d.soft_deleted_at IS NULL";
+    private static final org.springframework.jdbc.core.RowMapper<OpportunityView> OPPORTUNITY_MAPPER=(r,n)->{
+        var d=JSON.readValue(r.getString("data_json"),DemandInput.class);
+        return new OpportunityView(r.getString("id"),r.getString("id"),r.getString("demand_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),r.getString("enterprise_name"),d.title(),d.required().majorCodes(),d.required().dateRange(),d.benefits(),d.location(),instant(r,"published_at"),instant(r,"closed_at"),r.getLong("version"));
+    };
     @Transactional public CooperationDto create(Authentication auth,String org,String key,Submit request) {
         enterprise(auth,org);uuid(request.demandId());version(request.expectedDemandVersion());
         return ledger.execute(new OperationLedger.Command(actor(auth),org,"COOPERATION_CREATE",key,request,201),CooperationDto.class,()->createDraft(auth,org,request),CooperationDto::cooperationId);
@@ -167,11 +163,10 @@ public class CooperationService {
         if(schoolOrgId!=null) uuid(schoolOrgId);
         if(school) scope.require(auth,org,term,"cooperation:school:review");else enterprise(auth,org);
         if(state!=null && !Set.of("DRAFT","SUBMITTED","NEEDS_CHANGES","APPROVED","REJECTED").contains(state)) throw failure(400,"SCHEMA_VALIDATION");
-        String where=" WHERE "+(school?"school_org_id":"enterprise_org_id")+"=? AND (? IS NULL OR term_id=?) AND (? IS NULL OR state=?)"
-            +(school?" AND state<>'DRAFT'":"");
-        where+=" AND (? IS NULL OR school_org_id=?)";
         Object[] args={org,term,term,state,state,schoolOrgId,schoolOrgId};
-        var rows=jdbc.queryForList("SELECT id FROM cooperations"+where+" ORDER BY created_at DESC,id ASC",String.class,args);
+        var rows=school
+            ? jdbc.queryForList("SELECT id FROM cooperations WHERE school_org_id=? AND (? IS NULL OR term_id=?) AND (? IS NULL OR state=?) AND state<>'DRAFT' AND (? IS NULL OR school_org_id=?) ORDER BY created_at DESC,id ASC",String.class,args)
+            : jdbc.queryForList("SELECT id FROM cooperations WHERE enterprise_org_id=? AND (? IS NULL OR term_id=?) AND (? IS NULL OR state=?) AND (? IS NULL OR school_org_id=?) ORDER BY created_at DESC,id ASC",String.class,args);
         var visible=rows.stream().map(this::read).filter(c->{if(!school)return true;try {scope.require(auth,org,c.termId(),"cooperation:school:review");return true;}catch(vn.utbridora.auth.operations.OperationFailure denied){return false;}}).toList();
         int from=Math.min(page*size,visible.size());return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
     }
@@ -226,13 +221,13 @@ public class CooperationService {
     @Transactional(propagation=Propagation.MANDATORY) public CooperationDto read(String id) {
         // Parallel list/detail readers must not take Cooperation -> delegation locks while
         // another reader holds delegation and walks the remaining Cooperation rows.
-        String lock=org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly()?"":" FOR UPDATE";
-        if(!lock.isEmpty()) {
+        boolean readOnly=org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+        if(!readOnly) {
             // Demand is the common quota/lifecycle fence. Always acquire it before Cooperation.
             var parent=jdbc.queryForList("SELECT demand_id FROM cooperations WHERE id=?",String.class,uuid(id));
             if(!parent.isEmpty()) jdbc.queryForList("SELECT id FROM demands WHERE id=? FOR UPDATE",String.class,parent.getFirst());
         }
-        return jdbc.query("SELECT * FROM cooperations WHERE id=?"+lock,(r,n)->new CooperationDto(r.getString("id"),r.getString("demand_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),r.getString("state"),r.getInt("submission_no"),r.getLong("version"),r.getTimestamp("submitted_at")==null?null:instant(r,"submitted_at"),r.getString("decision_ref")),uuid(id)).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
+        return jdbc.query(readOnly?"SELECT * FROM cooperations WHERE id=?":"SELECT * FROM cooperations WHERE id=? FOR UPDATE",(r,n)->new CooperationDto(r.getString("id"),r.getString("demand_id"),r.getString("school_org_id"),r.getString("enterprise_org_id"),r.getString("term_id"),r.getString("state"),r.getInt("submission_no"),r.getLong("version"),r.getTimestamp("submitted_at")==null?null:instant(r,"submitted_at"),r.getString("decision_ref")),uuid(id)).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
     }
     private CooperationDto owned(String id,String org,boolean school) {
         var c=read(id);
