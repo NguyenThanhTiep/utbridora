@@ -74,9 +74,6 @@ app:
       attestation-secret: ${SIGNATURE_ATTESTATION_SECRET:}
       trust-anchors-dir: ${SIGNATURE_TRUST_ANCHORS_DIR:}
   matching:
-    advisory:
-      enabled: ${AI_ADVISORY_ENABLED:false}
-      worker-enabled: ${AI_ADVISORY_WORKER_ENABLED:false}
     semantic:
       # Optional school-only shadow processing; no public API or canonical score changes.
       enabled: ${AI_MATCHING_ENABLED:false}
@@ -120,6 +117,19 @@ app:
       password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   demo:
     allow-org-verification: ${ALLOW_DEMO_VERIFICATION:false}
+  ai:
+    # Master switch for external cloud LLM calls (Gemini). Default false (fail-closed) for production safety.
+    external-llm-enabled: ${AI_EXTERNAL_LLM_ENABLED:false}
+    assistant:
+      # Do not persist raw free-form user prompts in assistant_learning_logs unless explicitly enabled.
+      log-query-text: ${ASSISTANT_LOG_QUERY_TEXT:false}
+    task-planner:
+      provider: ${AI_TASK_PLANNER_PROVIDER:gemini}
+      gemini-api-key: ${AI_GEMINI_API_KEY:}
+      gemini-model: ${AI_GEMINI_MODEL:gemini-3.5-flash-lite}
+      ollama-base-url: ${AI_OLLAMA_BASE_URL:http://host.docker.internal:11434}
+      ollama-model: ${AI_OLLAMA_MODEL:qwen2.5:7b}
+      timeout-ms: ${AI_TASK_PLANNER_TIMEOUT_MS:20000}
 management:
   health:
     mail:

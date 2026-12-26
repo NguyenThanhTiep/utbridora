@@ -79,6 +79,9 @@ test('explicit row identities preserve repeated labels across reordering',async(
 test('mentor report labels use authorized projections and clear identity when source changes',async({page})=>{
  await base(page);let hidden=false;
  await page.route('**/api/v1/t3/case-labels?**',route=>route.fulfill({json:[{caseId:'00000000-0000-4000-8000-000000000301',displayName:hidden?null:'Sinh viên được phép',studentCode:hidden?null:'SV001',enterpriseName:'Doanh nghiệp thử',termCode:'HK1-2027',state:'IN_PROGRESS'}]}));
- await page.goto(entry+'?mode=mentor');const select=page.getByRole('tablist',{name:'Chọn sinh viên xem báo cáo',exact:true});await expect(select).toContainText('Sinh viên được phép · MSSV SV001 · Doanh nghiệp thử · HK1-2027');
- hidden=true;await page.reload();await expect(select).toContainText('Doanh nghiệp thử · HK1-2027');await expect(select).not.toContainText('Sinh viên được phép');await expect(select).not.toContainText('SV001');
+ await page.goto(entry+'?mode=mentor');const select=page.getByRole('tablist',{name:'Chọn sinh viên xem báo cáo',exact:true});
+ await expect(select.getByRole('tab')).toHaveText('Sinh viên được phép');
+ hidden=true;await page.reload();
+ await expect(select.getByRole('tab')).toHaveText('Hồ sơ #000301');
+ await expect(select).not.toContainText('Sinh viên được phép');await expect(select).not.toContainText('SV001');
 });

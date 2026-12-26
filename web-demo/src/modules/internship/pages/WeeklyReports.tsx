@@ -2,6 +2,7 @@ import {caseStateLabel} from '../displayLabels';
 import { DateInput } from '../../../ui/DateInput';
 import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useRef, useState, type Ref } from 'react';
+import { api } from '../../../api';
 import { Icon } from '../../../components';
 import { useReveal } from '../../../useReveal';
 import { accessLost, workflowError, workflowPages, workflowRead } from '../workflow-api';
@@ -15,8 +16,8 @@ import '../styles.css';
 import '../../workspace-ui/enterprise-workspace.css';
 
 const reportStatus = (state: string) => ({DRAFT: 'Bản nháp', SUBMITTED: 'Đã nộp', REVIEWED: 'Đã nhận xét'} as Record<string,string>)[state] || state;
-type CaseLabel={caseId:string;displayName:string|null;studentCode:string|null;enterpriseName:string;termCode:string;state:string};
-const caseLabel=(row:CaseLabel)=>[row.displayName,row.studentCode?'MSSV '+row.studentCode:null,row.enterpriseName,row.termCode,caseStateLabel(row.state)].filter(Boolean).join(' · ');
+type StudentIdentity = { name?: string; code?: string };
+type CaseLabel = { caseId: string; displayName: string | null; studentCode: string | null };
 import './task-workbench.css';
 import { StudentWeeklyReports } from './StudentWeeklyReports';
 import { canLeaveDemand } from '../../cooperation/navigation';
@@ -31,11 +32,12 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
 }) {
   const focusedCase=useNoticeFocus('case');
   const [caseLabels,setCaseLabels]=useState<Record<string,string>>({});
+  const [caseIdentities,setCaseIdentities]=useState<Record<string,StudentIdentity>>({});
   const guided = !student && !!groupId;
   const [choices, setChoices] = useState(caseIds || []), [caseId, setCaseId] = useState(guided ? '' : caseIds?.[0] || ''), [lookup, setLookup] = useState('');
   const reveal = useReveal();
   const shellRef = useRef<HTMLElement>(null);
-  const [caseNames, setCaseNames] = useState<Record<string, string>>({});
+  const [rosterIdentities, setRosterIdentities] = useState<Record<string, StudentIdentity>>({});
   const [rosterBusy, setRosterBusy] = useState(guided);
   const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [message, setMessage] = useState(''), [attempt, setAttempt] = useState(0), [lookupId, setLookupId] = useState('');
@@ -43,16 +45,17 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
   const [lookupBusy, setLookupBusy] = useState(false), [choicesBusy, setChoicesBusy] = useState(false);
 
   useEffect(() => {
-    if (!groupId || student) { setCaseNames({}); setUserNames({}); return; }
+    setRosterIdentities({}); setUserNames({});
+    if (!groupId || student) return;
     const c = new AbortController(); setRosterBusy(true);
     void workflowRead<GroupRosterMeta>('/t3/groups/' + encodeURIComponent(groupId) + '/members', contextId, c.signal)
       .then(roster => {
         if (c.signal.aborted) return;
-        const map: Record<string, string> = {};
+        const map: Record<string, StudentIdentity> = {};
         for (const m of roster.members || []) {
-          if (m.caseId && (m.studentName?.trim() || m.studentCode?.trim())) map[m.caseId] = m.studentName?.trim() || m.studentCode!.trim();
+          if (m.caseId) map[m.caseId] = { name:m.studentName?.trim(), code:m.studentCode?.trim() };
         }
-        setCaseNames(map);
+        setRosterIdentities(map);
         setUserNames(roster.userNames || {});
       })
       .catch(() => { /* fallback to the student label if roster unavailable */ })
@@ -77,17 +80,17 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
   }, [caseIds, attempt,student,contextId]);
   useEffect(()=>{
     if(student)return;
-    const c=new AbortController();setCaseLabels({});
+    const c=new AbortController();setCaseIdentities({});
     const ids=choices.filter(id=>uuidPattern.test(id));
     void(async()=>{try{
-      const labels:Record<string,string>={};
+      const identities:Record<string,StudentIdentity>={};
       for(let start=0;start<ids.length;start+=50){
         const batch=ids.slice(start,start+50),rows=await workflowRead<CaseLabel[]>('/t3/case-labels?caseIds='+batch.join(','),contextId,c.signal);
         if(c.signal.aborted)return;
         if(rows.some(row=>!batch.includes(row.caseId))){denied();return;}
-        for(const row of rows)labels[row.caseId]=caseLabel(row);
+        for(const row of rows)identities[row.caseId]={name:row.displayName?.trim(),code:row.studentCode?.trim()};
       }
-      if(!c.signal.aborted)setCaseLabels(labels);
+      if(!c.signal.aborted)setCaseIdentities(identities);
     }catch(error){if(!c.signal.aborted&&accessLost(error))denied();}})();
     return()=>c.abort();
   },[student,contextId,choices.join('|')]);
@@ -111,7 +114,10 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     return () => c.abort();
   }, [lookupId, attempt, student]);
 
-  const studentLabel = (id: string) => caseLabels[id] || caseNames[id] || (guided ? `Sinh viên ${choices.indexOf(id) + 1}` : 'Hồ sơ #' + id.slice(-6).toUpperCase());
+  const studentName = (id: string) => caseIdentities[id]?.name || rosterIdentities[id]?.name;
+  const studentCode = (id: string) => caseIdentities[id]?.code || rosterIdentities[id]?.code;
+  const studentLabel = (id: string) => (student ? caseLabels[id] : studentName(id) || studentCode(id))
+    || (guided ? `Sinh viên ${choices.indexOf(id) + 1}` : 'Hồ sơ #' + id.slice(-6).toUpperCase());
   const reviewerLabel = (id: string) => userNames[id] || ('Mentor #' + id.slice(-6).toUpperCase());
   const usePills = !guided && !student && choices.length > 0 && choices.length <= 8;
   const activeCase = choices.includes(caseId) ? caseId : '';
@@ -129,7 +135,6 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
       <header className="wr-topbar" ref={reveal.ref}>
         <div className="wr-topbar__title">
           <h3 data-report-step-heading={guided && !activeCase ? true : undefined} tabIndex={guided && !activeCase ? -1 : undefined}>Báo cáo tuần</h3>
-          {mentor&&<a href="/workspace/operations" onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>Nhận xét báo cáo của nhiều sinh viên</a>}
           <p className="wr-topbar__sub">
             {student
               ? 'Tạo, cập nhật và nộp báo cáo tiến độ thực tập theo từng tuần.'
@@ -138,6 +143,9 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
                 : 'Chưa có sinh viên nào trong phạm vi báo cáo.'}
           </p>
         </div>
+        {mentor && <a className="wr-bulk-link" href="/workspace/operations" onClick={e=>{if(!canLeaveDemand())e.preventDefault();}}>
+          Nhận xét báo cáo của nhiều sinh viên <Icon name="arrow-right" size={16}/>
+        </a>}
         {!guided && !usePills && choices.length > 0 && (
           <label className="wr-select-wrap">
             <span>{student ? 'Hồ sơ thực tập' : 'Sinh viên'}</span>
@@ -153,14 +161,17 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     {message && <p role="alert">{message}</p>}
 
     {guided && !activeCase && (
-      <section className="wr-step" aria-label="Chọn sinh viên">
+      <section className="wr-step wr-student-picker" aria-label="Chọn sinh viên">
         {(choicesBusy || rosterBusy) && <p role="status" className="wr-muted">Đang tải sinh viên…</p>}
         {!choicesBusy && !rosterBusy && !message && choices.length === 0 && <p className="wr-muted">Nhóm chưa có sinh viên để xem báo cáo.</p>}
         {!rosterBusy && choices.length > 0 && <div className="wr-step-list">
           {choices.map(id => (
             <button key={id} type="button" className="secondary wr-step-choice" disabled={sharing} onClick={() => selectCase(id)}>
               <span className="wr-step-choice__icon"><Icon name="user" size={18}/></span>
-              <strong>{studentLabel(id)}</strong>
+              <span className="wr-step-choice__label">
+                <strong>{studentLabel(id)}</strong>
+                {studentName(id) && studentCode(id) && <small className="wr-student-code">MSSV {studentCode(id)}</small>}
+              </span>
               <Icon name="chevron-right" size={17}/>
             </button>
           ))}
@@ -381,6 +392,7 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
   const [revision, setRevision] = useState(''), [refresh, setRefresh] = useState(0), [message, setMessage] = useState(''), [loading, setLoading] = useState(true);
   const [completedWork, setCompletedWork] = useState(''), [difficulties, setDifficulties] = useState(''), [nextPlan, setNextPlan] = useState('');
   const [dirty, setDirty] = useState(false), [comment, setComment] = useState(''), [reason, setReason] = useState('');
+  const [aiReviewBusy, setAiReviewBusy] = useState(false), [aiReviewNote, setAiReviewNote] = useState('');
   const [review, setReview] = useState<ReportReview | null>(null), [reviewError, setReviewError] = useState('');
   const [evidence, setEvidence] = useState<string[]>([]), [upload, setUpload] = useState<File | null>(null), [uploadReset, setUploadReset] = useState(0);
   const command = useWorkflowCommand(contextId, denied);
@@ -577,9 +589,24 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
       {mentor && isCurrent && view.state === 'SUBMITTED' && (
         <form className="t3-mentor-review wr-mentor-form" onSubmit={event => {
           event.preventDefault(); if (current && textWithin(comment, 1, 2000)) command.run('/t3/reports/' + reportId + '/reviews',
-            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); done(); });
+            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); setAiReviewNote(''); done(); });
         }}>
           <fieldset disabled={blocked}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+              <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
+                setAiReviewBusy(true); setAiReviewNote('');
+                const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
+                void api<{ mode: string; comment: string; privacySummary?: string }>(
+                  '/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft',
+                  { method: 'POST', headers },
+                ).then(res => {
+                  setComment(res.comment);
+                  setAiReviewNote(res.privacySummary || 'Đã tạo gợi ý nhận xét. Hãy xem lại trước khi gửi.');
+                }).catch(err => setAiReviewNote(workflowError(err)))
+                  .finally(() => setAiReviewBusy(false));
+              }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
+              {aiReviewNote && <small role="status" className="wr-muted">{aiReviewNote}</small>}
+            </div>
             <label>Nhận xét báo cáo<textarea required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
             <button disabled={!textWithin(comment, 1, 2000)}>Gửi nhận xét báo cáo</button>
           </fieldset>

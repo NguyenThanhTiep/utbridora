@@ -1,3 +1,4 @@
+.chat-reference { --chat-header-gradient: linear-gradient(115deg, #055d73 0%, #007f86 57%, #04556b 100%); }
 .chat-composer-mark { display: none; }
 .chat-day-divider time { display: inline-flex; align-items: center; gap: 7px; }
 @media (min-width: 1000px) {
@@ -6,7 +7,7 @@
   #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header {
     position: relative; isolation: isolate; overflow: hidden; min-height: 86px; box-sizing: border-box;
     padding: 17px 25px; border-radius: 22px 22px 0 0; border-color: #087587;
-    background: linear-gradient(115deg, #055d73 0%, #007f86 57%, #04556b 100%); color: #fff;
+    background: var(--chat-header-gradient); color: #fff;
   }
   #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header::before,
   #root#root .ux7-lumen-scope .chat-reference .chat-conversation-header::after {
@@ -71,4 +72,67 @@
   #root#root .ux7-lumen-scope .chat-reference .chat-at-button { border-left: 1px solid #b7d4df; border-radius: 0; padding-left: 20px; }
   #root#root .ux7-lumen-scope .chat-reference .chat-compose-options .chat-at-button { font-size: 21px; }
   #root#root .ux7-lumen-scope .chat-reference .chat-context-panel { border-color: #b3dce4; border-radius: 18px; background: #f9fdff; }
+}
+#root#root .chat-bot-panel--mentor .chat-bot-panel-head strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-bot-mentor-form, .chat-bot-mentor-result {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chat-bot-mentor-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chat-bot-mentor-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #174258;
+  font-weight: 600;
+}
+
+.chat-bot-mentor-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.chat-bot-mentor-group strong {
+  margin-inline-start: 6px;
+}
+
+.chat-bot-mentor-result {
+  padding: 12px;
+  border: 1px solid #b7dfe0;
+  border-radius: 12px;
+  background: #faffff;
+  color: #174258;
+}
+
+.chat-bot-mentor-result a {
+  color: #086a6f;
+  font-weight: 650;
+}
+
+.chat-bot-mentor-steps {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-inline-start: 22px;
+  color: #174258;
+  font-size: 13px;
 }

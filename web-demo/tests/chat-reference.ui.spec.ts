@@ -5,7 +5,9 @@ const hr='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',roomId='44444444-4444-4444-8444-
 const group='33333333-3333-4333-8333-333333333333',messageId='55555555-5555-4555-8555-555555555555';
 const assignmentId='66666666-6666-4666-8666-666666666666',taskId='77777777-7777-4777-8777-777777777777';
 
-async function reference(page:Page,width:number) {
+const progressSummary='Nhóm có 5 sinh viên và 19 lượt giao việc quá hạn.';
+
+async function reference(page:Page,width:number,withProgress=false) {
   await page.setViewportSize({width,height:1000});
   await page.addInitScript(()=>Object.defineProperty(window,'EventSource',{value:class {addEventListener(){}close(){}}}));
   const members=[{userId:self,displayLabel:'DC1426121001B',canMention:true},
@@ -19,6 +21,11 @@ async function reference(page:Page,width:number) {
     if(path.endsWith('/auth/csrf'))return route.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'fixture'}});
     if(path.endsWith('/notification-center/status')||path.endsWith('/meetings/status'))return route.fulfill({json:{enabled:false}});
     if(path.endsWith('/collaboration/status'))return route.fulfill({json:{enabled:true}});
+    if(path.endsWith('/ai-progress') && withProgress) return route.fulfill({json:{
+      groupId:group,totalAssignments:31,newCount:4,inProgressCount:8,submittedCount:6,revisionCount:7,completedCount:6,overdueCount:19,
+      summaryText:progressSummary,students:Array.from({length:5},(_,index)=>({caseId:String(index),displayLabel:`Sinh viên ${index+1}`,
+        openCount:index,submittedCount:2,revisionCount:1,completedCount:3,overdueCount:index})),
+    }});
     const room={id:roomId,state:'OPEN',version:1,latestSequence:2,lastReadSequence:2,readCursorVersion:1,unreadCount:0,
       capabilities:['READ','SEND_TEXT','SEND_FILE','REPLY','MENTION']};
     if(path.endsWith('/collaboration/conversations'))return route.fulfill({headers:{'X-Group-Peer-Read-Through':'2'},json:room});
@@ -37,13 +44,46 @@ async function reference(page:Page,width:number) {
     if(path.endsWith('/t3/tasks/'+taskId))return route.fulfill({json:task});
     return route.fulfill({json:{content:[],nextCursor:null}});
   });
-  await page.goto('/tests/fixtures/collaboration.html?title='+encodeURIComponent('Nhóm 1'));
+  const params=new URLSearchParams({title:'Nhóm 1'});
+  if(withProgress)params.set('contextId',assignmentId);
+  await page.goto('/tests/fixtures/collaboration.html?'+params);
   await page.getByRole('button',{name:'Mở trao đổi',exact:true}).click();
   // The fixture shell is capped at 1000px; the real desktop workspace uses the available width.
   await page.addStyleTag({content:'.panel{max-width:none!important}'});
   await expect(page.locator('.chat-message')).toHaveCount(2);
   return ()=>sends;
 }
+
+test('group progress uses chat colors and displays every student row at desktop and mobile widths',async({page})=>{
+  const sends=await reference(page,1440,true);
+  await page.getByRole('button',{name:'@chatbot',exact:true}).click();
+  await page.getByRole('button',{name:'Xem tiến độ nhóm',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Tóm tắt tiến độ từ chatbot',exact:true});
+  const list=panel.getByRole('list',{name:'Tiến độ theo sinh viên',exact:true});
+  await expect(list.getByRole('listitem')).toHaveCount(5);
+  const headerGradient=await page.locator('.chat-conversation-header').evaluate(node=>getComputedStyle(node).backgroundImage);
+  await expect(panel.locator('header')).toHaveCSS('background-image',headerGradient);
+  for(const width of [1440,390]){
+    await page.setViewportSize({width,height:1000});
+    await expect.poll(()=>list.evaluate(node=>node.scrollHeight-node.clientHeight)).toBe(0);
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await panel.getByRole('button',{name:'Đưa tóm tắt vào ô chat',exact:true}).click();
+  await expect(page.locator('.chat-composer textarea')).toHaveValue(progressSummary);
+  expect(sends()).toBe(0);
+});
+
+test('student Mentor chatbot command stays private and offers no invitation form', async ({ page }) => {
+  const sends = await reference(page, 390);
+  await expect(page.getByRole('button', { name: '@chatbot', exact: true })).toHaveCount(0);
+  await page.getByLabel('Nội dung tin nhắn').fill('@chatbot mời mentor private@example.test');
+  await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
+  const panel = page.getByRole('region', { name: 'Luồng hoạt động của Mentor' });
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
+  await expect(panel.getByLabel('Email Mentor')).toHaveCount(0);
+  await expect(page.getByLabel('Nội dung tin nhắn')).toBeEmpty();
+  expect(sends()).toBe(0);
+});
 
 for(const width of [1440,1920])test(`reference chat desktop ${width}: header, thread, composer, resource and roster`,async({page},testInfo)=>{
   const sends=await reference(page,width);

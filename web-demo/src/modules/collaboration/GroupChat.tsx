@@ -15,6 +15,10 @@ import { GroupMeetings } from './GroupMeetings';
 import {NotificationHub,useNotificationCenter} from '../notifications/NotificationHub';
 import {useNoticeFocus} from '../notifications/useNoticeFocus';
 import { readMeetingResume } from './meetingResume';
+import { AiTaskPlanner, readGroupAiProgress, type GroupProgressSummary } from '../internship/pages/AiTaskPlanner';
+import { ChatMentorInvitation, type MentorInvitationScope } from './ChatMentorInvitation';
+const CHATBOT_USER_ID = '__utbridora_chatbot__';
+const CHATBOT_MEMBER: Member = { userId: CHATBOT_USER_ID, displayLabel: 'chatbot', canMention: true };
 
 type Room = { id: string; state: string; version: number; latestSequence: number; lastReadSequence: number; readCursorVersion: number; unreadCount: number; capabilities: string[]; pinnedMessage?: Message | null; lastRecallVersion?: number };
 type StaffRole = 'HR' | 'MENTOR' | 'SCREENING_MANAGER' | 'SCREENING_INTERVIEWER' | 'SCREENING_ASSESSOR';
@@ -30,6 +34,13 @@ type InboxItem = { id: string; safeTitle: string; createdAt: string; readAt: str
 type ConversationContext = { title: string; subtitle?: string; onOpenTasks?: () => void; onOpenReports?: () => void; reportsHref?: string; onOpenMeetings?: () => void };
 type DraftMention = { id: string; start: number; end: number };
 const searchable = (text: string) => text.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
+function mentorCommand(text: string) {
+  const match = /^@chatbot\s+(\S+\s+mentor)(?:\s+([\s\S]*))?$/iu.exec(text.trim());
+  if (!match) return null;
+  const action = searchable(match[1]).replace(/\s+/gu, ' ');
+  if (!['moi mentor', 'tao mentor', 'luong mentor'].includes(action)) return null;
+  return { email: action === 'moi mentor' ? match[2]?.trim() || '' : '' };
+}
 const mentionToken = /(@\{[0-9a-f-]{36}\})/gi;
 const chatTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' });
 const chatDateTime = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' });
@@ -55,7 +66,7 @@ function ReplyPreview({message, name, text}: {message?: Message; name?: string; 
     : <span>Nội dung trả lời không có trong phạm vi đang xem.</span>}</span>;
 }
 
-export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType = 'GROUP', contextId, onBusyChange, disabled=false, view, embedded=false, visible=true, reportsHref, conversationContext }: { userId: string; viewerName?: string; groupId?: string; groupTitle?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION'; contextId?: string; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean; visible?: boolean; reportsHref?: string; conversationContext?: ConversationContext }) {
+export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType = 'GROUP', contextId, mentorInvitationScope, onOpenTasks, onBusyChange, disabled=false, view, embedded=false, visible=true, reportsHref, conversationContext }: { userId: string; viewerName?: string; groupId?: string; groupTitle?: string; ownerType?: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION'; contextId?: string; mentorInvitationScope?: MentorInvitationScope; onOpenTasks?: () => void; onBusyChange?: (busy:boolean)=>void; disabled?:boolean; view?: ConversationView; embedded?: boolean; visible?: boolean; reportsHref?: string; conversationContext?: ConversationContext }) {
   const center=useNotificationCenter(userId),meetingFocus=useNoticeFocus('meeting');
   const [enabled, setEnabled] = useState<boolean|null>(null), [open, setOpen] = useState(embedded);
   const [localView, setLocalView] = useState<ConversationView>('chat');
@@ -144,7 +155,8 @@ export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType =
   ];
   const roomContent = <>
     {calendarBusy && activeView !== 'meetings' && <Notice title="Lịch họp đang hoạt động">Phiên họp hoặc nội dung đang soạn được giữ nguyên. Mở Lịch họp để tiếp tục.</Notice>}
-    {owner && <fieldset disabled={disabled} className="chat-boundary"><ChatRoom key={`${ownerType}:${userId}:${owner}:${contextId || ''}`} ownerType={ownerType} userId={userId} viewerName={viewerName} groupId={owner} groupTitle={title} contextId={contextId} view={activeView} chatVisible={visible && activeView === 'chat'} calendarDisabled={groupBusy} onCalendarBusyChange={setCalendarBusy} onChatBusyChange={setChatBusy} onPendingChange={setChatPending} reportsHref={reportsHref || conversationContext?.reportsHref} /></fieldset>}
+    {owner && <fieldset disabled={disabled} className="chat-boundary"><ChatRoom key={`${ownerType}:${userId}:${owner}:${contextId || ''}`} ownerType={ownerType} userId={userId} viewerName={viewerName} groupId={owner} groupTitle={title} contextId={contextId}
+      mentorInvitationScope={disabled ? undefined : mentorInvitationScope} onOpenTasks={onOpenTasks} view={activeView} chatVisible={visible && activeView === 'chat'} calendarDisabled={groupBusy} onCalendarBusyChange={setCalendarBusy} onChatBusyChange={setChatBusy} onPendingChange={setChatPending} reportsHref={reportsHref || conversationContext?.reportsHref} /></fieldset>}
     <div hidden={activeView !== 'notifications'}>{center?.enabled?<NotificationHub key={userId} userId={userId} embedded disabled={disabled}/>:<><NotificationPreferences key={"preferences:"+userId} onBusyChange={setPreferencesBusy}/><Inbox key={userId}/></>}</div>
   </>;
   return <section className="panel collaboration-chat ux7-lumen-scope" aria-label="Trao đổi nhóm">
@@ -161,7 +173,7 @@ export function GroupChat({ userId, viewerName, groupId, groupTitle, ownerType =
   </section>;
 }
 
-function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextId, view, chatVisible, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange, reportsHref }: { userId: string; viewerName?: string; groupId: string; groupTitle?: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION'; contextId?: string; view: ConversationView; chatVisible: boolean; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void; reportsHref?: string }) {
+function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextId, mentorInvitationScope, onOpenTasks, view, chatVisible, calendarDisabled, onCalendarBusyChange, onChatBusyChange, onPendingChange, reportsHref }: { userId: string; viewerName?: string; groupId: string; groupTitle?: string; ownerType: 'GROUP' | 'SCREENING_CASE' | 'FREELANCE_AGREEMENT' | 'FREELANCE_APPLICATION'; contextId?: string; mentorInvitationScope?: MentorInvitationScope; onOpenTasks?: () => void; view: ConversationView; chatVisible: boolean; calendarDisabled: boolean; onCalendarBusyChange: (busy: boolean) => void; onChatBusyChange:(busy:boolean)=>void; onPendingChange:(busy:boolean)=>void; reportsHref?: string }) {
   const contextPanelId=useId(), [rosterOpen,setRosterOpen]=useState(false);
   const rosterToggle=useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -254,11 +266,25 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
   const [pending, setPending] = useState<{ key: string; body: MessageInput } | null>(null), [sending, setSending] = useState(false);
   const [files, setFiles] = useState<ChatFileSelection>({ ids: [], ready: true }), [fileBatch, setFileBatch] = useState(0), [memberCursor, setMemberCursor] = useState<string | null>(null);
   const [membersBusy, setMembersBusy] = useState(false);
+  const canUseChatbot = ownerType === 'GROUP' && !!contextId;
+  const [mentorInvitationLocked, setMentorInvitationLocked] = useState(false);
+  const inviteScope = canUseChatbot && mentorInvitationScope?.contextId === contextId
+    && mentorInvitationScope?.groupId === groupId && room?.capabilities.includes('SEND_TEXT') ? mentorInvitationScope : undefined;
+  const [chatbotPanel, setChatbotPanel] = useState<
+    | { kind: 'help' }
+    | { kind: 'mentor'; email: string }
+    | { kind: 'planner'; initialText: string; runId: number; autoRun: boolean }
+    | { kind: 'progress'; viewMode: 'overview' | 'due' | 'reviews'; loading: boolean; data?: GroupProgressSummary; error?: string }
+    | null
+  >(null);
   const query = caret === null || pending ? null : /(?:^|\s)@([^@{}\n]{0,80})$/u.exec(draft.slice(0,caret));
   const mentionStart = query && caret !== null ? caret - query[1].length - 1 : -1;
   const mentionOpen = !!query && !inlineMentions.some(mention => mention.start === mentionStart);
-  const suggestions = mentionOpen ? members.filter(member => member.canMention && member.userId !== userId
-    && searchable(nameFor(member.userId)).includes(searchable(query[1].trim()))).slice(0,8) : [];
+  const queryTerm = query ? searchable(query[1].trim()) : '';
+  const showChatbotSuggestion = canUseChatbot && mentionOpen && (!queryTerm || 'chatbot'.includes(queryTerm) || 'ai'.includes(queryTerm));
+  const memberSuggestions = mentionOpen ? members.filter(member => member.canMention && member.userId !== userId
+    && searchable(nameFor(member.userId)).includes(queryTerm)).slice(0, 8) : [];
+  const suggestions = showChatbotSuggestion ? [CHATBOT_MEMBER, ...memberSuggestions].slice(0, 8) : memberSuggestions;
   const suggestionIndex = Math.min(activeSuggestion, suggestions.length - 1);
   const foundMessages = findText.trim() ? messages.filter(message => searchable(visibleText(message)).includes(searchable(findText.trim()))) : messages;
   const messagesById = new Map(messages.map(message => [message.id, message]));
@@ -289,11 +315,57 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
   }
   function chooseMention(member: Member) {
     if (caret === null || mentionStart < 0) return;
+    if (member.userId === CHATBOT_USER_ID) {
+      const label = '@chatbot', end = mentionStart + label.length;
+      editDraft(draft.slice(0, mentionStart) + label + ' ' + draft.slice(caret), end + 1);
+      setCaret(null);
+      requestAnimationFrame(() => { composer.current?.focus(); composer.current?.setSelectionRange(end + 1, end + 1); });
+      return;
+    }
     const label = '@' + nameFor(member.userId), end = mentionStart + label.length;
     const retained = editDraft(draft.slice(0,mentionStart) + label + ' ' + draft.slice(caret), end + 1);
     setInlineMentions([...retained, { id: member.userId, start: mentionStart, end }]);
     setCaret(null);
     requestAnimationFrame(() => { composer.current?.focus(); composer.current?.setSelectionRange(end + 1,end + 1); });
+  }
+  function triggerChatbotCommand(commandText: string) {
+    const mentor = ownerType === 'GROUP' ? mentorCommand(commandText) : null;
+    if (mentor) {
+      setChatbotPanel({ kind: 'mentor', email: inviteScope ? mentor.email : '' });
+      return;
+    }
+    if (!canUseChatbot || !contextId) return;
+    const body = commandText.replace(/^@chatbot\b[\s:,-]*/i, '').trim();
+    const folded = searchable(body);
+    if (!body || /^(help|huong dan|giup|lenh)$/.test(folded)) {
+      setChatbotPanel({ kind: 'help' });
+      return;
+    }
+    const progress = [
+      { pattern: /^(nhac han|qua han|sap het han|deadline|han nop|due|remind)\b/, viewMode: 'due', error: 'Chưa tải được danh sách việc sắp đến hạn.' },
+      { pattern: /^(cho duyet|cho nhan xet|bai nop|can duyet|review|pending)\b/, viewMode: 'reviews', error: 'Chưa tải được danh sách bài chờ nhận xét.' },
+      { pattern: /^(tien do|tom tat|tong hop|bao cao tien do|status|progress)\b/, viewMode: 'overview', error: 'Chưa tải được tiến độ nhóm lúc này.' },
+    ] as const;
+    const requested = progress.find(item => item.pattern.test(folded));
+    if (requested) {
+      const panel = { kind: 'progress', viewMode: requested.viewMode, loading: true } as const;
+      setChatbotPanel(panel);
+      void readGroupAiProgress(groupId, contextId)
+        .then(data => setChatbotPanel(current => current === panel ? { ...panel, loading: false, data } : current))
+        .catch(() => setChatbotPanel(current => current === panel ? { ...panel, loading: false, error: requested.error } : current));
+      return;
+    }
+    const stripped = body.replace(/^(?:chia viec|chia việc|giao viec|giao việc|phan cong|phân công|tao task|tạo task)[\s:,-]*/i, '').trim() || body;
+    setChatbotPanel({ kind: 'planner', initialText: stripped, runId: Date.now(), autoRun: stripped.length >= 5 });
+  }
+  function shareChatbotSummary(summaryText: string) {
+    setDraft(summaryText);
+    setInlineMentions([]);
+    setChatbotPanel(null);
+    requestAnimationFrame(() => {
+      composer.current?.focus();
+      composer.current?.setSelectionRange(summaryText.length, summaryText.length);
+    });
   }
   function insertAt() {
     const start = composer.current?.selectionStart ?? draft.length;
@@ -416,6 +488,14 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
   }
   async function send() {
     if (!room || sending || !pending && !files.ready) return;
+    if (!pending && (ownerType === 'GROUP' && mentorCommand(draft)
+      || canUseChatbot && files.ids.length === 0 && /^@chatbot\b/i.test(draft.trim()))) {
+      if (mentorInvitationLocked) return;
+      const cmd = draft.trim();
+      setDraft(''); setInlineMentions([]); setCaret(null);
+      triggerChatbotCommand(cmd);
+      return;
+    }
     const epoch = accessEpoch.current;
     const input = messageInput();
     if (!pending && (!input.text && files.ids.length === 0 || [...(input.text ?? '')].length > 4000)) return;
@@ -667,6 +747,108 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
     {room && detailMessage && !detailMessage.recalled && <MessageDetails key={detailMessage.id} roomId={room.id}
       message={detailMessage} text={visibleText(detailMessage)} sender={nameFor(detailMessage.senderId, detailMessage.senderLabel)}
       seen={detailMessage.sequence <= peerReadThrough} labelFor={nameFor} close={() => setDetailsId(null)} />}
+    {chatbotPanel?.kind === 'mentor' && <ChatMentorInvitation key={`${inviteScope?.contextId || ''}:${chatbotPanel.email}`}
+      scope={inviteScope} initialEmail={inviteScope ? chatbotPanel.email : ''} groupTitle={groupTitle || 'Nhóm thực tập hiện tại'}
+      close={() => setChatbotPanel(null)} share={shareChatbotSummary} onLockChange={setMentorInvitationLocked} />}
+    {canUseChatbot && contextId && chatbotPanel && chatbotPanel.kind !== 'mentor' && (
+      chatbotPanel.kind === 'planner' ? <div className="chat-bot-panel">
+        <AiTaskPlanner
+          key={chatbotPanel.runId}
+          groupId={groupId}
+          contextId={contextId}
+          initialRawText={chatbotPanel.initialText}
+          autoRun={chatbotPanel.autoRun}
+          compact
+          onShareSummary={shareChatbotSummary}
+          onViewBoard={onOpenTasks ? () => { setChatbotPanel(null); onOpenTasks(); } : undefined}
+          onClose={() => setChatbotPanel(null)}
+        />
+      </div> : chatbotPanel.kind === 'progress' ? <div className="chat-bot-panel chat-bot-panel--progress" role="region" aria-label="Tóm tắt tiến độ từ chatbot">
+        <header className="chat-bot-panel-head">
+          <strong>@chatbot · {chatbotPanel.viewMode === 'due' ? 'Việc quá hạn và sắp hết hạn' : chatbotPanel.viewMode === 'reviews' ? 'Bài nộp đang chờ nhận xét' : 'Tiến độ nhóm hiện tại'}</strong>
+          <button type="button" className="chat-bot-progress-close" aria-label="Đóng" onClick={() => setChatbotPanel(null)}><Icon name="close" size={18}/></button>
+        </header>
+        <div className="chat-bot-progress-body">
+        {chatbotPanel.loading ? <p role="status">Đang tổng hợp dữ liệu nhóm (0 token)…</p>
+          : chatbotPanel.error ? <p role="alert">{chatbotPanel.error}</p>
+          : chatbotPanel.data && <>
+            {chatbotPanel.viewMode === 'due' ? <>
+              {(chatbotPanel.data.dueAlerts?.length ?? 0) === 0
+                ? <p>Hiện chưa có nhiệm vụ nào quá hạn hoặc sắp đến hạn trong 48 giờ tới.</p>
+                : <ul className="chat-bot-student-list" aria-label="Nhiệm vụ cần nhắc hạn">
+                    {chatbotPanel.data.dueAlerts!.map((alert, i) => <li key={alert.taskId + '-' + i} className="chat-bot-student-row">
+                      <div>
+                        <strong>{alert.title}</strong>
+                        <small style={{ display: 'block', color: '#475569' }}>{alert.assigneeLabel} · Hạn {new Date(alert.dueAt).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+                      </div>
+                      <span className={'chat-bot-alert-badge' + (alert.overdue ? ' is-overdue' : '')}>{alert.overdue ? 'Quá hạn' : 'Sắp hết hạn'}</span>
+                    </li>)}
+                  </ul>}
+              <div className="chat-bot-actions">
+                {chatbotPanel.data.reminderDraft && <button type="button" className="chat-bot-progress-share" onClick={() => shareChatbotSummary(chatbotPanel.data!.reminderDraft!)}>Đưa tin nhắn nhắc hạn vào ô chat <Icon name="arrow-right" size={16}/></button>}
+                <button type="button" className="secondary" onClick={() => setChatbotPanel({ ...chatbotPanel, viewMode: 'overview' })}>Xem tổng quan</button>
+                <button type="button" className="secondary" onClick={() => setChatbotPanel({ ...chatbotPanel, viewMode: 'reviews' })}>Bài chờ nhận xét ({chatbotPanel.data.pendingReviews?.length ?? 0})</button>
+              </div>
+            </> : chatbotPanel.viewMode === 'reviews' ? <>
+              {(chatbotPanel.data.pendingReviews?.length ?? 0) === 0
+                ? <p>Hiện không có bài nộp nào đang chờ nhận xét.</p>
+                : <ul className="chat-bot-student-list" aria-label="Bài nộp chờ nhận xét">
+                    {chatbotPanel.data.pendingReviews!.map((rev, i) => <li key={rev.taskId + '-' + i} className="chat-bot-student-row">
+                      <div>
+                        <strong>{rev.title}</strong>
+                        <small style={{ display: 'block', color: '#475569' }}>{rev.assigneeLabel} · Hạn {new Date(rev.dueAt).toLocaleDateString('vi-VN')}</small>
+                      </div>
+                      <span className="chat-bot-alert-badge">Chờ nhận xét</span>
+                    </li>)}
+                  </ul>}
+              <div className="chat-bot-actions">
+                <button type="button" className="secondary" onClick={() => setChatbotPanel({ ...chatbotPanel, viewMode: 'overview' })}>Xem tổng quan</button>
+                <button type="button" className="secondary" onClick={() => setChatbotPanel({ ...chatbotPanel, viewMode: 'due' })}>Việc sắp hết hạn ({chatbotPanel.data.dueAlerts?.length ?? 0})</button>
+              </div>
+            </> : <>
+              <p>{chatbotPanel.data.summaryText}</p>
+              <div className="chat-bot-progress-grid">
+                <div className="chat-bot-progress-stat" data-tone="complete"><span>Hoàn thành</span><strong>{chatbotPanel.data.completedCount}</strong></div>
+                <div className="chat-bot-progress-stat"><span>Chờ nhận xét</span><strong>{chatbotPanel.data.submittedCount}</strong></div>
+                <div className="chat-bot-progress-stat"><span>Đang làm</span><strong>{chatbotPanel.data.inProgressCount}</strong></div>
+                <div className="chat-bot-progress-stat" data-tone="revision"><span>Cần sửa</span><strong>{chatbotPanel.data.revisionCount}</strong></div>
+                <div className="chat-bot-progress-stat" data-tone="overdue"><span>Quá hạn</span><strong>{chatbotPanel.data.overdueCount}</strong></div>
+              </div>
+              {chatbotPanel.data.students.length > 0 && <ul className="chat-bot-student-list" aria-label="Tiến độ theo sinh viên">
+                {chatbotPanel.data.students.map(st => <li key={st.caseId} className="chat-bot-student-row">
+                  <strong>{st.displayLabel}</strong>
+                  <div className="chat-bot-student-counts">
+                    <span>Mở <b>{st.openCount}</b></span>
+                    <span>Chờ nhận xét <b>{st.submittedCount}</b></span>
+                    <span>Cần sửa <b>{st.revisionCount}</b></span>
+                    <span data-tone="complete">Hoàn thành <b>{st.completedCount}</b></span>
+                    {st.overdueCount > 0 && <span data-tone="overdue">Quá hạn <b>{st.overdueCount}</b></span>}
+                  </div>
+                </li>)}
+              </ul>}
+              <div className="chat-bot-actions">
+                <button type="button" className="chat-bot-progress-share" onClick={() => shareChatbotSummary(chatbotPanel.data!.summaryText)}>Đưa tóm tắt vào ô chat <Icon name="arrow-right" size={16}/></button>
+                <button type="button" className="secondary" onClick={() => setChatbotPanel({ ...chatbotPanel, viewMode: 'due' })}>Nhắc hạn ({chatbotPanel.data.dueAlerts?.length ?? 0})</button>
+                <button type="button" className="secondary" onClick={() => setChatbotPanel({ ...chatbotPanel, viewMode: 'reviews' })}>Chờ nhận xét ({chatbotPanel.data.pendingReviews?.length ?? 0})</button>
+              </div>
+            </>}
+          </>}
+        </div>
+      </div> : <div className="chat-bot-panel" role="region" aria-label="Hướng dẫn dùng chatbot">
+        <div className="chat-bot-panel-head">
+          <strong>@chatbot · Trợ lý phân công và tiến độ</strong>
+          <button type="button" className="secondary" onClick={() => setChatbotPanel(null)}>Đóng</button>
+        </div>
+        <p>Các lệnh nhanh: <strong>@chatbot chia việc: &lt;danh sách việc&gt;</strong> để AI tách và phân công, <strong>@chatbot tiến độ</strong> để xem tổng quan, <strong>@chatbot nhắc hạn</strong> để lọc việc quá hạn và soạn tin nhắn nhắc, hoặc <strong>@chatbot chờ duyệt</strong> để xem bài nộp chờ nhận xét.</p>
+        <div className="chat-bot-actions">
+          <button type="button" className="t5-btn-teal" onClick={() => setChatbotPanel({ kind: 'planner', initialText: '', runId: Date.now(), autoRun: false })}>Mở trợ lý AI chia việc</button>
+          <button type="button" className="secondary" onClick={() => triggerChatbotCommand('@chatbot tiến độ')}>Xem tiến độ nhóm</button>
+          <button type="button" className="secondary" onClick={() => triggerChatbotCommand('@chatbot nhắc hạn')}>Việc sắp hết hạn</button>
+          <button type="button" className="secondary" onClick={() => triggerChatbotCommand('@chatbot chờ duyệt')}>Bài chờ nhận xét</button>
+          {inviteScope && <button type="button" className="secondary" onClick={() => triggerChatbotCommand('@chatbot mời mentor')}>Mời và tạo tài khoản Mentor</button>}
+        </div>
+      </div>
+    )}
     {room?.capabilities.includes('SEND_TEXT') ? <form onSubmit={e => { e.preventDefault(); void send(); }} className="chat-composer">
       {reply && <div className="chat-reply-active">{quote(reply)}<button type="button" className="secondary" disabled={!!pending} onClick={() => setReply(null)}>Bỏ trả lời</button></div>}
       <div className="chat-compose-line"><label><span className="chat-compose-label">Nội dung tin nhắn</span><span className="chat-composer-mark" aria-hidden="true"><Icon name="chat" size={21}/></span><textarea ref={composer} aria-label="Nội dung tin nhắn" placeholder="Nhập tin nhắn cho nhóm…" value={draft} readOnly={!!pending}
@@ -695,7 +877,7 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
           }
         }} /></label><button className="chat-send" type="submit" title={sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'} disabled={sending || !canSend}><Icon name="arrow-right" size={21}/><span className={sending||pending?'':'chat-compose-label'}>{sending ? 'Đang gửi…' : pending ? 'Thử gửi lại' : 'Gửi tin nhắn'}</span></button></div>
       {mentionOpen && <div className="chat-mention-popup"><ul id={suggestionId} role="listbox" aria-label="Gợi ý thành viên">
-        {suggestions.map((member,index) => <li key={member.userId} role="option" aria-selected={index === suggestionIndex} id={suggestionId + '-' + index} onMouseDown={event => event.preventDefault()} onClick={() => chooseMention(member)}>{nameFor(member.userId)}</li>)}
+        {suggestions.map((member,index) => <li key={member.userId} role="option" aria-selected={index === suggestionIndex} id={suggestionId + '-' + index} onMouseDown={event => event.preventDefault()} onClick={() => chooseMention(member)}>{member.userId === CHATBOT_USER_ID ? <span className="chat-mention-chatbot"><strong>@chatbot</strong><small>AI chia việc và tiến độ</small></span> : nameFor(member.userId)}</li>)}
       </ul>{!suggestions.length && <small>Không tìm thấy thành viên phù hợp.</small>}
       {memberCursor && <button type="button" className="secondary" disabled={membersBusy} onMouseDown={event => event.preventDefault()} onClick={() => void moreMembers()}>Tải thêm tên</button>}</div>}
       <div className="chat-compose-options">
@@ -703,6 +885,7 @@ function ChatRoom({ userId, viewerName, groupId, groupTitle, ownerType, contextI
       {ownerType === 'GROUP' && <ChatTaskPicker groupId={groupId} contextId={contextId} locked={!!pending} value={resource} changed={setResource} />}
       {ownerType === 'FREELANCE_AGREEMENT' && <ChatDeliveryPicker agreementId={groupId} locked={!!pending} value={resource} changed={setResource}/>}
       <button type="button" className="chat-at-button" title="Nhắc thành viên" aria-label="Chèn @" disabled={!!pending} onClick={insertAt}>@</button>
+      {canUseChatbot && <button type="button" className="chat-bot-trigger" title="Mở hướng dẫn @chatbot" disabled={!!pending || mentorInvitationLocked} onClick={() => setChatbotPanel(current => current ? null : { kind: 'help' })}>@chatbot</button>}
       {characterCount > 0 && <small className="chat-character-count">{characterCount}/4.000 ký tự</small>}</div>
     </form> : room && <Notice title="Phòng đang ở chế độ chỉ đọc.">Bạn có thể xem nội dung được cấp quyền. Gửi tin nhắn sẽ khả dụng khi quyền và trạng thái phòng cho phép.</Notice>}
     </div>

@@ -86,6 +86,9 @@ test('group weekly reports open one step at a time and return to the selected st
   dueAt:'2026-12-07T16:59:59Z',submittedAt:'2026-12-05T00:00:00Z',lateFlag:false};
  let listReads=0,detailReads=0;
  await page.route('**/api/v1/t3/groups/*/members',route=>route.fulfill({json:{members:[{caseId:ids.case,studentName}]}}));
+ await page.route('**/api/v1/t3/case-labels?*',route=>route.fulfill({json:[{
+  caseId:ids.case,displayName:null,studentCode:null,enterpriseName:'Doanh nghiệp demo',termCode:'utb-synth-20261128-v1-2026-2027',state:'IN_PROGRESS',
+ }]}));
  await page.route('**/api/v1/t3/reports?*',route=>{
   listReads++;
   return route.fulfill({json:{content:[report],number:0,page:0,totalPages:1}});
@@ -121,6 +124,22 @@ test('group weekly reports open one step at a time and return to the selected st
  await weeks.getByRole('button',{name:'Danh sách sinh viên',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Báo cáo tuần',exact:true})).toBeFocused();
  await expect(detail).toHaveCount(0);
+});
+
+test('mentor report picker uses a neutral label when the student name and code are unavailable', async ({page}) => {
+ await setup(page);
+ await page.route('**/api/v1/t3/case-labels?*',route=>route.fulfill({json:[{
+  caseId:ids.case,displayName:null,studentCode:null,enterpriseName:'Doanh nghiệp demo',termCode:'utb-synth-20261128-v1-2026-2027',state:'IN_PROGRESS',
+ }]}));
+ await page.goto(url('mentor'));
+ await Promise.all([
+  page.waitForResponse(response=>new URL(response.url()).pathname.endsWith('/t3/case-labels')),
+  page.getByRole('tab',{name:'Báo cáo',exact:true}).click(),
+ ]);
+ const picker=page.getByRole('region',{name:'Chọn sinh viên',exact:true});
+ await expect(picker.getByRole('button',{name:'Sinh viên 1',exact:true})).toBeVisible();
+ await expect(picker).not.toContainText(/Doanh nghiệp demo|utb-synth/);
+ await expect(page.getByRole('link',{name:'Nhận xét báo cáo của nhiều sinh viên',exact:true})).toHaveAttribute('href','/workspace/operations');
 });
 
 test('agreement deep link resolves once and list refresh never changes the chosen workspace',async({page})=>{

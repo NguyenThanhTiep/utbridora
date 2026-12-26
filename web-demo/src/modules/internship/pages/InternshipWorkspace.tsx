@@ -238,6 +238,8 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
     {pageVisible && (topbarTarget === undefined ? contextBar : topbarTarget ? createPortal(contextBar, topbarTarget) : contextFeedback)}
     {selected && <AssignmentWorkspace key={selected.id + ':' + selected.version + ':' + attempt}
       assignment={selected} viewerName={me.displayName} gateway={gateway} reset={refresh} initialCaseId={initialCase?.caseId} onSectionChange={onSectionChange}
+      canInviteMentor={selected.kind === 'HR' && grants.some(grant => grant.role === 'ENTERPRISE'
+        && grant.organizationId === selected.scope.enterpriseOrgId && grant.permissions.includes('t3:mentor:invite'))}
       onOpenSentInvitations={onOpenSentInvitations}
       selectionKey={selectionKey ? selectionKey + ':cohort:' + selected.id : undefined}
       scopeSummary={[schoolNameFor(selected.scope.schoolOrgId), termNameFor(selected.scope.termId)].filter(Boolean).join(' · ')}
@@ -245,10 +247,10 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   </div>;
 }
 
-function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCaseId, section, onSectionChange, selectionKey, scopeSummary, onOpenSentInvitations }: {
+function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCaseId, section, onSectionChange, selectionKey, scopeSummary, onOpenSentInvitations, canInviteMentor }: {
   assignment: WorkspaceAssignment; viewerName: string; gateway: WorkspaceGateway; reset: () => void; initialCaseId?: string;
   section: HrSection | 'all'; onSectionChange?: (section: HrSection) => void; selectionKey?: string; scopeSummary?: string;
-  onOpenSentInvitations?: () => void;
+  onOpenSentInvitations?: () => void; canInviteMentor: boolean;
 }) {
   const [state, setState] = useState<ReadState<Cohort[]>>({ status: 'loading' });
   const [cohortId, setCohortId] = useState(() => readSelection(selectionKey) ?? '');
@@ -422,6 +424,7 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
         <div hidden={intake !== 'manual'}>{cohortActions}</div>
       </section>}
     {cohort && section !== 'cohorts' && section !== 'overview' && <GroupWorkspace key={cohort.cohortId + ':' + cohort.version}
+      canInviteMentor={canInviteMentor}
       assignment={assignment} viewerName={viewerName} cohort={cohort} gateway={gateway} reset={reset} initialCaseId={initialCaseId} section={section} navigate={onSectionChange} scopeFields={groupToolbar ? scopeFields : null} groupActions={section === 'groups' ? cohortActions : null} onDetailChange={setInGroupDetail} />}
     {!cohort && state.status === 'ready' && state.value.length > 0 && section !== 'cohorts' &&
       <p className="hr-step-hint">Chọn một đợt thực tập ở trên để tiếp tục.</p>}
@@ -467,10 +470,10 @@ function HrOverviewMetrics({ cohortCount, groups, navigate }: {
   </nav></div>}</>;
 }
 
-function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initialCaseId, section, cohortCount, navigate, groupActions, scopeFields, onOpenSentInvitations, onDetailChange }: {
+function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initialCaseId, section, cohortCount, navigate, groupActions, scopeFields, onOpenSentInvitations, onDetailChange, canInviteMentor }: {
   assignment: WorkspaceAssignment; viewerName?: string; cohort: Cohort; gateway: WorkspaceGateway; reset: () => void;
   initialCaseId?: string; section: HrSection | 'all'; cohortCount?: number; navigate?: (section: HrSection) => void; groupActions?: ReactNode; scopeFields?: ReactNode;
-  onOpenSentInvitations?: () => void; onDetailChange?: (open: boolean) => void;
+  onOpenSentInvitations?: () => void; onDetailChange?: (open: boolean) => void; canInviteMentor?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<ReadState<InternshipGroup[]>>({ status: 'loading' });
@@ -598,6 +601,7 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
           </EmptyState>
         : <EmptyState icon="users" title="Chưa có nhóm được phân công" description="Nhóm sẽ xuất hiện sau khi người phụ trách hoàn tất phân công." />)
       : selected ? <GroupWorkspaceDetail key={assignment.id + ':' + selected.groupId} assignment={assignment} cohort={cohort} group={selected} initialView={detailView} onViewChange={setDetailView} viewerName={viewerName}
+        canInviteMentor={canInviteMentor}
         groupTitle={groupLabels.get(selected.groupId)} cohortTitle={cohortTitle(cohort)}
         onGroupRenamed={section === 'groups' && gateway === liveWorkspaceGateway && assignment.kind === 'HR' ? (name, version) => {
           setState(current => current.status === 'ready' ? { status: 'ready', value: current.value.map(item =>
@@ -609,10 +613,11 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
           setGroupId('');
           requestAnimationFrame(() => document.getElementById('t3-open-group-' + selected.groupId)?.focus());
         }} denied={reset}
-        members={gateway === liveWorkspaceGateway && assignment.kind === 'HR' && section !== 'mentors'
-          ? <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected} groups={state.value} groupLabels={groupLabels} changed={() => setReload(value => value + 1)} />
-          : <GroupMembers key={selected.groupId} assignment={assignment} group={selected} live={gateway === liveWorkspaceGateway} />}
-        tasks={<TaskBoard initialView={assignment.kind === 'MENTOR' ? 'overview' : 'board'} assignment={assignment} group={selected} showReports={false}/>}
+        members={gateway === liveWorkspaceGateway
+          ? <HrGroupManagement key={selected.groupId} assignment={assignment} group={selected} groups={state.value} groupLabels={groupLabels}
+              readOnly={section === 'mentors'} changed={() => setReload(value => value + 1)} />
+          : <GroupMembers group={selected} />}
+        tasks={<TaskBoard initialView="board" assignment={assignment} group={selected} showReports={false}/>}
         mentors={gateway === liveWorkspaceGateway && assignment.kind === 'HR' && (section === 'mentors' || section === 'all')
           ? <MentorInvitationForm key={selected.groupId} assignment={assignment} group={selected} groups={state.value} groupLabels={groupLabels}/> : null}/>
 
@@ -659,25 +664,7 @@ function GroupWorkspace({ assignment, viewerName, cohort, gateway, reset, initia
   </div>;
 }
 
-function GroupMembers({ assignment, group, live = false }: { assignment: WorkspaceAssignment; group: InternshipGroup; live?: boolean }) {
-  const [names, setNames] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!live) { setNames({}); return; }
-    const controller = new AbortController();
-    void api<{ members?: Array<{ caseId: string; studentName?: string; studentCode?: string }> }>(
-      '/t3/groups/' + encodeURIComponent(group.groupId) + '/members',
-      { headers: { 'X-Context-Assignment-Id': assignment.id }, signal: controller.signal },
-    ).then(roster => {
-      if (controller.signal.aborted) return;
-      const map: Record<string, string> = {};
-      for (const m of roster.members || []) {
-        if (m.caseId && (m.studentName?.trim() || m.studentCode?.trim())) map[m.caseId] = m.studentName?.trim() || m.studentCode!.trim();
-      }
-      setNames(map);
-    }).catch(() => { /* fallback to short label */ });
-    return () => controller.abort();
-  }, [assignment.id, group.groupId, live]);
-
+function GroupMembers({ group }: { group: InternshipGroup }) {
   return (
     <section className="panel gd-members-card" aria-label="Sinh viên trong nhóm">
       <div className="gd-members-card__head">
@@ -686,8 +673,8 @@ function GroupMembers({ assignment, group, live = false }: { assignment: Workspa
       {group.caseIds.length ? (
         <ul className="gd-members-scroll">
           {group.caseIds.map(id => (
-            <li key={id} className="gd-member-item" title={names[id] || id}>
-              <span className="gd-member-name">{names[id] || ('Hồ sơ ' + formatEntityShort(id))}</span>
+            <li key={id} className="gd-member-item">
+              <span className="gd-member-name">Hồ sơ {formatEntityShort(id)}</span>
             </li>
           ))}
         </ul>

@@ -29,6 +29,23 @@ class AssistantTest {
         qa = new TrainedQaRetriever(JSON);
     }
 
+    @Test void mentorChatbotGuidanceIncludesInvitationOnlyForHr() {
+        var engine = engine();
+        var query = chat("Tạo tài khoản và luồng hoạt động của Mentor thế nào?", "/workspace/internship/groups");
+        var hr = engine.answer(query, knowledge.portalContext(Set.of("ENTERPRISE"), query.currentPath(), "internship", "HR"));
+        assertEquals("local-ml", hr.mode());
+        assertTrue(hr.reply().contains("@chatbot mời mentor <email>"));
+        assertEquals("/enterprise/mentor-invitations", hr.actions().getFirst().target());
+
+        var mentorContext = knowledge.portalContext(Set.of("ENTERPRISE"), query.currentPath(), "internship", "MENTOR");
+        var mentor = engine.answer(chat("@chatbot luồng mentor", query.currentPath()), mentorContext);
+        assertTrue(mentor.reply().contains("Chấp thuận"));
+        assertTrue(mentor.reply().contains("Nhận xét bài nộp"));
+        assertFalse(mentor.reply().contains("@chatbot mời mentor"));
+        assertFalse(AssistantKnowledge.allowedQuestionsForContext(mentorContext, Set.of()).contains("Theo dõi lời mời người hướng dẫn ở đâu?"));
+        assertEquals("/workspace/mentor-invitations", mentor.actions().getFirst().target());
+    }
+
     @Test void publicFallbackUsesPublishedArticlesAndReviewStats() {
         String articleId = "12345678-1234-1234-1234-123456789abc";
         when(jdbc.query(contains("status='PUBLISHED'"), any(org.springframework.jdbc.core.RowMapper.class)))

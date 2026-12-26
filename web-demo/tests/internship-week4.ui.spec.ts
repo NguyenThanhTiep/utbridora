@@ -46,15 +46,22 @@ for(const mode of ['name-and-code','code-only','anonymous'])test(`Mentor picker 
  s.intercept(async r=>{
   const p=new URL(r.request().url()).pathname;
   if(p.endsWith('/context-assignments/me')){await r.fulfill({json:[{...mentor,validUntil:'2099-01-01T00:00:00Z'}]});return true;}
-  if(p.endsWith('/mentors/me/groups')){await r.fulfill({json:pageOf([{groupId:ids.group,caseIds:[caseId]}])});return true;}
+  if(p.endsWith('/mentors/me/groups')){await r.fulfill({json:pageOf([{groupId:ids.group,name:'Nhóm thực hành',caseIds:[caseId]}])});return true;}
   if(p.endsWith('/members')){await r.fulfill({json:{members:[{caseId,studentName:mode==='name-and-code'?name:null,studentCode:mode==='anonymous'?null:code}]}});return true;}
   return false;
  });
- await open(page,'root');await page.getByRole('combobox',{name:'Phân công đánh giá',exact:true}).selectOption(ids.mentor);
+ if(mode==='anonymous')await page.setViewportSize({width:320,height:844});
+ await open(page,'root');
+ const assignment=page.getByRole('combobox',{name:'Phân công đánh giá',exact:true});
+ await assignment.selectOption(ids.mentor);
+ await expect(assignment.locator('option:checked')).toContainText('Nhóm thực hành');
+ const chooser=page.locator('.ev-case-chooser');
+ await expect(chooser.getByRole('link',{name:'Nộp đánh giá cho nhiều sinh viên',exact:true})).toHaveAttribute('href','/workspace/operations');
  const choice=page.getByRole('group',{name:'Danh sách sinh viên trong nhóm',exact:true}).getByRole('button');
  await expect(choice).toContainText(mode==='name-and-code'?name:mode==='code-only'?code:'Sinh viên 1');
  if(mode!=='name-and-code')await expect(choice).not.toContainText(name);
  if(mode==='anonymous')await expect(choice).not.toContainText(code);else await expect(choice).toContainText('MSSV: '+code);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  expect(s.mutations).toEqual([]);
 });
 

@@ -18,6 +18,29 @@ async function studentSession(page: Page, allowed = true, invitations: unknown[]
   await page.goto('/dang-nhap');
 }
 
+test('workspace shows the UTBridora loading screen while opening a new page', async ({page}) => {
+  let release!: () => void;
+  const waitForRelease = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/src/modules/student/pages/CapabilityPage.tsx', async route => {
+    await waitForRelease;
+    await route.continue();
+  });
+
+  try {
+    await studentSession(page);
+    await expect(page.locator('.topbar-title')).toHaveText('Tổng quan');
+    await openWorkspacePage(page, 'Năng lực');
+    const startup = page.locator('.startup');
+    await expect(startup.locator('.brand-symbol')).toBeVisible();
+    await expect(startup.getByRole('status')).toContainText('Đang chuẩn bị không gian');
+  } finally {
+    release();
+  }
+
+  await expect(page.locator('.topbar-title')).toHaveText('Năng lực');
+  await expect(page.locator('.startup')).toHaveCount(0);
+});
+
 for (const width of [1440, 390, 320]) test(`student keeps T2 pages and uses the shared sidebar at ${width}px`, async ({ page }) => {
   const crashes: string[] = [];
   page.on('pageerror', error => crashes.push(error.message));

@@ -69,7 +69,9 @@ test('portal assistant opens a status page without losing the current portal sco
   await page.getByRole('button', { name: 'Gửi câu hỏi', exact: true }).click();
   const log = page.getByRole('log', { name: 'Cuộc trò chuyện' });
   await expect(log).toContainText('Mở Hợp tác để xem trạng thái mới nhất.');
-  await log.getByRole('button', { name: 'Hợp tác', exact: true }).click();
+  await expect(page.getByText('0 token')).toHaveCount(0);
+  await expect(log.getByRole('button', { name: 'Hữu ích', exact: true })).toBeVisible();
+  await log.getByRole('button', { name: 'Đi tới: Hợp tác', exact: true }).click();
   await expect.poll(() => {
     const { pathname, search } = new URL(page.url());
     return readRoute(pathname, search);

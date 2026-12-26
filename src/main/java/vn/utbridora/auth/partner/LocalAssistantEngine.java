@@ -47,16 +47,16 @@ public class LocalAssistantEngine {
         String question = TrainedIntentModel.fold(chat.message());
         if (PAGE_PURPOSE.matcher(question).matches() || context.screen() != null && PAGE_START.matcher(question).matches()) {
             var topic = knowledge.pageTopic(context);
-            if (topic != null) return guided(context, topic, null, question, 1.0);
+            if (topic != null) return polish(guided(context, topic, null, question, 1.0), chat, context);
             var fallback = knowledge.suggestionsOnly(context, null, false);
-            return response(CLARIFY, 0.0, new AssistantKnowledge.Guidance(
+            return polish(response(CLARIFY, 0.0, new AssistantKnowledge.Guidance(
                 "Mình chưa nhận diện được màn hình đang mở. Bạn cho mình biết tên trang trên thanh điều hướng nhé.",
-                List.of(), fallback.suggestions()));
+                List.of(), fallback.suggestions())), chat, context);
         }
         if (!context.publicPage() && STATUS_REQUEST.matcher(question).find()) {
             var status = knowledge.statusGuidance(context, question);
-            if (status != null) return response(status.actions().isEmpty() ? CLARIFY : "STATUS_GUIDANCE",
-                status.actions().isEmpty() ? 0.0 : 1.0, status);
+            if (status != null) return polish(response(status.actions().isEmpty() ? CLARIFY : "STATUS_GUIDANCE",
+                status.actions().isEmpty() ? 0.0 : 1.0, status), chat, context);
         }
         return polish(computeAnswer(chat, context), chat, context);
     }
@@ -101,7 +101,12 @@ public class LocalAssistantEngine {
         var closest = knowledge.closest(query, context.topics());
         boolean confident = prediction.confidence() >= model.confidenceThreshold();
         var alias = knowledge.matchAlias(query, context.topics());
-        if (confident && GREETING.equals(prediction.topIntent()) && parts.size() < 2)
+        var directFeature = knowledge.matchDirectFeature(query, context);
+        if (directFeature != null && parts.size() < 2) {
+            return guided(context, directFeature, null, query, 0.95);
+        }
+        if (confident && GREETING.equals(prediction.topIntent()) && parts.size() < 2
+                && closest == null && alias == null && matches.isEmpty() && current.split(" ").length <= 5)
             return response(GREETING, prediction.confidence(), knowledge.suggestionsOnly(context, null, true));
 
         if (context.publicPage() && knowledge.asksReviewStats(current))
@@ -328,30 +333,45 @@ public class LocalAssistantEngine {
         }
 
         final String finalIntent = chosen.intent();
+        final String finalReply = chosen.reply();
+        String answeredQuestion = context.topics().stream()
+            .filter(t -> t.instructions().equals(finalReply))
+            .map(AssistantKnowledge.Topic::question)
+            .findFirst()
+            .orElseGet(() -> {
+                var matched = knowledge.closest(TrainedIntentModel.fold(chat.message()), context.topics());
+                return matched != null && matched.intent().equals(finalIntent) ? matched.question() : null;
+            });
         var cleanActions = chosen.actions() == null ? List.<Action>of() : chosen.actions().stream().limit(2).toList();
-        var cleanSuggestions = filterQuestions(chosen.suggestions(), asked, 2);
-        if (cleanSuggestions.isEmpty()) {
-            cleanSuggestions = context.topics().stream()
-                .filter(t -> !t.intent().equals(finalIntent))
-                .map(AssistantKnowledge.Topic::question)
-                .filter(q -> !asked.contains(TrainedIntentModel.fold(q)))
-                .distinct()
-                .limit(2)
-                .toList();
+        var mergedSuggestions = new ArrayList<String>();
+        mergedSuggestions.addAll(filterQuestions(chosen.suggestions(), context, answeredQuestion, asked, 2));
+        if (mergedSuggestions.size() < 2) {
+            var followUps = AssistantKnowledge.followUpSuggestions(context, finalIntent, answeredQuestion, asked);
+            for (var q : followUps) {
+                if (mergedSuggestions.stream().noneMatch(existing -> existing.equalsIgnoreCase(q))) {
+                    mergedSuggestions.add(q);
+                    if (mergedSuggestions.size() >= 2) break;
+                }
+            }
         }
-        var cleanAlts = filterQuestions(chosen.alternatives(), asked, 3);
+        var cleanSuggestions = List.copyOf(mergedSuggestions);
+        var cleanAlts = filterQuestions(chosen.alternatives(), context, answeredQuestion, asked, 3);
         if (cleanAlts.isEmpty()) cleanAlts = cleanSuggestions;
         return new Answer(chosen.reply(), chosen.mode(), chosen.intent(), chosen.confidence(), cleanActions, cleanSuggestions, cleanAlts);
     }
 
-    private List<String> filterQuestions(List<String> items, Set<String> asked, int limit) {
+    private List<String> filterQuestions(List<String> items, AssistantKnowledge.Context context, String answeredQuestion, Set<String> asked, int limit) {
         if (items == null || items.isEmpty()) return List.of();
+        String answeredFolded = answeredQuestion == null ? "" : TrainedIntentModel.fold(answeredQuestion);
         var seen = new LinkedHashSet<String>();
         var result = new ArrayList<String>();
         for (var q : items) {
             if (q == null || q.isBlank()) continue;
+            if (!AssistantKnowledge.isQuestionRelevantForSubRole(context, q)) continue;
             String folded = TrainedIntentModel.fold(q);
-            if (asked.contains(folded) || !seen.add(folded)) continue;
+            if (!answeredFolded.isEmpty() && (folded.equals(answeredFolded) || AssistantKnowledge.sameTopicOverlap(folded, answeredFolded))) continue;
+            boolean alreadyAsked = asked.stream().anyMatch(ex -> folded.equals(ex) || AssistantKnowledge.sameTopicOverlap(folded, ex));
+            if (alreadyAsked || !seen.add(folded)) continue;
             result.add(q.strip());
             if (result.size() >= limit) break;
         }

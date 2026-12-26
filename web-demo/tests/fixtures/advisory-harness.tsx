@@ -1,10 +1,15 @@
+// Keep this fixture URL for the existing CI job; exercise real manual matching after AI retirement.
 import { createRoot } from 'react-dom/client';
-import { AdvisoryPanel } from '../../src/modules/matching/AdvisoryPanel';
+import { MatchingWorkspace } from '../../src/modules/matching/MatchingWorkspace';
 import '../../src/style.css';
-import '../../src/modules/matching/matching.css';
 const id = 'a17e2026-1121-4000-8000-000000000001';
-createRoot(document.getElementById('root')!).render(<main style={{ maxWidth: '1100px', margin: '2rem auto', padding: '1rem' }}>
-  <p>Giao diện kiểm thử với dữ liệu tổng hợp</p>
-  <AdvisoryPanel run={{ matchRunId: id, demandVersion: 2, criteriaVersion: 1, profileSnapshotVersion: 'a'.repeat(64) }}
-    termId={id} cooperationId={id} organizationId={id} canCreate canNominate onNomination={() => { document.title = 'nomination-sent'; }} />
-</main>);
+const permissions = ['matching:run:execute', 'matching:school:detail_read',
+  'matching:school:advisory_read', 'matching:school:advisory_manage',
+  ...(location.search.includes('readonly=1') ? [] : ['matching:school:nominate', 't5:proposal:manage'])];
+createRoot(document.getElementById('root')!).render(
+  <main className="portal-workspace is-school" style={{ maxWidth: '1400px', margin: '1rem auto', padding: '1rem' }}>
+    <h1>Đối chiếu hồ sơ</h1>
+    <MatchingWorkspace organizationId={id} termId={id} grants={[{ role: 'SCHOOL_STAFF', organizationId: id, permissions }]}
+      onOpenProposals={() => { document.title = 'manual-nomination-sent'; }} />
+  </main>,
+);

@@ -93,7 +93,17 @@ function initials(name: string) {
 }
 
 function PartnerLanding(){useEffect(()=>{location.replace('/partner-network/index.html');},[]);return <main><p role="status">Đang mở Mạng lưới đối tác…</p><a href="/partner-network/index.html">Mở Mạng lưới đối tác</a></main>;}
-export default function App() { if(['','/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/,'')))return <PartnerLanding/>;return <BrowserRouting><Suspense fallback={<div><p role="status">Đang tải màn hình…</p></div>}><AppShell /></Suspense></BrowserRouting>; }
+function StartupScreen() {
+  return <main className="startup">
+    <Brand />
+    <div className="startup-status" role="status"><span className="spinner" aria-hidden="true" />Đang chuẩn bị không gian của bạn…</div>
+  </main>;
+}
+
+export default function App() {
+  if (['', '/mang-luoi-doi-tac'].includes(location.pathname.replace(/\/+$/, ''))) return <PartnerLanding />;
+  return <BrowserRouting><Suspense fallback={<StartupScreen />}><AppShell /></Suspense></BrowserRouting>;
+}
 function AppShell() {
   const router=useBrowserRouting()!,route=router.route;
   const destination=route.kind==='workspace'?route:view('account');
@@ -431,7 +441,7 @@ function AppShell() {
   };
   const navigateAuth = (next:string) => { if(['login','forgot','reset','activate'].includes(next) && router.go({kind:'auth',auth:next as 'login'|'forgot'|'reset'|'activate'})){setJustSignedOut(false);action.setMessage('');setSessionMessage('');} };
 
-  if (initializing || route.kind==='home' || me && route.kind==='auth' && !mailAction) return <main className="startup"><Brand /><div className="startup-status" role="status"><span className="spinner" />Đang chuẩn bị không gian của bạn…</div></main>;
+  if (initializing || route.kind==='home' || me && route.kind==='auth' && !mailAction) return <StartupScreen />;
   if(!me && route.kind==='not-found')return <main className="content"><section className="panel stack"><h1>Không tìm thấy trang</h1><p>Đường dẫn không tương ứng với một màn hình của hệ thống.</p><button onClick={()=>router.go({kind:'auth',auth:'login'})}>Đến trang đăng nhập</button></section></main>;
   if(route.kind==='organization-auth')return <OrganizationRegistration key={String(route.verify)+String(!!me)} verify={route.verify} token={token} clearToken={()=>setToken('')} me={me}/>;
   if(route.kind==='organization-member')return <OrganizationMemberAcceptance id={route.id} version={memberInvitationVersion} token={token} clearToken={()=>setToken('')} me={me}/>;
@@ -620,7 +630,7 @@ function AppShell() {
         </div>
       </footer>
     </div>
-    <PortalAssistant key={me.userId} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
+    <PortalAssistant key={me.userId} audience={navigation.audience} subRole={navigation.context.internshipKind ?? internshipKind ?? undefined} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
   </div>;
 }
 

@@ -6,7 +6,7 @@ import {isSessionActivity} from './helpers/session-activity';
 test.use({ locale: 'en-US' });
 const rows = (content: unknown[]) => ({ content, page: 0, size: 100, totalElements: content.length, totalPages: content.length ? 1 : 0 });
 
-async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF', withContent = false) {
+async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF', withContent = false, hrCanInvite = true) {
   const assignment = schoolRole === 'HR' ? hr : mentor;
   const school = schoolRole === 'SCHOOL_STAFF';
   const schoolPermissions = ['t3:workspace:read', 't3:grades:publish', 't3:result_policy:manage', 't3:coordination:manage', 't3:cases:close', 't3:enterprise_quality:school:write'];
@@ -19,7 +19,7 @@ async function workspace(page: Page, schoolRole: 'HR' | 'MENTOR' | 'SCHOOL_STAFF
     requests.push({ path: path + url.search, method: request.method(), context: request.headers()['x-context-assignment-id'], body: request.method() === 'GET' ? null : request.postDataJSON() });
     if (path === '/auth/me') return route.fulfill({ json: school ? { ...me, memberships: [{ role: 'SCHOOL_STAFF', organizationId: ids.school }] } : me });
     if (path.endsWith('/permissions')) return route.fulfill({ json: [school ? { role: 'SCHOOL_STAFF', organizationId: ids.school, permissions: schoolPermissions }
-      : { ...grants[0], permissions: [...grants[0].permissions, schoolRole === 'HR' ? 't3:mentor:invite' : 't3:task:create', ...(withContent ? ['internship:enterprise:evaluate', 't3:grade_visibility:manage', 't3:coordination:manage', 't3:hiring_interest:manage'] : [])] }] });
+      : { ...grants[0], permissions: [...grants[0].permissions, ...(schoolRole === 'HR' ? hrCanInvite ? ['t3:mentor:invite'] : [] : ['t3:task:create']), ...(withContent ? ['internship:enterprise:evaluate', 't3:grade_visibility:manage', 't3:coordination:manage', 't3:hiring_interest:manage'] : [])] }] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-csrf' } });
     if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: school ? schoolPermissions.map(permissionCode => ({
       schoolOrgId: ids.school, termId: ids.term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
@@ -72,6 +72,93 @@ test('school operations hides empty quality evaluation and keeps student grades 
   await expect(page.getByRole('heading', { name: 'Đánh giá sinh viên trong kỳ' })).toHaveCount(0);
   await expect(page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('button', { name: 'Đánh giá thực tập' })).toBeVisible();
   expect(requests.some(request => request.path.startsWith('/t3/school/evaluations'))).toBe(false);
+});
+
+for (const role of ['HR', 'MENTOR'] as const) test(`${role} uses the shared group tabs with role-specific actions`, async ({page}) => {
+  await workspace(page,role,true);
+  if(role==='HR')await openWorkspacePage(page,'Nhóm thực tập');
+  const name='Sinh viên thử nghiệm';
+  await page.route('**/api/v1/t3/groups/*/members', route => route.fulfill({json:{
+    groupId:group.groupId,groupVersion:group.version,members:[{caseId:ids.case,studentName:name,studentCode:null,state:'IN_PROGRESS'}],unassigned:[],
+  }}));
+  await page.getByRole('button',{name:'Xem nhóm '+group.code,exact:true}).click();
+  const tabs=page.getByRole('tablist',{name:'Điều hướng nhóm thực tập',exact:true});
+  await expect(tabs.getByRole('tab')).toHaveText(['Tổng quan','Thành viên','Nhiệm vụ','Báo cáo','Trao đổi','Lịch họp']);
+  await tabs.getByRole('tab',{name:'Thành viên',exact:true}).click();
+  const roster=page.getByRole('region',{name:'Danh sách sinh viên trong nhóm',exact:true});
+  await expect(roster.getByRole('rowheader',{name,exact:true})).toBeVisible();
+  await expect(page.getByText('Thêm sinh viên vào nhóm',{exact:true})).toHaveCount(role==='HR'?1:0);
+  await tabs.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Bảng tiến độ',exact:true})).toHaveAttribute('aria-pressed','true');
+  await expect(page.getByRole('button',{name:'Giao nhiệm vụ mới',exact:true})).toHaveCount(role==='MENTOR'?1:0);
+  await tabs.getByRole('tab',{name:'Báo cáo',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Chọn sinh viên',exact:true}).getByRole('button',{name,exact:true})).toBeVisible();
+  await expect(page.getByRole('link',{name:'Nhận xét báo cáo của nhiều sinh viên',exact:true})).toHaveCount(role==='MENTOR'?1:0);
+});
+
+for (const viewer of ['HR', 'HR_WITHOUT_INVITE', 'MENTOR'] as const) test(`${viewer} uses only the permitted Mentor chatbot actions`, async ({ page }) => {
+  const role = viewer === 'MENTOR' ? 'MENTOR' : 'HR';
+  const requests = await workspace(page, role, true, viewer === 'HR');
+  const invitations: { key?: string; context?: string; body: unknown }[] = [];
+  await page.route('**/api/v1/collaboration/status', route => route.fulfill({ json: { enabled: true } }));
+  await page.route('**/api/v1/collaboration/conversations?*', route => route.fulfill({ json: {
+    id: ids.other, state: 'OPEN', version: 1, latestSequence: 0, lastReadSequence: 0, readCursorVersion: 0, unreadCount: 0, capabilities: ['READ', 'SEND_TEXT'],
+  } }));
+  await page.route('**/api/v1/t3/mentor-invitations', route => {
+    const request = route.request();
+    invitations.push({ key: request.headers()['idempotency-key'], context: request.headers()['x-context-assignment-id'], body: request.postDataJSON() });
+    if (invitations.length === 1) return route.fulfill({ status: 503, json: { errorCode: 'UNAVAILABLE' } });
+    return route.fulfill({ status: 202, json: { invitationId: ids.other, state: 'NEW_IDENTITY_PENDING',
+      enterpriseOrgId: ids.enterprise, termId: ids.term, groupIds: [ids.group] } });
+  });
+  if (role === 'HR') await openWorkspacePage(page, 'Nhóm thực tập');
+  await page.getByRole('button', { name: 'Xem nhóm ' + group.code, exact: true }).click();
+  await page.getByRole('tab', { name: 'Trao đổi', exact: true }).click();
+  await page.getByRole('button', { name: '@chatbot', exact: true }).click();
+  const quick = page.getByRole('button', { name: 'Mời và tạo tài khoản Mentor', exact: true });
+  await expect(quick).toHaveCount(viewer === 'HR' ? 1 : 0);
+  const panel = page.getByRole('region', { name: 'Luồng hoạt động của Mentor' });
+  const composer = page.getByRole('textbox', { name: 'Nội dung tin nhắn' });
+  const command = async (text: string) => {
+    await composer.fill(text);
+    await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
+    await expect(panel).toBeVisible();
+  };
+  if (viewer === 'HR') {
+    await quick.click();
+    await expect(panel.getByLabel('Email Mentor')).toHaveValue('');
+    await panel.getByRole('button', { name: 'Đóng', exact: true }).click();
+    await command('@chatbot tạo mentor');
+    await expect(panel.getByLabel('Email Mentor')).toHaveValue('');
+  }
+  const email = 'mentor.moi@example.test';
+  await command('@chatbot mời mentor ' + email);
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
+  expect(invitations).toHaveLength(0);
+  if (viewer === 'HR') {
+    await expect(panel).toContainText('Nhóm hướng dẫn');
+    await expect(panel.getByLabel('Email Mentor')).toHaveValue(email);
+    await panel.getByLabel('Căn cứ phân công').fill('Phân công hướng dẫn nhóm');
+    await panel.getByRole('button', { name: 'Gửi lời mời kích hoạt Mentor' }).click();
+    await panel.getByRole('button', { name: 'Thử lại thao tác vừa gửi' }).click();
+    await expect(panel.getByRole('status')).toContainText('Chờ tạo tài khoản');
+    await expect(panel.getByRole('link')).toHaveAttribute('href', '/enterprise/mentor-invitations');
+    expect(invitations).toHaveLength(2);
+    expect(invitations[0]).toEqual({ key: expect.any(String), context: ids.hr, body: {
+      email, enterpriseOrgId: ids.enterprise, termId: ids.term, groupIds: [ids.group], decisionRef: 'Phân công hướng dẫn nhóm',
+    } });
+    expect(invitations[1]).toEqual(invitations[0]);
+    await panel.getByRole('button', { name: 'Đưa thông báo vào ô chat' }).click();
+    await expect(composer).toHaveValue(/^Nhóm đã gửi lời mời người hướng dẫn/);
+    await expect(composer).not.toHaveValue(/example\.test/);
+  } else {
+    await command('@chatbot luồng mentor');
+    await expect(panel.getByRole('listitem')).toHaveCount(4);
+    await expect(panel.getByLabel('Email Mentor')).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Gửi lời mời kích hoạt Mentor' })).toHaveCount(0);
+    expect(invitations).toHaveLength(0);
+  }
+  expect(requests.filter(request => request.method === 'POST' && /\/messages|\/assistant\/chat|\/ai-/.test(request.path))).toEqual([]);
 });
 
 for (const width of [1440, 390, 320]) test(`Mentor presentation keeps selected tabs and a Vietnamese calendar month at ${width}px`, async ({ page }) => {
@@ -165,6 +252,30 @@ async function layoutIssues(page: Page) {
     return issues;
   });
 }
+
+test('Mentor can review the task suggestions before assigning work', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await workspace(page,'MENTOR',true);
+  await page.route('**/api/v1/t3/groups/*/ai-task-plan', route => route.fulfill({json:{
+    groupId:ids.group,mode:'fallback',modelUsed:'rule-based-local',canCommit:true,
+    privacySummary:'Zero-PII',notice:'API key',termEndDate:null,
+    members:[{caseId:ids.case,displayLabel:'Sinh viên thử nghiệm',activeTasks:1,revisionTasks:0,overdueTasks:0}],
+    tasks:[{draftId:'draft-1',title:'Tổng hợp kết quả khảo sát',description:'Nộp một bảng kết quả.',priority:'NORMAL',
+      dueAt:'2026-12-22T10:00:00Z',assignees:[{caseId:ids.case,displayLabel:'Sinh viên thử nghiệm'}],reason:'',warnings:[]}],
+  }}));
+  await page.getByRole('button',{name:'Xem nhóm '+group.code,exact:true}).click();
+  await page.getByRole('tab',{name:'Nhiệm vụ',exact:true}).click();
+  await page.getByRole('button',{name:'AI chia việc',exact:true}).click();
+  const planner=page.getByRole('region',{name:'Chia việc cho nhóm',exact:true});
+  await planner.getByRole('button',{name:'Điền ví dụ',exact:true}).click();
+  await expect(planner.getByRole('textbox',{name:'Những việc cần làm'})).not.toHaveValue('');
+  await planner.getByRole('button',{name:'Gợi ý chia việc',exact:true}).click();
+  await expect(planner.getByRole('heading',{name:'Xem lại trước khi giao'})).toBeVisible();
+  await expect(planner.getByRole('button',{name:'Giao 1 việc đã chọn',exact:true})).toBeEnabled();
+  await expect(planner).not.toContainText(/Zero-PII|API key|rule-based-local/);
+  await page.setViewportSize({width:390,height:844});
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+});
 
 for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and controls do not overlap across workbench views at ${width}px`, async ({ page }, testInfo) => {
   await page.setViewportSize({ width, height: 900 });
