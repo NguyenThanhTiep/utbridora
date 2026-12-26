@@ -140,6 +140,7 @@ test('T3-09 real backend: student URL v1, Mentor revision, URL v2, ACCEPT, comme
     await expect(student.page.getByRole('link', { name: 'Mở URL bản v1' })).toHaveAttribute('href', 'https://example.test/t309/v1');
     await expect(student.page.getByText('Immutable browser v1', { exact: true })).toBeVisible();
     await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Please add browser tests');
+    await expect(student.page.getByRole('region', { name: 'Nhận xét bài nộp đã lưu' })).toContainText('Yêu cầu sửa');
     await expect(student.page.getByText('Accepted browser v2', { exact: true })).toHaveCount(0);
     await student.page.screenshot({ path: '../target/t3-09-real-submission.png', fullPage: true });
   } finally { await student.context.close(); await mentor.context.close(); }
