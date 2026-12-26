@@ -191,7 +191,13 @@ class T311GradeRuntimeIT {
         assertEquals(old,node(owner.call("GET",resultPath(),null,null,true),200).get("evaluation"));
         node(m.call("POST",path(evaluation)+"/submit",Map.of("expectedVersion",5),id(),true),200);
         assertEquals(old,node(owner.call("GET",resultPath(),null,null,true),200).get("evaluation"));
+                assertEquals(3L, jdbc.queryForObject(
+                "SELECT published_version FROM internship_evaluations WHERE id=?",
+                Long.class, evaluation));
         node(s.call("POST",path(evaluation)+"/publish",publication(6),id(),true),200);
+                assertEquals(7L, jdbc.queryForObject(
+                "SELECT published_version FROM internship_evaluations WHERE id=?",
+                Long.class, evaluation));
         var latest=node(owner.call("GET",resultPath(),null,null,true),200).get("evaluation");assertEquals(2,latest.get("revisionNo").asInt());assertEquals(20,latest.get("total100").asInt());
         assertEquals(old,node(m.call("GET",path(evaluation)+"?version=3",null,null,true),200));
         assertEquals("CORRECTION",jdbc.queryForObject("SELECT reason_code FROM internship_evaluation_revision_decisions WHERE evaluation_id=?",String.class,evaluation));
