@@ -5214,7 +5214,7 @@
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/ProposalConsentSummary.java": "f122e4e09992e88fa01d80b8568c37f9e6d9e0d2bd2ab6fc679d2f1a34b4884f",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/ProposalExpirationWorker.java": "cb100e69023ce3573d4728e668de93f85d4ab457b4c2f6d42e22dd22f33b893a",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/ProposalProfileService.java": "3fee2f6e9c43a68b80c924dc6d55666b0d309542432e2191c41bd5f51546c0be",
-    "src/main/java/vn/utbridora/auth/modules/cooperation/application/ProposalService.java": "96e7b0774632f6813e26eefbe0edefd46e827a34f6670d0828e279de193bfc67",
+    "src/main/java/vn/utbridora/auth/modules/cooperation/application/ProposalService.java": "4430c5bc8915cabbd77c5828c1fcae57ef6e8f48ce0e42e885070a3de9c1d2d3",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/ProposalShareAccess.java": "f2f9a0ed0b2baedf9c691d07ff717f73b765c9fe3b502f12004653815a61dd77",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/SchoolSharingPolicyService.java": "86d36707d56bfce0b0c803f74f9006545f37ff949e6a90ead4e461a0c40cdfd7",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/ScreeningSourceAdapter.java": "a89ea10be46c6113f66a102c5ab083e5d431e4623a2a420287f62130d474b5da",
