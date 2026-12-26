@@ -68,6 +68,9 @@ app:
       automatic:
         enabled: ${TAX_AUTOMATIC_CHECK_ENABLED:true}
         delay-ms: 3000
+    ekyc:
+      # eKYC DEMO người nộp hồ sơ xác minh: backend đọc QR trên CCCD, trình duyệt kiểm người thật và so khuôn mặt. Không lưu ảnh.
+      enabled: ${EKYC_DEMO_ENABLED:true}
     signature-verification:
       # mock: tin cậy đơn vị cấp DEMO (cho phép ký thử); live: chỉ tin chứng thư gốc trong trust-anchors-dir; off: tắt.
       mode: ${SIGNATURE_VERIFICATION_MODE:${TAX_VERIFICATION_MODE:mock}}

@@ -1,0 +1,150 @@
+.ekyc { display: grid; gap: 12px; }
+.ekyc .button-row { flex-wrap: wrap; }
+.ekyc-badge { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: #fff4e5; color: #8a4b00; border: 1px solid #f3c58b; vertical-align: middle; }
+.ekyc-form { display: grid; gap: 14px; }
+.ekyc-consent { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border: 1px solid #dae4e9; border-radius: 10px;
+  background: #f7fafb; cursor: pointer; }
+.ekyc-consent input { margin-top: 4px; flex: none; }
+
+/* Each part of the form is a card with a numbered head and how far it has got. */
+.ekyc-step { display: grid; gap: 14px; padding: 16px; border: 1px solid #dae4e9; border-radius: 12px; background: #fff; }
+.ekyc-step-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.ekyc-step-no { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #0f766e; color: #fff;
+  font-weight: 700; }
+.ekyc-step-title { margin: 3px 0 2px; font-size: 16px; line-height: 1.4; color: #13201d; }
+.ekyc-step-note { margin: 0; color: #4b5b6b; line-height: 1.5; }
+.ekyc-step-count { padding: 3px 10px; border-radius: 999px; background: #eef3f5; color: #4b5b6b; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ekyc-step-count.is-pass { background: #e3f5ea; color: #1d7448; }
+
+/* Card sides: two equal columns across the card, each with a slot in the 85.6 × 54 mm proportions of a citizen card,
+   centred and kept to a readable size. */
+.ekyc-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ekyc-side { display: grid; gap: 10px; align-content: start; justify-items: center; padding: 14px; border: 1px solid #e3eaee; border-radius: 10px;
+  background: #fbfcfd; }
+.ekyc-side > .ekyc-side-title { justify-self: stretch; }
+.ekyc-side .ekyc-slot { width: 100%; max-width: 420px; }
+.ekyc-side .button-row { justify-content: center; }
+.ekyc-side.is-filled { border-color: #b6e0cb; }
+/* The back waits for the front: shown, so the two columns stay balanced, but greyed and closed. */
+.ekyc-side.is-locked { opacity: 0.6; }
+.ekyc-upload:has(input:disabled) { cursor: not-allowed; background: #f2f6f8; }
+.ekyc-side-title { margin: 0; display: grid; gap: 2px; }
+.ekyc-side-title b { color: #13201d; }
+.ekyc-side-title span { color: #4b5b6b; font-size: 13px; }
+.ekyc-slot { display: grid; place-items: center; aspect-ratio: 85.6 / 54; border: 2px dashed #c9d6dc; border-radius: 10px; background: #f2f6f8;
+  overflow: hidden; }
+.ekyc-side.is-filled .ekyc-slot { border-style: solid; border-color: #d7e2df; background: #fff; }
+.ekyc-slot-empty { display: grid; justify-items: center; gap: 8px; width: 62%; color: #6b7c8a; font-size: 13px; }
+/* The empty slot shows the side it waits for. */
+.ekyc-slot-art { display: block; width: 100%; height: auto; }
+.ekyc-art-card { fill: #fff; stroke: #c9d6dc; stroke-width: 2; }
+.ekyc-art-photo { fill: #dde7ec; }
+.ekyc-art-qr { fill: none; stroke: #9fb3c1; stroke-width: 3; stroke-dasharray: 4 3; }
+.ekyc-art-chip { fill: #ead9a6; }
+.ekyc-art-line { fill: none; stroke: #d3dee4; stroke-width: 5; stroke-linecap: round; }
+.ekyc-card-preview { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* "Tải ảnh lên" is a label around a hidden file input, drawn like the page's secondary buttons. */
+.ekyc-upload { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; margin: 0; padding: 10px 16px;
+  border: 1px solid #dae4e9; border-radius: 9px; background: #fff; color: #405b6c; font-weight: 600; line-height: 1.4; cursor: pointer; }
+.ekyc-upload:hover { border-color: #accfcf; background: #f4faf9; }
+.ekyc-upload:focus-within { outline: 3px solid #7bd1c7; outline-offset: 3px; }
+/* The quick QR check of the card photos, right under them. */
+.ekyc-qr { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 10px; line-height: 1.5; }
+.ekyc-qr svg { flex: none; margin-top: 3px; }
+.ekyc-qr.is-pass { background: #e3f5ea; color: #1d7448; }
+.ekyc-qr.is-fail { background: #fdecea; color: #b3261e; }
+.ekyc-qr.is-warn { background: #fff4e5; color: #8a4b00; }
+.ekyc-qr.is-info { background: #eef3f5; color: #4b5b6b; }
+/* Every field the card QR carries, for the person who photographed it to check. */
+.ekyc-qr-card { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #dae4e9; border-radius: 10px; background: #fff; }
+.ekyc-qr-card-title { margin: 0; font-weight: 700; color: #13201d; }
+/* Two label and value pairs a row, so the fields spread across the card like the two sides above. */
+.ekyc-qr-card .ekyc-facts { margin: 0; grid-template-columns: repeat(2, minmax(100px, 140px) minmax(0, 1fr)); gap: 8px 16px; }
+.ekyc-qr-card dd { font-weight: 600; color: #13201d; }
+.ekyc-qr-card-note { margin: 0; color: #6b7c8a; font-size: 13px; }
+.ekyc-card-camera { display: grid; gap: 8px; max-width: 520px; }
+.ekyc-card-camera[hidden] { display: none; }
+.ekyc-card-frame { position: relative; border-radius: 12px; overflow: hidden; background: #0f2a24; }
+.ekyc-card-video { display: block; width: 100%; height: auto; min-height: 120px; }
+.ekyc-card-guide { position: absolute; left: 8%; top: 50%; width: 84%; aspect-ratio: 85.6 / 54; transform: translateY(-50%);
+  border: 3px dashed #34d399; border-radius: 12px; pointer-events: none; }
+.ekyc-hint { margin: 0; font-size: 16px; font-weight: 600; color: #0f5c47; }
+
+/* Face check in the same two equal columns as the card sides: the camera in an oval on the left, what to do now, the six
+   steps and the button on the right. */
+.ekyc-camera { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; align-items: center; }
+.ekyc-camera-panel { display: grid; gap: 14px; align-content: center; justify-self: center; width: 100%; max-width: 440px; }
+.ekyc-instruction { margin: 0; min-height: 1.5em; font-size: 20px; font-weight: 700; line-height: 1.4; color: #0f5c47; }
+.ekyc-stage { position: relative; justify-self: center; width: 100%; max-width: 560px; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden;
+  background: #0f2a24; }
+/* The browser draws the camera picture, mirrored like a mirror. */
+.ekyc-stage-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.ekyc-stage-mask { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ekyc-stage-dim { fill: rgba(6, 26, 22, 0.55); transition: fill 0.12s ease; }
+.ekyc-stage-oval { fill: none; stroke: rgba(248, 250, 252, 0.6); stroke-width: 3; stroke-dasharray: 8 7; }
+.ekyc-stage.is-live .ekyc-stage-oval { stroke: rgba(248, 250, 252, 0.85); stroke-dasharray: none; }
+.ekyc-stage.has-face .ekyc-stage-oval { stroke: rgba(52, 211, 153, 0.8); }
+.ekyc-stage-ring { fill: none; stroke: #22c55e; stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray 0.15s linear; }
+.ekyc-stage-idle { position: absolute; inset: 0; display: grid; place-items: center; color: #d7efe9; }
+/* The closing flash: the area round the oval runs through the seven rainbow colours, 0.2 s each (see RAINBOW). */
+.ekyc-stage.is-flash .ekyc-stage-ring { stroke: url(#ekyc-rainbow); }
+.ekyc-stage.is-flash-0 .ekyc-stage-dim { fill: rgba(239, 68, 68, 0.85); }
+.ekyc-stage.is-flash-1 .ekyc-stage-dim { fill: rgba(249, 115, 22, 0.85); }
+.ekyc-stage.is-flash-2 .ekyc-stage-dim { fill: rgba(250, 204, 21, 0.85); }
+.ekyc-stage.is-flash-3 .ekyc-stage-dim { fill: rgba(34, 197, 94, 0.85); }
+.ekyc-stage.is-flash-4 .ekyc-stage-dim { fill: rgba(59, 130, 246, 0.85); }
+.ekyc-stage.is-flash-5 .ekyc-stage-dim { fill: rgba(99, 102, 241, 0.85); }
+.ekyc-stage.is-flash-6 .ekyc-stage-dim { fill: rgba(168, 85, 247, 0.85); }
+/* The six steps stacked beside the camera, each a full-width row. */
+.ekyc-progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: ekyc-step; }
+.ekyc-progress li { counter-increment: ekyc-step; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 1px solid #dae4e9;
+  border-radius: 12px; background: #fff; color: #4b5b6b; font-size: 14px; line-height: 1.4; }
+.ekyc-dot { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 2px solid #cdd9df; border-radius: 50%;
+  background: #fff; color: #4b5b6b; font-size: 13px; font-weight: 700; }
+.ekyc-dot:empty::before { content: counter(ekyc-step); }
+/* The step the camera is waiting for. */
+.ekyc-progress .is-current { border-color: #14a37f; background: #e9f7f3; color: #0f5c47; font-weight: 700; }
+.ekyc-progress .is-current .ekyc-dot { border-color: #14a37f; color: #0f5c47; }
+.ekyc-progress .is-pass { border-color: #b6e0cb; background: #e3f5ea; color: #1d7448; }
+.ekyc-progress .is-pass .ekyc-dot { border-color: #1d9a5f; background: #1d9a5f; color: #fff; }
+.ekyc-debug { margin: 0; font: 12px/1.5 ui-monospace, Consolas, monospace; color: #4b5b6b; overflow-wrap: anywhere; }
+
+/* What sending still needs, beside the button. */
+.ekyc-submit { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 14px 16px;
+  border: 1px solid #dae4e9; border-radius: 12px; background: #f7fafb; }
+.ekyc-ready { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.ekyc-ready li { display: inline-flex; align-items: center; gap: 6px; color: #6b7c8a; font-size: 14px; }
+.ekyc-ready .is-pass { color: #1d7448; font-weight: 600; }
+
+/* The result view, shared with the school side. */
+.ekyc-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ekyc-checks li { display: flex; gap: 8px; align-items: flex-start; }
+.ekyc-checks svg { flex: none; margin-top: 2px; }
+.ekyc-checks .is-pass, .ekyc-done { color: #1d7448; }
+.ekyc-checks .is-fail { color: #b3261e; }
+.ekyc-checks .is-unknown, .ekyc-warning { color: #8a4b00; }
+.ekyc-done, .ekyc-warning, .ekyc-line { margin: 0; overflow-wrap: anywhere; }
+.ekyc-checks-title { font-weight: 600; }
+.ekyc-facts { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 6px 16px; margin: 4px 0 0; }
+.ekyc-facts dt { color: #4b5b6b; }
+.ekyc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ekyc-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ekyc-stage-dim, .ekyc-stage-ring { transition: none; }
+}
+@media (max-width: 760px) {
+  .ekyc-sides, .ekyc-camera { grid-template-columns: minmax(0, 1fr); }
+  /* One column: what to do now goes above the camera, where the eyes are. */
+  .ekyc-camera-panel { display: contents; }
+  .ekyc-instruction { order: -1; }
+  .ekyc-qr-card .ekyc-facts { grid-template-columns: minmax(100px, 140px) minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .ekyc-step { padding: 12px; }
+  .ekyc-step-head { grid-template-columns: auto minmax(0, 1fr); }
+  .ekyc-step-count { grid-column: 2; justify-self: start; }
+  .ekyc-instruction { font-size: 16px; }
+  .ekyc-facts { grid-template-columns: minmax(0, 1fr); }
+  .ekyc-facts dt { font-weight: 600; }
+}

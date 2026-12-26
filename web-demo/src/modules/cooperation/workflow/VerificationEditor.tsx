@@ -9,6 +9,7 @@ import { TaxLookupField } from './TaxLookupField';
 import { states } from './types';
 import { VerificationEvidence, type QueuedEvidenceFile, type VerificationEvidenceSeed } from './VerificationEvidence';
 import { SignatureAttestationSection } from './SignatureAttestationSection';
+import { EkycSection } from './ekyc/EkycSection';
 
 export function VerificationEditor({ org, existing, busy, onCancel, save, submitError = '', rejectedFields = [], openExisting, schoolScope = '', evidenceSeed, initialFileIds = [] }: {
   org: string; existing: VerificationRecord | null; busy: boolean; onCancel: () => void;
@@ -108,7 +109,7 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
           value={data[field.key]} onChange={event => {setInvalid(old=>old.filter(key=>key!==field.key));setData(old => ({ ...old, [field.key]: event.target.value }));}} />
         {invalid.includes(field.key)&&<span className="field-error" id={errorId+field.key}>{field.label} chưa hợp lệ. Kiểm tra lại thông tin.</span>}
       </label>)}</TaxLookupField>
-      {existing ? <SignatureAttestationSection org={org} record={existing} />
+      {existing ? <><SignatureAttestationSection org={org} record={existing} /><EkycSection org={org} record={existing} /></>
         : <p className="form-description">Lưu hồ sơ trước, sau đó mở Bổ sung hồ sơ để tải phiếu xác nhận và xác thực bằng chữ ký số.</p>}
       <VerificationEvidence key={org + ':' + (existing?.verificationId || 'new')} org={org} recordId={existing?.verificationId}
         data={data} disabled={busy} update={setData} onBusyChange={setEvidenceBusy}

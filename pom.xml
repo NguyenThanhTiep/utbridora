@@ -24,6 +24,8 @@
     <dependency><groupId>org.bouncycastle</groupId><artifactId>bcpkix-jdk18on</artifactId><version>1.80</version></dependency>
     <!-- Vẽ phiếu xác nhận PDF có tiếng Việt (nhúng font Be Vietnam Pro, OFL) và ký thử ở chế độ DEMO. -->
     <dependency><groupId>org.apache.pdfbox</groupId><artifactId>pdfbox</artifactId><version>3.0.4</version></dependency>
+    <!-- eKYC DEMO: đọc mã QR trên CCCD gắn chip ở backend (Apache-2.0); ảnh chỉ nằm trong bộ nhớ khi đọc. -->
+    <dependency><groupId>com.google.zxing</groupId><artifactId>core</artifactId><version>3.5.3</version></dependency>
     <dependency><groupId>com.mysql</groupId><artifactId>mysql-connector-j</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
     <!-- Xuất số liệu cho Prometheus; endpoint chỉ được mở khi chạy kèm compose.monitoring.yaml. -->

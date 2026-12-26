@@ -48,6 +48,8 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_AUTH: ${MAIL_AUTH:-true}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      # eKYC chỉ là bản DEMO (QR không có chữ ký, so khuôn mặt chạy trên trình duyệt): tắt trên server trừ khi lead bật.
+      EKYC_DEMO_ENABLED: ${EKYC_DEMO_ENABLED:-false}
       DEBUG: 'false'
       TZ: UTC
     depends_on:

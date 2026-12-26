@@ -4,6 +4,7 @@ import { PagerNav } from '../../../ui/PagerNav';
 import { fieldLabels, states, type Verification } from './types';
 import { TaxAssessmentPanel } from './TaxAssessmentPanel';
 import { SignaturePanel } from './SignaturePanel';
+import { EkycPanel } from './ekyc/EkycPanel';
 import { WorkflowDetailDialog } from '../ui/WorkflowDetailDialog';
 import { recordRow } from '../ui/recordRow';
 import { BoundDownload } from '../../files/BoundFiles';
@@ -443,6 +444,7 @@ export function SchoolVerificationView({
                 setMissingFields(fields); setDecisionMode('REQUEST_INFO'); setValidationHint('');
               }} />
               <SignaturePanel org={org} record={activeRecord} />
+              <EkycPanel org={org} record={activeRecord} />
               {activeRecord.missingFields.length > 0 && (
                 <div className="bm03-missing-callout" role="note">
                   <Icon name="alert" size={15} />
