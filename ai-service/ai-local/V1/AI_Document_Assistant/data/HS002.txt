@@ -1,0 +1,15 @@
+﻿UT.BRIDORA    /    AI-09    /    HS-002
+Hồ sơ doanh nghiệp giả lập
+Thông tin đăng ký
+Trường | Giá trị
+Tên doanh nghiệp | Công ty TNHH Công nghệ ABC
+Mã doanh nghiệp | 0123456789
+Địa chỉ | 123 Nguyễn Văn Linh, Đà Nẵng
+Liên hệ và minh chứng
+Trường | Giá trị
+Người liên hệ | Nguyễn Văn A
+Email | contact@example.com
+Điện thoại | 0901234567
+Mã minh chứng | FILE-001
+Trạng thái hồ sơ
+Chờ xét duyệt. Dữ liệu chỉ dùng để kiểm thử.
