@@ -29,7 +29,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-002",
@@ -40,7 +41,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-003",
@@ -51,7 +53,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-004",
@@ -62,7 +65,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-005",
@@ -73,7 +77,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-006",
@@ -84,7 +89,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-007",
@@ -95,7 +101,8 @@
       "sample_count_target": 2,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-008",
@@ -106,7 +113,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-009",
@@ -117,7 +125,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-010",
@@ -128,7 +137,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-011",
@@ -139,7 +149,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-012",
@@ -150,7 +161,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-013",
@@ -161,7 +173,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-014",
@@ -172,7 +185,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-015",
@@ -183,7 +197,8 @@
       "sample_count_target": 2,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-016",
@@ -194,7 +209,8 @@
       "sample_count_target": 2,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-017",
@@ -205,7 +221,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-018",
@@ -216,7 +233,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-019",
@@ -227,7 +245,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-020",
@@ -238,7 +257,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-021",
@@ -249,7 +269,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-022",
@@ -260,7 +281,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-023",
@@ -271,7 +293,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-024",
@@ -282,7 +305,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-025",
@@ -293,7 +317,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-026",
@@ -304,7 +329,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-027",
@@ -315,7 +341,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-028",
@@ -326,7 +353,8 @@
       "sample_count_target": 2,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-029",
@@ -337,7 +365,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-030",
@@ -348,7 +377,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-031",
@@ -359,7 +389,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-032",
@@ -370,7 +401,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-033",
@@ -381,7 +413,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-034",
@@ -392,7 +425,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-035",
@@ -403,7 +437,8 @@
       "sample_count_target": 2,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-036",
@@ -414,7 +449,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-037",
@@ -425,7 +461,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-038",
@@ -436,7 +473,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-039",
@@ -447,7 +485,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-040",
@@ -458,7 +497,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-041",
@@ -469,7 +509,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-042",
@@ -480,7 +521,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-043",
@@ -491,7 +533,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-044",
@@ -502,7 +545,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-045",
@@ -513,7 +557,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-046",
@@ -524,7 +569,8 @@
       "sample_count_target": 3,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-047",
@@ -535,7 +581,8 @@
       "sample_count_target": 2,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-048",
@@ -546,7 +593,8 @@
       "sample_count_target": 5,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-049",
@@ -557,7 +605,8 @@
       "sample_count_target": 5,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "train",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     },
     {
       "source_id": "SYN-PILOT-050",
@@ -568,13 +617,24 @@
       "sample_count_target": 5,
       "permission_status": "synthetic_pending_review",
       "review_status": "pending_review",
-      "split": "pending_holdout_crosscheck"
+      "split": "validation",
+      "split_status": "proposed_pending_holdout_crosscheck_and_leader_approval"
     }
   ],
   "notes": [
     "All entries are synthetic scenario proposals; no underlying real/internal document is used.",
     "These are root source groups only. No JSONL examples or paraphrase variants have been generated.",
-    "Do not assign train/validation until Thuận and Quang complete Holdout overlap review and Thuận approves the split.",
-    "Hưng R01 development fixtures are excluded from training."
-  ]
+    "Hưng R01 development fixtures are excluded from training.",
+    "Split proposals use seed 42 at root group level; Quang Holdout comparison and Thuận approval are still required. No variants are generated."
+  ],
+  "proposed_split_summary": {
+    "train": {
+      "groups": 40,
+      "samples": 120
+    },
+    "validation": {
+      "groups": 10,
+      "samples": 30
+    }
+  }
 }

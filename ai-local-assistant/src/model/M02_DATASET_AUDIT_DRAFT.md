@@ -65,7 +65,7 @@ Schema JSONL mẫu (minh họa tổng hợp, không phải dữ liệu đã duy�
 
 Theo chỉ đạo hiện tại, pilot mục tiêu 150 mẫu: 120 train, 30 validation (80/20 theo số mẫu). Holdout 90 tình huống ở ngoài dataset và do Thuận/Quang quản lý. Mục tiêu ban đầu khoảng 50 group, 40 train và 10 validation, trung bình 3 mẫu/group, nhưng ưu tiên giữ nguyên group và không ép tỷ lệ nếu xung đột.
 
-**Chưa thể chốt split:** chưa có danh sách source/group Holdout; chưa có nguồn và quyền cho từng nhóm pilot; chưa có group list được duyệt. Sau khi nhận danh sách, cần loại/điều chỉnh mọi nhóm trùng trước, rồi chia group sang train/validation và ghi manifest. Không sinh biến thể trước khi group gốc được gán split.
+**Split hiện là đề xuất, chưa phải split cuối:** đã gán 40 group/120 mẫu target vào train và 10 group/30 mẫu target vào validation bằng seed 42 ở cấp root group. Chưa có nguồn/quyền từng nhóm và chưa có phản hồi overlap Holdout từ Quang. Thuận cần duyệt sau khi Quang đối chiếu; không sinh biến thể trước khi duyệt.
 
 ## 5. Môi trường, baseline và giới hạn
 
@@ -95,5 +95,5 @@ Theo chỉ đạo hiện tại, pilot mục tiêu 150 mẫu: 120 train, 30 valid
 - Pilot mode yêu cầu metadata source/version/permission/review/split; chỉ nhận sample đã approved và category pilot đã chốt; kiểm ID/input trùng và group overlap giữa các split.
 - `--legacy-poc` chỉ dùng audit schema cũ, không nới chính sách cho pilot.
 - `pilot_manifest.template.json` là khung chờ review, chưa có nguồn/group thực tế. Không sinh sample hoặc paraphrase.
-- `pilot_source_groups_draft.json` đề xuất 50 group synthetic, phân bổ target mẫu cộng đúng 150 theo tám category Thuận đã chốt. Mọi group đang `pending_review` và `pending_holdout_crosscheck`; chưa gán train/validation và chưa có biến thể. Gửi manifest này cho Thuận/Quang đối chiếu trước.
+- `pilot_source_groups_draft.json` đề xuất 50 group synthetic, phân bổ target mẫu cộng đúng 150 theo tám category Thuận đã chốt. Đã gán split đề xuất seed 42: train 40 group/120 mẫu target, validation 10 group/30 mẫu target. Mọi group còn `pending_review`; split còn `pending_holdout_crosscheck_and_leader_approval`; chưa có biến thể. Gửi manifest này cho Thuận/Quang đối chiếu trước.
 - Đã chạy validator ở `--legacy-poc` với ba JSONL đọc tạm trực tiếp từ commit PoC và tokenizer local: PASS, train 40/40 groups, validation 5/5, test 5/5, không overlap, không duplicate normalized input, token 146–189 (giới hạn 256).
