@@ -21,6 +21,27 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:18093/internal/v1/chat -Hea
 
 Kiểm tra `model_version=mock-v0.1`, `status=needs_clarification`, số lượng 5 và cờ xác nhận. Dừng bằng Ctrl+C. Nếu bận cổng, kiểm tra terminal đã chạy trước đó. Không dừng dịch vụ khác. Các file question, absent, forbidden và busy cho phép thử những trạng thái còn lại.
 
+## Chạy Portal với Danh bạ đối tác trong sandbox Local AI
+
+Khi đăng nhập, Portal gọi `GET /api/v1/partner-discovery/eligibility`. Nếu Danh bạ đối tác đang tắt, Java trả `503 DEPENDENCY_UNAVAILABLE` và Portal hiện “Chưa tải được một số phạm vi”. Bấm tải lại không đổi cấu hình của tiến trình Java.
+
+Chỉ dùng profile `local-ai-sandbox` trên máy phát triển với MySQL thử riêng đã cấu hình, dữ liệu giả lập và JDK 21. Kiểm tra đích DB trước khi chạy vì Spring Boot dùng Flyway. Profile bật Danh bạ đối tác, giữ quyền theo người dùng, tắt gửi chiến dịch, gọi LLM ngoài và ghi nội dung câu hỏi. Backend lắng nghe trên `127.0.0.1` theo cấu hình profile. Không dùng profile này trên môi trường dùng chung hoặc production.
+
+Từ gốc repo, dừng backend thử cũ của mình rồi chạy lại với các thiết lập DB sandbox hiện có. Nếu đang dùng thêm profile riêng cho DB, giữ tên đó trong danh sách profile cách nhau bằng dấu phẩy.
+
+| Hệ điều hành | Lệnh khởi động backend |
+|---|---|
+| PowerShell | `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local-ai-sandbox"` |
+| macOS / Linux | `./mvnw spring-boot:run -Dspring-boot.run.profiles=local-ai-sandbox` |
+
+Trên nhánh đã có adapter fixture của Toàn, chạy thêm mock như trên và giữ đối số `"-Dspring-boot.run.arguments=--app.ai.assistant.fixture.enabled=true"` trong lệnh Maven nếu cần thử chat. Profile danh bạ hoạt động độc lập với mock. Với Vite, trỏ `API_PROXY_TARGET` tới đúng backend thử, ví dụ `http://127.0.0.1:8080`.
+
+1. Kiểm tra log khởi động có profile `local-ai-sandbox`. Đăng nhập Portal bằng tài khoản thử rồi mở Network và tải lại phạm vi.
+2. Kỳ vọng `eligibility` trả HTTP 200 với `eligible` là boolean. Giá trị `false` là kết quả hợp lệ. Nếu các nguồn khác đều tải được thì cảnh báo biến mất.
+3. Nếu còn 503, kiểm tra profile, cấu hình ghi đè `app.partner-directory.enabled`, kết nối MySQL và migration cho bảng giới hạn lượt đọc. Nếu API này trả 200 mà vẫn có cảnh báo, xem các yêu cầu phạm vi còn lại. Chỉ chia sẻ mã HTTP, mã lỗi và request ID đã lọc.
+
+Để quay lại cấu hình cũ, dừng backend thử và chạy lại lệnh trước đó, bỏ profile `local-ai-sandbox`. Không cần thay đổi quyền hoặc xóa dữ liệu.
+
 ## Tách nhánh sau khi có SHA G0
 
 Chạy từ checkout repo. Ghi nhận trạng thái trước. Nếu đang sửa dở hoặc nhánh đích đã tồn tại, giữ công việc, báo Thuận và đồng bộ có review.

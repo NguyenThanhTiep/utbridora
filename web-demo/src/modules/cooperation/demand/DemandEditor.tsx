@@ -11,11 +11,25 @@ import { DemandReferenceFields, useDemandSchools } from './DemandReferenceFields
 import { useMajorNames } from '../referenceNames';
 import './demands.css';
 
-export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, onClose, onSaved, schoolOrgId = '', termId = '' }: {
+export type DemandPreview = { quantity: number; skillCandidates: string[] };
+
+export function DemandEditor(props: {
+  onClose: () => void;
+} & ({
   organizationId: string; existing: Demand | null; onBusy: (value: boolean) => void;
-  onUnconfirmed: (value: boolean) => void; onClose: () => void; onSaved: (record: Demand) => void; schoolOrgId?: string; termId?: string;
-}) {
-  const [form, setForm] = useState(() => ({ ...initialForm(existing), ...(!existing && schoolOrgId ? { schoolOrgId, termId } : {}) }));
+  onUnconfirmed: (value: boolean) => void; onSaved: (record: Demand) => void;
+  schoolOrgId?: string; termId?: string; preview?: never;
+} | {
+  preview: DemandPreview;
+})) {
+  const { onClose, preview } = props;
+  const { organizationId = '', existing = null, schoolOrgId = '', termId = '', onBusy, onUnconfirmed, onSaved } =
+    'organizationId' in props ? props : {};
+  const [form, setForm] = useState(() => ({
+    ...initialForm(existing),
+    ...(!existing && schoolOrgId ? { schoolOrgId, termId } : {}),
+    ...(preview ? { quantity: String(preview.quantity) } : {}),
+  }));
   const [referenceRevision, setReferenceRevision] = useState(0);
   const schools = useDemandSchools(organizationId, referenceRevision, !!existing);
   const selectedSchool = existing || schools.value?.some(school => school.schoolOrgId === form.schoolOrgId) ? form.schoolOrgId : '';
@@ -70,7 +84,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (submitting.current || (!retry && !canSaveForSchool)) return;
+    if (preview || submitting.current || (!retry && !canSaveForSchool)) return;
     setError(''); setFieldErrors([]); setDetails([]);
     if (!retry) {
       const clientErrors = validateDemandForm(form);
@@ -88,11 +102,11 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       }
     }
     catch (failure) { setError(failureMessage(failure)); return; }
-    submitting.current = true; setBusy(true); onBusy(true);
+    submitting.current = true; setBusy(true); onBusy?.(true);
     try {
       const record = await saveDemand(organizationId, attempt.current!);
       if (!mounted.current) return;
-      attempt.current = null; setRetry(false); onUnconfirmed(false); onSaved(record);
+      attempt.current = null; setRetry(false); onUnconfirmed?.(false); onSaved?.(record);
     } catch (failure) {
       if (!mounted.current) return;
       const rejectedDependency = failure instanceof ApiError && failure.status === 503
@@ -100,14 +114,14 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       const uncertain = !(failure instanceof ApiError)
         || (!rejectedDependency && failure.status >= 500) || failure.errorCode === 'REQUEST_IN_PROGRESS';
       if (!uncertain && !rejectedDependency) attempt.current = null;
-      setRetry(uncertain); onUnconfirmed(uncertain); setError(failureMessage(failure));
+      setRetry(uncertain); onUnconfirmed?.(uncertain); setError(failureMessage(failure));
       if (failure instanceof ApiError) {
         setDetails(failure.fieldErrors);
         setFieldErrors(failure.fieldErrors.map(item => `${item.field}: ${item.message}`));
       }
     } finally {
       submitting.current = false;
-      if (mounted.current) { setBusy(false); onBusy(false); }
+      if (mounted.current) { setBusy(false); onBusy?.(false); }
     }
   };
   const locked = busy || retry;
@@ -115,12 +129,13 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
     <div className="workflow-section-header demand-editor-heading">
       <span className="demand-position-icon" aria-hidden="true"><Icon name="briefcase" size={23} /></span>
       <div>
-        <h2 id={prefix + '-title'} tabIndex={-1} ref={titleRef}>{existing ? 'Sửa bản nháp nhu cầu' : 'Tạo bản nháp nhu cầu'}</h2>
+        <h2 id={prefix + '-title'} tabIndex={-1} ref={titleRef}>{preview ? 'Xem trước nhu cầu tuyển thực tập sinh' : existing ? 'Sửa bản nháp nhu cầu' : 'Tạo bản nháp nhu cầu'}</h2>
         <p className="demand-editor-subtitle">Điền lần lượt phạm vi trường/kỳ, thông tin vị trí, chỉ tiêu – thời gian và tiêu chí tuyển chọn. Các trường có dấu <span className="demand-required-asterisk" aria-hidden="true">*</span> là bắt buộc.</p>
       </div>
       <button type="button" className="secondary demand-editor-close" aria-label="Đóng biểu mẫu nhu cầu" disabled={locked} onClick={onClose}><Icon name="close" size={18} /></button>
     </div>
     <form ref={formRef} onSubmit={event => void submit(event)} aria-busy={busy}>
+      {preview ? <p role="status">Mẫu thử G1. Cần bổ sung trường, học kỳ và danh mục trước khi lưu ở T5.</p> :
       <div className="demand-section-box demand-reference-box">
         <fieldset disabled={locked} className="cooperation-fields demand-reference-section">
           <legend className="demand-sr-legend">Trường và kỳ thực tập</legend>
@@ -131,7 +146,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
             schools={schools} selectedSchool={selectedSchool} revision={referenceRevision} reload={() => setReferenceRevision(value => value + 1)}
             change={values => setForm(previous => ({ ...previous, ...values }))} />
         </fieldset>
-      </div>
+      </div>}
       <div className="bm01-two-col-grid">
         <div className="bm01-col-left">
           <div className="demand-section-box">
@@ -232,6 +247,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
                   <span className="demand-section-count is-preferred">Ưu tiên: {form.preferred.length}</span>
                 </span>
               </div>
+              {preview ? <p>Gợi ý kỹ năng cần đối chiếu danh mục: {preview.skillCandidates.join(', ')}</p> :
               <SkillCatalogPicker
                 selected={[...form.required, ...form.preferred].map(row => row.skillCode.trim())}
                 requiredCodes={form.required.map(row => row.skillCode.trim()).filter(Boolean)}
@@ -253,7 +269,7 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
                   <SkillFields error={fieldError('required.skills')} label="Bắt buộc" rows={form.required} change={rows => set('required', rows)} />
                   <SkillFields error={fieldError('preferred')} label="Ưu tiên" rows={form.preferred} change={rows => set('preferred', rows)} />
                 </div>
-              </SkillCatalogPicker>
+              </SkillCatalogPicker>}
               <p className="demand-criteria-note"><Icon name="info" size={16} /><span>Mỗi kỹ năng chỉ chọn trong một nhóm. Có thể để trống cấp độ và số năm.</span></p>
             </fieldset>
           </div>
@@ -262,9 +278,9 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
       <Notice message={error} tone="error" />
       {fieldErrors.length > 0 && <ul className="cooperation-field-errors" aria-label="Chi tiết thông tin chưa hợp lệ">{fieldErrors.map((message, index) => <li key={index}>{message}</li>)}</ul>}
       {retry && <Notice message="Chưa xác nhận được kết quả lưu. Thử lưu lại với cùng nội dung để tránh tạo trùng; nội dung tạm khóa trong lúc chờ xác nhận." />}
-      <div className="demand-editor-footer"><p><Icon name="info" size={16} />Bản nháp chưa được gửi tới nhà trường.</p><div className="button-row cooperation-actions">
-        <button className="t5-btn-teal" disabled={busy || (!retry && !canSaveForSchool)}>{busy ? <><span className="spinner spinner-light" />Đang lưu…</> : retry ? 'Thử lưu lại' : 'Lưu bản nháp'}</button>
-        <button className="secondary" type="button" disabled={locked} onClick={onClose}>Đóng bản nhập</button>
+      <div className="demand-editor-footer"><p><Icon name="info" size={16} />{preview ? 'Bản xem trước chưa được lưu.' : 'Bản nháp chưa được gửi tới nhà trường.'}</p><div className="button-row cooperation-actions">
+        {!preview && <button className="t5-btn-teal" disabled={busy || (!retry && !canSaveForSchool)}>{busy ? <><span className="spinner spinner-light" />Đang lưu…</> : retry ? 'Thử lưu lại' : 'Lưu bản nháp'}</button>}
+        <button className="secondary" type="button" disabled={locked} onClick={onClose}>{preview ? 'Hủy xem trước' : 'Đóng bản nhập'}</button>
       </div></div>
     </form>
   </section>;
