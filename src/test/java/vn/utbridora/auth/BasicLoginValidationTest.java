@@ -1,16 +1,18 @@
 
 package vn.utbridora.auth;
 
+import org.junit.jupiter.api.AfterAll;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Test;
 import vn.utbridora.auth.api.ApiDtos.Login;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+@DisplayName("UCCT-40 - Kiem thu dang nhap")
 class BasicLoginValidationTest {
 
     private static ValidatorFactory factory;
