@@ -1,0 +1,13 @@
+{
+  "format_version": "0.1-public-example",
+  "dataset_version": "PUBLIC-DEMO-0.0.0",
+  "classification": "public-synthetic-example",
+  "checksum": null,
+  "created_by": "example-author",
+  "approved_by": null,
+  "frozen_at": null,
+  "case_count_planned": 90,
+  "case_count_actual": 0,
+  "document_format_plan": {"pdf_text": 4, "docx": 3, "txt": 3},
+  "approval_status": "DRAFT"
+}
