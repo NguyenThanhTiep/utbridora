@@ -280,7 +280,7 @@ public class ProposalService implements InternshipInvitationPort {
         var visible=ids.stream().map(id->readMine(auth,id)).toList();int from=Math.min(page*size,visible.size());return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
     }
     @Transactional public InternshipInvitation decide(Authentication auth,String id,String key,InvitationDecision request) {
-        var before=readMine(auth,id);version(request.expectedVersion());if(request.decision()==null || !Set.of("ACCEPT","DECLINE").contains(request.decision()) || request.reasonText()!=null && request.reasonText().length()>1000) throw failure(400,"SCHEMA_VALIDATION");
+        var before=readMine(auth,id);version(request.expectedVersion());if(request.decision()==null || !Set.of("ACCEPT","DECLINE").contains(request.decision()) || request.reasonText()!=null && request.reasonText().codePointCount(0,request.reasonText().length())>1000) throw failure(400,"SCHEMA_VALIDATION");
         if(request.decision().equals("DECLINE")) reason(request.reasonCode());else if(request.reasonCode()!=null || request.reasonText()!=null) throw failure(400,"SCHEMA_VALIDATION");
         return ledger.execute(new OperationLedger.Command(actor(auth),before.schoolOrgId(),"INTERNSHIP_INVITATION_DECIDE",key,Map.of("id",id,"request",request),200),InternshipInvitation.class,()->{
             var i=invitation(id);if(i.version()!=request.expectedVersion()) throw failure(409,"VERSION_CONFLICT");
