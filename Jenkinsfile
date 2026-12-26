@@ -1146,8 +1146,10 @@ exit /b %CI_EXIT%
                                                 Get-ChildItem -LiteralPath 'target/failsafe-reports' -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
                                                     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $itReports -Force }
                                             }
-                                            Get-ChildItem -LiteralPath 'target' -Filter 'qa-*-browser.*' -File -ErrorAction SilentlyContinue |
-                                                ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $itBrowser -Force }
+                                            foreach ($pattern in @('qa-*-browser.*', 'cooperation-reporting-browser.*')) {
+                                                Get-ChildItem -LiteralPath 'target' -Filter $pattern -File -ErrorAction SilentlyContinue |
+                                                    ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $itBrowser -Force }
+                                            }
                                         }
                                         Write-Host "Scoped Java IT Maven exit code: $code"
                                         if ($code -ne 0) {
