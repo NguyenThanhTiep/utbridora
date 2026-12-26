@@ -30,7 +30,7 @@ class MergedBranchMigrationsIT {
                 var users = jdbc.queryForList("SELECT * FROM users ORDER BY id");
                 var history = jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE success=true ORDER BY installed_rank");
                 var combined = Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-                assertEquals(75-previous,combined.migrate().migrationsExecuted);
+                assertEquals(76-previous,combined.migrate().migrationsExecuted);
                 combined.validate();
                 assertEquals("76",combined.info().current().getVersion().getVersion());
                 assertEquals(users,jdbc.queryForList("SELECT * FROM users ORDER BY id"));
@@ -54,7 +54,7 @@ class MergedBranchMigrationsIT {
             Flyway.configure().dataSource(ds).target("65").load().migrate();
             var history = jdbc.queryForList("SELECT * FROM flyway_schema_history ORDER BY installed_rank");
             var upgraded = Flyway.configure().dataSource(ds).locations("classpath:db/migration").load();
-            assertEquals(10, upgraded.migrate().migrationsExecuted);
+            assertEquals(11, upgraded.migrate().migrationsExecuted);
             upgraded.validate();
             assertEquals("76", upgraded.info().current().getVersion().getVersion());
             assertEquals(history, jdbc.queryForList("SELECT * FROM flyway_schema_history WHERE installed_rank<=? ORDER BY installed_rank", history.size()));
