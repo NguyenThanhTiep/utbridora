@@ -10,7 +10,7 @@ import vn.utbridora.auth.user.*;
 
 @Service
 public class MembershipService {
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private OrganizationMutationBoundary lifecycleBoundary;
+    private OrganizationMutationBoundary lifecycleBoundary;
     private final MembershipRepository memberships;private final OrganizationRepository organizations;
     private final UserRepository users;private final AuditService audit;
     private final AdministrationGuard administration;
@@ -18,6 +18,8 @@ public class MembershipService {
         this.memberships=memberships;this.organizations=organizations;this.users=users;this.audit=audit;
         this.administration=administration;
     }
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    void setLifecycleBoundary(OrganizationMutationBoundary lifecycleBoundary) { this.lifecycleBoundary=lifecycleBoundary; }
     @Transactional
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
     public void grant(String actorId,String userId,Role role,String organizationId) {

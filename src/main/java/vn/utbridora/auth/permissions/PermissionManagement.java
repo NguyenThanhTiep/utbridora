@@ -65,14 +65,14 @@ public class PermissionManagement {
                 ||strings(r.get("permissionCodes")).stream().anyMatch(c->(c+" "+labels.getOrDefault(c,"")).toLowerCase(Locale.ROOT).contains(q))).toList();
         return page(visible,page,size);
     }
+    private static final String HISTORY_FILTER=" FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id WHERE a.resource_id=? AND a.result='SUCCESS' AND a.action IN ('CAPABILITY_GRANTED','CAPABILITY_REVOKED','CAPABILITY_AMENDED','ORG_ROOT_ISSUED','MEMBERSHIP_GRANTED','MEMBERSHIP_REVOKED','ORG_MANDATE_GRANTED','ORG_MANDATE_REVOKED','ORG_MANDATE_PERMISSIONS_ADDED','ORG_MANDATE_PERMISSIONS_AMENDED','SCREENING_ASSIGNMENT_CHANGED','FREELANCE_ASSIGNMENT_CHANGED')";
     public Map<String,Object> history(Authentication auth,String kind,String id,int page,int size) {
         self(auth);uuid(id);bounds(page,size);if(!KINDS.contains(kind))throw failure(400,"SCHEMA_VALIDATION");
         boolean own=rows(auth,false).stream().anyMatch(r->id.equals(r.get("id"))&&kind.equals(r.get("kind")));
         if(!own&&!rows(auth,true).stream().anyMatch(r->id.equals(r.get("id"))&&kind.equals(r.get("kind"))))throw failure(404,"RESOURCE_NOT_FOUND");
         // Explicit action allowlist. Never return raw metadata, IPs, email payloads or arbitrary audit events.
-        String filter=" FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_id WHERE a.resource_id=? AND a.result='SUCCESS' AND a.action IN ('CAPABILITY_GRANTED','CAPABILITY_REVOKED','CAPABILITY_AMENDED','ORG_ROOT_ISSUED','MEMBERSHIP_GRANTED','MEMBERSHIP_REVOKED','ORG_MANDATE_GRANTED','ORG_MANDATE_REVOKED','ORG_MANDATE_PERMISSIONS_ADDED','ORG_MANDATE_PERMISSIONS_AMENDED','SCREENING_ASSIGNMENT_CHANGED','FREELANCE_ASSIGNMENT_CHANGED')";
-        long total=jdbc.queryForObject("SELECT COUNT(*)"+filter,Long.class,id);
-        var content=jdbc.query("SELECT a.id,a.action,a.created_at,u.display_name,a.reason_code"+filter+" ORDER BY a.created_at DESC,a.id LIMIT ? OFFSET ?",
+        long total=jdbc.queryForObject("SELECT COUNT(*)"+HISTORY_FILTER,Long.class,id);
+        var content=jdbc.query("SELECT a.id,a.action,a.created_at,u.display_name,a.reason_code"+HISTORY_FILTER+" ORDER BY a.created_at DESC,a.id LIMIT ? OFFSET ?",
             (r,n)->object("id",r.getString(1),"action",r.getString(2),"occurredAt",instant(r,"created_at").toString(),
                 "actorName",r.getString(4)==null?"Hệ thống":r.getString(4),"reasonCode",r.getString(5)),id,size,(long)page*size);
         return object("content",content,"page",page,"size",size,"totalElements",total,"totalPages",(total+size-1)/size);
@@ -102,8 +102,10 @@ public class PermissionManagement {
     private void mandates(Authentication auth,String user,boolean issued,List<Map<String,Object>> out) {
         boolean admin=issued&&(core.hasGlobal(auth,"school:mandate:admin:manage")||core.hasGlobal(auth,"organization:mandate:admin:manage"));
         if(issued&&!admin)return;
-        String where=issued?"":" WHERE d.subject_user_id=?";
-        for(var r:jdbc.queryForList("SELECT d.*,o.name AS org_name,o.type AS org_type FROM organization_mandates d JOIN organizations o ON o.id=d.organization_id"+where,issued?new Object[]{}:new Object[]{user})) {
+        var mandateRows=issued
+            ? jdbc.queryForList("SELECT d.*,o.name AS org_name,o.type AS org_type FROM organization_mandates d JOIN organizations o ON o.id=d.organization_id")
+            : jdbc.queryForList("SELECT d.*,o.name AS org_name,o.type AS org_type FROM organization_mandates d JOIN organizations o ON o.id=d.organization_id WHERE d.subject_user_id=?",user);
+        for(var r:mandateRows) {
             String org=string(r,"organization_id");
             if(issued) {
                 String cap="UNIVERSITY".equals(r.get("org_type"))?"school:mandate:admin:manage":"organization:mandate:admin:manage";

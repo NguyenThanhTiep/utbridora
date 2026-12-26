@@ -13,20 +13,27 @@ import vn.utbridora.auth.tokens.OneTimeToken.Purpose;
 
 @Service
 public class AccountTokenService {
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private vn.utbridora.auth.authorization.OrganizationMutationBoundary lifecycleBoundary;
-    @org.springframework.beans.factory.annotation.Autowired
-    private org.springframework.beans.factory.ObjectProvider<MentorActivationPort> mentorActivation;
-    @org.springframework.beans.factory.annotation.Autowired private InvitationClaims invitationClaims;
-    @org.springframework.beans.factory.annotation.Autowired private RosterAccountActivation rosterActivation;
-    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.operations.OperationLedger operations;
+    private vn.utbridora.auth.authorization.OrganizationMutationBoundary lifecycleBoundary;
+    private final org.springframework.beans.factory.ObjectProvider<MentorActivationPort> mentorActivation;
+    private final InvitationClaims invitationClaims;
+    private final RosterAccountActivation rosterActivation;
+    private final vn.utbridora.auth.operations.OperationLedger operations;
     private final TokenRepository tokens; private final UserRepository users;
     private final MembershipRepository memberships; private final OrganizationRepository organizations;
     private final PasswordEncoder encoder; private final EmailService email; private final AuditService audit;
     public AccountTokenService(TokenRepository tokens,UserRepository users,MembershipRepository memberships,
-            OrganizationRepository organizations,PasswordEncoder encoder,EmailService email,AuditService audit) {
+            OrganizationRepository organizations,PasswordEncoder encoder,EmailService email,AuditService audit,
+            org.springframework.beans.factory.ObjectProvider<MentorActivationPort> mentorActivation,
+            @org.springframework.context.annotation.Lazy InvitationClaims invitationClaims,
+            @org.springframework.context.annotation.Lazy RosterAccountActivation rosterActivation,
+            @org.springframework.context.annotation.Lazy vn.utbridora.auth.operations.OperationLedger operations) {
         this.tokens=tokens;this.users=users;this.memberships=memberships;this.organizations=organizations;
         this.encoder=encoder;this.email=email;this.audit=audit;
+        this.mentorActivation=mentorActivation;this.invitationClaims=invitationClaims;
+        this.rosterActivation=rosterActivation;this.operations=operations;
     }
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    void setLifecycleBoundary(vn.utbridora.auth.authorization.OrganizationMutationBoundary lifecycleBoundary) { this.lifecycleBoundary=lifecycleBoundary; }
     @Transactional
     @PreAuthorize("@authorizationPolicy.hasGlobal(authentication, 'membership:admin:write')")
     public void invite(String senderId,String requestedEmail,Role role,String organizationId) {

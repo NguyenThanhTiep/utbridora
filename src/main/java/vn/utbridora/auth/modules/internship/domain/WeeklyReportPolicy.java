@@ -18,7 +18,7 @@ public final class WeeklyReportPolicy {
 
     public static String text(String value, int minimum, int maximum, String field) {
         required(value, field);
-        String normalized = value.replaceAll("(?U)^\\s+|\\s+$", "");
+        String normalized = vn.utbridora.auth.operations.WorkflowValues.stripUnicode(value);
         int length = normalized.codePointCount(0, normalized.length());
         if (length < minimum || length > maximum) throw new IllegalArgumentException(field + " is outside Text range");
         return normalized;

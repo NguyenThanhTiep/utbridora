@@ -20,12 +20,12 @@ import static vn.utbridora.auth.onboarding.OrganizationJson.*;
 /** Applicant-owned aggregate. No organization, membership or verification grant is made here. */
 @Service
 public class OrganizationApplications {
-    @org.springframework.beans.factory.annotation.Autowired private OnboardingLimits noticeLimits;
+    private final OnboardingLimits noticeLimits;
     private final JdbcTemplate jdbc;private final OnboardingIdentity identity;private final OperationLedger ledger;
     private final AuditService audit;private final FileService files;private final OrganizationChecks checks;private final Clock clock;
     private final OrganizationAuthority authority;
-    public OrganizationApplications(JdbcTemplate jdbc,OnboardingIdentity identity,OperationLedger ledger,AuditService audit,FileService files,OrganizationChecks checks,@Qualifier("onboardingClock") Clock clock,OrganizationAuthority authority) {
-        this.jdbc=jdbc;this.identity=identity;this.ledger=ledger;this.audit=audit;this.files=files;this.checks=checks;this.clock=clock;this.authority=authority;
+    public OrganizationApplications(JdbcTemplate jdbc,OnboardingIdentity identity,OperationLedger ledger,AuditService audit,FileService files,OrganizationChecks checks,@Qualifier("onboardingClock") Clock clock,OrganizationAuthority authority,OnboardingLimits noticeLimits) {
+        this.jdbc=jdbc;this.identity=identity;this.ledger=ledger;this.audit=audit;this.files=files;this.checks=checks;this.clock=clock;this.authority=authority;this.noticeLimits=noticeLimits;
     }
     @Transactional public Map<String,Object> create(Authentication auth,String key,JsonNode in) {
         String user=identity.current(auth);requireProof(user);
@@ -94,8 +94,9 @@ public class OrganizationApplications {
     }
     @Transactional(readOnly=true) public Map<String,Object> history(Authentication auth,String id,int page,int size,boolean submissions) {
         String user=identity.current(auth);owned(user,id,false);bounds(page,size);
-        String table=submissions?"org_application_submissions":"org_application_history";
-        var rows=jdbc.queryForList("SELECT * FROM "+table+" WHERE application_id=? ORDER BY "+(submissions?"submission_no DESC":"application_version DESC,id DESC")+" LIMIT ? OFFSET ?",id,size,page*size);
+        var rows=submissions
+            ? jdbc.queryForList("SELECT * FROM org_application_submissions WHERE application_id=? ORDER BY submission_no DESC LIMIT ? OFFSET ?",id,size,page*size)
+            : jdbc.queryForList("SELECT * FROM org_application_history WHERE application_id=? ORDER BY application_version DESC,id DESC LIMIT ? OFFSET ?",id,size,page*size);
         List<Map<String,Object>> content=new ArrayList<>();
         for(var r:rows) {
             var out=new LinkedHashMap<String,Object>();
@@ -103,7 +104,10 @@ public class OrganizationApplications {
             else {out.put("id",r.get("id"));out.put("version",r.get("application_version"));out.put("submissionNo",r.get("submission_no"));out.put("event",r.get("action"));out.put("fromState",r.get("from_state"));out.put("toState",r.get("to_state"));out.put("occurredAt",OnboardingIdentity.time(r.get("occurred_at")));out.put("publicReasonCode",r.get("public_reason_code"));out.put("decisionRef",r.get("decision_ref"));}
             content.add(out);
         }
-        return page(content,jdbc.queryForObject("SELECT COUNT(*) FROM "+table+" WHERE application_id=?",Long.class,id),page,size);
+        long count=submissions
+            ? jdbc.queryForObject("SELECT COUNT(*) FROM org_application_submissions WHERE application_id=?",Long.class,id)
+            : jdbc.queryForObject("SELECT COUNT(*) FROM org_application_history WHERE application_id=?",Long.class,id);
+        return page(content,count,page,size);
     }
     @Transactional(readOnly=true) public Map<String,Object> notifications(Authentication auth,String id,int page,int size) {
         String user=identity.current(auth);owned(user,id,false);bounds(page,size);

@@ -98,35 +98,35 @@ public class GradeService {
     public WorkspaceRuntime.Page<EvaluationDto> schoolList(Authentication auth,UUID term,UUID cohort,EvaluationState state,int page,int size){
         return schoolList(auth,term,cohort,state,null,null,page,size);
     }
+    private static final String SCHOOL_EVAL_FROM=" FROM internship_evaluations e JOIN internship_cases c ON c.id=e.case_id JOIN internship_evaluation_versions v ON v.evaluation_id=e.id AND v.version=e.current_version WHERE c.school_org_id=? AND c.term_id=? AND (? IS NULL OR c.id=?) AND (? IS NULL OR c.placement_id=?) AND (? IS NULL OR EXISTS(SELECT 1 FROM internship_cohort_cases cc WHERE cc.case_id=c.id AND cc.cohort_id=?)) AND (? IS NULL OR v.state=?)";
     public WorkspaceRuntime.Page<EvaluationDto> schoolList(Authentication auth,UUID term,UUID cohort,EvaluationState state,UUID caseId,UUID placementId,int page,int size){
         page(page,size);
         var schools=jdbc.queryForList("SELECT school_org_id FROM terms WHERE id=?",String.class,term.toString());
         if(schools.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");var school=UUID.fromString(schools.getFirst());
         access.school(auth,school,term,"t3:workspace:read");access.school(auth,school,term,GradeAccess.PUBLISH);
-        String filter=" FROM internship_evaluations e JOIN internship_cases c ON c.id=e.case_id JOIN internship_evaluation_versions v ON v.evaluation_id=e.id AND v.version=e.current_version WHERE c.school_org_id=? AND c.term_id=?";
-        var args=new ArrayList<Object>(List.of(school.toString(),term.toString()));
         // Filters narrow an already authorized school/term; they never grant access.
         if(caseId!=null){
             var c=access.caseRef(caseId);
             if(!c.schoolOrgId().equals(school) || !c.termId().equals(term) || placementId!=null && !c.placementId().equals(placementId))throw failure(404,"RESOURCE_NOT_FOUND");
-            filter+=" AND c.id=?";args.add(caseId.toString());
         }else if(placementId!=null){
             if(jdbc.queryForObject("SELECT COUNT(*) FROM internship_cases WHERE placement_id=? AND school_org_id=? AND term_id=?",Long.class,placementId.toString(),school.toString(),term.toString())!=1)throw failure(404,"RESOURCE_NOT_FOUND");
-            filter+=" AND c.placement_id=?";args.add(placementId.toString());
         }
         if(cohort!=null){
             if(jdbc.queryForObject("SELECT COUNT(*) FROM internship_cohorts WHERE id=? AND school_org_id=? AND term_id=?",Long.class,cohort.toString(),school.toString(),term.toString())!=1)throw failure(404,"RESOURCE_NOT_FOUND");
-            filter+=" AND EXISTS(SELECT 1 FROM internship_cohort_cases cc WHERE cc.case_id=c.id AND cc.cohort_id=?)";args.add(cohort.toString());
         }
-        if(state!=null){filter+=" AND v.state=?";args.add(state.name());}
-        long total=jdbc.queryForObject("SELECT COUNT(*)"+filter,Long.class,args.toArray());
-        args.add(size);args.add((long)page*size);
-        var rows = jdbc.query("SELECT v.snapshot_json,c.id,c.student_user_id" + filter + " ORDER BY c.id ASC,v.revision_no DESC LIMIT ? OFFSET ?",
+        String caseFilter=caseId==null?null:caseId.toString();
+        String placementFilter=caseId==null && placementId!=null?placementId.toString():null;
+        String cohortFilter=cohort==null?null:cohort.toString();
+        String stateFilter=state==null?null:state.name();
+        Object[] filterArgs={school.toString(),term.toString(),caseFilter,caseFilter,placementFilter,placementFilter,cohortFilter,cohortFilter,stateFilter,stateFilter};
+        long total=jdbc.queryForObject("SELECT COUNT(*)"+SCHOOL_EVAL_FROM,Long.class,filterArgs);
+        var pagedArgs=new ArrayList<Object>(Arrays.asList(filterArgs));pagedArgs.add(size);pagedArgs.add((long)page*size);
+        var rows = jdbc.query("SELECT v.snapshot_json,c.id,c.student_user_id" + SCHOOL_EVAL_FROM + " ORDER BY c.id ASC,v.revision_no DESC LIMIT ? OFFSET ?",
             (r,n) -> {
                 var value = JSON.readValue(r.getString("snapshot_json"), EvaluationDto.class);
                 if (!value.caseId().toString().equals(r.getString("id"))) throw failure(503, "DEPENDENCY_UNAVAILABLE");
                 return new SchoolEvaluation(value, r.getString("student_user_id"));
-            }, args.toArray());
+            }, pagedArgs.toArray());
         var identities = roster.identities(auth, school.toString(), term.toString(),
             rows.stream().map(SchoolEvaluation::studentUserId).collect(Collectors.toSet()));
         var values = rows.stream().map(row -> {

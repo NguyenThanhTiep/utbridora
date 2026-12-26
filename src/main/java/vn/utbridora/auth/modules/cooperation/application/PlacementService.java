@@ -659,14 +659,19 @@ public class PlacementService {
 
     /** Validate each reference against the selected owner before returning even an empty page. */
     private String filterTerm(String column,String orgId,String demandId,String cooperationId) {
+        boolean schoolSide="school_org_id".equals(column);
         String term=null;
         if(cooperationId!=null) {
-            var rows=jdbc.queryForList("SELECT term_id FROM cooperations WHERE id=? AND "+column+"=?",String.class,cooperationId,orgId);
+            var rows=schoolSide
+                ? jdbc.queryForList("SELECT term_id FROM cooperations WHERE id=? AND school_org_id=?",String.class,cooperationId,orgId)
+                : jdbc.queryForList("SELECT term_id FROM cooperations WHERE id=? AND enterprise_org_id=?",String.class,cooperationId,orgId);
             if(rows.size()!=1) throw failure(404,"RESOURCE_NOT_FOUND");
             term=rows.getFirst();
         }
         if(demandId!=null) {
-            var rows=jdbc.queryForList("SELECT JSON_UNQUOTE(JSON_EXTRACT(data_json,'$.termId')) FROM demands WHERE id=? AND "+column+"=? AND soft_deleted_at IS NULL",String.class,demandId,orgId);
+            var rows=schoolSide
+                ? jdbc.queryForList("SELECT JSON_UNQUOTE(JSON_EXTRACT(data_json,'$.termId')) FROM demands WHERE id=? AND school_org_id=? AND soft_deleted_at IS NULL",String.class,demandId,orgId)
+                : jdbc.queryForList("SELECT JSON_UNQUOTE(JSON_EXTRACT(data_json,'$.termId')) FROM demands WHERE id=? AND enterprise_org_id=? AND soft_deleted_at IS NULL",String.class,demandId,orgId);
             if(rows.size()!=1 || rows.getFirst()==null || term!=null && !term.equals(rows.getFirst())) throw failure(404,"RESOURCE_NOT_FOUND");
             term=rows.getFirst();
         }
@@ -753,38 +758,47 @@ public class PlacementService {
         if(cooperationId!=null && !cooperationId.isBlank()) uuid(cooperationId);
         if(state!=null && !state.isBlank() && !Set.of("PENDING_APPROVAL","APPROVED","ACTIVE","CANCELLED","COMPLETED").contains(state))
             throw failure(400,"SCHEMA_VALIDATION");
-        String from=" FROM placements p JOIN demands d ON d.id=p.demand_id AND d.enterprise_org_id=p.enterprise_org_id AND d.school_org_id=p.school_org_id AND d.term_id=p.term_id " +
-            "JOIN cooperations c ON c.id=p.cooperation_id AND c.demand_id=d.id AND c.school_org_id=p.school_org_id AND c.enterprise_org_id=p.enterprise_org_id AND c.term_id=p.term_id";
-        String where=" WHERE p."+column+"=? AND (?='' OR p.term_id=?) AND (?='' OR p.demand_id=?) AND (?='' OR p.cooperation_id=?) AND (?='' OR p.state=?)" +
-            " AND (?='' OR p.school_org_id=?) AND (?='' OR LOCATE(LOWER(?),LOWER(CONCAT_WS(' ',p.id,p.demand_id,p.cooperation_id,p.proposal_item_id,p.student_user_id,p.state,p.start_date,p.end_date,JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title')))))>0)";
         String t=termId==null?"":termId,d=demandId==null?"":demandId,c=cooperationId==null?"":cooperationId;
         String s=state==null || state.isBlank()?"":state,school=schoolOrgId==null?"":schoolOrgId,q=query==null || query.isBlank()?"":text(query,150);
-        List<Object> args=new ArrayList<>(List.of(orgId,t,t,d,d,c,c,s,s,school,school,q,q));
-        if(column.equals("school_org_id")) {
+        var named=new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        var params=new HashMap<String,Object>();
+        params.put("orgId",orgId);params.put("t",t);params.put("d",d);params.put("c",c);params.put("s",s);params.put("school",school);params.put("q",q);
+        boolean schoolSide="school_org_id".equals(column);
+        long total;
+        List<String> ids;
+        if(schoolSide) {
             // Use the core guard, including permission and delegation ancestry, before SQL count/page.
             List<String> allowedTerms=new ArrayList<>();
-            for(String term:jdbc.queryForList("SELECT DISTINCT p.term_id"+from+where,String.class,args.toArray())) {
+            for(String term:named.queryForList("SELECT DISTINCT p.term_id"+PLACEMENTS_FROM+PLACEMENTS_SCHOOL_WHERE,params,String.class)) {
                 try {requireSchoolRead(auth,orgId,term);allowedTerms.add(term);}
                 catch(OperationFailure denied) {if(denied.status!=403 && denied.status!=404) throw denied;}
             }
             if(allowedTerms.isEmpty()) return new Page<>(List.of(),page,size,0,0);
-            where+=" AND p.term_id IN ("+String.join(",",Collections.nCopies(allowedTerms.size(),"?"))+")";
-            args.addAll(allowedTerms);
+            params.put("allowedTerms",allowedTerms);
+            total=named.queryForObject("SELECT COUNT(*)"+PLACEMENTS_FROM+PLACEMENTS_SCHOOL_WHERE+" AND p.term_id IN (:allowedTerms)",params,Long.class);
+            params.put("limit",size);params.put("offset",page*size);
+            ids=named.queryForList("SELECT p.id"+PLACEMENTS_FROM+PLACEMENTS_SCHOOL_WHERE+" AND p.term_id IN (:allowedTerms)"+PLACEMENTS_ORDER_PAGE,params,String.class);
+        } else {
+            total=named.queryForObject("SELECT COUNT(*)"+PLACEMENTS_FROM+PLACEMENTS_ENTERPRISE_WHERE,params,Long.class);
+            params.put("limit",size);params.put("offset",page*size);
+            ids=named.queryForList("SELECT p.id"+PLACEMENTS_FROM+PLACEMENTS_ENTERPRISE_WHERE+PLACEMENTS_ORDER_PAGE,params,String.class);
         }
-        long total=jdbc.queryForObject("SELECT COUNT(*)"+from+where,Long.class,args.toArray());
-        args.add(size);args.add(page*size);
-        var ids=jdbc.queryForList("SELECT p.id"+from+where+
-            " ORDER BY FIELD(p.state,'ACTIVE','APPROVED','PENDING_APPROVAL','COMPLETED','CANCELLED'),p.effective_at DESC,p.id ASC LIMIT ? OFFSET ?",
-            String.class,args.toArray());
         return new Page<>(ids.stream().map(this::readPlacement).toList(),page,size,total,Math.toIntExact((total+size-1)/size));
     }
+    private static final String PLACEMENTS_FROM=" FROM placements p JOIN demands d ON d.id=p.demand_id AND d.enterprise_org_id=p.enterprise_org_id AND d.school_org_id=p.school_org_id AND d.term_id=p.term_id "
+        +"JOIN cooperations c ON c.id=p.cooperation_id AND c.demand_id=d.id AND c.school_org_id=p.school_org_id AND c.enterprise_org_id=p.enterprise_org_id AND c.term_id=p.term_id";
+    private static final String PLACEMENTS_COMMON_WHERE=" AND (:t='' OR p.term_id=:t) AND (:d='' OR p.demand_id=:d) AND (:c='' OR p.cooperation_id=:c) AND (:s='' OR p.state=:s)"
+        +" AND (:school='' OR p.school_org_id=:school) AND (:q='' OR LOCATE(LOWER(:q),LOWER(CONCAT_WS(' ',p.id,p.demand_id,p.cooperation_id,p.proposal_item_id,p.student_user_id,p.state,p.start_date,p.end_date,JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title')))))>0)";
+    private static final String PLACEMENTS_SCHOOL_WHERE=" WHERE p.school_org_id=:orgId"+PLACEMENTS_COMMON_WHERE;
+    private static final String PLACEMENTS_ENTERPRISE_WHERE=" WHERE p.enterprise_org_id=:orgId"+PLACEMENTS_COMMON_WHERE;
+    private static final String PLACEMENTS_ORDER_PAGE=" ORDER BY FIELD(p.state,'ACTIVE','APPROVED','PENDING_APPROVAL','COMPLETED','CANCELLED'),p.effective_at DESC,p.id ASC LIMIT :limit OFFSET :offset";
 
     private PlacementSummary buildSummary(String demandId) {
         String coopId = jdbc.queryForObject(
             "SELECT cooperation_id FROM demands WHERE id=?", String.class, demandId);
         if(coopId==null || jdbc.queryForObject("SELECT COUNT(*) FROM cooperations WHERE id=? AND demand_id=? AND state='APPROVED'",Integer.class,coopId,demandId)!=1)
             return new PlacementSummary(demandId,coopId,0,0,0,0);
-        var approvedTargets = coopId==null?List.<Integer>of():jdbc.queryForList(
+        var approvedTargets = jdbc.queryForList(
             // Submission snapshots are stored in cooperation_history in this checkout.
             "SELECT JSON_UNQUOTE(JSON_EXTRACT(s.data_json,'$.demand.data.quantity')) FROM cooperation_history s " +
             "WHERE s.cooperation_id=? AND s.operation='SUBMIT' AND EXISTS (" +
@@ -794,7 +808,7 @@ public class PlacementService {
         int target = approvedTargets.isEmpty()?jdbc.queryForObject(
             "SELECT JSON_UNQUOTE(JSON_EXTRACT(data_json,'$.quantity')) FROM demands WHERE id=?",
             Integer.class, demandId):approvedTargets.getFirst();
-        int placed = coopId == null ? 0 : jdbc.queryForObject(
+        int placed = jdbc.queryForObject(
             "SELECT COUNT(DISTINCT p.id) FROM placements p JOIN demands d ON d.id=p.demand_id AND d.school_org_id=p.school_org_id AND d.enterprise_org_id=p.enterprise_org_id AND d.term_id=p.term_id " +
             "WHERE p.cooperation_id=? AND p.demand_id=? AND p.state IN ('APPROVED','ACTIVE','COMPLETED')",
             Integer.class, coopId,demandId);

@@ -10,25 +10,24 @@ import java.util.regex.Pattern;
 final class AssistantFeatures {
     private static final Pattern NON_WORD = Pattern.compile("[^a-z0-9àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]+");
     private static final Pattern ACCENTS = Pattern.compile("\\p{Mn}");
-    private static final Map<String, String> ABBREVIATIONS = Map.ofEntries(
-        Map.entry("dk", "đăng ký"), Map.entry("đk", "đăng ký"), Map.entry("sv", "sinh viên"), Map.entry("dn", "doanh nghiệp"),
-        Map.entry("mk", "mật khẩu"), Map.entry("pass", "mật khẩu"), Map.entry("password", "mật khẩu"), Map.entry("pwd", "mật khẩu"),
-        Map.entry("tt", "thực tập"), Map.entry("intern", "thực tập"), Map.entry("internship", "thực tập"),
-        Map.entry("hs", "hồ sơ"), Map.entry("cty", "công ty"), Map.entry("company", "doanh nghiệp"),
-        Map.entry("school", "nhà trường"), Map.entry("uni", "nhà trường"), Map.entry("student", "sinh viên"),
-        Map.entry("faq", "câu hỏi thường gặp"), Map.entry("tv", "tư vấn"), Map.entry("nv", "nguyện vọng"),
-        Map.entry("bc", "báo cáo"), Map.entry("dg", "đánh giá"), Map.entry("review", "đánh giá"),
-        Map.entry("hd", "hướng dẫn"), Map.entry("ql", "quản lý"), Map.entry("tk", "tài khoản"),
-        Map.entry("acc", "tài khoản"), Map.entry("nick", "tài khoản"), Map.entry("dt", "đối tác"),
-        Map.entry("ht", "hợp tác"), Map.entry("kn", "kỹ năng"), Map.entry("tb", "thông báo"),
-        Map.entry("mn", "mọi người"), Map.entry("k", "không"), Map.entry("ko", "không"), Map.entry("kh", "không"),
-        Map.entry("dc", "được"), Map.entry("đc", "được"), Map.entry("j", "gì"), Map.entry("ntn", "như thế nào"),
-        Map.entry("vs", "với"), Map.entry("r", "rồi"), Map.entry("login", "đăng nhập"), Map.entry("signin", "đăng nhập"),
-        Map.entry("logout", "đăng xuất"), Map.entry("apply", "ứng tuyển"), Map.entry("offer", "lời mời"),
-        Map.entry("admin", "quản trị viên"), Map.entry("ad", "quản trị viên"),
-        Map.entry("mail", "email"), Map.entry("sdt", "số điện thoại"), Map.entry("news", "bài viết"),
-        Map.entry("blog", "bài viết"), Map.entry("audit", "nhật ký"), Map.entry("err", "lỗi"), Map.entry("bug", "lỗi"),
-        Map.entry("tui", "tôi"), Map.entry("sp", "hỗ trợ"), Map.entry("kq", "kết quả"));
+    private static final Map<String, String> ABBREVIATIONS = loadAbbreviations();
+
+    private static Map<String, String> loadAbbreviations() {
+        var entries = new HashMap<String, String>();
+        try (var stream = AssistantFeatures.class.getResourceAsStream("/assistant/abbreviations.txt")) {
+            if (stream == null) throw new IllegalStateException("Missing assistant/abbreviations.txt");
+            try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    int tab = line.indexOf('\t');
+                    if (tab > 0 && tab + 1 < line.length()) entries.put(line.substring(0, tab), line.substring(tab + 1));
+                }
+            }
+        } catch (java.io.IOException failure) {
+            throw new IllegalStateException("Unable to load assistant abbreviations", failure);
+        }
+        return Map.copyOf(entries);
+    }
 
     private final Map<String, Integer> words, chars;
     private final double[] wordIdf, charIdf;

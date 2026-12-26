@@ -13,10 +13,10 @@ import vn.utbridora.auth.security.AppPrincipal;
 @RestController @RequestMapping("/api/v1/demo/admin")
 @ConditionalOnProperty(prefix="app.demo", name="allow-org-verification", havingValue="true")
 public class DemoOrganizationVerificationController {
-    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.authorization.OrganizationMutationBoundary boundary;
+    private final vn.utbridora.auth.authorization.OrganizationMutationBoundary boundary;
     private final OrganizationRepository organizations;private final AuditService audit;
-    public DemoOrganizationVerificationController(OrganizationRepository organizations,AuditService audit){
-        this.organizations=organizations;this.audit=audit;
+    public DemoOrganizationVerificationController(vn.utbridora.auth.authorization.OrganizationMutationBoundary boundary,OrganizationRepository organizations,AuditService audit){
+        this.boundary=boundary;this.organizations=organizations;this.audit=audit;
     }
     @PatchMapping("/organizations/{id}/verify")
     @org.springframework.transaction.annotation.Transactional

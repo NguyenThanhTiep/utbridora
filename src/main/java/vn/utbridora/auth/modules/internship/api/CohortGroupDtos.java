@@ -131,7 +131,7 @@ public final class CohortGroupDtos {
     static String text(String value, int maximum, String field) {
         required(value, field);
         // Unicode whitespace, including NBSP; length is codepoints, not UTF-16 units.
-        String normalized = value.replaceAll("(?U)^\\s+|\\s+$", "");
+        String normalized = vn.utbridora.auth.operations.WorkflowValues.stripUnicode(value);
         int length = normalized.codePointCount(0, normalized.length());
         if (length < 1 || length > maximum) {
             throw new IllegalArgumentException(field + " is outside contract Text range");

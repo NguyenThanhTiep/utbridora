@@ -106,6 +106,7 @@ public class CommunityReviewController {
             }
         }
         Review review = ownReview(userId);
+        if (review == null) throw new IllegalStateException("Community review not found after submit");
         audit.write(userId, "COMMUNITY_REVIEW_SUBMITTED", "community_review", review.id(), "SUCCESS");
         return review;
     }

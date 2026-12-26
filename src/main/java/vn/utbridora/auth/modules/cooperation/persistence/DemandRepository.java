@@ -72,15 +72,10 @@ public class DemandRepository {
     public Page<DemandDto> list(String org,String term,String state,boolean includeDeleted,int page,int size) {
         return list(org,term,state,includeDeleted,page,size,null);
     }
+    private static final String LIST_WHERE=" WHERE enterprise_org_id=? AND (? IS NULL OR school_org_id=?) AND (? IS NULL OR term_id=?) AND (? IS NULL OR state=?) AND (? OR soft_deleted_at IS NULL)";
     public Page<DemandDto> list(String org,String term,String state,boolean includeDeleted,int page,int size,String school) {
-        String where=" WHERE enterprise_org_id=?"; var args=new ArrayList<Object>(); args.add(org);
-        if(school!=null) { where+=" AND school_org_id=?"; args.add(school); }
-        if(term!=null) { where+=" AND term_id=?"; args.add(term); }
-        if(state!=null) { where+=" AND state=?"; args.add(state); }
-        if(!includeDeleted) where+=" AND soft_deleted_at IS NULL";
-        long total=jdbc.queryForObject("SELECT COUNT(*) FROM demands"+where,Long.class,args.toArray());
-        args.add(size); args.add((long)page*size);
-        List<DemandDto> rows=jdbc.query("SELECT * FROM demands"+where+" ORDER BY created_at DESC,id ASC LIMIT ? OFFSET ?",this::row,args.toArray()).stream().map(StoredDemand::dto).toList();
+        long total=jdbc.queryForObject("SELECT COUNT(*) FROM demands"+LIST_WHERE,Long.class,org,school,school,term,term,state,state,includeDeleted);
+        List<DemandDto> rows=jdbc.query("SELECT * FROM demands"+LIST_WHERE+" ORDER BY created_at DESC,id ASC LIMIT ? OFFSET ?",this::row,org,school,school,term,term,state,state,includeDeleted,size,(long)page*size).stream().map(StoredDemand::dto).toList();
         return new Page<>(rows,page,size,total,(int)((total+size-1)/size));
     }
     private StoredDemand row(ResultSet rs,int row) throws SQLException {

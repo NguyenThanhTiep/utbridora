@@ -1,6 +1,7 @@
 package vn.utbridora.auth.modules.taxonomy.integration;
 
 import java.util.stream.Stream;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 import vn.utbridora.auth.modules.cooperation.integration.DemandAcademicPort;
@@ -12,6 +13,7 @@ import vn.utbridora.auth.modules.taxonomy.domain.SkillStatus;
 
 /** T4 owner adapter. A real catalog version and canonical ACTIVE skill are mandatory. */
 @Service
+@Primary
 public class DemandTaxonomyReferences implements DemandReferencePort {
     private final DemandAcademicPort academic;
     private final TaxonomyCatalogStateRepository state;

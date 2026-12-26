@@ -13,7 +13,7 @@ import vn.utbridora.auth.user.*;
 import static vn.utbridora.auth.operations.WorkflowValues.*;
 @Service
 public class MentorInvitationService implements MentorActivationPort {
-    @org.springframework.beans.factory.annotation.Autowired private InvitationClaims invitationClaims;
+    private final InvitationClaims invitationClaims;
     public record MentorInviteRequest(String email,String enterpriseOrgId,List<String> groupIds,String termId,String decisionRef) {}
     public record MentorInviteDto(String invitationId,long version,String state,String enterpriseOrgId,List<String> groupIds,String termId,Instant expiresAt) {}
     public record Accept(Long expectedVersion) {}
@@ -25,9 +25,9 @@ public class MentorInvitationService implements MentorActivationPort {
     private java.time.Clock clock=java.time.Clock.systemUTC();
     private final JdbcTemplate jdbc;private final MentorScopePort workspace;private final UserRepository users;private final MembershipRepository memberships;
     private final TokenRepository tokens;private final EmailService email;private final AuthorizationPolicy core;private final OperationLedger ledger;private final AuditService audit;
-    public MentorInvitationService(JdbcTemplate jdbc,MentorScopePort workspace,UserRepository users,MembershipRepository memberships,TokenRepository tokens,EmailService email,AuthorizationPolicy core,OperationLedger ledger,AuditService audit) {this.jdbc=jdbc;this.workspace=workspace;this.users=users;this.memberships=memberships;this.tokens=tokens;this.email=email;this.core=core;this.ledger=ledger;this.audit=audit;}
+    public MentorInvitationService(JdbcTemplate jdbc,MentorScopePort workspace,UserRepository users,MembershipRepository memberships,TokenRepository tokens,EmailService email,AuthorizationPolicy core,OperationLedger ledger,AuditService audit,@org.springframework.context.annotation.Lazy InvitationClaims invitationClaims) {this.jdbc=jdbc;this.workspace=workspace;this.users=users;this.memberships=memberships;this.tokens=tokens;this.email=email;this.core=core;this.ledger=ledger;this.audit=audit;this.invitationClaims=invitationClaims;}
     @Transactional public MentorInviteDto issue(Authentication auth,String key,MentorInviteRequest request) {
-        String address=text(request.email(),254).toLowerCase(Locale.ROOT);if(!address.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) throw failure(400,"SCHEMA_VALIDATION");text(request.decisionRef(),120);
+        String address=text(request.email(),254).toLowerCase(Locale.ROOT);if(!isValidEmail(address)) throw failure(400,"SCHEMA_VALIDATION");text(request.decisionRef(),120);
         actor(auth);
         // Serialize this identity before acquiring the current authority chain.
         // Otherwise two reissues can hold shared subject locks and upgrade the
@@ -96,7 +96,8 @@ public class MentorInvitationService implements MentorActivationPort {
             && a.schoolOrgId().equals(b.schoolOrgId()) && a.termId().equals(b.termId()) && new HashSet<>(a.groupIds()).equals(new HashSet<>(b.groupIds()));
     }
     private void enforceReissueLimit(String address,Instant now) {
-        Instant issued=jdbc.queryForObject("SELECT last_issued_at FROM mentor_onboarding_claims WHERE email=? FOR UPDATE",(r,n)->instant(r,"last_issued_at"),address);
+        var issuedRows=jdbc.query("SELECT last_issued_at FROM mentor_onboarding_claims WHERE email=? FOR UPDATE",(r,n)->instant(r,"last_issued_at"),address);
+        Instant issued=issuedRows.isEmpty()?null:issuedRows.getFirst();
         var manual=jdbc.query("SELECT issued_at FROM mentor_manual_reissues WHERE email=? AND issued_at>? ORDER BY issued_at FOR UPDATE",(r,n)->instant(r,"issued_at"),address,utc(now.minusSeconds(86400)));
         Instant ready=issued==null?now:issued.plusSeconds(300);
         if(manual.size()>=3 && manual.get(manual.size()-3).plusSeconds(86400).isAfter(ready)) ready=manual.get(manual.size()-3).plusSeconds(86400);
@@ -137,14 +138,14 @@ public class MentorInvitationService implements MentorActivationPort {
         var ids=jdbc.queryForList("SELECT id FROM mentor_invitation_refs WHERE user_id=? ORDER BY id",String.class,actor(auth));int from=Math.min(page*size,ids.size());
         return new vn.utbridora.auth.modules.cooperation.domain.DemandModels.Page<>(ids.subList(from,Math.min(from+size,ids.size())).stream().map(this::read).map(Stored::dto).toList(),page,size,ids.size(),(ids.size()+size-1)/size);
     }
+    private static final String SENT_WHERE=" WHERE hr_user_id=? AND JSON_UNQUOTE(JSON_EXTRACT(scope_json,'$.enterpriseOrgId'))=? AND JSON_UNQUOTE(JSON_EXTRACT(scope_json,'$.schoolOrgId'))=? AND JSON_UNQUOTE(JSON_EXTRACT(scope_json,'$.termId'))=?";
     @Transactional
     public vn.utbridora.auth.modules.cooperation.domain.DemandModels.Page<SentInvitation> sent(Authentication auth,String enterprise,String term,int page,int size) {
         page(page,size);var scope=workspace.invitationManagementScope(auth,uuid(enterprise),uuid(term));
-        String where=" WHERE hr_user_id=? AND JSON_UNQUOTE(JSON_EXTRACT(scope_json,'$.enterpriseOrgId'))=? AND JSON_UNQUOTE(JSON_EXTRACT(scope_json,'$.schoolOrgId'))=? AND JSON_UNQUOTE(JSON_EXTRACT(scope_json,'$.termId'))=?";
         Object[] args={actor(auth),scope.enterpriseOrgId(),scope.schoolOrgId(),scope.termId()};
-        long total=jdbc.queryForObject("SELECT COUNT(*) FROM mentor_invitation_refs"+where,Long.class,args);
+        long total=jdbc.queryForObject("SELECT COUNT(*) FROM mentor_invitation_refs"+SENT_WHERE,Long.class,args);
         var params=new ArrayList<Object>(List.of(args));params.add(size);params.add((long)page*size);
-        var rows=jdbc.query("SELECT * FROM mentor_invitation_refs"+where+" ORDER BY id LIMIT ? OFFSET ?",MentorInvitationService::stored,params.toArray());
+        var rows=jdbc.query("SELECT * FROM mentor_invitation_refs"+SENT_WHERE+" ORDER BY id LIMIT ? OFFSET ?",MentorInvitationService::stored,params.toArray());
         return new vn.utbridora.auth.modules.cooperation.domain.DemandModels.Page<>(rows.stream().map(s->new SentInvitation(s.dto(),s.email(),s.userId())).toList(),page,size,total,(int)((total+size-1)/size));
     }
     @Transactional

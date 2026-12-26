@@ -43,10 +43,11 @@ public class SchoolDelegationManagement {
         page(page,size);String user=actor(auth);
         if(admin) admin(auth);
         // Restrict candidates in SQL before checking the current authority chain.
-        String where=admin?"":" AND EXISTS(SELECT 1 FROM school_delegations d WHERE d.term_id=t.id AND d.user_id=? AND d.active=true AND d.valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<d.valid_until)";
-        Object[] args=admin?new Object[]{}:new Object[]{user};
-        var candidates=jdbc.query("SELECT t.*,o.name FROM terms t JOIN organizations o ON o.id=t.school_org_id WHERE o.type='UNIVERSITY' AND o.status='VERIFIED'"+where+" ORDER BY o.name,t.term_code,t.id",
-            (r,n)->new Scope(r.getString("school_org_id"),r.getString("name"),r.getString("id"),r.getString("term_code"),r.getString("status")),args);
+        var candidates=admin
+            ? jdbc.query("SELECT t.*,o.name FROM terms t JOIN organizations o ON o.id=t.school_org_id WHERE o.type='UNIVERSITY' AND o.status='VERIFIED' ORDER BY o.name,t.term_code,t.id",
+                (r,n)->new Scope(r.getString("school_org_id"),r.getString("name"),r.getString("id"),r.getString("term_code"),r.getString("status")))
+            : jdbc.query("SELECT t.*,o.name FROM terms t JOIN organizations o ON o.id=t.school_org_id WHERE o.type='UNIVERSITY' AND o.status='VERIFIED' AND EXISTS(SELECT 1 FROM school_delegations d WHERE d.term_id=t.id AND d.user_id=? AND d.active=true AND d.valid_from<=UTC_TIMESTAMP(6) AND UTC_TIMESTAMP(6)<d.valid_until) ORDER BY o.name,t.term_code,t.id",
+                (r,n)->new Scope(r.getString("school_org_id"),r.getString("name"),r.getString("id"),r.getString("term_code"),r.getString("status")),user);
         var visible=admin?candidates:candidates.stream().filter(s->canManage(auth,s.schoolOrgId(),s.termId())).toList();
         int from=Math.min(page*size,visible.size());
         return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
@@ -66,15 +67,15 @@ public class SchoolDelegationManagement {
                 access.effectiveProfileFields(d.id()).stream().sorted().toList(),d.validFrom(),d.validUntil(),d.active(),d.version(),d.grantedBy(),d.decisionRef())).toList();
         return new Options(s,authorities,ceiling,SchoolDelegationService.FIELDS.stream().sorted().toList());
     }
+    private static final String CANDIDATE_WHERE=" FROM users u WHERE u.status='ACTIVE' AND u.id<>? AND EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=u.id AND m.organization_id=? AND m.role='SCHOOL_STAFF' AND m.active=true) AND (LOWER(u.email) LIKE ? ESCAPE '!' OR LOWER(u.display_name) LIKE ? ESCAPE '!')";
     public Page<Candidate> candidates(Authentication auth,boolean admin,String term,String search,int page,int size) {
         page(page,size);var s=scope(auth,admin,term);
         if(search!=null && search.length()>150) throw failure(400,"SCHEMA_VALIDATION");
         String q="%"+(search==null?"":search.strip().toLowerCase(Locale.ROOT).replace("!","!!").replace("%","!%").replace("_","!_"))+"%";
-        String where=" FROM users u WHERE u.status='ACTIVE' AND u.id<>? AND EXISTS(SELECT 1 FROM memberships m WHERE m.user_id=u.id AND m.organization_id=? AND m.role='SCHOOL_STAFF' AND m.active=true) AND (LOWER(u.email) LIKE ? ESCAPE '!' OR LOWER(u.display_name) LIKE ? ESCAPE '!')";
         Object[] args={actor(auth),s.schoolOrgId(),q,q};
-        long total=jdbc.queryForObject("SELECT COUNT(*)"+where,Long.class,args);
+        long total=jdbc.queryForObject("SELECT COUNT(*)"+CANDIDATE_WHERE,Long.class,args);
         var parameters=new ArrayList<Object>(Arrays.asList(args));parameters.add(size);parameters.add(page*size);
-        var rows=jdbc.query("SELECT u.id,u.display_name,u.email"+where+" ORDER BY u.display_name,u.id LIMIT ? OFFSET ?",(r,n)->new Candidate(r.getString(1),r.getString(2),r.getString(3)),parameters.toArray());
+        var rows=jdbc.query("SELECT u.id,u.display_name,u.email"+CANDIDATE_WHERE+" ORDER BY u.display_name,u.id LIMIT ? OFFSET ?",(r,n)->new Candidate(r.getString(1),r.getString(2),r.getString(3)),parameters.toArray());
         return new Page<>(rows,page,size,total,(int)((total+size-1)/size));
     }
     public Page<Detail> list(Authentication auth,boolean admin,String term,int page,int size) {

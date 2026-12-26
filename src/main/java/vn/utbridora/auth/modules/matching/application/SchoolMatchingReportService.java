@@ -20,20 +20,49 @@ public class SchoolMatchingReportService {
                       Instant completedAt,long demandVersion,long criteriaVersion,boolean criteriaCurrent,
                       long matched,long missingData,long notMatched) {}
     public record Report(String schoolOrgId,List<Row> content,int page,int size,long totalElements,int totalPages,Totals totals,Instant generatedAt) {}
-    private record Query(String cte,List<Object> args) {}
+    private record Query(Map<String,Object> params) {}
     private static final String PERMISSION="matching:school:detail_read";
+    private static final String REPORT_CTE="""
+        WITH ranked AS (
+          SELECT r.*,REPLACE(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.completedAt')),'Z','') completed_at,
+            ROW_NUMBER() OVER(PARTITION BY r.demand_id ORDER BY
+              REPLACE(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.completedAt')),'Z','') DESC,r.id DESC) rn
+          FROM match_runs r LEFT JOIN matching_run_origins o ON o.run_id=r.id
+          WHERE r.school_org_id=:school AND r.term_id IN (:terms)
+            AND JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.state'))='COMPLETED'
+            AND (o.audience='SCHOOL' OR (o.run_id IS NULL AND NOT EXISTS
+              (SELECT 1 FROM matching_privacy_releases p WHERE p.match_run_id=r.id)))
+        ), source_rows AS (
+          SELECT r.id,r.demand_id,r.term_id,r.data_json stored_json,r.completed_at,t.term_code,e.name enterprise_name,
+            COALESCE(JSON_UNQUOTE(JSON_EXTRACT(v.data_json,'$.title')),
+              CASE WHEN d.version=CAST(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.demandVersion')) AS UNSIGNED)
+                THEN JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title')) END,'Nhu cầu thực tập') title,
+            d.criteria_hash current_hash,d.criteria_version current_criteria_version,
+            COUNT(m.student_user_id) compared,
+            COALESCE(SUM(m.overall_status='MATCH'),0) matched,
+            COALESCE(SUM(m.overall_status='MISSING_DATA'),0) missing_data,
+            COALESCE(SUM(m.overall_status='NOT_MATCH'),0) not_matched
+          FROM ranked r JOIN demands d ON d.id=r.demand_id AND d.school_org_id=r.school_org_id AND d.term_id=r.term_id
+            JOIN organizations e ON e.id=r.enterprise_org_id JOIN terms t ON t.id=r.term_id AND t.school_org_id=r.school_org_id
+            LEFT JOIN demand_revisions v ON v.demand_id=d.id AND v.version=CAST(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.demandVersion')) AS UNSIGNED)
+            LEFT JOIN match_results m ON m.run_id=r.id
+          WHERE r.rn=1 AND d.soft_deleted_at IS NULL
+          GROUP BY r.id,r.demand_id,r.term_id,r.data_json,r.completed_at,t.term_code,e.name,v.data_json,d.version,d.data_json,d.criteria_hash,d.criteria_version
+        ), report_rows AS (SELECT * FROM source_rows WHERE (:q='' OR LOCATE(LOWER(:q),LOWER(CONCAT_WS(' ',title,enterprise_name,term_code)))>0))
+        """;
     private final JdbcTemplate jdbc;
+    private final org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate namedJdbc;
     private final SchoolDelegationAccess access;
     private final AuditService audit;
     public SchoolMatchingReportService(JdbcTemplate jdbc,SchoolDelegationAccess access,AuditService audit) {
-        this.jdbc=jdbc;this.access=access;this.audit=audit;
+        this.jdbc=jdbc;this.namedJdbc=new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);this.access=access;this.audit=audit;
     }
 
     @Transactional
     public Report report(Authentication auth,String school,String term,String search,int page,int size) {
         school=uuid(school);page(page,size);var query=query(auth,school,term,search);
-        var totals=totals(query);var args=new ArrayList<>(query.args());args.add(size);args.add(page*size);
-        var rows=jdbc.query(query.cte()+" SELECT * FROM report_rows ORDER BY completed_at DESC,id DESC LIMIT ? OFFSET ?",mapper,args.toArray());
+        var totals=totals(query);var params=new HashMap<>(query.params());params.put("limit",size);params.put("offset",page*size);
+        var rows=namedJdbc.query(REPORT_CTE+" SELECT * FROM report_rows ORDER BY completed_at DESC,id DESC LIMIT :limit OFFSET :offset",params,mapper);
         audit.writeScoped(actor(auth),"MATCH_AGGREGATE_VIEWED","match_run",null,"SUCCESS",school,null);
         return new Report(school,rows,page,size,totals.demands(),Math.toIntExact((totals.demands()+size-1)/size),totals,Instant.now());
     }
@@ -42,7 +71,7 @@ public class SchoolMatchingReportService {
     public String export(Authentication auth,String school,String term,String search) {
         school=uuid(school);var query=query(auth,school,term,search);
         if(totals(query).demands()>10000) throw failure(422,"REPORT_TOO_LARGE");
-        var rows=jdbc.query(query.cte()+" SELECT * FROM report_rows ORDER BY completed_at DESC,id DESC",mapper,query.args().toArray());
+        var rows=namedJdbc.query(REPORT_CTE+" SELECT * FROM report_rows ORDER BY completed_at DESC,id DESC",query.params(),mapper);
         String csv=csv(rows);
         // Joins this transaction: a failed audit prevents the file from being returned.
         audit.writeScoped(actor(auth),"MATCH_EXPORT_ATTEMPTED","match_run",null,"SUCCESS",school,null);
@@ -60,43 +89,14 @@ public class SchoolMatchingReportService {
             catch(OperationFailure denied) {if(denied.status!=403 && denied.status!=404) throw denied;}
         }
         if(allowed.isEmpty()) throw failure(404,"RESOURCE_NOT_FOUND");
-        var args=new ArrayList<Object>();args.add(school);args.addAll(allowed);args.add(q);args.add(q);
         // Pick exactly one SCHOOL run per demand before counting/paging. Older snapshots are not added together.
         // Pre-origin snapshots remain readable only if they were never an enterprise protected release.
-        String cte="""
-            WITH ranked AS (
-              SELECT r.*,REPLACE(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.completedAt')),'Z','') completed_at,
-                ROW_NUMBER() OVER(PARTITION BY r.demand_id ORDER BY
-                  REPLACE(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.completedAt')),'Z','') DESC,r.id DESC) rn
-              FROM match_runs r LEFT JOIN matching_run_origins o ON o.run_id=r.id
-              WHERE r.school_org_id=? AND r.term_id IN (%s)
-                AND JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.state'))='COMPLETED'
-                AND (o.audience='SCHOOL' OR (o.run_id IS NULL AND NOT EXISTS
-                  (SELECT 1 FROM matching_privacy_releases p WHERE p.match_run_id=r.id)))
-            ), source_rows AS (
-              SELECT r.id,r.demand_id,r.term_id,r.data_json stored_json,r.completed_at,t.term_code,e.name enterprise_name,
-                COALESCE(JSON_UNQUOTE(JSON_EXTRACT(v.data_json,'$.title')),
-                  CASE WHEN d.version=CAST(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.demandVersion')) AS UNSIGNED)
-                    THEN JSON_UNQUOTE(JSON_EXTRACT(d.data_json,'$.title')) END,'Nhu cầu thực tập') title,
-                d.criteria_hash current_hash,d.criteria_version current_criteria_version,
-                COUNT(m.student_user_id) compared,
-                COALESCE(SUM(m.overall_status='MATCH'),0) matched,
-                COALESCE(SUM(m.overall_status='MISSING_DATA'),0) missing_data,
-                COALESCE(SUM(m.overall_status='NOT_MATCH'),0) not_matched
-              FROM ranked r JOIN demands d ON d.id=r.demand_id AND d.school_org_id=r.school_org_id AND d.term_id=r.term_id
-                JOIN organizations e ON e.id=r.enterprise_org_id JOIN terms t ON t.id=r.term_id AND t.school_org_id=r.school_org_id
-                LEFT JOIN demand_revisions v ON v.demand_id=d.id AND v.version=CAST(JSON_UNQUOTE(JSON_EXTRACT(r.data_json,'$.run.demandVersion')) AS UNSIGNED)
-                LEFT JOIN match_results m ON m.run_id=r.id
-              WHERE r.rn=1 AND d.soft_deleted_at IS NULL
-              GROUP BY r.id,r.demand_id,r.term_id,r.data_json,r.completed_at,t.term_code,e.name,v.data_json,d.version,d.data_json,d.criteria_hash,d.criteria_version
-            ), report_rows AS (SELECT * FROM source_rows WHERE (?='' OR LOCATE(LOWER(?),LOWER(CONCAT_WS(' ',title,enterprise_name,term_code)))>0))
-            """.formatted(String.join(",",Collections.nCopies(allowed.size(),"?")));
-        return new Query(cte,args);
+        return new Query(Map.of("school",school,"terms",allowed,"q",q));
     }
 
     private Totals totals(Query query) {
-        return jdbc.queryForObject(query.cte()+" SELECT COUNT(*) demands,COALESCE(SUM(compared),0) compared,COALESCE(SUM(matched),0) matched,COALESCE(SUM(missing_data),0) missing_data,COALESCE(SUM(not_matched),0) not_matched FROM report_rows",
-            (r,n)->new Totals(r.getLong("demands"),r.getLong("compared"),r.getLong("matched"),r.getLong("missing_data"),r.getLong("not_matched")),query.args().toArray());
+        return namedJdbc.queryForObject(REPORT_CTE+" SELECT COUNT(*) demands,COALESCE(SUM(compared),0) compared,COALESCE(SUM(matched),0) matched,COALESCE(SUM(missing_data),0) missing_data,COALESCE(SUM(not_matched),0) not_matched FROM report_rows",
+            query.params(),(r,n)->new Totals(r.getLong("demands"),r.getLong("compared"),r.getLong("matched"),r.getLong("missing_data"),r.getLong("not_matched")));
     }
     private static final RowMapper<Row> mapper=(r,n)->{
         var run=JSON.readValue(r.getString("stored_json"),MatchingService.StoredRun.class).run();

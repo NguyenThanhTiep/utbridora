@@ -33,21 +33,21 @@ public class PlacementIntakeService {
         authority.requireHr(actor,cohort.scope(),null);
         if(cohort.version()!=expected) throw failure(409,"VERSION_CONFLICT");return cohort;
     }
+    private static final String CANDIDATE_FROM="""
+        FROM internship_cases i JOIN users u ON u.id=i.student_user_id
+        WHERE i.school_org_id=? AND i.enterprise_org_id=? AND i.term_id=?
+          AND i.state IN ('WAITING_START','IN_PROGRESS') AND u.display_name LIKE ? ESCAPE '!'
+          AND NOT EXISTS(SELECT 1 FROM internship_cohort_cases b WHERE b.case_id=i.id AND b.cohort_id<>?)
+        """;
     /** The same full-scope HR authority as intake; no T5 portal permission or caller-supplied student scope. */
     public CandidatePage candidates(Authentication actor,UUID id,long expected,String search,int page,int size) {
         var cohort=authorize(actor,id,expected);
         if(page<0 || page>10000 || size<1 || size>100 || search==null || search.length()>120) throw failure(400,"SCHEMA_VALIDATION");
         String pattern="%"+search.trim().replace("!","!!").replace("%","!%").replace("_","!_")+"%";
-        String from="""
-            FROM internship_cases i JOIN users u ON u.id=i.student_user_id
-            WHERE i.school_org_id=? AND i.enterprise_org_id=? AND i.term_id=?
-              AND i.state IN ('WAITING_START','IN_PROGRESS') AND u.display_name LIKE ? ESCAPE '!'
-              AND NOT EXISTS(SELECT 1 FROM internship_cohort_cases b WHERE b.case_id=i.id AND b.cohort_id<>?)
-            """;
         Object[] scope={cohort.scope().schoolOrgId().toString(),cohort.scope().enterpriseOrgId().toString(),cohort.scope().termId().toString(),pattern,id.toString()};
-        long total=jdbc.queryForObject("SELECT COUNT(*) "+from,Long.class,scope);
+        long total=jdbc.queryForObject("SELECT COUNT(*) "+CANDIDATE_FROM,Long.class,scope);
         var args=new ArrayList<Object>();args.add(id.toString());args.addAll(Arrays.asList(scope));args.add(size);args.add((long)page*size);
-        var rows=jdbc.query("SELECT i.placement_id,i.student_user_id,u.display_name,EXISTS(SELECT 1 FROM internship_cohort_cases b WHERE b.case_id=i.id AND b.cohort_id=?) present "+from+" ORDER BY u.display_name,i.id LIMIT ? OFFSET ?",
+        var rows=jdbc.query("SELECT i.placement_id,i.student_user_id,u.display_name,EXISTS(SELECT 1 FROM internship_cohort_cases b WHERE b.case_id=i.id AND b.cohort_id=?) present "+CANDIDATE_FROM+" ORDER BY u.display_name,i.id LIMIT ? OFFSET ?",
             (r,n)->new CandidateRef(r.getString(1),r.getString(2),r.getString(3),r.getBoolean(4)),args.toArray());
         // Lock authoritative sources in the same deterministic order as direct-ID intake.
         Map<String,PlacementReadPort.PlacementView> current=new HashMap<>();

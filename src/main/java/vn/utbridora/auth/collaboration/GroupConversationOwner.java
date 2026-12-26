@@ -25,9 +25,9 @@ public class GroupConversationOwner {
                 .anyMatch(member -> member.userId().equals(userId) && !member.staffRoles().isEmpty());
         }
     }
-    @org.springframework.beans.factory.annotation.Autowired private org.springframework.beans.factory.ObjectProvider<AdditionalConversationOwner> additional;
+    private final org.springframework.beans.factory.ObjectProvider<AdditionalConversationOwner> additional;
     private final JdbcTemplate jdbc;private final AuthorizationPolicy core;private final WorkspaceAuthority authority;
-    public GroupConversationOwner(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceAuthority authority) {this.jdbc=jdbc;this.core=core;this.authority=authority;}
+    public GroupConversationOwner(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceAuthority authority,org.springframework.beans.factory.ObjectProvider<AdditionalConversationOwner> additional) {this.jdbc=jdbc;this.core=core;this.authority=authority;this.additional=additional;}
     public void requireSubject(Authentication auth) {if(!core.isSelf(auth,actor(auth)))throw failure(401,"SESSION_EXPIRED");}
     public AdditionalConversationOwner adapter(String type){return additional.orderedStream().filter(p->p.ownerType().equals(type)).findFirst().orElseThrow(()->failure(503,"DEPENDENCY_UNAVAILABLE"));}
     public Access require(Authentication auth,String type,String id){requireSubject(auth);return type.equals("GROUP")?require(auth,id):adapter(type).require(auth,id);}

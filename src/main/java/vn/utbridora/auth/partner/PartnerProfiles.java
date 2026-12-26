@@ -14,14 +14,22 @@ import static vn.utbridora.auth.operations.WorkflowValues.utc;
 @Service
 public class PartnerProfiles {
     public static final String FULL="VERIFIED_PARTNER",EARLY="EMAIL_VERIFIED_DISCOVERY",POLICY="PARTNER-DIRECTORY-1.1",PROJECTION="PARTNER-PROJECTION-1.1";
-    @org.springframework.beans.factory.annotation.Autowired private FileService mediaFiles;
+    private final FileService mediaFiles;
     private final JdbcTemplate jdbc;private final PartnerAuthority authority;private final DirectoryReadBudget budget;private final FileReadPort files;private final OperationLedger ledger;private final AuditService audit;private final Clock clock;
     @Value("${app.partner-directory.enabled:false}")private boolean enabled;
-    @org.springframework.beans.factory.annotation.Autowired private PartnerReferences references;
-    @org.springframework.beans.factory.annotation.Autowired private ConnectionReadiness connections;
-    @org.springframework.beans.factory.annotation.Autowired private PartnerActivity activity;
-    @org.springframework.beans.factory.annotation.Autowired private DirectoryCandidates candidates;
-    public PartnerProfiles(JdbcTemplate j,PartnerAuthority a,DirectoryReadBudget b,FileReadPort f,OperationLedger l,AuditService au,@Qualifier("onboardingClock")Clock c){jdbc=j;authority=a;budget=b;files=f;ledger=l;audit=au;clock=c;}
+    private final PartnerReferences references;
+    private final ConnectionReadiness connections;
+    private final PartnerActivity activity;
+    private final DirectoryCandidates candidates;
+    public PartnerProfiles(JdbcTemplate j,PartnerAuthority a,DirectoryReadBudget b,FileReadPort f,OperationLedger l,AuditService au,@Qualifier("onboardingClock")Clock c){this(j,a,b,f,l,au,c,null,null,null,null,null);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public PartnerProfiles(JdbcTemplate j,PartnerAuthority a,DirectoryReadBudget b,FileReadPort f,OperationLedger l,AuditService au,@Qualifier("onboardingClock")Clock c,
+                           @org.springframework.context.annotation.Lazy FileService mediaFiles,@org.springframework.context.annotation.Lazy PartnerReferences references,
+                           @org.springframework.context.annotation.Lazy ConnectionReadiness connections,@org.springframework.context.annotation.Lazy PartnerActivity activity,
+                           @org.springframework.context.annotation.Lazy DirectoryCandidates candidates){
+        jdbc=j;authority=a;budget=b;files=f;ledger=l;audit=au;clock=c;
+        this.mediaFiles=mediaFiles;this.references=references;this.connections=connections;this.activity=activity;this.candidates=candidates;
+    }
     public void ready(){if(!enabled)throw failure(503,"DEPENDENCY_UNAVAILABLE");}
     @Transactional public Map<String,Object> eligibility(Authentication auth){ready();String u=authority.current(auth);budget.consume(u);return authority.eligibility(auth);}
     public Map<String,Object> root(String org,boolean lock){return jdbc.queryForList("SELECT * FROM partner_profiles WHERE organization_id=?"+(lock?" FOR UPDATE":" FOR SHARE"),uuid(org)).stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));}
@@ -38,7 +46,7 @@ public class PartnerProfiles {
     @Transactional @SuppressWarnings("unchecked")public Map<String,Object> save(Authentication auth,String org,String key,JsonNode input){ready();authority.require(auth,org,"partner:profile:manage");return ledger.execute(new OperationLedger.Command(authority.current(auth),org,"PARTNER_DRAFT_SAVE",uuid(key),wire(input),200),Map.class,()->{var p=root(org,true);cas(p,"draft_version",input.get("expectedVersion"));JsonNode d=input.get("data");validateContent(d,false);references.validate(org,d);jdbc.update("UPDATE partner_profiles SET draft_json=?,draft_version=draft_version+1,updated_at=? WHERE id=?",encode(wire(d)),utc(clock.instant()),p.get("id"));event(auth,"PROFILE_DRAFT_SAVED",p);return legacyOwn(root(org,false));},r->(String)r.get("profileId"));}
     private void validateContent(JsonNode d,boolean complete){
         require(d,complete?"ProfileData":"ProfileDraftData");for(var period:d.get("periods"))if(LocalDate.parse(period.get("startDate").asString()).isAfter(LocalDate.parse(period.get("endDate").asString())))throw failure(422,"RELEASE_SELECTION_INVALID");
-        for(var contact:d.get("contacts")){String kind=contact.get("kind").asString(),v=contact.get("value").asString();if(kind.equals("EMAIL")&&!v.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")||kind.equals("PHONE")&&!v.matches("[+0-9 ()-]{5,32}"))throw failure(422,"RELEASE_SELECTION_INVALID");if(kind.equals("WEBSITE")){var uri=java.net.URI.create(v);if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null)throw failure(422,"RELEASE_SELECTION_INVALID");}}
+        for(var contact:d.get("contacts")){String kind=contact.get("kind").asString(),v=contact.get("value").asString();if(kind.equals("EMAIL")&&!vn.utbridora.auth.operations.WorkflowValues.isValidEmail(v)||kind.equals("PHONE")&&!v.matches("[+0-9 ()-]{5,32}"))throw failure(422,"RELEASE_SELECTION_INVALID");if(kind.equals("WEBSITE")){var uri=java.net.URI.create(v);if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getUserInfo()!=null)throw failure(422,"RELEASE_SELECTION_INVALID");}}
     }
     @Transactional public Map<String,Object> preview(Authentication auth,String org,JsonNode input){ready();var mandate=authority.require(auth,org,"partner:profile:manage");var legal=authority.legal(org);var p=root(org,false);expected(p,legal,input,true);var payload=previewPayload(p,legal,mandate,input);String hash=OperationLedger.payloadHash(payload),id=UUID.randomUUID().toString();Instant now=clock.instant();jdbc.update("INSERT INTO partner_profile_previews(id,profile_id,actor_id,source_kind,draft_version,publication_version,release_version,organization_version,authority_sha256,preview_sha256,policy_version,projection_version,canonical_json,created_at,valid_until) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",id,p.get("id"),authority.current(auth),input.get("source").asString(),p.get("draft_version"),p.get("published_version"),p.get("release_version"),legal.get("version"),authorityHash(mandate),hash,POLICY,PROJECTION,encode(payload),utc(now),utc(now.plusSeconds(900)));
         return previewReceipt(p,legal,input,payload,id,hash,now.plusSeconds(900));}

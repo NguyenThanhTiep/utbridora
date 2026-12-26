@@ -29,7 +29,7 @@ public final class GradeDtos {
     }
     private static String reference(String value) {
         if(value==null) throw failure(400,"SCHEMA_VALIDATION");
-        value=value.replaceAll("(?U)^\\s+|\\s+$","");
+        value=vn.utbridora.auth.operations.WorkflowValues.stripUnicode(value);
         if(value.isEmpty() || value.codePointCount(0,value.length())>120) throw failure(400,"SCHEMA_VALIDATION");
         return value;
     }

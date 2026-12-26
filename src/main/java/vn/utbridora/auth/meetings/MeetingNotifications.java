@@ -14,9 +14,9 @@ import static vn.utbridora.auth.operations.WorkflowValues.utc;
 @Component @ConditionalOnProperty(name="app.meetings.enabled",havingValue="true")
 public class MeetingNotifications {
     private final JdbcTemplate jdbc;private final GroupConversationOwner groups;private final TransactionTemplate tx;private final boolean enabled;
-    @org.springframework.beans.factory.annotation.Autowired private GroupMeetingOwner owners;
-    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.authorization.AuthorizationPolicy core;
-    public MeetingNotifications(JdbcTemplate jdbc,GroupConversationOwner groups,PlatformTransactionManager manager,@Value("${app.meetings.reminders-enabled:false}")boolean enabled){this.jdbc=jdbc;this.groups=groups;tx=new TransactionTemplate(manager);this.enabled=enabled;}
+    private final GroupMeetingOwner owners;
+    private final vn.utbridora.auth.authorization.AuthorizationPolicy core;
+    public MeetingNotifications(JdbcTemplate jdbc,GroupConversationOwner groups,PlatformTransactionManager manager,@Value("${app.meetings.reminders-enabled:false}")boolean enabled,@org.springframework.context.annotation.Lazy GroupMeetingOwner owners,@org.springframework.context.annotation.Lazy vn.utbridora.auth.authorization.AuthorizationPolicy core){this.jdbc=jdbc;this.groups=groups;tx=new TransactionTemplate(manager);this.enabled=enabled;this.owners=owners;this.core=core;}
     public void changed(String event,String id,String type,long version,long generation,GroupConversationOwner.Access a){
         if(type.equals("MEETING_SCHEDULED")||type.equals("MEETING_RESCHEDULED")){jdbc.update("UPDATE workspace_meeting_reminders SET state='SUPPRESSED' WHERE meeting_id=? AND state='PENDING'",id);jdbc.update("INSERT INTO workspace_meeting_reminders(meeting_id,schedule_version,event_id,due_at) SELECT id,?,?,DATE_SUB(starts_at,INTERVAL 15 MINUTE) FROM workspace_meetings WHERE id=?",generation,UUID.randomUUID().toString(),id);}
         if(type.equals("MEETING_CANCELLED"))jdbc.update("UPDATE workspace_meeting_reminders SET state='SUPPRESSED' WHERE meeting_id=? AND state='PENDING'",id);

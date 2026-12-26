@@ -80,7 +80,7 @@ class EnterpriseProposalIT {
             int start=output.indexOf("LATEST DETECTED DEADLOCK"),end=output.indexOf("TRANSACTIONS",Math.max(0,start));
             if(start<0)return failure.code+" (no InnoDB deadlock report)";
             String report=output.substring(start,end>start?end:output.length());
-            String diagnostic=report.lines().filter(line->line.contains("***") || line.contains("TRANSACTION") || line.contains("index ") || line.contains("lock_mode") || line.matches("(?i).*(SELECT |UPDATE |INSERT |DELETE ).*")).map(line->line.substring(0,Math.min(line.length(),1000))).limit(70).collect(java.util.stream.Collectors.joining("\n"));
+            String diagnostic=report.lines().filter(line->{String upper=line.toUpperCase(java.util.Locale.ROOT);return line.contains("***") || line.contains("TRANSACTION") || line.contains("index ") || line.contains("lock_mode") || upper.contains("SELECT ") || upper.contains("UPDATE ") || upper.contains("INSERT ") || upper.contains("DELETE ");}).map(line->line.substring(0,Math.min(line.length(),1000))).limit(70).collect(java.util.stream.Collectors.joining("\n"));
             System.err.println("PRIVATE_MYSQL_RACE_DIAGNOSTIC\n"+diagnostic);return failure.code+"\n"+diagnostic;
         } catch(Exception ignored) {return failure.code+" (diagnostic unavailable)";}
     }

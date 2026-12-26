@@ -185,18 +185,15 @@ public class StudentImportService {
         int provisioned=states.getOrDefault("PROVISIONED",0),linked=states.getOrDefault("ALREADY_LINKED",0),review=states.getOrDefault("NEEDS_REVIEW",0),failed=states.getOrDefault("PERMANENT_FAILED",0);
         return new ImportJobDto(j.id(),j.version(),j.state(),j.hash(),j.term(),j.expires(),j.total(),validation.getOrDefault("VALID",0),validation.getOrDefault("INVALID",0),validation.getOrDefault("NEEDS_REVIEW",0),j.selected(),states.getOrDefault("QUEUED",0),states.getOrDefault("PROCESSING",0),states.getOrDefault("TRANSIENT_FAILED",0),provisioned,linked,review,failed,provisioned+linked+review+failed,provisioned+linked,j.started(),j.finished(),clock.instant());
     }
+    private static final String MAIL_EXPRESSION="CASE WHEN r.row_state='PROVISIONED' THEN COALESCE(m.state,'NOT_READY') ELSE 'NOT_REQUIRED' END";
+    private static final String ROWS_BASE=" FROM student_import_rows r LEFT JOIN invitation_claims c ON c.id=r.claim_id LEFT JOIN users u ON u.id=COALESCE(c.user_id,c.expected_user_id,r.user_id) LEFT JOIN activation_mail_outbox m ON m.claim_id=c.id AND m.generation=c.generation WHERE r.job_id=? AND (? IS NULL OR r.validation_state=?) AND (? IS NULL OR r.row_state=?) AND (? IS NULL OR "+MAIL_EXPRESSION+"=?)";
     private Page<ImportRowDto> rows(Job j,int page,int size,String validation,String state,String mail) {
-        String base=" FROM student_import_rows r LEFT JOIN invitation_claims c ON c.id=r.claim_id LEFT JOIN users u ON u.id=COALESCE(c.user_id,c.expected_user_id,r.user_id) LEFT JOIN activation_mail_outbox m ON m.claim_id=c.id AND m.generation=c.generation WHERE r.job_id=?";
-        var args=new ArrayList<Object>();args.add(j.id());
-        if(validation!=null) {base+=" AND r.validation_state=?";args.add(validation);}if(state!=null) {base+=" AND r.row_state=?";args.add(state);}
-        String mailExpression="CASE WHEN r.row_state='PROVISIONED' THEN COALESCE(m.state,'NOT_READY') ELSE 'NOT_REQUIRED' END";
-        if(mail!=null) {base+=" AND "+mailExpression+"=?";args.add(mail);}
-        long total=jdbc.queryForObject("SELECT COUNT(*)"+base,Long.class,args.toArray());args.add(size);args.add(page*size);
-        var content=jdbc.query("SELECT r.*,COALESCE(c.user_id,r.user_id) projected_user,c.version invitation_version,c.claim_state,u.status account_status,m.id mail_id,"+mailExpression+" mail_state"+base+" ORDER BY r.row_no,r.id LIMIT ? OFFSET ?",(r,n)->{
+        long total=jdbc.queryForObject("SELECT COUNT(*)"+ROWS_BASE,Long.class,j.id(),validation,validation,state,state,mail,mail);
+        var content=jdbc.query("SELECT r.*,COALESCE(c.user_id,r.user_id) projected_user,c.version invitation_version,c.claim_state,u.status account_status,m.id mail_id,"+MAIL_EXPRESSION+" mail_state"+ROWS_BASE+" ORDER BY r.row_no,r.id LIMIT ? OFFSET ?",(r,n)->{
             String activation="NOT_REQUIRED";
             if(r.getString("row_state").equals("PROVISIONED")) activation="ACTIVE".equals(r.getString("account_status"))?"ACTIVE":"REVIEW_REQUIRED".equals(r.getString("claim_state")) || r.getString("account_status")!=null && !Set.of("PENDING_ACTIVATION","ACTIVE").contains(r.getString("account_status"))?"BLOCKED":"PENDING";
             return new ImportRowDto(r.getString("id"),r.getInt("row_no"),r.getLong("version"),JSON.readValue(r.getString("normalized_snapshot"),ImportSourceData.class),r.getString("validation_state"),r.getBoolean("selected"),r.getString("row_state"),List.of(JSON.readValue(r.getString("error_codes"),String[].class)),r.getString("roster_id"),r.getString("provisioning_effect_id"),r.getString("projected_user"),r.getString("provisioning_outcome"),activation,(Long)r.getObject("invitation_version"),r.getString("mail_id"),r.getString("mail_state"));
-        },args.toArray());
+        },j.id(),validation,validation,state,state,mail,mail,size,page*size);
         return new Page<>(content,page,size,total,(int)((total+size-1)/size));
     }
 }

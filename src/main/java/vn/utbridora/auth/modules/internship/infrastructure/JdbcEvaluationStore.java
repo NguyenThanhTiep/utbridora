@@ -64,11 +64,11 @@ public class JdbcEvaluationStore {
         if (!template.templateId().equals(id) || template.templateVersion() != version) throw failure(503,"DEPENDENCY_UNAVAILABLE");
         return template;
     }
+    private static final String TEMPLATES_WHERE = " FROM internship_rubric_templates t WHERE school_org_id=? AND term_id=? AND NOT EXISTS(SELECT 1 FROM internship_mentor_template_scopes m WHERE m.template_id=t.id) AND template_version=(SELECT MAX(x.template_version) FROM internship_rubric_templates x WHERE x.id=t.id AND x.school_org_id=t.school_org_id AND x.term_id=t.term_id)";
     public Page<RubricTemplate> templates(UUID school, UUID term, int page, int size) {
         page(page,size);
-        String where = " FROM internship_rubric_templates t WHERE school_org_id=? AND term_id=? AND NOT EXISTS(SELECT 1 FROM internship_mentor_template_scopes m WHERE m.template_id=t.id) AND template_version=(SELECT MAX(x.template_version) FROM internship_rubric_templates x WHERE x.id=t.id AND x.school_org_id=t.school_org_id AND x.term_id=t.term_id)";
-        long count = jdbc.queryForObject("SELECT COUNT(*)"+where,Long.class,school.toString(),term.toString());
-        var rows = jdbc.queryForList("SELECT template_json"+where+" ORDER BY id ASC LIMIT ? OFFSET ?",String.class,
+        long count = jdbc.queryForObject("SELECT COUNT(*)"+TEMPLATES_WHERE,Long.class,school.toString(),term.toString());
+        var rows = jdbc.queryForList("SELECT template_json"+TEMPLATES_WHERE+" ORDER BY id ASC LIMIT ? OFFSET ?",String.class,
                 school.toString(),term.toString(),size,(long)page*size).stream().map(s -> JSON.readValue(s,RubricTemplate.class)).toList();
         return new Page<>(rows,page,size,count,(int)Math.ceilDiv(count,(long)size));
     }

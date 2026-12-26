@@ -70,6 +70,7 @@ public final class LiveTaxAuthorityAdapter implements TaxAuthorityLookupPort {
         if (token != null && clock.instant().isBefore(tokenExpires)) return token;
         JsonNode response = client.post().uri("/oauth/token").contentType(MediaType.APPLICATION_JSON)
             .body(Map.of("app_id", config.live().appId(), "app_secret", config.live().appSecret())).retrieve().body(JsonNode.class);
+        if (response == null) throw new IllegalStateException("No access token");
         String next = text(response, "access_token");
         if (next.isBlank()) throw new IllegalStateException("No access token");
         long expires = response.path("expires_in").asLong(900);

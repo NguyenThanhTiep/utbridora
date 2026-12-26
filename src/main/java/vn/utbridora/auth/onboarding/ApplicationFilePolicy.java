@@ -9,9 +9,9 @@ import vn.utbridora.auth.files.FileContracts.*;
 
 @Component
 public class ApplicationFilePolicy implements FileResourcePolicy {
-    @org.springframework.beans.factory.annotation.Autowired private vn.utbridora.auth.authorization.AuthorizationPolicy permissions;
+    private final vn.utbridora.auth.authorization.AuthorizationPolicy permissions;
     private final JdbcTemplate jdbc;
-    public ApplicationFilePolicy(JdbcTemplate jdbc) {this.jdbc=jdbc;}
+    public ApplicationFilePolicy(JdbcTemplate jdbc,@org.springframework.context.annotation.Lazy vn.utbridora.auth.authorization.AuthorizationPolicy permissions) {this.jdbc=jdbc;this.permissions=permissions;}
     public ResourceType resourceType() {return ResourceType.ORGANIZATION_APPLICATION;}
     public Grant check(ActorContext actor,ResourceRef resource,FilePurpose purpose,Action action,Instant now) {
         if(purpose!=FilePurpose.VERIFICATION)return Grant.deny();

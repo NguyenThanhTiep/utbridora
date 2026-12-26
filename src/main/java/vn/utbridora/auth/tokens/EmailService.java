@@ -12,7 +12,7 @@ public class EmailService {
     private final String mailFrom;
     public EmailService(JavaMailSender sender,@Value("${app.public-url}") String publicUrl,
                         @Value("${app.mail-from}") String mailFrom){
-        this.sender=sender; this.publicUrl=publicUrl.replaceAll("/+$", "");
+        this.sender=sender; this.publicUrl=vn.utbridora.auth.operations.WorkflowValues.stripTrailingSlashes(publicUrl);
         this.mailFrom=mailFrom;
     }
     public void invite(String to,String token) {

@@ -59,6 +59,9 @@ class StudentProfileIT {
     /** Positive paths use real T5/T2 providers. Only the availability-failure switch is a test wrapper. */
     @TestConfiguration static class LinkedTerms {
         static volatile boolean available=true;
+        @Bean static org.springframework.beans.factory.config.BeanFactoryPostProcessor nonPrimaryLinkedScope() {
+            return bf -> bf.getBeanDefinition("linkedStudentTermScope").setPrimary(false);
+        }
         @Bean @Primary StudentTermScopePort fixtureStudentTerms(LinkedStudentTermScope authoritative) {
             return (student,term)->available ? authoritative.schoolOfLinkedTerm(student,term)
                 : new UnavailableStudentTermScope().schoolOfLinkedTerm(student,term);

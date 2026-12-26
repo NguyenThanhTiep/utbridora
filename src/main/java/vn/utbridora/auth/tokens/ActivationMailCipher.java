@@ -13,7 +13,11 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 /** Transport-only AES-256-GCM. Keys are supplied externally; absent keys fail closed on issuance. */
 @Component
 public class ActivationMailCipher {
-    public record Encrypted(byte[] ciphertext,String keyId,byte[] nonce,byte[] tag) {}
+    public record Encrypted(byte[] ciphertext,String keyId,byte[] nonce,byte[] tag) {
+        @Override public boolean equals(Object o) { return o instanceof Encrypted e && Arrays.equals(ciphertext, e.ciphertext) && Objects.equals(keyId, e.keyId) && Arrays.equals(nonce, e.nonce) && Arrays.equals(tag, e.tag); }
+        @Override public int hashCode() { int r = Objects.hash(keyId); r = 31 * r + Arrays.hashCode(ciphertext); r = 31 * r + Arrays.hashCode(nonce); return 31 * r + Arrays.hashCode(tag); }
+        @Override public String toString() { return "Encrypted[keyId=" + keyId + ", ciphertext=" + (ciphertext == null ? 0 : ciphertext.length) + "B]"; }
+    }
     private final String activeKeyId;
     private final Map<String,byte[]> keys;
     private final SecureRandom random=new SecureRandom();

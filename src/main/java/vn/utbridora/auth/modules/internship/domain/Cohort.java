@@ -18,7 +18,7 @@ public record Cohort(UUID id, WorkspaceScope scope, String code, String name, lo
         public Key {
             Objects.requireNonNull(scope, "scope");
             if (code == null) throw new IllegalArgumentException("code is required");
-            code = code.replaceAll("(?U)^\\s+|\\s+$", "");
+            code = vn.utbridora.auth.operations.WorkflowValues.stripUnicode(code);
             int length = code.codePointCount(0, code.length());
             if (length < 1 || length > 64) throw new IllegalArgumentException("Invalid cohort code");
         }
