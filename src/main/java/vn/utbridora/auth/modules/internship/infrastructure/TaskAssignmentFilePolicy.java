@@ -18,9 +18,9 @@ public class TaskAssignmentFilePolicy implements FileResourcePolicy {
     private record Assignment(String task,String caseId,String state,long version) {}
     private final JdbcTemplate jdbc;private final AuthorizationPolicy core;
     private final WorkspaceRuntime runtime;private final CaseRuntime cases;private final JdbcWorkspaceSession session;
-    private final JdbcSubmissionSession submissions;
-    private final WorkspaceAuthority authority;
-    public TaskAssignmentFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceRuntime runtime,CaseRuntime cases,JdbcWorkspaceSession session,@org.springframework.context.annotation.Lazy JdbcSubmissionSession submissions,@org.springframework.context.annotation.Lazy WorkspaceAuthority authority) {
+    private final org.springframework.beans.factory.ObjectProvider<JdbcSubmissionSession> submissions;
+    private final org.springframework.beans.factory.ObjectProvider<WorkspaceAuthority> authority;
+    public TaskAssignmentFilePolicy(JdbcTemplate jdbc,AuthorizationPolicy core,WorkspaceRuntime runtime,CaseRuntime cases,JdbcWorkspaceSession session,org.springframework.beans.factory.ObjectProvider<JdbcSubmissionSession> submissions,org.springframework.beans.factory.ObjectProvider<WorkspaceAuthority> authority) {
         this.jdbc=jdbc;this.core=core;this.runtime=runtime;this.cases=cases;this.session=session;this.submissions=submissions;this.authority=authority;
     }
     @Override public ResourceType resourceType() {return ResourceType.TASK_ASSIGNMENT;}
@@ -29,10 +29,11 @@ public class TaskAssignmentFilePolicy implements FileResourcePolicy {
         var row=jdbc.query("SELECT task_id,case_id,state,version FROM internship_task_assignments WHERE id=? AND student_user_id=?",
             (r,n)->new Assignment(r.getString(1),r.getString(2),r.getString(3),r.getLong(4)),resource.resourceId(),actor.actorId()).stream().findFirst().orElse(null);
         if(row==null) {
-            if(action==Action.UPLOAD||submissions==null||authority==null)return Grant.deny();
-            var context=submissions.assignment(UUID.fromString(resource.resourceId()));
+            var sub=submissions.getIfAvailable();var authBean=authority.getIfAvailable();
+            if(action==Action.UPLOAD||sub==null||authBean==null)return Grant.deny();
+            var context=sub.assignment(UUID.fromString(resource.resourceId()));
             if(context==null)return Grant.deny();
-            new CoreSubmissionAccess(core,new CoreWorkspaceAccess(core,authority),authority).requireRead(actor.authentication(),context);
+            new CoreSubmissionAccess(core,new CoreWorkspaceAccess(core,authBean),authBean).requireRead(actor.authentication(),context);
             return Grant.owner(context.assignment().version(),context.cohort().scope().schoolOrgId().toString(),true);
         }
         try {

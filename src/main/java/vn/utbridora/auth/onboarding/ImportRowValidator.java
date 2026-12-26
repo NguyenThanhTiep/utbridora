@@ -33,7 +33,7 @@ public final class ImportRowValidator {
             else if(email==null) errors.add("EMAIL_REQUIRED");
             else {
                 email=email.toLowerCase(Locale.ROOT);
-                if(cells.get("email").kind()!=Kind.TEXT || email.length()>254 || !email.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+")) {email=null;errors.add("EMAIL_INVALID");}
+                if(cells.get("email").kind()!=Kind.TEXT || email.length()>254 || !vn.utbridora.auth.operations.WorkflowValues.isValidEmail(email)) {email=null;errors.add("EMAIL_INVALID");}
             }
             String fullName=value(cells.get("fullName"));
             if(cells.get("fullName").kind()==Kind.FORMULA) errors.add("FULL_NAME_INVALID");

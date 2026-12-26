@@ -27,7 +27,7 @@ public class MentorInvitationService implements MentorActivationPort {
     private final TokenRepository tokens;private final EmailService email;private final AuthorizationPolicy core;private final OperationLedger ledger;private final AuditService audit;
     public MentorInvitationService(JdbcTemplate jdbc,MentorScopePort workspace,UserRepository users,MembershipRepository memberships,TokenRepository tokens,EmailService email,AuthorizationPolicy core,OperationLedger ledger,AuditService audit,@org.springframework.context.annotation.Lazy InvitationClaims invitationClaims) {this.jdbc=jdbc;this.workspace=workspace;this.users=users;this.memberships=memberships;this.tokens=tokens;this.email=email;this.core=core;this.ledger=ledger;this.audit=audit;this.invitationClaims=invitationClaims;}
     @Transactional public MentorInviteDto issue(Authentication auth,String key,MentorInviteRequest request) {
-        String address=text(request.email(),254).toLowerCase(Locale.ROOT);if(!address.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+")) throw failure(400,"SCHEMA_VALIDATION");text(request.decisionRef(),120);
+        String address=text(request.email(),254).toLowerCase(Locale.ROOT);if(!isValidEmail(address)) throw failure(400,"SCHEMA_VALIDATION");text(request.decisionRef(),120);
         actor(auth);
         // Serialize this identity before acquiring the current authority chain.
         // Otherwise two reissues can hold shared subject locks and upgrade the
@@ -96,7 +96,8 @@ public class MentorInvitationService implements MentorActivationPort {
             && a.schoolOrgId().equals(b.schoolOrgId()) && a.termId().equals(b.termId()) && new HashSet<>(a.groupIds()).equals(new HashSet<>(b.groupIds()));
     }
     private void enforceReissueLimit(String address,Instant now) {
-        Instant issued=jdbc.queryForObject("SELECT last_issued_at FROM mentor_onboarding_claims WHERE email=? FOR UPDATE",(r,n)->instant(r,"last_issued_at"),address);
+        var issuedRows=jdbc.query("SELECT last_issued_at FROM mentor_onboarding_claims WHERE email=? FOR UPDATE",(r,n)->instant(r,"last_issued_at"),address);
+        Instant issued=issuedRows.isEmpty()?null:issuedRows.getFirst();
         var manual=jdbc.query("SELECT issued_at FROM mentor_manual_reissues WHERE email=? AND issued_at>? ORDER BY issued_at FOR UPDATE",(r,n)->instant(r,"issued_at"),address,utc(now.minusSeconds(86400)));
         Instant ready=issued==null?now:issued.plusSeconds(300);
         if(manual.size()>=3 && manual.get(manual.size()-3).plusSeconds(86400).isAfter(ready)) ready=manual.get(manual.size()-3).plusSeconds(86400);

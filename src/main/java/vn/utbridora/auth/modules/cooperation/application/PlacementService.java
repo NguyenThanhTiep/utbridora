@@ -798,7 +798,7 @@ public class PlacementService {
             "SELECT cooperation_id FROM demands WHERE id=?", String.class, demandId);
         if(coopId==null || jdbc.queryForObject("SELECT COUNT(*) FROM cooperations WHERE id=? AND demand_id=? AND state='APPROVED'",Integer.class,coopId,demandId)!=1)
             return new PlacementSummary(demandId,coopId,0,0,0,0);
-        var approvedTargets = coopId==null?List.<Integer>of():jdbc.queryForList(
+        var approvedTargets = jdbc.queryForList(
             // Submission snapshots are stored in cooperation_history in this checkout.
             "SELECT JSON_UNQUOTE(JSON_EXTRACT(s.data_json,'$.demand.data.quantity')) FROM cooperation_history s " +
             "WHERE s.cooperation_id=? AND s.operation='SUBMIT' AND EXISTS (" +
@@ -808,7 +808,7 @@ public class PlacementService {
         int target = approvedTargets.isEmpty()?jdbc.queryForObject(
             "SELECT JSON_UNQUOTE(JSON_EXTRACT(data_json,'$.quantity')) FROM demands WHERE id=?",
             Integer.class, demandId):approvedTargets.getFirst();
-        int placed = coopId == null ? 0 : jdbc.queryForObject(
+        int placed = jdbc.queryForObject(
             "SELECT COUNT(DISTINCT p.id) FROM placements p JOIN demands d ON d.id=p.demand_id AND d.school_org_id=p.school_org_id AND d.enterprise_org_id=p.enterprise_org_id AND d.term_id=p.term_id " +
             "WHERE p.cooperation_id=? AND p.demand_id=? AND p.state IN ('APPROVED','ACTIVE','COMPLETED')",
             Integer.class, coopId,demandId);
