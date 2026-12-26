@@ -40,3 +40,25 @@ So sánh SHA với thông báo của Thuận. Chỉ khi khớp và working tree 
 - Đối chiếu `src/main/resources/application.yml`. Tắt cloud bằng `AI_EXTERNAL_LLM_ENABLED=false`, tắt log nội dung bằng `ASSISTANT_LOG_QUERY_TEXT=false`. Kiểm tra biến đã truyền tới đúng tiến trình. [Cấu hình mẫu](../.env.example) là tài liệu cấu hình, không được tự nạp bởi ứng dụng.
 - Chạy các tiến trình host cùng máy trong giai đoạn đầu. Container khác host cần địa chỉ nội bộ và luật mạng được duyệt. `127.0.0.1` trong mỗi container trỏ tới chính nó. Không công khai cổng model. Dùng fixture sạch. Bật scanner phù hợp trước khi thử file thật.
 - Thuận/Quang kiểm tra nguyên tắc lưu trữ, khóa cache và máy nhận trước khi phê duyệt artifact. Đưa báo cáo vào [PROGRESS](../team/PROGRESS.md).
+
+## Chạy model PoC local (M01)
+
+Chỉ chạy khi package đã được duyệt và môi trường Python có đúng dependency trong `environment.txt` của package. Trỏ biến tới thư mục package trên máy nhận; không đưa package/weights vào Git. API chỉ bind loopback và không có service authentication, nên dùng fixture tổng hợp trên cùng máy.
+
+```powershell
+$env:UTBRIDORA_MODEL_PACKAGE = 'D:\path\to\approved\UTBridora-Local-AI-v0.1'
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+$env:HF_HUB_DISABLE_TELEMETRY = '1'
+python -m uvicorn local_api:app --app-dir ai-local-assistant/src/model --host 127.0.0.1 --port 18092 --workers 1 --no-access-log
+```
+
+Ở terminal thứ hai:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:18092/ready
+$body = @{ question = 'Dịch vụ chạy ở đâu?'; contexts = @(@{ id = 'BASELINE-SYNTH-001'; page = 1; text = 'Báo cáo thử nghiệm giả lập ghi nhận dịch vụ chạy cục bộ.' }) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:18092/v1/analyze -ContentType 'application/json' -Body $body
+```
+
+`/ready` báo model revision và `adapter_loaded=true`. `/v1/analyze` trả các trường PoC `status`, `model`, `answer`, `sources`, `source_check`, `seconds`, `generated_tokens`; kỳ vọng `source_check=matched` nếu câu trả lời giữ đúng citation. HTTP 503 nghĩa model chưa ready/bận; phía client cần đặt timeout, không retry liên tục. Dừng server bằng Ctrl+C. Chưa cấu hình API authentication hoặc timeout phía server; không bind ra mạng LAN/Internet.

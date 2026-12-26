@@ -69,10 +69,14 @@ Theo chỉ đạo hiện tại, pilot mục tiêu 150 mẫu: 120 train, 30 valid
 
 ## 5. Môi trường, baseline và giới hạn
 
-- Python 3.11.9; PyTorch `2.14.1+cu126`; CUDA build 12.6 và `torch.cuda.is_available() == True` tại lần kiểm tra gần nhất.
-- GPU RTX 4050 Laptop 6 GB; lần đọc NVIDIA-SMI trước đó còn 124 MiB VRAM. Đây là snapshot thay đổi theo tải máy, không phải cam kết dung lượng dùng được.
-- PoC ghi model `Qwen/Qwen2.5-1.5B-Instruct`, revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`. Chưa có package model trên máy nên chưa xác minh cache, checksum, adapter hay inference thật.
-- Vì vậy chưa có baseline inference mới để báo. Không suy ra chất lượng model từ report training cũ.
+- **Đã xác minh package local:** `D:\UTBridora-AI-Lab\model-packages\UTBridora-Local-AI-v0.1`, model `Qwen/Qwen2.5-1.5B-Instruct`, revision `989aa7980e4cf806f80c7fef2b1adb7bc71aa306`. Manifest khai 20 file/3,119,226,677 bytes; kiểm tra file tồn tại, size và SHA-256 cho kết quả 20/20 khớp.
+- **Đã xác minh cache local:** snapshot revision trên tồn tại. Environment PoC cũ `D:\UTBridora-AI-Lab\.venv` là Python 3.11.9, PyTorch `2.10.0+cu126`, CUDA build 12.6, Transformers 4.57.3, PEFT 0.18.1, bitsandbytes 0.49.2. Dùng environment này cho baseline thay vì Python 3.11 global đang có stack phiên bản khác.
+- **Đã chạy REAL_MODEL_BASELINE offline, base only:** một context tổng hợp, answer “Dịch vụ được mô tả là chạy cục bộ.”, 12 token, generation 1.213 giây, peak allocated 1,143.9 MiB, GPU RTX 4050 Laptop. Chưa nạp adapter; đây là smoke baseline duy nhất, không phải đánh giá chất lượng.
+- **Đã chạy adapter PoC riêng, offline:** package self-check báo `PACKAGE INTEGRITY: PASS`; runner nạp base + adapter và trả lời đúng fixture tổng hợp trong 3.462 giây. Đây là smoke adapter, không phải baseline và không phải benchmark.
+- GPU trước baseline: 5,921 MiB free; sau baseline: 5,921 MiB free, 0 MiB used tại các lần lấy mẫu. Số liệu thay đổi theo ứng dụng đang chạy.
+- Script tái lập trong repo: `run_base_model.py`; chạy với `UTBRIDORA_MODEL_PACKAGE` trỏ tới package hoặc `--model-package`. Script đặt offline flags, dùng `local_files_only=True`, kiểm model ID và chạy base model không adapter.
+- `package_model.py` mới nhận đường dẫn base/adapter/output/revision qua CLI, từ chối ghi đè output đã tồn tại và tạo manifest SHA-256; chưa chạy copy/repackage để tránh tạo bản sao gói multi-GB không cần thiết.
+- Môi trường Python 3.11 riêng trong repo trước đó có Transformers 5.27.1, PyTorch 2.14.1; không dùng nó để chạy package PoC do khác stack đã ghi trong `environment.txt`.
 - Đề xuất giới hạn trước mắt: pilot chỉ dùng nguồn giả lập/được duyệt; giữ Holdout ngoài pipeline; kiểm schema, ID/group trùng, source/citation, độ dài token và nội dung nhạy cảm; reviewer duyệt đáp án trước khi split được khóa.
 
 ## 6. Chờ xác nhận
@@ -80,6 +84,16 @@ Theo chỉ đạo hiện tại, pilot mục tiêu 150 mẫu: 120 train, 30 valid
 1. Thuận/Quang cung cấp group/source list Holdout đã khóa để kiểm tra trùng (không cần nội dung test nếu chỉ cần ID/group).
 2. Thuận xác nhận nguồn/quyền và quyết định từng category/mẫu PoC đủ điều kiện tái sử dụng; đặc biệt 10 mẫu `signature`.
 3. Thuận duyệt schema/manifest và cách gán group theo nguồn gốc trước khi tạo pilot.
-4. Có model package được cấp phép để kiểm checksum và chạy baseline/inference offline.
+4. Thuận review kết quả package/baseline M01 và duyệt danh sách pilot/split trước khi sinh biến thể hoặc training.
 
 **Trạng thái công việc:** đã rà dữ liệu PoC ở chế độ chỉ đọc; chưa sinh biến thể, chưa tạo pilot 150 mẫu, chưa chạy training và chưa đưa dữ liệu ra ngoài.
+
+## 7. Pipeline validator mới (đang triển khai)
+
+- `validate_dataset.py` bỏ điều kiện số lượng cố định 40/5/5; nhận file train/validation và test tùy chọn.
+- Giới hạn mặc định 256 token, thống nhất với full trainer PoC; dùng tokenizer local nếu truyền `--tokenizer-dir` hoặc đặt `UTBRIDORA_MODEL_PACKAGE`.
+- Pilot mode yêu cầu metadata source/version/permission/review/split; chỉ nhận sample đã approved và category pilot đã chốt; kiểm ID/input trùng và group overlap giữa các split.
+- `--legacy-poc` chỉ dùng audit schema cũ, không nới chính sách cho pilot.
+- `pilot_manifest.template.json` là khung chờ review, chưa có nguồn/group thực tế. Không sinh sample hoặc paraphrase.
+- `pilot_source_groups_draft.json` đề xuất 50 group synthetic, phân bổ target mẫu cộng đúng 150 theo tám category Thuận đã chốt. Mọi group đang `pending_review` và `pending_holdout_crosscheck`; chưa gán train/validation và chưa có biến thể. Gửi manifest này cho Thuận/Quang đối chiếu trước.
+- Đã chạy validator ở `--legacy-poc` với ba JSONL đọc tạm trực tiếp từ commit PoC và tokenizer local: PASS, train 40/40 groups, validation 5/5, test 5/5, không overlap, không duplicate normalized input, token 146–189 (giới hạn 256).

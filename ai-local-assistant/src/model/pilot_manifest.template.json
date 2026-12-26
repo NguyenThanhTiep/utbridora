@@ -1,0 +1,45 @@
+{
+  "dataset_id": "utbridora-local-ai-pilot",
+  "dataset_version": "draft-1",
+  "status": "pending_source_and_split_review",
+  "model_candidate": "Qwen/Qwen2.5-1.5B-Instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "seed": 42,
+  "target_samples": 150,
+  "target_groups": 50,
+  "target_split": {
+    "train_samples_approx": 120,
+    "validation_samples_approx": 30,
+    "group_overlap_allowed": false
+  },
+  "holdout": {
+    "scenario_count": 90,
+    "owner": ["Thuận", "Quang"],
+    "included_in_training_dataset": false,
+    "source_group_ids_received": false
+  },
+  "sources": [],
+  "source_entry_schema": {
+    "source_id": "required",
+    "source_version": "required",
+    "group_id": "root_document_or_scenario_id",
+    "category": "one_of_approved_pilot_categories",
+    "permission_status": "approved_or_synthetic_approved",
+    "review_status": "approved_before_split_lock",
+    "split": "train_or_validation_after_group_split"
+  },
+  "excluded_inputs": [
+    "Holdout 90 scenarios",
+    "Hưng R01 development fixtures",
+    "internal SRS",
+    "personal records",
+    "CVs",
+    "real user data"
+  ],
+  "notes": [
+    "No sources or sample variants have been added yet.",
+    "Assign each root source group before generating any variants.",
+    "Keep all variants of one source in a single split.",
+    "The 50 PoC samples are under separate review; do not add until source, quality, and Holdout overlap are approved."
+  ]
+}
