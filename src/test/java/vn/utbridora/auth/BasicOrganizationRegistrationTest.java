@@ -1,13 +1,17 @@
 
 package vn.utbridora.auth;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import vn.utbridora.auth.core.PasswordPolicy;
 import vn.utbridora.auth.onboarding.OrganizationJson;
 import vn.utbridora.auth.operations.OperationFailure;
-import vn.utbridora.auth.core.PasswordPolicy;
 
-import static org.junit.jupiter.api.Assertions.*;
-
+@DisplayName("UCCT-41 - Kiem thu dang ky")
 class BasicOrganizationRegistrationTest {
 
     private void assertInvalidRegistration(String json) {
