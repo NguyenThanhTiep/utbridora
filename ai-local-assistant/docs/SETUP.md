@@ -2,12 +2,13 @@
 
 ## Chạy gói họp độc lập
 
-Mở PowerShell tại gốc repo hoặc gốc gói giải nén, nơi có AGENTS.md và thư mục ai-local-assistant. Cần Python 3.11 hoặc 3.12. Dùng `python` trỏ vào môi trường đã chọn. Mock dùng thư viện chuẩn, không cần GPU, không tải model. Chạy kiểm tra trước, sau đó mở server.
+Mở PowerShell tại gốc repo hoặc gốc gói giải nén, nơi có AGENTS.md và thư mục ai-local-assistant. G0 mock dùng Python 3.11 hoặc 3.12 và thư viện chuẩn; không cần GPU, không tải model hay cài package từ mạng. Có thể tạo virtual environment riêng cho project (thư mục `.venv` đã được Git ignore):
 
 ```powershell
-python --version
-python -B ai-local-assistant/qa/test_mock.py
-python -B ai-local-assistant/qa/mock.py
+py -3.11 -m venv ai-local-assistant/.venv
+& .\ai-local-assistant\.venv\Scripts\python.exe --version
+& .\ai-local-assistant\.venv\Scripts\python.exe -B ai-local-assistant/qa/test_mock.py
+& .\ai-local-assistant\.venv\Scripts\python.exe -B ai-local-assistant/qa/mock.py
 ```
 
 Mở terminal thứ hai tại cùng thư mục. Khóa dưới đây là giá trị công khai của mock, chỉ dùng ở loopback.
