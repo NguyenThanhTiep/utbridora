@@ -156,6 +156,9 @@ class T308ReportRuntimeIT {
         node(login(outsider,null).call("GET",path(report)+"/reviews",null,null,true),404);
         node(owner.call("POST",path(report)+"/revisions",Map.of("expectedVersion",4,"reasonCode","CORRECTION"),id(),true),201);
         node(owner.call("PATCH",path(report),edit(5,"Second revision",List.of()),id(),true),200);
+                var resubmitted = node(owner.call("POST", path(report) + "/submit",
+                Map.of("expectedVersion", 6), id(), true), 200);
+        assertEquals("SUBMITTED", resubmitted.get("state").asString());
         var old=node(owner.call("GET",path(report)+"?revisionNo=1",null,null,true),200);
         assertEquals("Updated draft",old.get("completedWork").asString());assertEquals("REVIEWED",old.get("state").asString());
         var current=node(owner.call("GET",path(report),null,null,true),200);assertEquals(2,current.get("revisionNo").asInt());
