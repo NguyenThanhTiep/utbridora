@@ -35,7 +35,7 @@ async function setup(page:Page){
   if(path==='/freelance/projects'||path==='/freelance/me/projects')return answer(pageOf([{id:ids.other,enterpriseOrgId:ids.enterprise,terms,revision:1,state:'PUBLISHED',version:1,capabilities:['MANAGE'],acceptedCount:1,pendingCount:1}]));
   if(path==='/freelance/me/applications')return answer(url.searchParams.has('cursor')?pageOf([row]):pageOf([],'page-two'));
   if(path==='/freelance/me/agreements')return answer(pageOf([{id:agreement,terms,state:'ACTIVE',version:1,latestDeliveryVersion:0}]));
-  if(path==='/freelance/offers/'+offer)return answer({id:offer,applicationId:application,state:'PENDING',version:3,terms:{...terms,scope:'Offer gốc được liên kết'},confirmBy:'2026-12-20T00:00:00Z'});
+  if(path==='/freelance/offers/'+offer)return answer({id:offer,applicationId:application,state:'PENDING',version:3,terms:{...terms,scope:'Offer gốc được liên kết'},confirmBy:new Date(Date.now()+7*86400000).toISOString()});
   if(path.endsWith('/profile'))return answer({selectedFields:{DISPLAY_NAME:'Sinh viên chia sẻ tên'},fileIds:[]});
   if(path.endsWith('/offer'))return answer({offer:null});
   if(path.startsWith('/freelance/agreements/')&&!path.endsWith('/deliveries')&&!path.endsWith('/delivery-reviews')&&!path.endsWith('/cancellations'))return answer({id:agreement,terms,state:'ACTIVE',version:1,latestDeliveryVersion:0,capabilities:['READ','STUDENT','DELIVER','REQUEST_CANCEL','CHAT']});
