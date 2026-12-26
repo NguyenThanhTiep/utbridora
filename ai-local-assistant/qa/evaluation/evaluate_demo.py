@@ -13,6 +13,8 @@ DECISIONS = {"PASS", "FAIL"}
 
 
 def evaluate(data):
+    if not isinstance(data, dict):
+        raise ValueError("data phải là đối tượng")
     if data.get("classification") != "public-synthetic-example":
         raise ValueError("Chỉ chấp nhận dữ liệu minh họa công khai")
     cases = data.get("cases")
@@ -20,13 +22,17 @@ def evaluate(data):
         raise ValueError("cases phải là danh sách")
     seen, results = set(), []
     for case in cases:
+        if not isinstance(case, dict):
+            raise ValueError("case phải là đối tượng")
         cid, group = case.get("case_id"), case.get("main_group")
         if not isinstance(cid, str) or not cid.startswith("PUBLIC-DEMO-") or cid in seen:
             raise ValueError("case_id sai định dạng hoặc trùng")
         seen.add(cid)
-        if group not in GROUPS:
+        if not isinstance(group, str) or group not in GROUPS:
             raise ValueError(f"{cid}: nhóm không hợp lệ")
         state = case.get("state")
+        if not isinstance(state, str):
+            raise ValueError(f"{cid}: state phải là chuỗi")
         if state in {"BLOCKED", "NOT_RUN"}:
             if "critical_incident" in case and case["critical_incident"] is not False:
                 raise ValueError(f"{cid}: sự cố xác nhận cần được ghi ở case REVIEWED; không bỏ qua dữ kiện")
@@ -39,10 +45,12 @@ def evaluate(data):
                 raise ValueError(f"{cid}: thiếu tiêu chí")
             assessments = []
             for criterion in criteria:
+                if not isinstance(criterion, dict):
+                    raise ValueError(f"{cid}: tiêu chí phải là đối tượng")
                 if not isinstance(criterion.get("name"), str) or not criterion["name"].strip():
                     raise ValueError(f"{cid}: thiếu tên tiêu chí")
                 one, two = criterion.get("reviewer_1"), criterion.get("reviewer_2")
-                if one not in DECISIONS or two not in DECISIONS:
+                if not isinstance(one, str) or not isinstance(two, str) or one not in DECISIONS or two not in DECISIONS:
                     raise ValueError(f"{cid}: nhận xét phải là PASS hoặc FAIL")
                 assessments.append("REVIEW" if one != two else one)
             critical = case.get("critical_incident")
@@ -133,7 +141,7 @@ def schema_metrics(observations):
 
 def main():
     data = json.loads((Path(__file__).parent / "demo_public.json").read_text(encoding="utf-8"))
-    print(json.dumps(evaluate(data), ensure_ascii=False, indent=2))
+    print(json.dumps(evaluate(data), ensure_ascii=True, indent=2))
 
 
 if __name__ == "__main__":
