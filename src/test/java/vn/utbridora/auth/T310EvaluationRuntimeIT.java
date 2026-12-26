@@ -254,6 +254,9 @@ class T310EvaluationRuntimeIT {
         var updated=node(reviewer.call("PUT",path(evaluation),Map.of("expectedVersion",1,"scores",scores("5","3",List.of())),id(),true),200);
         assertEquals(1,updated.get("template").get("templateVersion").asInt());
         assertEquals(0,new java.math.BigDecimal("76.00").compareTo(updated.get("total100").decimalValue()));
+                var reloaded = node(reviewer.call("GET", path(evaluation) + "?version=2", null, null, false), 200);
+        assertEquals(updated.get("template"), reloaded.get("template"));
+        assertEquals(0, new java.math.BigDecimal("76.00").compareTo(reloaded.get("total100").decimalValue()));
     }
     @Test void publishedSnapshotAndPointerCannotBeOverwrittenByMentor() throws Exception {
         var reviewer=login(mentor,mentorGrant);String evaluation=create(reviewer);
