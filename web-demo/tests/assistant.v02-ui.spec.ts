@@ -237,3 +237,76 @@ for (const failure of [
     calls.forEach(checkCall);
   });
 }
+
+for (const variant of ['missing', 'null'] as const) {
+  test(`v02 rejects ${variant} metadata without legacy downgrade and preserves manual retry`, async ({ page }, testInfo) => {
+    await setup(page);
+    const calls: Call[] = [];
+    const malformed = { ...legacyAnswer('STALE-LEGACY-SOURCE', privateMarker),
+      actions: [{ label: privateMarker, target: '/enterprise/cooperations', type: 'route' }],
+      ...(variant === 'null' ? { v02: null } : {}) };
+    await page.route('**/api/v1/assistant/chat', route => {
+      calls.push({ body: route.request().postDataJSON(), conversation: route.request().headers()['x-assistant-conversation'] });
+      return route.fulfill({ json: calls.length === 1 ? answerV02([sources[0]]) :
+        calls.length === 2 ? malformed : answerV02([sources[1]]) });
+    });
+    const ui = await open(page);
+    await ui.ask('Nguồn PDF');
+    // Java projects multiple validated same-locator chunks to a single locator.
+    await expect(ui.sourceList.getByRole('listitem')).toHaveCount(1);
+    await expect(ui.sourceList).toContainText('TRIAL-PDF · 1 · trang 2');
+    await expect(ui.panel).not.toContainText(privateMarker);
+    if (variant === 'null') {
+      // Clearing a conversation is not permission to switch contract/model.
+      await ui.panel.getByRole('button', { name: 'Xóa lịch sử' }).click();
+      await expect(ui.sourceList).toHaveCount(0);
+    }
+    const question = 'Kiểm tra metadata thử nghiệm';
+    await ui.ask(question);
+    await expect(ui.log.getByRole('status')).toContainText('v0.2 trả metadata không hợp lệ', { timeout: 5000 });
+    await expect(ui.sourceList).toHaveCount(0);
+    await expect(ui.panel).not.toContainText(privateMarker);
+    await expect(ui.panel).not.toContainText('STALE-LEGACY-SOURCE');
+    await expect(ui.log).not.toContainText('TRIAL-PDF');
+    await expect(ui.input).toHaveValue(question);
+    expect(calls).toHaveLength(2);
+    await ui.panel.screenshot({ path: testInfo.outputPath(`v02-${variant}-metadata-denied.png`) });
+    await ui.send.click();
+    await expect(ui.sourceList.getByRole('listitem')).toHaveCount(1);
+    await expect(ui.sourceList).toContainText('TRIAL-DOCX · 2 · section block 4');
+    await expect(ui.panel).not.toContainText(privateMarker);
+    expect(calls).toHaveLength(3);
+    expect(calls[2].body.message).toBe(question);
+    calls.forEach(checkCall);
+    if (variant === 'null') expect(calls[1].conversation).not.toBe(calls[0].conversation);
+    expect(calls[2].conversation).toBe(calls[1].conversation);
+    await ui.panel.screenshot({ path: testInfo.outputPath(`v02-${variant}-manual-retry.png`) });
+  });
+}
+
+test('fresh Portal mount retains v0.1 default when server no longer sends v0.2', async ({ page }) => {
+  await setup(page);
+  const calls: Call[] = [];
+  await page.route('**/api/v1/assistant/chat', route => {
+    calls.push({ body: route.request().postDataJSON(), conversation: route.request().headers()['x-assistant-conversation'] });
+    return route.fulfill({ json: calls.length === 1 ? answerV02([sources[0]]) :
+      { ...legacyAnswer('LEGACY-FRESH', 'Legacy default'), ...(calls.length === 2 ? { v02: null } : {}) } });
+  });
+  const ui = await open(page);
+  await ui.ask('Nguồn cũ');
+  await expect(ui.sourceList).toContainText('TRIAL-PDF');
+  await page.reload();
+  await page.getByRole('button', { name: 'Mở trợ lý UTBridora' }).click();
+  // Reload creates a fresh authenticated Portal component; there is no browser opt-in.
+  await ui.ask('Nguồn mặc định');
+  await expect(ui.log).toContainText('Legacy default');
+  await expect(ui.log).toContainText('Nguồn mẫu: LEGACY-FRESH · 0.1 · trang 2');
+  await expect(ui.sourceList).toHaveCount(0);
+  expect(calls[1].conversation).not.toBe(calls[0].conversation);
+  checkCall(calls[1]);
+  await ui.ask('Nguồn tiếp theo');
+  await expect.poll(() => calls.length).toBe(3);
+  expect(calls[2].body.history).toEqual([{ role: 'user', content: 'Nguồn mặc định' }, { role: 'assistant', content: 'Legacy default' }]);
+  await expect(ui.log.getByText('Legacy default', { exact: true })).toHaveCount(2);
+  await expect(ui.log).not.toContainText('MODEL MOCK · v0.2');
+});

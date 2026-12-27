@@ -202,7 +202,9 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
   }, [preview]);
   const request = useRef<AbortController | null>(null);
   const conversation = useRef<string | undefined>(undefined);
-  // Opt-in is server-owned. Observe a v0.2 response; never send an enable flag.
+  // Opt-in is server-owned. Latch v0.2 for this authenticated Portal mount.
+  // Clearing history or errors must never silently downgrade to the legacy renderer.
+  // App remounts the panel on authenticated account/scope changes; a fresh mount discovers mode anew.
   const v02Active = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLButtonElement>(null);
@@ -273,9 +275,9 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
         method: 'POST', body: JSON.stringify(payload), headers, signal: pending.signal,
       });
       if (request.current !== pending) return;
-      if (answer?.v02 !== undefined && answer.v02 !== null) {
+      if (v02Active.current || (answer?.v02 !== undefined && answer.v02 !== null)) {
         v02Active.current = true;
-        if (answer.mode !== 'mock' || answer.intent !== 'document_qa' || answer.fixture != null
+        if (answer?.mode !== 'mock' || answer.intent !== 'document_qa' || answer.fixture != null
           || !nonBlankText(answer.reply) || !isV02Preview(answer.v02)) {
           throw new InvalidV02MetadataError('Trợ lý thử nghiệm v0.2 trả metadata không hợp lệ. Vui lòng thử lại.');
         }
@@ -288,8 +290,7 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
         return;
       }
       if (typeof answer?.reply !== 'string' || !answer.reply.trim()) throw new Error('Empty assistant reply');
-      // Ordinary answers without v0.2 metadata keep the existing legacy path.
-      v02Active.current = false;
+      // Only a fresh/unlatched mount may use the existing legacy path.
       const seenLabel = new Set<string>();
       const actions = Array.isArray(answer.actions)
         ? answer.actions.filter(action => {
