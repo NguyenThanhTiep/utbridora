@@ -176,6 +176,11 @@ function AppShell() {
     ? destination.orgId ? explicitOrg : rememberedOrg ?? portalOrganizations.find(org => org === assignedOrg) ?? portalOrganizations[0]
     : undefined;
   const auxiliarySide = auxiliaryOrg ? organizationSide : null;
+  const defaultPortalOrg = screen === 'demands' ? grants.find(canAuthorDemands)?.organizationId : portalOrganizations[0];
+  const assistantOrg = destination.orgId ? explicitOrg
+    : portalScreen ? defaultPortalOrg ?? undefined
+    : auxiliaryOrg ?? rememberedOrg ?? portalOrganizations.find(org => org === assignedOrg)
+      ?? (portalOrganizations.length === 1 ? portalOrganizations[0] : undefined);
   const headerSide = auxiliarySide ?? portalSide;
   const adminShell = navigation.audience==='admin';
   const studentShell = navigation.audience==='student';
@@ -630,7 +635,10 @@ function AppShell() {
         </div>
       </footer>
     </div>
-    <PortalAssistant key={me.userId} audience={navigation.audience} subRole={navigation.context.internshipKind ?? internshipKind ?? undefined} currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
+    <PortalAssistant
+      key={[me.userId, navigation.audience, assistantOrg, navigation.context.internshipKind ?? internshipKind].join(':')}
+      organizationId={assistantOrg} audience={navigation.audience} subRole={navigation.context.internshipKind ?? internshipKind ?? undefined}
+      currentScreen={!portalScreen && portalSide ? portalSide + ':' + screen : screen} />
   </div>;
 }
 

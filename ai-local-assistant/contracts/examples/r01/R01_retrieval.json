@@ -1,0 +1,105 @@
+{
+  "method": "SQLite FTS5 phrase search after SQL scope and exact (document_id, version) filtering",
+  "input": "R01_TEST_RESULTS.json / independent Reader output",
+  "permissions": "simulated development grants, no Java or model",
+  "question": "Hạn nộp hồ sơ là ngày nào?",
+  "search_phrase": "Hạn nộp hồ sơ",
+  "context_id": "DEV-R01-PDF-P2",
+  "cases": {
+    "allowed": {
+      "scope": "development_test",
+      "allowed_pairs": [
+        [
+          "R01-1",
+          "0.1"
+        ]
+      ],
+      "indexed_pairs": [
+        [
+          "R01-1",
+          "0.1"
+        ]
+      ],
+      "hits": [
+        {
+          "document_id": "R01-1",
+          "version": "0.1",
+          "file": "R01_Tuyen_dung.pdf",
+          "sha256": "920726741c450f7cf650b527e3cd79e6dd58de329bf8762ae6cc5092a18abffa",
+          "text": "Hạn nộp hồ sơ là ngày 14/05/2027.",
+          "page": 2
+        }
+      ]
+    },
+    "different_document": {
+      "scope": "development_test",
+      "allowed_pairs": [
+        [
+          "R01-3",
+          "0.1"
+        ]
+      ],
+      "indexed_pairs": [
+        [
+          "R01-3",
+          "0.1"
+        ]
+      ],
+      "hits": []
+    },
+    "wrong_version": {
+      "scope": "development_test",
+      "allowed_pairs": [
+        [
+          "R01-1",
+          "0.2"
+        ]
+      ],
+      "indexed_pairs": [],
+      "hits": []
+    },
+    "cross_pair": {
+      "scope": "development_test",
+      "allowed_pairs": [
+        [
+          "R01-1",
+          "0.2"
+        ],
+        [
+          "R01-3",
+          "0.1"
+        ]
+      ],
+      "indexed_pairs": [
+        [
+          "R01-3",
+          "0.1"
+        ]
+      ],
+      "hits": []
+    },
+    "empty": {
+      "scope": "development_test",
+      "allowed_pairs": [],
+      "indexed_pairs": [],
+      "hits": []
+    },
+    "wrong_scope": {
+      "scope": "other_scope",
+      "allowed_pairs": [
+        [
+          "R01-1",
+          "0.1"
+        ]
+      ],
+      "indexed_pairs": [],
+      "hits": []
+    },
+    "revoked": {
+      "scope": "development_test",
+      "allowed_pairs": [],
+      "indexed_pairs": [],
+      "hits": []
+    }
+  }
+}
