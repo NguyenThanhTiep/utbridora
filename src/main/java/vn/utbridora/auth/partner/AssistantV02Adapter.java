@@ -30,6 +30,8 @@ final class AssistantV02Adapter {
         Denied(int http,String code){super(code);this.http=http;this.code=code;}
     }
     private static final String NO_EVIDENCE="MODEL MOCK — Không đủ dữ kiện đã được kiểm chứng để trả lời câu hỏi.";
+    private static final Set<String> RESPONSE_FIELDS=Set.of("request_id","contract_version","model_mode","model_version",
+        "status","intent","answer","sources","evidence","draft","error","missing_fields","requires_confirmation");
     private final ObjectMapper json=new ObjectMapper();
     private final GrantProvider grants; private final Transport transport;
     AssistantV02Adapter(GrantProvider grants,Transport transport){this.grants=Objects.requireNonNull(grants);this.transport=Objects.requireNonNull(transport);}
@@ -75,10 +77,12 @@ final class AssistantV02Adapter {
         if(wire.code()!=200)throw invalid();
         try{
             JsonNode node=json.readTree(wire.body());
-            if(!node.isObject()||node.size()!=13||!node.path("request_id").isTextual()||!node.path("contract_version").isTextual()||!node.path("model_mode").isTextual()||!node.path("model_version").isTextual()||!node.path("status").isTextual()||!node.path("intent").isTextual()||!node.path("missing_fields").isArray()||!node.path("missing_fields").isEmpty()||!"0.2".equals(node.path("contract_version").asText())||!"MOCK".equals(node.path("model_mode").asText())||
+            if(!node.isObject()||node.size()!=RESPONSE_FIELDS.size()||!RESPONSE_FIELDS.stream().allMatch(node::has)||!node.path("request_id").isTextual()||!node.path("contract_version").isTextual()||!node.path("model_mode").isTextual()||!node.path("model_version").isTextual()||!node.path("status").isTextual()||!node.path("intent").isTextual()||!node.path("missing_fields").isArray()||!node.path("missing_fields").isEmpty()||!"0.2".equals(node.path("contract_version").asText())||!"MOCK".equals(node.path("model_mode").asText())||
                 !"mock-v0.2".equals(node.path("model_version").asText())||!request.equals(node.path("request_id").asText())||
                 !"document_qa".equals(node.path("intent").asText())||!node.path("draft").isNull()||!node.path("error").isNull()||
                  !node.path("requires_confirmation").isBoolean()||node.path("requires_confirmation").asBoolean())throw invalid();
+            JsonNode answer=node.path("answer");
+            if(!answer.isTextual()||answer.asText().isBlank()||answer.asText().length()>1800)throw invalid();
             JsonNode a=node.path("sources"), b=node.path("evidence");
             if(!a.isArray()||!b.isArray()||a.size()!=b.size()||a.size()>3)throw invalid();
             String status=node.path("status").asText();
@@ -94,8 +98,6 @@ final class AssistantV02Adapter {
                 if(!b.get(i).path("id").isTextual()||!b.get(i).path("text").isTextual()||!s.equals(e)||id.isBlank()||!ids.add(id)||text.isBlank()||text.length()>6000)throw invalid();
                 sources.add(s); evidence.add(new Evidence(id,text,s));
             }
-            JsonNode answer=node.path("answer");
-            if(!answer.isTextual()||answer.asText().isBlank()||answer.asText().length()>1800)throw invalid();
             String expected="[MODEL MOCK | EMBEDDING MOCK | LOCAL DRAFT 0.2]\n"+String.join("\n",evidence.stream().map(Evidence::text).toList());
             if(!expected.equals(answer.asText()))throw invalid();
             // MOCK returns evidence excerpts, not a trusted generated factual assertion.

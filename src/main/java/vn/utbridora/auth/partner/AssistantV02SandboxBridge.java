@@ -54,8 +54,12 @@ final class AssistantV02SandboxBridge {
                 ? grants : Set.of(),transport);
         try {
             var result=adapter.ask(scope,message,screen);
-            var metadata=result.sources().stream().map(s->new AssistantController.V02Source(s.documentId(),s.version(),s.page(),s.section())).toList();
-            return new AssistantController.Answer(result.reply(),"mock","document_qa",0,List.of(),List.of(),List.of(),null,
+            // Keep all validated aligned chunks in the adapter; deduplicate only displayed locators, in rank order.
+            var metadata=result.sources().stream().map(s->new AssistantController.V02Source(s.documentId(),s.version(),s.page(),s.section())).distinct().toList();
+            String reply="ok".equals(result.status())
+                ? "MODEL MOCK — đã tìm thấy "+metadata.size()+" nguồn phù hợp; chưa sinh câu trả lời bằng model thật."
+                : result.reply();
+            return new AssistantController.Answer(reply,"mock","document_qa",0,List.of(),List.of(),List.of(),null,
                 new AssistantController.V02Preview("0.2","MOCK",result.status(),metadata,true));
         }catch(AssistantV02Adapter.Denied failure){
             throw new OperationFailure(failure.http,failure.code,
