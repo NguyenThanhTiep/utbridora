@@ -1,5 +1,5 @@
 import { draftSubmission } from './ui/FormDraftRecovery';
-import { withRequestDeadline } from './requestDeadline';
+import { withRequestDeadline, withAssistantQaDeadline, assistantQaDeadlineEnabled } from './requestDeadline';
 import { clearOperationFeedback, mutationFailed, mutationFeedback, mutationSucceeded } from './ui/operationFeedback';
 
 export type Membership = { role: string; organizationId: string | null };
@@ -89,7 +89,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const operation = mutationFeedback(path, init);
   const snapshot=operation?draftSubmission():null;
   try {
-    const {response,value} = await withRequestDeadline(init, async bounded => {
+    // Only this internal Assistant endpoint in dev sandbox can opt into 55s.
+    // CSRF/default deadlines for every other API call remain 30s.
+    const bound = assistantQaDeadlineEnabled(path, import.meta.env.DEV, import.meta.env.VITE_ASSISTANT_QA_DEADLINE)
+      ? withAssistantQaDeadline : withRequestDeadline;
+    const {response,value} = await bound(init, async bounded => {
       const response=await apiResponse(path,bounded);
       return {response,value:response.status===204?undefined as T:await response.json() as T};
     });
