@@ -49,9 +49,15 @@ public class AssistantController {
     public record DraftPreview(int quantity, List<String> skillCandidates) {}
     public record Source(String documentId, String version, int page) {}
     public record FixturePreview(String modelVersion, DraftPreview draft, Source source) {}
+    public record V02Source(String documentId, String version, @JsonInclude(JsonInclude.Include.NON_NULL) Integer page, @JsonInclude(JsonInclude.Include.NON_NULL) String section) {}
+    public record V02Preview(String contractVersion,String modelMode,String status,List<V02Source> sources,boolean resetContext) {}
     public record Answer(String reply, String mode, String intent, double confidence,
                          List<Action> actions, List<String> suggestions, List<String> alternatives,
-                         @JsonInclude(JsonInclude.Include.NON_NULL) FixturePreview fixture) {
+                         @JsonInclude(JsonInclude.Include.NON_NULL) FixturePreview fixture,
+                         @JsonInclude(JsonInclude.Include.NON_NULL) V02Preview v02) {
+        public Answer(String reply, String mode, String intent, double confidence, List<Action> actions,List<String> suggestions,List<String> alternatives,FixturePreview fixture) {
+            this(reply,mode,intent,confidence,actions,suggestions,alternatives,fixture,null);
+        }
         public Answer(String reply, String mode, String intent, double confidence,
                       List<Action> actions, List<String> suggestions, List<String> alternatives) {
             this(reply, mode, intent, confidence, actions, suggestions, alternatives, null);
@@ -72,6 +78,7 @@ public class AssistantController {
     private final AssistantLiveStatsService liveStats;
     private final boolean logQueryText;
     private final AssistantFixtureConversation fixtureConversation;
+    private final AssistantV02SandboxBridge v02;
     private final RateLimit publicLimit = new RateLimit();
     private final RateLimit portalLimit = new RateLimit();
 
@@ -79,12 +86,20 @@ public class AssistantController {
         this(knowledge, engine, jdbc, null, null, false, Optional.empty());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
     public AssistantController(AssistantKnowledge knowledge, LocalAssistantEngine engine, JdbcTemplate jdbc,
                                @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLlmResponder llm,
                                @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLiveStatsService liveStats,
                                @Value("${app.ai.assistant.log-query-text:false}") boolean logQueryText,
                                Optional<AssistantFixtureConversation> fixtureConversation) {
+        this(knowledge, engine, jdbc, llm, liveStats, logQueryText, fixtureConversation, Optional.empty());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public AssistantController(AssistantKnowledge knowledge, LocalAssistantEngine engine, JdbcTemplate jdbc,
+                               @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLlmResponder llm,
+                               @org.springframework.beans.factory.annotation.Autowired(required = false) AssistantLiveStatsService liveStats,
+                               @Value("${app.ai.assistant.log-query-text:false}") boolean logQueryText,
+                               Optional<AssistantFixtureConversation> fixtureConversation, Optional<AssistantV02SandboxBridge> v02) {
         this.knowledge = knowledge;
         this.engine = engine;
         this.jdbc = jdbc;
@@ -92,6 +107,7 @@ public class AssistantController {
         this.liveStats = liveStats;
         this.logQueryText = logQueryText;
         this.fixtureConversation = fixtureConversation.orElse(null);
+        this.v02 = v02.orElse(null);
     }
 
     @PostMapping("/public-assistant/chat")
@@ -107,9 +123,19 @@ public class AssistantController {
             @RequestHeader(value = "X-Organization-Id", required = false) UUID organizationId) {
         if (principal == null) throw new OperationFailure(401, "SESSION_EXPIRED", "Vui lòng đăng nhập lại.", null);
         portalLimit.check(principal.userId());
-        String organization = fixtureConversation != null && organizationId != null ? organizationId.toString() : null;
+        String organization = (fixtureConversation != null || v02 != null) && organizationId != null ? organizationId.toString() : null;
         Set<String> roles = activeRoles(principal, organization);
         var context = knowledge.portalContext(roles, chat.currentPath(), chat.currentScreen(), chat.subRole());
+        if (v02 != null) {
+            var session=request.getSession(false);
+            if(session==null || conversationId==null || organization==null || roles.isEmpty() || context.publicPage())
+                throw new OperationFailure(403,"ASSISTANT_SCOPE_REVOKED","Không có quyền truy xuất nguồn đã chọn.",null);
+            var scope=new AssistantV02Adapter.Scope(principal.userId(),organization,session.getId(),conversationId,principal.securityVersion());
+            var response=v02.answer(scope,chat.message(),chat.currentScreen(),()->{ var current=request.getSession(false);
+                return current!=null && current.getId().equals(scope.sessionId()) && activeRoles(principal,organization).equals(roles);
+            });
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
+        }
         if (fixtureConversation != null) {
             var session = request.getSession(false);
             var key = session != null && conversationId != null
