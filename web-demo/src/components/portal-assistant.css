@@ -176,3 +176,8 @@
 .portal-assistant-preview::backdrop {
   background: rgb(15 23 42 / 52%);
 }
+
+/* v0.2 draft: metadata only, no retrieved chunk or evidence body. */
+.portal-assistant-v02-label { display: block; margin-bottom: 7px; color: #315e55; font-weight: 700; }
+.portal-assistant-v02-sources { list-style: none; margin: 9px 0 0; padding: 0; display: grid; gap: 5px; }
+.portal-assistant-v02-sources li { border: 1px solid #c5dfd6; border-radius: 9px; background: #fff; padding: 6px 9px; overflow-wrap: anywhere; }
