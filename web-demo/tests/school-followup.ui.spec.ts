@@ -84,7 +84,12 @@ test('preference review reloads version after conflict, retries exact uncertain 
   const confirm=page.getByRole('checkbox',{name:'Tôi xác nhận đã rà soát ý định này.',exact:true}),send=page.getByRole('button',{name:'Ghi nhận đã rà soát',exact:true});await confirm.check();await send.click();
   await expect(page.getByText('Nguyện vọng đã thay đổi. Hãy tải lại trước khi tiếp tục rà soát.',{exact:true})).toBeVisible();await expect(send).toBeDisabled();
   const reload = page.getByRole('dialog').getByRole('button', { name: 'Tải lại nguyện vọng', exact: true });
-  await reload.click();await confirm.check();await send.click();
+  await reload.click();
+  await expect(page.getByText('Nguyện vọng đã thay đổi. Hãy tải lại trước khi tiếp tục rà soát.', {exact:true})).toBeHidden();
+  await expect(confirm).toBeEnabled();
+  await expect(confirm).not.toBeChecked();
+  await confirm.check();
+  await send.click();
   await expect(page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true})).toBeVisible();await expect(page.getByLabel('Phạm vi rà soát nguyện vọng',{exact:true})).toBeDisabled();await expect(page.getByLabel('Mã lý do rà soát',{exact:true})).toBeDisabled();
   await page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true}).click();await expect(page.getByText('Đã ghi nhận rà soát nguyện vọng.',{exact:true})).toBeVisible();
   expect(commands[1]).toEqual(commands[2]);expect(commands[0].key).not.toBe(commands[1].key);expect(JSON.parse(commands[1].body!)).toEqual({expectedVersion:2,reasonCode:'SCHOOL_REVIEWED'});
