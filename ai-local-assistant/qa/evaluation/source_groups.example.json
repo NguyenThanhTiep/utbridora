@@ -1,0 +1,7 @@
+{
+  "format_version": "0.1-public-example",
+  "classification": "public-synthetic-example",
+  "source_groups": [
+    {"group_id": "PUBLIC-DEMO-GROUP-001", "source": "synthetic illustration only", "version": "example-v1", "usage_rights": "public-example-only", "classification": "public-synthetic-example", "approval_status": "DRAFT"}
+  ]
+}
