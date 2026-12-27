@@ -6,7 +6,8 @@ Chạy trong thư mục này với Python 3.11 hoặc 3.12:
 
 ```text
 python -B evaluate_demo.py
-python -B -m unittest -v test_evaluate_demo test_validate_public_examples
+python -B validate_public_examples.py
+python -B -m unittest discover -v
 ```
 
 Demo có năm tình huống PASS, REVIEW, FAIL, BLOCKED, NOT_RUN. Các nhóm chưa đủ dữ liệu hiện NOT_ASSESSED, không phải điểm đánh giá model. `RUBRIC_VA_HUONG_DAN.md` mô tả tiêu chí và giới hạn.

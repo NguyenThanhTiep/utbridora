@@ -1,8 +1,8 @@
 """Local regression checks for PR #82, public synthetic examples only.
 
-Run from the repository root with Python 3.11 or 3.12:
-python -B PR82_regression.py
-Optional argument: path to the evaluation directory of a trusted checkout.
+Run in ai-local-assistant/qa/evaluation with Python 3.11 or 3.12:
+python -B -m unittest -v test_regression_pr82
+The examples are loaded relative to this module.
 """
 import contextlib
 import copy
