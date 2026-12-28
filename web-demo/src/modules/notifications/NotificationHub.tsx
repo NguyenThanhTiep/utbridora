@@ -10,7 +10,7 @@ type Notice={id:string;category:string;title:string;message:string;createdAt:str
 type Page={content:Notice[];nextCursor:string|null;unreadCount:number};
 type Scopes={organizations:{id:string;name:string}[];terms:{id:string;name:string}[]};
 const labels:Record<string,string>={verification:'Xác minh',cooperation:'Hợp tác',proposal:'Ứng viên',placement:'Tiếp nhận thực tập',tasks:'Nhiệm vụ',reports:'Báo cáo',grades:'Đánh giá và điểm',operations:'Phối hợp',organization:'Tổ chức và quyền',network:'Mạng lưới',chat:'Trao đổi',meetings:'Lịch họp',freelance:'Freelance',deadlines:'Nhắc hạn'};
-const deliveryLabels:Record<string,string>={SENT:'Đã gửi email',QUEUED:'Email đang chờ gửi',PENDING:'Email đang chờ gửi',RETRY_WAIT:'Email đang chờ gửi lại',LEASED:'Đang gửi email',DISPATCHING:'Đang gửi email',FAILED:'Chưa gửi được email',SUPPRESSED:'Email không còn cần gửi',CANCELLED:'Email đã ngừng gửi',HISTORY:'Thông báo lịch sử'};
+const deliveryLabels:Record<string,string>={IN_APP_ONLY:'Chỉ trong ứng dụng',SENT:'Đã gửi email',QUEUED:'Email đang chờ gửi',PENDING:'Email đang chờ gửi',RETRY_WAIT:'Email đang chờ gửi lại',LEASED:'Đang gửi email',DISPATCHING:'Đang gửi email',FAILED:'Chưa gửi được email',SUPPRESSED:'Email không còn cần gửi',CANCELLED:'Email đã ngừng gửi',HISTORY:'Thông báo lịch sử'};
 export function useNotificationCenter(userId:string){
   const [status,setStatus]=useState<Status|null>(null);
   useEffect(()=>{const c=new AbortController();setStatus(null);void api<Status>('/notification-center/status',{signal:c.signal}).then(value=>{if(!c.signal.aborted)setStatus(value);}).catch(()=>{if(!c.signal.aborted)setStatus({enabled:false,automaticEmail:false,digestMinutes:15});});return()=>c.abort();},[userId]);

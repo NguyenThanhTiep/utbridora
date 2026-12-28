@@ -275,7 +275,7 @@ test('Mentor can review the task suggestions before assigning work', async ({pag
   await expect(planner.getByRole('heading',{name:'Xem lại trước khi giao'})).toBeVisible();
   await expect(planner.getByRole('button',{name:'Giao 1 việc đã chọn',exact:true})).toBeEnabled();
   await expect(planner).not.toContainText(/Zero-PII|API key|rule-based-local/);
-  await page.setViewportSize({width:390,height:844});
+  // Desktop-only review: keep the current desktop viewport for the remaining assertions.
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
 });
 

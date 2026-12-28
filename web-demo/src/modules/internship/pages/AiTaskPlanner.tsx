@@ -8,6 +8,7 @@ import { workflowError } from '../workflow-api';
 import { api } from '../../../api';
 import './ai-task-planner.css';
 import {phaseDates,roadmapError,vietnamInstant,type RoadmapResponse} from './taskPlanning';
+import {AiTaskSuggestions} from './AiTaskSuggestions';
 
 export type AiPlannedAssignee = { caseId: string; displayLabel: string };
 export type AiDraftTask = {
@@ -417,7 +418,7 @@ function ScopedAiTaskPlanner({
     <CommandFeedback command={command}/>
     {contextId!==draftContext.current&&<Notice tone="info" message="Bạn đang xem ngữ cảnh khác. Nội dung cũ được giữ để đối chiếu; trở về phạm vi ban đầu hoặc mở lại nhóm phù hợp."/>}
     <fieldset hidden={contextId!==draftContext.current} aria-label="Soạn và xác nhận chia việc" disabled={committing||writeAccessLost||contextId!==draftContext.current} style={{border:0,margin:0,padding:0,minWidth:0,display:'grid',gap:16}}>
-    <div className="actions"><button type="button" className="secondary" aria-pressed={mode==='quick'} onClick={()=>{setMode('quick');setCommittedInfo(null);}}>Chia việc nhanh</button>
+    <div className="actions ai-planner-modes"><button type="button" className="secondary" aria-pressed={mode==='quick'} onClick={()=>{setMode('quick');setCommittedInfo(null);}}>Chia việc nhanh</button>
       <button type="button" className="secondary" aria-pressed={mode==='roadmap'} onClick={()=>{setMode('roadmap');setCommittedInfo(null);}}>Lập lộ trình thực tập</button></div>
     {mode==='roadmap'&&<section className="stack" aria-label="Lộ trình thực tập">
       <p>Khung, checklist và phụ thuộc chỉ tham khảo trong phiên. Chỉ nhiệm vụ đã xác nhận mới được lưu. Thời gian: Việt Nam.</p>
@@ -488,17 +489,11 @@ function ScopedAiTaskPlanner({
 
     {error && <Notice tone="error" message={error} />}
     {proposal.session.error && <Notice tone="error" message={proposal.session.error}/>}
-    {activePreview && <section className="stack" aria-label="Bản xem trước chia việc">
-      <details open={!activePreview.tasks.every((_,i)=>added.includes(activePreview.previewKey+':'+i))}><summary>Gợi ý nhiệm vụ · {activePreview.tasks.length} mục</summary>
-      <h4>Gợi ý để thêm vào danh sách</h4><p>{aiProviderLabel(activePreview.mode)} · Kiểm tra gợi ý trước khi thêm. Các nhiệm vụ đang sửa được giữ nguyên.</p>
-      {activePreview.tasks.map((task,index)=>{
-        const preview=activePreview, key=preview.previewKey+':'+index;
-        return <div key={key}><strong>{task.title}</strong><p>{task.description}</p>
-          <button type="button" className="secondary" disabled={added.includes(key)} onClick={()=>void applySuggestion(task,preview,key)}>{assignedKeys.includes(key)?'Đã giao gợi ý '+(index+1):added.includes(key)?'Đã thêm gợi ý '+(index+1):'Thêm gợi ý '+(index+1)}</button></div>;
-      })}
-      <button type="button" className="secondary" onClick={()=>{proposal.cancel();setPhasePreviews(old=>{const next={...old};delete next[phaseKey];return next;});}}>Hủy gợi ý</button>
-      </details>
-    </section>}
+    {activePreview && <AiTaskSuggestions preview={activePreview} addedKeys={added} assignedKeys={assignedKeys}
+      draftCount={draftsHere.length}
+      onAdd={(task,index)=>void applySuggestion(task,activePreview,activePreview.previewKey+':'+index)}
+      onReview={guideLocalDraft}
+      onCancel={()=>{proposal.cancel();setPhasePreviews(old=>{const next={...old};delete next[phaseKey];return next;});}}/>}
     {plan?.mode === 'fallback' && !committedInfo && <Notice tone="info" message="Các gợi ý được tạo từ danh sách bạn nhập. Hãy kiểm tra người phụ trách và hạn nộp trước khi giao." />}
     {proposal.session.preview?.result.tasks.length === 0 && <Notice tone="info" message="Chưa tìm thấy việc để chia. Hãy thử viết mỗi việc trên một dòng." />}
 
@@ -646,7 +641,7 @@ function ScopedAiTaskPlanner({
       </footer>
     </div>}
     {roadmap&&committedInfo&&phaseIndex<roadmap.framework.phases.length-1&&<button type="button" className="secondary" onClick={()=>{setPhaseIndex(v=>v+1);setCommittedInfo(null);}}>Chuẩn bị giai đoạn tiếp theo</button>}
-    <section className="stack" aria-label="Gợi ý bước tiếp theo"><h4>Gợi ý bước tiếp theo</h4>
+    <section className="stack ai-planner-next" aria-label="Gợi ý bước tiếp theo"><h4><Icon name="arrow-right" size={18}/>Gợi ý bước tiếp theo</h4>
       <p>{!roadmap&&mode==='roadmap'?'Nhập mục tiêu và tạo khung; chưa có nhiệm vụ được lưu.':draftsHere.length&&!canSubmitCommit?'Cần bổ sung thông tin, chọn nhiệm vụ hoặc kiểm tra quyền trước khi giao.':activePreview?'Đã có gợi ý chỉ trong phiên; kiểm tra nội dung và chọn phần sẽ giao.':phase&&!draftsHere.length?'Chọn giai đoạn và chuẩn bị nhiệm vụ; khung chỉ trong phiên.':'Chọn nhóm phụ trách và chia việc nhanh khi cần.'}</p>
       <button type="button" className="secondary" onClick={guideLocalDraft}>{draftsHere.length&&!canSubmitCommit?'Hoàn thiện thông tin nhiệm vụ':draftsHere.length?`Kiểm tra ${draftsHere.length} nhiệm vụ`:activePreview?`Kiểm tra ${activePreview.tasks.length} nhiệm vụ gợi ý`:phase?'Chọn giai đoạn chuẩn bị':mode==='roadmap'?'Nhập mục tiêu lộ trình':'Chuẩn bị chia việc nhanh'}</button>
       {lastSavedTask&&onViewTask&&<button type="button" className="secondary" disabled={resolving} onClick={()=>void viewSavedTask()}>Xem nhiệm vụ vừa giao</button>}

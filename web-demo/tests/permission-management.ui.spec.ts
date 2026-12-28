@@ -58,7 +58,7 @@ async function fixtures(page: Page, options: { conflict?: boolean; forbidden?: b
     return respond({ code: 'RESOURCE_NOT_FOUND' }, 404);
   });
   await page.goto('/workspace/permissions');
-  await expect(page.getByRole('heading', { name: 'Một nơi để biết ai được làm gì' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: options.empty ? 'Quyền truy cập của tôi' : 'Một nơi để biết ai được làm gì' })).toBeVisible();
   return { commands, queries };
 }
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Các phần quản lý quyền' }).getByRole('button', { name, exact: true });
@@ -156,8 +156,8 @@ test('blocked explicit mutation points immediately to relevant grant help withou
 
 test('new account can discover missing-authority guidance without displaying grant commands', async ({ page }) => {
   await fixtures(page, { empty: true });
-  await tab(page, 'Cấp quyền đúng nơi').click();
-  await expect(page.getByRole('heading', { name: 'Bạn chưa có phạm vi cấp quyền' })).toBeVisible();
+  await expect(tab(page, 'Cấp quyền đúng nơi')).toHaveCount(0);
+  await expect(tab(page, 'Phân công tôi quản lý')).toHaveCount(0);
   await tab(page, 'Thiếu quyền: tìm nơi cấp').click();
   await page.getByLabel('Bạn đang vướng ở nghiệp vụ nào?', { exact: true }).selectOption('screening');
   await expect(page.getByText('Liên hệ người quản lý phân công', { exact: true })).toBeVisible();

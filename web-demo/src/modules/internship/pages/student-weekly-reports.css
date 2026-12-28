@@ -78,3 +78,12 @@
 #root#root .swr-tab-content {max-height:calc(100dvh - 570px);overflow:auto;overscroll-behavior:contain;padding-right:5px}
 @media(max-width:999px){#root#root .wr-student-shell>.wr-topbar>.wr-select-wrap{grid-template-columns:1fr;gap:6px;box-sizing:border-box}}
 @media(max-width:999px){#root#root .swr-layout{grid-template-columns:1fr}#root#root .swr-sidebar{position:static}#root#root .swr-week-list{max-height:220px}#root#root .swr-fields{grid-template-columns:1fr}#root#root .swr-tabs,#root#root .swr-action-bar,#root#root .swr-report-head,#root#root .swr-file{flex-wrap:wrap}}
+
+/* Keep the main document scroll accessible; the action bar must not cover preview controls. */
+#root#root .swr-tab-content{max-height:none;overflow:visible;overscroll-behavior:auto;padding-right:0}
+#root#root .swr-action-bar{position:static;bottom:auto;z-index:auto;flex-wrap:wrap;padding-bottom:12px}
+#root#root .swr-main{overflow:visible}
+#root#root .swr-fields textarea{font-family:inherit}
+#root#root .swr-ai-context{font-size:13px;line-height:1.6;color:#526d72;margin:10px 0 16px}
+#root#root .swr-head-actions{flex-wrap:wrap;max-width:100%;flex-shrink:1}
+#root#root .swr-report-head{flex-wrap:wrap}

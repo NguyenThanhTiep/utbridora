@@ -106,9 +106,12 @@ export function mutationFailed(operation: MutationFeedback, error: unknown) {
   const uncertain = status === null || status >= 500 || inProgress;
   const verificationExists = typeof error === 'object' && error !== null && 'errorCode' in error && error.errorCode === 'VERIFICATION_ALREADY_OPEN';
   const denied = status === 403 && typeof error === 'object' && error !== null && 'errorCode' in error && typeof error.errorCode === 'string' && error.errorCode !== 'CSRF_INVALID';
+  const nominationExpired = status === 409 && typeof error === 'object' && error !== null && 'errorCode' in error
+    && error.errorCode === 'RESERVATION_EXPIRED' && /^POST:\/matching\/runs\/[^/:]+\/nominate:/.test(operation.key);
   showFeedback({ key: operation.key, tone: uncertain ? 'info' : 'error',
-    title: uncertain ? 'Chưa xác nhận được kết quả' : 'Chưa thể hoàn tất thao tác',
+    title: nominationExpired ? 'Đã hết thời hạn đề cử' : uncertain ? 'Chưa xác nhận được kết quả' : 'Chưa thể hoàn tất thao tác',
     description: uncertain ? 'Giữ nội dung đang nhập và kiểm tra hướng dẫn tại biểu mẫu trước khi thử lại.'
+      : nominationExpired ? 'Không thể tạo giữ chỗ cho đề cử này. Tải lại nhu cầu để kiểm tra hạn tuyển trước khi đề cử tiếp.'
       : verificationExists ? 'Doanh nghiệp đã có hồ sơ xác minh tại trường này. Mở hồ sơ hiện có để xem trạng thái.'
       : denied ? 'Quyền hoặc phạm vi hiện hành chưa cho phép thao tác này. Xem nơi cấp quyền, người có thẩm quyền và điều kiện cần kiểm tra.'
       : operation.description + ' · Kiểm tra thông tin và hướng dẫn tại biểu mẫu để tiếp tục.',

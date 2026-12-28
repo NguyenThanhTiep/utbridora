@@ -3,7 +3,8 @@ import {skillRow} from './form';
 import type {SkillCriterion} from '../types';
 
 export type DraftScope = {schoolOrgId:string;termId:string;academicCatalogVersion:string;taxonomyVersion:string;demandId:string|null;expectedVersion:number|null};
-export type DemandDraft = {mode:string;status:string;contextVersion:string;fields:Record<string,string>;required:SkillCriterion[];preferred:SkillCriterion[];majorCodes:string[];durationWeeks:number|null;supportVndPerMonth:number|null;missing:string[];conflicts:string[];notices:string[]};
+export type CatalogSuggestion={kind:'SKILL'|'MAJOR';code:string;name:string;reason:string};
+export type DemandDraft = {mode:string;status:string;contextVersion:string;fields:Record<string,string>;required:SkillCriterion[];preferred:SkillCriterion[];majorCodes:string[];durationWeeks:number|null;supportVndPerMonth:number|null;missing:string[];conflicts:string[];notices:string[];suggestions?:CatalogSuggestion[]};
 export const draftLabels:Record<string,string> = {title:'Tiêu đề',description:'Mô tả / vị trí / công việc / yêu cầu',quantity:'Số lượng sinh viên',location:'Địa điểm',benefits:'Quyền lợi và mức hỗ trợ',startDate:'Ngày bắt đầu',endDate:'Ngày kết thúc',deadline:'Hạn tuyển',majorCodes:'Ngành phù hợp',required:'Kỹ năng bắt buộc',preferred:'Kỹ năng ưu tiên'};
 const fields=Object.keys(draftLabels);
 export function formValues(form:FormData):Record<string,string> {
@@ -88,4 +89,20 @@ export function draftDateValue(field:string,text:string) {
   if(!m||field==='deadline'&&!m[4])return text;
   const date=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
   return field==='deadline'?date+'T'+m[4].padStart(2,'0')+':'+m[5]+':'+(m[6]||'00'):date;
+}
+
+/** Explicit selection only; add to preview, never directly to the form. Retain manual thresholds/groups. */
+export function catalogSelectionFields(form:FormData,preview:Record<string,string>,suggestion:CatalogSuggestion,group:string):Record<string,string>|null {
+  if(!suggestion.code.trim())return null;
+  if(suggestion.kind==='MAJOR'){
+    if(group!=='majorCodes')return null;
+    const codes=[...new Set([...form.majorCodes.split(/[,;]+/),...(preview.majorCodes||'').split(/[,;]+/)].map(s=>s.trim()).filter(Boolean))];
+    return codes.includes(suggestion.code)?null:{majorCodes:[...codes,suggestion.code].join(', ')};
+  }
+  if(suggestion.kind!=='SKILL'||!['required','preferred'].includes(group))return null;
+  const next=setDraftFields(form,preview);
+  if([...form.required,...form.preferred,...next.required,...next.preferred].some(s=>s.skillCode===suggestion.code))return null;
+  const key=group as 'required'|'preferred';
+  const rows=JSON.parse(formValues(next)[key]) as SkillCriterion[];
+  return {[key]:JSON.stringify([...rows,{skillCode:suggestion.code,minLevel:null,minYearsPractice:null}])};
 }

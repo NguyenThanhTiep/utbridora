@@ -23,6 +23,8 @@ import { readMeetingResume } from '../../collaboration/meetingResume';
 import { useWorkspaceLogo } from '../../cooperation/portal/workspaceLogo';
 import { useContextBarCollapsed } from '../../cooperation/portal/useContextBarCollapsed';
 import '../../cooperation/portal/context-bar.css';
+import {canLeaveDemand} from '../../cooperation/navigation';
+import {type WorkingAssignmentChange,workingAssignmentKey} from '../workingAssignment';
 
 type ReadState<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; error: unknown };
 
@@ -75,7 +77,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   headingRef?: RefObject<HTMLHeadingElement | null>;
   onOpenSentInvitations?: () => void;
   selectedAssignmentId?: string;
-  onAssignmentChange?: (id:string)=>void;
+  onAssignmentChange?: WorkingAssignmentChange;
   onRefreshAssignments?: ()=>void;
 }) {
   const [attempt, setAttempt] = useState(0);
@@ -84,7 +86,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
   const [selectedId, setSelectedId] = useState('');
   const [now, setNow] = useState(Date.now);
-  const selectionKey = gateway === liveWorkspaceGateway && !initialCase ? 'utbridora-internship:' + me.userId : undefined;
+  const selectionKey = gateway === liveWorkspaceGateway && !initialCase ? workingAssignmentKey(me.userId) : undefined;
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' }); setSelectedId('');
@@ -121,10 +123,10 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   // Restore only a choice revalidated by both workspace reads and the shell's
   // assignment callback; stored identifiers never establish authority.
   useEffect(() => {
-    if (selectedAssignmentId === '' && selectedId && assignments.some(item => item.id === selectedId)) {
+    if (pageVisible && selectedAssignmentId === '' && selectedId && assignments.some(item => item.id === selectedId)) {
       onAssignmentChange?.(selectedId);
     }
-  }, [selectedAssignmentId, selectedId, state, now, onAssignmentChange]);
+  }, [pageVisible, selectedAssignmentId, selectedId, state, now, onAssignmentChange]);
   const organizationLogo = useWorkspaceLogo(gateway === liveWorkspaceGateway ? selected?.scope.enterpriseOrgId ?? undefined : undefined, attempt);
   const organizationIds = [...new Set(assignments.flatMap(item =>
     [item.scope.enterpriseOrgId, item.scope.schoolOrgId].filter((id): id is string => !!id)))].sort();
@@ -216,9 +218,9 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
             <select id="internship-assignment" title={selected ? optionLabel(selected) : undefined} value={selected?.id || ''} disabled={state.status !== 'ready' || !assignments.length}
               onChange={event => {
                 const id = event.target.value;
+                if(!canLeaveDemand() || onAssignmentChange?.(id)===false)return;
                 setSelectedId(id);
                 rememberSelection(selectionKey, id);
-                onAssignmentChange?.(id);
               }}>
               <option value="">{state.status === 'loading' ? 'Đang tải phân công…' : 'Chọn phân công…'}</option>
               {assignments.map(item => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}

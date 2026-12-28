@@ -6,7 +6,7 @@ import {Icon,Notice} from '../../../components';
 import {useTaxonomySkillNames,useMajorNames} from '../referenceNames';
 import type {Demand} from '../types';
 import {validateDemandForm,type FormData} from './form';
-import {compatibleDraft,demandAiExample,draftDurationConflict,draftFields,draftLabels,draftRowState,draftSkills,formValues,setDraftFields,draftDateText,draftDateValue,type DemandDraft,type DraftScope,type DraftRowState} from './aiDraft';
+import {catalogSelectionFields,compatibleDraft,demandAiExample,draftDurationConflict,draftFields,draftLabels,draftRowState,draftSkills,formValues,setDraftFields,draftDateText,draftDateValue,type CatalogSuggestion,type DemandDraft,type DraftScope,type DraftRowState} from './aiDraft';
 import './demand-ai.css';
 
 const rowLabels:Record<DraftRowState,string>={applied:'Đã áp dụng',changed:'Dữ liệu đang nhập đã đổi',missing:'Thiếu thông tin gợi ý',review:'Cần kiểm tra giá trị',same:'Không thay đổi',pending:'Có thay đổi'};
@@ -17,6 +17,7 @@ const dateLabel=(date:string)=>date.split('-').reverse().join('/');
 export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoToForm}:{organizationId:string;existing:Demand|null;form:FormData;setForm:Dispatch<SetStateAction<FormData>>;locked:boolean;onGoToForm?:(field?:'dates')=>void}) {
   const [open,setOpen]=useState(false),[text,setText]=useState(''),[checking,setChecking]=useState(false),[notice,setNotice]=useState('');
   const [expandedText,setExpandedText]=useState<Record<string,boolean>>({});
+  const [choices,setChoices]=useState<Record<string,string>>({}),[confirmed,setConfirmed]=useState<Record<string,string>>({});
   const [reviewOpen,setReviewOpen]=useState(true),[editPrompt,setEditPrompt]=useState(false),[collapseAfterApply,setCollapseAfterApply]=useState(false),[keptDates,setKeptDates]=useState('');
   const [,redraw]=useReducer(n=>n+1,0),session=useRef(new AiPreviewSession<DemandDraft>()).current;
   const names=useTaxonomySkillNames(),id=useId();
@@ -28,7 +29,7 @@ export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoT
 
   async function generate(){
     if(locked||session.busy||checking||!ready||!text.trim()||text.length>6000)return;
-    const ticket=session.begin(formValues(form));setNotice('');setReviewOpen(true);setCollapseAfterApply(false);setKeptDates('');redraw();
+    const ticket=session.begin(formValues(form));setChoices({});setConfirmed({});setNotice('');setReviewOpen(true);setCollapseAfterApply(false);setKeptDates('');redraw();
     try{
       const result=await api<DemandDraft>('/enterprise/demands/ai-draft',{method:'POST',signal:ticket.signal,headers:{'X-Organization-Id':organizationId},body:JSON.stringify({scope,description:text})});
       if(session.finish(ticket,result,draftFields(result,form))){setEditPrompt(false);redraw();}
@@ -55,14 +56,21 @@ export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoT
   }
   const cancel=()=>{operation.current++;applying.current=false;setChecking(false);session.cancel();setNotice('');setReviewOpen(true);setCollapseAfterApply(false);setKeptDates('');redraw();};
   const preview=session.preview;
+  const suggestions=preview?.result.suggestions||[];
+  function selectSuggestion(suggestion:CatalogSuggestion){
+    if(!preview||locked||checking)return;
+    const selection=choices[suggestion.kind+suggestion.code],fields=catalogSelectionFields(latest.current,preview.fields,suggestion,selection);
+    if(!fields||Object.keys(fields).some(field=>!session.canApply(field,formValues(latest.current)[field]))){setNotice('Lựa chọn đã có hoặc nhóm/ngành đang nhập đã đổi. Giữ dữ liệu hiện tại; tạo lại gợi ý nếu cần.');return;}
+    Object.entries(fields).forEach(([field,value])=>session.edit(field,value));setConfirmed(v=>({...v,[suggestion.kind+suggestion.code]:selection}));setCollapseAfterApply(false);setNotice('Đã xác nhận lựa chọn vào bản xem trước. Bấm Áp dụng để chuyển vào biểu mẫu; chưa lưu.');redraw();
+  }
   const order=['title','quantity','location','majorCodes','deadline','startDate','endDate','description','required','preferred','benefits'];
   const rows=preview?Object.entries(preview.fields).sort(([a],[b])=>order.indexOf(a)-order.indexOf(b)).map(([field,value])=>({field,value,state:draftRowState(session,form,field,value)})):[];
   const validFields=Object.fromEntries(rows.filter(r=>r.state==='pending').map(r=>[r.field,r.value]));
   const conflict=draftDurationConflict(form,preview?.result.durationWeeks??null),dateReview=!!conflict&&conflict.key!==keptDates;
   const proposedDuration=draftDurationConflict({startDate:preview?.fields.startDate||form.startDate,endDate:preview?.fields.endDate||form.endDate},preview?.result.durationWeeks??null);
   const missingOnForm=preview?.result.missing.filter(f=>!values[f]?.trim())||[],alreadyOnForm=preview?.result.missing.filter(f=>!!values[f]?.trim())||[];
-  const catalogWarnings=preview?.result.notices.filter(n=>/Chưa tìm thấy|Chưa đối chiếu được|Đã tìm thấy thông tin ngành/.test(n))||[];
-  const needsAttention=rows.some(r=>!['applied','same'].includes(r.state))||dateReview||!!proposedDuration&&proposedDuration.key!==conflict?.key||!!preview?.result.conflicts.length||catalogWarnings.length>0||validateDemandForm(form).length>0;
+  const catalogWarnings=preview?.result.notices.filter(n=>/Chưa tìm thấy|Chưa đối chiếu được|Đã tìm thấy thông tin ngành|Danh mục kỹ năng mới đọc|Chưa có đề xuất bổ sung/.test(n))||[];
+  const needsAttention=rows.some(r=>!['applied','same'].includes(r.state))||suggestions.some(s=>!confirmed[s.kind+s.code])||dateReview||!!proposedDuration&&proposedDuration.key!==conflict?.key||!!preview?.result.conflicts.length||catalogWarnings.length>0||validateDemandForm(form).length>0;
   const summaryCounts=[
     [rows.filter(r=>r.state==='same').length,'trường đã khớp'],
     [rows.filter(r=>['review','missing'].includes(r.state)).length,'trường cần kiểm tra'],
@@ -76,7 +84,8 @@ export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoT
   },[collapseAfterApply,checking,preview,needsAttention]);
 
   function skillBadges(value:string){
-    const skills=draftSkills(value,names);
+    const displayNames={...names,...Object.fromEntries(suggestions.filter(s=>s.kind==='SKILL').map(s=>[s.code,s.name]))};
+    const skills=draftSkills(value,displayNames);
     return skills===null?<span>Cần kiểm tra dữ liệu kỹ năng</span>:skills.length?<div className="demand-ai-skills">{skills.map(s=><span className="demand-ai-skill" key={s.code}>{s.name}{s.detail&&<small>{s.detail}</small>}{!names[s.code]&&<small>Mã tham chiếu: {s.code}</small>}</span>)}</div>:<span className="muted">Chưa chọn</span>;
   }
   function majorBadges(value:string){return <div className="demand-ai-skills">{value.split(/[,;]+/).map(s=>s.trim()).filter(Boolean).map(code=><span className="demand-ai-skill" key={code}>{majorNames[code]||'Chưa tải được tên ngành'}{!majorNames[code]&&<small>Mã tham chiếu: {code}</small>}</span>)}</div>;}
@@ -105,7 +114,7 @@ export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoT
       {notice&&<p className="demand-ai-notice" role="status">{notice}</p>}
       {preview&&<>
         <div className="demand-ai-summary">
-          <strong aria-live="polite">Đã điền {session.appliedCount>0&&!needsAttention?'thành công ':''}{session.appliedCount} trường.</strong><span>{summaryCounts.length>0&&summaryCounts.join(' · ')+'. '}Vui lòng kiểm tra trước khi lưu bản nháp. Chưa lưu hoặc gửi hợp tác.</span>
+          <strong aria-live="polite">{session.appliedCount>0?`Đã áp dụng ${session.appliedCount} trường.`:rows.length>0&&rows.every(r=>r.state==='same')?'Các trường đã khớp, không có thay đổi cần áp dụng.':'Đã tạo gợi ý, chưa áp dụng.'}</strong><span>{summaryCounts.length>0&&summaryCounts.join(' · ')+'. '}Vui lòng kiểm tra trước khi lưu bản nháp. Chưa lưu hoặc gửi hợp tác.</span>
           <button type="button" className="secondary" aria-expanded={reviewOpen} aria-controls={id+'-preview'} onClick={()=>{setReviewOpen(!reviewOpen);setCollapseAfterApply(false);}}>{reviewOpen?'Thu gọn gợi ý':'Xem lại gợi ý'}</button>
           {onGoToForm&&<button type="button" className="secondary" onClick={()=>onGoToForm()}>Đến biểu mẫu chính<Icon name="arrow-right" size={15}/></button>}
         </div>
@@ -124,6 +133,14 @@ export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoT
           {catalogWarnings.length>0&&<div className="demand-ai-warning" role="status"><strong>Cần đối chiếu danh mục</strong><ul>{catalogWarnings.map((v,i)=><li key={i}>{v}</li>)}</ul></div>}
           {missingOnForm.length>0&&<p className="demand-ai-missing">Chưa nêu trong mô tả và chưa có trên biểu mẫu: {labelList(missingOnForm)}. Hãy bổ sung thủ công; địa điểm không bắt buộc.</p>}
           {alreadyOnForm.length>0&&<p className="field-hint">Chưa nêu trong mô tả, đã có trên biểu mẫu: {labelList(alreadyOnForm)}. Giữ nguyên thông tin đang nhập.</p>}
+          {preview.result.notices.filter(n=>n.includes('chỉ lưu ngày')).map(n=><p key={n} className="field-hint">{n}</p>)}
+          {suggestions.length>0&&<section className="demand-ai-suggestions" aria-label="Đề xuất bổ sung">
+            <h4>Đề xuất bổ sung · Cần bạn xác nhận</h4><p>Đây là đề xuất ngoài yêu cầu đã nêu. Chọn ngành hoặc nhóm kỹ năng rồi thêm vào gợi ý. Áp dụng tất cả chỉ nhận phần bạn đã xác nhận; không tự đặt mức độ hay kinh nghiệm.</p>
+            {suggestions.map(s=>{const key=s.kind+s.code,selected=confirmed[key],group=choices[key]||'';return <div className="demand-ai-suggestion" key={key}>
+              <div><strong>{s.name}</strong><small>{s.reason}</small></div>
+              {selected?<span role="status">Đã chọn vào gợi ý · {draftLabels[selected]}. Chưa tự lưu.</span>:<><label>{s.kind==='SKILL'?'Phân loại':'Xác nhận'} {s.name}<select aria-label={(s.kind==='SKILL'?'Phân loại ':'Xác nhận ngành ')+s.name} value={group} disabled={locked||checking} onChange={e=>setChoices(v=>({...v,[key]:e.target.value}))}><option value="">Chưa chọn</option>{s.kind==='SKILL'?<><option value="required">Bắt buộc</option><option value="preferred">Ưu tiên</option></>:<option value="majorCodes">Chọn ngành này</option>}</select></label><button type="button" className="secondary" disabled={!group||locked||checking} onClick={()=>selectSuggestion(s)}>Thêm {s.name} vào gợi ý</button></>}
+            </div>;})}
+          </section>}
           <table className="demand-ai-table"><thead><tr><th>Trường</th><th>Đang nhập</th><th>Gợi ý (có thể chỉnh sửa)</th><th>Thao tác</th></tr></thead><tbody>{rows.map(({field,value,state})=>{
             const structured=field==='required'||field==='preferred',applied=state==='applied',major=field==='majorCodes',date=field==='startDate'||field==='endDate'||field==='deadline';
             return <tr key={field} className={'is-'+state} data-state={state}>

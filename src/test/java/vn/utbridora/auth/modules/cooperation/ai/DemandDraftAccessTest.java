@@ -58,7 +58,7 @@ class DemandDraftAccessTest {
         doAnswer(i->{assertTrue(TransactionSynchronizationManager.isActualTransactionActive());return null;}).when(references).validate(any(),any());
         var conn=AiTestConnections.create(AiTestConnections.environment(),(request,bytes)->{
             assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
-            return DemandDraftServiceTest.wire("{\"title\":\"Backend Java\"}");
+            return DemandDraftServiceTest.wire(request,"{\"title\":\"Backend Java\"}");
         });
         assertEquals("gemini",new DemandDraftService(proxy,conn).preview(auth,org,new Request(scope,DemandDraftFactsTest.EXAMPLE)).mode());
         assertFalse(TransactionSynchronizationManager.isActualTransactionActive());

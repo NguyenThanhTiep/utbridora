@@ -47,14 +47,19 @@ public class AiWorkflowAssistService {
         public ReviewDraftResponse(String mode, String verdict, String comment, String privacy) {this(mode, verdict, comment, privacy, null, null);}
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @org.springframework.beans.factory.annotation.Qualifier("onboardingClock")
+    private Clock clock = Clock.systemUTC();
     private final JdbcTemplate jdbc;
     private final AiReviewDraftAccess reviews;
     private final AiConnection connection;
+    private final StudentAssistAccess students;
 
-    public AiWorkflowAssistService(JdbcTemplate jdbc, AiReviewDraftAccess reviews, AiConnection connection) {
+    public AiWorkflowAssistService(JdbcTemplate jdbc, AiReviewDraftAccess reviews, AiConnection connection, StudentAssistAccess students) {
         this.jdbc = jdbc;
         this.reviews = Objects.requireNonNull(reviews);
         this.connection = Objects.requireNonNull(connection);
+        this.students = Objects.requireNonNull(students);
     }
 
     /** Legacy clients use the current Vietnam week; newer clients send their selected Monday. */
@@ -62,7 +67,11 @@ public class AiWorkflowAssistService {
         return weeklyReportDraft(auth, caseId, null);
     }
     public WeeklyDraftResponse weeklyReportDraft(Authentication auth, UUID caseId, LocalDate weekStart) {
-        return new WeeklyDraftTimeline(jdbc, Clock.systemUTC()).draft(auth, caseId, weekStart);
+        LocalDate used = weekStart == null ? LocalDate.now(clock.withZone(VN_ZONE)).with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) : weekStart;
+        students.week(auth, caseId, used);
+        var draft = new WeeklyDraftTimeline(jdbc, clock).draft(auth, caseId, used);
+        students.week(auth, caseId, used);
+        return draft;
     }
 
     /** Zero-PII Mentor review assistant for a task submission. */

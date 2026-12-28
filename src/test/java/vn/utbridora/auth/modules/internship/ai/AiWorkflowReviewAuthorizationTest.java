@@ -110,7 +110,7 @@ class AiWorkflowReviewAuthorizationTest {
             if (detailKindIsReport) body = body.replace("\\\"suggestedVerdict\\\":\\\"ACCEPT\\\",", "");
             return new vn.utbridora.auth.ai.AiConnection.WireResponse(fake.statusCode(), body);
         });
-        service = new AiWorkflowAssistService(jdbc, access, connection);
+        service = new AiWorkflowAssistService(jdbc, access, connection, org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
     }
 
     @Test void submissionForAnotherCaseInTheSameGroupDoesNotReadContentOrCallAi() {

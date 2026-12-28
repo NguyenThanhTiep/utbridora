@@ -1,3 +1,4 @@
+import {formatDateTimeDMY} from '../../ui/dateFormat';
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {Icon} from '../../components';
@@ -11,8 +12,8 @@ export function Empty({title,children,icon='file',action}:{title:string;children
 export function SectionTitle({title,description,icon='layers',children}:{title:string;description?:string;icon?:string;children?:ReactNode}){return <div className="ws-section-title"><span className="ws-section-icon"><Icon name={icon} size={21}/></span><div><h3>{title}</h3>{description&&<p>{description}</p>}</div>{children&&<div className="ws-section-action">{children}</div>}</div>;}
 export function Loading({label='Đang tải dữ liệu…'}:{label?:string}){return <div className="ws-loading" role="status"><span className="spinner" aria-hidden="true"/>{label}</div>;}
 export function Steps({items,current,label='Tiến trình'}:{items:string[];current:number;label?:string}){return <ol className="ws-steps" aria-label={label}>{items.map((label,i)=><li key={label} aria-current={i===current?'step':undefined} className={i<current?'is-complete':i===current?'is-current':''}><span aria-hidden="true">{i<current?<Icon name="check" size={15}/>:i+1}</span><strong>{label}</strong></li>)}</ol>;}
-export function dateTime(value:string){const date=new Date(value);return Number.isNaN(date.valueOf())?'Chưa xác định':date.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});}
-export function DateFacts({items}:{items:{label:string;value:string;hint?:string}[]}){return <dl className="ws-date-facts">{items.map(item=><div key={item.label}><dt><Icon name="calendar" size={15}/>{item.label}</dt><dd><time dateTime={item.value}>{dateTime(item.value)}</time></dd>{item.hint&&<small>{item.hint}</small>}</div>)}</dl>;}
+export function dateTime(value:string,timeZone?:string){const date=new Date(value);return Number.isNaN(date.valueOf())?'Chưa xác định':timeZone?formatDateTimeDMY(value,timeZone):date.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});}
+export function DateFacts({items,timeZone}:{items:{label:string;value:string;hint?:string}[];timeZone?:string}){return <dl className="ws-date-facts">{items.map(item=><div key={item.label}><dt><Icon name="calendar" size={15}/>{item.label}</dt><dd><time dateTime={item.value}>{dateTime(item.value,timeZone)}</time></dd>{(item.hint||timeZone==='Asia/Ho_Chi_Minh')&&<small>{item.hint||'Giờ Việt Nam'}</small>}</div>)}</dl>;}
 
 /** Native modal provides focus containment, Escape and focus restoration; no command runs before confirmation. */
 export function ConfirmAction({children,title,description,onConfirm,disabled=false,danger=false,confirmText,className='',triggerLabel,portalTarget}:{children:ReactNode;title:string;description:ReactNode;onConfirm:()=>void;disabled?:boolean;danger?:boolean;confirmText?:string;className?:string;triggerLabel?:string;portalTarget?:HTMLElement}){

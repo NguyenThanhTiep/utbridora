@@ -32,7 +32,7 @@ class AiAdapterConnectionTest {
     }
     @Test void reviewAuthorizationFailsBeforeCommonTransportOrPromptInputsAreRead() {
         when(reviews.submission(auth,RESOURCE)).thenThrow(new WorkspaceRuleException(WorkspaceRuleException.Kind.DENIED));
-        var service=new AiWorkflowAssistService(jdbc,reviews,connection((r,m)->{throw new AssertionError();}));
+        var service=new AiWorkflowAssistService(jdbc,reviews,connection((r,m)->{throw new AssertionError();}), org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
         assertThrows(WorkspaceRuleException.class,()->service.submissionReviewDraft(auth,RESOURCE,null));
         assertEquals(0,calls.get());verifyNoInteractions(jdbc);verify(reviews).submission(auth,RESOURCE);
     }
@@ -40,7 +40,7 @@ class AiAdapterConnectionTest {
         var content=new AiReviewDraftAccess.SubmissionContent("Synthetic task","Requirements",2,"Existing student content",false);
         when(reviews.submission(auth,RESOURCE)).thenReturn(content);
         var request=new AiWorkflowAssistService.SubmissionReviewRequest("REQUEST_REVISION");
-        var service=new AiWorkflowAssistService(jdbc,reviews,connection((r,m)->{throw new IOException("private error");}));
+        var service=new AiWorkflowAssistService(jdbc,reviews,connection((r,m)->{throw new IOException("private error");}), org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
         var result=service.submissionReviewDraft(auth,RESOURCE,request);
         assertEquals("local-fallback",result.mode());assertEquals("REQUEST_REVISION",result.suggestedVerdict());
         assertEquals("Existing student content",content.note());assertEquals("REQUEST_REVISION",request.verdict());
@@ -51,7 +51,7 @@ class AiAdapterConnectionTest {
         when(reviews.submission(auth,RESOURCE)).thenReturn(content).thenThrow(new WorkspaceRuleException(WorkspaceRuleException.Kind.DENIED));
         var env=AiTestConnections.environment().withProperty("app.ai.connection.ollama-enabled","true").withProperty("app.ai.connection.ollama-measured-ms","1000");
         var common=AiTestConnections.create(env,(r,m)->{calls.incrementAndGet();return new AiConnection.WireResponse(503,"");});
-        var service=new AiWorkflowAssistService(jdbc,reviews,common);
+        var service=new AiWorkflowAssistService(jdbc,reviews,common, org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
         assertThrows(WorkspaceRuleException.class,()->service.submissionReviewDraft(auth,RESOURCE,null));
         assertEquals(1,calls.get());verify(reviews,times(2)).submission(auth,RESOURCE);verifyNoInteractions(jdbc);
     }

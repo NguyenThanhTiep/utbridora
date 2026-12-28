@@ -1,0 +1,698 @@
+{
+  "schemaVersion": 1,
+  "auditDate": "2026-12-20",
+  "scope": "READ_ONLY_SOURCE_AUDIT",
+  "head": "c4468edfbfa7e43c49b0ef5207b03b2a94d6c8d2",
+  "statusVocabulary": [
+    "EXISTING",
+    "PARTIAL",
+    "MISSING",
+    "PROPOSED",
+    "UNVERIFIED"
+  ],
+  "priorityMeaning": {
+    "P0": "Chặn mở rộng/bật trước khi xử lý ranh giới quyền/dữ liệu",
+    "P1": "Xử lý hoặc kiểm chứng trước phát hành",
+    "P2": "Cải thiện hoặc chốt quyết định theo phạm vi"
+  },
+  "findings": [
+    {
+      "id": "F01",
+      "priority": "P0",
+      "status": "PARTIAL",
+      "title": "Quyền gợi ý nhận xét chưa tương đương quyền theo hồ sơ",
+      "evidence": [
+        {
+          "id": "REVIEW",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 152,
+          "symbol": "AiWorkflowAssistService.submissionReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "WREVIEW",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 233,
+          "symbol": "AiWorkflowAssistService.weeklyReportReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "SUBAUTH",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/CoreSubmissionAccess.java",
+          "line": 53,
+          "symbol": "CoreSubmissionAccess.requireReview",
+          "sha256": "cc24536b5afe1c070459166a09c539e357225b15170f88641b85445c7eee747d",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "WEEKAUTH",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/WeeklyReportAccessAdapter.java",
+          "line": 47,
+          "symbol": "WeeklyReportAccessAdapter.isCurrentMentor",
+          "sha256": "fe8caac8bfa243c4b953beb45b54e7a5ede9b019feb9edab2587e64753e160b1",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Chỉ so nhóm không thay thế kiểm tra enterprise/school/term/case, task_write, bản nộp hiện tại và trạng thái. authority.selected đã kiểm tra hiệu lực assignment; không khẳng định mọi kiểm tra thu hồi đều thiếu.",
+      "impact": "Có thể đọc ngữ cảnh case ngoài phân công rồi dựng prompt.",
+      "recommendation": "Dùng lại policy đọc/nhận xét chuẩn trước provider và kiểm tra lại khi ghi.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Mentor cùng nhóm khác case",
+        "bản nộp cũ",
+        "sai trạng thái",
+        "revoke/hết hạn",
+        "provider không được gọi"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F02",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Bản nháp tuần không lọc tuần và có nội dung thiếu chứng cứ",
+      "evidence": [
+        {
+          "id": "WEEK",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 90,
+          "symbol": "AiWorkflowAssistService.weeklyReportDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "UWEEK",
+          "path": "web-demo/src/modules/internship/pages/StudentWeeklyReports.tsx",
+          "line": 50,
+          "symbol": "StudentWeeklyReports.loadWeeklyAutoDraft",
+          "sha256": "6fb48b62063db3e11cf05e2e1697a0b5ff2c5dc2cb883b738281bf67d46c55af",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "AUDIT",
+          "path": "src/main/java/vn/utbridora/auth/audit/AuditService.java",
+          "line": 93,
+          "symbol": "AuditService.taskAssigned",
+          "sha256": "96accda27a882cf92ee3ca53da12d09ae21e02f967a9b791811a386fd49983e7",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "TASKPERSIST",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/infrastructure/JdbcWorkspaceSession.java",
+          "line": 85,
+          "symbol": "JdbcWorkspaceSession.insertTask",
+          "sha256": "fb7d80f31c0abd50465951eb79e365f720f974286646117882f93414a68e7158",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "API chỉ nhận caseId; SQL đọc trạng thái tất cả task, không sự kiện theo thời gian.",
+      "impact": "Báo cáo gộp lịch sử và có thể mô tả việc chưa xảy ra.",
+      "recommendation": "Lọc khoảng tuần VN trên sự kiện giao/nộp/nhận xét; bỏ câu mẫu không có bằng chứng. Rà audit hiện có trước đề xuất schema.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Hai tuần liền nhau",
+        "biên thứ Hai",
+        "tuần trống",
+        "việc xuyên tuần"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F03",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Gợi ý ghi đè draft và kết quả Mentor đã chọn",
+      "evidence": [
+        {
+          "id": "UREVIEW",
+          "path": "web-demo/src/modules/internship/pages/SubmissionWorkspace.tsx",
+          "line": 132,
+          "symbol": "SubmissionWorkspace AI callback",
+          "sha256": "95143cbd0490d49ddfa61039547ab3e78817b764509e723d2879f73217755e9d",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "UWEEK",
+          "path": "web-demo/src/modules/internship/pages/StudentWeeklyReports.tsx",
+          "line": 50,
+          "symbol": "StudentWeeklyReports.loadWeeklyAutoDraft",
+          "sha256": "6fb48b62063db3e11cf05e2e1697a0b5ff2c5dc2cb883b738281bf67d46c55af",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Callback gán trực tiếp nội dung và setVerdict theo response.",
+      "impact": "Thay đổi ý định người dùng; response trả muộn có thể không còn phù hợp nguồn.",
+      "recommendation": "Preview riêng, chọn áp dụng; giữ verdict và request/context/source version.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Đổi verdict khi chờ",
+        "đổi case",
+        "hủy gợi ý",
+        "giữ draft"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F04",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Retry giao việc tạo khóa chống trùng mới",
+      "evidence": [
+        {
+          "id": "UPLAN",
+          "path": "web-demo/src/modules/internship/pages/AiTaskPlanner.tsx",
+          "line": 247,
+          "symbol": "AiTaskPlanner.commitPlan",
+          "sha256": "39f94fddeb2306bdf6b19a6b721188f2b9cd39d693b69ec82c7adc829042bdef",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "PCOMMIT",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerService.java",
+          "line": 214,
+          "symbol": "AiTaskPlannerService.commit",
+          "sha256": "684c3875b9ed37c0b1d7542b5def20554a8f9ab62753705dc5154533b5a6218e",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "LEDGER",
+          "path": "src/main/java/vn/utbridora/auth/operations/OperationLedger.java",
+          "line": 72,
+          "symbol": "OperationLedger.executeScoped",
+          "sha256": "ae586f226cb90c40a18333b676b3cc3832b133c4755712450db35653928a7d72",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "COMMAND",
+          "path": "web-demo/src/modules/internship/useWorkflowCommand.tsx",
+          "line": 7,
+          "symbol": "useWorkflowCommand",
+          "sha256": "6327ba2369110fa67d0e0c14b15adcc3a1315f6ba7beb10c1556ea1babbede18",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "UI randomUUID mỗi lần commit; backend cần cùng khóa và payload để nhận diện retry.",
+      "impact": "Mất phản hồi sau khi ghi có thể dẫn đến task trùng.",
+      "recommendation": "Đóng băng body/key/context và retry cùng thao tác đến khi kết quả rõ.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Timeout sau ghi",
+        "nhấn hai lần",
+        "cùng key/body",
+        "đổi body khi pending"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F05",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Ba transport generative AI độc lập",
+      "evidence": [
+        {
+          "id": "CLIENT",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerClient.java",
+          "line": 22,
+          "symbol": "AiTaskPlannerClient",
+          "sha256": "529bb8045a1fc1099262dd2402fddc3f3d0af8f8a2b1112627bec71b9054d23c",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "REVIEW",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 152,
+          "symbol": "AiWorkflowAssistService.submissionReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "ULLM",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLlmResponder.java",
+          "line": 24,
+          "symbol": "AssistantLlmResponder",
+          "sha256": "4f52774698957e4ee00064174bc29dd1881a962af1e5441292146866f9aa5c85",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Planner, workflow assist và U tự giữ HTTP/JSON/config/fallback.",
+      "impact": "Dễ lệch policy privacy, timeout và lỗi khi mở rộng.",
+      "recommendation": "Provider boundary chung, giữ authorization/DTO nghiệp vụ ở module sở hữu.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Provider giả dùng chung",
+        "cờ off",
+        "không có Ollama vẫn fallback"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F06",
+      "priority": "P1",
+      "status": "MISSING",
+      "title": "Chưa có quota tổng theo project/model",
+      "evidence": [
+        {
+          "id": "RATE",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerController.java",
+          "line": 15,
+          "symbol": "AiTaskPlannerController.enforceRateLimit",
+          "sha256": "47b3fe9586a71d68a33ae4cc886b46d0d440d5999125276039730d9ff1907a02",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "UCTRL",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantController.java",
+          "line": 90,
+          "symbol": "AssistantController.portalChat",
+          "sha256": "2bd0460032398f99290bb92d59a5c27e27fe4a3ccc676b91d2dc23c2bcbb9d18",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Giới hạn theo người dùng, chưa bảo vệ tổng request/token từ sáu người và U.",
+      "impact": "Chạm quota khi demo đồng thời.",
+      "recommendation": "Điều phối tổng có giới hạn; chọn ngưỡng từ quota thật; xử lý 429 hữu hạn.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Sáu request cùng lúc",
+        "quota dùng chung",
+        "không retry vô hạn"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F07",
+      "priority": "P1",
+      "status": "MISSING",
+      "title": "Chưa thu thập token usage theo tính năng",
+      "evidence": [
+        {
+          "id": "JSON",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerClient.java",
+          "line": 285,
+          "symbol": "AiTaskPlannerClient.callGemini",
+          "sha256": "529bb8045a1fc1099262dd2402fddc3f3d0af8f8a2b1112627bec71b9054d23c",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "ULLM",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLlmResponder.java",
+          "line": 24,
+          "symbol": "AssistantLlmResponder",
+          "sha256": "4f52774698957e4ee00064174bc29dd1881a962af1e5441292146866f9aa5c85",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "REVIEW",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 152,
+          "symbol": "AiWorkflowAssistService.submissionReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Các client đã rà không đọc usageMetadata.",
+      "impact": "Không đo được ngân sách hoặc phân biệt provider thật qua số liệu usage.",
+      "recommendation": "Usage nullable cùng mode/model/errorCode/latency đã lọc; không ghi prompt hay định danh.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Có/thiếu usage",
+        "fallback không tính là Gemini thành công"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F08",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Fallback nhận xét suy ra chất lượng từ note/version",
+      "evidence": [
+        {
+          "id": "HEURISTIC",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 193,
+          "symbol": "AiWorkflowAssistService.submissionReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "REVIEW",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 152,
+          "symbol": "AiWorkflowAssistService.submissionReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Có thể chọn ACCEPT từ note dài hoặc version >= 2; câu mẫu nói đã kiểm tra nhưng không đọc artifact.",
+      "impact": "Gợi ý khiến người dùng hiểu nhầm sản phẩm đã được đánh giá.",
+      "recommendation": "Chỉ hỗ trợ câu chữ từ chứng cứ được đọc, giữ kết quả do Mentor chọn.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Version 2 nhưng sản phẩm thiếu",
+        "URL/tệp chưa đọc",
+        "không tự chọn đạt"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F09",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Đối chiếu kỹ năng đọc sai khóa JSON nhu cầu",
+      "evidence": [
+        {
+          "id": "USKILL",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLiveStatsService.java",
+          "line": 286,
+          "symbol": "AssistantLiveStatsService.answerStudentSkillGap",
+          "sha256": "c9025ddac5ac1fa0266e3868bff3023d2d03d8ed8a57f13da85a01a900d8fff4",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "DEMAND",
+          "path": "src/main/java/vn/utbridora/auth/modules/cooperation/domain/DemandModels.java",
+          "line": 14,
+          "symbol": "DemandModels.DemandInput",
+          "sha256": "726f5c47d296212d53f59708fc4caad0b0fdccd7f493c89a0f53ec765f2776c4",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "DREPO",
+          "path": "src/main/java/vn/utbridora/auth/modules/cooperation/persistence/DemandRepository.java",
+          "line": 38,
+          "symbol": "DemandRepository.insert/update",
+          "sha256": "5a76a6f6d18394b1958d4d63d5808c0d407f776c9e0906b1144f3bf15d191620",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Service đọc requiredSkills/preferredSkills ở root; DemandInput lưu required.skills và preferred.",
+      "impact": "Tập thiếu kỹ năng có thể rỗng và trả lời phủ kỹ năng sai.",
+      "recommendation": "Dùng DTO/snapshot port canonical, bỏ bộ giải mã JSON độc lập.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Fixture từ DemandInput serializer",
+        "thiếu kỹ năng bắt buộc/ưu tiên",
+        "không suy phủ hết khi giải mã lỗi"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F10",
+      "priority": "P1",
+      "status": "PARTIAL",
+      "title": "Cấu hình source chưa chứng minh JVM triển khai nhận nhóm AI",
+      "evidence": [
+        {
+          "id": "STAGING",
+          "path": "compose.staging.yaml",
+          "line": 19,
+          "symbol": "staging backend environment",
+          "sha256": "c1f5455a65cf4a893dd460ca7a186bc43bb6e923b9440406caaa492eef52ef73",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "CONFIG",
+          "path": "src/main/resources/application.yml",
+          "line": 122,
+          "symbol": "app.ai configuration",
+          "sha256": "27506db85fc496a04a4fd7f4c085d6d97a6dc0fdde87ff408e98ac2b247a7e4a",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Compose staging không khai báo nhóm generative AI; runtime và secret manager chưa inspect.",
+      "impact": "File cấu hình riêng chưa đủ chứng minh provider đang dùng thật.",
+      "recommendation": "Kiểm đường nạp cấu hình đúng runtime trong đợt riêng, chỉ báo presence/mode.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Nạp cấu hình không in giá trị",
+        "thiếu key/egress",
+        "mode provider/fallback"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F11",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "title": "Phạm vi số liệu U chưa khớp mọi lời thuyết minh demo",
+      "evidence": [
+        {
+          "id": "USTATS",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLiveStatsService.java",
+          "line": 128,
+          "symbol": "AssistantLiveStatsService.answerEnterprise",
+          "sha256": "c9025ddac5ac1fa0266e3868bff3023d2d03d8ed8a57f13da85a01a900d8fff4",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "USKILL",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLiveStatsService.java",
+          "line": 286,
+          "symbol": "AssistantLiveStatsService.answerStudentSkillGap",
+          "sha256": "c9025ddac5ac1fa0266e3868bff3023d2d03d8ed8a57f13da85a01a900d8fff4",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Scope theo active membership, không riêng kỳ đang chọn; skill query LIMIT 40 không ORDER BY, chưa lọc riêng kỳ ACTIVE/hạn tuyển; enterprise branch không đếm demands.",
+      "impact": "Câu trả lời có thể bị hiểu là đủ mọi dữ liệu hoặc đúng kỳ đang mở.",
+      "recommendation": "Chốt scope, dùng port hiện hành, gắn completeness; sửa lời demo.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Nhiều membership/kỳ",
+        "hơn 40 dòng",
+        "kỳ đóng",
+        "hỏi số nhu cầu"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F12",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "title": "Nhãn Mới giao chỉ tồn tại trong phiên trình duyệt",
+      "evidence": [
+        {
+          "id": "UTASK",
+          "path": "web-demo/src/modules/internship/pages/TaskBoard.tsx",
+          "line": 78,
+          "symbol": "TaskBoard recent task state",
+          "sha256": "26b144f5f3a29cb117a68861acddbcf767ff220cb09ef4888c16874ba1ecd645",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "recentTaskIds là React state và DOM event.",
+      "impact": "Chưa bảo đảm nhãn/thứ tự ở phiên sinh viên khác hoặc sau reload.",
+      "recommendation": "Chốt ý nghĩa nhãn, test nhiều phiên; chưa chứng minh cần bảng mới.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Mentor giao và sinh viên mở phiên khác",
+        "reload",
+        "đổi nhóm"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F13",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "title": "Thiếu thù lao Freelance chưa tương thích đầu vào lưu",
+      "evidence": [
+        {
+          "id": "FDTO",
+          "path": "src/main/java/vn/utbridora/auth/freelance/FreelanceInputs.java",
+          "line": 7,
+          "symbol": "FreelanceInputs.Terms",
+          "sha256": "3df1137cb5823e2e4bfa3b152ee893efe47a81d2560c2211162df2f22314ceaa",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "referenceFee bắt buộc là chuỗi số không âm; chưa biết không đồng nghĩa với 0.",
+      "impact": "AI tự điền 0 có thể đổi ý nghĩa điều khoản.",
+      "recommendation": "Báo thiếu để nhập; hỗ trợ thỏa thuận cần quyết định contract riêng.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Thiếu fee",
+        "người dùng xác nhận 0",
+        "thiếu currency"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F14",
+      "priority": "P2",
+      "status": "UNVERIFIED",
+      "title": "Chưa xác định bản thử 2–12 tuần và log 9/9",
+      "evidence": [
+        {
+          "id": "PLAN",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerService.java",
+          "line": 26,
+          "symbol": "AiTaskPlannerService.PlanRequest",
+          "sha256": "684c3875b9ed37c0b1d7542b5def20554a8f9ab62753705dc5154533b5a6218e",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Kế hoạch nhắc bản thử; PlanRequest hiện không có weeks/milestone/dependency và chưa có handoff xác định.",
+      "impact": "Không được coi bản thử đã tích hợp/kiểm thử trên HEAD này.",
+      "recommendation": "Cung cấp vị trí/commit/log trước khi lấy thay đổi.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Đối chiếu diff",
+        "chạy lại test trên đúng SHA"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F15",
+      "priority": "P1",
+      "status": "UNVERIFIED",
+      "title": "Baseline Java bị chặn trước khi chạy test",
+      "evidence": [
+        {
+          "id": "CONFIG",
+          "path": "src/main/resources/application.yml",
+          "line": 122,
+          "symbol": "app.ai configuration",
+          "sha256": "27506db85fc496a04a4fd7f4c085d6d97a6dc0fdde87ff408e98ac2b247a7e4a",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Compile cách ly dừng với AccessDeniedException ở JAR spring-web trong Maven cache.",
+      "impact": "Chưa có bằng chứng backend build/test của lần audit này.",
+      "recommendation": "Chuẩn bị môi trường/cache cách ly phù hợp, giữ checksum và assertion; không sửa cache/source trong audit.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Compile sạch",
+        "năm suite đã chọn",
+        "CI đủ trước phát hành"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F16",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "title": "Một số tài liệu core cũ lệch source",
+      "evidence": [
+        {
+          "id": "ARCHDOC",
+          "path": "docs/core/ARCHITECTURE.md",
+          "line": 16,
+          "symbol": "historical architecture documentation",
+          "sha256": "f2ab2fb353d3e0f2c8dbc6d9e6bfb94ef707d77528077726ad53cb7ff287782c",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "NOTIFY",
+          "path": "src/main/java/vn/utbridora/auth/notifications/NotificationService.java",
+          "line": 18,
+          "symbol": "NotificationService.list",
+          "sha256": "e02b1281fd59005a349b33f2f4b65822bf979a4c4fff05c5c6d5ec0f5ed76926",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Tài liệu còn mô tả files chưa có storage và chưa có durable outbox; source có file pipeline và notification/mail workers.",
+      "impact": "Có thể tạo trùng service/bảng nếu chỉ đọc tài liệu cũ.",
+      "recommendation": "Dùng source map và contract/AGENTS được duyệt, đánh dấu tài liệu lịch sử.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Rà tái sử dụng trước tạo service/schema"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F17",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "title": "Tăng timeout có thể vượt deadline frontend/proxy",
+      "evidence": [
+        {
+          "id": "CLIENT",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerClient.java",
+          "line": 22,
+          "symbol": "AiTaskPlannerClient",
+          "sha256": "529bb8045a1fc1099262dd2402fddc3f3d0af8f8a2b1112627bec71b9054d23c",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "ULLM",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLlmResponder.java",
+          "line": 24,
+          "symbol": "AssistantLlmResponder",
+          "sha256": "4f52774698957e4ee00064174bc29dd1881a962af1e5441292146866f9aa5c85",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "DEADLINE",
+          "path": "web-demo/src/requestDeadline.ts",
+          "line": 1,
+          "symbol": "withRequestDeadline",
+          "sha256": "362b60e518fa245cb4a9f0f097dd9203a81af4b41a2a402e079a82430580b50b",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Planner clamp tối đa 45 giây, assist/U 25 giây; frontend 30 giây, proxy phổ biến 30 giây. Default 20 giây chưa tự là lỗi.",
+      "impact": "Caller bỏ chờ trước backend; retry có thể gây hiểu nhầm.",
+      "recommendation": "Đồng bộ deadline, chừa thời gian policy/serialize; không tự tăng.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "Chậm sát deadline",
+        "mất phản hồi commit",
+        "giữ draft"
+      ],
+      "runtimeReproduced": false
+    },
+    {
+      "id": "F18",
+      "priority": "P2",
+      "status": "PARTIAL",
+      "title": "Generative JSON thiếu schema và byte-bound tương đương semantic client",
+      "evidence": [
+        {
+          "id": "JSON",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiTaskPlannerClient.java",
+          "line": 285,
+          "symbol": "AiTaskPlannerClient.callGemini",
+          "sha256": "529bb8045a1fc1099262dd2402fddc3f3d0af8f8a2b1112627bec71b9054d23c",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "REVIEW",
+          "path": "src/main/java/vn/utbridora/auth/modules/internship/ai/AiWorkflowAssistService.java",
+          "line": 152,
+          "symbol": "AiWorkflowAssistService.submissionReviewDraft",
+          "sha256": "9022baa2bf1be1a2e5f6b93b394406642e442dbcbf462f5aa6e30ab013ac5a07",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "ULLM",
+          "path": "src/main/java/vn/utbridora/auth/partner/AssistantLlmResponder.java",
+          "line": 24,
+          "symbol": "AssistantLlmResponder",
+          "sha256": "4f52774698957e4ee00064174bc29dd1881a962af1e5441292146866f9aa5c85",
+          "verification": "STATIC_SOURCE"
+        },
+        {
+          "id": "SEMHTTP",
+          "path": "src/main/java/vn/utbridora/auth/modules/matching/semantic/SemanticHttpClient.java",
+          "line": 46,
+          "symbol": "SemanticHttpClient.compare",
+          "sha256": "325146e1fa633f796bcc71e1e5f9dfb132f5c3438b9a51e2ed61d5830699bb35",
+          "verification": "STATIC_SOURCE"
+        }
+      ],
+      "observed": "Ba client dùng responseMimeType và BodyHandlers.ofString; chưa thấy responseSchema/maxOutputTokens/giới hạn byte.",
+      "impact": "Đúng JSON vẫn có thể sai enum/ngày/người nhận; output lớn tốn tài nguyên.",
+      "recommendation": "Schema cộng validation canonical; giới hạn output/byte; mutation vẫn đi qua policy chuẩn.",
+      "recommendationStatus": "PROPOSED",
+      "requiredTests": [
+        "JSON sai ngữ nghĩa",
+        "output lớn",
+        "người nhận không hợp lệ"
+      ],
+      "runtimeReproduced": false
+    }
+  ]
+}

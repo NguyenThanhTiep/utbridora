@@ -22,7 +22,7 @@ public class CaseLabels {
         this.workspace=workspace;this.jdbc=jdbc;this.identities=identities;
         this.nameSharing=nameSharing;this.operationsAccess=operationsAccess;
     }
-    @Transactional(readOnly=true)
+    @Transactional
     public List<Label> read(Authentication actor,List<UUID> caseIds) {
         if(caseIds==null || caseIds.isEmpty() || caseIds.size()>50 || caseIds.stream().anyMatch(Objects::isNull))
             throw new IllegalArgumentException("Select 1 to 50 cases");

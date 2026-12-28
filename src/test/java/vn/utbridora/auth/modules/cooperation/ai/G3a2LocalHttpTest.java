@@ -17,6 +17,7 @@ import org.springframework.context.annotation.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.*;
@@ -45,6 +46,7 @@ class G3a2LocalHttpTest {
     static final String D01=DemandDraftStructuredTest.D01.replaceFirst("(?s)^.*?cần tuyển","Một doanh nghiệp mô phỏng cần tuyển")+"\nDữ liệu mô phỏng dành riêng cho kiểm thử.";
     static final String SCHEMA="g3a2l_0900";
     @DynamicPropertySource static void database(DynamicPropertyRegistry p)throws Exception{
+        if(Boolean.getBoolean("g6a1.mysql.enabled")){g6a1Database(p);return;}
         int port=Integer.parseInt(System.getProperty("g3a2l.mysql.port","34076"));
         Path expected=Path.of(System.getProperty("g3a2l.mysql.datadir")).toAbsolutePath().normalize();
         String base="jdbc:mysql://127.0.0.1:"+port+"/";
@@ -60,6 +62,7 @@ class G3a2LocalHttpTest {
         @Bean @Primary AiConnection fixtureConnection(AiUsage usage)throws java.io.IOException{
             var settings=G3a2ControlledTransport.settings(Path.of(System.getProperty("g3a2l.output")));
             AiConnection.Transport fake=(request,max)->{PROVIDER_CALLS.incrementAndGet();
+                if(G6A1_FAULTS)return g6a1Wire(request);
                 if(Integer.getInteger("g3a2l.fake.status",200)==503)return new AiConnection.WireResponse(503,"{}");
                 String content=JSON.writeValueAsString(Map.of("title","Chuyên viên phân tích hóa chất và kiểm soát môi trường"));
                 return new AiConnection.WireResponse(200,JSON.writeValueAsString(Map.of("candidates",List.of(Map.of("finishReason","STOP","content",Map.of("parts",List.of(Map.of("text",content))))))));
@@ -193,4 +196,82 @@ class G3a2LocalHttpTest {
             assertEquals("gemini",draft.path("mode").asString(),"Current provider output must be accepted; fallback remains evidence of PARTIAL, not Gemini PASS");
         }finally{G3a2ControlledTransport.scenario=null;log.detachAppender(capture);capture.stop();}
     }
+    static volatile boolean G6A1_FAULTS=false;
+    static volatile String G6A1_MODE="SUCCESS";
+    static volatile java.util.concurrent.CountDownLatch G6A1_ENTER,G6A1_RELEASE;
+    static final AtomicInteger G6A1_ACTIVE=new AtomicInteger(),G6A1_PEAK=new AtomicInteger(),G6A1_TX=new AtomicInteger();
+    static AiConnection.WireResponse g6a1Wire(HttpRequest request)throws java.io.IOException,InterruptedException{
+        if(!Boolean.getBoolean("g6a1.mysql.enabled")||Boolean.getBoolean("g3a2l.live.enabled"))throw new AssertionError("Owned fake-only profile required");
+        if(TransactionSynchronizationManager.isActualTransactionActive())G6A1_TX.incrementAndGet();
+        int active=G6A1_ACTIVE.incrementAndGet();G6A1_PEAK.accumulateAndGet(active,Math::max);
+        try{
+            boolean gemini=request.uri().getHost().equals("generativelanguage.googleapis.com");
+            if(G6A1_MODE.startsWith("BLOCK")&&gemini){G6A1_ENTER.countDown();if(!G6A1_RELEASE.await(request.timeout().orElseThrow().toMillis(),java.util.concurrent.TimeUnit.MILLISECONDS))throw new HttpTimeoutException("Controlled fake deadline");}
+            if((G6A1_MODE.equals("FAILOVER")||G6A1_MODE.equals("BLOCK_FAILOVER"))&&gemini)return new AiConnection.WireResponse(503,"{}");
+            if(G6A1_MODE.equals("TIMEOUT"))throw new HttpTimeoutException("Controlled fake timeout; no network");
+            if(G6A1_MODE.equals("429")||G6A1_MODE.equals("503"))return new AiConnection.WireResponse(Integer.parseInt(G6A1_MODE),"{}");
+            String text=JSON.writeValueAsString(Map.of("title","Chuyên viên phân tích hóa chất và kiểm soát môi trường"));
+            if(!gemini)return new AiConnection.WireResponse(200,JSON.writeValueAsString(Map.of("message",Map.of("content",text))));
+            return new AiConnection.WireResponse(200,JSON.writeValueAsString(Map.of("candidates",List.of(Map.of("content",Map.of("parts",List.of(Map.of("text",text))))))));
+        }finally{G6A1_ACTIVE.decrementAndGet();}
+    }
+    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="g6a1.mysql.enabled",matches="true") void g6a1SixAuthorizedSessionsAdmissionQuotaDedupeAndRecovery()throws Exception{
+        assertTrue(Boolean.getBoolean("g6a1.mysql.enabled"));assertFalse(Boolean.getBoolean("g3a2l.live.enabled"));
+        var pool=java.util.concurrent.Executors.newFixedThreadPool(6);var sessions=new ArrayList<Session>();var actors=new ArrayList<String>();
+        var requests=new ArrayList<Map<String,Object>>();var receipts=new ArrayList<Object>();var before=businessCounts();
+        for(int n=0;n<6;n++){var account=user(Role.ENTERPRISE,org);actors.add(account.id);sessions.add(new Session(account));requests.add(Map.of("scope",scope(),"description",D01+"\nLượt mô phỏng riêng "+n));}
+        assertEquals(6,new HashSet<>(actors).size());G6A1_FAULTS=true;G6A1_MODE="BLOCK";G6A1_ENTER=new java.util.concurrent.CountDownLatch(6);G6A1_RELEASE=new java.util.concurrent.CountDownLatch(1);int calls=PROVIDER_CALLS.get();
+        try{
+            var futures=new ArrayList<java.util.concurrent.Future<HttpResponse<String>>>();for(int n=0;n<6;n++){final int i=n;futures.add(pool.submit(()->sessions.get(i).call("POST","/enterprise/demands/ai-draft",requests.get(i),org,null,true)));}
+            assertTrue(G6A1_ENTER.await(8,java.util.concurrent.TimeUnit.SECONDS),"Six authorized HTTP requests entered existing six slots");
+            var busy=sessions.get(0).call("POST","/enterprise/demands/ai-draft",Map.of("scope",scope(),"description",D01+"\nLượt thứ bảy kiểm tra giới hạn."),org,null,true);assertEquals(200,busy.statusCode());assertEquals(6,PROVIDER_CALLS.get()-calls);assertEquals("local-java",JSON.readTree(busy.body()).path("mode").asString());
+            G6A1_RELEASE.countDown();for(int n=0;n<6;n++){var r=futures.get(n).get(15,java.util.concurrent.TimeUnit.SECONDS);assertEquals(200,r.statusCode());receipts.add(Map.of("actor",actors.get(n),"response",JSON.readTree(r.body()),"httpStatus",r.statusCode()));}
+            assertEquals(6,G6A1_PEAK.get());assertEquals(0,G6A1_TX.get());assertEquals(0,G6A1_ACTIVE.get());
+            var duplicate=sessions.get(0).call("POST","/enterprise/demands/ai-draft",requests.get(0),org,null,true);assertEquals(200,duplicate.statusCode());assertEquals(6,PROVIDER_CALLS.get()-calls);
+            var quota=sessions.get(0).call("POST","/enterprise/demands/ai-draft",Map.of("scope",scope(),"description",D01+"\nQuota nội bộ lượt mới."),org,null,true);assertEquals(200,quota.statusCode());assertEquals(6,PROVIDER_CALLS.get()-calls);
+            assertEquals(before,businessCounts());
+            Files.writeString(Path.of(System.getProperty("g3a2l.output")).resolve("G6A1_SIX_NATIVE.json"),JSON.writeValueAsString(Map.of("sessions",6,"distinctActors",actors,"providerCalls",6,"peak",G6A1_PEAK.get(),"transactionsDuringWire",G6A1_TX.get(),"busy",JSON.readTree(busy.body()),"duplicate",JSON.readTree(duplicate.body()),"quota",JSON.readTree(quota.body()),"responses",receipts,"businessUnchanged",true)));
+            // Keep the unchanged fake-profile RPM=6/RPD=60 budgets. Wait for the real minute window; never reset quota.
+            Thread.sleep((61-java.time.Instant.now().getEpochSecond()%60)*1000L);
+            for(String mode:List.of("TIMEOUT","429","503","SUCCESS")){G6A1_MODE=mode;int start=PROVIDER_CALLS.get();var response=sessions.get(0).call("POST","/enterprise/demands/ai-draft",Map.of("scope",scope(),"description",D01+"\nKhôi phục mô phỏng "+mode),org,null,true);assertEquals(200,response.statusCode());assertEquals(1,PROVIDER_CALLS.get()-start);assertEquals(mode.equals("SUCCESS")?"gemini":"local-java",JSON.readTree(response.body()).path("mode").asString());Files.writeString(Path.of(System.getProperty("g3a2l.output")).resolve("G6A1_FAKE_"+mode+".json"),response.body());}
+            assertEquals(before,businessCounts());
+        }finally{G6A1_RELEASE.countDown();G6A1_FAULTS=false;pool.shutdownNow();}
+    }
+    @Test @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="g6a1.fake.ollama",matches="true")
+    void g6a1NativeRevocationAfterWireBlocksResultFailoverAndApply()throws Exception{
+        assertTrue(Boolean.getBoolean("g6a1.mysql.enabled"));assertFalse(Boolean.getBoolean("g3a2l.live.enabled"));
+        var e=new Session(enterprise);var pool=java.util.concurrent.Executors.newSingleThreadExecutor();var rows=new ArrayList<Object>();var before=businessCounts();G6A1_FAULTS=true;
+        try{
+            for(String mode:List.of("BLOCK","BLOCK_FAILOVER")){
+                G6A1_MODE=mode;G6A1_ENTER=new java.util.concurrent.CountDownLatch(1);G6A1_RELEASE=new java.util.concurrent.CountDownLatch(1);int calls=PROVIDER_CALLS.get();
+                var pending=pool.submit(()->e.call("POST","/enterprise/demands/ai-draft",Map.of("scope",scope(),"description",D01+"\nThu hồi mô phỏng "+mode),org,null,true));
+                assertTrue(G6A1_ENTER.await(8,java.util.concurrent.TimeUnit.SECONDS));
+                jdbc.update("UPDATE memberships SET active=false WHERE user_id=? AND organization_id=?",enterprise.id,org);G6A1_RELEASE.countDown();
+                var result=pending.get(15,java.util.concurrent.TimeUnit.SECONDS);assertTrue(Set.of(403,404).contains(result.statusCode()),result.body());assertEquals(1,PROVIDER_CALLS.get()-calls,"No next provider after revocation");assertFalse(result.body().contains("Chuyên viên phân tích"));
+                rows.add(Map.of("case",mode.equals("BLOCK")?"P10 revokedafterfakeaccepted":"P11 revokedbeforefailover","status",result.statusCode(),"providerCalls",PROVIDER_CALLS.get()-calls,"body",JSON.readTree(result.body())));
+                jdbc.update("UPDATE memberships SET active=true WHERE user_id=? AND organization_id=?",enterprise.id,org);
+            }
+            G6A1_MODE="FAILOVER";int calls=PROVIDER_CALLS.get();var fallback=e.call("POST","/enterprise/demands/ai-draft",Map.of("scope",scope(),"description",D01+"\nChuyển kênh giả có quyền."),org,null,true);assertEquals(200,fallback.statusCode());assertEquals("ollama",JSON.readTree(fallback.body()).path("mode").asString());assertEquals(2,PROVIDER_CALLS.get()-calls);rows.add(Map.of("case","C14 authorizedfakefailover","status",200,"providerCalls",2,"response",JSON.readTree(fallback.body())));
+            G6A1_MODE="SUCCESS";var preview=e.request("POST","/enterprise/demands/ai-draft",Map.of("scope",scope(),"description",D01+"\nKiểm tra trước áp dụng."),org,null,200);
+            jdbc.update("UPDATE memberships SET active=false WHERE user_id=? AND organization_id=?",enterprise.id,org);
+            var apply=e.call("POST","/enterprise/demands/ai-draft/validate-context",Map.of("scope",scope(),"contextVersion",preview.path("contextVersion").asString()),org,null,true);assertTrue(Set.of(403,404).contains(apply.statusCode()),apply.body());rows.add(Map.of("case","P12 revokedbeforeapply","status",apply.statusCode(),"response",JSON.readTree(apply.body())));
+            assertEquals(before,businessCounts());assertEquals(0,G6A1_TX.get());
+            Files.writeString(Path.of(System.getProperty("g3a2l.output")).resolve("G6A1_REVOKE_FAILOVER_NATIVE.json"),JSON.writeValueAsString(Map.of("status","PASS","rows",rows,"businessBefore",before,"businessAfter",businessCounts(),"transactionsDuringWire",G6A1_TX.get(),"budgets","unchanged fake6RPM60RPD120000units; timeout20s/Gemini12s unchanged; Ollama3000ms synthetic fixture only","externalNetworkCalls",0)));
+        }finally{if(G6A1_RELEASE!=null)G6A1_RELEASE.countDown();G6A1_FAULTS=false;pool.shutdownNow();}
+    }
+ static void g6a1Database(DynamicPropertyRegistry p)throws Exception{
+  // Explicit additional owned target for Linux. Never relax the historical Windows guards.
+  String base="jdbc:mysql://utb-g6a1-mysql-20261223-r1:3306/";
+  String flags="?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true";
+  String expected="39ab0a03-fe8e-11f1-8373-d2487a2194a8",password="G6a1-synthetic-only-20261223";
+  assertEquals(expected,System.getProperty("g6a1.mysql.server-uuid"));
+  try(var c=DriverManager.getConnection(base+"mysql"+flags,"root",password);var q=c.createStatement();var row=q.executeQuery("SELECT @@server_uuid,DATABASE()")){
+   assertTrue(row.next());assertEquals(expected,row.getString(1));assertEquals("mysql",row.getString(2));
+  }
+  try(var c=DriverManager.getConnection(base+"mysql"+flags,"root",password);var q=c.createStatement()){
+   q.execute("CREATE DATABASE IF NOT EXISTS g6a1_demand_it CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+  }
+  p.add("spring.datasource.url",()->base+"g6a1_demand_it"+flags);p.add("spring.datasource.username",()->"root");p.add("spring.datasource.password",()->password);
+  p.add("app.files.storage-root",()->"/receipts/demand-it-files");
+ }
 }

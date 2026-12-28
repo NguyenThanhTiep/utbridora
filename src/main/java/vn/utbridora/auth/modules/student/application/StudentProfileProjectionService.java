@@ -26,13 +26,13 @@ public class StudentProfileProjectionService implements StudentProfileProjection
         org.springframework.beans.factory.ObjectProvider<FileReadPort> files,StudentAcademicIdentity academicIdentity) {
         this.profiles=profiles;this.jdbc=jdbc;this.access=access;this.audit=audit;this.files=files;this.academicIdentity=academicIdentity;
     }
-    @Override @Transactional(propagation=Propagation.MANDATORY)
+    @Override @Transactional(propagation=Propagation.MANDATORY,noRollbackFor=vn.utbridora.auth.operations.OperationFailure.class)
     public String schoolOf(ActorContext context,String student,String term) {
         actor(context.authentication());
         return jdbc.queryForList("SELECT school_org_id FROM student_term_eligibilities WHERE user_id=? AND term_id=? FOR SHARE",String.class,uuid(student),uuid(term))
             .stream().findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
     }
-    @Override @Transactional(propagation=Propagation.MANDATORY)
+    @Override @Transactional(propagation=Propagation.MANDATORY,noRollbackFor=vn.utbridora.auth.operations.OperationFailure.class)
     public Projection readAllowed(ActorContext context,ProfileAccessPort.Query query) {
         // Callers never supply an allow flag or a reusable decision from the browser.
         var decision=access.decide(context,query);

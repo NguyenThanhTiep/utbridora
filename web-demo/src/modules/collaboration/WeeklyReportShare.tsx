@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { contextHeaders } from '../internship/workflow-api';
 import './chat.css';
-import { formatGroupCode } from '../internship/displayLabels';
+import { formatGroupTitle } from '../internship/displayLabels';
 
 type Group = { id: string; label: string };
 type Page = { content: Group[]; nextCursor: string | null };
@@ -98,7 +98,7 @@ export function WeeklyReportShare({ reportId, caseId, weekStart, contextId, disa
     {open && <form onSubmit={event => { event.preventDefault(); void share(); }}>
       <p>Chia sẻ liên kết đến bản báo cáo hiện tại. Nội dung và minh chứng vẫn được kiểm quyền khi người nhận mở.</p>
       <fieldset disabled={disabled || sending || !!pending}>
-        <label>Nhóm nhận báo cáo<select aria-label="Nhóm nhận báo cáo" value={selected} onChange={event => selectGroup(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>Nhóm {formatGroupCode(group.label)}</option>)}</select></label>
+        <label>Nhóm nhận báo cáo<select aria-label="Nhóm nhận báo cáo" value={selected} onChange={event => selectGroup(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>{formatGroupTitle({code:group.label})}</option>)}</select></label>
         <button type="button" className="secondary" disabled={groupBusy} onClick={() => void loadGroups()}>Tải lại nhóm nhận báo cáo</button>
         {cursor && <button type="button" className="secondary" disabled={groupBusy} onClick={() => void loadGroups(cursor)}>Xem thêm nhóm nhận báo cáo</button>}
         {!groupBusy && !groups.length && !cursor && <p>Bạn chưa có nhóm trao đổi có quyền truy cập.</p>}

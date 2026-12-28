@@ -15,7 +15,7 @@ public final class DemandDraftFacts {
     private static Pattern p(String s) {return Pattern.compile(s,FLAGS);}
     public static Response extract(String text,DemandDraftAccess.Snapshot catalog) {
         var fields=new LinkedHashMap<String,String>(); var conflicts=new ArrayList<String>(); var notices=new ArrayList<String>();
-        var parts=DemandDraftText.split(text);text=parts.clean();fields.put("description",parts.description());
+        var intent=DemandDraftText.intent(text);var parts=DemandDraftText.split(text);text=parts.clean();fields.put("description",parts.description());
         var position=p("thực tập\\s+(?:vị trí\\s+)?(.+?)(?=\\s+(?:trong|tại|với|yêu cầu|ưu tiên)|[,;\\n]|$)").matcher(text);
         fields.put("title",position.find() && position.group(1).length()<=180 ? "Thực tập "+position.group(1).strip() : "Nhu cầu thực tập");
         Integer quantity=number(text,"(\\d+(?:\\s*(?:hoặc|hay|đến|[-–/])\\s*\\d+)*)\\s*(?:bạn\\s+)?(?:sinh\\s*viên|sv\\b)","Số lượng",conflicts);
@@ -53,7 +53,7 @@ public final class DemandDraftFacts {
                 fields.put("benefits",clause);break;
             }
         }
-        var providedDates=DemandDraftDates.extract(text,fields,conflicts);
+        var providedDates=DemandDraftDates.extract(text,fields,conflicts,notices);
         for(String dateField:List.of("startDate","endDate"))if(fields.containsKey(dateField)){
             LocalDate d=LocalDate.parse(fields.get(dateField));
             if(catalog.termStart()!=null&&d.isBefore(catalog.termStart())||catalog.termEnd()!=null&&d.isAfter(catalog.termEnd())){fields.remove(dateField);conflicts.add((dateField.equals("startDate")?"Ngày bắt đầu":"Ngày kết thúc")+" nằm ngoài kỳ thực tập đang chọn; hãy kiểm tra lại.");}
@@ -66,17 +66,20 @@ public final class DemandDraftFacts {
         String folded=fold(text).replaceAll("(?<=\\d),(?=\\d)","."); var required=new LinkedHashMap<String,SkillCriterion>(); var preferred=new LinkedHashMap<String,SkillCriterion>();
         var names=new HashMap<String,Set<String>>();for(var s:catalog.skills()) names.computeIfAbsent(fold(s.name()),k->new HashSet<>()).add(s.code());
         for(var s:catalog.skills()) {
-            var mentions=p("(?<![\\p{L}\\p{N}])"+Pattern.quote(fold(s.name()))+"(?![\\p{L}\\p{N}])").matcher(folded);
+            var mentions=p("(?<![\\p{L}\\p{N}_])(?:"+Pattern.quote(fold(s.name()))+"|"+Pattern.quote(fold(s.code()))+")(?![\\p{L}\\p{N}_])").matcher(folded);
             while(mentions.find()) {
                 int from=0,to=folded.length();for(char delimiter:new char[]{',',';','\n'}) {
                     from=Math.max(from,folded.lastIndexOf(delimiter,mentions.start())+1);int next=folded.indexOf(delimiter,mentions.end());if(next>=0)to=Math.min(to,next);
                 }
                 if(p("\\b(?:hoac|hay)\\b").matcher(folded.substring(from,to)).find()) {conflicts.add("Kỹ năng có nhiều lựa chọn; hãy xác nhận kỹ năng bắt buộc/ưu tiên trong danh mục.");continue;}
-                if(names.get(fold(s.name())).size()>1) {conflicts.add("Kỹ năng "+s.name()+" trùng tên trong danh mục; chọn thủ công.");continue;}
+                if(names.get(fold(s.name())).size()>1&&!mentions.group().equals(fold(s.code()))) {conflicts.add("Kỹ năng "+s.name()+" trùng tên trong danh mục; chọn thủ công.");continue;}
                 int section=0;var heading=p("(?m)^[^\\n:]{1,70}:").matcher(folded.substring(0,mentions.start()));while(heading.find())section=heading.start();
                 String before=folded.substring(section,mentions.start());
                 int optional=lastMarker(before,"uu tien|co loi the neu biet"), mandatory=lastMarker(before,"yeu cau(?: biet| bat buoc)?|bat buoc(?: co)?|can co|phai co kinh nghiem|thanh thao");
                 String clause=folded.substring(from,to);
+                if(p("\\bkhong (?:yeu cau|uu tien|can|su dung|can co|phai|biet)\\b").matcher(clause).find()){
+                    notices.add("Không tự chọn kỹ năng "+s.name()+" từ câu phủ định; kiểm tra trên biểu mẫu nếu cần.");continue;
+                }
                 if(clause.contains("khong bat buoc")){
                     if(clause.contains("nhung duoc uu tien"))optional=before.length();
                     else {conflicts.add("Kỹ năng "+s.name()+" có thông tin phủ định hoặc mâu thuẫn; hãy xác nhận nhóm.");required.remove(s.code());preferred.remove(s.code());continue;}
@@ -114,7 +117,30 @@ public final class DemandDraftFacts {
         notices.add("Ngành/kỹ năng không nhận diện được cần chọn trong danh mục; gợi ý không tự tạo mã hoặc mức kỹ năng.");
         var missing=new ArrayList<String>(); for(String f:List.of("quantity","location","startDate","endDate","deadline")) if(!fields.containsKey(f)&&!providedDates.contains(f)) missing.add(f);
         if(majors.isEmpty()) notices.add("Chưa nhận diện ngành cụ thể; ngành không bắt buộc trong nghiệp vụ hiện tại.");
-        return new Response("local-java","LOCAL",catalog.contextVersion(),Map.copyOf(fields),List.copyOf(required.values()),List.copyOf(preferred.values()),majors,weeks,amount,List.copyOf(missing),conflicts.stream().distinct().toList(),notices.stream().distinct().toList());
+        var suggestions=suggestions(text,catalog,intent,required.keySet(),preferred.keySet(),majors,notices);
+        return new Response("local-java","LOCAL",catalog.contextVersion(),Map.copyOf(fields),List.copyOf(required.values()),List.copyOf(preferred.values()),majors,weeks,amount,List.copyOf(missing),conflicts.stream().distinct().toList(),notices.stream().distinct().toList(),suggestions);
+    }
+    /** Small, explicit recommendation rule, not a synonym replacement or a second taxonomy. */
+    private static List<CatalogSuggestion> suggestions(String text,DemandDraftAccess.Snapshot catalog,DemandDraftText.Intent intent,Set<String> required,Set<String> preferred,List<String> majors,List<String> notices){
+        var result=new ArrayList<CatalogSuggestion>();String folded=fold(text);
+        boolean backend=p("\\b(?:vi tri |thuc tap )?backend java\\b").matcher(folded).find()&&!p("\\bkhong[^.\\n;]*backend java\\b").matcher(folded).find();
+        if(intent.skills()&&backend){
+            // Deliberately narrow: JAVA and Git names must exist, uniquely, in the active owner catalog.
+            // SQL is never suggested as a replacement for missing MySQL (likewise Java/Spring Boot).
+            for(String name:List.of("Java","Git")){
+                var matches=catalog.skills().stream().filter(s->fold(s.name()).equals(fold(name))).toList();
+                if(matches.size()!=1)continue;var s=matches.getFirst();
+                if(required.contains(s.code())||preferred.contains(s.code()))continue;
+                if(p("\\bkhong[^.\\n;]*\\b"+Pattern.quote(fold(name))+"\\b").matcher(folded).find())continue;
+                result.add(new CatalogSuggestion("SKILL",s.code(),s.name(),name.equals("Java")?"Vị trí Backend Java đã được nêu; bạn xác nhận có dùng kỹ năng Java và chọn nhóm. Không thay thế yêu cầu Spring Boot.":"Vị trí Backend Java có thể cần quản lý phiên bản mã nguồn; bạn xác nhận có dùng Git và chọn nhóm."));
+            }
+        }
+        if(intent.majors()&&backend){
+            var matches=catalog.majors().stream().filter(m->fold(m.name()).equals("cong nghe thong tin")).toList();
+            if(matches.size()==1&&!majors.contains(matches.getFirst().code())){var m=matches.getFirst();result.add(new CatalogSuggestion("MAJOR",m.code(),m.name(),"Vị trí Backend Java liên quan công nghệ thông tin; xác nhận ngành phù hợp trước khi áp dụng."));}
+        }
+        if((intent.skills()||intent.majors())&&result.isEmpty())notices.add("Chưa có đề xuất bổ sung có căn cứ trong danh mục đã đọc; tiếp tục chọn thủ công. Không dùng mục gần nghĩa thay thế kỹ năng đã nêu.");
+        return List.copyOf(result);
     }
     private static int lastMarker(String text,String expression){int at=-1;var m=p(expression).matcher(text);while(m.find())at=m.start();return at;}
     private static void warnUnknownSkills(String text,DemandDraftAccess.Snapshot catalog,List<String> notices){
@@ -123,7 +149,7 @@ public final class DemandDraftFacts {
         while(segments.find())for(String token:segments.group(1).split(",|\\s+và\\s+")){
             String name=token.strip().replaceFirst("[.]$","");String f=fold(name);
             if(f.isBlank()||p("(?:ho tro|quyen loi|thuc tap|cap do|kinh nghiem|toi thieu|uu tien|bat buoc)").matcher(f).find())continue;
-            if(catalog.skills().stream().noneMatch(s->p("(?<![\\p{L}\\p{N}])"+Pattern.quote(fold(s.name()))+"(?![\\p{L}\\p{N}])").matcher(f).find()))unknown.add(name);
+            if(catalog.skills().stream().noneMatch(s->p("(?<![\\p{L}\\p{N}_])(?:"+Pattern.quote(fold(s.name()))+"|"+Pattern.quote(fold(s.code()))+")(?![\\p{L}\\p{N}_])").matcher(f).find()))unknown.add(name);
         }
         if(!unknown.isEmpty())notices.add((catalog.complete()?"Chưa tìm thấy ":"Chưa đối chiếu được ")+String.join(", ",unknown)+(catalog.complete()?" trong danh mục kỹ năng đang áp dụng.":" trong phần danh mục đã đọc; hãy kiểm tra thêm."));
     }

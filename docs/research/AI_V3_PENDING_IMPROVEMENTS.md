@@ -1,4 +1,51 @@
+## Giao diện chặn đề cử hết hạn đã cập nhật8080 — 27/12/2026, desktop
+
+[Báo cáo](../../../../outputs/matching-deadline-ui-20261227-r1/RESULTS.md). Imagesha256:c50def8f035b2078dd747317e23896c78a3013033586bd057cdea9fc5055ea9c/source8d53ee7f542b3cb12e74b1249354c26f2c70755ad9b445b8f596bede25f2723d; đúng2productionfiles. Hạn tuyển giờVN, khóa hết hạn/thiếu mốc, tự cập nhật khi đến hạn vàfocus, kiểm lại trướcPOST. Server409 cótoast/inline rõ vàkhóa đúngscope tới khi tải nhu cầu mới; giữ backendR2/quyền/idempotency/capacity/menu/CSS/AI/U. 187desktopPASS,0mobile,2baselineRED đúng;0login/provider/SQLwrite. 480staticfileskhớp,5healthy,51others/83volumes/schema/nghiệpvụ giữ. FullCompose nhãnFRONTEND mới +matching-deadlineoverlay; e862image rollback. **Hạn tuyển43b9d039 vẫn04/10/2026 00:00VN**, chưa sửa data. Còn cần nhiệm vụ gia hạn/chọn nhu cầu còn hạn để đề cử thật; chẩn đoán cũ giữ làm lịch sử. Không U/G6B/VPS/Git.
+
 # UTbridora AI V3 — Theo dõi tồn đọng và việc cần kiểm chứng
+
+## Đề cử sau hạn tuyển — chẩn đoán ngày 27/12/2026, chưa xử lý
+
+[Bằng chứng](../../../../outputs/school-nomination-diagnosis-20261227-r1/RESULTS.md): nhu cầu43b9d039 đã hết hạn04/10/2026 00:00VN; hai POST nominate409 RESERVATION_EXPIRED, nguồnHAR và SELECT hiện hành khớp. Guard backend đúng min(now+24h,deadline); UI vẫn hiện5vị trí/nútĐề cử, chưa giải thích mã. Cần nhiệm vụ riêng cho dữ liệu demo còn hạn và/hoặc cảnh báo/gate deadline/giải thích lỗi trên Matching; không bỏ guard. Chưa sửa app/runtime/data; chưa gửi lại đề cử, không login/provider. Thông tin học vụ trống không giải quyết409 này.
+
+## G6A — PARTIAL, 23/12/2026
+
+[Bàn giao và bằng chứng](../../../../outputs/ai-v3-g6a-20261223-r1/RESULTS.md). Branch feature/ai-plan-research-20261220, HEAD31dd38df; giữ working tree/untracked G0–G5, không stage/commit/push/merge/deploy. 26 tệp sửa so với BEFORE G6A, 0 tệp repository mới. Backup2714 tệp và gia tăng36 tệp ngoài repository.
+
+Lỗi tái hiện được là WeeklyDraftTimeline lấy event sau thời điểm quan sát: RED1 expected1/actual2, GREEN2 đạt. Endpoint weekly chỉ Java, không provider; placement/case chưa hiệu lực vẫn409, tuần ngoài kỳ/không thứ Hai422, tuần tương lai hợp lệ200 trống theo policy cũ. Mapper409/422 có hướng dẫn và giữ nội dung nhập. Nguyên nhân request409 lịch sử feca0a19… vẫn UNVERIFIED, không lấy dữ liệu hồ sơ thật để suy diễn.
+
+G5 sửa fixture REVIEW sai vai trò, service thêm dữ kiện kỹ năng/thời gian, mốc explicit theo tuần, nhãn/trạng thái/định dạng dùng helper sẵn. Rà ảnh cuối tách hướng dẫn tóm tắt chỉ đọc/checklist. Giữ F13/Terms/authority/writer/schema. Context nhà trường và mốc ngữ nghĩa tự do còn PARTIAL.
+
+Lượt chấp nhận mới:709 Java (650 unit/mock +59 HTTP/MySQL gồm wrapper browser),157 frontend unit,327 browser mock =1193 ca functional duy nhất:1185 kế thừa+8 mới, tất cả PASS,0FAIL/0SKIP ở tập chấp nhận cuối. Không cộng capture, diagnostic, lượt lặp hoặc child browser lần nữa. F0165/65, AiConnection42/42; R24 app/test typecheck+build PASS (còn chunk>500kB), R25 capture24 PASS tách functional. Native SYSTEM8 Demand/HR–Mentor, QUALITY18 có AI giới thiệu và toàn workflow freelance, SYSTEM23 hai luồng tuyển chọn, PORTAL5 tuần4state×2timezone. Các receipt lỗi trước vẫn giữ.
+
+Docker8080 là bản cập nhật local riêng G3A.3+G4C/G4C.1 trước G5, khớp JAR/build identity; 5container ID khớp CP0, healthy. Không cập nhật runtime. Flyway live UNVERIFIED; MySQL cách ly chứng minh75, đã dừng và giữ dữ liệu giả. G6A không gọi LLM/Ollama/email thật, không VPS. Chưa đủ chuỗi mọi AI trên portal, Linux app/browser, worker restart, ma trận native đầy đủ và32 trạng thái ảnh/zoom125%; không đóng TECH/VERIFY/UX toàn cục. **G6A PARTIAL; G6B PENDING, dừng trước G6B.**
+
+## G5 — cập nhật22/12/2026
+
+G5 PASS kỹ thuật bằng mock + HTTP/auth/CSRF/MySQL cách ly. [Bằng chứng](../../../../outputs/ai-v3-g5-20261222-r1/RESULTS.md). Không đóng các mục cũ hoặc suy nghiệm thu production từ mock.
+
+| Mã | Trạng thái/phần đã kiểm | Giới hạn còn lại |
+|---|---|---|
+| G5-F13 | DONE kỹ thuật:không default0,xác nhận0 tại DTO/form,số VND giữ nguyên,hash retry phí dương cũ tương thích. | Client cũ gửi0 thiếu xác nhận bị422;không đổi Terms lịch sử,không thanh toán/định giá. |
+| G5-PREVIEW | DONE kỹ thuật:guard trước/sau provider/apply,không rỗng/ghi đè,trùng/request muộn,tạo lại lỗi không tái dùng bản cũ,mốc cần xác nhận. | Bản xem trước/checklist chỉ phiên,forced-close phục hồi vẫn thuộc TECH-02 cũ. |
+| G5-AI06 | DONE kỹ thuật:Java advise/resolve,so phiên bản/revision với màn hình,chặn cache cũ,0LLM/0business write ở unit/browser/native. | Chỉ đối tượng hiện tại;không bảo đảm trạng thái không bao giờ đổi sau resolve,writer kiểm độc lập. |
+| G5-CONTENT-01 | OPEN:soạn theo dòng dữ kiện/mẫu đóng;nhiều lĩnh vực kiểm bằng dữ liệu giả,không mở rộng AI-01. | Chưa kiểm ngữ nghĩa model thật/diễn đạt tự do/pháp lý;không chứng nhận chất lượng hay kỹ năng. |
+| G5-VERIFY-01 | OPEN:4ca HTTP/MySQL + component fixtures đã chạy;chưa browser full-stack. | Legacy Freelance Testcontainers IT chưa chạy;không coi4ca mới là toàn bộ integration. Giữ VERIFY/TECH/UX-04 hiện hành. |
+
+Provider thật,quota RAM,restart/multi-instance,VPS,tải6,worker runtime,AI-01 đa lĩnh vực và các mã tồn đọng lịch sử giữ nguyên trạng thái. G6A/G6B PENDING,chờ giao riêng.
+
+## G3A.3 — 22/12/2026, cập nhật mới nhất
+
+G4C.1 được chủ dự án duyệt; G3A.3 PASS kỹ thuật bằng mock, không cập nhật Docker8080. [Bằng chứng](../../../../outputs/ai-v3-g3a3-20261222-r1/RESULTS.md). Các ghi chú phía dưới giữ nguyên lịch sử.
+
+| Mã | Kết quả đúng phạm vi | Phần còn lại |
+|---|---|---|
+| G3A3-DATE-01 | DONE kỹ thuật: ngày giờ viết gọn/khoảng có giờ, ngày sai/thiếu/mâu thuẫn,85/84ngày, mapper Việt Nam. | Chỉ biến thể có căn cứ; không hiểu mọi văn xuôi, không đổi schema giờ. |
+| G3A3-INTENT-01 | DONE phạm vi câu chỉ dẫn độc lập theo dòng; phủ định thắng yêu cầu mở rộng; không mất câu công việc. | Chỉ dẫn khác/giữa văn xuôi vẫn cần nhập rõ hoặc xử lý tay. |
+| G3A3-CATALOG-01/02 | DONE kỹ thuật: tách dữ kiện/đề xuất, chọn nhóm/ngành trước apply, tên/mã/catalog ACTIVE, giữ ngưỡng; thiếu/partial/ambiguous không đoán. | Quy tắc bổ sung hẹp Backend Java; lĩnh vực khác chưa có quy tắc. Không tạo engine/taxonomy mới. |
+| UX-04 (riêng AI-01) | Đã sửa summary trước/sau apply, đếm trường thật; cảnh báo không tự thu gọn che mất. | UX-04 toàn bộ module tiếp tục OPEN, không tự đóng phạm vi ngoài AI-01. |
+
+Không gán lại A31–A36, không đóng9vấn đề lịch sử G3A.2-L hoặc12mục OPEN toàn cục bằng suy diễn. VERIFY-02/03, TECH-01/02/03 và các giới hạn provider thật/quota/Ollama/VPS/6người/restart/retention/full portal giữ OPEN. SQL của vòng lưu mới chưa chạy lại, HTTP mock không thay SQL. G5/G6 vẫn PENDING.
 
 Cập nhật ban đầu: 21/12/2026, G4A. Phân biệt lỗi đã xác nhận, giới hạn thiết kế/dữ liệu, việc cần kiểm chứng và đề xuất cải tiến trong mô tả. Không mặc định các mục sau là lỗi production.
 
@@ -195,3 +242,56 @@ Cập nhật các mục hiện có, không mở mục trùng hoặc đóng toàn
 - TECH-01/02/03 và các giới hạn dữ liệu G4A không tự đóng. Chunk >500kB còn cảnh báo; chưa giải quyết đóng cưỡng bức trình duyệt/biên nhận sau restart.
 
 Chi tiết [G3A.2-L RESULTS](../../../../outputs/ai-v3-g3a2l-20261221-r1/RESULTS.md). G4C PENDING. Lịch sử, các mục OPEN và quyết định đã duyệt được bảo toàn.
+
+
+## Bàn giao G4C — 22/12/2026
+
+Giữ nguyên toàn bộ mã/lịch sử OPEN; không tạo mục trùng. Đối chiếu 9 vấn đề của G3A.2-L:
+
+| Nội dung còn lại | Mã đang theo dõi / phạm vi |
+| --- | --- |
+| Hạn tuyển phía trường còn ISO | UX-04 — OPEN, ngoài G4C |
+| AI-01 Đã điền0 trường trước khi áp dụng | UX-04 — OPEN, ngoài G4C |
+| Quyền lợi phía trường cần xuống dòng | UX-04 — OPEN, ngoài G4C |
+| Thông báo chưa lưu trùng nội dung | UX-04 — OPEN cho phạm vi rộng; G4C không rà/sửa ngoài module |
+| Phân biệt chia nhóm nhanh/chuẩn bị AI ở HR | UX-02/UX-04 — OPEN, không sửa HR trong G4C |
+| Tóm tắt phương án HR | UX-04 — OPEN, ngoài G4C |
+| Hạn mức nội bộ cho6×5×3 lượt demo | TECH-01,VERIFY-03 — OPEN; dự toán90 lượt so với60/ngày theo bàn giao, chưa xác minh Google; không tăng quota |
+| 5 INVALID_RESPONSE Gemini lịch sử | VERIFY-02 — OPEN, không gọi provider thật để điều tra trong G4C |
+| Phục hồi khi đóng cưỡng bức tab đang pending | TECH-02 — OPEN; không tự cấp khóa mới |
+
+VERIFY-01 bổ sung bằng chứng G4C: HTTP/auth/CSRF, đầy đủ schema đến Flyway75, vòng Task/Submission/Review/Report qua writer chuẩn, Friday unique trên SQL với2 luồng/2 connection, tái tạo component và nhiều tuần/hồ sơ/người nhận. Không suy thành PASS cold restart nhiều JVM, VPS hoặc mọi race nghiệp vụ. VERIFY-02/03 và TECH-03 vẫn OPEN. Metadata tệp CLEAN/đúng owner/binding không chứng minh đã đọc byte tệp; retention thực tế/VPS vẫn UNVERIFIED (G4C_EVENT_MAPPING.md).
+
+UX-01/02/03/04 chỉ được bổ sung minh chứng trong phạm vi G4C: nguồn/nút tiếng Việt, preview có so sánh/apply/cancel/thu gọn và giữ dữ liệu; không đóng việc rà tổng thể AI-01..07. Không có tồn đọng mới ngoài nhóm đã theo dõi. Bằng chứng ../../../../outputs/ai-v3-g4c-20261222-r1/RESULTS.md. G5 PENDING.
+
+
+<!-- G4C1_TRACKER -->
+## Bàn giao G4C.1 —22/12/2026
+
+G4C đã được chủ dự án duyệt. UX01–UX08 là mã yêu cầu giai đoạn, không mở8 mục tracker mới. UX-04: đã xử lý phạm vi AI-05/AI-06 sinh viên và fixture: không áp dụng rỗng/giống nhau; không ghi đè nháp; giữ checklist khi provider lỗi; semantic badges/xem thêm/tiến độ cá nhân; font/giờ VN/controls; báo cáo theo sự kiện có căn cứ. Ngày giờ dính badge ở ảnh lịch sử được xác minh do fixture thiếu .student-task-drawer; tái dùng CSS8px hiện có, không tạo CSS production trùng.
+
+VERIFY-01: bổ sung4 HTTP/auth/CSRF/full Flyway75/MySQL trên schema riêng, dữ kiện sửa/nộp lại/ACCEPT không suy khó khăn; dữ liệu giả, server đã dừng. Chưa full browser/portal nối DB; overlay trợ lý U và notification worker trên runtime thật **UNVERIFIED**, không tự bật worker. Dữ liệu file vẫn chỉ metadata, chưa đọc nội dung/retention.
+
+VERIFY-02/03 và TECH-01/02/03 giữ OPEN: provider/model/quota cloud/Ollama/VPS/tải6/restart nhiềuJVM, hồi phục cưỡng bức và chunk lớn không tự đóng hoặc thay quota. UX-04 giữ OPEN cho các module ngoài phạm vi. Không xóa lịch sử12 mục OPEN và9 vấn đề G3A.2-L. G3A.3 chỉ đề xuất, chưa triển khai; G5/G6A/G6B PENDING. [Bằng chứng](../../../../outputs/ai-v3-g4c1-20261222-r1/RESULTS.md).
+<!-- END_G4C1_TRACKER -->
+
+
+<!-- G6A1_PENDING_PAUSE_20261223 -->
+## G6A.1 — tồn đọng khi tạm dừng23/12/2026
+
+Không đóng các mã lịch sử chỉ từ lượt chạy local. UX-04/VERIFY được bổ sung bằng chứng native cho luồng chính, six-role portal/U, hai tab, fake admission/quota/failover và thu hồi quyền trong lúc provider giả đang chờ; ma trận đầy đủ và visual review vẫn chưa hoàn tất.
+
+VERIFY worker/multi-instance: hai JVM cùng DB tạo21nhắc tuần duy nhất, restart giữ ID/không email cho nhắc trong ứng dụng. Tuy nhiên log main có MySQL1205 khi đăng nhập; native probe giữ transaction làm login không hoàn tất trong5s. Bản thử đổi isolation không giải quyết được và đã khôi phục. Giữ OPEN, cần chẩn đoán holder/waiter và khóa FORSHARE rồi kiểm lại2worker+6role. Không bỏ guard đăng nhập/security-version hoặc tăng timeout.
+
+Còn: W/P/N/C/S matrices; E05 phase task/runner đồng bộ; formal green của notification/account-switch; F13 các negative ngoài fee;32trạng thái/gallery/contactsheet/ZIP; regression/typecheck cuối; source attribution; image/update/rollback kế hoạch8080. Gemini/Ollama thật, cloud quota/billing, VPS và tải6người trên VPS giữ DEFERRED_G6B/OPEN theo tracker cũ, không tự áp dụng cấu hình.
+
+[Bàn giao tạm](../../../../outputs/ai-v3-g6a1-20261223-r1/RESULTS.md), [điểm tiếp tục](../../../../outputs/ai-v3-g6a1-20261223-r1/RESUME_STATE.md). Không thay số lượng/đóng mã OPEN cũ trong checkpoint này.
+<!-- END_G6A1_PENDING_PAUSE_20261223 -->
+
+
+### G6A.1 24/12/2026 — dừng theo yêu cầu chủ dự án
+Worker/login đã sửa và kiểm chứng native; xem outputs/ai-v3-g6a1-20261223-r1/WLOCK24_FINAL_PROOF.md, CRASH24_KILL_RECEIPT.json + crash24/CRASH24_RECOVERY.json, NOTIFICATION24_REGRESSION_R3 (15 PASS). Java FINAL_JAVA24_R4:2676 thô/2658PASS/18conditionalSKIP,0FAIL; frontend unit113/browser220 PASS trước thay đổi định dạng ngày cuối; final typecheck/build PASS và SCHOOL_DEADLINE24_GREEN native125 PASS cho thay đổi cuối. Không cộng suite chồng lặp. G6A.1 vẫn PARTIAL: còn tổng hợp ma trận W/P/N/C, UI10/portal review, galleryS32/ZIP/hash và kế hoạch image/Docker8080. Toàn bộ container thử đã dừng, dữ liệu/volume giữ nguyên. Không deploy/G6B/realprovider/commit. Đọc RESUME_STATE.md và PROMPT_CHUYEN_TK_CODEX.md hiện hành; B14 thay B10 làm backend baseline, frontend build mới final-web24-dist đã kiểm riêng5202,5201 vẫn là R8.
+
+## G6A.1 — rà soát tồn đọng sau nghiệm thu local 24/12/2026
+
+Các mục bắt buộc local đã PASS theo báo cáo 10 nhóm. UX-04 có kết quả cho 10 nội dung được yêu cầu, gồm sửa định dạng hạn tuyển 125%. VERIFY-01 và G5-VERIFY-01 có bằng chứng local cho owner workflows, sáu portal/U, phân quyền, worker hai JVM/restart, provider giả và gallery. Mục TECH-02 rộng, model thật, quota/billing, VPS và tải hạ tầng đích giữ trạng thái theo dõi riêng. Request HTTP409 lịch sử vẫn UNVERIFIED. Có các 403/404 tùy chọn đã được portal xử lý. [Rà tồn đọng](../../../../outputs/ai-v3-g6a1-20261223-r1/PENDING_IMPROVEMENTS_REVIEW.md), [G6B](../../../../outputs/ai-v3-g6a1-20261223-r1/G6B_READINESS.md)

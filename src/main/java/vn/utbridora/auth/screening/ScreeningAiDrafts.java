@@ -31,7 +31,12 @@ public class ScreeningAiDrafts {
         var snapshot=access.content(auth,request);Runnable guard=()->same(snapshot,access.content(auth,request));
         boolean score=request.part().equals("SCORING");
         String prompt=RULES+(score?"JSON {title,scoring:[{label,points}]}; 1–10 tiêu chí, tổng đúng 100 điểm; không chấm ứng viên.":"JSON {title,questions:[chuỗi câu hỏi]}; 1–10 câu hỏi, chỉ đề/câu hỏi, không có đáp án.")+" Chỉ sinh cho một vòng: "+request.round().method()+", "+request.round().durationMinutes()+" phút; trọng tâm "+ScreeningAiAccess.safe(request.round().focus(),300)+". DATA:\n"+snapshot.narrative()+"\nBổ sung: "+ScreeningAiAccess.safe(request.requirements(),2000);
-        var result=connection.generate(AiConnection.Feature.SCREENING_CONTENT,snapshot.actor(),snapshot.stamp(),prompt,guard,node->contentContract(node,score));guard.run();
+        var result=score
+            ?connection.generate(AiConnection.Feature.SCREENING_CONTENT,snapshot.actor(),snapshot.stamp(),prompt,guard,
+                AiResponseSchemas.screeningScoring(),node->contentContract(node,true))
+            :connection.generate(AiConnection.Feature.SCREENING_CONTENT,snapshot.actor(),snapshot.stamp(),prompt,guard,
+                node->contentContract(node,false));
+        guard.run();
         return new ContentResponse(result.generated()?result.provider():"local-java",result.status(),snapshot.stamp(),request.part(),result.generated()?result.content().path("title").asString():"Bản soạn nội bộ: "+ScreeningAiAccess.safe(request.round().focus(),100),score?List.of():result.generated()?strings(result.content().path("questions")):List.of("Bạn sẽ phân tích yêu cầu về "+ScreeningAiAccess.safe(request.round().focus(),200)+" như thế nào?","Bạn kiểm chứng tính đúng đắn và các trường hợp biên bằng cách nào?"),!score?List.of():result.generated()?scoring(result.content().path("scoring")):List.of(new Criterion("Tính chính xác và minh chứng",50),new Criterion("Phương pháp và diễn giải",50)),List.of("Bản soạn riêng cho nhân sự có quyền, chỉ cập nhật form khi Áp dụng. Không lưu đáp án hoặc tự chấm.","Đề viết chỉ sử dụng sau khi người có quyền lưu và phát hành mẫu qua luồng chuẩn; không sửa mẫu đã phát hành."));
     }
     public void check(Authentication auth,Check request){var current=request.plan()!=null?access.plan(auth,request.plan()):access.content(auth,request.content());if(!current.stamp().equals(request.contextVersion()))throw failure(409,"VERSION_CONFLICT");}

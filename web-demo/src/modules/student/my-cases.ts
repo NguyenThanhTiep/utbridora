@@ -1,3 +1,5 @@
+import {academicTermScopeLabel} from '../../ui/academicTerms';
+import {caseStateLabel,formatEntityShort} from '../internship/displayLabels';
 import {useEffect,useState} from 'react';
 import {workflowError,workflowPages} from '../internship/workflow-api';
 
@@ -17,4 +19,10 @@ export function useMyInternshipCases(userId:string) {
     return()=>{c.abort();window.removeEventListener('session-expired',close);};
   },[userId,attempt]);
   return {items,error,retry:()=>setAttempt(n=>n+1)};
+}
+
+/** Uses only the current student's authorized case directory; no identity expansion. */
+export function myInternshipCaseLabel(item:MyInternshipCase|undefined,id:string) {
+  if(!item)return 'Hồ sơ đã xác minh '+formatEntityShort(id);
+  return [item.enterpriseName?.trim()||'Doanh nghiệp tiếp nhận',academicTermScopeLabel(item.termCode),caseStateLabel(item.state),'Hồ sơ '+formatEntityShort(item.caseId)].filter(Boolean).join(' · ');
 }

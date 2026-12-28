@@ -2195,7 +2195,7 @@ for (const width of [1440, 390, 320]) test(`enterprise final review keeps verifi
 
 for (const [band, value] of [['SUPPRESSED', 'Được bảo vệ'], ['5-9', '5–9'], ['10-19', '10–19'], ['20+', '20+']] as const)
   test(`enterprise final review presents ${band} in plain language without running statistics on entry`, async ({ page }) => {
-    await session(page);
+    await session(page, false, false, false);
     let requests = 0;
     await page.route('**/api/v1/matching/evaluate', route => {
       requests++;
@@ -2216,7 +2216,7 @@ for (const [band, value] of [['SUPPRESSED', 'Được bảo vệ'], ['5-9', '5�
 
 for (const [status, code] of [[503, 'PRIVACY_RELEASE_UNAVAILABLE'], [409, 'PRIVACY_RELEASE_LOCKED']] as const)
   test(`enterprise final review shows an unavailable statistic honestly for ${code}`, async ({ page }) => {
-    await session(page);
+    await session(page, false, false, false);
     await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ status, json: { errorCode: code } }));
     await page.goto('/enterprise/statistics');
     const summary = page.locator('.p30-agg-section');
@@ -2843,4 +2843,146 @@ for (const width of [1440,390,320]) test(`school cooperation keeps six desktop r
   await page.getByLabel('Tìm kiếm đề nghị hợp tác',{exact:true}).fill('Hồ sơ hợp tác kiểm thử 15');
   await expect(queue.locator('tbody tr')).toHaveCount(1);await expect.poll(()=>queue.evaluate(node=>node.scrollTop)).toBe(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+
+
+
+
+// Desktop-only regression cases for recruitment deadlines, using synthetic API fixtures.
+async function nominationDeadlineFixture(page: Page, initial: string | null | undefined, options: { readonly?: boolean; errorCode?: string; openSlots?: number; eligible?: boolean } = {}) {
+  await page.clock.install({ time: new Date('2026-12-27T03:00:00Z') });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await session(page, true, false, false);
+  const fixture = { deadline: initial, errorCode: options.errorCode, sent: [] as { body: unknown; key?: string }[], errors: [] as string[] };
+  page.on('pageerror', error => fixture.errors.push(error.message));
+  const secondCoop = { ...cooperation, cooperationId: 'second-deadline-coop', demandId: 'second-deadline-demand' };
+  const permissions = ['cooperation:school:review','matching:run:execute','matching:school:detail_read',
+    ...(!options.readonly ? ['matching:school:nominate','t5:proposal:manage'] : [])];
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school, permissions }] }));
+  await page.route('**/api/v1/school/cooperations?*', route => route.fulfill({ json: rows([cooperation, secondCoop]) }));
+  await page.route('**/api/v1/school/cooperations/*', route => {
+    const second = new URL(route.request().url()).pathname.endsWith('/second-deadline-coop');
+    return route.fulfill({ json: { cooperation: second ? secondCoop : cooperation, demand: { ...demand,
+      demandId: second ? secondCoop.demandId : demand.demandId, data: { ...demand.data,
+        title: second ? 'Z - Nhu cầu còn hạn khác' : 'A - Nhu cầu kiểm thử thời hạn', quantity:15,
+        deadline: second ? '2027-01-31T17:00:00Z' : fixture.deadline } } } });
+  });
+  const run = { matchRunId: 'deadline-run', demandId: demand.demandId, demandVersion: demand.version, criteriaVersion: demand.criteriaVersion,
+    criteriaHash:'h',datasetSnapshotId:'ds',profileSnapshotVersion:'v',ruleVersion:'strict-v1',taxonomyVersion:'v1',scoringVersion:'preferred-v1',state:'COMPLETED' };
+  const match = { studentUserId:'deadline-student',profileSnapshotId:'snapshot',profileVersion:1,relevantHash:'h',overallStatus:'MATCH',fitScore:100,details:[] };
+  await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ json: { audience:'SCHOOL',summary:{run,matched:1,missingData:0,notMatched:0} } }));
+  await page.route('**/api/v1/school/matching/runs/*/candidates?*', route => route.fulfill({ json: {
+    run,results:rows([match]),annotations:{},reviewedMatchingCount:0,capabilities:{canSearchNames:true,canReviewPreferences:true,canManageAcademics:false},
+  } }));
+  await page.route('**/api/v1/school/cooperations/*/capacity', route => route.fulfill({ json: {
+    quantity:15,placedCount:options.openSlots===0?15:10,activeReservations:0,openForNomination:options.openSlots ?? 5,batchVersion:1,
+  } }));
+  await page.route('**/api/v1/school/cooperations/*/nomination-candidates?*', route => route.fulfill({ json: {
+    candidates: rows([{match,selectable:options.eligible ?? true,reasonCode:options.eligible === false ? 'SCHOOL_APPROVAL_REQUIRED' : null}]),
+  } }));
+  await page.route('**/api/v1/students/deadline-student/profile?*', route => route.fulfill({ json: {
+    studentUserId:'deadline-student',allowedFields:['displayName','studentCode','majorCode','skills'],data:{displayName:'Sinh viên giả lập thời hạn',studentCode:'DEADLINE001',majorCode:'BIO',skills:[]},
+  } }));
+  await page.route('**/api/v1/matching/runs/*/nominate', route => {
+    fixture.sent.push({body:route.request().postDataJSON(),key:route.request().headers()['idempotency-key']});
+    return fixture.errorCode ? route.fulfill({status:409,json:{errorCode:fixture.errorCode,message:'Thông báo chung giả lập'}})
+      : route.fulfill({status:201,json:{batchVersion:2,items:[{studentUserId:'deadline-student'}]}});
+  });
+  await page.goto('/school/matching?orgId='+school+'&termId='+term);
+  await expect(page.getByRole('combobox',{name:'Nhu cầu đã duyệt',exact:true})).toHaveValue(cooperationId);
+  // Let the real application finish its startup timers before freezing the test clock.
+  await page.clock.setSystemTime(new Date('2026-12-27T03:00:00Z'));
+  await page.clock.pauseAt(new Date('2026-12-27T03:00:01Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  return fixture;
+}
+async function deadlineResults(page: Page) {
+  await page.getByRole('button',{name:/^Chạy (lại )?Matching$/}).click();
+  await expect(page.locator('.matching-results-table tbody tr')).toHaveCount(1);
+  await expect(page.locator('.matching-quota-hint')).toBeVisible();
+}
+const deadlineCheckbox = (page: Page) => page.getByRole('checkbox',{name:'Chọn sinh viên DEADLINE001',exact:true});
+const deadlineButton = (page: Page) => page.getByRole('button',{name:/^Đề cử/});
+
+for (const timezoneId of ['UTC','America/Los_Angeles']) test.describe(`deadline timezone ${timezoneId}`,()=>{
+test.use({timezoneId});
+test(`nomination deadline expired demand stays readable and shows Vietnam time in ${timezoneId}`,async({page},testInfo)=>{
+  const f=await nominationDeadlineFixture(page,'2026-10-03T17:00:00Z');
+  await expect(page.locator('.matching-demand-summary')).toContainText('04/10/2026 · 00:00:00 (giờ Việt Nam)');
+  await expect(page.locator('.matching-deadline-notice')).toContainText('Nhu cầu đã hết hạn tuyển');
+  await deadlineResults(page);await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();
+  await expect(page.locator('.matching-quota-hint')).toContainText('Còn 5 / 15 vị trí');
+  await expect(deadlineButton(page)).toHaveAttribute('aria-describedby',await page.locator('.matching-deadline-notice').getAttribute('id') as string);
+  const actionBox=(await page.locator('.matching-run-meta').boundingBox())!,warningBox=(await page.locator('.matching-deadline-notice').boundingBox())!;
+  expect(warningBox.y).toBeGreaterThanOrEqual(actionBox.y+actionBox.height);await expect(page.locator('.matching-demand-summary')).toContainText('Chỉ tiêu 15 vị trí');
+  expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+  if(timezoneId==='UTC')await page.screenshot({path:testInfo.outputPath('EXPIRED_DESKTOP.png'),fullPage:true});
+});
+});
+
+test('nomination deadline open demand preserves explicit selection versions and idempotency header',async({page},testInfo)=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z');await deadlineResults(page);
+  await expect(deadlineButton(page)).toBeDisabled();await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();expect(f.sent).toEqual([]);
+  await page.screenshot({path:testInfo.outputPath('OPEN_DESKTOP.png'),fullPage:true});
+  await deadlineButton(page).click();await expect.poll(()=>f.sent.length).toBe(1);
+  expect(f.sent[0].body).toEqual({studentUserIds:['deadline-student'],expectedDemandVersion:demand.version,expectedCriteriaVersion:demand.criteriaVersion,expectedCooperationVersion:cooperation.version,expectedBatchVersion:1});
+  expect(f.sent[0].key).toBeTruthy();await expect(page.getByRole('button',{name:'Mở Đề xuất sinh viên →'})).toBeVisible();expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline locks exactly at expiry while the page stays open',async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2026-12-27T03:00:11Z');await deadlineResults(page);await deadlineCheckbox(page).check();
+  await page.clock.runFor(9999);await expect(deadlineButton(page)).toBeEnabled();
+  await page.clock.runFor(1);await expect(deadlineButton(page)).toBeDisabled();await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineCheckbox(page)).toBeChecked();
+  await expect(page.locator('.matching-deadline-notice')).toContainText('Nhu cầu đã hết hạn tuyển');expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+for(const event of ['focus','visibilitychange'])test(`nomination deadline rechecks ${event} after a sleeping tab or clock change`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2026-12-27T03:01:01Z');await deadlineResults(page);await deadlineCheckbox(page).check();
+  await page.clock.setSystemTime(new Date('2026-12-27T03:02:00Z'));
+  await page.evaluate(type=>type==='focus'?window.dispatchEvent(new Event(type)):document.dispatchEvent(new Event(type)),event);
+  await expect(deadlineButton(page)).toBeDisabled();expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+for(const [name,value] of [['missing',undefined],['null',null],['malformed','not-a-date'],['without timezone','2027-01-31T17:00:00']] as const)test(`nomination deadline ${name} blocks nomination and asks to reload`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,value);await deadlineResults(page);
+  await expect(page.locator('.matching-demand-summary')).toContainText('Hạn tuyển: Chưa xác định');await expect(page.locator('.matching-deadline-notice')).toContainText('Tải lại nhu cầu trước khi đề cử');
+  await expect(deadlineButton(page)).toBeDisabled();await expect(deadlineCheckbox(page)).toBeDisabled();expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline server rejection gives a specific toast and remains locked until reloading demand',async({page},testInfo)=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{errorCode:'RESERVATION_EXPIRED'});await deadlineResults(page);await deadlineCheckbox(page).check();await deadlineButton(page).click();
+  await expect(page.getByText('Đã hết thời hạn đề cử',{exact:true})).toBeVisible();await expect(page.locator('.matching-deadline-notice')).toContainText('Máy chủ xác nhận thời hạn giữ chỗ đã hết');
+  await expect(page.getByText('Máy chủ xác nhận thời hạn giữ chỗ đã hết. Tải lại nhu cầu để kiểm tra hạn tuyển trước khi đề cử tiếp.',{exact:true})).toHaveCount(1);
+  await expect(deadlineButton(page)).toBeDisabled();expect(f.sent).toHaveLength(1);
+  await page.screenshot({path:testInfo.outputPath('SERVER_REJECTION_DESKTOP.png'),fullPage:true});
+  await deadlineResults(page);await expect(deadlineButton(page)).toBeDisabled();expect(f.sent).toHaveLength(1);
+  f.errorCode=undefined;await page.getByRole('button',{name:'Tải lại nhu cầu',exact:true}).click();await expect(page.locator('.matching-deadline-notice')).toHaveText('');
+  await deadlineResults(page);await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();expect(f.sent).toHaveLength(1);expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline server rejection does not block another demand',async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{errorCode:'RESERVATION_EXPIRED'});await deadlineResults(page);await deadlineCheckbox(page).check();await deadlineButton(page).click();
+  await expect(deadlineButton(page)).toBeDisabled();await page.getByRole('combobox',{name:'Nhu cầu đã duyệt',exact:true}).selectOption('second-deadline-coop');
+  await expect(page.locator('.matching-deadline-notice')).toHaveText('');await deadlineResults(page);await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();expect(f.sent).toHaveLength(1);expect(f.errors).toEqual([]);
+});
+
+for(const openAfterReload of [true,false])test(`nomination deadline demand reload applies ${openAfterReload?'extended':'shortened'} deadline`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,openAfterReload?'2026-10-03T17:00:00Z':'2027-01-31T17:00:00Z');await deadlineResults(page);
+  f.deadline=openAfterReload?'2027-01-31T17:00:00Z':'2026-10-03T17:00:00Z';await page.getByRole('button',{name:'Tải lại nhu cầu',exact:true}).click();await deadlineResults(page);
+  if(openAfterReload){await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();}else{await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();}
+  expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline does not replace the profile stale error with expiry or retry automatically',async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{errorCode:'PROFILE_STALE'});await deadlineResults(page);await deadlineCheckbox(page).check();await deadlineButton(page).click();
+  await expect(page.locator('.matching-workspace')).toContainText('Hồ sơ sinh viên đã thay đổi');await expect(deadlineButton(page)).toBeEnabled();await expect(page.locator('.matching-deadline-notice')).toHaveText('');expect(f.sent).toHaveLength(1);expect(f.errors).toEqual([]);
+});
+
+for(const reason of ['capacity','eligibility','permission'])test(`nomination deadline open demand keeps the ${reason} guard`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{openSlots:reason==='capacity'?0:5,eligible:reason!=='eligibility',readonly:reason==='permission'});
+  if(reason==='permission'){
+    await page.getByRole('button',{name:'Chạy Matching',exact:true}).click();await expect(page.locator('.matching-results-table tbody tr')).toHaveCount(1);await expect(deadlineButton(page)).toHaveCount(0);await expect(deadlineCheckbox(page)).toHaveCount(0);
+  }else{await deadlineResults(page);await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();}
+  expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
 });

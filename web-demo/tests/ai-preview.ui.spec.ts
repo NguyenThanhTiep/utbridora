@@ -75,14 +75,14 @@ async function weekly(page:Page,hold=false) {
 }
 test('F02/F03 weekly draft uses the selected week and applies only the selected field',async({page})=>{
   const state=await weekly(page),work=page.getByRole('textbox',{name:'Việc đã làm',exact:true}),issue=page.getByRole('textbox',{name:'Khó khăn',exact:true});
-  await work.fill('My work');await issue.fill('My issue');await page.getByRole('button',{name:'Tổng hợp từ công việc tuần này',exact:true}).click();
+  await work.fill('My work');await issue.fill('My issue');await page.getByRole('button',{name:'Gợi ý báo cáo tuần',exact:true}).click();
   await expect(page.getByRole('region',{name:'Bản xem trước gợi ý'})).toBeVisible();expect(state.weeks).toEqual(['2026-12-14']);
   await expect(work).toHaveValue('My work');await page.getByRole('button',{name:'Áp dụng việc đã làm',exact:true}).click();
   await expect(work).toHaveValue('Event work');await expect(issue).toHaveValue('My issue');expect(state.writes).toEqual([]);
 });
 test('F03 changing week while waiting discards a late local suggestion and retains text',async({page})=>{
   const state=await weekly(page,true),work=page.getByRole('textbox',{name:'Việc đã làm',exact:true});await work.fill('Keep work');
-  await page.getByRole('button',{name:'Tổng hợp từ công việc tuần này',exact:true}).click();await expect.poll(()=>state.weeks.length).toBe(1);
-  await state.week.fill('2026-12-21');state.release();await expect(page.getByRole('button',{name:'Tổng hợp từ công việc tuần này',exact:true})).toBeEnabled();
+  await page.getByRole('button',{name:'Gợi ý báo cáo tuần',exact:true}).click();await expect.poll(()=>state.weeks.length).toBe(1);
+  await state.week.fill('2026-12-21');state.release();await expect(page.getByRole('button',{name:'Gợi ý báo cáo tuần',exact:true})).toBeEnabled();
   await expect(page.getByRole('region',{name:'Bản xem trước gợi ý'})).toHaveCount(0);await expect(work).toHaveValue('Keep work');expect(state.writes).toEqual([]);
 });

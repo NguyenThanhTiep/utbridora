@@ -42,6 +42,14 @@
 .demand-ai-skill { display: inline-block; border-radius: 5px; background: #e7f4ee; color: #175b49; padding: 4px 8px; font-weight: 600; font-size: 12px; white-space: normal; }
 .demand-ai-skill small { color: #405d53; }
 .demand-ai-notes { font-size: 12px; margin-top: 10px; color: #52655f; }
+.demand-ai-suggestions { margin: 12px 0; border-top: 1px solid #dce6e3; padding-top: 8px; font-size: 12px; }
+.demand-ai-suggestions h4, .demand-ai-suggestions p { margin: 4px 0 8px; }
+.demand-ai-suggestion { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e3eeea; }
+.demand-ai-suggestion > div { flex: 1; min-width: 0; }
+.demand-ai-suggestion small { display: block; margin-top: 4px; color: #52655f; }
+.demand-ai-suggestion label { display: grid; gap: 4px; }
+.demand-ai-suggestion select { padding: 6px; border: 1px solid #dce6e3; border-radius: 6px; font: inherit; }
+.demand-ai-suggestion button { white-space: nowrap; }
 .demand-ai button:focus-visible, .demand-ai textarea:focus-visible { outline: 2px solid #087b68; outline-offset: 2px; }
 .cooperation-next-steps { border-left: 3px solid #087b68; padding: 8px 16px; margin: 16px 0; background: #f5fbf8; }
 .cooperation-next-steps p { margin: 4px 0 10px; }

@@ -37,6 +37,12 @@ public final class G3a2ControlledTransport implements AiConnection.Transport {
              .withProperty("app.ai.connection.model-rpm","6").withProperty("app.ai.connection.model-rpd","60")
              .withProperty("app.ai.connection.project-token-units-per-minute","120000").withProperty("app.ai.connection.model-token-units-per-minute","120000");
         }
+        if(Boolean.getBoolean("g6a1.fake.ollama")){
+            if(!Boolean.getBoolean("g6a1.mysql.enabled")||Boolean.getBoolean("g3a2l.live.enabled"))throw new IOException("Owned fake-only failover profile required");
+            // Existing unit-fixture synthetic budget3000ms; no real model latency claim or timeout increase.
+            e.withProperty("app.ai.connection.ollama-enabled","true").withProperty("app.ai.connection.ollama-measured-ms","3000")
+             .withProperty("app.ai.task-planner.ollama-model","mock-fixture").withProperty("app.ai.task-planner.ollama-base-url","http://127.0.0.1:9");
+        }
         return new AiConnectionSettings(e);
     }
     @Override public AiConnection.WireResponse exchange(HttpRequest request,int max)throws IOException,InterruptedException{

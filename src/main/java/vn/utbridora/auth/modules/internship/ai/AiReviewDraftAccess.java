@@ -40,6 +40,9 @@ public class AiReviewDraftAccess {
         FROM internship_weekly_reports r JOIN internship_weekly_report_revisions rev
         ON rev.report_id=r.id AND rev.revision_no=r.current_revision_no WHERE r.id=?
         """;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @org.springframework.beans.factory.annotation.Qualifier("onboardingClock")
+    private Clock clock = Clock.systemUTC();
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
     private final CoreSubmissionAccess submissions;
@@ -127,7 +130,7 @@ public class AiReviewDraftAccess {
                 number(row,"version").longValue(), WeeklyReport.State.valueOf(text(row,"state")));
     }
     private void mentor(Authentication actor, CaseScope scope) {
-        var now = Instant.now();
+        var now = clock.instant();
         reports.requirePermission(actor, scope, "internship:enterprise:task_write", now);
         if (!reports.isCurrentMentor(actor, scope, now)) throw failure(404, "RESOURCE_NOT_FOUND");
     }
@@ -143,8 +146,8 @@ public class AiReviewDraftAccess {
                 && before.caseId().equals(after.caseId()) && before.studentId().equals(after.studentId())
                 && before.groupId().equals(after.groupId()) && before.scope().equals(after.scope());
     }
-    private static void active(CaseScope scope) {
-        var now = Instant.now();
+    private void active(CaseScope scope) {
+        var now = clock.instant();
         if (!InternshipActivityPolicy.hasRequiredStateAndStartTime(scope.caseState(),scope.placementState(),scope.effectiveAt(),now)
                 || scope.approvedAt()==null || scope.approvedAt().isAfter(now)) throw failure(409, "STATE_CONFLICT");
     }

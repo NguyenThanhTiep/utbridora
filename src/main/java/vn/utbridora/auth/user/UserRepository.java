@@ -12,6 +12,9 @@ public interface UserRepository extends JpaRepository<UserAccount, String>, org.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from UserAccount u where u.id=:id")
     Optional<UserAccount> findByIdForUpdate(@Param("id") String id);
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select u from UserAccount u where u.id=:id")
+    Optional<UserAccount> findByIdForRead(@Param("id") String id);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from UserAccount u where lower(u.email)=lower(:email)")
     Optional<UserAccount> findByEmailForUpdate(@Param("email") String email);

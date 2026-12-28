@@ -17,7 +17,7 @@ class WeeklyDraftRegressionTest {
     private final TestingAuthenticationToken student=new TestingAuthenticationToken(new AppPrincipal("synthetic-student","student@synthetic.test",null,1,List.of()),null,"ROLE_STUDENT");
     private AiWorkflowAssistService service() {
         when(jdbc.queryForList(contains("FROM internship_cases"),eq(CASE.toString()),eq("synthetic-student"))).thenReturn(List.of(Map.of("id",CASE.toString())));
-        return new AiWorkflowAssistService(jdbc,mock(AiReviewDraftAccess.class),AiTestConnections.disabled());
+        return new AiWorkflowAssistService(jdbc,mock(AiReviewDraftAccess.class),AiTestConnections.disabled(), org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
     }
     @Test void currentCompletedStateWithoutTimestampedHistoryMustNotClaimWorkInSelectedWeek() {
         var service=service();

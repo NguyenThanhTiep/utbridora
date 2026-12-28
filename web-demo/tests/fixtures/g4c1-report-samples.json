@@ -1,0 +1,80 @@
+{
+  "accepted": {
+    "caseId": "00000000-0000-4000-8000-000000000003",
+    "suggestedWeekStart": "2026-12-21",
+    "taskCount": 1,
+    "eventCount": 6,
+    "dataComplete": true,
+    "completedWork": "- Xây dựng API quản lý sản phẩm: Được giao nhiệm vụ; em cần đối chiếu yêu cầu trước khi thực hiện (21/12/2026 08:00). Em có ghi nhận bắt đầu thực hiện nhiệm vụ (21/12/2026 09:00). Đã nộp bản 1 để Mentor xem xét (22/12/2026 08:00). Mentor yêu cầu sửa bản 1: “Bổ sung kiểm thử dữ liệu đầu vào” (22/12/2026 09:00). Đã nộp bản 2 để Mentor xem xét (24/12/2026 08:00). Mentor đã chấp nhận bản 2 (25/12/2026 08:00).",
+    "difficulties": "",
+    "nextPlan": "",
+    "mode": "local-db",
+    "notice": "Chỉ tổng hợp các sự kiện có thời điểm trong tuần đã chọn; không thay thế việc tự rà soát báo cáo. Có 1 tệp minh chứng của bài nộp trong tuần có metadata kiểm tra an toàn; cần rà soát quyền và tệp khi sử dụng. Minh chứng: hệ thống chưa đọc nội dung tệp/liên kết; kiểm tra các minh chứng của bài nộp trước khi tự gắn vào báo cáo. Không tự đính kèm minh chứng.",
+    "dueAt": "2026-12-29T16:59:59Z"
+  },
+  "mixed": {
+    "caseId": "00000000-0000-4000-8000-000000000003",
+    "suggestedWeekStart": "2026-12-21",
+    "taskCount": 3,
+    "eventCount": 4,
+    "dataComplete": true,
+    "completedWork": "- Đọc yêu cầu API: Được giao nhiệm vụ; em cần đối chiếu yêu cầu trước khi thực hiện (21/12/2026 08:00).\n- Đối chiếu SQL: Em có ghi nhận bắt đầu thực hiện nhiệm vụ (22/12/2026 08:00).\n- Kiểm thử dữ liệu: Đã nộp bản 1 để Mentor xem xét (23/12/2026 08:00). Mentor yêu cầu sửa bản 1: “Thêm trường hợp dữ liệu rỗng” (24/12/2026 08:00).",
+    "difficulties": "- Nội dung cần xử lý đối với Kiểm thử dữ liệu: Mentor yêu cầu sửa bản 1: “Thêm trường hợp dữ liệu rỗng”. Đây là yêu cầu chỉnh sửa, không phải khó khăn do sinh viên tự khai.",
+    "nextPlan": "- Rà soát yêu cầu nhiệm vụ: Đọc yêu cầu API.\n- Tiếp tục phần việc đang thực hiện: Đối chiếu SQL.\n- Xem nhận xét và bắt đầu chỉnh sửa theo luồng chuẩn: Kiểm thử dữ liệu.",
+    "mode": "local-db",
+    "notice": "Chỉ tổng hợp các sự kiện có thời điểm trong tuần đã chọn; không thay thế việc tự rà soát báo cáo. Chưa ghi nhận tệp minh chứng đã kiểm tra an toàn trong các bài nộp tuần này; có thể bổ sung thủ công. Minh chứng: hệ thống chưa đọc nội dung tệp/liên kết; kiểm tra các minh chứng của bài nộp trước khi tự gắn vào báo cáo. Không tự đính kèm minh chứng.",
+    "dueAt": "2026-12-29T16:59:59Z"
+  },
+  "empty": {
+    "caseId": "00000000-0000-4000-8000-000000000003",
+    "suggestedWeekStart": "2026-12-21",
+    "taskCount": 0,
+    "eventCount": 0,
+    "dataComplete": true,
+    "completedWork": "",
+    "difficulties": "",
+    "nextPlan": "",
+    "mode": "local-db",
+    "notice": "Chưa có sự kiện được ghi nhận trong tuần đã chọn; hãy tự bổ sung nếu có. Không tự suy ra đã làm hoặc đã hoàn thành. Chưa ghi nhận tệp minh chứng đã kiểm tra an toàn trong các bài nộp tuần này; có thể bổ sung thủ công. Minh chứng: hệ thống chưa đọc nội dung tệp/liên kết; kiểm tra các minh chứng của bài nộp trước khi tự gắn vào báo cáo. Không tự đính kèm minh chứng.",
+    "dueAt": "2026-12-29T16:59:59Z"
+  },
+  "submitted": {
+    "caseId": "00000000-0000-4000-8000-000000000003",
+    "suggestedWeekStart": "2026-12-21",
+    "taskCount": 1,
+    "eventCount": 1,
+    "dataComplete": true,
+    "completedWork": "- Đối chiếu bảng dữ liệu SQL: Đã nộp bản 1 để Mentor xem xét (23/12/2026 08:00).",
+    "difficulties": "",
+    "nextPlan": "- Theo dõi phản hồi của Mentor, không tự nộp trùng: Đối chiếu bảng dữ liệu SQL.",
+    "mode": "local-db",
+    "notice": "Chỉ tổng hợp các sự kiện có thời điểm trong tuần đã chọn; không thay thế việc tự rà soát báo cáo. Chưa ghi nhận tệp minh chứng đã kiểm tra an toàn trong các bài nộp tuần này; có thể bổ sung thủ công. Minh chứng: hệ thống chưa đọc nội dung tệp/liên kết; kiểm tra các minh chứng của bài nộp trước khi tự gắn vào báo cáo. Không tự đính kèm minh chứng.",
+    "dueAt": "2026-12-29T16:59:59Z"
+  },
+  "resubmitted": {
+    "caseId": "00000000-0000-4000-8000-000000000003",
+    "suggestedWeekStart": "2026-12-21",
+    "taskCount": 1,
+    "eventCount": 4,
+    "dataComplete": true,
+    "completedWork": "- Kiểm thử API: Đã nộp bản 1 để Mentor xem xét (21/12/2026 08:00). Mentor yêu cầu sửa bản 1: “Bổ sung ca biên” (22/12/2026 08:00). Đã nộp bản 2 để Mentor xem xét (23/12/2026 08:00). Đã nộp bản 3 để Mentor xem xét (24/12/2026 08:00).",
+    "difficulties": "",
+    "nextPlan": "- Theo dõi phản hồi của Mentor, không tự nộp trùng: Kiểm thử API.",
+    "mode": "local-db",
+    "notice": "Chỉ tổng hợp các sự kiện có thời điểm trong tuần đã chọn; không thay thế việc tự rà soát báo cáo. Chưa ghi nhận tệp minh chứng đã kiểm tra an toàn trong các bài nộp tuần này; có thể bổ sung thủ công. Minh chứng: hệ thống chưa đọc nội dung tệp/liên kết; kiểm tra các minh chứng của bài nộp trước khi tự gắn vào báo cáo. Không tự đính kèm minh chứng.",
+    "dueAt": "2026-12-29T16:59:59Z"
+  },
+  "long": {
+    "caseId": "00000000-0000-4000-8000-000000000003",
+    "suggestedWeekStart": "2026-12-21",
+    "taskCount": 1,
+    "eventCount": 1,
+    "dataComplete": true,
+    "completedWork": "- Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu: Mentor yêu cầu sửa bản 2: “Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp” (22/12/2026 08:00).",
+    "difficulties": "- Nội dung cần xử lý đối với Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu: Mentor yêu cầu sửa bản 2: “Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp Cần kiểm tra trường hợp”. Đây là yêu cầu chỉnh sửa, không phải khó khăn do sinh viên tự khai.",
+    "nextPlan": "- Xem nhận xét và bắt đầu chỉnh sửa theo luồng chuẩn: Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu Đối chiếu dữ liệu.",
+    "mode": "local-db",
+    "notice": "Chỉ tổng hợp các sự kiện có thời điểm trong tuần đã chọn; không thay thế việc tự rà soát báo cáo. Có 2 tệp minh chứng của bài nộp trong tuần có metadata kiểm tra an toàn; cần rà soát quyền và tệp khi sử dụng. Minh chứng: hệ thống chưa đọc nội dung tệp/liên kết; kiểm tra các minh chứng của bài nộp trước khi tự gắn vào báo cáo. Không tự đính kèm minh chứng.",
+    "dueAt": "2026-12-29T16:59:59Z"
+  }
+}

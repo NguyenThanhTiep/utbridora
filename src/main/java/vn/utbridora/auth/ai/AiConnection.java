@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
  * No permissions, business writes, automatic retries or response cache live here. */
 @Component
 public final class AiConnection {
-    public enum Feature { TASK_PLAN, SUBMISSION_REVIEW, WEEKLY_REVIEW, CHATBOT, DEMAND_DRAFT, SCREENING_PLAN, SCREENING_CONTENT }
+    public enum Feature { TASK_PLAN, SUBMISSION_REVIEW, WEEKLY_REVIEW, CHATBOT, DEMAND_DRAFT, SCREENING_PLAN, SCREENING_CONTENT, TASK_CHECKLIST, FREELANCE_DRAFT }
     public record WireResponse(int status, String body) {}
     @FunctionalInterface public interface Transport { WireResponse exchange(HttpRequest request, int maxBytes) throws IOException, InterruptedException; }
     public record Result(JsonNode content, String provider, String model, String status) {
@@ -49,7 +49,13 @@ public final class AiConnection {
     }
 
     public Result generate(Feature feature, String actor, String scope, String prompt, Runnable reauthorizeFallback, Predicate<JsonNode> contract) {
+        return generate(feature,actor,scope,prompt,reauthorizeFallback,AiResponseSchemas.defaultFor(feature),contract);
+    }
+
+    public Result generate(Feature feature, String actor, String scope, String prompt, Runnable reauthorizeFallback,
+                           Map<String, Object> responseSchema, Predicate<JsonNode> contract) {
         Objects.requireNonNull(feature); Objects.requireNonNull(contract); Objects.requireNonNull(reauthorizeFallback);
+        Objects.requireNonNull(responseSchema);
         long start = nanos.getAsLong(), deadline = start + settings.chainMs * 1_000_000L;
         if (actor == null || actor.isBlank()) throw new SecurityException("AI_ACTOR_REQUIRED");
         if (TransactionSynchronizationManager.isActualTransactionActive()) return local(feature, "ACTIVE_TRANSACTION", start, "none");
@@ -78,14 +84,17 @@ public final class AiConnection {
                 remaining = (deadline - nanos.getAsLong()) / 1_000_000L;
                 if (remaining <= 0 || (provider.equals("ollama") && remaining < settings.ollamaMeasuredMs)) { failure = "DEADLINE"; break; }
                 String model = provider.equals("gemini") ? settings.geminiModel : settings.ollamaModel;
-                var ticket = admission.reserve(actorKey, settings.project + ":" + provider + ":" + model, (long) inputBytes + settings.maxOutputTokens);
+                // The trusted schema is additional Gemini input. Keep the same limits and include it in the reservation.
+                int schemaBytes = provider.equals("gemini") ? json.writeValueAsBytes(responseSchema).length : 0;
+                var ticket = admission.reserve(actorKey, settings.project + ":" + provider + ":" + model,
+                    (long) inputBytes + schemaBytes + settings.maxOutputTokens);
                 if (ticket == null) { failure = "QUOTA"; continue; }
                 long attemptStart = nanos.getAsLong();
                 long timeout = Math.min(remaining, provider.equals("gemini") ? settings.geminiMs : remaining);
                 String status; JsonNode content = null; Long input = null, output = null;
                 WireResponse wire = null;
                 try {
-                    var outbound = request(provider, model, prompt, timeout);
+                    var outbound = request(provider, model, prompt, timeout, responseSchema);
                     long left = (deadline - nanos.getAsLong()) / 1_000_000L;
                     if (left <= 0) return local(feature, "DEADLINE", start, previous);
                     outbound = HttpRequest.newBuilder(outbound, (name, value) -> true)
@@ -130,13 +139,14 @@ public final class AiConnection {
             synchronized (duplicates) { duplicates.put(duplicateKey, nanos.getAsLong() + settings.dedupSeconds * 1_000_000_000L); }
         }
     }
-    private HttpRequest request(String provider, String model, String prompt, long timeout) {
+    private HttpRequest request(String provider, String model, String prompt, long timeout, Map<String, Object> responseSchema) {
         Map<String, Object> payload;
         URI uri;
         if (provider.equals("gemini")) {
             uri = URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent");
             payload = Map.of("contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of("temperature", 0.25, "responseMimeType", "application/json", "maxOutputTokens", settings.maxOutputTokens));
+                "generationConfig", Map.of("temperature", 0.25, "responseMimeType", "application/json",
+                    "responseJsonSchema", responseSchema, "maxOutputTokens", settings.maxOutputTokens));
         } else {
             uri = URI.create(settings.ollamaBaseUrl + "/api/chat");
             payload = Map.of("model", model, "stream", false, "format", "json", "options", Map.of("num_predict", settings.maxOutputTokens),

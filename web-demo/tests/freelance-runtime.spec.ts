@@ -20,7 +20,7 @@ test('three actual app sessions complete Day5 with explicit school review and st
    console.log('Day5: enterprise offer');
    await manager.getByRole('button', { name: 'Xem đơn ứng tuyển', exact: true }).click();
    await manager.getByRole('button', { name: /Ứng viên ·/ }).click();
-   await manager.getByRole('button', { name: 'Gửi offer', exact: true }).click();
+   await manager.getByRole('button', { name: 'Gửi lời mời nhận việc', exact: true }).click();
    await confirmCommand(manager, /\/freelance\/applications\/[^/]+\/offer$/, 201);
    await student.getByRole('button', { name: 'Tải lại', exact: true }).click();
    await student.getByRole('button', { name: /Đơn của tôi/ }).click();

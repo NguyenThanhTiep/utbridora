@@ -23,7 +23,7 @@ public class CaseDirectory {
     public CaseDirectory(OperationsAccess access,JdbcTemplate jdbc,SchoolRosterVisibilityAdapter roster,CaseLabels labels) {
         this.access=access;this.jdbc=jdbc;this.roster=roster;this.labels=labels;
     }
-    @Transactional(readOnly=true)
+    @Transactional
     public WorkspaceRuntime.Page<Item> read(Authentication auth,UUID term,String mode,int page,int size) {
         if(!Set.of("school","hr","mentor").contains(mode) || page<0 || page>100000 || size<1 || size>50)
             throw failure(400,"VALIDATION_FAILED");

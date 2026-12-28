@@ -93,7 +93,7 @@ function InvitationScope({assignment,lock,denied}:{assignment:ContextAssignment;
   const validDetail=detail.data && invitation?.invitationId===selected && invitation.enterpriseOrgId===assignment.scope.enterpriseOrgId && invitation.termId===assignment.scope.termId;
   const changed=(message:string)=>{setNotice(message);setConfirmed(false);setSelected('');setRevision(n=>n+1);setGroupPage(0);};
   const groupLabels=new Map(options.map((group,index)=>[group.groupId,
-    group.name?.trim() || formatGroupTitle(group,index+1).replace(/^Nhóm [\w-]*[-_][\w-]*$/u, `Nhóm ${index+1}`),
+    formatGroupTitle(group),
   ]));
   const namedGroups=invitation?.groupIds.map(id=>groupLabels.get(id)).filter(Boolean) || [];
   const deadlineVisible=!!invitation?.expiresAt && pendingAcceptance(invitation.state);

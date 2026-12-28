@@ -1,0 +1,50 @@
+import {test,expect} from '@playwright/test';
+import {actor,id,receipt,command,screenshot,root} from './native-support';
+import fs from 'node:fs';
+import path from 'node:path';
+
+test('G6A1 E03 share retained consent and create two-round plan using native AI02 preview partial apply explicit save',async({browser})=>{
+  test.setTimeout(180000);const school=await actor(browser,'school@example.test'),manager=await actor(browser,'coordinator@example.test');
+  try{
+    const linked=JSON.parse(fs.readFileSync(path.join(root,'E03_LINKED_CANDIDATE.json'),'utf8'));
+    const prior=JSON.parse(fs.readFileSync(path.join(root,'NATIVE_E03_R3-E03-valid-share.json'),'utf8'));expect(prior.status).toBe(201);
+    const list=await school.context.request.get('/api/v1/school/cooperations/'+linked.cooperationId+'/proposals');expect(list.status()).toBe(200);
+    expect((await list.json()).content.find((i:{proposalItemId:string})=>i.proposalItemId===linked.proposalItemId).state).toBe('SHARED');
+    await manager.page.goto('/tuyen-chon');
+    await manager.page.getByRole('button',{name:'Đề tự luận/thực hành',exact:true}).click();
+    await manager.page.getByLabel('Phạm vi đề đánh giá',{exact:true}).selectOption(linked.cooperationId);
+    await manager.page.getByLabel('Tên đề',{exact:true}).fill('G6A1 phân tích mẫu hóa chất');
+    await manager.page.getByLabel('Hướng dẫn và yêu cầu',{exact:true}).fill('Mô tả cách phân tích mẫu hóa chất, xử lý số liệu và kiểm soát chất lượng. Không cung cấp dữ liệu cá nhân.');
+    await manager.page.getByLabel('Tiêu chí của đề, mỗi dòng một tiêu chí',{exact:true}).fill('Trình tự phân tích có căn cứ\nKiểm soát chất lượng số liệu\nNêu giới hạn của kết quả');
+    const templateSave=manager.page.waitForResponse(r=>r.url().endsWith('/screening/templates')&&r.request().method()==='POST');
+    await manager.page.getByRole('button',{name:'Lưu đề nháp',exact:true}).click();
+    const templateResponse=await templateSave;expect(templateResponse.status()).toBe(201);const template=await templateResponse.json();receipt('E03-template-draft',template);
+    await manager.page.getByLabel('Căn cứ phát hành đề',{exact:true}).fill('DEMO-G6A1-TEMPLATE-REVIEW');
+    const templatePublish=manager.page.waitForResponse(r=>r.url().endsWith('/templates/'+template.id+'/publish')&&r.request().method()==='POST');
+    await manager.page.getByRole('button',{name:'Phát hành đề',exact:true}).click();expect((await templatePublish).status()).toBe(200);
+    await manager.page.getByRole('button',{name:'Kế hoạch tuyển chọn',exact:true}).click();
+    await manager.page.getByRole('button',{name:'Tạo kế hoạch bằng AI',exact:true}).click();
+    await manager.page.getByLabel('Số vòng AI',{exact:true}).fill('2');
+    await manager.page.getByLabel('Cách chuyển vòng AI',{exact:true}).selectOption('EACH_ROUND');
+    await manager.page.getByLabel('AI vòng 1 hình thức',{exact:true}).selectOption('WRITTEN');
+    await manager.page.getByLabel('AI vòng 1 mẫu đề',{exact:true}).selectOption(template.id);
+    await manager.page.getByLabel('AI vòng 1 trọng tâm',{exact:true}).fill('Phân tích mẫu hóa chất và kiểm soát chất lượng');
+    await manager.page.getByLabel('AI vòng 2 trọng tâm',{exact:true}).fill('Phỏng vấn về lập luận, giới hạn và an toàn phòng thí nghiệm');
+    await manager.page.getByLabel('Yêu cầu bổ sung AI tuyển chọn',{exact:true}).fill('Hai vòng liên kết với nhu cầu hóa chất và môi trường; không suy diễn kinh nghiệm, không chấm ứng viên.');
+    await manager.page.getByText('Mốc dự kiến · kiểm tra trước khi tạo',{exact:true}).click();
+    const local=(minutes:number)=>new Date(Date.now()+minutes*60000+7*3600000).toISOString().slice(0,16);
+    for(const [label,minutes] of [['Mở hoạt động',-5],['Hạn hoàn tất hoạt động',120],['Hạn quyết định',180],['Đóng kế hoạch',240]] as const)await manager.page.getByLabel('AI '+label,{exact:true}).fill(local(minutes));
+    const preview=manager.page.waitForResponse(r=>r.url().endsWith('/screening/ai/plan-draft')&&r.request().method()==='POST');
+    await manager.page.getByRole('button',{name:'Xem trước kế hoạch',exact:true}).click();
+    const previewResponse=await preview,draft=await previewResponse.json();receipt('E03-AI02-preview',{status:previewResponse.status(),draft});expect(previewResponse.status()).toBe(200);expect(draft.rounds).toHaveLength(2);
+    await manager.page.getByLabel('Gợi ý Vòng 2 · Mục tiêu',{exact:true}).fill('Giải thích quyết định dựa trên bằng chứng và giới hạn của phép đo.');
+    await manager.page.getByRole('button',{name:'Áp dụng Vòng 1 · Tên vòng',exact:true}).click();
+    await manager.page.getByRole('button',{name:'Áp dụng tất cả phần hợp lệ',exact:true}).click();
+    await screenshot(manager.page,'E03-AI02-applied-not-saved');
+    const save=manager.page.waitForResponse(r=>r.url().endsWith('/screening/plans/draft-bundle')&&r.request().method()==='POST');
+    await manager.page.getByRole('button',{name:'Lưu kế hoạch nháp 2 vòng',exact:true}).click();
+    const saved=await save,plan=await saved.json();receipt('E03-AI02-saved',{status:saved.status(),plan});expect(saved.status()).toBe(201);
+    fs.writeFileSync(path.join(root,'E03_LINKED_SCREENING_PLAN.json'),JSON.stringify({linked,templateId:template.id,plan},null,2),{flag:'wx'});
+    await screenshot(manager.page,'E03-AI02-saved');
+  }finally{receipt('E03-plan-final-dom',{manager:await manager.page.locator('body').innerText()});await Promise.all([school.context.close(),manager.context.close()]);}
+});

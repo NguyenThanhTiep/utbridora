@@ -127,3 +127,6 @@
 .permission-cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}.permission-summary-card small{color:#577482}.permission-management .permission-tab{box-shadow:none}.permission-management .permission-tab:hover{background:#edf7f3;color:#075e63}.permission-management .permission-tab[aria-current=page]:hover{background:#075e63;color:#fff}
 .permission-discard{border:1px solid #e9cf99;border-radius:12px;background:#fff7e9;padding:1rem;margin-bottom:1.2rem}.permission-discard>strong{color:#82590d}.permission-discard>p{line-height:1.6;margin:.6rem 0}.permission-discard .permission-actions{margin:.6rem 0 0}
 .permission-change-review:focus{outline:2px solid #8cc9bd;outline-offset:3px}
+
+/* A self-service reader has one summary card, including on narrow screens. */
+.permission-summary.is-self { grid-template-columns: minmax(0, 1fr); }

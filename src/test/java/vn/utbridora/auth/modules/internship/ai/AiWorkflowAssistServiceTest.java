@@ -29,7 +29,7 @@ class AiWorkflowAssistServiceTest {
                 Map.of("assignment_id", "a3", "title", "Viết kiểm thử tích hợp", "event_kind", "ASSIGNED", "event_at", Instant.now(), "version_no", 0)
             ));
 
-        var service = new AiWorkflowAssistService(jdbc, reviews, vn.utbridora.auth.ai.AiTestConnections.disabled());
+        var service = new AiWorkflowAssistService(jdbc, reviews, vn.utbridora.auth.ai.AiTestConnections.disabled(), org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
         var draft = service.weeklyReportDraft(auth, caseId);
 
         assertEquals("local-db", draft.mode());
@@ -52,7 +52,7 @@ class AiWorkflowAssistServiceTest {
             "Lập bảng đối chiếu số liệu", "Nộp bảng đối chiếu đầy đủ", 2,
             "Em liên hệ anh Trần Minh Tuấn 0912345678 đã hoàn thiện bản v2 đầy đủ.", false));
 
-        var service = new AiWorkflowAssistService(jdbc, reviews, vn.utbridora.auth.ai.AiTestConnections.disabled());
+        var service = new AiWorkflowAssistService(jdbc, reviews, vn.utbridora.auth.ai.AiTestConnections.disabled(), org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));
         var res = service.submissionReviewDraft(auth, subId, new AiWorkflowAssistService.SubmissionReviewRequest("ACCEPT"));
 
         assertEquals("local-fallback", res.mode());

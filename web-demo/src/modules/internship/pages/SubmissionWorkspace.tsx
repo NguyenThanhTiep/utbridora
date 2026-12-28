@@ -1,3 +1,4 @@
+import {StudentChecklist} from './StudentChecklist';
 import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPreview';
 import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   caseNames?: Record<string, string>; userNames?: Record<string, string>;
   viewerUserId?: string; onChanged?: () => void;
 }) {
+  const [taskVersion,setTaskVersion]=useState(0),[taskTitle,setTaskTitle]=useState('');
   const [current, setCurrent] = useState(assignment), [refresh, setRefresh] = useState(0);
   const [history, setHistory] = useState<Submission[]>([]), [comments, setComments] = useState<TaskComment[]>([]);
   const [historyError, setHistoryError] = useState(''), [commentError, setCommentError] = useState(''), [currentError, setCurrentError] = useState('');
@@ -42,7 +44,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
       if (c.signal.aborted) return;
       const value = task.assignments.find(a => a.assignmentId === assignment.assignmentId && a.caseId === assignment.caseId);
       if (!value) { denied(); return; }
-      setCurrent(value); updated(value); setCurrentReady(true);
+      setCurrent(value); setTaskVersion(task.version); setTaskTitle(task.title); updated(value); setCurrentReady(true);
     }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setCurrentError(workflowError(error)); } });
     void workflowPages<Submission>('/t3/assignments/' + assignment.assignmentId + '/submissions', contextId, c.signal).then(items => {
       if (c.signal.aborted) return;
@@ -82,6 +84,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     <header className="t3-card-heading t3-submission-heading"><div><h4>Bài nộp <small>{caseNames?.[current.caseId] || 'Hồ sơ ' + formatEntityShort(current.caseId)}</small></h4>
       <span className={'t3-state t3-state-' + current.state}>{assignmentStateLabel(current.state)}</span></div>
       <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải lại bài nộp</button></header></>}
+    {student && currentReady && <StudentChecklist key={current.assignmentId} taskId={taskId} taskVersion={taskVersion} taskTitle={taskTitle} assignment={current} userId={viewerUserId} denied={denied} onPrepare={!blocked&&current.state==='IN_PROGRESS'?()=>{setTab('submission');requestAnimationFrame(()=>document.querySelector<HTMLElement>('.student-submit-form')?.focus());}:undefined}/>}
     {student && <nav className="student-submission-tabs" aria-label="Chi tiết bài nộp">{([
       ['submission','Bài nộp'],['comments','Trao đổi'],['history','Lịch sử']
     ] as const).map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{id==='comments' && comments.length>0 ? ` (${comments.length})` : ''}</button>)}</nav>}
@@ -91,7 +94,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     {student && ['NEW', 'REVISION_REQUIRED'].includes(current.state) && <button disabled={blocked}
       onClick={() => command.run('/t3/assignments/' + current.assignmentId + '/status',
         { expectedVersion: current.version, state: 'IN_PROGRESS' }, () => {reload();onChanged?.();}, 'PATCH')}>{current.state==='NEW'?'Bắt đầu làm':'Bắt đầu bản sửa'}</button>}
-    {student && current.state === 'IN_PROGRESS' && <form onSubmit={event => {
+    {student && current.state === 'IN_PROGRESS' && <form className="student-submit-form" aria-label="Chuẩn bị bài nộp" tabIndex={-1} onSubmit={event => {
       event.preventDefault(); if (!(artifactMode==='url'?httpsArtifact(url):fileIds.length>0&&filesReady) || !textWithin(note, 0, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/submissions',
         { expectedAssignmentVersion: current.version, fileIds:artifactMode==='files'?fileIds:[], url:artifactMode==='url'?url:null, note: note.trim() || null }, () => { setUrl('');setFileIds([]);setNote('');setSelectedReview('');reload();onChanged?.(); });
@@ -113,7 +116,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
       : history.length === 0 ? <p>Chưa có bài nộp cho nhiệm vụ này.</p> : history.filter(item=>!student || item.submissionId===(tab==='history'?reviewedSubmission?.submissionId:current.currentSubmissionId)).map(item => <article className="panel t3-submission-record" key={item.submissionId}>
         <div className="t3-sub-head">
           <h5>Bản nộp v{item.versionNo}{item.submissionId === current.currentSubmissionId ? ' · Hiện tại' : ''}</h5>
-          <p className="t3-sub-meta"><span>{formatDateTimeDMY(item.submittedAt)}</span><span className={'t3-sub-timeliness ' + (item.lateFlag ? 'is-late' : 'is-ontime')}>{item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</span></p>
+          <p className="t3-sub-meta"><span>{formatDateTimeDMY(item.submittedAt,'Asia/Ho_Chi_Minh')}</span><span className={'t3-sub-timeliness ' + (item.lateFlag ? 'is-late' : 'is-ontime')}>{item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</span></p>
         </div>
         {item.url && (httpsArtifact(item.url) ? <a href={item.url} target="_blank" rel="noopener noreferrer">Mở URL bản v{item.versionNo}</a> : <p>URL không hợp lệ; không mở liên kết.</p>)}
         {item.note && <p className="t3-preserve-text t3-sub-note">{item.note}</p>}
@@ -146,7 +149,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     {commentError && <p role="alert">{commentError}</p>}
     {!student && !loading && !commentError && !comments.length && <p className="muted">Chưa có trao đổi.</p>}
     {student && !comments.length && !commentError && <p className="muted">Chưa có trao đổi về nhiệm vụ này.</p>}
-    {comments.map(item => <article className="student-task-comment" key={item.commentId}><p>{student ? (item.authorUserId===viewerUserId?'Bạn':userNames?.[item.authorUserId] || 'Thành viên trong nhiệm vụ') : <strong title={item.authorUserId}>{userNames?.[item.authorUserId] || formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt)}</p><p className="t3-preserve-text">{item.text}</p></article>)}
+    {comments.map(item => <article className="student-task-comment" key={item.commentId}><p>{student ? (item.authorUserId===viewerUserId?'Bạn':userNames?.[item.authorUserId] || 'Thành viên trong nhiệm vụ') : <strong title={item.authorUserId}>{userNames?.[item.authorUserId] || formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt,'Asia/Ho_Chi_Minh')}</p><p className="t3-preserve-text">{item.text}</p></article>)}
     {(student || mentor) && <form onSubmit={event => { event.preventDefault(); if (!textWithin(comment, 1, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/comments', { text: comment.trim() }, () => { setComment(''); reload(); });
     }}><fieldset disabled={blocked}><label>Nội dung trao đổi<textarea required value={comment} onChange={event => setComment(event.target.value)} /></label>
@@ -189,7 +192,7 @@ function SubmissionFeedback({ submission, contextId, denied, student, userNames 
       <p role="alert">{message}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Tải lại nhận xét bài nộp</button>
     </> : review ? <>
       <p className="t3-preserve-text t3-feedback-body">{review.comment}</p>
-      <p className="t3-feedback-author">Người nhận xét: <strong title={student ? undefined : review.reviewerUserId}>{userNames?.[review.reviewerUserId] || (student ? 'Người hướng dẫn' : formatUserLabel(review.reviewerUserId, undefined, 'Người hướng dẫn'))}</strong> · {formatDateTimeDMY(review.createdAt)}</p>
+      <p className="t3-feedback-author">Người nhận xét: <strong title={student ? undefined : review.reviewerUserId}>{userNames?.[review.reviewerUserId] || (student ? 'Người hướng dẫn' : formatUserLabel(review.reviewerUserId, undefined, 'Người hướng dẫn'))}</strong> · {formatDateTimeDMY(review.createdAt,'Asia/Ho_Chi_Minh')}</p>
     </> : <p className="t3-feedback-empty">{student?'Đang chờ Mentor phản hồi.':'Bản nộp này chưa có nhận xét.'}</p>}
   </section>;
 }

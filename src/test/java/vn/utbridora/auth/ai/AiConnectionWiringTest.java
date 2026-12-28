@@ -21,6 +21,7 @@ class AiConnectionWiringTest {
             context.registerBean(BoundedAiHttpTransport.class,()->fake);
             context.registerBean(JdbcTemplate.class,()->mock(JdbcTemplate.class));
             context.registerBean(AiReviewDraftAccess.class,()->mock(AiReviewDraftAccess.class));
+            context.registerBean(StudentAssistAccess.class,()->mock(StudentAssistAccess.class));
             context.register(AiConnectionSettings.class,AiUsage.class,AiConnection.class,AiTaskPlannerClient.class,AiWorkflowAssistService.class,AssistantLlmResponder.class);
             context.refresh();
             var common=context.getBean(AiConnection.class);

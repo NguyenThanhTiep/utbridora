@@ -8,6 +8,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -77,6 +78,55 @@ class AiConnectionTest {
         assertNull(metrics.find("ai.connection.input.tokens").counter());
         assertEquals(1,metrics.find("ai.connection.usage.unknown").counter().count());
     }
+
+    static Stream<Arguments> geminiWireSchemas() {
+        return Stream.of(
+            Arguments.of(AiConnection.Feature.DEMAND_DRAFT, null, Set.of("title","description","position","candidateRequirements","workContent","phrasing"), Set.of("title")),
+            Arguments.of(AiConnection.Feature.SCREENING_PLAN, null, Set.of("rounds"), Set.of("rounds")),
+            Arguments.of(AiConnection.Feature.SCREENING_CONTENT, null, Set.of("title","questions"), Set.of("title","questions")),
+            Arguments.of(AiConnection.Feature.SCREENING_CONTENT, AiResponseSchemas.screeningScoring(), Set.of("title","scoring"), Set.of("title","scoring")),
+            Arguments.of(AiConnection.Feature.TASK_PLAN, null, Set.of("tasks"), Set.of("tasks")),
+            Arguments.of(AiConnection.Feature.TASK_PLAN, AiResponseSchemas.taskRoadmap(), Set.of("name","goal","phases"), Set.of("name","goal","phases")),
+            Arguments.of(AiConnection.Feature.TASK_CHECKLIST, null, Set.of("steps"), Set.of("steps")),
+            Arguments.of(AiConnection.Feature.SUBMISSION_REVIEW, null, Set.of("comment"), Set.of("comment")),
+            Arguments.of(AiConnection.Feature.WEEKLY_REVIEW, null, Set.of("comment"), Set.of("comment")),
+            Arguments.of(AiConnection.Feature.CHATBOT, null, Set.of("reply","actionTargets","suggestions","inScope"), Set.of("reply","actionTargets","suggestions","inScope")),
+            Arguments.of(AiConnection.Feature.FREELANCE_DRAFT, null, Set.of("style"), Set.of("style")));
+    }
+
+    @ParameterizedTest @MethodSource("geminiWireSchemas")
+    void sendsClosedFeatureSchemasToGemini(AiConnection.Feature feature, Map<String,Object> schema,
+                                         Set<String> fields, Set<String> mandatoryFields) {
+        var ai=client((request,maxBytes)->{
+            JsonNode config=JSON.readTree(readBodyString(request)).path("generationConfig");
+            assertEquals("application/json",config.path("responseMimeType").asString());
+            assertEquals(2048,config.path("maxOutputTokens").asInt());
+            JsonNode sent=config.path("responseJsonSchema");
+            assertEquals("object",sent.path("type").asString());
+            assertTrue(sent.path("additionalProperties").isBoolean());
+            assertFalse(sent.path("additionalProperties").asBoolean());
+            assertEquals(fields,Set.copyOf(sent.path("properties").propertyNames()));
+            var required=new HashSet<String>();
+            for(JsonNode field:sent.path("required")) required.add(field.asString());
+            assertEquals(mandatoryFields,required);
+            // Even a transport success with bad business content must go through the caller's check.
+            return gemini("{\"fabricated\":true}",true);
+        });
+        Predicate<JsonNode> contract=node->AiJsonContract.only(node,fields);
+        var result=schema==null
+            ?ai.generate(feature,"synthetic-actor","demo","synthetic",()->{},contract)
+            :ai.generate(feature,"synthetic-actor","demo","synthetic",()->{},schema,contract);
+        assertEquals("INVALID_RESPONSE",result.status());
+        assertFalse(result.generated());
+        assertEquals(1,calls.get());
+        assertEquals(31L,usage.recent().getFirst().inputTokens());
+    }
+
+    @Test void geminiSchemaIsCountedWithinUnchangedTokenBudget() {
+        env.withProperty("app.ai.connection.project-token-units-per-minute","2100");
+        assertEquals("QUOTA",run(client((req,max)->{throw new AssertionError("Quota must block the wire call");})).status());
+        assertEquals(0,calls.get());
+    }
     @ParameterizedTest @ValueSource(ints={429,500,503})
     void providerErrorsAreNotRetriedAndUseJavaWhenOllamaIsOff(int status) {
         assertEquals("HTTP_"+status,run(client((r,m)->new AiConnection.WireResponse(status,"private provider error"))).status());
@@ -89,6 +139,7 @@ class AiConnectionTest {
             if(calls.get()==1) { nanos.addAndGet(12_000_000_000L); return new AiConnection.WireResponse(status,""); }
             assertTrue(r.timeout().orElseThrow().toMillis()<=8000);
             assertTrue(readBodyString(r).contains("num_predict"));
+            assertFalse(readBodyString(r).contains("responseJsonSchema"));
             return ollamaSuccess();
         });
         assertEquals("ollama",run(c).provider()); assertEquals(2,calls.get());
@@ -140,7 +191,7 @@ class AiConnectionTest {
         env.withProperty("app.ai.connection.project-rpm","1");
         var c=client((r,m)->new AiConnection.WireResponse(429,""));
         assertEquals("HTTP_429",c.generate(AiConnection.Feature.CHATBOT,"chat-user","role","chat",()->{},CONTRACT).status());
-        assertEquals("QUOTA",run(c).status()); assertEquals(1,calls.get());
+        assertEquals("QUOTA",run(c).status()); assertEquals("QUOTA",c.generate(AiConnection.Feature.FREELANCE_DRAFT,"freelance-user","role","freelance",()->{},CONTRACT).status()); assertEquals(1,calls.get());
     }
     @ParameterizedTest @ValueSource(strings={"project-rpd","model-rpm","model-rpd","user-rpm"})
     void configuredRequestLimitsAreEnforcedAcrossFeatures(String key) {

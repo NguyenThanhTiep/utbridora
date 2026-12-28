@@ -25,7 +25,7 @@ class ReviewDraftContextTest {
             return new AiConnection.WireResponse(200,"{\"candidates\":[{\"content\":{\"parts\":[{\"text\":"+new tools.jackson.databind.ObjectMapper().writeValueAsString(content)+"}]}}]}");
         });
     }
-    AiWorkflowAssistService service(AiConnection connection){return new AiWorkflowAssistService(mock(JdbcTemplate.class),access,connection);}
+    AiWorkflowAssistService service(AiConnection connection){return new AiWorkflowAssistService(mock(JdbcTemplate.class),access,connection, org.mockito.Mockito.mock(vn.utbridora.auth.modules.internship.ai.StudentAssistAccess.class));}
     AiReviewDraftAccess.SubmissionContent content(int version){return new AiReviewDraftAccess.SubmissionContent("Task","Requirements",version,"Synthetic note",false);}
     @Test void mismatchedSubmissionVersionRejectsBeforeCallingProvider() {
         when(access.submission(auth,id)).thenReturn(content(2));

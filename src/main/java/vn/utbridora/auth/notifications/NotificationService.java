@@ -58,6 +58,7 @@ public class NotificationService {
     }
     private Item item(Authentication auth,Map<String,Object> n){return new Item(str(n,"id"),str(n,"category"),str(n,"title"),str(n,"message"),time(n,"created_at"),time(n,"read_at"),num(n,"version"),access.current(auth,n),str(n,"school_org_id"),str(n,"enterprise_org_id"),str(n,"term_id"),emailState(n));}
     private String emailState(Map<String,Object> n){
+        if(str(n,"event_key")!=null&&str(n,"event_key").startsWith("WEEKLY_FRIDAY:"))return "IN_APP_ONLY";
         List<String> states;
         if("ORG".equals(n.get("source_type")))states=jdbc.queryForList("SELECT state FROM org_notification_outbox WHERE id=?",String.class,n.get("source_id"));
         else if("NETWORK".equals(n.get("source_type")))states=jdbc.queryForList("SELECT o.state FROM org_notification_outbox o JOIN network_notification_recipients r ON r.outbox_id=o.id WHERE r.notification_id=? ORDER BY o.created_at,o.id LIMIT 1",String.class,n.get("source_id"));

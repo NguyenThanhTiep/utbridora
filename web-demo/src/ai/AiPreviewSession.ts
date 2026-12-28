@@ -11,8 +11,9 @@ export class AiPreviewSession<T> {
   preview?: {result: T; fields: Record<string, string>};
   syncScope(scope: string) { if (this.scope !== scope) {this.cancel(); this.scope = scope;} }
   cancel() {this.sequence++; this.controller?.abort(); this.busy = false; this.preview = undefined; this.error = ''; this.applied.clear();}
-  begin(baseline: Record<string, string>): PreviewTicket {
-    this.cancel(); this.baseline = {...baseline}; this.controller = new AbortController(); this.busy = true;
+  begin(baseline: Record<string, string>, keepPreview=false): PreviewTicket {
+    const previous=keepPreview?this.preview:undefined;
+    this.cancel(); this.preview=previous; this.baseline = {...baseline}; this.controller = new AbortController(); this.busy = true;
     return {scope: this.scope, sequence: this.sequence, signal: this.controller.signal};
   }
   active(ticket: PreviewTicket) {return ticket.scope === this.scope && ticket.sequence === this.sequence && !ticket.signal.aborted;}

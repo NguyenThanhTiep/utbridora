@@ -47,5 +47,7 @@ export function academicTermScopeLabel(termCode: string): string {
   const years = /^utb-synth-.*-(\d{4})-(\d{4})$/i.exec(termCode);
   if (years && Number(years[2]) === Number(years[1]) + 1) return `Kỳ thực tập ${years[1]}–${years[2]}`;
   const { name } = academicTermDisplay({ termCode });
+  // Keep a readable custom term label; a list must not replace it with a generic caption.
+  if (name === termCode && /\s/u.test(termCode)) return termCode.trim();
   return name === termCode ? 'Kỳ thực tập' : name;
 }

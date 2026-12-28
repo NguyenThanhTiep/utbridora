@@ -30,10 +30,17 @@ class WeeklyDraftTimelineTest {
     }
     private WeeklyDraftTimeline timeline(String now) {return new WeeklyDraftTimeline(jdbc,Clock.fixed(Instant.parse(now),ZoneOffset.UTC));}
     private Map<String,Object> event(String kind,String at,String title) {return Map.of("assignment_id","assignment-1","title",title,"event_kind",kind,"event_at",Instant.parse(at),"version_no",1);}
+    @Test void futureEventsAreExcludedAtIncidentTime() {
+        history=List.of(event("STARTED","2026-12-22T06:51:10Z","Observed"),
+                        event("ACCEPT","2026-12-22T06:51:11Z","Future"));
+        var draft=timeline("2026-12-22T06:51:10Z").draft(student,CASE,LocalDate.parse("2026-12-21"));
+        assertEquals(1,draft.eventCount());
+        assertFalse(draft.completedWork().contains("Future"));
+    }
     @ParameterizedTest @ValueSource(strings={"2026-12-14","2026-12-21","2026-12-28","2027-01-04","2026-11-30"})
     void selectedWeekHasVietnamMidnightHalfOpenWindowAndExistingTuesdayDeadline(String selected) {
         LocalDate week=LocalDate.parse(selected);
-        var draft=timeline("2026-12-20T10:00:00Z").draft(student,CASE,week);
+        var draft=timeline("2027-02-01T10:00:00Z").draft(student,CASE,week);
         assertEquals(selected,draft.suggestedWeekStart());
         assertEquals(week.plusDays(8).atTime(23,59,59).atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant(),draft.dueAt());
         verify(jdbc).queryForList(WeeklyDraftTimeline.EVENTS,CASE.toString(),"student",week.atStartOfDay().minusHours(7),week.plusWeeks(1).atStartOfDay().minusHours(7));

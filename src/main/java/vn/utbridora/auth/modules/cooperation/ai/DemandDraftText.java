@@ -7,10 +7,22 @@ import java.util.regex.*;
 final class DemandDraftText {
     private DemandDraftText() {}
     record Parts(boolean structured,String clean,String description,String benefits) {}
+    record Intent(boolean skills,boolean majors) {}
+    private static boolean instruction(String folded){return folded.matches("(?:ky nang ban tu goi y|goi y them ky nang phu hop|goi y nganh phu hop|chi dung nhung ky nang toi da neu|khong goi y them)[.!]?");}
+    static Intent intent(String source){
+        boolean skills=false,majors=false,denied=false;
+        for(String line:source.split("\\R")){
+            String s=DemandDraftFacts.fold(line.strip()).replaceFirst("[.!]$","");
+            if(s.equals("chi dung nhung ky nang toi da neu")||s.equals("khong goi y them"))denied=true;
+            if(s.equals("ky nang ban tu goi y")||s.equals("goi y them ky nang phu hop"))skills=true;
+            if(s.equals("goi y nganh phu hop"))majors=true;
+        }
+        return new Intent(skills&&!denied,majors&&!denied);
+    }
     static Parts split(String source){
         var clean=new ArrayList<String>();for(String line:source.replace("\r","").split("\n")){
             String s=DemandDraftFacts.fold(line.strip());
-            if(s.matches("(?:hay viet lai chuyen nghiep|goi y them cho toi|chon luon ky nang phu hop|dien cac truong giup toi|tao noi dung tren thanh nhu cau thuc tap)[.!]?")||s.matches("goi y luon nganh hoc va thoi gian thuc tap[.!]?"))continue;
+            if(instruction(s)||s.matches("(?:hay viet lai chuyen nghiep|goi y them cho toi|chon luon ky nang phu hop|dien cac truong giup toi|tao noi dung tren thanh nhu cau thuc tap)[.!]?")||s.matches("goi y luon nganh hoc va thoi gian thuc tap[.!]?"))continue;
             clean.add(line.stripTrailing());
         }
         String text=String.join("\n",clean).strip();var work=new ArrayList<String>();var benefits=new ArrayList<String>();boolean structured=false;String section="other";

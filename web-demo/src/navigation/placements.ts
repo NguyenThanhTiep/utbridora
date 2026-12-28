@@ -1,6 +1,6 @@
 import type {ScreenId} from './catalog';
 export type Audience='personal'|'student'|'school'|'enterprise'|'admin';
-export type Surface='sidebar'|'personal'|'notifications'|'detail'|'container'|'tab';
+export type Surface='sidebar'|'personal'|'notifications'|'detail'|'container'|'tab'|'supplementary';
 export type Placement={group:string;audiences:readonly Audience[];surface:Surface;note?:string};
 // Phase-2 mapping; routes and business policies remain owned by their modules.
 export const groupTitles:Record<string,string>={
@@ -26,6 +26,7 @@ export const placements:Record<ScreenId,Placement>={
   "conversation":{"group":"internship","audiences":["personal","student","school","enterprise","admin"],"surface":"detail","note":"Owner access is checked by the existing conversation API."},
   "screening":{"group":"opportunities","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Case visibility is checked by the existing screening API."},
   "freelance":{"group":"opportunities","audiences":["personal","student","school","enterprise","admin"],"surface":"sidebar","note":"Project and Agreement commands retain their owner guards."},
+  "delivery-operations":{"group":"operations","audiences":["admin"],"surface":"supplementary","note":"Existing DELIVERY_OPERATE endpoint rechecks every read and retry."},
  "community-reviews-admin":{"group":"review","audiences":["admin"],"surface":"sidebar","note":""},
  "public-articles-admin":{"group":"review","audiences":["admin"],"surface":"sidebar","note":""},
   "network-connections":{"group":"partners","audiences":["school","enterprise"],"surface":"sidebar","note":""},
@@ -84,7 +85,7 @@ export const childDestinations:readonly {id:string;screen:ScreenId;title:string;
   {"id":"enterprise:overview","screen":"demands","title":"Tổng quan","href":"/enterprise/overview","placement":{"group":"overview","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:verifications","screen":"demands","title":"Xác minh theo trường","href":"/enterprise/verifications","placement":{"group":"partners","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:demands","screen":"demands","title":"Nhu cầu thực tập","href":"/enterprise/demands","placement":{"group":"opportunities","audiences":["enterprise"],"surface":"sidebar"}},
-  {"id":"enterprise:statistics","screen":"demands","title":"Thống kê bảo mật","href":"/enterprise/statistics","placement":{"group":"reports","audiences":["enterprise"],"surface":"sidebar"}},
+  {"id":"enterprise:statistics","screen":"demands","title":"Thống kê ứng viên","href":"/enterprise/statistics","placement":{"group":"opportunities","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:cooperations","screen":"demands","title":"Hợp tác","href":"/enterprise/cooperations","placement":{"group":"partners","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:proposals","screen":"demands","title":"Ứng viên đề xuất","href":"/enterprise/proposals","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},
   {"id":"enterprise:placements","screen":"demands","title":"Tiếp nhận thực tập","href":"/enterprise/placements","placement":{"group":"internship","audiences":["enterprise"],"surface":"sidebar"}},

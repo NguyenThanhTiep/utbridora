@@ -89,6 +89,9 @@ public class AiTaskPlannerService {
         List<PendingReview> pendingReviews
     ) {}
 
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @org.springframework.beans.factory.annotation.Qualifier("onboardingClock")
+    private Clock clock = Clock.systemUTC();
     private final JdbcTemplate jdbc;
     private final WorkspaceRuntime runtime;
     private final WorkspaceAuthority authority;
@@ -263,7 +266,7 @@ public class AiTaskPlannerService {
         if (!"MENTOR".equals(assignment.kind()) || !core.holdOrganization(auth,scopeInfo.enterpriseOrgId().toString(),Role.ENTERPRISE,"internship:enterprise:task_write")) throw new WorkspaceRuleException(DENIED);
         var scope=new WorkspaceScope(scopeInfo.enterpriseOrgId(),scopeInfo.schoolOrgId(),scopeInfo.termId());
         var term=terms.findById(scopeInfo.termId().toString()).orElseThrow(()->new WorkspaceRuleException(NOT_FOUND));
-        if (term.status()!=TermReferencePort.Status.ACTIVE || !term.schoolOrgId().equals(scope.schoolOrgId().toString()) || term.startDate()==null || term.endDate()==null || term.endDate().isBefore(LocalDate.now(TaskRoadmap.ZONE))) throw new WorkspaceRuleException(STATE_CONFLICT);
+        if (term.status()!=TermReferencePort.Status.ACTIVE || !term.schoolOrgId().equals(scope.schoolOrgId().toString()) || term.startDate()==null || term.endDate()==null || term.endDate().isBefore(LocalDate.now(clock.withZone(TaskRoadmap.ZONE)))) throw new WorkspaceRuleException(STATE_CONFLICT);
         var visible=visibleSnapshot==null?runtime.groupRoster(auth,groupId).members().stream().map(m->m.caseId()).toList():new ArrayList<>(visibleSnapshot);
         if(requested!=null && requested.stream().anyMatch(Objects::isNull))throw new IllegalArgumentException("Danh sách sinh viên không hợp lệ.");
         var ids=requested==null?visible:List.copyOf(requested);
@@ -277,7 +280,7 @@ public class AiTaskPlannerService {
             if(!c.schoolOrgId().equals(scope.schoolOrgId()) || !c.enterpriseOrgId().equals(scope.enterpriseOrgId()) || !c.termId().equals(scope.termId())
                 || !p.studentUserId().equals(c.studentUserId().toString()) || !p.schoolOrgId().equals(scope.schoolOrgId().toString())
                 || !p.enterpriseOrgId().equals(scope.enterpriseOrgId().toString()) || !p.termId().equals(scope.termId().toString())) throw new WorkspaceRuleException(SCOPE_MISMATCH);
-            if(!InternshipActivityPolicy.hasRequiredStateAndStartTime(c.state(),p.state(),p.effectiveAt(),Instant.now()) || p.approvedAt()==null || p.approvedAt().isAfter(Instant.now()) || p.startDate()==null || p.endDate()==null) throw new WorkspaceRuleException(STATE_CONFLICT);
+            if(!InternshipActivityPolicy.hasRequiredStateAndStartTime(c.state(),p.state(),p.effectiveAt(),clock.instant()) || p.approvedAt()==null || p.approvedAt().isAfter(clock.instant()) || p.startDate()==null || p.endDate()==null) throw new WorkspaceRuleException(STATE_CONFLICT);
             if(p.startDate().isAfter(from))from=p.startDate();
             if(p.endDate().isBefore(until))until=p.endDate();
             versions.put(id,c.version()+":"+p.version()+":"+term.version());
@@ -435,7 +438,7 @@ public class AiTaskPlannerService {
 
         List<TaskAlert> dueAlerts = new ArrayList<>();
         List<PendingReview> pendingReviews = new ArrayList<>();
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         Instant soonCutoff = now.plus(Duration.ofHours(48));
         var taskRows = jdbc.queryForList("""
             SELECT t.id AS task_id, t.title, t.due_at, a.case_id, a.state
@@ -528,7 +531,7 @@ public class AiTaskPlannerService {
             JOIN internship_tasks t ON t.id = a.task_id
             WHERE t.group_id = ?
             """, groupId.toString());
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         for (var r : rows) {
             UUID caseId = UUID.fromString(r.get("case_id").toString());
             int[] w = map.computeIfAbsent(caseId, k -> new int[7]);

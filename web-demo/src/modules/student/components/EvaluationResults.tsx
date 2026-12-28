@@ -4,7 +4,7 @@ import { EmptyState, Icon, LoadingState } from '../../../components';
 import { accessLost, workflowRead } from '../../internship/workflow-api';
 import { uuidPattern } from '../../internship/workflow';
 import { getMyResult } from '../api';
-import { useMyInternshipCases } from '../my-cases';
+import { useMyInternshipCases,myInternshipCaseLabel } from '../my-cases';
 import { dateTime } from '../preferences';
 import { StudentIcon, StudentNote } from './StudentUI';
 import type { EvaluationDto, StudentResultDto } from '../types';
@@ -91,7 +91,7 @@ export function EvaluationResults({ userId }: { userId: string }) {
       : choices.length === 0 ? <EmptyState icon="briefcase" title="Chưa có hồ sơ thực tập" description="Chưa có hồ sơ thực tập mà bạn được phép xem." />
       : <>
         {choices.length > 1 && <label>Hồ sơ thực tập<select value={caseId} onChange={event => setCaseId(event.target.value)}>
-          <option value="" disabled>Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}</select></label>}
+          <option value="" disabled>Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>{myInternshipCaseLabel(items?.find(item=>item.caseId===id),id)}</option>)}</select></label>}
         <div role="region" aria-label="Kết quả đánh giá" aria-live="polite">
           {!caseId ? <p className="muted">Chọn hồ sơ thực tập để xem kết quả.</p>
             : error ? <p className="student-error-note" role="alert">{error}</p>

@@ -77,8 +77,8 @@ class DemandDraftStructuredTest {
         if(provider.equals("ollama"))env.withProperty("app.ai.connection.ollama-enabled","true").withProperty("app.ai.connection.ollama-measured-ms","100");
         var connection=provider.equals("java")?vn.utbridora.auth.ai.AiTestConnections.disabled():vn.utbridora.auth.ai.AiTestConnections.create(env,(q,b)->{
             String content="{\"title\":\"Chuyên viên phân tích hóa chất và kiểm soát môi trường\",\"phrasing\":{\"description\":\"FORMAL\"}}";
-            if(provider.equals("ollama"))return new vn.utbridora.auth.ai.AiConnection.WireResponse(200,tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(Map.of("message",Map.of("content",content))));
-            return DemandDraftServiceTest.wire(content);
+            if(provider.equals("ollama"))return new vn.utbridora.auth.ai.AiConnection.WireResponse(200,tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(Map.of("message",Map.of("content",DemandDraftServiceTest.referenceFixture(q,content)))));
+            return DemandDraftServiceTest.wire(q,content);
         });
         var r=new DemandDraftService(a,connection).preview(actor,"org",new DemandDraftModels.Request(scope,D01));
         assertEquals(provider.equals("java")?"local-java":provider,r.mode());assertEquals("2027-01-11",r.fields().get("startDate"));assertEquals(2,r.majorCodes().size());assertEquals(2,r.required().size());assertEquals(2,r.preferred().size());assertTrue(r.fields().get("benefits").contains("ăn trưa"));assertFalse(r.fields().get("description").contains("Hạn tuyển:"));

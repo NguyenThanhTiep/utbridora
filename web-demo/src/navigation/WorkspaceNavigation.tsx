@@ -6,8 +6,9 @@ import {isScreenId} from './catalog';
 import type {NavigationGroup,NavigationNode} from './model';
 import type {useNavigation} from './useNavigation';
 import './navigation.css';
+import {enterpriseScopeMatches} from './enterpriseMenu';
 
-const icons:Record<string,string>={overview:'grid',profile:'user',opportunities:'briefcase',students:'users',partners:'building',internship:'calendar',reports:'activity',organization:'building',accounts:'users',review:'shield',audit:'activity',catalogue:'layers'};
+const icons:Record<string,string>={overview:'grid',profile:'user',opportunities:'briefcase',students:'users',partners:'building',internship:'calendar',tracking:'activity',evaluation:'graduation',reports:'activity',organization:'building',accounts:'users',review:'shield',audit:'activity',catalogue:'layers'};
 const sidebarStyles = {
   school: { className: 'portal-navigation is-school is-grouped', label: 'CỔNG NHÀ TRƯỜNG' },
   enterprise: { className: 'portal-navigation is-enterprise', label: 'CỔNG DOANH NGHIỆP' },
@@ -17,6 +18,7 @@ const sidebarStyles = {
   personal: { className: '', label: 'KHÔNG GIAN CỦA BẠN' },
 };
 export function nodeActive(node:NavigationNode,route:ViewRoute):boolean {
+  if(node.screen==='audit'&&route.screen==='matching-statistics')return !!node.route;
   if(node.screen!==route.screen||!node.route)return false;
   if(node.screen==='school'||node.screen==='demands')return (node.route.portalPage??'overview')===(route.portalPage??'overview');
   if(node.screen==='internship')return node.id==='internship:overview'||(node.route.section??'overview')===(route.section??'overview');
@@ -64,6 +66,18 @@ export function NavigationScopeStatus({navigation}:{navigation:ReturnType<typeof
     {navigation.errors.length>0?<><p role="alert">{navigation.errors.some(e=>!e.denied)?'Chưa tải được một số phạm vi. Các mục liên quan chưa sẵn sàng.':'Một số quyền đã thay đổi. Hãy tải lại phạm vi.'}</p><button type="button" onClick={navigation.refresh}>Tải lại phạm vi</button></>
       :loading&&<p role="status">Đang kiểm tra phạm vi…</p>}
   </div>;
+}
+export function EnterpriseAssignmentNotice({navigation,route,go}:{navigation:ReturnType<typeof useNavigation>;route:ViewRoute;go:(route:ViewRoute)=>void}){
+  const selected=navigation.assignments.find(item=>item.id===navigation.selectedAssignmentId);
+  if(navigation.audience==='enterprise'&&route.screen==='demands'&&(route.portalPage??'overview')==='overview'&&selected&&!enterpriseScopeMatches(selected.scope,navigation.context))
+    return <section className="panel stack" aria-label="Phân công và bộ lọc tổng quan"><strong>Trường hoặc kỳ đang xem nằm ngoài phân công làm việc đã chọn.</strong>
+      <p>Bộ lọc này chỉ thay đổi số liệu tổng quan. Phân công {selected.kind==='MENTOR'?'Mentor':'HR'} của bạn vẫn được giữ nguyên.</p>
+      <div><button type="button" className="secondary" onClick={()=>go(view('internship',{section:'overview'}))}>Về {selected.kind==='MENTOR'?'Nhóm được giao':'Tổng quan HR'}</button></div></section>;
+  const noScope=navigation.audience==='enterprise'&&navigation.model.supplementary.some(n=>n.id==='internship'&&n.status==='no-scope');
+  if(!noScope||route.screen!=='demands'||(route.portalPage??'overview')!=='overview')return null;
+  return <section className="panel stack" aria-label="Phân công thực tập"><strong>Chưa có phân công HR hoặc Mentor phù hợp trong phạm vi đang xem.</strong>
+    <p>Quyền cấp phân công và phân công làm việc là hai phạm vi riêng. Bạn vẫn có thể dùng các chức năng doanh nghiệp được cấp quyền; để làm việc với đợt hoặc nhóm, hãy kiểm tra phân công hiện hành.</p>
+    <div><button type="button" className="secondary" onClick={()=>go(view('internship',{section:'overview'}))}>Kiểm tra phân công</button></div></section>;
 }
 export function ContextualNavigation({items,route,go}:{items:NavigationNode[];route:ViewRoute;go:(route:ViewRoute)=>void}){
   const visible=items.filter(n=>n.status==='entry'&&n.route&&(

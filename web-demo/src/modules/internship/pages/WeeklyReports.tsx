@@ -1,3 +1,5 @@
+import {useBrowserRouting} from '../../../routing/BrowserRouting';
+import {readRoute} from '../../../routing/routes';
 import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPreview';
 import {caseStateLabel} from '../displayLabels';
 import { DateInput } from '../../../ui/DateInput';
@@ -32,6 +34,8 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
   contextId?: string; groupId?: string; caseIds?: string[]; student: boolean; mentor: boolean; denied: () => void;
 }) {
   const focusedCase=useNoticeFocus('case');
+  const browserRoute=useBrowserRouting()?.route||readRoute(location.pathname,location.search,location.hash);
+  const focusedWeek=browserRoute.kind==='workspace'?browserRoute.weekStart:undefined;
   const [caseLabels,setCaseLabels]=useState<Record<string,string>>({});
   const [caseIdentities,setCaseIdentities]=useState<Record<string,StudentIdentity>>({});
   const guided = !student && !!groupId;
@@ -215,7 +219,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
       </details>
     )}
 
-    {activeCase && (student ? <StudentWeeklyReports key={activeCase} caseId={activeCase} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} onSharingChange={setSharing} scopeBlocked={lookupBusy||choicesBusy}/> :
+    {activeCase && (student ? <StudentWeeklyReports key={activeCase} caseId={activeCase} initialWeek={focusedCase===activeCase?focusedWeek:undefined} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} onSharingChange={setSharing} scopeBlocked={lookupBusy||choicesBusy}/> :
       <ReportList
         key={activeCase}
         caseId={activeCase}

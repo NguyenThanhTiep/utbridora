@@ -11,7 +11,7 @@ export type ViewRoute = {
   studentTab?: StudentResponseTab; capabilityTab?: CapabilityTab; detailId?: string; caseId?: string;
   followup?: 'policy' | 'quality' | 'close';
   notificationFocus?: 'assignment' | 'meeting' | 'case' | 'result'; notificationFocusId?: string;
-  notificationTab?: 'network';
+  notificationTab?: 'network'; weekStart?: string;
   ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT'|'FREELANCE_APPLICATION';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
   orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; planId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
@@ -20,7 +20,7 @@ export type ViewRoute = {
 export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen;communityReview?:true} | {kind:'not-found'};
 const screenPaths:Record<string,string> = {
   freelance:'/freelance', screening:'/tuyen-chon', onboarding:'/onboarding', account:'/tai-khoan', 'admin-overview':'/admin/overview', users:'/admin/users', organizations:'/admin/organizations',
-  audit:'/admin/audit', 'matching-statistics':'/admin/matching-statistics', delegations:'/workspace/delegations',
+  audit:'/admin/audit', 'matching-statistics':'/admin/matching-statistics', 'delivery-operations':'/admin/mail-deliveries', delegations:'/workspace/delegations',
   'community-reviews-admin':'/admin/community-reviews',
   'public-articles-admin':'/admin/articles',
   'assignment-management':'/workspace/assignments', 'school-preferences':'/school/preferences',
@@ -40,7 +40,7 @@ const opaqueId=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;
 export const view = (screen:string, options:Omit<ViewRoute,'kind'|'screen'> = {}):ViewRoute => ({kind:'workspace',screen,...options});
 export function routeHref(route:AppRoute):string {
   const base=routeBaseHref(route);
-  return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId:base;
+  return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId+(route.screen==='student-reports'&&route.notificationFocus==='case'&&validReportWeek(route.weekStart)?'&weekStart='+route.weekStart:''):base;
 }
 function routeBaseHref(route:AppRoute):string {
   if(route.kind==='organization-member')return '/onboarding/member-invitations/'+route.id;
@@ -86,9 +86,11 @@ function routeBaseHref(route:AppRoute):string {
 /** Only known internal destinations are accepted. No redirect URL or token is read from query parameters. */
 export function readRoute(pathname:string, search='', hash=''):AppRoute {
   const route=readBaseRoute(pathname,search),focus=new URLSearchParams(hash.replace(/^#/,''));
+  if(route.kind==='workspace'&&route.screen==='student-reports'&&focus.size===2&&focus.has('case')&&uuid.test(focus.get('case')||'')&&validReportWeek(focus.get('weekStart')||''))return {...route,notificationFocus:'case',notificationFocusId:focus.get('case')!,weekStart:focus.get('weekStart')!};
   if(route.kind==='workspace'&&focus.size===1){const [key,id]=[...focus.entries()][0];if(['assignment','meeting','case','result'].includes(key)&&uuid.test(id))return {...route,notificationFocus:key as ViewRoute['notificationFocus'],notificationFocusId:id};}
   return route;
 }
+function validReportWeek(value?:string){if(!value||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.getUTCDay()===1&&d.toISOString().slice(0,10)===value;}
 function readBaseRoute(pathname:string, search=''):AppRoute {
   const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname,q=new URLSearchParams(search);
   if(path==='/workspace/permissions'){

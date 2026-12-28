@@ -14,6 +14,9 @@ import vn.utbridora.auth.modules.internship.integration.PlacementLifecycleConsum
 public class PlacementInbox implements PlacementLifecycleConsumer {
     private final JdbcTemplate jdbc;private final PlacementReadPort source;
     private final TransactionTemplate transactions;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @org.springframework.beans.factory.annotation.Qualifier("onboardingClock")
+    private java.time.Clock clock = java.time.Clock.systemUTC();
     public PlacementInbox(JdbcTemplate jdbc,PlacementReadPort source,PlatformTransactionManager manager) {
         this.jdbc=jdbc;this.source=source;this.transactions=new TransactionTemplate(manager);
         this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -39,12 +42,12 @@ public class PlacementInbox implements PlacementLifecycleConsumer {
         var old=rows.isEmpty()?null:rows.getFirst();
         long previous=old==null?-1:((Number)old.get("last_applied_version")).longValue();
         if(e.aggregateVersion()<=previous) {record(e,previous,"ACK_STALE");return result(e,"ACK_STALE",previous,"STALE");}
-        if(Set.of("APPROVED","ACTIVE","COMPLETED").contains(p.state()) && (p.approvedAt()==null || p.approvedAt().isAfter(java.time.Instant.now())))
+        if(Set.of("APPROVED","ACTIVE","COMPLETED").contains(p.state()) && (p.approvedAt()==null || p.approvedAt().isAfter(clock.instant())))
             return result(e,"REJECT",null,"STATE_CONFLICT");
-        if(p.state().equals("ACTIVE") && p.effectiveAt().isAfter(java.time.Instant.now())) return result(e,"RETRY",null,"STATE_CONFLICT");
+        if(p.state().equals("ACTIVE") && p.effectiveAt().isAfter(clock.instant())) return result(e,"RETRY",null,"STATE_CONFLICT");
         String state=switch(p.state()) {
             case "APPROVED"->p.approvedAt()==null?null:"WAITING_START";
-            case "ACTIVE"->p.approvedAt()==null?null:!p.effectiveAt().isAfter(java.time.Instant.now())?"IN_PROGRESS":"WAITING_START";
+            case "ACTIVE"->p.approvedAt()==null?null:!p.effectiveAt().isAfter(clock.instant())?"IN_PROGRESS":"WAITING_START";
             case "CANCELLED"->old!=null && Set.of("IN_PROGRESS","TERMINATED").contains(old.get("state"))?"TERMINATED":"CANCELLED";
             case "COMPLETED"->"COMPLETED";default->null;
         };

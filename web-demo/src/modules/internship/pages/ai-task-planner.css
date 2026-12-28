@@ -691,3 +691,170 @@
 #root#root .ai-planner .ai-roadmap-members > strong { width: 100%; }
 #root#root .ai-planner .ai-roadmap-members label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid #d4e3e9; border-radius: 16px; background: #fff; }
 #root#root .ai-planner .ai-roadmap-members input { width: auto; margin: 0; }
+
+/* AI-04 task suggestions. Scoped to the planner; no changes to chat or task commands. */
+#root#root .ai-planner .ai-planner-header small { display: inline-block; margin-top: 5px; color: #d3f2ec; font-size: 12px; }
+#root#root .ai-planner .ai-planner-header:has(> .ai-planner-close) { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+#root#root .ai-planner .ai-planner-writing textarea { font-family: inherit; font-size: 14px; line-height: 1.7; }
+#root#root .ai-planner .ai-planner-modes {
+  display: flex; flex-wrap: wrap; gap: 4px; width: fit-content; max-width: 100%;
+  padding: 5px; border: 1px solid #d9e9e8; border-radius: 13px; background: #edf5f4;
+}
+#root#root .ai-planner .ai-planner-modes > button {
+  min-height: 42px; padding: 10px 18px; border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: #48616c; box-shadow: none; font-size: 14px;
+}
+#root#root .ai-planner .ai-planner-modes > button[aria-pressed='true'] {
+  background: #fff; border-color: #cde2df; color: #076d62; box-shadow: 0 2px 5px #124e4310;
+}
+#root#root .ai-planner .ai-suggestions {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  min-width: 0; overflow: hidden; border: 1px solid #c7e3de; border-radius: 18px;
+  background: #f4f9f8; box-shadow: 0 4px 16px #184c4010;
+}
+#root#root .ai-planner .ai-suggestions-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 22px 24px; border-bottom: 1px solid #dbeae7; background: #fff;
+}
+#root#root .ai-planner .ai-suggestions-heading { display: flex; align-items: center; gap: 13px; min-width: 0; }
+#root#root .ai-planner .ai-suggestions-icon {
+  display: grid; place-items: center; flex: none; width: 44px; height: 44px;
+  border: 1px solid #c5e7df; border-radius: 13px; background: #eaf7f2; color: #07806b;
+}
+#root#root .ai-planner .ai-suggestions-heading h4 { margin: 0 0 5px; color: #153f46; font-size: 18px; line-height: 1.4; }
+#root#root .ai-planner .ai-suggestions-heading p { margin: 0; color: #526c77; font-size: 13px; line-height: 1.6; }
+#root#root .ai-planner .ai-suggestions-source {
+  display: inline-flex; flex: none; align-items: center; gap: 6px; max-width: 100%;
+  padding: 7px 11px; border: 1px solid #d6e4e9; border-radius: 999px;
+  background: #f1f6f8; color: #405d6e; font-size: 12px; font-weight: 650;
+}
+#root#root .ai-planner .ai-suggestions-source.is-model { background: #edf8f3; color: #08664e; border-color: #bfe5d5; }
+#root#root .ai-planner .ai-suggestions-content > summary {
+  display: flex; align-items: center; gap: 10px; padding: 18px 24px;
+  color: #244d52; font-size: 14px; list-style: none;
+}
+#root#root .ai-planner .ai-suggestions-content > summary::-webkit-details-marker,
+#root#root .ai-planner .ai-suggestion-extra > summary::-webkit-details-marker { display: none; }
+#root#root .ai-planner .ai-suggestions-content > summary > svg:last-child,
+#root#root .ai-planner .ai-suggestion-extra > summary > svg:last-child { margin-left: auto; flex: none; transition: transform .16s ease; }
+#root#root .ai-planner .ai-suggestions-content[open] > summary > svg:last-child,
+#root#root .ai-planner .ai-suggestion-extra[open] > summary > svg:last-child { transform: rotate(180deg); }
+#root#root .ai-planner .ai-suggestions-count {
+  padding: 4px 9px; border: 1px solid #d9e6e4; border-radius: 7px; background: #fff;
+  color: #587078; font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+#root#root .ai-planner .ai-suggestion-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch; gap: 16px; padding: 0 24px 24px;
+}
+#root#root .ai-planner .ai-suggestion-card {
+  display: flex; flex-direction: column; min-width: 0; padding: 20px;
+  border: 1px solid #d7e5e4; border-radius: 14px; background: #fff; box-shadow: 0 2px 4px #23473e06;
+  overflow-wrap: anywhere;
+}
+#root#root .ai-planner .ai-suggestion-card.is-added { border-color: #92c9b5; background: #fbfefc; }
+#root#root .ai-planner .ai-suggestion-topline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+#root#root .ai-planner .ai-suggestion-number {
+  display: grid; place-items: center; width: 30px; height: 30px; margin-right: auto;
+  border-radius: 9px; background: #edf4f4; color: #456571; font-size: 12px; font-weight: 700;
+}
+#root#root .ai-planner .ai-suggestion-priority { padding: 4px 9px; border-radius: 6px; background: #eef4f7; color: #486576; font-size: 11px; font-weight: 650; }
+#root#root .ai-planner .ai-suggestion-priority.priority-high { background: #fff2df; color: #8c5712; }
+#root#root .ai-planner .ai-suggestion-priority.priority-low { background: #f1f4f6; color: #5c6974; }
+#root#root .ai-planner .ai-suggestion-added { display: inline-flex; align-items: center; gap: 4px; color: #19714f; font-size: 12px; font-weight: 650; }
+#root#root .ai-planner .ai-suggestion-card h5 { margin: 0 0 12px; color: #153e49; font-size: 17px; line-height: 1.5; letter-spacing: -.15px; }
+#root#root .ai-planner .ai-suggestion-description { color: #4c6571; font-size: 13px; line-height: 1.8; }
+#root#root .ai-planner .ai-suggestion-description p { margin: 0 0 10px; white-space: pre-wrap; }
+#root#root .ai-planner .ai-suggestion-description ul { margin: 8px 0 14px; padding-left: 19px; list-style: disc; }
+#root#root .ai-planner .ai-suggestion-description li + li { margin-top: 5px; }
+#root#root .ai-planner .ai-suggestion-description li::marker { color: #55a493; }
+#root#root .ai-planner .ai-suggestion-meta {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; margin: 16px 0;
+  padding: 15px 0; border-top: 1px solid #edf1f2; border-bottom: 1px solid #edf1f2;
+}
+#root#root .ai-planner .ai-suggestion-meta > div { min-width: 0; }
+#root#root .ai-planner .ai-suggestion-meta dt { display: flex; align-items: center; gap: 6px; color: #6a7f87; font-size: 11px; font-weight: 500; }
+#root#root .ai-planner .ai-suggestion-meta dd { margin: 6px 0 0; color: #264a58; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#root#root .ai-planner .ai-suggestion-meta dd > small { display: inline-block; margin-left: 7px; color: #6a7f87; font-size: 10px; font-weight: 400; }
+#root#root .ai-planner .ai-suggestion-people { display: flex; flex-wrap: wrap; gap: 5px; }
+#root#root .ai-planner .ai-suggestion-people > span { padding: 4px 8px; border: 1px solid #dbe9e6; border-radius: 6px; background: #f5faf8; font-size: 12px; }
+#root#root .ai-planner .ai-suggestion-missing { color: #8d5c1c; font-weight: 500; }
+#root#root .ai-planner .ai-suggestion-extra { margin: 0 0 16px; border-radius: 8px; background: #f7fafb; }
+#root#root .ai-planner .ai-suggestion-extra > summary { display: flex; align-items: center; gap: 7px; padding: 11px; list-style: none; color: #3b6372; font-size: 12px; font-weight: 600; }
+#root#root .ai-planner .ai-suggestion-extra > summary small { font-size: 10px; color: #6b7f88; font-weight: 400; }
+#root#root .ai-planner .ai-suggestion-extra > div { padding: 0 12px 12px; color: #49646e; font-size: 12px; line-height: 1.7; }
+#root#root .ai-planner .ai-suggestion-extra h6 { margin: 12px 0 6px; color: #355565; font-size: 12px; }
+#root#root .ai-planner .ai-suggestion-extra ul { margin: 5px 0 10px; padding-left: 16px; }
+#root#root .ai-planner ul.ai-suggestion-checklist { display: grid; gap: 7px; padding: 0; list-style: none; }
+#root#root .ai-planner .ai-suggestion-checklist li { display: flex; gap: 7px; align-items: baseline; }
+#root#root .ai-planner .ai-suggestion-checklist li svg { flex: none; align-self: start; margin-top: 3px; color: #19856d; }
+#root#root .ai-planner .ai-suggestion-extra p { margin: 8px 0 0; }
+#root#root .ai-planner .ai-suggestion-reference { color: #687f88; font-size: 11px; }
+#root#root .ai-planner .ai-suggestion-reason { border-top: 1px solid #e1ebee; padding-top: 10px; }
+#root#root .ai-planner .ai-suggestion-warnings { margin: 0 0 14px; padding: 10px; border: 1px solid #f1dfb6; border-radius: 8px; background: #fffbf0; }
+#root#root .ai-planner .ai-suggestion-warnings p { display: flex; align-items: start; gap: 7px; margin: 0; color: #835818; font-size: 12px; line-height: 1.7; }
+#root#root .ai-planner .ai-suggestion-warnings p + p { margin-top: 6px; }
+#root#root .ai-planner .ai-suggestion-warnings svg { flex: none; margin-top: 3px; }
+#root#root .ai-planner .ai-suggestion-card-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: auto; padding-top: 4px;
+}
+#root#root .ai-planner .ai-suggestion-card-footer > small { flex: 1 1 140px; color: #6a7d85; font-size: 11px; line-height: 1.6; }
+#root#root .ai-planner .ai-suggestion-add {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px;
+  min-height: 42px; padding: 10px 14px; border: 1px solid #0b8876; border-radius: 9px;
+  background: #0b8876; color: #fff; font-size: 12px; font-weight: 650; box-shadow: none;
+}
+#root#root .ai-planner .ai-suggestion-add:hover:not(:disabled) { background: #076b5e; border-color: #076b5e; }
+#root#root .ai-planner .ai-suggestion-add.is-added:disabled { background: #ecf7f0; border-color: #c4e2ce; color: #397052; opacity: 1; cursor: default; }
+#root#root .ai-planner .ai-suggestions-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border-top: 1px solid #dbeae7; background: #fff; }
+#root#root .ai-planner .ai-suggestions-footer > p { display: flex; align-items: start; gap: 8px; flex: 1 1 280px; margin: 0; color: #58717b; font-size: 12px; line-height: 1.7; }
+#root#root .ai-planner .ai-suggestions-footer > p svg { flex: none; margin-top: 2px; color: #20806b; }
+#root#root .ai-planner .ai-suggestions-footer strong { color: #355b60; }
+#root#root .ai-planner .ai-suggestions-footer > div { display: flex; flex-wrap: wrap; gap: 8px; }
+#root#root .ai-planner .ai-suggestions-footer button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 13px; border-radius: 9px; font-size: 12px; }
+#root#root .ai-planner .ai-suggestions-review { border: 1px solid #9acfc1; background: #edf8f3; color: #086650; }
+#root#root .ai-planner .ai-suggestions-review:hover { background: #dff2e9; }
+#root#root .ai-planner section.ai-planner-next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 20px; border: 1px dashed #b8d7d1; border-radius: 14px; background: #f3f9f7; }
+#root#root .ai-planner .ai-planner-next > h4 { display: flex; align-items: center; gap: 8px; width: 100%; color: #2d5a5c; font-size: 15px; }
+#root#root .ai-planner .ai-planner-next > p { width: 100%; padding-bottom: 4px; color: #5c7580; font-size: 13px; line-height: 1.7; }
+#root#root .ai-planner .ai-planner-next > button { min-height: 40px; padding: 9px 13px; border-radius: 9px; font-size: 12px; }
+#root#root .ai-planner .ai-planner-next > div { width: 100%; padding: 14px; border: 1px solid #d8e7e3; border-radius: 10px; background: #fff; }
+#root#root .ai-planner .ai-planner-next > div p { margin: 5px 0 10px; color: #5c7580; font-size: 13px; line-height: 1.7; }
+#root#root .ai-planner .ai-suggestions button:focus-visible,
+#root#root .ai-planner .ai-suggestions summary:focus-visible,
+#root#root .ai-planner .ai-planner-modes button:focus-visible { outline: 3px solid #66baa5; outline-offset: 3px; }
+@container (max-width: 760px) {
+  #root#root .ai-planner .ai-suggestion-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 600px) {
+  #root#root .ai-planner .ai-planner-header,
+  #root#root .ai-planner .ai-planner-header:has(> .ai-planner-close) { position: relative; grid-template-columns: 36px minmax(0, 1fr); align-items: start; padding: 18px 16px; gap: 10px; }
+  #root#root .ai-planner .ai-planner-header > div { min-width: 0; }
+  #root#root .ai-planner .ai-planner-header > button.secondary { grid-column: 2; justify-self: start; min-height: 40px; margin-top: 3px; }
+  #root#root .ai-planner .ai-planner-header:has(> .ai-planner-close) > div { padding-right: 30px; }
+  #root#root .ai-planner .ai-planner-close { position: absolute; top: 12px; right: 12px; }
+}
+@media (max-width: 600px) {
+  #root#root .ai-planner .ai-suggestions-header { padding: 18px 16px; }
+  #root#root .ai-planner .ai-suggestions-heading { align-items: start; gap: 10px; }
+  #root#root .ai-planner .ai-suggestions-heading h4 { font-size: 16px; }
+  #root#root .ai-planner .ai-suggestions-icon { width: 36px; height: 36px; border-radius: 10px; }
+  #root#root .ai-planner .ai-suggestions-content > summary { padding: 15px 16px; gap: 7px; font-size: 12px; }
+  #root#root .ai-planner .ai-suggestions-count { font-size: 10px; padding: 4px 6px; }
+  #root#root .ai-planner .ai-suggestion-grid { gap: 12px; padding: 0 12px 16px; }
+  #root#root .ai-planner .ai-suggestion-card { padding: 16px; }
+  #root#root .ai-planner .ai-suggestion-card h5 { font-size: 16px; }
+  #root#root .ai-planner .ai-suggestion-extra > summary { flex-wrap: wrap; }
+  #root#root .ai-planner .ai-suggestion-card-footer { gap: 10px; }
+  #root#root .ai-planner .ai-suggestion-card-footer > small { flex-basis: 100%; }
+  #root#root .ai-planner .ai-suggestion-add { width: 100%; min-height: 44px; }
+  #root#root .ai-planner .ai-suggestions-footer { padding: 16px; }
+  #root#root .ai-planner .ai-suggestions-footer > div { width: 100%; }
+  #root#root .ai-planner .ai-suggestions-footer button { flex: 1; min-height: 44px; }
+  #root#root .ai-planner .ai-planner-modes { width: 100%; box-sizing: border-box; }
+  #root#root .ai-planner .ai-planner-modes > button { flex: 1; min-height: 44px; padding: 10px 9px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root#root .ai-planner .ai-suggestions summary > svg { transition: none; }
+}

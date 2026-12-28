@@ -13,6 +13,12 @@ public class NotificationTargets {
     public NotificationTargets(NotificationAccess a){access=a;}
     String href(Authentication auth,Map<String,Object> n){
         String resource=str(n,"resource_type"),id=str(n,"resource_id"),user=access.self(auth);UUID.fromString(id);
+        if("CASE".equals(resource)&&str(n,"event_key")!=null&&str(n,"event_key").startsWith("WEEKLY_FRIDAY:")){
+            var c=access.one("SELECT student_user_id FROM internship_cases WHERE id=?",id);
+            if(!user.equals(c.get("student_user_id")))throw failure(404,"RESOURCE_NOT_FOUND");
+            String week=str(n,"event_key").split(":")[2];vn.utbridora.auth.modules.internship.domain.WeeklyReportPolicy.dueAt(java.time.LocalDate.parse(week));
+            return "/thuc-tap/bao-cao-danh-gia#case="+id+"&weekStart="+week;
+        }
         return switch(resource){
             case "SELF" -> "/tai-khoan";
             case "GROUP","FREELANCE_AGREEMENT","FREELANCE_APPLICATION" -> conversation(resource,id);

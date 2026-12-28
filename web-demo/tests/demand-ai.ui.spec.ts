@@ -64,7 +64,7 @@ test('G3A1 apply all collapses only after review and reopens without another pro
   await expect(page.getByRole('region',{name:'So sánh nhu cầu hiện tại và gợi ý'})).toBeVisible();
   await page.getByRole('button',{name:'Giữ ngày trên biểu mẫu',exact:true}).click();
   await expect(page.getByRole('region',{name:'So sánh nhu cầu hiện tại và gợi ý'})).toBeHidden();
-  await expect(page.getByText('Đã điền thành công 7 trường.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Đã áp dụng 7 trường.',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Xem lại gợi ý',exact:true}).click();
   await expect(page.getByRole('region',{name:'So sánh nhu cầu hiện tại và gợi ý'})).toBeVisible();
   await page.getByRole('button',{name:'Đến biểu mẫu chính',exact:true}).click();

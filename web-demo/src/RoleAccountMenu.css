@@ -5,6 +5,28 @@
   flex-shrink: 0;
 }
 
+/* Supplementary Admin destinations stay inside a scrollable account menu. */
+.role-menu-popover.has-sections {
+  display: flex;
+  flex-direction: column;
+  max-height: min(720px, calc(100dvh - 100px));
+}
+.role-menu-popover.has-sections .role-menu-header { flex-shrink: 0; }
+.role-menu-popover.has-sections .role-menu-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.role-menu-extra-section { border-top: 1px solid #e5efed; margin-top: 6px; padding-top: 6px; }
+.role-menu-extra-section > summary {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+  color: #274454; font-size: 13.5px; font-weight: 650; cursor: pointer; border-radius: 10px;
+  list-style: none;
+}
+.role-menu-extra-section > summary::-webkit-details-marker { display: none; }
+.role-menu-extra-section > summary > span { flex: 1; }
+.role-menu-extra-section[open] > summary > .icon:last-child { transform: rotate(180deg); }
+.role-menu-extra-section > summary:hover { background: #f2faf7; }
+.role-menu-extra-section > summary:focus-visible { outline: 2px solid #087b68; outline-offset: -2px; }
+.role-menu-extra-section .role-menu-item small { display: block; margin-top: 3px; font-size: 11px; font-weight: 400; color: #617975; }
+.role-menu-extra-section .role-menu-item[aria-current="page"] { background: #eef8f5; color: #087b68; }
+
 button.portal-role.role-menu-trigger {
   display: inline-flex;
   align-items: center;
