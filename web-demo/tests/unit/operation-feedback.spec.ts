@@ -15,11 +15,29 @@ test.beforeEach(() => {
 test('mutationFeedback skips read methods and inline-handled auth/chat/meeting/preview routes', () => {
   expect(mutationFeedback('/demands', { method: 'GET' })).toBeNull();
   expect(mutationFeedback('/demands', { method: 'HEAD' })).toBeNull();
+  expect(mutationFeedback('/demands', { method: 'OPTIONS' })).toBeNull();
   expect(mutationFeedback('/auth/login', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/auth/logout', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/auth/activity', { method: 'POST' })).toBeNull();
   expect(mutationFeedback('/collaboration/conversations/c1/messages', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/collaboration/conversations/c1/messages/m1/pin', { method: 'POST' })).toBeNull();
   expect(mutationFeedback('/collaboration/conversations/c1/read-cursor', { method: 'PUT' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/open', { method: 'POST' })).toBeNull();
   expect(mutationFeedback('/meetings/m1/join', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/leave', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/end', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/admissions', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/admissions/a1/decision', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/participants/p1/remove', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/presentation-pin', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/meetings/m1/presentation-pin/p1', { method: 'DELETE' })).toBeNull();
   expect(mutationFeedback('/demands/123/preview?draft=1', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/demands/123/resolve', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/demands/123/validate', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/demands/123/export', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/demands/123/check', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/demands/123/handoff-check', { method: 'POST' })).toBeNull();
+  expect(mutationFeedback('/demands/123/readiness', { method: 'POST' })).toBeNull();
 });
 
 test('mutationFeedback classifies titles, Vietnamese resource descriptions, and idempotency keys', () => {
@@ -63,6 +81,13 @@ test('mutationFailed maps uncertain 5xx/in-progress, existing verification, and 
   mutationFailed(op, { status: 503 });
   expect(operationFeedbackStore.getSnapshot()[0].tone).toBe('info');
   expect(operationFeedbackStore.getSnapshot()[0].title).toBe('Chưa xác nhận được kết quả');
+
+  mutationFailed(op, { status: 409, errorCode: 'REQUEST_IN_PROGRESS' });
+  const inProgressSnap = operationFeedbackStore.getSnapshot()[0];
+  expect(inProgressSnap.tone).toBe('info');
+  expect(inProgressSnap.title).toBe('Chưa xác nhận được kết quả');
+  expect(inProgressSnap.description).toContain('Giữ nội dung đang nhập');
+  expect(inProgressSnap.action).toBeUndefined();
 
   mutationFailed(op, { status: 409, errorCode: 'VERIFICATION_ALREADY_OPEN' });
   expect(operationFeedbackStore.getSnapshot()[0].tone).toBe('error');
