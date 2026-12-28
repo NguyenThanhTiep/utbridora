@@ -101,4 +101,46 @@ class CompletenessPolicyQaTest {
         assertEquals("AVAILABILITY_NOT_DECLARED", byCode(inverted).get("AVAILABILITY_DECLARED").reasonCode());
         assertEquals("PERIOD_INVALID", byCode(inverted).get("AVAILABILITY_VALID").reasonCode());
     }
+
+    private static void assertSingleCheckFailed(CompletenessResult result, String failedCode, String expectedReason) {
+        assertFalse(result.complete());
+        assertEquals(6, result.checks().size());
+        for (CompletenessCheck check : result.checks()) {
+            if (check.code().equals(failedCode)) {
+                assertFalse(check.passed(), "Expected check " + failedCode + " to fail");
+                assertEquals(expectedReason, check.reasonCode());
+            } else {
+                assertTrue(check.passed(), "Expected sibling check " + check.code() + " to pass");
+                assertEquals("OK", check.reasonCode(), "Expected sibling check " + check.code() + " reason OK");
+            }
+        }
+    }
+
+    @Test
+    void eachSingleCheckFailureIsolatesExactReasonCodeWhileOtherFiveChecksRemainOk() {
+        List<DateRange> validPeriods = List.of(new DateRange("2026-06-01", "2026-08-31"));
+        List<DateRange> invalidPeriods = List.of(new DateRange("2026-08-31", "2026-06-01"));
+
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile(null, true, true, validPeriods), true, false, true),
+            "MAJOR_VALID", "MAJOR_MISSING");
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile("INVALID_MAJOR", true, true, validPeriods), true, false, true),
+            "MAJOR_VALID", "MAJOR_INVALID");
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile("SE", true, true, validPeriods), false, true, true),
+            "STUDENT_TERM_PRESENT", "STUDENT_TERM_MISSING");
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile("SE", false, true, validPeriods), true, true, true),
+            "SKILLS_DECLARED", "SKILLS_NOT_DECLARED");
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile("SE", true, true, validPeriods), true, true, false),
+            "SKILLS_VALID", "SKILL_INVALID");
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile("SE", true, false, validPeriods), true, true, true),
+            "AVAILABILITY_DECLARED", "AVAILABILITY_NOT_DECLARED");
+        assertSingleCheckFailed(
+            CompletenessPolicy.evaluate(profile("SE", true, true, invalidPeriods), true, true, true),
+            "AVAILABILITY_VALID", "PERIOD_INVALID");
+    }
 }
