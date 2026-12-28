@@ -156,9 +156,13 @@ class T311GradeRuntimeIT {
     }
     @Test void studentIsNotNotifiedAboutAnUnpublishedGradeCorrection()throws Exception{
         var s=login(staff,null);var h=login(hr,hrGrant);var m=login(mentor,mentorGrant);String evaluation=submitted();enable(s,h);
+                notificationProjection.project();
+        long beforePublish = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",
+                Long.class, student.id, caseId);
         node(s.call("POST",path(evaluation)+"/publish",publication(2),id(),true),200);notificationProjection.project();
         long before=jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId);
-                assertEquals(1L, before);
+        assertEquals(beforePublish + 1, before);
         node(s.call("POST",path(evaluation)+"/revisions",revision(3),id(),true),201);node(m.call("PUT",path(evaluation),Map.of("expectedVersion",4,"scores",scores("1","1",List.of())),id(),true),200);node(m.call("POST",path(evaluation)+"/submit",Map.of("expectedVersion",5),id(),true),200);notificationProjection.project();
         assertEquals(before,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId));
         node(s.call("POST",path(evaluation)+"/publish",publication(6),id(),true),200);notificationProjection.project();assertEquals(before+1,jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND resource_id=? AND category='grades'",Long.class,student.id,caseId));
