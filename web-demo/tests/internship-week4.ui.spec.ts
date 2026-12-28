@@ -227,9 +227,19 @@ test('T3-12 student rejects accidental draft payload and removes visible data on
   s.intercept(async r=>{await r.fulfill({status:404,json:error('RESOURCE_NOT_FOUND')});return true;});await page.getByRole('button',{name:'Tải lại kết quả'}).click();
   await expect(page.getByText('Đã đóng dữ liệu fixture')).toBeVisible();await expect(page.getByText('Private note')).toHaveCount(0);
 });
-test('T3-12 changing case clears old result immediately and rejects mismatched response',async({page})=>{
-  await setup(page);await open(page,'student');await expect(page.getByText('Private note')).toBeVisible();await page.getByRole('button',{name:'Đổi hồ sơ fixture'}).click();
-  await expect(page.getByText('Private note')).toHaveCount(0);await expect(page.getByRole('alert')).toContainText('Không thể xác nhận');
+test('T3-12 changing case clears old result immediately and rejects mismatched response', async ({ page }) => {
+  await setup(page);
+  await open(page, 'student');
+
+  const oldScore = page.getByRole('heading', { name: 'Điểm tổng 76 / 100', exact: true });
+  await expect(oldScore).toBeVisible();
+  await expect(page.getByText('Private note')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Đổi hồ sơ fixture' }).click();
+
+  await expect(oldScore).toHaveCount(0);
+  await expect(page.getByText('Private note')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('Không thể xác nhận');
 });
 test('student evaluation opens a single owned placement by name and fits a small screen', async ({ page }) => {
   const s = await setup(page);
