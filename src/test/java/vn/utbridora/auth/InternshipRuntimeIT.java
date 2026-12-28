@@ -173,6 +173,7 @@ class InternshipRuntimeIT {
             assertEquals(Set.of("ACK_APPLIED","ACK_DUPLICATE"),Set.of(one.get(20,TimeUnit.SECONDS).outcome(),two.get(20,TimeUnit.SECONDS).outcome()));
         }
         assertEquals(1,count("internship_cases","placement_id",placement));assertEquals(1,count("placement_inbox","event_id",approved.eventId()));
+                assertEquals(1, count("internship_case_projection_history", "event_id", approved.eventId()));
     }
     @Test void realCohortGroupingAndTaskGuardUseCurrentPlacementAndAssignments() throws Exception {
         assertEquals("ACK_APPLIED",consume(approved).outcome());
