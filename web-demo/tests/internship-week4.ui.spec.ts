@@ -86,6 +86,7 @@ test('Mentor workbench preserves scores comments and selected upload across tabs
   const s=await setup(page);await open(page);
   await page.getByLabel('Điểm Quality (0–5)',{exact:true}).fill('4.25');
   await page.getByLabel('Nhận xét Quality',{exact:true}).fill('Chưa lưu, giữ nguyên khi đổi tab.');
+  await page.getByLabel('Điểm Process (0–5)', { exact: true }).fill('2.75');
   await page.getByRole('tab',{name:/^Minh chứng/}).click();
   const active=page.locator('.t3-criterion-evidence:not([hidden])');
   await active.getByLabel('Tệp minh chứng đánh giá',{exact:true}).setInputFiles({name:'bang-khoi-luong.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 fixture')});
@@ -93,6 +94,7 @@ test('Mentor workbench preserves scores comments and selected upload across tabs
   await expect(active.getByRole('button',{name:'Tải tệp đánh giá',exact:true})).toBeDisabled();
   await page.getByRole('tab',{name:'Chấm điểm',exact:true}).click();
   await expect(page.getByLabel('Điểm Quality (0–5)',{exact:true})).toHaveValue('4.25');
+  await expect(page.getByLabel('Điểm Process (0–5)', { exact: true })).toHaveValue('2.75');
   await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveValue('Chưa lưu, giữ nguyên khi đổi tab.');
   await expect(page.getByRole('button',{name:'Nộp đánh giá',exact:true})).toBeDisabled();
   await page.getByRole('tab',{name:/^Minh chứng/}).click();await page.getByLabel('Tiêu chí nhận minh chứng').selectOption('0');
