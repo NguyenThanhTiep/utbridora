@@ -33,7 +33,23 @@ class TabularFileReaderQaTest {
         assertEquals(422, empty.status);
         assertEquals("FILE_STRUCTURE_INVALID", empty.code);
 
-        byte[] tooBig = new byte[5 * 1024 * 1024 + 1];
+        int fiveMiB = 5 * 1024 * 1024;
+        StringBuilder exactCsv = new StringBuilder(fiveMiB);
+        exactCsv.append("a,b\n");
+        String fillerRow = "1," + "x".repeat(10237) + "\n"; // 10,240 bytes per row
+        int fullRows = (fiveMiB - exactCsv.length()) / fillerRow.length();
+        for (int i = 0; i < fullRows; i++) {
+            exactCsv.append(fillerRow);
+        }
+        int remaining = fiveMiB - exactCsv.length();
+        exactCsv.append("1,").append("y".repeat(remaining - 3)).append("\n");
+        byte[] exactFiveMiB = exactCsv.toString().getBytes(StandardCharsets.UTF_8);
+        assertEquals(fiveMiB, exactFiveMiB.length);
+        Table exactSizeTable = TabularFileReader.read(exactFiveMiB, "exact-5mib.csv", "text/csv", fullRows + 5);
+        assertEquals(java.util.List.of("a", "b"), exactSizeTable.headers());
+        assertEquals(fullRows + 1, exactSizeTable.rows().size());
+
+        byte[] tooBig = new byte[fiveMiB + 1];
         OperationFailure big = assertThrows(OperationFailure.class,
             () -> TabularFileReader.read(tooBig, "roster.csv", "text/csv", 10));
         assertEquals(413, big.status);
@@ -47,6 +63,11 @@ class TabularFileReaderQaTest {
 
     @Test
     void readEnforcesMaximumRowsAndHeaderOnlyFailure() {
+        String exactTwoRows = "a,b\n1,x\n2,y\n";
+        Table exactLimit = TabularFileReader.read(exactTwoRows.getBytes(StandardCharsets.UTF_8), "roster.csv", "text/csv", 2);
+        assertEquals(2, exactLimit.rows().size());
+        assertEquals("2", exactLimit.rows().get(1).cells().get(0).value());
+
         String threeRows = "a,b\n1,x\n2,y\n3,z\n";
         OperationFailure limit = assertThrows(OperationFailure.class,
             () -> TabularFileReader.read(threeRows.getBytes(StandardCharsets.UTF_8), "roster.csv", "text/csv", 2));
@@ -89,6 +110,19 @@ class TabularFileReaderQaTest {
         assertEquals("FILE_STRUCTURE_INVALID", assertThrows(OperationFailure.class,
             () -> TabularFileReader.read(widthMismatch.getBytes(StandardCharsets.UTF_8), "roster.csv", "text/csv", 10)).code);
 
+        StringBuilder cols32 = new StringBuilder();
+        StringBuilder vals32 = new StringBuilder();
+        for (int i = 1; i <= 32; i++) {
+            if (i > 1) { cols32.append(','); vals32.append(','); }
+            cols32.append('c').append(i);
+            vals32.append('v').append(i);
+        }
+        String exactMaxCols = cols32 + "\n" + vals32 + "\n";
+        Table maxColTable = TabularFileReader.read(exactMaxCols.getBytes(StandardCharsets.UTF_8), "roster.csv", "text/csv", 10);
+        assertEquals(32, maxColTable.headers().size());
+        assertEquals(1, maxColTable.rows().size());
+        assertEquals("v32", maxColTable.rows().get(0).cells().get(31).value());
+
         StringBuilder cols = new StringBuilder();
         StringBuilder vals = new StringBuilder();
         for (int i = 1; i <= 33; i++) {
@@ -97,7 +131,9 @@ class TabularFileReaderQaTest {
             vals.append('v').append(i);
         }
         String tooManyCols = cols + "\n" + vals + "\n";
-        assertEquals("FILE_STRUCTURE_INVALID", assertThrows(OperationFailure.class,
-            () -> TabularFileReader.read(tooManyCols.getBytes(StandardCharsets.UTF_8), "roster.csv", "text/csv", 10)).code);
+        OperationFailure overCols = assertThrows(OperationFailure.class,
+            () -> TabularFileReader.read(tooManyCols.getBytes(StandardCharsets.UTF_8), "roster.csv", "text/csv", 10));
+        assertEquals(422, overCols.status);
+        assertEquals("FILE_STRUCTURE_INVALID", overCols.code);
     }
 }
