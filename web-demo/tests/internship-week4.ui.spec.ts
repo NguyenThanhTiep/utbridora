@@ -259,7 +259,10 @@ test('student evaluation opens a single owned placement by name and fits a small
   await open(page, 'student-root');
   await expect(page.getByText('Thực tập kiểm soát chất lượng', { exact: true })).toBeVisible();
   await expect(page.getByText('Công ty Minh Họa', { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Điểm tổng 76 / 100' })).toBeVisible();
+const score = page.getByRole('heading', { name: 'Điểm tổng 76 / 100', exact: true });
+await expect(score).toBeVisible();
+await score.scrollIntoViewIfNeeded();
+await expect(score).toBeInViewport();
   await expect(page.getByText('Đã công bố', { exact: true })).toBeVisible();
   await expect(page.getByText(/PUBLISHED|Revision|Version|SCHOOL-1|DEMO-0112/)).toHaveCount(0);
   await expect(page.getByLabel('Mã hồ sơ thực tập')).toBeHidden();
