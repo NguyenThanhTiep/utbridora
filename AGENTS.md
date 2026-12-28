@@ -2,7 +2,7 @@
 
 **Phạm vi:** Nhánh nghiên cứu/tích hợp Local AI của UTBridora.
 
-**Leader:** Lại Thái Thuận.
+**Leader, PM, Lead Code và owner T1:** Lại Thái Thuận. Thuận là người duy nhất có quyền quyết định, phê duyệt và nghiệm thu cuối cùng trong dự án UTBridora Local AI.
 
 **Phiên bản:** 1.0 (đề xuất, ngày 22/12/2026).
 
@@ -113,7 +113,7 @@ Có thể linh hoạt dùng các cụm từ như “ổn áp”, “đúng bài�
 2. Xác minh bằng mã nguồn, API contract, schema/test và kết quả chạy thực tế. Báo cáo tiến độ thành viên chỉ là bằng chứng báo cáo, không mặc nhiên là tính năng đã tích hợp vào nhánh hiện tại.
 3. Phân loại kết luận: **Đã xác minh từ code / Đã chạy kiểm thử / Theo tài liệu báo cáo / Đề xuất / Chưa xác minh**.
 4. Không tạo endpoint, trường database, quyền, quy trình, số liệu benchmark, file hay nguồn trích dẫn mà chưa có bằng chứng.
-5. Nếu V1/V2 mâu thuẫn, chưa biết tài liệu có hiệu lực, thiếu API hoặc chưa có quyền xử lý dữ liệu, ghi rõ câu hỏi cần Leader/Team Code xác nhận. Không tự quyết định thay đổi nghiệp vụ.
+5. Nếu V1/V2 mâu thuẫn, chưa biết tài liệu có hiệu lực, thiếu API hoặc chưa có quyền xử lý dữ liệu, ghi rõ câu hỏi cần Thuận xác nhận. Không tự quyết định thay đổi nghiệp vụ.
 6. Không nói "hoàn thành", "100% chính xác", "đã deploy" hoặc "đã phục vụ nhiều người" chỉ dựa trên code, mock hay screenshot. Phân biệt test mock, unit test, integration, real model, end-to-end và production.
 7. Những thông tin trong README là thiết kế đề xuất; tùy chỉnh theo repo thực tế và yêu cầu phê duyệt. Không coi tên endpoint/đường dẫn minh họa là API đang tồn tại.
 
@@ -151,8 +151,8 @@ Bốn thành viên lấy mã nguồn từ nhánh tích hợp sau khi Leader thi�
 ### 4.2. Quy tắc an toàn Git
 
 - Kiểm tra branch và trạng thái trước khi chỉnh sửa. Chỉ đổi branch khi đã xử lý các thay đổi đang làm theo cách được người dùng đồng ý.
-- Tham chiếu từ mốc source được chốt với Team Code. Cần bảo toàn thay đổi AI nghiệp vụ hiện có, đặc biệt nếu nhánh lịch sử còn thay đổi chưa commit.
-- Đồng bộ từ nhánh tích hợp theo định kỳ, giải quyết conflict trên nhánh cá nhân; hỏi owner của module nếu conflict nghiệp vụ.
+- Tham chiếu từ mốc source được Thuận chốt. Cần bảo toàn thay đổi AI nghiệp vụ hiện có, đặc biệt nếu nhánh lịch sử còn thay đổi chưa commit.
+- Đồng bộ từ nhánh tích hợp theo định kỳ, giải quyết conflict trên nhánh cá nhân; trao đổi với owner module để làm rõ xung đột nghiệp vụ và trình Thuận quyết định.
 - Không tự reset lịch sử, force push, xóa branch, stash hoặc ghi đè code đang làm, tự merge main, thay production hoặc chạy migration destructive.
 - Không commit secret, API key, token, khóa SSH, .env thật, database dump, hồ sơ cá nhân, log nhạy cảm, vector store chứa dữ liệu thật, checkpoint/model nhiều GB.
 - Chỉ sửa shared contract, dependency chung, Docker Compose chung hoặc database schema khi có task được thống nhất. Thông báo người liên quan trước thay đổi phá tương thích; cập nhật test/docs cùng commit.
@@ -169,7 +169,7 @@ Các thư mục thực tế phải được audit từ repository; không tự �
 | Document reader, RAG, vector index, KB | Hưng | Cung cấp context/source ID/metadata; kiểm tra scope theo backend; không xây riêng chat app trùng Toàn |
 | Chat UI, memory, intent, orchestration, integration | Toàn | Gọi API model/RAG đã thống nhất; mock adapter lúc Team A chưa sẵn sàng |
 | Deployment, QA harness, benchmark, CI/dev environment | Quang | Dùng hợp đồng đã chốt; không tự đổi model hoặc schema để "test pass" |
-| Contract chung, scope, quyền, release | Thuận và các owner liên quan | Review bất kỳ thay đổi phá tương thích hoặc ảnh hưởng nhiều module |
+| Contract chung, scope, quyền, release | Thuận duyệt, các owner hỗ trợ kỹ thuật | Review bất kỳ thay đổi phá tương thích hoặc ảnh hưởng nhiều module |
 
 Giữ backend Java/phân quyền/MySQL và frontend hiện có nếu hợp lý. Tái sử dụng provider abstraction Gemini/Ollama, business rules và luồng xem trước/xác nhận. Không chuyển quyền quyết định nghiệp vụ sang LLM.
 
@@ -183,7 +183,7 @@ API contract phải có input/output, error state, model version, source ID, quy
 - RAG quản lý kiến thức có thể thay đổi; fine-tuning học hành vi và tác vụ, không thay thế Knowledge Base. API đọc đúng quyền dành cho dữ liệu động.
 - Ưu tiên dữ liệu giả lập/đã ẩn danh. Hồ sơ thật chỉ xử lý nếu được phép; lưu quyền và thời hạn lưu.
 - Không tải nội dung repo, tài liệu nội bộ, dataset thật hoặc secret lên API AI/Hub/Colab bên ngoài khi chưa được duyệt.
-- Nếu PM yêu cầu training và inference đều local, không dùng cloud GPU cho training. Nếu chỉ inference local, việc dùng GPU ngoài vẫn cần phê duyệt dữ liệu.
+- Nếu Thuận yêu cầu training và inference đều local, không dùng cloud GPU cho training. Nếu chỉ inference local, việc dùng GPU ngoài vẫn cần phê duyệt dữ liệu.
 
 ### 6.2. Dataset và huấn luyện
 
@@ -234,7 +234,9 @@ API contract phải có input/output, error state, model version, source ID, quy
 - Chạy test trên production, thay đổi cấu hình/hạ tầng VPS, triển khai/rollback production.
 - Merge main, release model chính thức, thay đổi branch integration hoặc giảm tiêu chí nghiệm thu.
 
-Phê duyệt từ Leader không thay thế yêu cầu quyền hạn của PM/Team Code đối với production, dữ liệu cá nhân hoặc tài nguyên ngoài phạm vi.
+Thuận trực tiếp quyết định cả các nội dung trước đây ghi cần PM, Team Code hoặc owner T1 xác nhận. Agent trình Thuận một lần, nêu phạm vi, bằng chứng và phương án đề xuất. Thành viên cung cấp chuyên môn và review chéo theo mục 4.1. Không yêu cầu thêm cấp duyệt nội bộ.
+
+Đối với T1/RAG, Thuận chốt nguồn, purpose, binding, ánh xạ documentId/version với fileId, SHA và index, quyền theo actor/workspace, luồng đọc, kiểm tra trước/sau HTTP, thời hạn lưu và thu hồi. Quyền duyệt của Thuận không tự mở rộng phạm vi dữ liệu đã duyệt. Agent thực hiện trong phạm vi được giao và trình Thuận khi cần mở rộng.
 
 ## 9. Mẫu báo cáo cuối task / PR
 
