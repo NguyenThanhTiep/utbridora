@@ -202,8 +202,10 @@ test('T3-12 uncertain mutation retries identical payload/key and locks edits',as
 test('T3-12 immutable historical version is read only and wrong version closes view',async({page})=>{
   const s=await setup(page,draft({version:3}));await open(page);await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();await page.getByLabel('Lịch sử đánh giá').selectOption('1');
   await expect(page.getByText(/Lần đánh giá 1 · Bản lưu 1/)).toBeVisible();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveCount(0);
+  await expect(page.getByLabel('Nhận xét Process', { exact: true })).toHaveCount(0);
   s.intercept(async r=>{if(r.request().url().includes('?version=1')){await r.fulfill({json:draft({version:2})});return true;}return false;});
   await page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();await expect(page.getByText('Đã đóng dữ liệu fixture')).toBeVisible();
+  await expect(page.getByText(/Lần đánh giá 1 · Bản lưu 1/)).toHaveCount(0);
 });
 test('T3-12 missing CASE=false policy can be explicitly created with expectedVersion zero',async({page})=>{
   const s=await setup(page);Object.assign(s.state.policy, { scope: 'CASE', caseId });
