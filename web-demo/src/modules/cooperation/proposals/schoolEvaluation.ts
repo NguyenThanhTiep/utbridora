@@ -10,7 +10,7 @@ export function schoolEvaluation(value: unknown, scope: { caseId: string; placem
   if (!object(value)) throw new Error('Invalid evaluation');
   if (typeof value.caseId !== 'string' && typeof value.placementId !== 'string') throw new Error('Unscoped evaluation');
   if (value.caseId != null && value.caseId !== scope.caseId
-    || value.placementId != null && (scope.placementId !== undefined || value.caseId == null) && value.placementId !== scope.placementId
+    || value.placementId != null && scope.placementId != null && value.placementId !== scope.placementId
     || value.termId !== undefined && value.termId !== scope.termId) return null;
   const state = value.publicationStatus ?? value.state, score = value.summaryScore ?? value.total100 ?? null;
   if (typeof value.evaluationId !== 'string' || typeof state !== 'string' || !Object.hasOwn(evaluationLabels, state)
