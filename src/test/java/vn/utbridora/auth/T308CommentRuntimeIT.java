@@ -118,6 +118,9 @@ class T308CommentRuntimeIT {
         assertEquals(2,jdbc.queryForObject("SELECT version FROM internship_task_assignments WHERE id=?",Integer.class,assignment));
         assertEquals(first,node(owner.call("GET",comments(),null,null,false),200).get("content").get(0));
         node(owner.call("POST",comments(),Map.of("text","Changed"),key,true),409);
+                var commentsAfterReplay = node(owner.call("GET", comments(), null, null, false), 200).get("content");
+        assertEquals(1, commentsAfterReplay.size());
+        assertEquals(first, commentsAfterReplay.get(0));
     }
     @Test void mentorCanCommentButHrAndOtherStudentCannot() throws Exception {
         node(login(mentor,mentorGrant).call("POST",comments(),Map.of("text","Mentor comment"),id(),true),201);
