@@ -29,11 +29,14 @@ test('localCalendarDate formats single-digit month and day with leading zeros', 
   expect(localCalendarDate(new Date(2026, 11, 31, 0, 1, 0))).toBe('2026-12-31');
 });
 
-test('shiftedLocalDate handles positive, negative, month-end, and leap-year transitions', () => {
+test('shiftedLocalDate handles positive, negative, month-end, leap-year, and cross-year transitions', () => {
   expect(shiftedLocalDate(1, new Date(2026, 0, 31, 12, 0, 0))).toBe('2026-02-01');
   expect(shiftedLocalDate(-1, new Date(2026, 2, 1, 12, 0, 0))).toBe('2026-02-28');
   expect(shiftedLocalDate(1, new Date(2024, 1, 28, 12, 0, 0))).toBe('2024-02-29');
+  expect(shiftedLocalDate(-1, new Date(2024, 2, 1, 12, 0, 0))).toBe('2024-02-29');
   expect(shiftedLocalDate(0, new Date(2026, 6, 9, 12, 0, 0))).toBe('2026-07-09');
+  expect(shiftedLocalDate(1, new Date(2026, 11, 31, 12, 0, 0))).toBe('2027-01-01');
+  expect(shiftedLocalDate(-1, new Date(2027, 0, 1, 12, 0, 0))).toBe('2026-12-31');
 });
 
 test('numberedLabels and assignmentDecisionLabel preserve stable numbering and synthetic reference labels', () => {
