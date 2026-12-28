@@ -27,7 +27,11 @@ type Fixture = {
 };
 
 type Action = { label: string; type: string; target: string };
-type Answer = { mode?: string; fixture?: Fixture; reply: string; intent: string; confidence: number; actions: Action[]; suggestions: string[]; alternatives?: string[] };
+type V02Source = { documentId: string; version: string } & ({ page: number; section?: never } | { page?: never; section: string });
+type V02Preview = {
+  contractVersion: '0.2'; modelMode: 'MOCK'; status: 'ok' | 'insufficient_context'; sources: V02Source[]; resetContext: true;
+};
+type Answer = { mode?: string; fixture?: Fixture; v02?: unknown; reply: string; intent: string; confidence: number; actions: Action[]; suggestions: string[]; alternatives?: string[] };
 type Turn = {
   role: 'user' | 'assistant';
   content: string;
@@ -38,8 +42,46 @@ type Turn = {
   alternatives?: string[];
   feedback?: 'helpful' | 'not-helpful';
   fixture?: Fixture;
+  v02?: V02Preview;
   mode?: string;
 };
+
+class InvalidV02MetadataError extends Error {}
+
+function nonBlankText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function exactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
+  return Object.keys(value).length === keys.length && keys.every(key => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function isV02Source(value: unknown): value is V02Source {
+  if (!isRecord(value) || !nonBlankText(value.documentId) || !nonBlankText(value.version)) return false;
+  return (exactKeys(value, ['documentId', 'version', 'page']) && typeof value.page === 'number'
+    && Number.isSafeInteger(value.page) && value.page >= 1)
+    || (exactKeys(value, ['documentId', 'version', 'section']) && nonBlankText(value.section));
+}
+
+function isV02Preview(value: unknown): value is V02Preview {
+  if (!isRecord(value) || !exactKeys(value, ['contractVersion', 'modelMode', 'status', 'sources', 'resetContext'])
+    || value.contractVersion !== '0.2' || value.modelMode !== 'MOCK' || value.resetContext !== true
+    || !Array.isArray(value.sources) || value.sources.length > 3 || !value.sources.every(isV02Source)) return false;
+  if (value.status === 'insufficient_context') return value.sources.length === 0;
+  if (value.status !== 'ok' || value.sources.length < 1) return false;
+  const keys = value.sources.map(source => JSON.stringify([source.documentId, source.version, source.page ?? null, source.section ?? null]));
+  return new Set(keys).size === keys.length;
+}
+
+function v02StatusText(status: V02Preview['status']): string {
+  return status === 'ok' ? 'Đã tìm thấy nguồn phù hợp trong thử nghiệm. Chưa sinh câu trả lời bằng mô hình thật.'
+    : 'Không đủ dữ kiện đã được kiểm chứng để trả lời câu hỏi.';
+}
+
 function defaultSuggestionsFor(audience?: string, subRole?: 'HR' | 'MENTOR', currentScreen?: string): string[] {
   const screen = (currentScreen || '').toLowerCase();
   if (screen.includes('freelance')) {
@@ -160,6 +202,10 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
   }, [preview]);
   const request = useRef<AbortController | null>(null);
   const conversation = useRef<string | undefined>(undefined);
+  // Opt-in is server-owned. Latch v0.2 for this authenticated Portal mount.
+  // Clearing history or errors must never silently downgrade to the legacy renderer.
+  // App remounts the panel on authenticated account/scope changes; a fresh mount discovers mode anew.
+  const v02Active = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   const launch = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -172,7 +218,15 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
     if (open) field.current?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    const element = log.current;
+    if (!element) return;
+    const answer = turns[turns.length - 1]?.v02 && element.querySelector<HTMLElement>('.portal-assistant-message.is-v02');
+    if (answer) {
+      // Start at the MOCK label and safe status; mobile users can scroll down through every locator.
+      element.scrollTop = Math.max(0, element.scrollTop + answer.getBoundingClientRect().top - element.getBoundingClientRect().top - 12);
+    } else {
+      element.scrollTop = element.scrollHeight;
+    }
   }, [open, turns, busy, status]);
   useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
 
@@ -198,8 +252,15 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
     if (!message || message.length > 800 || request.current) return;
     const pending = new AbortController();
     request.current = pending;
-    const history = turns.slice(-6).map(({ role, content }) => ({ role, content }));
-    setTurns(previous => [...previous.slice(-23), { role: 'user', content: message }]);
+    const history = v02Active.current ? [] : turns.slice(-6).map(({ role, content }) => ({ role, content }));
+    const currentTurn: Turn = { role: 'user', content: message };
+    if (v02Active.current) {
+      // Previous sources may no longer be authorized while the next request is pending.
+      setTurns([currentTurn]);
+      setPreview(null);
+    } else {
+      setTurns(previous => [...previous.slice(-23), currentTurn]);
+    }
     setInput('');
     setBusy(true);
     setStatus('Đang tìm câu trả lời…');
@@ -214,7 +275,22 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
         method: 'POST', body: JSON.stringify(payload), headers, signal: pending.signal,
       });
       if (request.current !== pending) return;
+      if (v02Active.current || (answer?.v02 !== undefined && answer.v02 !== null)) {
+        v02Active.current = true;
+        if (answer?.mode !== 'mock' || answer.intent !== 'document_qa' || answer.fixture != null
+          || !nonBlankText(answer.reply) || !isV02Preview(answer.v02)) {
+          throw new InvalidV02MetadataError('Trợ lý thử nghiệm v0.2 trả metadata không hợp lệ. Vui lòng thử lại.');
+        }
+        // Only display validated locator metadata and a safe local status.
+        // Raw reply, evidence/chunks, actions and old assistant history are never rendered or reused.
+        setPreview(null);
+        setTurns([currentTurn, { role: 'assistant', content: v02StatusText(answer.v02.status), mode: 'mock', v02: answer.v02 }]);
+        setSuggestions(defaultSuggestionsFor(audience, subRole, currentScreen));
+        setStatus('');
+        return;
+      }
       if (typeof answer?.reply !== 'string' || !answer.reply.trim()) throw new Error('Empty assistant reply');
+      // Only a fresh/unlatched mount may use the existing legacy path.
       const seenLabel = new Set<string>();
       const actions = Array.isArray(answer.actions)
         ? answer.actions.filter(action => {
@@ -244,15 +320,27 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
       setStatus('');
     } catch (error) {
       if (request.current !== pending) return;
+      if (v02Active.current) {
+        setTurns([]);
+        setPreview(null);
+      }
       if (error instanceof ApiError && error.errorCode === 'ASSISTANT_SCOPE_REVOKED') {
         conversation.current = undefined;
         setTurns([]);
         setPreview(null);
       }
-      const fixtureError = error instanceof ApiError && error.errorCode && fixtureErrors[error.errorCode];
-      setStatus(fixtureError || (error instanceof ApiError && error.status === 429
-        ? 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.'
-        : 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.'));
+      if (error instanceof InvalidV02MetadataError) {
+        setStatus(error.message);
+      } else if (error instanceof ApiError && (error.errorCode === 'ASSISTANT_FIXTURE_TIMEOUT' || (v02Active.current && error.status === 504))) {
+        setStatus('Trợ lý thử nghiệm v0.2 quá thời gian chờ. Câu hỏi đã được giữ. Bấm Gửi để thử lại.');
+      } else if (v02Active.current && error instanceof ApiError && error.status === 503) {
+        setStatus('Trợ lý thử nghiệm v0.2 chưa sẵn sàng. Câu hỏi đã được giữ. Bấm Gửi để thử lại khi sẵn sàng.');
+      } else {
+        const fixtureError = error instanceof ApiError && error.errorCode && fixtureErrors[error.errorCode];
+        setStatus(fixtureError || (error instanceof ApiError && error.status === 429
+          ? 'Bạn đã gửi nhiều câu hỏi. Vui lòng thử lại sau.'
+          : 'Chưa kết nối được trợ lý. Bạn có thể thử lại câu hỏi.'));
+      }
       setInput(current => current || message);
     } finally {
       if (request.current === pending) {
@@ -309,8 +397,14 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
       <div className="portal-assistant-toolbar"><button type="button" onClick={reset}>Xóa lịch sử</button></div>
       <div ref={log} className="portal-assistant-log" role="log" aria-label="Cuộc trò chuyện" aria-live="polite">
         {turns.length === 0 && <p className="portal-assistant-intro">Bạn cần tìm chức năng hay hướng dẫn thao tác nào?</p>}
-        {turns.map((turn, index) => <div className={'portal-assistant-message is-' + turn.role} key={index}>
+        {turns.map((turn, index) => <div className={'portal-assistant-message is-' + turn.role + (turn.v02 ? ' is-v02' : '')} key={index}>
+          {turn.v02 && <small className="portal-assistant-v02-label">MODEL MOCK · v0.2 (thử nghiệm)</small>}
           <p style={{ whiteSpace: 'pre-line' }}>{turn.content}</p>
+          {!!turn.v02?.sources.length && <ul className="portal-assistant-v02-sources" aria-label="Nguồn tài liệu thử nghiệm">
+            {turn.v02.sources.map(source => <li key={JSON.stringify([source.documentId, source.version, source.page, source.section])}>
+              Nguồn: {source.documentId} · {source.version} · {source.page !== undefined ? `trang ${source.page}` : `section ${source.section}`}
+            </li>)}
+          </ul>}
           {turn.fixture && <small>{turn.mode === 'rule' ? 'Quy tắc · dữ liệu mẫu' : 'Mẫu thử'} · {turn.fixture.modelVersion}</small>}
           {turn.fixture?.source && <p>Nguồn mẫu: {turn.fixture.source.documentId} · {turn.fixture.source.version} · trang {turn.fixture.source.page}</p>}
           {turn.fixture?.draft && <div className="portal-assistant-jump-list">
@@ -325,7 +419,7 @@ export function PortalAssistant({ currentScreen, audience, subRole, organization
               <Icon name="chevron-right" size={14} />
             </button>)}
           </div>}
-          {turn.role === 'assistant' && !turn.fixture && turn.intent && turn.intent !== 'GREETING' && (index === turns.length - 1 || turn.feedback === 'not-helpful') && (
+          {turn.role === 'assistant' && !turn.fixture && !turn.v02 && turn.intent && turn.intent !== 'GREETING' && (index === turns.length - 1 || turn.feedback === 'not-helpful') && (
             <div className="portal-assistant-feedback">
               {!turn.feedback ? <>
                 <span className="pa-fb-label">Hữu ích?</span>
