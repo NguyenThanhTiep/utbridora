@@ -224,6 +224,7 @@ test('T3-12 student reload HIDDEN removes all cached scores and uses only result
   const s=await setup(page);await open(page,'student');await expect(page.getByRole('heading',{name:'Điểm tổng 76 / 100'})).toBeVisible();
   s.state.result={caseId,visibility:'HIDDEN',evaluation:null,reasonCode:'NOT_AVAILABLE'};await page.getByRole('button',{name:'Tải lại kết quả'}).click();
   await expect(page.getByText('Kết quả chưa được phép hiển thị.')).toBeVisible();await expect(page.getByText('Private note')).toHaveCount(0);expect(new Set(s.paths)).toEqual(new Set(['/t3/me/results']));
+  await expect(page.getByRole('heading', { name: 'Điểm tổng 76 / 100', exact: true })).toHaveCount(0);
 });
 test('T3-12 student rejects accidental draft payload and removes visible data on 404',async({page})=>{
   const s=await setup(page);s.state.result.evaluation=draft();await open(page,'student');await expect(page.getByRole('alert')).toContainText('Không thể xác nhận');await expect(page.getByText('Private note')).toHaveCount(0);
