@@ -49,7 +49,23 @@ test('directoryQuery uses singular sectorNamespace/sectorCode for one sector and
   }, 1);
   expect(plural.get('sectorNamespace')).toBeNull();
   expect(plural.get('sectorCode')).toBeNull();
-  expect(JSON.parse(plural.get('sectorRefs')!)).toHaveLength(2);
+  expect(JSON.parse(plural.get('sectorRefs')!)).toEqual([
+    { namespace: 'VSIC', code: '6201' },
+    { namespace: 'VSIC', code: '6202' },
+  ]);
+
+  const multiNamespace = directoryQuery({
+    sectorRefs: [
+      { namespace: 'VSIC', code: '6201' },
+      { namespace: 'ISIC', code: '6201' },
+    ],
+  }, 1);
+  expect(multiNamespace.get('sectorNamespace')).toBeNull();
+  expect(multiNamespace.get('sectorCode')).toBeNull();
+  expect(JSON.parse(multiNamespace.get('sectorRefs')!)).toEqual([
+    { namespace: 'VSIC', code: '6201' },
+    { namespace: 'ISIC', code: '6201' },
+  ]);
 });
 
 test('canAuthorDemands requires ENTERPRISE role, non-empty organizationId, and create permission', () => {
