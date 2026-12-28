@@ -488,10 +488,12 @@ test('DEV06 School changing term clears policy draft and selected decision',asyn
   await expect(termSelect.locator('option', { hasText: 'Kỳ thực tập 2026–2027 · 20/08/2026 – 07/04/2027' })).toHaveCount(1);
   await termSelect.selectOption(termId);
   await page.getByRole('checkbox',{name:'Cho phép sinh viên xem điểm',exact:true}).check();await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('TERM-PRIVATE');
+  await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('TERM-PRIVATE');
   await page.getByRole('dialog',{name:'Chi tiết đánh giá'}).getByRole('button',{name:'Đóng',exact:true}).click();
   await page.getByRole('combobox',{name:'Kỳ đánh giá',exact:true}).selectOption(otherTerm);await expect(page.getByRole('checkbox',{name:'Cho phép sinh viên xem điểm',exact:true})).not.toBeChecked();
   await expect(page.getByLabel('Căn cứ quyết định')).toHaveCount(0);
   await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
+  expect(s.mutations).toEqual([]);
 });
 
 test('DEV06 School expired session during term lookup closes the scope',async({page})=>{
