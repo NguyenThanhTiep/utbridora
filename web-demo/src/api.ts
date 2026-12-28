@@ -91,7 +91,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     // Only this internal Assistant endpoint in dev sandbox can opt into 55s.
     // CSRF/default deadlines for every other API call remain 30s.
-    const bound = assistantQaDeadlineEnabled(path, import.meta.env.DEV, import.meta.env.VITE_ASSISTANT_QA_DEADLINE)
+    const bound = assistantQaDeadlineEnabled(path, import.meta.env?.DEV === true, import.meta.env?.VITE_ASSISTANT_QA_DEADLINE)
       ? withAssistantQaDeadline : withRequestDeadline;
     const {response,value} = await bound(init, async bounded => {
       const response=await apiResponse(path,bounded);
