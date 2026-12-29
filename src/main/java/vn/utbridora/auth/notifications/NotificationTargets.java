@@ -12,14 +12,15 @@ public class NotificationTargets {
     final NotificationAccess access;
     public NotificationTargets(NotificationAccess a){access=a;}
     String href(Authentication auth,Map<String,Object> n){
-        String resource=str(n,"resource_type"),id=str(n,"resource_id"),user=access.self(auth);UUID.fromString(id);
+        String resource=str(n,"resource_type"),id=str(n,"resource_id"),user=access.self(auth);
+        if(id==null || !id.matches("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")) throw failure(404,"RESOURCE_NOT_FOUND");
         return switch(resource){
             case "SELF" -> "/tai-khoan";
             case "GROUP","FREELANCE_AGREEMENT","FREELANCE_APPLICATION" -> conversation(resource,id);
             case "SCREENING_CASE" -> "/tuyen-chon?recordId="+id;
             case "MEETING" -> {var m=access.one("SELECT owner_type,owner_id FROM workspace_meetings WHERE id=?",id);yield conversation(str(m,"owner_type"),str(m,"owner_id"))+"#meeting="+id;}
             case "TASK_ASSIGNMENT" -> {var a=access.one("SELECT case_id,student_user_id FROM internship_task_assignments WHERE id=?",id);yield (user.equals(a.get("student_user_id"))?"/thuc-tap/nhiem-vu":"/workspace/cases/"+a.get("case_id"))+"#assignment="+id;}
-            case "CASE" -> {var c=access.one("SELECT student_user_id FROM internship_cases WHERE id=?",id);boolean own=user.equals(c.get("student_user_id"));yield own?(Set.of("reports","grades").contains(str(n,"category"))?"/thuc-tap/bao-cao-danh-gia#"+("grades".equals(n.get("category"))?"result":"case")+"="+id:"/thuc-tap/cua-toi#case="+id):"grades".equals(n.get("category"))?"/workspace/evaluations#result="+id:"/workspace/cases/"+id+("reports".equals(n.get("category"))?"#case="+id:"");}
+            case "CASE" -> {var c=access.one("SELECT student_user_id FROM internship_cases WHERE id=?",id);boolean own=user.equals(c.get("student_user_id"));yield own?(("reports".equals(n.get("category")) || "grades".equals(n.get("category")))?"/thuc-tap/bao-cao-danh-gia#"+("grades".equals(n.get("category"))?"result":"case")+"="+id:"/thuc-tap/cua-toi#case="+id):"grades".equals(n.get("category"))?"/workspace/evaluations#result="+id:"/workspace/cases/"+id+("reports".equals(n.get("category"))?"#case="+id:"");}
             case "NETWORK" -> {var r=access.one("SELECT target_type,target_id,scope_org_id FROM network_notifications WHERE id=? AND recipient_user_id=?",id,user);yield "CONNECTION".equals(r.get("target_type"))?"/partners/connections/"+r.get("target_id")+"?workspace="+r.get("scope_org_id"):(access.jdbc.queryForObject("SELECT COUNT(*) FROM network_review_cases WHERE id=? AND assigned_reviewer_id=?",Integer.class,r.get("target_id"),user)>0?"/admin/review-cases/":"/partners/review-cases/")+r.get("target_id");}
             case "ORGANIZATION_NOTICE" -> {var r=access.one("SELECT application_id,template_code FROM org_notification_outbox WHERE id=? AND recipient_user_id=?",id,user);yield r.get("application_id")!=null?"/onboarding/applications/"+r.get("application_id"):str(r,"template_code").contains("MEMBER")?"/onboarding/member-invitations":"/onboarding";}
             case "FREELANCE_EVENT" -> {var e=access.one("SELECT resource_type,resource_id,project_id FROM freelance_events WHERE id=?",id);boolean assignment="ASSIGNMENT".equals(e.get("resource_type"));yield "/freelance?resourceType="+(assignment?"PROJECT":e.get("resource_type"))+"&recordId="+(assignment?e.get("project_id"):e.get("resource_id"));}
