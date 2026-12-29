@@ -21,8 +21,11 @@ public final class StrictClassifier {
         Status major=required.majorCodes().isEmpty()?Status.PASS:profile.majorCode()==null?Status.UNKNOWN:
             required.majorCodes().contains(profile.majorCode())?Status.PASS:Status.FAIL;
         details.add(detail("MAJOR","REQUIRED","MAJOR",major));
-        Map<String,SkillValue> skills=new HashMap<>();
-        for(var skill:profile.skills()) skills.put(aliases.getOrDefault(skill.skillCode(),skill.skillCode()),skill);
+        Map<String,List<SkillValue>> skills=new HashMap<>();
+        for(var skill:profile.skills()) {
+            String code=aliases.getOrDefault(skill.skillCode(),skill.skillCode());
+            skills.computeIfAbsent(code,k->new ArrayList<>()).add(skill);
+        }
         for(var criterion:required.skills()) details.add(detail(criterion.skillCode(),"REQUIRED","SKILL",skill(profile,skills,criterion,aliases)));
         Status availability=profile.availabilityDeclared()?covers(profile,required.dateRange())?Status.PASS:Status.FAIL:Status.UNKNOWN;
         details.add(detail("AVAILABILITY","REQUIRED","AVAILABILITY",availability));
@@ -40,12 +43,14 @@ public final class StrictClassifier {
         return Comparator.comparing((MatchResult result) -> "MATCH".equals(result.overallStatus()) ? result.fitScore() : null,
             Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(MatchResult::studentUserId);
     }
-    private static Status skill(ProfileSnapshot profile,Map<String,SkillValue> skills,SkillCriterion c,Map<String,String> aliases) {
+    private static Status skill(ProfileSnapshot profile,Map<String,List<SkillValue>> skills,SkillCriterion c,Map<String,String> aliases) {
         if(!profile.skillsDeclared()) return Status.UNKNOWN;
-        SkillValue s=skills.get(aliases.getOrDefault(c.skillCode(),c.skillCode()));
-        if(s==null) return Status.FAIL;
-        return (c.minLevel()==null || s.level()>=c.minLevel())
-            && (c.minYearsPractice()==null || s.yearsPractice().compareTo(c.minYearsPractice())>=0)?Status.PASS:Status.FAIL;
+        String code=aliases.getOrDefault(c.skillCode(),c.skillCode());
+        for(var s:skills.getOrDefault(code,List.of())) {
+            if((c.minLevel()==null || s.level()>=c.minLevel())
+                && (c.minYearsPractice()==null || s.yearsPractice().compareTo(c.minYearsPractice())>=0)) return Status.PASS;
+        }
+        return Status.FAIL;
     }
     private static boolean covers(ProfileSnapshot p,DateRange required) {
         LocalDate next=required.startDate();
