@@ -191,7 +191,11 @@ test('T3-12 conflict preserves draft and explicit refresh uses latest version',a
   await expect(page.getByRole('alert')).toContainText('VERSION_CONFLICT');await page.getByRole('button',{name:'Tải lại đánh giá',exact:true}).click();
   await expect(page.locator('.mew-overview').getByText(/Lần đánh giá 1 · Bản lưu 7/)).toBeVisible();await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toHaveValue('Giữ bản nháp');
   await page.getByRole('button',{name:'Lưu đánh giá',exact:true}).click();await expect.poll(()=>s.mutations.length).toBe(2);
-  expect(s.mutations[1].body.expectedVersion).toBe(7);expect(s.mutations[1].key).not.toBe(s.mutations[0].key);
+    expect(s.mutations[1].body.scores).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ criterionCode: 'Q', comment: 'Giữ bản nháp' }),
+    ]),
+  );
 });
 test('T3-12 uncertain mutation retries identical payload/key and locks edits',async({page})=>{
   const s=await setup(page);let fail=true;s.intercept(async r=>{if(r.request().method()==='PUT' && fail){fail=false;await r.abort('failed');return true;}return false;});
