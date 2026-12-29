@@ -96,29 +96,29 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
     return [...q.keys()].some(key=>key!=='area')||q.getAll('area').length>1||area!==null&&!['general','organization','school','internship','screening','freelance','admin'].includes(area)
       ?{kind:'not-found'}:view('permission-management',area?{permissionArea:area as ViewRoute['permissionArea']}:{});
   }
-  const partner=/^\/partners\/(discovery|directory|manage)(?:\/([0-9a-f-]{36}))?$/.exec(path);
-  if(partner){const workspace=q.get('workspace'),invitation=q.get('invitation');if(partner[2]&&!uuid.test(partner[2])||q.getAll('workspace').length>1||q.getAll('invitation').length>1||workspace&&!uuid.test(workspace)||invitation&&!uuid.test(invitation)||partner[1]==='discovery'&&workspace||partner[1]==='manage'&&partner[2]||partner[1]!=='manage'&&invitation||[...q.keys()].some(k=>!['workspace','invitation'].includes(k)))return {kind:'not-found'};return view(partner[1]==='discovery'?'partner-discovery':partner[1]==='directory'?'partner-full':'partner-manage',{...(workspace?{orgId:workspace}:{}),...(partner[2]?{detailId:partner[2]}:{}),...(invitation?{recordId:invitation}:{})});}
-  const network=/^\/partners\/connections(?:\/(new|[0-9a-f-]{36}))?$/.exec(path);if(network){const workspace=q.get('workspace'),target=q.get('target');if(network[1]&&network[1]!=='new'&&!uuid.test(network[1])||workspace&&!uuid.test(workspace)||target&&!uuid.test(target)||[...q.keys()].some(k=>!['workspace','target'].includes(k)||q.getAll(k).length!==1))return {kind:'not-found'};return view('network-connections',{detailId:network[1],...workspace?{orgId:workspace}:{},...target?{recordId:target}:{}});}
-  const concern=/^\/(partners|admin)\/review-cases(?:\/(new|[0-9a-f-]{36}))?$/.exec(path);if(concern){const keys=[...q.keys()];if(concern[2]&&concern[2]!=='new'&&!uuid.test(concern[2])||concern[1]==='admin'&&(q.size>0||concern[2]==='new')||q.size>0&&(concern[2]!=='new'||keys.length!==1||!['connection','organization','application'].includes(keys[0])||q.getAll(keys[0]).length!==1||!uuid.test(q.get(keys[0])||'')))return {kind:'not-found'};return view(concern[1]==='admin'?'network-case-admin':'network-cases',{detailId:concern[2],...q.size?{recordId:q.get(keys[0])!,networkContext:keys[0].toUpperCase() as ViewRoute['networkContext']}:{}});}
+  const partner=/^\/partners\/(discovery|directory|manage)(?:\/([0-9a-fA-F-]{36}))?$/.exec(path);
+  if(partner){const workspace=q.get('workspace'),invitation=q.get('invitation');if(partner[2]&&!uuid.test(partner[2])||q.getAll('workspace').length>1||q.getAll('invitation').length>1||workspace!==null&&!uuid.test(workspace)||invitation!==null&&!uuid.test(invitation)||partner[1]==='discovery'&&workspace!==null||partner[1]==='manage'&&partner[2]||partner[1]!=='manage'&&invitation!==null||[...q.keys()].some(k=>!['workspace','invitation'].includes(k)))return {kind:'not-found'};return view(partner[1]==='discovery'?'partner-discovery':partner[1]==='directory'?'partner-full':'partner-manage',{...(workspace?{orgId:workspace}:{}),...(partner[2]?{detailId:partner[2]}:{}),...(invitation?{recordId:invitation}:{})});}
+  const network=/^\/partners\/connections(?:\/(new|[0-9a-fA-F-]{36}))?$/.exec(path);if(network){const workspace=q.get('workspace'),target=q.get('target');if(network[1]&&network[1]!=='new'&&!uuid.test(network[1])||workspace!==null&&!uuid.test(workspace)||target!==null&&!uuid.test(target)||[...q.keys()].some(k=>!['workspace','target'].includes(k)||q.getAll(k).length!==1))return {kind:'not-found'};return view('network-connections',{detailId:network[1],...workspace?{orgId:workspace}:{},...target?{recordId:target}:{}});}
+  const concern=/^\/(partners|admin)\/review-cases(?:\/(new|[0-9a-fA-F-]{36}))?$/.exec(path);if(concern){const keys=[...q.keys()];if(concern[2]&&concern[2]!=='new'&&!uuid.test(concern[2])||concern[1]==='admin'&&(q.size>0||concern[2]==='new')||q.size>0&&(concern[2]!=='new'||keys.length!==1||!['connection','organization','application'].includes(keys[0])||q.getAll(keys[0]).length!==1||!uuid.test(q.get(keys[0])||'')))return {kind:'not-found'};return view(concern[1]==='admin'?'network-case-admin':'network-cases',{detailId:concern[2],...q.size?{recordId:q.get(keys[0])!,networkContext:keys[0].toUpperCase() as ViewRoute['networkContext']}:{}});}
   if(path==='/partners/notifications')return q.size?{kind:'not-found'}:view('network-notifications');
-  const campaign=/^\/admin\/partner-publication-campaigns(?:\/([0-9a-f-]{36}))?$/.exec(path);if(campaign)return q.size===0&&(!campaign[1]||uuid.test(campaign[1]))?view('partner-campaigns',{recordId:campaign[1]}):{kind:'not-found'};
+  const campaign=/^\/admin\/partner-publication-campaigns(?:\/([0-9a-fA-F-]{36}))?$/.exec(path);if(campaign)return q.size===0&&(!campaign[1]||uuid.test(campaign[1]))?view('partner-campaigns',{recordId:campaign[1]}):{kind:'not-found'};
   if(path==='/school/setup'||path==='/school/setup/terms')return view('organization-operations');
-  const setupTerm=/^\/school\/setup\/terms\/([0-9a-f-]{36})(\/delegations)?$/.exec(path);
+  const setupTerm=/^\/school\/setup\/terms\/([0-9a-fA-F-]{36})(\/delegations)?$/.exec(path);
   if(setupTerm)return uuid.test(setupTerm[1])?view('organization-operations',{recordId:setupTerm[1],...(setupTerm[2]?{detailId:'delegations'}:{})}):{kind:'not-found'};
-  const memberScope=/^\/organizations\/([0-9a-f-]{36})\/members$/.exec(path);
+  const memberScope=/^\/organizations\/([0-9a-fA-F-]{36})\/members$/.exec(path);
   if(memberScope)return uuid.test(memberScope[1])?view('organization-operations',{orgId:memberScope[1],detailId:'members'}):{kind:'not-found'};
   if(path==='/onboarding/nominations')return view('organization-nominations');
   if(path==='/onboarding/member-invitations')return view('organization-invitations');
-  const member=/^\/onboarding\/member-invitations\/([0-9a-f-]{36})$/.exec(path);
+  const member=/^\/onboarding\/member-invitations\/([0-9a-fA-F-]{36})$/.exec(path);
   if(member)return uuid.test(member[1])?{kind:'organization-member',id:member[1]}:{kind:'not-found'};
-  const review=/^\/admin\/organization-applications(?:\/([0-9a-f-]{36}))?$/.exec(path);
+  const review=/^\/admin\/organization-applications(?:\/([0-9a-fA-F-]{36}))?$/.exec(path);
   if(review)return !review[1]||uuid.test(review[1])?view('organization-review',{recordId:review[1]}):{kind:'not-found'};
-  const decision=/^\/admin\/sensitive-decisions(?:\/([0-9a-f-]{36}))?$/.exec(path);
+  const decision=/^\/admin\/sensitive-decisions(?:\/([0-9a-fA-F-]{36}))?$/.exec(path);
   if(decision)return !decision[1]||uuid.test(decision[1])?view('organization-governance',{recordId:decision[1]}):{kind:'not-found'};
-  const lifecycle=/^\/admin\/organizations\/([0-9a-f-]{36})\/lifecycle$/.exec(path);
+  const lifecycle=/^\/admin\/organizations\/([0-9a-fA-F-]{36})\/lifecycle$/.exec(path);
   if(lifecycle)return uuid.test(lifecycle[1])?view('organization-lifecycle',{orgId:lifecycle[1]}):{kind:'not-found'};
   if(path==='/dang-ky-to-chuc'||path==='/xac-thuc-email-to-chuc')return {kind:'organization-auth',verify:path==='/xac-thuc-email-to-chuc'};
-  const application=/^\/onboarding\/applications\/(new|[0-9a-f-]{36})(\/history)?$/.exec(path);
+  const application=/^\/onboarding\/applications\/(new|[0-9a-fA-F-]{36})(\/history)?$/.exec(path);
   if(application){if(application[1]!=='new'&&!uuid.test(application[1])||application[1]==='new'&&application[2])return {kind:'not-found'};return view('onboarding',{recordId:application[1],...(application[2]?{detailId:'history'}:{})});}
   if(path==='/')return {kind:'home'};
   if(path==='/dang-nhap' && q.size===1 && q.get('tiep-tuc')==='danh-gia')return {kind:'auth',auth:'login',communityReview:true};
@@ -134,7 +134,7 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
   const caseMatch=/^\/workspace\/cases\/([^/]+)$/.exec(path);
   if(caseMatch){
     const followup=q.get('followup');
-    return uuid.test(caseMatch[1]) && q.getAll('followup').length<=1 && (!followup || ['policy','quality','close'].includes(followup))
+    return uuid.test(caseMatch[1]) && q.getAll('followup').length<=1 && (followup===null || ['policy','quality','close'].includes(followup))
       ?view('internship-case',{caseId:caseMatch[1].toLowerCase(),...(followup?{followup:followup as ViewRoute['followup']}:{})}):{kind:'not-found'};
   }
   const portal=/^\/(enterprise|school)\/([^/]+)$/.exec(path);
@@ -162,9 +162,9 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
       ...(detail[2]?{detailId:detail[2].toLowerCase()}:{}),...(detail[1]!=='co-hoi'?{studentTab:detail[1]==='nguyen-vong'?'preferences':'invitations'}:{}),
     });
   }
-  if(path==='/freelance'){const id=q.get('recordId'),type=q.get('resourceType');return [...q.keys()].some(k=>!['recordId','resourceType'].includes(k)||q.getAll(k).length!==1)||id&&!uuid.test(id)||type&&!['PROJECT','APPLICATION','OFFER','AGREEMENT'].includes(type)||type&&!id?{kind:'not-found'}:view('freelance',{...(id?{recordId:id}:{}),...(type?{resourceType:type as ViewRoute['resourceType']}:{})});}
+  if(path==='/freelance'){const id=q.get('recordId'),type=q.get('resourceType');return [...q.keys()].some(k=>!['recordId','resourceType'].includes(k)||q.getAll(k).length!==1)||id!==null&&!uuid.test(id)||type!==null&&!['PROJECT','APPLICATION','OFFER','AGREEMENT'].includes(type)||type!==null&&!id?{kind:'not-found'}:view('freelance',{...(id?{recordId:id}:{}),...(type?{resourceType:type as ViewRoute['resourceType']}:{})});}
   if(path==='/trao-doi'){const type=q.get('ownerType'),id=q.get('ownerId');return q.size!==2||[...q.keys()].some(k=>!['ownerType','ownerId'].includes(k)||q.getAll(k).length!==1)||!type||!['GROUP','SCREENING_CASE','FREELANCE_AGREEMENT','FREELANCE_APPLICATION'].includes(type)||!id||!uuid.test(id)?{kind:'not-found'}:view('conversation',{ownerType:type as ViewRoute['ownerType'],ownerId:id});}
-  if(path==='/tuyen-chon'){const id=q.get('recordId');return [...q.keys()].some(k=>k!=='recordId')||q.getAll('recordId').length>1||id&&!uuid.test(id)?{kind:'not-found'}:view('screening',id?{recordId:id}:{});}
+  if(path==='/tuyen-chon'){const id=q.get('recordId');return [...q.keys()].some(k=>k!=='recordId')||q.getAll('recordId').length>1||id!==null&&!uuid.test(id)?{kind:'not-found'}:view('screening',id?{recordId:id}:{});}
   const entry=Object.entries(screenPaths).find(([,p])=>p===path);
   return entry?view(entry[0]):{kind:'not-found'};
 }

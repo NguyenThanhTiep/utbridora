@@ -35,7 +35,7 @@ test('readRoute accepts canonical uppercase UUID path segments on partner, onboa
   const partnerRoute = readRoute(routeHref(view('partner-full', { detailId: UPPER_UUID })));
   expect(partnerRoute.kind).toBe('workspace');
 
-  expect(readRoute(`/onboarding/member-invitations/${UPPER_UUID}`).kind).toBe('workspace');
+  expect(readRoute(`/onboarding/member-invitations/${UPPER_UUID}`).kind).toBe('organization-member');
   expect(readRoute(`/admin/organization-applications/${UPPER_UUID}`).kind).toBe('workspace');
   expect(readRoute(`/school/setup/terms/${UPPER_UUID}`).kind).toBe('workspace');
 });
