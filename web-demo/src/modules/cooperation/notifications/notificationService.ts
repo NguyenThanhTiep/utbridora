@@ -28,10 +28,13 @@ export function projectNotifications(scope: NotificationScope, verifications: Ve
   const add = (kind: string, id: string, version: number, state: string, notification: Omit<PortalNotification, 'id'>) => {
     result.push({ ...notification, id: `${scope.side}:${scope.viewerId}:${scope.org}:${kind}:${id}:${version}:${state}` });
   };
-  const inCooperationScope = (row: CooperationRecord) => (!scope.schoolOrgId || (row.schoolOrgId || demandSchools.get(row.demandId)) === scope.schoolOrgId)
-    && (!scope.termId || row.termId === scope.termId)
-    && (!row.enterpriseOrgId || school || row.enterpriseOrgId === scope.org)
-    && (!row.schoolOrgId || !school || row.schoolOrgId === scope.org);
+  const inCooperationScope = (row: CooperationRecord) => {
+    const rowSchool = row.schoolOrgId || demandSchools.get(row.demandId);
+    return (scope.schoolOrgId ? rowSchool === scope.schoolOrgId : !school || !rowSchool || rowSchool === scope.org)
+      && (!scope.termId || row.termId === scope.termId)
+      && (!row.enterpriseOrgId || school || row.enterpriseOrgId === scope.org)
+      && (!row.schoolOrgId || !school || row.schoolOrgId === scope.org);
+  };
   for (const row of latest(verifications, row => row.verificationId)) {
     if (scope.schoolOrgId && row.data.schoolOrgId !== scope.schoolOrgId || school && row.data.schoolOrgId !== scope.org
       || !school && row.enterpriseOrgId && row.enterpriseOrgId !== scope.org) continue;

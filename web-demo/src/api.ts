@@ -48,7 +48,7 @@ async function errorOf(response: Response): Promise<ApiError> {
   const message = response.status === 401 ? messages[code || 'SESSION_EXPIRED'] || messages.SESSION_EXPIRED
     : response.status === 403 ? code === 'CSRF_INVALID'
       ? 'Mã bảo vệ đã hết hạn. Thử lưu lại để lấy mã mới; nội dung nhập vẫn được giữ.'
-      : code === 'ACCESS_DENIED' && body.errorCode
+      : code === 'ACCESS_DENIED'
         ? 'Bạn không có quyền thực hiện thao tác này trong tổ chức đang chọn.'
         : 'Bạn không có quyền hoặc mã bảo vệ đã hết hạn. Kiểm tra quyền rồi thử lại.'
     : response.status === 429 ? messages[code || ''] || 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.'
