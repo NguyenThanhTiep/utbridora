@@ -46,8 +46,6 @@ class Qa08EnterpriseVerificationIT {
     private static final MySQLContainer<?> MYSQL =
         new MySQLContainer<>("mysql:8.4");
 
-    private static final varHolder unused = null;
-
     private static final org.testcontainers.containers.GenericContainer<?> CLAMD =
         ClamdFixture.start();
 
