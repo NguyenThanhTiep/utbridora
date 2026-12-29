@@ -29,7 +29,7 @@ public class AcademicCatalogService implements DemandMajorCatalogPort {
     }
     @Transactional(readOnly=true)
     public CatalogPage list(Authentication actor,String termId,Kind kind,String expectedVersion,int page,int size) {
-        if(!ProfileInputParser.isUuid(termId) || page<0 || page>10000 || size<1 || size>100)
+        if(!ProfileInputParser.isUuid(termId) || kind==null || page<0 || page>10000 || size<1 || size>100)
             throw failure(400,"INVALID_REQUEST");
         String school=actor!=null && actor.getPrincipal() instanceof AppPrincipal p
             ? terms.schoolOfLinkedTerm(p.userId(),termId).orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND")) : null;
