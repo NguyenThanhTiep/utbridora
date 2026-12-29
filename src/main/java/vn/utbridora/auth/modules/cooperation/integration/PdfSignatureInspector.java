@@ -44,8 +44,9 @@ public final class PdfSignatureInspector {
                 range = new long[]{r0,r1,r2,r3};
             } catch (NumberFormatException overflow) { return Inspection.unsigned(); }
         }
-        if (range == null || range[0] != 0 || range[1] <= 0 || range[2] <= range[1] + 2 || range[3] < 0
+        if (range == null || range[0] != 0 || range[1] <= 0 || range[3] < 0
             || range[1] > Integer.MAX_VALUE || range[2] > Integer.MAX_VALUE || range[3] > Integer.MAX_VALUE
+            || range[2] <= range[1] + 2
             || range[2] + range[3] > pdf.length
             || pdf[(int) range[1]] != '<' || pdf[(int) range[2] - 1] != '>') return Inspection.unsigned();
         int gapStart = (int) range[1], gapEnd = (int) range[2];
