@@ -2,8 +2,8 @@ export type PagerSlot = number | null;
 
 /** Computes up to 7 compact page slots (using `null` for ellipsis) matching Lucian #449 windowing. */
 export function pagerSlots(current1Based: number, totalPages: number): PagerSlot[] {
-  const total = Math.max(1, Math.trunc(totalPages));
-  const cur = Math.min(Math.max(1, Math.trunc(current1Based)), total);
+  const total = Number.isFinite(totalPages) ? Math.max(1, Math.trunc(totalPages)) : 1;
+  const cur = Number.isFinite(current1Based) ? Math.min(Math.max(1, Math.trunc(current1Based)), total) : 1;
   if (total <= 7) {
     return Array.from({ length: total }, (_, idx) => idx + 1);
   }
