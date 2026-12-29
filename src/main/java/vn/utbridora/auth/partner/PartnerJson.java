@@ -38,7 +38,11 @@ public final class PartnerJson {
         if(s.has("type")&&!switch(s.get("type").asString()){case "object"->n.isObject();case "array"->n.isArray();case "string"->n.isString();case "integer"->n.isIntegralNumber();case "number"->n.isNumber();case "boolean"->n.isBoolean();case "null"->n.isNull();default->false;})invalid();
         if(n.isObject()){
             if(s.has("required"))for(var f:s.get("required"))if(!n.has(f.asString()))invalid();
-            if(s.has("properties")){var props=s.get("properties");for(var e:n.properties()){if(props.has(e.getKey()))validate(e.getValue(),props.get(e.getKey()));else if(s.has("additionalProperties")&&!s.get("additionalProperties").asBoolean(true))invalid();}}
+            var props=s.path("properties");
+            for(var e:n.properties()){
+                if(props.has(e.getKey())) validate(e.getValue(),props.get(e.getKey()));
+                else if(!s.path("additionalProperties").asBoolean(true)) invalid();
+            }
         }else if(n.isArray()){
             bound(n.size(),s,"minItems","maxItems");if(s.has("items"))for(var v:n)validate(v,s.get("items"));
             if(s.path("uniqueItems").asBoolean(false)){var seen=new HashSet<JsonNode>();for(var v:n)if(!seen.add(v))invalid();}
