@@ -8,7 +8,7 @@ import {resolve} from 'node:path';
 const captures=resolve(process.env.NAVIGATION_CAPTURE_DIR||'test-results/navigation-captures');
 
 test('enterprise account opens the assignment chooser before selecting a Mentor context',async({page})=>{
- const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA]});
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});
  await page.goto('/tai-khoan');await ready(page);
  await openWorkspacePage(page,'Không gian thực tập');
  const select=page.getByLabel('Phân công đang làm việc',{exact:true});

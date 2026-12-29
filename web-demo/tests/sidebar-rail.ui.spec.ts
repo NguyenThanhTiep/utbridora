@@ -53,15 +53,15 @@ for (const width of [1440, 1920]) {
           id: coopId, organizationId, subjectUserId: `${role.toLowerCase()}-user`,
           kind: schoolRole ? 'SCHOOL_PRIMARY' : 'ENTERPRISE_PRIMARY', state: 'ACTIVE', effective: true,
           version: 1, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
-          permissionCeiling: [], profileFieldCeiling: [],
+          permissionCeiling: ['partner:directory:read'], profileFieldCeiling: [],
         }]) });
         if (path === '/onboarding/organizations') return route.fulfill({ json: [{ id: organizationId, name, type: schoolRole ? 'UNIVERSITY' : 'ENTERPRISE', status: 'VERIFIED', version: 1 }] });
         if (path.endsWith('/readiness')) return route.fulfill({ json: { missing: [] } });
         if (path.endsWith('/members')) return route.fulfill({ json: pageOf([{ userId: `${role.toLowerCase()}-user`, membershipId: coopId, displayName: 'Đại diện C14', active: true, canRevoke: false }]) });
         if (path === '/partner-discovery/' + organizationId || path === '/partner-directory/' + organizationId) return route.fulfill({ json: {
           organizationId, legalName: name, media: artwork ? [
-            { slot: 'LOGO', url: `/api/v1/partner-media/discovery/${organizationId}/1/LOGO` },
-            { slot: 'COVER', url: `/api/v1/partner-media/discovery/${organizationId}/1/COVER` },
+            { slot: 'LOGO', url: `/api/v1/partner-media/verified/${organizationId}/1/LOGO` },
+            { slot: 'COVER', url: `/api/v1/partner-media/verified/${organizationId}/1/COVER` },
           ] : [],
         } });
         if (path.startsWith('/partner-media/')) return artwork
@@ -263,8 +263,9 @@ test('admin grouped sidebar preserves current entry and toggles desktop icon-rai
   await expect(nav.getByRole('button', { name: 'Tổ chức và phân quyền', exact: true }).locator('span')).toBeHidden();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  await nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true }).click();
-  await expect(page.locator('.admin-location strong')).toHaveText('Danh mục kỹ năng');
+  await expect(nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true })).toHaveCount(0);
+  await nav.getByRole('button', { name: 'Tổng quan quản trị', exact: true }).click();
+  await expect(page.locator('.admin-location strong')).toHaveText('Tổng quan quản trị');
 
   await expandBtn.click();
   await expect(workspace).not.toHaveClass(/is-rail/);
@@ -320,9 +321,9 @@ test('school sidebar keeps its active group when closed and expands cleanly from
 test('sidebar reveals the active item after reload and when opening the mobile menu', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 580 });
   await mockSession(page, 'SCHOOL_STAFF', false, ['cooperation:school:review', 'taxonomy:skills:read']);
-  await page.goto('/danh-muc/ky-nang');
+  await page.goto('/school/cooperations');
   const nav = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  const active = nav.getByRole('button', { name: 'Danh mục kỹ năng', exact: true });
+  const active = nav.getByRole('button', { name: 'Duyệt hợp tác', exact: true });
   const isInside = () => active.evaluate(button => {
     const menu = button.closest('nav')!;
     const viewport = menu.getBoundingClientRect();

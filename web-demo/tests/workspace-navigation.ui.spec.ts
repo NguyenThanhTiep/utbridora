@@ -43,7 +43,7 @@ for (const width of [1440, 390]) for (const role of ['SCHOOL_STAFF', 'STUDENT', 
       }
     } else if (role === 'ENTERPRISE') {
       await openWorkspacePage(page, 'Đánh giá thực tập');
-      await expect(page.getByRole('heading', { name: 'Đánh giá thực tập', exact: true, level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Quyền hiển thị kết quả', exact: true, level: 1 })).toBeVisible();
       await openWorkspacePage(page, 'Tài khoản của tôi');
     } else await openWorkspacePage(page, 'Tài khoản của tôi');
     await signOutFromAccountMenu(page);

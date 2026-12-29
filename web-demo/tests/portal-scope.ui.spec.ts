@@ -89,6 +89,8 @@ async function setup(page: Page, options: { recordIndexes?: number[]; verificati
     const selected = sourceRecords.filter(record => (!q.get('schoolOrgId') || record.cooperation.schoolOrgId === q.get('schoolOrgId')) && (!q.get('termId') || record.cooperation.termId === q.get('termId')));
     if (path === '/auth/me') return route.fulfill({ json: { userId: 'scope-viewer', email: 'scope@example.test', displayName: 'Người kiểm tra', memberships: [{ role: 'ENTERPRISE', organizationId: org }] } });
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role: 'ENTERPRISE', organizationId: org, permissions: ['cooperation:enterprise:create'] }] });
+    if (path === '/t3/context-assignments/me') return route.fulfill({ json: [] });
+    if (path === '/organization-mandates') return route.fulfill({ json: rows([]) });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'scope-fixture' } });
     if (path === '/cooperation/organizations') return route.fulfill({ json: [{ id: org, name: 'Doanh nghiệp kiểm thử', type: 'ENTERPRISE' }] });
     if (path.endsWith('/demand-references/schools')) return route.fulfill({ json: rows([{ schoolOrgId: schoolA, name: 'Trường A' }, { schoolOrgId: schoolB, name: 'Trường B' }, { schoolOrgId: unrelatedSchool, name: 'Trường chưa có hồ sơ' }]) });

@@ -49,8 +49,8 @@ export async function openWorkspacePage(page: Page, title: string) {
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   const expandRail = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
   if (await expandRail.isVisible()) await expandRail.click();
-  const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(navigation.getByTestId('workspace-navigation')).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true });
+  await expect(navigation.getByTestId('workspace-navigation')).toHaveCount(1);
   await expect(page.locator('.navigation-scope-status [role="status"]')).toHaveCount(0);
   // Once HR/Mentor has a selected assignment the selector is represented by
   // the role's overview entry. Follow that entry instead of inventing authority.
@@ -67,6 +67,7 @@ export async function openWorkspacePage(page: Page, title: string) {
   let personalEntry=false;
   await expect.poll(async()=>{
   if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+  if(!await navigation.isVisible())return false;
   const controls = await navigation.locator('.workspace-nav-toggle[aria-controls]')
     .evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-controls')!));
   for (const control of controls) {

@@ -27,7 +27,7 @@ async function fixture(page:Page,mode='gemini') {
   return calls;
 }
 
-for(const width of [1440,768,390,320])test(`Five suggestions remain readable and usable at ${width}px`,async({page})=>{
+for(const width of [1440,768,390,320])test(`Five suggestions remain readable and usable at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1100});const calls=await fixture(page);
   const section=page.getByRole('region',{name:'Bản xem trước chia việc',exact:true});
   await expect(section.getByText('Nguồn: AI UTBridora',{exact:true})).toBeVisible();
@@ -47,7 +47,7 @@ for(const width of [1440,768,390,320])test(`Five suggestions remain readable and
   expect(bounds.cards.every(c=>c.left>=0&&c.right<=width&&c.width>=220)).toBe(true);
   if(width===1440)expect(Math.round(bounds.cards[0].left)).not.toBe(Math.round(bounds.cards[1].left));
   if(width<=768)expect(Math.round(bounds.cards[0].left)).toBe(Math.round(bounds.cards[1].left));
-  if(width===1440||width===390){await section.scrollIntoViewIfNeeded();await page.screenshot({path:`/receipts/UI_${width}.png`,fullPage:true});}
+  if(width===1440||width===390){await section.scrollIntoViewIfNeeded();await page.screenshot({path:testInfo.outputPath(`UI_${width}.png`),fullPage:true});}
 });
 
 test('Adding is explicit, validated, preserves manual edits and does not commit',async({page})=>{

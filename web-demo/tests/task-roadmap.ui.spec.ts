@@ -88,7 +88,7 @@ test('invalid weeks and insufficient placement range prevent provider calls',asy
   await page.getByLabel('Số tuần',{exact:true}).fill('12');await page.getByLabel('Ngày bắt đầu lộ trình',{exact:true}).fill('2027-05-01');await expect(page.getByRole('button',{name:'Tạo khung lộ trình bằng AI'})).toBeDisabled();expect(s.calls).toHaveLength(0);
 });
 test('fallback and failed regeneration retain draft and identify session-only fields',async({page})=>{
-  const s=await fixture(page);s.fallback=true;await framework(page);await expect(page.getByRole('region',{name:'Lộ trình thực tập',exact:true})).toContainText('Nguồn: nội bộ / nhập tay.');await detail(page);await add(page);await page.getByLabel('Tiêu đề nhiệm vụ',{exact:true}).fill('Giữ dữ liệu này');s.malformed=true;
+  const s=await fixture(page);s.fallback=true;await framework(page);const roadmap=page.getByRole('region',{name:'Lộ trình thực tập',exact:true});await expect(roadmap).toContainText('Nguồn: AI UTBridora.');await expect(roadmap).toContainText('Khung nội bộ để nhập tay; cần bổ sung mục tiêu.');await detail(page);await add(page);await page.getByLabel('Tiêu đề nhiệm vụ',{exact:true}).fill('Giữ dữ liệu này');s.malformed=true;
   await page.getByRole('button',{name:'Tạo nhiệm vụ cho giai đoạn đã chọn',exact:true}).click();await expect(page.getByLabel('Tiêu đề nhiệm vụ',{exact:true})).toHaveValue('Giữ dữ liệu này');
   await expect(page.getByText(/Chỉ tham khảo trong phiên · Checklist/)).toBeVisible();expect(s.writes).toHaveLength(0);
 });

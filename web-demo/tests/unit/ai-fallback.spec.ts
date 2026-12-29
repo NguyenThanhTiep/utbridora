@@ -27,6 +27,6 @@ for (const mode of ['gemini', 'ollama']) {
     expect(isGeneratedAi(mode)).toBe(true);
     expect(reviewAfterAi(mode, 'Before', 'Suggestion')).toBe('Suggestion');
     expect(tasksAfterAi(mode, ['Before'], ['Suggestion'])).toEqual(['Suggestion']);
-    expect(aiSourceLabel(mode).toLowerCase()).toContain(mode);
+    expect(aiSourceLabel(mode)).toBe('Nguồn: AI UTBridora.');
   });
 }
