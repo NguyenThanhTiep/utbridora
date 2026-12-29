@@ -62,10 +62,11 @@ final class AssistantFeatures {
             }
         }
         Map<Integer, Double> result = new HashMap<>();
-        double norm = unitLength ? Math.hypot(wordCounts.isEmpty() ? 0 : wordWeight, charCounts.isEmpty() ? 0 : charWeight) : 1;
+        double wordNorm = tfIdfNorm(wordCounts, wordIdf), charNorm = tfIdfNorm(charCounts, charIdf);
+        double norm = unitLength ? Math.hypot(wordNorm > 0 ? wordWeight : 0, charNorm > 0 ? charWeight : 0) : 1;
         if (norm > 0) {
-            tfIdf(result, wordCounts, wordIdf, 0, wordWeight / norm);
-            tfIdf(result, charCounts, charIdf, wordIdf.length, charWeight / norm);
+            tfIdf(result, wordCounts, wordIdf, 0, wordWeight / norm, wordNorm);
+            tfIdf(result, charCounts, charIdf, wordIdf.length, charWeight / norm, charNorm);
         }
         return result;
     }
@@ -84,21 +85,26 @@ final class AssistantFeatures {
         if (feature != null) counts.merge(feature, 1, Integer::sum);
     }
 
-    private static void tfIdf(Map<Integer, Double> result, Map<Integer, Integer> counts, double[] idf, int offset, double weight) {
-        if (counts.isEmpty()) return;
-        double squares = 0;
+    private static double tfIdfNorm(Map<Integer, Integer> counts, double[] idf) {
+        double norm = 0;
         for (var entry : counts.entrySet()) {
-            double value = entry.getValue() * idf[entry.getKey()];
-            squares += value * value;
+            norm = Math.hypot(norm, entry.getValue() * idf[entry.getKey()]);
         }
-        if (squares == 0) return;
-        double scale = weight / Math.sqrt(squares);
-        counts.forEach((index, count) -> result.put(offset + index, scale * count * idf[index]));
+        return norm;
+    }
+
+    private static void tfIdf(Map<Integer, Double> result, Map<Integer, Integer> counts, double[] idf, int offset, double weight, double norm) {
+        if (norm == 0 || weight == 0) return;
+        counts.forEach((index, count) -> {
+            double value = weight * (count * idf[index] / norm);
+            if (value != 0) result.put(offset + index, value);
+        });
     }
 
     static String fold(String text) { return text == null ? "" : stripAccents(normalize(text)); }
 
     private static String normalize(String text) {
+        if (text == null) return "";
         String normalized = Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
         String[] tokens = NON_WORD.matcher(normalized).replaceAll(" ").strip().split(" ");
         for (int i = 0; i < tokens.length; i++) tokens[i] = ABBREVIATIONS.getOrDefault(tokens[i], tokens[i]);
