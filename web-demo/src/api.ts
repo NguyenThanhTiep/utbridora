@@ -51,7 +51,7 @@ async function errorOf(response: Response): Promise<ApiError> {
       : code === 'ACCESS_DENIED' && body.errorCode
         ? 'Bạn không có quyền thực hiện thao tác này trong tổ chức đang chọn.'
         : 'Bạn không có quyền hoặc mã bảo vệ đã hết hạn. Kiểm tra quyền rồi thử lại.'
-    : response.status === 429 ? 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.'
+    : response.status === 429 ? messages[code || ''] || 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.'
     : messages[code || ''] || 'Không thể xử lý yêu cầu. Vui lòng thử lại sau.';
   const fields: ApiFieldError[] = Array.isArray(body.fieldErrors) ? body.fieldErrors.filter((field): field is ApiFieldError =>
     field != null && typeof field.field === 'string' && typeof field.code === 'string' && typeof field.message === 'string') : [];
