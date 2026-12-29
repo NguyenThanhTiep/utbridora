@@ -18,7 +18,7 @@ const errorMessages: Record<string, string> = {
 // Các lỗi này nghĩa là dữ liệu trên màn đã cũ: tải lại nhưng giữ nội dung đang nhập.
 export const STALE_PREFERENCE_CODES = new Set(['OPPORTUNITY_CLOSED', 'PREFERENCE_REVIEWED', 'VERSION_CONFLICT', 'STATE_CONFLICT']);
 export const preferenceError = (error: unknown) => !(error instanceof ApiError) ? (error instanceof Error ? error.message : 'Thao tác chưa hoàn tất.')
-  : (error.errorCode && errorMessages[error.errorCode]) || error.message + (error.requestId ? ' Mã yêu cầu: ' + error.requestId + '.' : '');
+  : (error.errorCode && Object.prototype.hasOwnProperty.call(errorMessages, error.errorCode) && errorMessages[error.errorCode]) || error.message + (error.requestId ? ' Mã yêu cầu: ' + error.requestId + '.' : '');
 export const isStale = (error: unknown) => error instanceof ApiError && !!error.errorCode && STALE_PREFERENCE_CODES.has(error.errorCode);
 export const dateTime = (value: string) => formatDateTimeDMY(value);
 export const date = (value: string) => formatDateDMY(value);
