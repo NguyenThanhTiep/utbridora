@@ -55,6 +55,7 @@ public final class ImportRowValidator {
     }
     private static int length(String value) {return value.codePointCount(0,value.length());}
     private static String optionalCode(Cell cell,Set<String> errors) {
+        if(cell!=null && cell.kind()==Kind.FORMULA) {errors.add("PERMANENT_VALIDATION");return null;}
         String value=value(cell);if(value==null) return null;
         if(cell.kind()!=Kind.TEXT || length(value)>64 || value.codePoints().anyMatch(Character::isISOControl)) {errors.add("PERMANENT_VALIDATION");return null;}return value;
     }
