@@ -53,7 +53,7 @@ public final class OrganizationJson {
         if(s.has("enum")) {boolean found=false;for(var v:s.get("enum"))if(v.equals(n))found=true;if(!found)throw new IllegalArgumentException();}
         if(n.isObject()) {
             var props=s.get("properties");
-            for(var e:n.properties()) {if(!props.has(e.getKey()))throw new IllegalArgumentException();validate(e.getValue(),props.get(e.getKey()));}
+            for(var e:n.properties()) {if(props==null || !props.has(e.getKey()))throw new IllegalArgumentException();validate(e.getValue(),props.get(e.getKey()));}
             if(s.has("required"))for(var r:s.get("required"))if(!n.has(r.asString()))throw new IllegalArgumentException();
         } else if(n.isArray()) {
             bound(n.size(),s,"minItems","maxItems");for(var v:n)validate(v,s.get("items"));
