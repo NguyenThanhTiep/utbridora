@@ -5,7 +5,7 @@ export const workspacePermission = 't3:workspace:read';
 
 // Discovering the entry point confers no HR/Mentor authority.
 export function canDiscoverWorkspace(me: Me): boolean {
-  return me.memberships.some(member => member.role === 'ENTERPRISE' && !!member.organizationId);
+  return !!me.memberships?.some(member => member.role === 'ENTERPRISE' && !!member.organizationId);
 }
 
 export function usableAssignments(

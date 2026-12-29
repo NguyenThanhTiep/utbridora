@@ -55,8 +55,9 @@ async function errorOf(response: Response): Promise<ApiError> {
     : messages[code || ''] || 'Không thể xử lý yêu cầu. Vui lòng thử lại sau.';
   const fields: ApiFieldError[] = Array.isArray(body.fieldErrors) ? body.fieldErrors.filter((field): field is ApiFieldError =>
     field != null && typeof field.field === 'string' && typeof field.code === 'string' && typeof field.message === 'string') : [];
-  const wait = Number(response.headers.get('Retry-After'));
-  return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.traceId === 'string' ? body.traceId : typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), response.headers.has('Retry-After') && Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
+  const retryAfterRaw = response.headers.get('Retry-After')?.trim() ?? '';
+  const wait = retryAfterRaw === '' ? Number.NaN : Number(retryAfterRaw);
+  return new ApiError(response.status, message, response.headers.get('X-Request-ID') || (typeof body.traceId === 'string' ? body.traceId : typeof body.requestId === 'string' ? body.requestId : null), code, fields.filter(isFieldError), Number.isSafeInteger(wait) && wait >= 0 ? wait : null);
 }
 export async function getCsrf(signal?: AbortSignal | null): Promise<Csrf> {
   return withRequestDeadline({signal}, async init => {
