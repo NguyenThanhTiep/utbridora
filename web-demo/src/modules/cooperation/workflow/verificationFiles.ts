@@ -7,8 +7,9 @@ export type VerificationFile = {
 export const verificationFileProblem = (file: File) =>
   !['application/pdf', 'image/png', 'image/jpeg'].includes(file.type) ? 'Chỉ nhận tài liệu PDF, PNG hoặc JPEG.'
     : file.size === 0 ? 'Tài liệu đang rỗng.' : file.size > 10 * 1024 * 1024 ? 'Mỗi tài liệu tối đa 10 MiB.' : '';
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validateVerificationFile(file: VerificationFile, recordId: string) {
-  if (!file || !/^[a-f0-9-]{36}$/i.test(file.fileId) || file.resource?.resourceType !== 'ENTERPRISE_VERIFICATION'
+  if (!file || !UUID_PATTERN.test(file.fileId) || file.resource?.resourceType !== 'ENTERPRISE_VERIFICATION'
     || file.resource.resourceId !== recordId || file.purpose !== 'VERIFICATION' || file.deletedAt
     || !['PENDING', 'CLEAN', 'REJECTED'].includes(file.scanStatus)) throw new Error('Invalid verification binding');
   return file;
