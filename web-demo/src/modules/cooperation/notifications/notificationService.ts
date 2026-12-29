@@ -30,10 +30,10 @@ export function projectNotifications(scope: NotificationScope, verifications: Ve
   };
   const inCooperationScope = (row: CooperationRecord) => {
     const rowSchool = row.schoolOrgId || demandSchools.get(row.demandId);
-    return (scope.schoolOrgId ? rowSchool === scope.schoolOrgId : !school || !rowSchool || rowSchool === scope.org)
+    return (!scope.schoolOrgId || rowSchool === scope.schoolOrgId)
       && (!scope.termId || row.termId === scope.termId)
       && (!row.enterpriseOrgId || school || row.enterpriseOrgId === scope.org)
-      && (!row.schoolOrgId || !school || row.schoolOrgId === scope.org);
+      && (!school || rowSchool === scope.org);
   };
   for (const row of latest(verifications, row => row.verificationId)) {
     if (scope.schoolOrgId && row.data.schoolOrgId !== scope.schoolOrgId || school && row.data.schoolOrgId !== scope.org
