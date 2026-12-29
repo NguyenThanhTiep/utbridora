@@ -10,6 +10,11 @@ export async function openWorkspacePage(page: Page, title: string) {
   if (title === 'Thông tin chung') title = 'Thông tin và kỹ năng';
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
+  if (title === 'Thống kê Matching') {
+    await openWorkspacePage(page, 'Nhật ký hệ thống');
+    await page.getByRole('button', { name: title, exact: true }).click();
+    return;
+  }
   const hrActions: Record<string, string> = {
     'Đợt thực tập': 'Quản lý đợt thực tập',
     'Nhóm thực tập': 'Phân nhóm thực tập',
@@ -49,7 +54,9 @@ export async function openWorkspacePage(page: Page, title: string) {
   await expect(page.locator('.navigation-scope-status [role="status"]')).toHaveCount(0);
   // Once HR/Mentor has a selected assignment the selector is represented by
   // the role's overview entry. Follow that entry instead of inventing authority.
-  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao'] : [title];
+  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao']
+    : title === 'Quản lý thực tập' ? ['Quản lý thực tập', 'Theo dõi thực tập']
+    : title === 'Đánh giá thực tập' ? ['Đánh giá thực tập', 'Quyền hiển thị kết quả'] : [title];
   const caption = new RegExp('^(?:' + captions.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
   // A group and its destination may share a caption after modules are combined.
   // Expand groups below, then choose the actual destination rather than its toggle.
@@ -83,6 +90,10 @@ export async function openWorkspacePage(page: Page, title: string) {
     const account = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
     if (await account.isVisible()) {
       if (await account.getAttribute('aria-expanded') !== 'true') await account.click();
+      await expect(page.locator('.role-menu-popover, #account-menu')).toBeVisible();
+      for (const section of await page.locator('.role-menu-popover details, #account-menu details').all()) {
+        if (await section.getAttribute('open') === null) await section.locator('summary').click();
+      }
       const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button', { name: title, exact: true });
       if (await personal.count() === 1) {
         await expect(personal).toBeVisible();

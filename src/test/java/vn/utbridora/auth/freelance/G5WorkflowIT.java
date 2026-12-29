@@ -7,30 +7,15 @@ import static org.junit.jupiter.api.Assertions.*;import static vn.utbridora.auth
 
 /** Real HTTP/auth/CSRF/Flyway/MySQL. Synthetic approved prerequisites are explicit, not proof of their approval workflow. */
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"app.bootstrap.admin.email=","app.bootstrap.admin.password=","app.demo.local.enabled=false","spring.config.import=","server.servlet.session.cookie.secure=false","app.freelance.enabled=true","app.freelance.worker-enabled=false","app.workspace-mail.worker-enabled=false","app.onboarding.mail.worker-enabled=false","app.onboarding.activation-events-enabled=false","app.files.scan.enabled=false","app.ai.external-llm-enabled=false","app.ai.task-planner.provider=fallback","spring.mail.host=127.0.0.1","spring.mail.port=9","app.t5.placement-delivery.enabled=false"})
-@org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="g5.mysql.enabled",matches="true")
-class G5LocalWorkflowTest {
+class G5WorkflowIT {
+ static final org.testcontainers.containers.MySQLContainer<?> MYSQL = new org.testcontainers.containers.MySQLContainer<>("mysql:8.4")
+     .withDatabaseName("g5_freelance_isolated").withPassword(UUID.randomUUID().toString());
+ static final Path FILE_ROOT = privateDirectory();
+ static Path privateDirectory(){try{return Files.createTempDirectory("utbridora-g5-fixture-");}catch(Exception e){throw new IllegalStateException(e);}}
  @DynamicPropertySource static void database(DynamicPropertyRegistry p)throws Exception{
-  if(Boolean.getBoolean("g6a1.mysql.enabled")){g6a1Database(p);return;}
-  int port=Integer.parseInt(System.getProperty("g5.mysql.port"));Path expected=Path.of(System.getProperty("g5.mysql.datadir")).toAbsolutePath().normalize();assertEquals(port==34086?"ai-v3-g6a-20261223-r1":"ai-v3-g5-20261222-r1",expected.getParent().getFileName().toString());assertTrue(port==34079||port==34086);assertEquals("mysql-data",expected.getFileName().toString());
-  String base="jdbc:mysql://127.0.0.1:"+port+"/",flags="?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true";
-  try(var c=DriverManager.getConnection(base+"mysql"+flags,"root","");var q=c.createStatement();var r=q.executeQuery("SELECT @@datadir,@@port")){assertTrue(r.next());assertEquals(expected,Path.of(r.getString(1)).toAbsolutePath().normalize());assertEquals(port,r.getInt(2));}
-  try(var c=DriverManager.getConnection(base+"mysql"+flags,"root","");var q=c.createStatement()){q.execute("CREATE DATABASE IF NOT EXISTS g5_freelance_isolated CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");}
-  p.add("spring.datasource.url",()->base+"g5_freelance_isolated"+flags);p.add("spring.datasource.username",()->"root");p.add("spring.datasource.password",()->"");p.add("app.files.storage-root",()->expected.getParent().resolve("isolated-files").toString());
- }
- static void g6a1Database(DynamicPropertyRegistry p)throws Exception{
-  // Explicit additional owned target for Linux. Never relax the historical Windows guards.
-  String base="jdbc:mysql://utb-g6a1-mysql-20261223-r1:3306/";
-  String flags="?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true";
-  String expected="39ab0a03-fe8e-11f1-8373-d2487a2194a8",password="G6a1-synthetic-only-20261223";
-  assertEquals(expected,System.getProperty("g6a1.mysql.server-uuid"));
-  try(var c=DriverManager.getConnection(base+"mysql"+flags,"root",password);var q=c.createStatement();var row=q.executeQuery("SELECT @@server_uuid,DATABASE()")){
-   assertTrue(row.next());assertEquals(expected,row.getString(1));assertEquals("mysql",row.getString(2));
-  }
-  try(var c=DriverManager.getConnection(base+"mysql"+flags,"root",password);var q=c.createStatement()){
-   q.execute("CREATE DATABASE IF NOT EXISTS g6a1_freelance_it CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
-  }
-  p.add("spring.datasource.url",()->base+"g6a1_freelance_it"+flags);p.add("spring.datasource.username",()->"root");p.add("spring.datasource.password",()->password);
-  p.add("app.files.storage-root",()->"/receipts/freelance-it-files");
+  MYSQL.start();
+  p.add("spring.datasource.url",MYSQL::getJdbcUrl);p.add("spring.datasource.username",MYSQL::getUsername);p.add("spring.datasource.password",MYSQL::getPassword);
+  p.add("app.files.storage-root",FILE_ROOT::toString);
  }
  @MockitoBean org.springframework.mail.javamail.JavaMailSender mail;
  @Autowired JdbcTemplate jdbc;@Autowired UserRepository users;@Autowired OrganizationRepository organizations;@Autowired MembershipRepository memberships;@Autowired PasswordEncoder encoder;@Autowired vn.utbridora.auth.ai.AiUsage usage;@LocalServerPort int port;

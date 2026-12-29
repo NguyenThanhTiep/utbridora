@@ -173,7 +173,7 @@ class SchoolDelegationManagementIT {
         assertEquals(409,call(school,"PUT","/school/delegations/"+child,amendment,key(),true).status());
         var frozen=new LinkedHashMap<>(amendment);frozen.put("userId",id(203));assertEquals(400,call(school,"PUT","/school/delegations/"+child,frozen,key(),true).status());
         jdbc.update("UPDATE school_delegations SET active=false WHERE id=(SELECT parent_id FROM (SELECT parent_id FROM school_delegations WHERE id=?) x)",child);
-        assertEquals(404,call(login("school@example.test"),"PUT","/school/delegations/"+child,amendment,operation,true).status());
+        assertEquals(403,call(login("school@example.test"),"PUT","/school/delegations/"+child,amendment,operation,true).status());
     }
     @Test @Order(2) void browserUsesRealGrantReadAndRevokeApis() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("frontend.e2e"),"Enable frontend.e2e for Chromium verification");

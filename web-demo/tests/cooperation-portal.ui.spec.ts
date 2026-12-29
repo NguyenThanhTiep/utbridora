@@ -547,6 +547,7 @@ async function session(page: Page, schoolSide = false, signedOut = false, autoLo
       schoolOrgId: school, termId: term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
     })) : [] });
     if (path === '/organization-mandates') return route.fulfill({ json: rows([]) });
+    if (path === '/t3/context-assignments/me') return route.fulfill({ json: [] });
     if (path === '/partner-discovery/eligibility') return route.fulfill({ json: { eligible: false } });
     const user = { userId: 'test-user', email: 'test@example.test', displayName: 'Portal tester', memberships: [{ role, organizationId: org }] };
     if (path === '/auth/login') { authenticated = true; return route.fulfill({ json: user }); }
@@ -1757,7 +1758,7 @@ for (const width of [1440, 390, 320]) test(`enterprise page frames keep one head
     ['Tổng quan', 'Tổng quan doanh nghiệp', 'overview'],
     ['Xác minh theo trường', 'Xác minh theo trường', 'verifications'],
     ['Nhu cầu thực tập', 'Nhu cầu thực tập', 'demands'],
-    ['Thống kê bảo mật', 'Thống kê bảo mật', 'statistics'],
+    ['Thống kê ứng viên', 'Thống kê ứng viên', 'statistics'],
     ['Hợp tác', 'Hợp tác', 'cooperations'],
     ['Ứng viên đề xuất', 'Ứng viên đề xuất', 'proposals'],
     ['Tiếp nhận thực tập', 'Tiếp nhận thực tập', 'placements'],
@@ -1875,13 +1876,13 @@ test('demand redesign filters only the current page, opens saved details and pre
   const headingBox = (await editor.getByRole('heading', { name: 'Sửa bản nháp nhu cầu', exact: true }).boundingBox())!;
   const contextBox = (await page.locator('.portal-context-bar').boundingBox())!;
   expect(headingBox.y).toBeGreaterThanOrEqual(contextBox.y + contextBox.height + 8);
-  const catalogList = editor.getByRole('list', { name: 'Kết quả tra cứu kỹ năng', exact: true });
+  await expect(table).toHaveCount(0);
+  const skillSearch = editor.getByRole('combobox', { name: 'Tìm và thêm kỹ năng bắt buộc', exact: true });
+  await skillSearch.fill('Excel');
+  const catalogList = page.getByRole('listbox', { name: 'Danh sách kỹ năng bắt buộc', exact: true });
   await expect(catalogList).toBeVisible();
-  const applyVersionBtn = editor.getByRole('button', { name: 'Áp dụng danh mục kỹ năng', exact: true });
-  const firstCatalogItem = catalogList.getByRole('listitem').first();
-  const applyBox = (await applyVersionBtn.boundingBox())!;
-  const firstItemBox = (await firstCatalogItem.boundingBox())!;
-  expect(firstItemBox.y).toBeGreaterThanOrEqual(applyBox.y + applyBox.height - 1);
+  await expect(catalogList.getByRole('option', { name: /Excel/ })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(editor.locator('.demand-skill-name-tag', { hasText: 'React' })).toBeVisible();
   await page.screenshot({ path: '../target/demand-editor-redesign-1440.png', fullPage: true, animations: 'disabled' });
   for (const width of [390, 320]) {
@@ -2238,7 +2239,9 @@ for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 32
     const topbar = page.locator('.workspace-main > .workspace-topbar'), scope = page.locator('.portal-context-bar');
     const initialHeader = (await topbar.boundingBox())!, initialScope = (await scope.boundingBox())!;
     expect(initialScope.y).toBeGreaterThanOrEqual(initialHeader.y + initialHeader.height);
-    expect(initialScope.y - initialHeader.y - initialHeader.height).toBeLessThanOrEqual(13);
+    const assignmentNotice = page.getByRole('region', { name: 'Phân công thực tập', exact: true });
+    const preceding = await assignmentNotice.isVisible() ? (await assignmentNotice.boundingBox())! : initialHeader;
+    expect(initialScope.y - preceding.y - preceding.height).toBeLessThanOrEqual(13);
     await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
     const period = scope.getByLabel('Kỳ theo dõi', { exact: true });
     await expect(topbar.locator('.context-collapse-orb')).toHaveCount(0);

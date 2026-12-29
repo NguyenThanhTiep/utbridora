@@ -31,9 +31,11 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 
 /** Native isolated MySQL locks, actual Hibernate repository and Spring transactions; no live DB or provider. */
-class DemandReadLockMysqlTest {
+class DemandReadLockMysqlIT {
     static final String USER="11111111-1111-4111-8111-111111111111",ORG="22222222-2222-4222-8222-222222222222";
     static HikariDataSource data;
+    static final org.testcontainers.containers.MySQLContainer<?> MYSQL = new org.testcontainers.containers.MySQLContainer<>("mysql:8.4")
+        .withDatabaseName("lock_fixture").withUsername("root").withPassword(UUID.randomUUID().toString());
     static AnnotationConfigApplicationContext context;
     static DemandService service;static UserRepository users;static PlatformTransactionManager manager;
     static final Authentication actor=UsernamePasswordAuthenticationToken.authenticated(new AppPrincipal(USER,"synthetic-lock@example.test","",0,List.of()),null,List.of());
@@ -56,16 +58,16 @@ class DemandReadLockMysqlTest {
         }
     }
     @BeforeAll static void start()throws Exception{
-        String url=System.getenv("HR_LOCK_JDBC");
-        if(url==null||!url.startsWith("jdbc:mysql://utb-hr-lock-mysql-20261226:3306/lock_fixture?"))throw new IllegalStateException("Only the isolated lock_fixture database is permitted");
-        data=new HikariDataSource();data.setJdbcUrl(url);data.setUsername("root");data.setPassword(Objects.requireNonNull(System.getenv("HR_LOCK_PASSWORD")));data.setMaximumPoolSize(4);data.setMinimumIdle(0);data.setConnectionTimeout(3000);data.setConnectionInitSql("SET SESSION innodb_lock_wait_timeout=5");data.setPoolName("isolated-read-lock-test");
+        MYSQL.start();
+        // Only use the address and credential of the container created by this fixture.
+        data=new HikariDataSource();data.setJdbcUrl(MYSQL.getJdbcUrl());data.setUsername(MYSQL.getUsername());data.setPassword(MYSQL.getPassword());data.setMaximumPoolSize(4);data.setMinimumIdle(0);data.setConnectionTimeout(3000);data.setConnectionInitSql("SET SESSION innodb_lock_wait_timeout=5");data.setPoolName("isolated-read-lock-test");
         try(var connection=data.getConnection();var sql=connection.createStatement()){
             try(var r=sql.executeQuery("SELECT DATABASE()")){assertTrue(r.next());assertEquals("lock_fixture",r.getString(1));}
             sql.execute("CREATE TABLE IF NOT EXISTS users(id VARCHAR(36) PRIMARY KEY,email VARCHAR(254) NOT NULL UNIQUE,password_hash VARCHAR(255) NOT NULL,display_name VARCHAR(255) NOT NULL,status VARCHAR(32) NOT NULL,security_version BIGINT NOT NULL,failed_attempts INT NOT NULL,locked_until DATETIME(6),created_at DATETIME(6) NOT NULL,updated_at DATETIME(6) NOT NULL) ENGINE=InnoDB");
         }
         context=new AnnotationConfigApplicationContext(Config.class);service=context.getBean(DemandService.class);users=context.getBean(UserRepository.class);manager=context.getBean(PlatformTransactionManager.class);
     }
-    @AfterAll static void stop(){if(context!=null)context.close();if(data!=null)data.close();}
+    @AfterAll static void stop(){if(context!=null)context.close();if(data!=null)data.close();MYSQL.stop();}
     @BeforeEach void seed()throws Exception{
         try(var c=data.getConnection();var s=c.prepareStatement("INSERT INTO users VALUES(?,'synthetic-lock@example.test','not-a-credential','Synthetic lock fixture','ACTIVE',0,0,NULL,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) ON DUPLICATE KEY UPDATE status='ACTIVE',security_version=0")){s.setString(1,USER);s.executeUpdate();}
         service.checkWorkspaceAccess(actor,ORG); // Warm repository/query compilation before timing lock behavior.

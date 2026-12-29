@@ -96,7 +96,7 @@ test('preference review reloads version after conflict, retries exact uncertain 
 test('sent invitation pagination reads details, rejects stale revoke and preserves exact retry payload',async({page},testInfo)=>{
   await identity(page,'ENTERPRISE',['t3:mentor:invite','t3:mentors:manage','t3:workspace:read']);
   const assignment={id:grant,userId:actor,kind:'HR',active:true,validFrom:'2020-01-01T00:00:00Z',validUntil:'2099-01-01T00:00:00Z',scope:{schoolOrgId:school,enterpriseOrgId:enterprise,termId:term,groupId:null,caseId:null}};
-  let version=1,state='ACCEPTED';const commands:{body:string|null;key:string|undefined}[]=[];
+  let version=1,state='ACCEPTED',detailFailure=false;const commands:{body:string|null;key:string|undefined}[]=[];
   const value=()=>({invitation:{invitationId:invitation,version,state,enterpriseOrgId:enterprise,termId:term,groupIds:[group],expiresAt:'2099-01-01T00:00:00Z'},email:'mentor@example.test',recipientUserId:id(10)});
   await page.route('**/api/v1/t3/**',route=>{
     const request=route.request(),url=new URL(request.url()),path=url.pathname;
@@ -113,12 +113,12 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
       if(commands.length===2)return route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});
       version=3;state='REVOKED';return route.fulfill({json:value().invitation});
     }
-    if(path.endsWith('/sent/'+invitation))return route.fulfill({json:value()});
+    if(path.endsWith('/sent/'+invitation))return detailFailure?route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}}):route.fulfill({json:value()});
     if(path.endsWith('/sent')){const p=Number(url.searchParams.get('page')||0);return route.fulfill({json:{...pageOf(p?[value()]:[],p,26),totalPages:2}});}
     return route.fulfill({status:404,json:{errorCode:'RESOURCE_NOT_FOUND'}});
   });
   await page.goto('/dang-nhap');await openWorkspacePage(page,'Lời mời Mentor đã gửi');
-  for(const width of [1440,390,320]){
+  for(const width of [1440,1366,1280]){
     await page.setViewportSize({width,height:900});
     const scope=page.locator('.t3-sent-scope');await expect(scope).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -126,16 +126,32 @@ test('sent invitation pagination reads details, rejects stale revoke and preserv
     await scope.screenshot({path:testInfo.outputPath('mentor-scope-'+width+'.png'),animations:'disabled'});
   }
   await page.setViewportSize({width:1440,height:900});await page.getByLabel('Phân công HR quản lý lời mời',{exact:true}).selectOption(grant);await page.getByRole('button',{name:'Trang sau',exact:true}).click();
-  await page.getByRole('button',{name:'Chi tiết lời mời',exact:true}).click();await expect(page.getByRole('region',{name:'Chi tiết lời mời'})).toContainText('mentor@example.test');
-  const detail=page.getByRole('region',{name:'Chi tiết lời mời'});
+  const openDetail=page.getByRole('button',{name:'Chi tiết lời mời',exact:true});
+  const detail=page.getByRole('dialog',{name:'Chi tiết lời mời',exact:true});
+  await openDetail.click();await expect(detail).toContainText('mentor@example.test');
+  expect(await detail.evaluate(node=>(node as HTMLDialogElement).matches(':modal'))).toBe(true);
+  // The native stable scrollbar gutter can shift the available viewport center by 7.5px.
+  await expect.poll(()=>detail.evaluate(node=>{const box=node.getBoundingClientRect();return Math.abs(box.x+box.width/2-document.documentElement.clientWidth/2);})).toBeLessThan(10);
+  await expect.poll(()=>detail.evaluate(node=>{const box=node.getBoundingClientRect();return Math.abs(box.y+box.height/2-document.documentElement.clientHeight/2);})).toBeLessThan(3);
+  await detail.screenshot({path:testInfo.outputPath('mentor-invitation-dialog-desktop.png'),animations:'disabled'});
+  await page.keyboard.press('Escape');await expect(detail).toHaveCount(0);await expect(openDetail).toBeFocused();
+  await openDetail.click();await detail.getByRole('button',{name:'Đóng',exact:true}).click();await expect(detail).toHaveCount(0);await expect(openDetail).toBeFocused();
+  await openDetail.click();await page.mouse.click(5,5);await expect(detail).toHaveCount(0);await expect(openDetail).toBeFocused();
+  detailFailure=true;await openDetail.click();await expect(detail.getByRole('button',{name:'Tải lại chi tiết',exact:true})).toBeVisible();
+  detailFailure=false;await detail.getByRole('button',{name:'Tải lại chi tiết',exact:true}).click();await expect(detail).toContainText('mentor@example.test');
   await expect(detail).toContainText('Nhóm Quan trắc môi trường');
   await expect(detail).not.toContainText(/Phiên bản dữ liệu|utb-synth/);
   const reason=detail.getByRole('combobox',{name:'Lý do thu hồi',exact:true}),confirm=detail.getByRole('checkbox',{name:'Tôi xác nhận thu hồi lời mời.',exact:true}),send=detail.getByRole('button',{name:'Xác nhận thu hồi',exact:true});
   await expect(reason).toBeHidden();await detail.getByText('Thu hồi lời mời',{exact:true}).click();
   await reason.selectOption({label:'Đổi người hướng dẫn'});await confirm.check();await send.click();await expect(send).toBeDisabled();await expect(page.getByText('Lời mời vừa thay đổi. Tải lại trước khi thu hồi.',{exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Tải lại lời mời',exact:true}).click();
+  await detail.getByRole('button',{name:'Tải lại chi tiết',exact:true}).click();
   if(!await reason.isVisible())await detail.getByText('Thu hồi lời mời',{exact:true}).click();
-  await reason.selectOption({label:'Đổi người hướng dẫn'});await confirm.check();await send.click();await page.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true}).click();
+  await reason.selectOption({label:'Đổi người hướng dẫn'});await confirm.check();await send.click();
+  await expect(detail.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true})).toBeVisible();
+  await expect(detail.getByRole('button',{name:'Đóng',exact:true})).toBeDisabled();await page.keyboard.press('Escape');await expect(detail).toBeVisible();
+  await detail.getByRole('button',{name:'Thử lại thao tác vừa gửi',exact:true}).click();
   await expect(page.getByText('Đã thu hồi lời mời.',{exact:true})).toBeVisible();expect(commands[1]).toEqual(commands[2]);expect(JSON.parse(commands[1].body!)).toEqual({expectedVersion:2,reasonCode:'MENTOR_CHANGED'});
-  await page.setViewportSize({width:390,height:844});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(detail).toHaveCount(0);await openDetail.click();await detail.getByRole('button',{name:'Chuẩn bị gửi lại lời mời',exact:true}).click();
+  await expect(detail).toHaveCount(0);await expect(page.getByLabel('Email Mentor được mời',{exact:true})).toHaveValue('mentor@example.test');expect(commands).toHaveLength(3);
+  await page.setViewportSize({width:1280,height:900});await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

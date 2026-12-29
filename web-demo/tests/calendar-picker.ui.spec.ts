@@ -70,9 +70,8 @@ test('demand range fields open Lucian 030 range calendar with hover ribbon, anim
   await expect(dialog.locator('.u030-pill')).toHaveCount(2);
 
   // Dialog remains cleanly bounded inside viewport height & width.
-  const box = (await dialog.boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(8);
-  expect(box.y + box.height).toBeLessThanOrEqual(892);
+  await expect.poll(async () => (await dialog.boundingBox())!.y).toBeGreaterThanOrEqual(8);
+  await expect.poll(async () => { const box = (await dialog.boundingBox())!; return box.y + box.height; }).toBeLessThanOrEqual(892);
 
   await dialog.getByRole('button', { name: 'Tháng sau', exact: true }).click();
   const applyBtn = dialog.getByRole('button', { name: 'Áp dụng', exact: true });

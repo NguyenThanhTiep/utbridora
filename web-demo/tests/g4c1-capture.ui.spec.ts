@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {g4c1Scenarios,prepareG4c1Capture} from './fixtures/g4c1-helper';
-for(const size of [{width:1366,height:768},{width:1440,height:900}])for(const [scenario,label,group] of g4c1Scenarios)test(`G4C1 CAPTURE ${scenario} ${size.width}x${size.height}`,async({page})=>{
+for(const size of [{width:1366,height:768},{width:1440,height:900}])for(const [scenario,label,group] of g4c1Scenarios)test(`G4C1 CAPTURE ${scenario} ${size.width}x${size.height}`,async({page},testInfo)=>{
   await page.setViewportSize(size);const p=await prepareG4c1Capture(page,scenario);await page.goto('/tests/fixtures/g4c-student.html?view='+p.view+(scenario==='mentor'?'&role=mentor':''));
   if(scenario==='new-assignment'){await expect(page.getByText('Nhiệm vụ API vừa được Mentor giao',{exact:true})).toBeVisible();p.markNew();await page.getByRole('button',{name:'Tải lại gợi ý',exact:true}).click();await expect(page.getByText('Mới giao',{exact:true})).toBeVisible();}
   else if(scenario==='checklist-before'){await expect(page.getByRole('button',{name:'Chia nhỏ công việc bằng AI'})).toBeEnabled();await expect(page.getByRole('checkbox')).toHaveCount(0);}
@@ -13,10 +13,10 @@ for(const size of [{width:1366,height:768},{width:1440,height:900}])for(const [s
   else if(scenario==='denied')await expect(page.getByRole('alert')).toBeVisible();
   else if(scenario==='friday')await expect(page.getByRole('heading',{name:'Bạn có báo cáo tuần cần hoàn thiện'})).toBeVisible();
   else {await expect(page.getByRole('heading',{name:'Việc bạn nên làm tiếp theo'})).toBeVisible();await expect(page.locator('.student-next-actions li').first()).toBeVisible();}
-  if(scenario.startsWith('weekly')&&!['weekly-input','weekly-empty-manual','weekly-all'].includes(scenario))await expect(page.getByRole('region',{name:'Bản xem trước gợi ý'}).getByText('Nguồn: Bộ xử lý nội bộ',{exact:true})).toBeInViewport();
+  if(scenario.startsWith('weekly')&&!['weekly-input','weekly-empty-manual','weekly-all'].includes(scenario))await expect(page.getByRole('region',{name:'Bản xem trước gợi ý'}).getByText('Nguồn: AI UTBridora',{exact:true})).toBeInViewport();
   if(scenario==='history')await expect(page.getByText('Đã nhận bản 2. Bổ sung minh chứng cho trường hợp dữ liệu rỗng.',{exact:true})).toBeInViewport();
   await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);expect(p.writes).toEqual([]);
-  const root=process.env.G4C1_SCREENSHOT_ROOT;if(!root)throw Error('Explicit screenshot output required');fs.mkdirSync(path.join(root,'screenshots/MOCK'),{recursive:true});
+  const root=process.env.G4C1_SCREENSHOT_ROOT||testInfo.outputPath('capture');fs.mkdirSync(path.join(root,'screenshots/MOCK'),{recursive:true});
   const records=[];const long=await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight+20);
   for(const kind of ['viewport',...(long?['full']:[])]){const file=`screenshots/MOCK/${scenario}-${size.width}x${size.height}-${kind}.png`;await page.screenshot({path:path.join(root,file),fullPage:kind==='full',animations:'disabled'});const bytes=fs.readFileSync(path.join(root,file));records.push({file,scenario,label,group,viewport:`${size.width}x${size.height}`,kind,width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20),sha256:crypto.createHash('sha256').update(bytes).digest('hex'),source:'MOCK',provider:'FAKE_OR_JAVA_INTERNAL',weeklySample:p.weeklySample,scope:'Production components in component fixture with header; not the full authenticated portal'});}
   fs.writeFileSync(path.join(root,`CAPTURE_${scenario}_${size.width}.json`),JSON.stringify(records,null,2));

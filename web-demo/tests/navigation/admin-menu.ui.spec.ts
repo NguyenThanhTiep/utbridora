@@ -67,10 +67,10 @@ test('taxonomy moves through supplementary menu while existing editor restrictio
   const f=await fixture(page);await page.goto('/admin/audit');const m=await menu(page);await m.locator('summary').filter({hasText:'Quản trị bổ sung'}).click();await m.getByRole('button',{name:'Danh mục kỹ năng',exact:true}).click();
   await expect(page).toHaveURL(/\/danh-muc\/ky-nang$/);await expect(page.getByRole('button',{name:'Thêm kỹ năng',exact:true})).toHaveCount(0);expect(f.writes).toEqual([]);expect(f.errors).toEqual([]);
 });
-for(const width of [1440,768,390,320])test('account menu keyboard and viewport '+width,async({page})=>{
+for(const width of [1440,768,390,320])test('account menu keyboard and viewport '+width,async({page},testInfo)=>{
   const f=await fixture(page);await page.setViewportSize({width,height:900});await page.goto('/admin/audit');const m=await menu(page);
   await m.locator('summary').filter({hasText:'Quản trị bổ sung'}).focus();await page.keyboard.press('Enter');await expect(m.getByRole('button',{name:'Vận hành email',exact:true})).toBeVisible();await m.locator('summary').filter({hasText:'Lối tắt'}).click();
   const bounds=await m.boundingBox();expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width+1);expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(901);
   await m.getByRole('button',{name:'Đăng xuất',exact:true}).scrollIntoViewIfNeeded();await expect(m.getByRole('button',{name:'Đăng xuất',exact:true})).toBeVisible();
-  await page.screenshot({path:'/receipts/ADMIN_'+width+'.png'});await page.keyboard.press('Escape');await expect(m).toHaveCount(0);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toBeFocused();expect(f.errors).toEqual([]);expect(f.writes).toEqual([]);
+  await page.screenshot({path:testInfo.outputPath('ADMIN_'+width+'.png')});await page.keyboard.press('Escape');await expect(m).toHaveCount(0);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toBeFocused();expect(f.errors).toEqual([]);expect(f.writes).toEqual([]);
 });

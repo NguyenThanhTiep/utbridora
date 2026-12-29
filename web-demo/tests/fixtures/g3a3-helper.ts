@@ -1,10 +1,11 @@
 import {expect,type Page} from '@playwright/test';
-import {proposal,catalog as oldCatalog,majors as oldMajors} from './demand-ai-structured-data';
+import {catalog as oldCatalog,majors as oldMajors} from './demand-ai-structured-data';
 import type {DemandDraft} from '../../src/modules/cooperation/demand/aiDraft';
 import type {DemandInput,Demand} from '../../src/modules/cooperation/types';
+import {naturalSamples} from './g3a3-natural-data';
 export const natural='Công ty cần tuyển 20 sinh viên thực tập Backend Java trong 12 tuần tại TP.HCM, yêu cầu Spring Boot, MySQL, ưu tiên Docker, hỗ trợ 3 triệu đồng mỗi tháng.\nhạn tuyển 5/1/2027 9h00\nthực tập từ 10/1/2027 9h00 - 4/4/2027 9h00\nkỹ năng bạn tự gợi ý';
 export const id=(n:number)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
-export async function prepare(page:Page,result:DemandDraft=proposal,options:{hold?:boolean;failure?:boolean}={}){
+export async function prepare(page:Page,result:DemandDraft=naturalSamples.natural,options:{hold?:boolean;failure?:boolean}={}){
  let release=()=>{};const held=options.hold?new Promise<void>(r=>release=r):Promise.resolve();let denied=false,calls=0,checks=0,record:Demand|null=null;const writes:DemandInput[]=[];
  const catalog=[...oldCatalog,{skillCode:'JAVA',name:'Java'},{skillCode:'GIT',name:'Git'}],majors=[...oldMajors,{code:'IT',name:'Công nghệ thông tin',status:'ACTIVE'}];
  await page.route('**/*',async route=>{const r=route.request(),u=new URL(r.url());if(!['127.0.0.1','localhost'].includes(u.hostname))throw Error('External host forbidden');if(!u.pathname.startsWith('/api/v1/'))return route.continue();const p=u.pathname.slice(7);let json:unknown;

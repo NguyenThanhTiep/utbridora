@@ -134,7 +134,7 @@ test('T3-09 409 preserves URL/note and explicit refresh uses latest version with
     } return false;
   });
   await openTask(page); await page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/my-work'); await page.getByLabel('Ghi chú bài nộp').fill('Không mất bản nháp');
-  await page.getByRole('button', { name: 'Gửi bài nộp', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('VERSION_CONFLICT');
+  await page.getByRole('button', { name: 'Gửi bài nộp', exact: true }).click(); await expect(page.getByRole('region', { name: 'Bài nộp và trao đổi', exact: true }).getByRole('alert')).toContainText('VERSION_CONFLICT');
   await page.getByRole('button', { name: 'Tải lại bài nộp', exact: true }).click();
   await expect(page.locator('.student-submission-header')).toContainText('Đang thực hiện');
   await expect(page.getByLabel('Ghi chú bài nộp')).toHaveValue('Không mất bản nháp');
@@ -265,7 +265,7 @@ test('T3-09 delayed response from previous context cannot restore its artifacts'
 test('T3-09 missing report backend is visible as unavailable, not successful empty history', async ({ page }) => {
   const server = await setup(page);
   server.intercept(async route => { if (route.request().url().includes('/reports?')) { await route.fulfill({ status: 503, json: envelope('DEPENDENCY_UNAVAILABLE') }); return true; } return false; });
-  await openReports(page); await expect(page.getByRole('alert')).toContainText('DEPENDENCY_UNAVAILABLE');
+  await openReports(page); await expect(page.getByRole('complementary', { name: 'Danh sách tuần báo cáo', exact: true }).getByRole('alert')).toContainText('DEPENDENCY_UNAVAILABLE');
   await expect(page.getByText('Chưa có báo cáo tuần nào cho hồ sơ này.')).toHaveCount(0);
 });
 

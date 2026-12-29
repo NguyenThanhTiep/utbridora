@@ -22,6 +22,6 @@ test('F11 sends only the selected filter and shows partial coverage without inve
   });
   await page.setViewportSize({width:1440,height:1000});await page.goto('/tests/fixtures/assistant-scope.html');await page.getByRole('button',{name:'Mở trợ lý UTBridora'}).click();
   await page.getByRole('textbox',{name:'Câu hỏi cho trợ lý'}).fill('Doanh nghiệp tôi có bao nhiêu nhu cầu?');await page.getByRole('button',{name:'Gửi câu hỏi',exact:true}).click();
-  const log=page.getByRole('log',{name:'Cuộc trò chuyện'});await expect(log).toContainText('Dữ liệu chưa đầy đủ.');await expect(log).toContainText('40/145');await expect(log).toContainText('Nguồn: nội bộ');
+  const log=page.getByRole('log',{name:'Cuộc trò chuyện'});await expect(log).toContainText('Dữ liệu chưa đầy đủ.');await expect(log).toContainText('40/145');await expect(log).toContainText('Nguồn: AI UTBridora.');
   await expect(page.getByText('0 token',{exact:true})).toHaveCount(0);expect(sent?.scope).toEqual({organizationId:'00000000-0000-4000-8000-000000000001',schoolId:'00000000-0000-4000-8000-000000000003',termId:'00000000-0000-4000-8000-000000000004',role:'ENTERPRISE'});
 });

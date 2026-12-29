@@ -37,11 +37,13 @@ def partition(classes, weights, count):
 def make_plan(root, shard, count):
     weights = json.loads((root / 'scripts/ci/integration-timings.json').read_text(encoding='utf-8'))
     classes = discover(root)
-    # CorePlatformIT includes the complete sequential Chromium inventory. Reserve
-    # its runner so other Java suites cannot consume that inventory's deadline.
+    # Browser inventory and the 5,000-row import fixture each need their own
+    # runner. Neither should inherit the time already spent on unrelated suites.
     browser_suite = 'vn.utbridora.auth.CorePlatformIT'
-    if count > 1 and browser_suite in classes and len(classes) >= count:
-        groups = [[browser_suite]] + partition([c for c in classes if c != browser_suite], weights, count - 1)
+    import_suite = 'vn.utbridora.auth.StudentImportIT'
+    reserved = [name for name in (browser_suite, import_suite) if name in classes][:max(0, count - 1)]
+    if reserved and len(classes) >= count:
+        groups = [[name] for name in reserved] + partition([c for c in classes if c not in reserved], weights, count - len(reserved))
     else:
         groups = partition(classes, weights, count)
     if not 1 <= shard <= count:

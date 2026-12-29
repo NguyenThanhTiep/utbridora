@@ -48,12 +48,19 @@ def collect(run_id,expected_sha,folder):
     run=api('actions/runs/'+str(run_id))
     if run['head_sha']!=expected_sha or run['conclusion']!='success' or run['path']!='.github/workflows/verify.yml':
         raise ValueError('Wrong commit/workflow or incomplete/failed run')
+    workflow=git('show',expected_sha+':.github/workflows/verify.yml')
+    matrices=re.findall(r'^\s+shard:\s*(\[[^\]\r\n]+\])\s*$',workflow,re.M)
+    if len(matrices)!=1:raise ValueError('Expected one explicit integration shard matrix')
+    shards=json.loads(matrices[0])
+    if not isinstance(shards,list) or not shards or any(type(s) is not int for s in shards) or shards!=list(range(1,len(shards)+1)):
+        raise ValueError('Integration shards must be consecutive positive integers')
     jobs=api('actions/runs/'+str(run_id)+'/jobs?per_page=100')['jobs']
-    if {j['name'] for j in jobs}!={'contracts','fast','integration (1)','integration (2)','integration (3)','verify'} or any(j['conclusion']!='success' for j in jobs):
+    expected_jobs={'contracts','fast','verify',*(f'integration ({s})' for s in shards)}
+    if len(jobs)!=len(expected_jobs) or {j['name'] for j in jobs}!=expected_jobs or any(j['conclusion']!='success' for j in jobs):
         raise ValueError('Every required check and shard must succeed')
     artifacts=api('actions/runs/'+str(run_id)+'/artifacts?per_page=100')['artifacts']
-    expected={'test-results','contract-results','integration-results-1','integration-results-2','integration-results-3'}
-    if len(artifacts)!=5 or {a['name'] for a in artifacts}!=expected:raise ValueError('Artifact inventory mismatch')
+    expected={'test-results','contract-results',*(f'integration-results-{s}' for s in shards)}
+    if len(artifacts)!=len(expected) or {a['name'] for a in artifacts}!=expected:raise ValueError('Artifact inventory mismatch')
     folder=Path(folder);folder.mkdir(mode=0o700,exist_ok=False)
     target=folder/('ci-'+str(run_id));target.mkdir(mode=0o700)
     totals={k:dict(tests=0,failures=0,errors=0,skipped=0) for k in ('unit','integration','browser','pythonFakeEncoder','advisoryComponentMockHttp')}

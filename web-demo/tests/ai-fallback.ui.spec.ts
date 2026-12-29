@@ -41,7 +41,7 @@ test('submission fallback preserves an existing manual comment and verdict, with
   await comment.fill('Manual comment before call');
   await page.getByRole('combobox',{name:'Kết quả nhận xét',exact:true}).selectOption('REQUEST_REVISION');
   await page.getByRole('button',{name:'Gợi ý nhận xét'}).click();
-  await expect(page.getByText(/Nguồn: nội bộ/)).toBeVisible();
+  await expect(page.getByText(/Nguồn: AI UTBridora./)).toBeVisible();
   await expect(comment).toHaveValue('Manual comment before call');
   await expect(page.getByRole('combobox',{name:'Kết quả nhận xét',exact:true})).toHaveValue('REQUEST_REVISION');
   expect(state.calls).toBe(1);expect(state.writes).toEqual([]);
@@ -53,7 +53,7 @@ test('weekly review fallback preserves a manual draft and labels its source',asy
   const comment=page.getByRole('textbox',{name:'Nhận xét báo cáo',exact:true});
   await expect(comment).toBeVisible();await comment.fill('My weekly review draft');
   await page.getByRole('button',{name:'Gợi ý nhận xét'}).click();
-  await expect(page.getByText(/Nguồn: nội bộ/)).toBeVisible();await expect(comment).toHaveValue('My weekly review draft');
+  await expect(page.getByText(/Nguồn: AI UTBridora./)).toBeVisible();await expect(comment).toHaveValue('My weekly review draft');
   expect(state.calls).toBe(1);expect(state.writes).toEqual([]);
 });
 test('planner waits for a user action and keeps edited tasks after provider fallback',async({page})=>{
@@ -64,11 +64,11 @@ test('planner waits for a user action and keeps edited tasks after provider fall
   await expect(page.getByLabel('Tiêu đề nhiệm vụ',{exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Thêm gợi ý 1',exact:true}).click();
   const title=page.getByLabel('Tiêu đề nhiệm vụ',{exact:true});await expect(title).toHaveValue('Generated task');
-  await expect(page.getByText('Nguồn: Gemini.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Nguồn: AI UTBridora.',{exact:true})).toBeVisible();
   await title.fill('My edited task');
   await page.getByLabel('Nội dung và kết quả cần đạt').fill('My manually edited details');
   await page.getByRole('button',{name:'Tạo lại gợi ý',exact:true}).click();
   await expect(title).toHaveValue('My edited task');await expect(page.getByLabel('Nội dung và kết quả cần đạt')).toHaveValue('My manually edited details');
-  await expect(page.getByText('Nguồn: nội bộ / nhập tay.',{exact:true})).toBeVisible();
+  await expect(page.getByText('Nguồn: AI UTBridora.',{exact:true})).toBeVisible();
   expect(state.calls).toBe(2);expect(state.writes).toEqual([]);
 });

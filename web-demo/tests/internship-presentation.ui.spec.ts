@@ -457,6 +457,7 @@ for (const role of ['MENTOR', 'HR', 'SCHOOL_STAFF'] as const) for (const width o
     if (role === 'SCHOOL_STAFF') {await page.getByRole('button',{name:'Tổng kết và kết thúc',exact:true}).click();await expect(page.getByRole('textbox', { name: 'Mã lý do đóng Case', exact: true })).toBeVisible();}
     if (role === 'HR') {await page.getByRole('button',{name:'Quan tâm tuyển dụng',exact:true}).click();await expect(page.getByRole('textbox', { name: 'Ghi chú quan tâm tuyển dụng', exact: true })).toBeVisible();}
     await check('case-coordination-and-decisions');
+    await page.getByRole('dialog', { name: 'Quản lý hồ sơ thực tập', exact: true }).getByRole('button', { name: /^Đóng/ }).click();
     if(role==='SCHOOL_STAFF')page.once('dialog',d=>d.accept());
     await openWorkspacePage(page, 'Đánh giá thực tập');
     if (role === 'SCHOOL_STAFF') {

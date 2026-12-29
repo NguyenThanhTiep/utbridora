@@ -143,9 +143,9 @@ test('accepted work is shown as pending and toast dismisses automatically on a 3
 test('admin keeps account as the landing screen; overview reads real-shaped pages and shortcuts navigate', async ({ page }) => {
   await session(page);
   await expect(page.locator('.workspace-admin')).toBeVisible();
-  const navNames = await page.getByRole('navigation').getByRole('button').allTextContents();
-  expect(navNames).toEqual(['Tổng quan quản trị', 'Tài khoản hệ thống', 'Tổ chức và phân quyền', 'Cơ hội và ứng tuyển', 'Nhật ký và thống kê', 'Danh mục kỹ năng', 'Đối tác và hợp tác']);
-  await expect(page.getByRole('navigation').getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
+  const navNames = await page.getByRole('navigation', { name: 'Điều hướng chính', exact: true }).getByRole('button').allTextContents();
+  expect(navNames).toEqual(['Tổng quan quản trị', 'Tài khoản hệ thống', 'Tổ chức và phân quyền', 'Nhật ký hệ thống']);
+  await expect(page.getByRole('navigation', { name: 'Điều hướng chính', exact: true }).getByRole('button', { name: 'Tổng quan', exact: true })).toHaveCount(0);
   await navigate(page, 'Tổng quan quản trị');
   for (const value of ['17', '8', '3', '29']) await expect(page.locator('.admin-metric-value strong').filter({ hasText: new RegExp('^' + value + '$') })).toBeVisible();
   await expect(page.locator('.admin-recent-audit')).toContainText('LOGIN');
@@ -320,7 +320,7 @@ test('desktop admin surfaces match the shared shell and all six design screens r
       await expect(page.locator('.admin-metric-description')).toHaveCount(4);
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.getByTestId('workspace-navigation').getByRole('button', { name: 'Tài khoản hệ thống', exact: true }).click();
-      const hoverLink = page.getByRole('navigation').getByRole('button', { name: 'Tài khoản và phân quyền', exact: true });
+      const hoverLink = page.getByRole('navigation', { name: 'Điều hướng chính', exact: true }).getByRole('button', { name: 'Tài khoản và phân quyền', exact: true });
       await hoverLink.hover();
       await expect(hoverLink).toHaveCSS('transform', 'none');
       await expect(hoverLink).toHaveCSS('transition-duration', '0s');
@@ -340,7 +340,14 @@ test('desktop admin surfaces match the shared shell and all six design screens r
       await page.emulateMedia({ reducedMotion: 'no-preference' });
     }
     if (file === 'taxonomy') await page.locator('.skill-node').click();
-    await expect(page.getByRole('navigation').getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-current', 'page');
+    if (file === 'taxonomy') {
+      await expect(page.getByRole('navigation', { name: 'Điều hướng chính', exact: true }).getByRole('button', { name: title, exact: true })).toHaveCount(0);
+      await page.getByRole('button', { name: /Mở menu tài khoản$/ }).click();
+      const menu = page.locator('.role-menu-popover');
+      await menu.locator('summary').filter({ hasText: 'Quản trị bổ sung' }).click();
+      await expect(menu.getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-current', 'page');
+      await page.keyboard.press('Escape');
+    } else await expect(page.getByRole('navigation', { name: 'Điều hướng chính', exact: true }).getByRole('button', { name: title, exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.admin-location strong')).toHaveText(title);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     await page.screenshot({ path: screenshotPath(`admin-${file}-desktop.png`), fullPage: true, animations: 'disabled' });

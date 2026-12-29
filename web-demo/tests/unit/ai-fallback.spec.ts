@@ -13,11 +13,8 @@ for (const mode of ['local-fallback', 'fallback', 'disabled', 'unknown']) {
     expect(aiSourceLabel(mode)).toContain('Giữ bản nháp');
   });
 }
-test('chatbot and planner identify their source without claiming unmeasured zero token usage', () => {
-  expect(aiProviderLabel('hybrid-gemini')).toBe('Nguồn: Gemini.');
-  expect(aiProviderLabel('hybrid-ollama')).toBe('Nguồn: Ollama.');
-  expect(aiProviderLabel('local-ml')).toContain('nội bộ');
-  expect(aiProviderLabel(undefined)).toContain('chưa xác định');
+test('chatbot and planner use the reviewed product label without claiming unmeasured zero token usage', () => {
+  for (const mode of ['hybrid-gemini', 'hybrid-ollama', 'local-ml', undefined]) expect(aiProviderLabel(mode)).toBe('Nguồn: AI UTBridora.');
   for (const mode of ['hybrid-gemini', 'hybrid-ollama', 'local-ml', 'unknown']) expect(aiProviderLabel(mode)).not.toContain('0 token');
 });
 test('an empty draft can use a local suggestion and stay editable', () => {

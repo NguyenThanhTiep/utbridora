@@ -25,7 +25,7 @@ async function prepare(page: Page, mode='gemini', hold=false) {
 test('F03 successful AI must preview without overwriting a manual comment or verdict',async({page})=>{
   const state=await prepare(page); const comment=page.getByRole('textbox',{name:'Nhận xét bài nộp',exact:true});
   await comment.fill('Manual draft before AI'); await page.getByRole('button',{name:'Gợi ý nhận xét',exact:true}).click();
-  await expect(page.getByText(/Nguồn: Gemini/)).toBeVisible();
+  await expect(page.getByText(/Nguồn: AI UTBridora./)).toBeVisible();
   await expect(comment).toHaveValue('Manual draft before AI');
   await expect(page.getByRole('combobox',{name:'Kết quả nhận xét',exact:true})).toHaveValue('REQUEST_REVISION');
   expect(state.calls).toBe(1); expect(state.writes).toEqual([]);

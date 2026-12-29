@@ -7,6 +7,7 @@ const agreement='33333333-3333-4333-8333-333333333333',application='44444444-444
 const terms={schoolId:ids.school,title:'Công cụ đối soát dữ liệu doanh nghiệp',scope:'Đối soát dữ liệu và tổng hợp kết quả có thể kiểm chứng.',deliverables:'Sản phẩm và tài liệu hướng dẫn',acceptanceCriteria:'Đạt các tình huống kiểm thử đã thỏa thuận',skills:['TypeScript','SQL'],capacity:3,referenceFee:'2500000',currency:'VND',applyFrom:'2026-12-01T00:00:00Z',applyUntil:'2026-12-20T00:00:00Z',workStart:'2026-12-21T00:00:00Z',dueAt:'2027-01-20T00:00:00Z'};
 const row={id:application,projectId:ids.other,projectRevision:1,studentUserId:ids.user,state:'SELECTED_PENDING_CONFIRM',version:2,message:'Sẵn sàng thực hiện công việc theo phạm vi đã thống nhất.',sharedFields:['DISPLAY_NAME']};
 async function setup(page:Page){
+ await page.clock.setFixedTime(new Date('2026-12-10T08:00:00Z'));
  const requests:string[]=[];let revoked=false;
  await page.addInitScript(()=>{class Stream extends EventTarget{onopen=null;onerror=null;close(){}}Object.defineProperty(window,'EventSource',{value:Stream});});
  const messages=[

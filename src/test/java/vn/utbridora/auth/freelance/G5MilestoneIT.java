@@ -2,8 +2,8 @@ package vn.utbridora.auth.freelance;
 import java.time.*;import java.util.*;import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;import static vn.utbridora.auth.freelance.FreelanceStore.object;
 
-/** Reuses only the owned HTTP/MySQL fixture. Select this method explicitly; no production schema changes. */
-class G5MilestoneLocalTest extends G5LocalWorkflowTest {
+/** Reuses the disposable HTTP/MySQL fixture in the complete CI integration inventory. */
+class G5MilestoneIT extends G5WorkflowIT {
  @Test void orderedMilestonesCannotSkipReviewAndRevisionSubmitsDirectly()throws Exception{
   var m=new Session(manager);var r=new Session(reviewer);var st=new Session(student);var t=terms();Instant start=(Instant)t.get("workStart");
   t.put("milestones",List.of(object("title","Tuần 2 · giao diện và dữ liệu mẫu","acceptanceCriteria","Mở danh mục, chi tiết và giỏ hàng mẫu","dueAt",start.plusSeconds(14*86400)),object("title","Tuần 4 · bản thử đặt hàng","acceptanceCriteria","Thêm, sửa số lượng và kiểm tra tổng tiền bằng dữ liệu thử","dueAt",start.plusSeconds(28*86400)),object("title","Tuần 6 · bàn giao hoàn chỉnh","acceptanceCriteria","Chạy kịch bản đặt hàng và bàn giao mã nguồn, tài liệu đã thống nhất","dueAt",start.plusSeconds(42*86400))));

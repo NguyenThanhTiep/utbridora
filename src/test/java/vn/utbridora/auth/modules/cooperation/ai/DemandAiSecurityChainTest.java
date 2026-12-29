@@ -59,7 +59,7 @@ class DemandAiSecurityChainTest {
         var p=new AppPrincipal(USER,"actor@example.test","unused",0,List.of(new SimpleGrantedAuthority("ROLE_ENTERPRISE")));
         actor=UsernamePasswordAuthenticationToken.authenticated(p,null,p.getAuthorities());
         when(access.load(any(),eq(ORG),any())).thenReturn(new DemandDraftAccess.Snapshot(USER,"context",List.of(),List.of(),true));
-        when(connection.generate(any(),anyString(),anyString(),anyString(),any(),any())).thenAnswer(inv->{((Runnable)inv.getArgument(4)).run();return new AiConnection.Result(null,"java",null,"DISABLED");});
+        when(connection.generate(any(),anyString(),anyString(),anyString(),any(),any(),any())).thenAnswer(inv->{((Runnable)inv.getArgument(4)).run();return new AiConnection.Result(null,"java",null,"DISABLED");});
     }
     @AfterEach void close(){context.close();}
     MockHttpServletRequestBuilder preview(){return post(ROOT).servletPath(ROOT).with(authentication(actor)).with(csrf()).header("X-Organization-Id",ORG).contentType("application/json").content(BODY);}
@@ -67,7 +67,7 @@ class DemandAiSecurityChainTest {
 
     @Test void authenticatedPreviewReachesBusinessGuardThroughProductionChain()throws Exception{
         mvc.perform(preview()).andExpect(status().isOk()).andExpect(jsonPath("$.mode").value("local-java"));
-        verify(access,times(3)).load(any(),eq(ORG),any());verify(connection).generate(any(),anyString(),anyString(),anyString(),any(),any());
+        verify(access,times(3)).load(any(),eq(ORG),any());verify(connection).generate(any(),anyString(),anyString(),anyString(),any(),any(),any());
     }
     @Test void authenticatedContextValidationReachesGuard()throws Exception{
         mvc.perform(post(ROOT+"/validate-context").servletPath(ROOT+"/validate-context").with(authentication(actor)).with(csrf()).header("X-Organization-Id",ORG).contentType("application/json").content(checkBody())).andExpect(status().isOk()).andExpect(jsonPath("$.valid").value(true));

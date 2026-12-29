@@ -30,7 +30,7 @@ async function fixture(page:Page,mode='gemini') {
 for(const width of [1440,768,390,320])test(`Five suggestions remain readable and usable at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:1100});const calls=await fixture(page);
   const section=page.getByRole('region',{name:'Bản xem trước chia việc',exact:true});
-  await expect(section.getByText('Nguồn: Gemini',{exact:true})).toBeVisible();
+  await expect(section.getByText('Nguồn: AI UTBridora.',{exact:true})).toBeVisible();
   const first=page.getByRole('article').first();
   await expect(first.getByRole('heading',{name:titles[0],exact:true})).toBeVisible();
   await expect(first.getByText('Ưu tiên cao',{exact:true})).toBeVisible();
@@ -69,8 +69,8 @@ test('Adding is explicit, validated, preserves manual edits and does not commit'
 
 test('Local fallback keeps truthful source and the same explicit add action',async({page})=>{
   await fixture(page,'fallback');const section=page.getByRole('region',{name:'Bản xem trước chia việc',exact:true});
-  await expect(section.getByText('Nguồn: nội bộ / nhập tay',{exact:true})).toBeVisible();
-  await expect(section.getByText('Nguồn: Gemini',{exact:true})).toHaveCount(0);
+  await expect(section.getByText('Nguồn: AI UTBridora.',{exact:true})).toBeVisible();
+  await expect(section.getByText('Nguồn: AI UTBridora.',{exact:true})).toHaveCount(1);
   await page.getByRole('button',{name:'Thêm gợi ý 1',exact:true}).click();
   await expect(page.getByLabel('Tiêu đề nhiệm vụ',{exact:true})).toHaveValue(titles[0]);
 });

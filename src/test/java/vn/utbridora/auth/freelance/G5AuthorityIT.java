@@ -3,7 +3,7 @@ import java.time.Instant;import java.util.*;import org.junit.jupiter.api.Test;im
 import static org.junit.jupiter.api.Assertions.*;import static vn.utbridora.auth.freelance.FreelanceStore.object;
 
 /** Current root/assignment expiry and read-only school authority on the owned native schema. */
-class G5AuthorityLocalTest extends G5LocalWorkflowTest {
+class G5AuthorityIT extends G5WorkflowIT {
  @Test void expiredAssignmentRootWrongOrganizationAndUnsubmittedReviewNeverBypassGuards()throws Exception{
   var m=new Session(manager);var schoolReader=new Session(reviewer);var outsider=new Session(user(Role.ENTERPRISE,org(Organization.Type.ENTERPRISE)));var employee=user(Role.ENTERPRISE,enterprise);
   String project=m.run("POST","/projects",object("enterpriseOrgId",enterprise,"cooperationId",coop,"terms",terms()),id(),201).path("id").asString();

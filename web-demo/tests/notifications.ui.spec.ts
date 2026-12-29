@@ -35,6 +35,8 @@ async function session(page: Page, schoolSide = false, f = fixtures()) {
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role, organizationId: org, permissions: ['cooperation:enterprise:create', 'cooperation:school:review'] },
       ...(!schoolSide ? [{ role, organizationId: other, permissions: ['cooperation:enterprise:create'] }] : [])] });
     if (path === '/auth/csrf') return route.fulfill({ json: { headerName: 'X-CSRF-TOKEN', token: 'test-token' } });
+    if (path === '/t3/context-assignments/me') return route.fulfill({ json: [] });
+    if (path === '/organization-mandates') return route.fulfill({ json: pageOf([]) });
     if (path === '/auth/me/navigation-school-scopes') return route.fulfill({ json: schoolSide ? [{
       schoolOrgId: school, termId: term, permissionCode: 'cooperation:school:review',
       validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
@@ -108,14 +110,15 @@ test('cooperation notifications show recorded decision time and explain missing 
   await expect(center.getByRole('row').filter({ hasText: 'Đề nghị hợp tác BM-02 bị từ chối' }).getByText('Chưa ghi nhận', { exact: true })).toBeVisible();
 });
 
-test('the school notification center opens network notices and marks them read through the network API', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await session(page, true);
+for (const schoolSide of [true, false]) test(`the ${schoolSide ? 'school' : 'enterprise'} notification center opens network notices and marks them read through the network API`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await session(page, schoolSide);
+  const organization = schoolSide ? school : enterprise;
   const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   let readAt: string | null = null;
-  await page.route('**/api/v1/onboarding/organizations', route => route.fulfill({ json: [{ id: school, name: 'Trường từ API' }] }));
+  await page.route('**/api/v1/onboarding/organizations', route => route.fulfill({ json: [{ id: organization, name: 'Trường từ API' }] }));
   await page.route('**/api/v1/organization-mandates?*', route => route.fulfill({ json: pageOf([
-    { organizationId: school, state: 'ACTIVE', permissionCeiling: ['partner:connection:manage'] },
+    { organizationId: organization, state: 'ACTIVE', permissionCeiling: ['partner:connection:manage'] },
   ]) }));
   await page.route('**/api/v1/network-notifications?*', route => {
     expect(route.request().headers()['x-organization-id']).toBeUndefined();
@@ -135,7 +138,7 @@ test('the school notification center opens network notices and marks them read t
   await panel.getByRole('tab', { name: 'Mạng lưới', exact: true }).click();
   const item = panel.locator('.partner-notification');
   await expect(item.getByRole('link', { name: 'Mở đề nghị theo tổ chức đã chọn' }))
-    .toHaveAttribute('href', '/partners/connections/' + coopId + '?workspace=' + school);
+    .toHaveAttribute('href', '/partners/connections/' + coopId + '?workspace=' + organization);
   await item.getByRole('button', { name: 'Đánh dấu đã xem' }).click();
   await expect(item).toHaveClass(/is-read/);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

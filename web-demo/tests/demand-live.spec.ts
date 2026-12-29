@@ -11,29 +11,23 @@ test('real API: sign in, create, reload, edit, reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Tạo nhu cầu', exact: true }).click();
   await page.getByLabel('Trường nhận nhu cầu', { exact: true }).selectOption(process.env.DEMAND_E2E_SCHOOL!);
   await page.getByLabel('Kỳ thực tập', { exact: true }).selectOption(process.env.DEMAND_E2E_TERM!);
+  await page.getByLabel('Danh mục ngành của trường').selectOption(process.env.DEMAND_E2E_ACADEMIC || 'v1');
+  await page.getByLabel('Danh mục kỹ năng', { exact: true }).selectOption(process.env.DEMAND_E2E_TAXONOMY || 'v1');
   await page.getByLabel('Tên nhu cầu').fill('Live demand');
   await page.getByLabel('Số lượng vị trí').fill('3');
   await page.getByLabel('Hạn tuyển').fill('2027-01-01T09:00');
   await page.getByLabel('Mô tả công việc').fill('Real HTTP and MySQL');
   await page.getByLabel('Ngày bắt đầu thực tập').fill('2027-02-01');
   await page.getByLabel('Ngày kết thúc thực tập').fill('2027-05-01');
-  if (process.env.DEMAND_E2E_TAXONOMY?.startsWith('skills-v')) {
-    await page.getByLabel('Tìm kỹ năng theo tên hoặc mã', { exact: true }).fill('JAVA');
-    await page.getByRole('button', { name: 'Chọn JAVA bắt buộc', exact: true }).click();
-    await expect(page.getByLabel('Danh mục kỹ năng')).toHaveValue(process.env.DEMAND_E2E_TAXONOMY);
-  } else {
-    await page.getByRole('button', { name: 'Thêm kỹ năng bắt buộc', exact: true }).click();
-    await page.getByLabel('Bắt buộc: mã kỹ năng 1', { exact: true }).fill('JAVA');
-    await page.getByLabel('Danh mục kỹ năng').selectOption(process.env.DEMAND_E2E_TAXONOMY || 'v1');
-  }
-  await page.getByLabel('Danh mục ngành của trường').selectOption(process.env.DEMAND_E2E_ACADEMIC || 'v1');
+  await page.getByRole('combobox', { name: 'Tìm và thêm kỹ năng bắt buộc', exact: true }).fill('JAVA');
+  await page.getByRole('option', { name: /JAVA/ }).click();
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Live demand', exact: true })).toBeVisible();
+  await expect(page.getByRole('row', { name: 'Live demand', exact: true })).toBeVisible();
   await page.reload(); await openWorkspacePage(page, 'Nhu cầu thực tập');
   await page.getByRole('button', { name: /Sửa bản nháp/ }).click();
   await page.getByLabel('Tên nhu cầu').fill('Live updated');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Live updated', exact: true })).toBeVisible();
+  await expect(page.getByRole('row', { name: 'Live updated', exact: true })).toBeVisible();
   await page.reload(); await openWorkspacePage(page, 'Nhu cầu thực tập');
-  await expect(page.getByRole('heading', { name: 'Live updated', exact: true })).toBeVisible();
+  await expect(page.getByRole('row', { name: 'Live updated', exact: true })).toBeVisible();
 });

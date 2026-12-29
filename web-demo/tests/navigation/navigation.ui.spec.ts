@@ -18,9 +18,23 @@ const assignment=(kind:'HR'|'MENTOR'='HR',validUntil=end)=>({id:kind==='HR'?'666
 const mandate=(kind:string,org:string)=>({id:org,organizationId:org,subjectUserId:viewer,kind,state:'ACTIVE',effective:true,version:1,validFrom:start,validUntil:end,permissionCeiling:['partner:directory:read','partner:profile:manage','partner:connection:manage'],profileFieldCeiling:[]});
 const paged=(content:unknown[])=>({content,items:content,facets:[],page:0,number:0,size:100,totalElements:content.length,totalPages:content.length?1:0});
 const studentCase={caseId:'99999999-9999-4999-8999-999999999999',studentUserId:viewer,schoolOrgId:school,schoolName:'Trường kiểm thử',enterpriseOrgId:enterprise,enterpriseName:'Doanh nghiệp tiếp nhận',termId:term,termCode:'TEST',state:'WAITING_START',version:1};
-type Fixture={assignmentError?:boolean;holdAssignments?:Promise<void>;grants:Grant[];assignments?:ContextAssignment[];mandates?:ReturnType<typeof mandate>[];mandateError?:boolean;schoolPermissions?:string[];capabilityError?:boolean;holdSchoolDelegations?:Promise<void>;cases?:typeof studentCase[];caseError?:boolean};
+type Fixture={assignmentError?:boolean;holdAssignments?:Promise<void>;grants:Grant[];assignments?:ContextAssignment[];navigationAssignments?:ContextAssignment[];mandates?:ReturnType<typeof mandate>[];mandateError?:boolean;schoolPermissions?:string[];capabilityError?:boolean;holdSchoolDelegations?:Promise<void>;cases?:typeof studentCase[];caseError?:boolean};
 async function fixture(page:Page,data:Fixture){
  const errors:string[]=[],mutations:string[]=[],external:string[]=[];
+ // The shell and the module read the same endpoint independently. Tag only the
+ // synthetic request's initiator so stale-source tests can model both snapshots
+ // even when navigation legitimately refreshes its own copy in the background.
+ await page.addInitScript(()=>{
+  const request=window.fetch.bind(window);
+  window.fetch=(input,init)=>{
+   const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;
+   if(url.includes('/t3/context-assignments/me')&&new Error().stack?.includes('/src/navigation/useNavigation.ts')){
+    const headers=new Headers(init?.headers);headers.set('X-Synthetic-Assignment-Reader','navigation');
+    return request(input,{...init,headers});
+   }
+   return request(input,init);
+  };
+ });
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
@@ -40,7 +54,7 @@ async function fixture(page:Page,data:Fixture){
     body=paged(data.mandates??[]);
   }
   else if(path==='/partner-discovery/eligibility')body={eligible:true};
-  else if(path==='/t3/context-assignments/me'){if(data.holdAssignments)await data.holdAssignments;if(data.assignmentError){await route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});return;}body=data.assignments??[];}
+  else if(path==='/t3/context-assignments/me'){if(data.holdAssignments)await data.holdAssignments;if(data.assignmentError){await route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});return;}body=req.headers()['x-synthetic-assignment-reader']==='navigation'?(data.navigationAssignments??data.assignments??[]):data.assignments??[];}
   else if(/^\/t3\/(hr|mentor)\/dashboard$/.test(path))body={cohortCount:0,caseCount:0,groupCount:0,mentorCount:0,lateAssignmentCount:0,pendingReviewCount:0,assignmentCounts:['NEW','IN_PROGRESS','SUBMITTED','REVISION_REQUIRED','COMPLETED'].map(state=>({state,count:0}))};
   else if(path==='/t3/me/cases'){
     if(data.caseError){await route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});return;}
@@ -441,6 +455,7 @@ test('tracking revalidates an inherited assignment and rejects another owner',as
 test('evaluation does not silently fall back to HR when inherited Mentor is no longer authorized',async({page})=>{
  const grant={...enterpriseGrant,permissions:[...enterpriseGrant.permissions,'internship:enterprise:evaluate','t3:grade_visibility:manage']};
  const f=await fixture(page,{grants:[grant],assignments:[assignment('MENTOR')]});await page.goto('/workspace/internship/overview');await ready(page);await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toBeVisible();
+ f.data.navigationAssignments=[assignment('MENTOR')];
  f.data.assignments=[assignment(),{...assignment('MENTOR'),userId:'different-synthetic-viewer'}];
  await nav(page).getByRole('button',{name:'Đánh giá thực tập',exact:true}).click();await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');await expect(page.getByText('Cấu hình hiển thị kết quả',{exact:true})).toHaveCount(0);expect(f.mutations).toEqual([]);expect(f.errors).toEqual([]);
 });
@@ -575,11 +590,12 @@ test('assignment sync HR: choosing no assignment remains explicit across reload'
 
 test('assignment sync: a stale shell rejects a newly granted group until both authority reads agree',async({page})=>{
  await rememberAssignment(page,mentorA.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA]});await page.goto('/workspace/internship/overview');await ready(page);await mentorLayout(page);
+ f.data.navigationAssignments=[mentorA];
  f.data.assignments=[mentorB];await nav(page).getByRole('button',{name:'Theo dõi thực tập',exact:true}).click();
  const select=page.getByLabel('Phân công quản lý thực tập',{exact:true});await expect(select.locator('option[value="'+mentorB.id+'"]').first()).toBeAttached();await expect(select).toHaveValue('');
  await select.selectOption(mentorB.id);await expect(select).toHaveValue('');await expect(page.getByRole('alert')).toContainText('chưa chuyển phân công làm việc');
  expect(await page.evaluate(key=>sessionStorage.getItem(key),'utbridora-internship:'+viewer)).toBe(mentorA.id);
- await page.reload();await ready(page);await expect(select).toHaveValue('');await select.selectOption(mentorB.id);await expect(select).toHaveValue(mentorB.id);await mentorLayout(page);
+ delete f.data.navigationAssignments;await page.reload();await ready(page);await expect(select).toHaveValue('');await select.selectOption(mentorB.id);await expect(select).toHaveValue(mentorB.id);await mentorLayout(page);
  expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
 });
 

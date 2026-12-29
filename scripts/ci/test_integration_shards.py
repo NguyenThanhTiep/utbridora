@@ -11,18 +11,20 @@ class IntegrationShardsTest(unittest.TestCase):
             root = Path(directory)
             source = root / 'src/test/java/vn/utbridora/auth'
             source.mkdir(parents=True)
-            names = ['CorePlatformIT', 'OtherIT', 'NewIT', 'LastIT', 'AnotherIT']
+            names = ['CorePlatformIT', 'StudentImportIT', 'OtherIT', 'NewIT', 'LastIT', 'AnotherIT']
             for name in names:
                 (source / (name + '.java')).write_text('package vn.utbridora.auth;\nclass ' + name + ' {}', encoding='utf-8')
             config = root / 'scripts/ci/integration-timings.json'
             config.parent.mkdir(parents=True)
             config.write_text(json.dumps({}), encoding='utf-8')
-            for count in (1, 3, 4, 5):
+            for count in (1, 2, 3, 4, 5, 6):
                 groups = [make_plan(root, i, count)['classes'] for i in range(1, count + 1)]
                 self.assertEqual(discover(root), sorted(c for group in groups for c in group))
                 self.assertTrue(all(groups))
                 if count > 1:
                     self.assertEqual(['vn.utbridora.auth.CorePlatformIT'], groups[0])
+                if count > 2:
+                    self.assertEqual(['vn.utbridora.auth.StudentImportIT'], groups[1])
 
     def test_complete_disjoint_balanced_partition_including_new_classes(self):
         classes = ['p.SlowIT', 'p.MediumIT', 'p.NewIT', 'p.OtherIT']
