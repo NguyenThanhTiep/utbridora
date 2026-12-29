@@ -522,13 +522,22 @@ public class AssistantKnowledge {
 
     Guidance statusGuidance(Context context, String query) {
         boolean registration = mentions(query, "ho so dang ky to chuc", "dang ky to chuc");
-        if (registration && !context.role().equals("STUDENT") && !context.role().equals("ADMIN")) {
+        if (registration && !context.role().equals("STUDENT") && !context.role().equals("ADMIN") && !context.isMentor()) {
             return new Guidance("Mở Hồ sơ của tôi và chọn hồ sơ đăng ký tổ chức để xem trạng thái và phản hồi xét duyệt.",
                 List.of(action("Hồ sơ của tôi", "route", "/onboarding")), List.of());
         }
 
         String target = switch (context.role()) {
-            case "SCHOOL_STAFF", "ENTERPRISE" -> cooperationStatusTarget(context.role(), query);
+            case "SCHOOL_STAFF" -> cooperationStatusTarget(context.role(), query);
+            case "ENTERPRISE" -> {
+                if (context.isMentor()) {
+                    // Mentor chỉ có quyền xem internship workspace, không được route HR-only targets
+                    if (mentions(query, "nhiem vu", "bai nop", "bao cao tuan")) yield "/workspace/internship/groups";
+                    if (mentions(query, "danh gia", "diem")) yield "/workspace/evaluations";
+                    yield "";
+                }
+                yield cooperationStatusTarget(context.role(), query);
+            }
             case "STUDENT" -> {
                 if (mentions(query, "nguyen vong", "ung tuyen")) yield "/nguyen-vong";
                 if (mentions(query, "loi moi", "chia se ho so")) yield "/loi-moi";

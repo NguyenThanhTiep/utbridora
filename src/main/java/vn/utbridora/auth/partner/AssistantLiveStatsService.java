@@ -309,7 +309,7 @@ public class AssistantLiveStatsService {
             try {
                 JsonNode data = json.readTree(String.valueOf(r.get("data_json")));
                 for (String key : List.of("requiredSkills", "preferredSkills")) {
-                    JsonNode arr = data.path(key);
+                    JsonNode arr = "requiredSkills".equals(key) ? data.path("required").path("skills") : data.path("preferredSkills");
                     if (arr.isArray()) {
                         for (JsonNode item : arr) {
                             String code = item.isString() ? item.asString() : item.path("skillCode").asString(item.path("code").asString(""));

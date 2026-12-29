@@ -59,7 +59,7 @@ public class StudentProfileProjectionService implements StudentProfileProjection
         String displayName=allowed.contains("displayName") && identity!=null?identity.fullName():null;
         String email=allowed.contains("email")?jdbc.queryForObject("SELECT email FROM users WHERE id=?",String.class,query.studentUserId()):null;
         String studentCode=allowed.contains("studentCode") && identity!=null?identity.studentCode():null;
-        var data=new Data(allowed,displayName,studentCode,term==null?null:term.majorCode(),List.copyOf(skills),projects,certificates,cv,List.copyOf(evidence),email,allowed.contains("phone")?profile.phone():null);
+        var data=new Data(allowed,displayName,studentCode,allowed.contains("majorCode")&&term!=null?term.majorCode():null,List.copyOf(skills),projects,certificates,cv,List.copyOf(evidence),email,allowed.contains("phone")?profile.phone():null);
         var metadata=new HashMap<String,Object>();metadata.put("accessPurpose",query.purpose());metadata.put("fieldCodes",allowed);
         if(decision.consentVersion()!=null) metadata.put("consentVersion",decision.consentVersion());
         if(decision.shareVersion()!=null) metadata.put("shareVersion",decision.shareVersion());

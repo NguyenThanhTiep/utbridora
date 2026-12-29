@@ -100,6 +100,7 @@ final class ProfileInputParser {
         Map<?,?> m=object(path,raw,CERTIFICATE_KEYS); if(m==null) return null;
         String id=uuid(m,path,"certificateId",true), title=text(m,path,"title",1,200,false), issuer=text(m,path,"issuer",1,200,false);
         String issuedOn=date(m,path,"issuedOn",false), expiresOn=date(m,path,"expiresOn",true), fileId=uuid(m,path,"fileId",true);
+        if(issuedOn!=null && expiresOn!=null && expiresOn.compareTo(issuedOn)<0) error(path+".expiresOn","Ngày hết hạn phải sau hoặc trùng ngày cấp.");
         return title==null || issuer==null || issuedOn==null ? null : new Certificate(id,title,issuer,issuedOn,expiresOn,fileId);
     }
 

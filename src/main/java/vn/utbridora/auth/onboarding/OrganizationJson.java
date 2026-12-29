@@ -65,8 +65,8 @@ public final class OrganizationJson {
             if(text.codePoints().anyMatch(c->Character.isISOControl(c)&&c!='\n'&&c!='\t'))throw new IllegalArgumentException();
             switch(s.path("format").asString("")) {
                 case "email" -> {if(!text.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))throw new IllegalArgumentException();}
-                case "date" -> java.time.LocalDate.parse(text);
-                case "date-time" -> java.time.Instant.parse(text);
+                case "date" -> {try{java.time.LocalDate.parse(text);}catch(java.time.format.DateTimeParseException e){throw new IllegalArgumentException(e);}}
+                case "date-time" -> {try{java.time.Instant.parse(text);}catch(java.time.format.DateTimeParseException e){throw new IllegalArgumentException(e);}}
                 case "uri" -> {URI uri=URI.create(text);if(uri.getHost()==null || uri.getUserInfo()!=null || !Set.of("http","https").contains(uri.getScheme()))throw new IllegalArgumentException();}
                 default -> {}
             }

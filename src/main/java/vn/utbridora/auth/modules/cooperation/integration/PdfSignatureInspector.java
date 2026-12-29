@@ -30,7 +30,7 @@ public final class PdfSignatureInspector {
         static Inspection unsigned() { return new Inspection(false, false, false, false, false, false, null, null, null, null, null, null, null); }
     }
     private static final Pattern BYTE_RANGE = Pattern.compile("/ByteRange\\s*\\[\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]");
-    private static final Pattern TAX_CODE = Pattern.compile("(?i)MST\\s*[:=]?\\s*([0-9]{10}(?:-?[0-9]{3})?)");
+    private static final Pattern TAX_CODE = Pattern.compile("(?i)MST\\s*[:=]?\\s*([0-9]{10}(?:-[0-9]{3})?)(?![0-9\\-])");
     private static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
     private PdfSignatureInspector() {}
 
@@ -38,8 +38,15 @@ public final class PdfSignatureInspector {
         DemoSignatureAuthority.provider();
         String text = new String(pdf, StandardCharsets.ISO_8859_1);
         var matcher = BYTE_RANGE.matcher(text); long[] range = null;
-        while (matcher.find()) range = new long[] {Long.parseLong(matcher.group(1)), Long.parseLong(matcher.group(2)), Long.parseLong(matcher.group(3)), Long.parseLong(matcher.group(4))};
-        if (range == null || range[0] != 0 || range[1] <= 0 || range[2] <= range[1] + 2 || range[3] < 0 || range[2] + range[3] > pdf.length
+        while (matcher.find()) {
+            try {
+                long r0=Long.parseLong(matcher.group(1)),r1=Long.parseLong(matcher.group(2)),r2=Long.parseLong(matcher.group(3)),r3=Long.parseLong(matcher.group(4));
+                range = new long[]{r0,r1,r2,r3};
+            } catch (NumberFormatException overflow) { return Inspection.unsigned(); }
+        }
+        if (range == null || range[0] != 0 || range[1] <= 0 || range[2] <= range[1] + 2 || range[3] < 0
+            || range[1] > Integer.MAX_VALUE || range[2] > Integer.MAX_VALUE || range[3] > Integer.MAX_VALUE
+            || range[2] + range[3] > pdf.length
             || pdf[(int) range[1]] != '<' || pdf[(int) range[2] - 1] != '>') return Inspection.unsigned();
         int gapStart = (int) range[1], gapEnd = (int) range[2];
         boolean wholeFile = range[2] + range[3] == pdf.length;

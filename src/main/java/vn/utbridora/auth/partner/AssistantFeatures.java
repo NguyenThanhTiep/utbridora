@@ -91,11 +91,12 @@ final class AssistantFeatures {
             double value = entry.getValue() * idf[entry.getKey()];
             squares += value * value;
         }
+        if (squares == 0) return;
         double scale = weight / Math.sqrt(squares);
         counts.forEach((index, count) -> result.put(offset + index, scale * count * idf[index]));
     }
 
-    static String fold(String text) { return stripAccents(normalize(text)); }
+    static String fold(String text) { return text == null ? "" : stripAccents(normalize(text)); }
 
     private static String normalize(String text) {
         String normalized = Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
