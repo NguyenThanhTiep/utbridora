@@ -174,7 +174,7 @@ class T307SubmissionRuntimeIT {
         node(reviewer.call("GET",reviews(submission),null,null,false),404);
     }
 
-    @ParameterizedTest @CsvSource({"0,false,201,false","1,true,201,true","1,false,422,false"})
+        @ParameterizedTest @CsvSource({"-1,false,201,false","0,false,201,false","1,true,201,true","1,false,422,false"})
     void deadlineBoundaryUsesServerClockAndStoredPolicy(int secondsLate,boolean allowed,int status,boolean late) throws Exception {
         var due=submissionClock.instant();
         jdbc.update("UPDATE internship_tasks SET due_at=?,late_allowed=? WHERE id=?",LocalDateTime.ofInstant(due,ZoneOffset.UTC),allowed,task);
