@@ -37,6 +37,13 @@ class AssistantFeaturesRegressionTest {
         assertEquals(Map.of(1, 4.0), features.vector("alpha", false));
     }
 
+    @Test void zeroIdfCharacterChannelDoesNotReduceTheRemainingWordChannel() {
+        var features = new AssistantFeatures(Map.of("alpha", 0), new double[]{2},
+            Map.of(" al", 0), new double[]{0}, Map.of("word", 3.0, "char", 4.0));
+        assertEquals(Map.of(0, 1.0), features.vector("alpha", true));
+        assertEquals(Map.of(0, 3.0), features.vector("alpha", false));
+    }
+
     private static AssistantFeatures features(double wordIdf, boolean withChars) {
         return new AssistantFeatures(Map.of("alpha", 0), new double[]{wordIdf},
             withChars ? Map.of(" al", 0) : Map.of(), withChars ? new double[]{4} : new double[]{},
