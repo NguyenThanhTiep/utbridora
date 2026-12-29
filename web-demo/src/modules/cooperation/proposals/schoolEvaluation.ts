@@ -9,7 +9,10 @@ const object = (value: unknown): value is Record<string, unknown> => !!value && 
 export function schoolEvaluation(value: unknown, scope: { caseId: string; placementId?: string; termId: string }): SchoolEvaluation | null {
   if (!object(value)) throw new Error('Invalid evaluation');
   if (typeof value.caseId !== 'string' && typeof value.placementId !== 'string') throw new Error('Unscoped evaluation');
-  if (value.caseId != null && value.caseId !== scope.caseId
+  const caseMatches = typeof value.caseId === 'string' && value.caseId === scope.caseId;
+  const placementMatches = typeof value.placementId === 'string' && scope.placementId != null && value.placementId === scope.placementId;
+  if ((!caseMatches && !placementMatches)
+    || value.caseId != null && value.caseId !== scope.caseId
     || value.placementId != null && scope.placementId != null && value.placementId !== scope.placementId
     || value.termId !== undefined && value.termId !== scope.termId) return null;
   const state = value.publicationStatus ?? value.state, score = value.summaryScore ?? value.total100 ?? null;
