@@ -30,7 +30,7 @@ public final class PdfSignatureInspector {
         static Inspection unsigned() { return new Inspection(false, false, false, false, false, false, null, null, null, null, null, null, null); }
     }
     private static final Pattern BYTE_RANGE = Pattern.compile("/ByteRange\\s*\\[\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s*\\]");
-    private static final Pattern TAX_CODE = Pattern.compile("(?i)MST\\s*[:=]?\\s*([0-9]{10}(?:-[0-9]{3})?)(?![0-9\\-])");
+    private static final Pattern TAX_CODE = Pattern.compile("(?i)MST\\s*[:=]?\\s*([0-9]{10}(?:-[0-9]{3})?)");
     private static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
     private PdfSignatureInspector() {}
 
@@ -105,11 +105,16 @@ public final class PdfSignatureInspector {
     }
     static String taxCode(X500Name subject) {
         for (RDN rdn : subject.getRDNs(BCStyle.UID)) {
-            var match = TAX_CODE.matcher(IETFUtils.valueToString(rdn.getFirst().getValue()));
-            if (match.find()) return TaxCodeValidator.normalize(match.group(1));
+            String val = IETFUtils.valueToString(rdn.getFirst().getValue());
+            var match = TAX_CODE.matcher(val);
+            if (match.find() && (match.end() >= val.length() || !Character.isDigit(val.charAt(match.end()))))
+                return TaxCodeValidator.normalize(match.group(1));
         }
-        var any = TAX_CODE.matcher(subject.toString());
-        return any.find() ? TaxCodeValidator.normalize(any.group(1)) : null;
+        String sub = subject.toString();
+        var any = TAX_CODE.matcher(sub);
+        if (any.find() && (any.end() >= sub.length() || !Character.isDigit(sub.charAt(any.end()))))
+            return TaxCodeValidator.normalize(any.group(1));
+        return null;
     }
     private static String attribute(X500Name name, org.bouncycastle.asn1.ASN1ObjectIdentifier type) {
         RDN[] values = name.getRDNs(type);
