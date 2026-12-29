@@ -135,6 +135,9 @@ public class DemandService implements DemandCriteriaPort {
     @Override @Transactional
     public DemandCriteriaSnapshot readForSchool(Authentication auth,String id,Long expected) {
         if(!enabled) throw new DemandFailure(503,"FEATURE_DISABLED","Chức năng nhu cầu chưa được bật.");
+        if(auth==null || !auth.isAuthenticated() || !(auth.getPrincipal() instanceof AppPrincipal))
+            throw new DemandFailure(401,"SESSION_EXPIRED","Phiên đăng nhập không hợp lệ.");
+        if(expected!=null && expected<0) throw new DemandFailure(400,"SCHEMA_VALIDATION","Phiên bản tiêu chí không hợp lệ.");
         var demand=repository.findForSchool(DemandValidator.uuid(id,"demandId")).orElseThrow(()->new DemandFailure(404,"RESOURCE_NOT_FOUND","Không tìm thấy nhu cầu."));
         schoolAccess.require(auth,demand.data().schoolOrgId(),demand.data().termId(),"matching:run:execute");
         if(expected!=null && expected!=demand.criteriaVersion()) throw new DemandFailure(409,"CRITERIA_STALE","Tiêu chí đã thay đổi.");
