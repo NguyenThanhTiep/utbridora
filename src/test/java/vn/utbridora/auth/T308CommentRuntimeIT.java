@@ -133,7 +133,9 @@ class T308CommentRuntimeIT {
         var owner=login(student,null);node(owner.call("POST",comments(),Map.of("text","Before cancellation"),id(),true),201);
         jdbc.update("UPDATE placements SET state='CANCELLED',version=version+1,cancelled_at=UTC_TIMESTAMP(6) WHERE id=?",placement);
         node(owner.call("POST",comments(),Map.of("text","After cancellation"),id(),true),409);
-        assertEquals(1,node(owner.call("GET",comments(),null,null,false),200).get("totalElements").asInt());
+                var history = node(owner.call("GET", comments(), null, null, false), 200);
+        assertEquals(1, history.get("totalElements").asInt());
+        assertEquals("Before cancellation", history.get("content").get(0).get("text").asString());
     }
     @Test void csrfRequiredAndUnknownFieldsRejected() throws Exception {
         var owner=login(student,null);
