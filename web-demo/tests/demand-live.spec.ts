@@ -3,6 +3,7 @@ import { openWorkspacePage } from './helpers/workspace';
 
 test('real API: sign in, create, reload, edit, reload', async ({ page }) => {
   test.skip(!process.env.DEMAND_E2E_EMAIL, 'Run through DemandIT with -Dfrontend.e2e=true');
+  const row = (title: string) => page.getByRole('row').filter({ has: page.getByText(title, { exact: true }) });
   await page.goto('/dang-nhap');
   await page.getByLabel('Email', { exact: true }).fill(process.env.DEMAND_E2E_EMAIL!);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(process.env.DEMAND_E2E_PASSWORD!);
@@ -22,12 +23,12 @@ test('real API: sign in, create, reload, edit, reload', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Tìm và thêm kỹ năng bắt buộc', exact: true }).fill('JAVA');
   await page.getByRole('option', { name: /JAVA/ }).click();
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
-  await expect(page.getByRole('row', { name: 'Live demand', exact: true })).toBeVisible();
+  await expect(row('Live demand')).toBeVisible();
   await page.reload(); await openWorkspacePage(page, 'Nhu cầu thực tập');
-  await page.getByRole('button', { name: /Sửa bản nháp/ }).click();
+  await row('Live demand').getByRole('button', { name: /Sửa bản nháp/ }).click();
   await page.getByLabel('Tên nhu cầu').fill('Live updated');
   await page.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
-  await expect(page.getByRole('row', { name: 'Live updated', exact: true })).toBeVisible();
+  await expect(row('Live updated')).toBeVisible();
   await page.reload(); await openWorkspacePage(page, 'Nhu cầu thực tập');
-  await expect(page.getByRole('row', { name: 'Live updated', exact: true })).toBeVisible();
+  await expect(row('Live updated')).toBeVisible();
 });

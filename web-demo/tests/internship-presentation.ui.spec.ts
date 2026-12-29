@@ -276,7 +276,7 @@ test('Mentor can review the task suggestions before assigning work', async ({pag
   await expect(planner.getByRole('button',{name:'Giao 1 việc đã chọn',exact:true})).toBeEnabled();
   await expect(planner).not.toContainText(/Zero-PII|API key|rule-based-local/);
   // Desktop-only review: keep the current desktop viewport for the remaining assertions.
-  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
 });
 
 for (const width of [1280, 1440, 1920, 1024, 768, 390, 320]) test(`T3 cards and controls do not overlap across workbench views at ${width}px`, async ({ page }, testInfo) => {

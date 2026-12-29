@@ -113,14 +113,17 @@ async function setup(page: Page, options: { recordIndexes?: number[]; verificati
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
   });
   await page.goto(options.startUrl || '/dang-nhap');
-  if (!options.startUrl) await expect(page.getByRole('heading', { name: 'Tổng quan doanh nghiệp', exact: true })).toBeVisible();
+  if (!options.startUrl) await expect(page.getByRole('heading', { name: 'Tổng quan', exact: true })).toBeVisible();
   return queries;
 }
 
 for (const [name, mode] of [['Tổng quan', 'overview'], ['Nhu cầu thực tập', 'demands'], ['Thống kê bảo mật', 'statistics'], ['Hợp tác', 'cooperations'], ['Ứng viên đề xuất', 'proposals'], ['Tiếp nhận thực tập', 'placements'], ['Thông báo', 'notifications']] as const) {
   test(`enterprise ${mode} follows the shared school and term scope and clears old selections`, async ({ page }) => {
     const requests = await setup(page);
-    if (mode !== 'overview') await openWorkspacePage(page, name);
+    if (mode === 'statistics') {
+      await page.goto('/enterprise/statistics');
+      await expect(page.getByRole('heading', { name: 'Thống kê ứng viên', level: 2, exact: true })).toBeVisible();
+    } else if (mode !== 'overview') await openWorkspacePage(page, name);
     for (const [school, term, expected] of [[schoolA, termA, records[0]], [schoolA, termA2, records[1]], [schoolB, termB, records[2]]] as const) {
       // Duy's scope bar follows scrolling. Return to the header before changing scope.
       await page.evaluate(() => { window.scrollTo(0, 0); document.querySelector('.workspace-main')?.scrollTo(0, 0); });

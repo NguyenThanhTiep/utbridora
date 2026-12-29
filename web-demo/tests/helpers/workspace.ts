@@ -54,7 +54,7 @@ export async function openWorkspacePage(page: Page, title: string) {
   await expect(page.locator('.navigation-scope-status [role="status"]')).toHaveCount(0);
   // Once HR/Mentor has a selected assignment the selector is represented by
   // the role's overview entry. Follow that entry instead of inventing authority.
-  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao']
+  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao', 'Chọn phân công HR / Mentor', 'Kiểm tra phân công']
     : title === 'Quản lý thực tập' ? ['Quản lý thực tập', 'Theo dõi thực tập']
     : title === 'Đánh giá thực tập' ? ['Đánh giá thực tập', 'Quyền hiển thị kết quả'] : [title];
   const caption = new RegExp('^(?:' + captions.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
@@ -94,7 +94,7 @@ export async function openWorkspacePage(page: Page, title: string) {
       for (const section of await page.locator('.role-menu-popover details, #account-menu details').all()) {
         if (await section.getAttribute('open') === null) await section.locator('summary').click();
       }
-      const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button', { name: title, exact: true });
+      const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button').filter({ has: page.getByText(caption) });
       if (await personal.count() === 1) {
         await expect(personal).toBeVisible();
         await expect(personal).toBeEnabled();
@@ -106,7 +106,7 @@ export async function openWorkspacePage(page: Page, title: string) {
   }
   return await entry.count()===1;
   }).toBe(true);
-  if(personalEntry){await page.locator('.role-menu-popover, #account-menu').getByRole('button',{name:title,exact:true}).click();return;}
+  if(personalEntry){await page.locator('.role-menu-popover, #account-menu').getByRole('button').filter({has:page.getByText(caption)}).click();return;}
   await expect(entry).toHaveCount(1);
   await expect(entry).toBeVisible();
   await expect(entry).toBeEnabled();

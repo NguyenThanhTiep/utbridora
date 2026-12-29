@@ -1,10 +1,20 @@
 import {test,expect,type Page} from '@playwright/test';
 import {isSessionActivity} from '../helpers/session-activity';
+import {openWorkspacePage} from '../helpers/workspace';
 import type {ContextAssignment} from '../../src/modules/internship/types';
 const compactFixtureId=(id:string)=>Buffer.from(id.replaceAll('-',''),'hex').toString('base64url');
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 const captures=resolve(process.env.NAVIGATION_CAPTURE_DIR||'test-results/navigation-captures');
+
+test('enterprise account opens the assignment chooser before selecting a Mentor context',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA]});
+ await page.goto('/tai-khoan');await ready(page);
+ await openWorkspacePage(page,'Không gian thực tập');
+ const select=page.getByLabel('Phân công đang làm việc',{exact:true});
+ await expect(select).toHaveValue('');await select.selectOption(mentorA.id);await mentorLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
 test.beforeAll(()=>mkdirSync(captures,{recursive:true}));
 const school='22222222-2222-4222-8222-222222222222',enterprise='33333333-3333-4333-8333-333333333333',term='44444444-4444-4444-8444-444444444444',viewer='55555555-5555-4555-8555-555555555555';
 const permissions=['schoolRosterImport:manage','enterprise_verification:school:review','cooperation:school:review','matching:run:execute','matching:school:detail_read','t5:proposal:manage','placement:school:write','student_profile:self:read','t3:workspace:read','student:preference:school:review','school:delegation:manage','t3:coordinator:confirm','t3:hr:manage','t3:mentors:manage','t3:mentor:invite','t3:grades:publish','t3:result_policy:manage','cooperation:enterprise:create','taxonomy:skills:read','account:admin:status','membership:admin:write','organization:admin:review','organization:sensitive:confirm','organization:concern:review','audit:global:read'];
