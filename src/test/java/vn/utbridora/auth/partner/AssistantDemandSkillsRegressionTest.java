@@ -49,6 +49,18 @@ class AssistantDemandSkillsRegressionTest {
         assertTrue(reply.contains("DOCKER"));
     }
 
+    @Test void repeatedPreferredSkillsAccumulateAcrossStoredDemands() {
+        String reply = answer(List.of(), List.of(
+            Map.of("data_json", demand("JAVA", "DOCKER")),
+            Map.of("data_json", demand("PYTHON", "DOCKER")),
+            Map.of("data_json", demand("GO", "DOCKER"))));
+        assertTrue(reply.contains("DOCKER"));
+        for (String required : List.of("JAVA", "PYTHON", "GO")) {
+            assertTrue(reply.contains(required));
+            assertTrue(reply.indexOf("DOCKER") < reply.indexOf(required));
+        }
+    }
+
     private String answer(List<Map<String, Object>> ownSkills, List<Map<String, Object>> demands) {
         when(jdbc.queryForList(contains("student_profile_skills"), eq("student-1"))).thenReturn(ownSkills);
         when(jdbc.queryForList(contains("FROM demands d"), eq("student-1"))).thenReturn(demands);
@@ -60,10 +72,14 @@ class AssistantDemandSkillsRegressionTest {
     }
 
     private static String demand() {
+        return demand("JAVA", "DOCKER");
+    }
+
+    private static String demand(String requiredCode, String preferredCode) {
         return DemandJson.write(new DemandInput("school-1", "term-1", "Backend intern", 1, "Build services", "HCM", "",
             Instant.parse("2027-01-01T00:00:00Z"), new RequiredCriteria(List.of("SE"),
-                List.of(new SkillCriterion("JAVA", 3, BigDecimal.ONE)),
+                List.of(new SkillCriterion(requiredCode, 3, BigDecimal.ONE)),
                 new DateRange(LocalDate.of(2027, 2, 1), LocalDate.of(2027, 5, 1))),
-            List.of(new SkillCriterion("DOCKER", 2, BigDecimal.ZERO)), "catalog-1", "taxonomy-1"));
+            List.of(new SkillCriterion(preferredCode, 2, BigDecimal.ZERO)), "catalog-1", "taxonomy-1"));
     }
 }
