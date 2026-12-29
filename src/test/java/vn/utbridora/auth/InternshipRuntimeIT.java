@@ -127,7 +127,9 @@ class InternshipRuntimeIT {
         String key=id(), result=ok(browser.call("POST",rename,request,key,true),200);
         assertEquals(result,ok(browser.call("POST",rename,request,key,true),200));
         assertEquals("Phân tích mẫu",field(result,"name"));
-        assertEquals(409,browser.call("POST",rename,request,id(),true).statusCode());
+               var staleRename = Map.of("name", "Tên từ phiên bản cũ",
+                "expectedVersion", group.get("version").asLong());
+        assertEquals(409, browser.call("POST", rename, staleRename, id(), true).statusCode());
         var listed=json.readTree(ok(browser.call("GET",route+"/groups",null,null,false),200)).get("content").get(0);
         assertEquals("Phân tích mẫu",listed.get("name").asString());
         assertEquals(group.get("caseIds"),listed.get("caseIds"));
