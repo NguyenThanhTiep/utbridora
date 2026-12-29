@@ -35,4 +35,4 @@ test('readable custom term names survive scope labels without inventing a semest
   expect(academicTermScopeLabel('11111111-1111-4111-8111-111111111111')).toBe('Kỳ thực tập');
 });
 
-test('SC timestamp display crosses midnight in Vietnam without altering the Instant',()=>{const instant='2027-01-31T23:30:41.123Z';expect(screeningDateTime(instant)).toBe('01/02/2027 · 06:30:41 (giờ Việt Nam)');expect(instant).toBe('2027-01-31T23:30:41.123Z');});
+test('SC timestamp display crosses midnight in Vietnam without altering the Instant',()=>{const instant='2027-01-31T23:30:41.123Z';expect(screeningDateTime(instant)).toBe('01/02/2027 · 06:30 (giờ Việt Nam)');expect(instant).toBe('2027-01-31T23:30:41.123Z');});

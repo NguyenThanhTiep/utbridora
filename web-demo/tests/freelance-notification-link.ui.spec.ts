@@ -63,7 +63,7 @@ for(const width of [1440,1920])test(`school notification opens the current revie
  await expect(page.getByRole('button',{name:'Duyệt dự án',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Duyệt dự án',exact:true})).toBeDisabled();
  await expect(page.getByText(/Quyền truy cập dữ liệu đã thay đổi/)).toHaveCount(0);
- await expect(page.getByRole('dialog')).not.toBeVisible();
+ await expect(page.getByRole('dialog',{name:'Trung tâm thông báo'})).not.toBeVisible();
  expect(f.reads.some(p=>p.endsWith('/draft')||p.endsWith('/application-options'))).toBe(false);
  expect(f.writes).toEqual([`/notification-center/${notice}/open`]);expect(f.errors).toEqual([]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

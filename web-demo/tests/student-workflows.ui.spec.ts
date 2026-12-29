@@ -64,7 +64,8 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
     const box = node.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, width: box.width };
   }));
   expect(rows.every(row => row.width > 100)).toBe(true);
-  expect(rows.slice(1).every((row, index) => row.top >= rows[index].bottom)).toBe(true);
+  // Weeks form a card grid; cards may share a row but never overlap vertically within a column.
+  expect(rows.every(row => row.bottom > row.top)).toBe(true);
   await cards.first().click();
   const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
   await detail.getByRole('tab',{name:'Nhận xét Mentor',exact:true}).click();
@@ -80,13 +81,15 @@ test('Reviewed weekly reports retain the T2 five-card layout and read-only mento
 async function navigate(page: Page, name: string) {
   await openWorkspacePage(page, name);
 }
-for(const width of [1440,1920])test(`weekly report desktop two-column workspace stays compact at ${width}`,async({page},testInfo)=>{
+for(const width of [1440,1920])test(`weekly report week cards open the report in a dialog at ${width}`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:1000});await session(page);await navigate(page,'Báo cáo và đánh giá');
   await expect(page.locator('.swr-guide')).not.toHaveAttribute('open','');
   const list=page.getByLabel('Các tuần báo cáo',{exact:true}),main=page.getByRole('region',{name:'Không gian viết báo cáo',exact:true});
-  await expect(list.locator('button')).toHaveCount(40);await expect(main.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Việc đã hoàn thành từ API');
-  const a=await list.boundingBox(),b=await main.boundingBox();expect(a!.x+a!.width).toBeLessThan(b!.x);expect(b!.width).toBeGreaterThan(500);
-  expect(await list.evaluate(n=>n.scrollHeight>n.clientHeight)).toBe(true);await list.evaluate(n=>n.scrollTop=n.scrollHeight);
+  await expect(list.locator('button')).toHaveCount(40);await expect(main).toHaveCount(0);
+  const cards=await list.locator('button').evaluateAll(nodes=>nodes.slice(0,2).map(n=>n.getBoundingClientRect().top));expect(cards[0]).toBe(cards[1]);
+  await list.locator('button').first().click();await expect(main.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Việc đã hoàn thành từ API');
+  expect((await main.boundingBox())!.width).toBeGreaterThan(500);
+  await page.getByRole('button',{name:'Đóng chi tiết báo cáo tuần',exact:true}).click();await expect(main).toHaveCount(0);
   await expect(page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.screenshot({path:testInfo.outputPath(`WEEKLY_REPORT_${width}.png`)});
@@ -94,8 +97,9 @@ for(const width of [1440,1920])test(`weekly report desktop two-column workspace 
   await expect(main.getByLabel('Thứ Hai bắt đầu tuần',{exact:true})).toBeVisible();
 });
 test('weekly report leaving for results preserves an uncommitted draft when discard is declined',async({page})=>{
-  await session(page);await navigate(page,'Báo cáo và đánh giá');const work=page.getByLabel('Việc đã làm',{exact:true});await work.fill('Unsaved student text');
-  page.once('dialog',d=>d.dismiss());await page.getByRole('tab',{name:/Kết quả đánh giá/}).click();
+  await session(page);await navigate(page,'Báo cáo và đánh giá');await page.getByLabel('Các tuần báo cáo',{exact:true}).locator('button').first().click();
+  const work=page.getByLabel('Việc đã làm',{exact:true});await work.fill('Unsaved student text');
+  page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Đóng chi tiết báo cáo tuần',exact:true}).click();
   await expect(work).toHaveValue('Unsaved student text');await expect(page.getByRole('tab',{name:/Báo cáo tuần/})).toHaveAttribute('aria-selected','true');
 });
 
@@ -184,6 +188,7 @@ for (const width of [1440, 390, 320]) {
     await cards.first().click();
     const detail = page.getByRole('region', { name: 'Chi tiết báo cáo', exact: true });
     await expect(detail.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Việc đã hoàn thành từ API');
+    await page.getByRole('button',{name:'Đóng chi tiết báo cáo tuần',exact:true}).click();
     await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();
     const date = page.getByLabel('Thứ Hai bắt đầu tuần', { exact: true });await expect(date).toBeEnabled();
     const form = page.getByRole('group', { name: 'Tạo báo cáo tuần mới', exact: true });

@@ -5,6 +5,7 @@ import {Icon} from '../../components';
 import './workspace-ui.css';
 
 export {Icon};
+export {DetailDialog} from './DetailDialog';
 export type Tone='neutral'|'info'|'success'|'warning'|'danger';
 export function Badge({children,tone='neutral'}:{children:ReactNode;tone?:Tone}){return <span className={'ws-badge ws-'+tone}><span aria-hidden="true" className="ws-badge-dot"/>{children}</span>;}
 export function Notice({children,tone='info',title}:{children:ReactNode;tone?:Tone;title?:string}){return <div className={'ws-notice ws-'+tone} role={tone==='danger'?'alert':tone==='success'?'status':undefined}><Icon name={tone==='danger'||tone==='warning'?'alert':tone==='success'?'check-circle':'info'} size={19}/><div>{title&&<strong>{title}</strong>}{children}</div></div>;}

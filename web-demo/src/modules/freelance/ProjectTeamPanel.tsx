@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GuideSummary } from '../../ui/GuideSummary';
 import { api } from '../../api';
 import { ConfirmAction, Notice, Loading, dateTime } from '../workspace-ui';
 import { root, reason, type Command } from './types';
@@ -32,7 +33,7 @@ export function ProjectTeam({ projectId, locked, command, denied }: { projectId:
   const members = data?.members || [];
   const periodValid = !!data && Date.parse(until) > Math.max(Date.now(), Date.parse(data.validFrom)) && Date.parse(until) <= Date.parse(data.validUntil);
   const canGrant = !locked && !loading && !readFailed && !!selected && periodValid && !!reference.trim();
-  return <details className="permission-native-editor"><summary>Phân công quản lý dự án</summary>
+  return <details className="permission-native-editor guide-toggle"><summary><GuideSummary icon="users" title="Phân công quản lý dự án" /></summary>
     {error && <Notice tone="danger">{error}</Notice>}
     {!data ? !error && <Loading/> : <>
       <p className="permission-native-scope">{[data.enterpriseName, data.schoolName, data.termCode].filter(Boolean).join(' · ') || 'Trong dự án đang mở'}</p>

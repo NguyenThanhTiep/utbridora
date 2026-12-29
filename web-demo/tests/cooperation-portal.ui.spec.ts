@@ -2912,7 +2912,7 @@ for (const timezoneId of ['UTC','America/Los_Angeles']) test.describe(`deadline 
 test.use({timezoneId});
 test(`nomination deadline expired demand stays readable and shows Vietnam time in ${timezoneId}`,async({page},testInfo)=>{
   const f=await nominationDeadlineFixture(page,'2026-10-03T17:00:00Z');
-  await expect(page.locator('.matching-demand-summary')).toContainText('04/10/2026 · 00:00:00 (giờ Việt Nam)');
+  await expect(page.locator('.matching-demand-summary')).toContainText('04/10/2026 · 00:00 (giờ Việt Nam)');
   await expect(page.locator('.matching-deadline-notice')).toContainText('Nhu cầu đã hết hạn tuyển');
   await deadlineResults(page);await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();
   await expect(page.locator('.matching-quota-hint')).toContainText('Còn 5 / 15 vị trí');

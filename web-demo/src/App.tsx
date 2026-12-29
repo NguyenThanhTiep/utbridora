@@ -591,7 +591,7 @@ function AppShell() {
               : screen === 'community-reviews-admin' ? <CommunityReviewModeration/>
               : screen === 'public-articles-admin' ? <PublicArticlesAdmin/>
               : screen === 'conversation' ? <GroupChat key={me.userId+destination.ownerId} userId={me.userId} viewerName={me.displayName} groupId={destination.ownerId} ownerType={destination.ownerType}/>
-              : screen === 'freelance' ? <FreelanceWorkspace key={me.userId} userId={me.userId} initialRecordId={destination.recordId} initialResourceType={destination.resourceType}/>
+              : screen === 'freelance' ? <FreelanceWorkspace key={me.userId} userId={me.userId} initialRecordId={destination.recordId} initialResourceType={destination.resourceType} mailAllowed={grants.some(g=>g.role==='ADMIN'&&g.organizationId===null&&g.permissions.includes('DELIVERY_OPERATE'))}/>
               : screen === 'delivery-operations' ? <FreelanceWorkspace key={'mail:'+me.userId} userId={me.userId} mailOnly/>
               : screen === 'screening' ? <ScreeningWorkspace grants={grants} key={me.userId+':'+(destination.cooperationId||'')+':'+(destination.planId||'')} userId={me.userId} initialCaseId={destination.recordId} initialCooperationId={destination.cooperationId} initialPlanId={destination.planId}/>
               : screen === 'onboarding' ? <OrganizationOnboarding key={me.userId} me={me}/>

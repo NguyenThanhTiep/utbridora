@@ -172,13 +172,14 @@
   border-color: #bcdad2;
   color: #224d4b;
 }
-@media(max-width:900px){.navigation-actions{gap:7px}.navigation-notifications{padding:9px}.navigation-notifications>span{display:none}.navigation-actions .workspace-account-label{max-width:85px;overflow:hidden;text-overflow:ellipsis}.navigation-scope-status{padding:8px 22px}.navigation-channel-panel{position:fixed;top:78px;right:14px}.navigation-v2 .topbar{gap:8px}.navigation-v2 .navigation-reference-links{margin-bottom:8px}}
+@media(max-width:900px){.navigation-actions{gap:7px}.navigation-notifications{padding:9px}.navigation-notifications>.navigation-notifications-label{display:none}.navigation-actions .workspace-account-label{max-width:85px;overflow:hidden;text-overflow:ellipsis}.navigation-scope-status{padding:8px 22px}.navigation-channel-panel{position:fixed;top:78px;right:14px}.navigation-v2 .topbar{gap:8px}.navigation-v2 .navigation-reference-links{margin-bottom:8px}}
 .workspace.navigation-v2:is(.workspace-t5,.workspace-student,.workspace-admin) .navigation-scope-status{color:#bbdad4}.navigation-v2 .role-menu-popover{max-height:calc(100dvh - 120px);overflow-y:auto}
 .navigation-reference-links{flex-wrap:wrap;gap:8px}
 .t3-context-actions > .navigation-actions{flex:0 0 auto}
 
-/* Topbar integrated workspace notification inbox */
-#root#root .navigation-notifications .nav-notif-badge {
+/* Topbar integrated workspace notification inbox. Both bells (workspace inbox and notification center) share one badge. */
+.navigation-notifications { position: relative; }
+#root#root .navigation-notifications :is(.nav-notif-badge, .notification-hub-count) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -191,6 +192,19 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
+}
+/* Icon-only bell on narrow screens keeps the unread count on its corner. */
+@media (max-width: 900px) {
+  #root#root .navigation-notifications :is(.nav-notif-badge, .notification-hub-count) {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid #ffffff;
+    font-size: 10px;
+  }
 }
 #root#root .navigation-channel-panel {
   width: 396px;

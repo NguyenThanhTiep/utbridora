@@ -70,6 +70,7 @@ async function weekly(page:Page,hold=false) {
     await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
   });
   await page.setViewportSize({width:1440,height:1000});await page.goto('/tests/fixtures/ai-fallback.html?view=student-weekly');
+  await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();
   const week=page.getByLabel('Thứ Hai bắt đầu tuần',{exact:true});await expect(week).toBeVisible();await week.fill('2026-12-14');
   return {release,weeks,writes,week};
 }

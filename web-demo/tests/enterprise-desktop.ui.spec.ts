@@ -145,6 +145,8 @@ test('mentor report picker uses a neutral label when the student name and code a
 test('agreement deep link resolves once and list refresh never changes the chosen workspace',async({page})=>{
  const api=await setup(page);await page.goto(url('freelance','&type=AGREEMENT&record='+agreement));
  await expect(page.getByRole('region',{name:'Thực hiện thỏa thuận công việc'})).toBeVisible();
+ // The deep link opens a modal detail; the list behind it is reachable after closing it.
+ await page.getByRole('button',{name:'Đóng chi tiết việc đã nhận',exact:true}).click();
  await page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/}).click();const before=api.requests.filter(p=>p==='/freelance/agreements/'+agreement).length;
  await page.getByRole('button',{name:'Tải lại',exact:true}).click();await expect(page.getByRole('button',{name:'Tải lại',exact:true})).toBeEnabled();
  await expect(page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/})).toHaveAttribute('aria-current','page');
@@ -155,9 +157,11 @@ test('offer deep link finds an authorized application on a later page and keeps 
  await expect(page.locator('.fl-offer')).toContainText('Offer gốc được liên kết');
  expect(api.requests).toContain('/freelance/me/applications?cursor=page-two');
  expect(api.requests.some(p=>p.endsWith('/applications/'+application+'/offer'))).toBe(false);
+ // Closing the modal detail ends the deep-link context; refreshing the list must still not fetch the latest offer.
+ await page.getByRole('button',{name:'Đóng chi tiết đơn ứng tuyển',exact:true}).click();
  await page.getByRole('button',{name:'Tải lại',exact:true}).click();
  await expect(page.getByRole('button',{name:'Tải lại',exact:true})).toBeEnabled();
- await expect(page.locator('.fl-offer')).toContainText('Offer gốc được liên kết');
+ expect(api.requests.some(p=>p.endsWith('/applications/'+application+'/offer'))).toBe(false);
  await page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/}).click();await page.getByRole('button',{name:'Tải lại',exact:true}).click();
  await expect(page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/})).toHaveAttribute('aria-current','page');
 });
