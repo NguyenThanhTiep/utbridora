@@ -26,15 +26,22 @@ export function academicTermName(code: string): string | null {
 
 export type AcademicTermReference = { termCode: string; startDate?: string; endDate?: string };
 
+function isCalendarDate(value: string | null | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /** Display real term dates without inferring a semester from a demo identifier. */
 export function academicTermDisplay(term: AcademicTermReference): { name: string; period: string } {
   const demo = /^(?:utb-synth-|demo(?:[-_\s]|$))/i.test(term.termCode);
-  const start = /^\d{4}-\d{2}-\d{2}$/.test(term.startDate || '') ? term.startDate! : '';
-  const end = /^\d{4}-\d{2}-\d{2}$/.test(term.endDate || '') ? term.endDate! : '';
-  const years = start && end ? (start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) : `${start.slice(0, 4)}–${end.slice(0, 4)}`) : '';
+  const start = term.startDate;
+  const end = term.endDate;
+  const valid = isCalendarDate(start) && isCalendarDate(end) && start <= end;
+  const years = valid ? (start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) : `${start.slice(0, 4)}–${end.slice(0, 4)}`) : '';
   return {
     name: academicTermName(term.termCode) || (demo ? `Kỳ thực tập${years ? ' ' + years : ' (dữ liệu mẫu)'}` : term.termCode),
-    period: start && end ? `${formatDateDMY(start)} – ${formatDateDMY(end)}` : '',
+    period: valid ? `${formatDateDMY(start)} – ${formatDateDMY(end)}` : '',
   };
 }
 
