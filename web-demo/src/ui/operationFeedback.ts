@@ -101,7 +101,8 @@ export function mutationSucceeded(operation: MutationFeedback, status: number) {
     ...(status === 202 ? { title: 'Đã tiếp nhận yêu cầu', description: 'Hệ thống đang xử lý. Theo dõi kết quả tại trang hiện tại.' } : {}) });
 }
 export function mutationFailed(operation: MutationFeedback, error: unknown) {
-  const status = typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) : null;
+  const rawStatus = typeof error === 'object' && error !== null && 'status' in error ? error.status : null;
+  const status = typeof rawStatus === 'number' && Number.isFinite(rawStatus) ? rawStatus : null;
   const inProgress = typeof error === 'object' && error !== null && 'errorCode' in error && error.errorCode === 'REQUEST_IN_PROGRESS';
   const uncertain = status === null || status >= 500 || inProgress;
   const verificationExists = typeof error === 'object' && error !== null && 'errorCode' in error && error.errorCode === 'VERIFICATION_ALREADY_OPEN';
