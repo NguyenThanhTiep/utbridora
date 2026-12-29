@@ -546,11 +546,23 @@ function AppShell() {
 
       </header>
       <main className="content" id="main-content" ref={adminShell ? adminSurface : workspaceSurface}>
-        {auxiliarySide && auxiliaryOrg && <PortalAuxiliaryChrome key={me.userId + ':' + auxiliarySide + ':' + auxiliaryOrg}
-          org={auxiliaryOrg} side={auxiliarySide} viewerId={me.userId} termId={destination.termId}
-          fullDirectory={spaceGrants.some(grant => grant.organizationId === auxiliaryOrg && grant.permissions.includes('partner:directory:read'))}
-          organizationOptions={screen === 'partner-discovery' ? portalOrganizations : undefined}
-          onOrganizationChange={org => setPortalOrganization({ viewer: me.userId, side: auxiliarySide, org })} />}
+        {auxiliarySide && auxiliaryOrg && (() => {
+          const mandateState = navigation.sources.mandates.state;
+          const hasMandate = mandateState === 'ready' && navigation.sources.mandates.data.some(m =>
+            m.subjectUserId === me.userId &&
+            m.organizationId === auxiliaryOrg &&
+            m.state === 'ACTIVE' &&
+            m.effective &&
+            m.permissionCeiling.includes('partner:directory:read')
+          );
+          return <PortalAuxiliaryChrome key={me.userId + ':' + auxiliarySide + ':' + auxiliaryOrg}
+            org={auxiliaryOrg} side={auxiliarySide} viewerId={me.userId} termId={destination.termId}
+            fullDirectory={hasMandate}
+            logoOnly={!hasMandate}
+            deferProfile={mandateState === 'loading'}
+            organizationOptions={screen === 'partner-discovery' ? portalOrganizations : undefined}
+            onOrganizationChange={org => setPortalOrganization({ viewer: me.userId, side: auxiliarySide, org })} />;
+        })()}
         {screen !== 'internship' && !auxiliarySide && !(studentShell && screen === 'evaluations') && (!studentShell && !portalSide || nativeInternship) && <div key={portalScreen ? 'portal-hdr' : 'hdr:' + screen} className="page-header"><div><p className="section-kicker">{nativeInternship ? 'QUẢN LÝ THỰC TẬP' : (screen.startsWith('partner-') && screen !== 'partner-campaigns' || screen.startsWith('network-') && screen !== 'network-case-admin') ? 'MẠNG LƯỚI ĐỐI TÁC' : screen === 'screening' ? 'TUYỂN CHỌN' : screen === 'freelance' ? 'CÔNG VIỆC FREELANCE'
               : screen === 'onboarding' ? 'ĐĂNG KÝ TỔ CHỨC' : screen === 'account' ? 'KHÔNG GIAN CÁ NHÂN' : screen === 'demands' || screen === 'school' ? current.title : current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN' : 'QUẢN TRỊ NỀN TẢNG'}</p>
           <h1 ref={heading} tabIndex={-1}>{nativeInternship ? screenTitle : current.title}</h1><p className="page-description">{current.description}</p></div>

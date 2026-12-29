@@ -111,6 +111,9 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
   const termId = scope.termId;
   const schoolOrgId = school ? org : scope.schoolOrgId;
   const scopeKey = org + ':' + side + ':' + schoolOrgId + ':' + termId;
+  const [demandFilter, setDemandFilter] = useState<'' | 'DRAFT'>('');
+  useEffect(() => { setDemandFilter(''); }, [scopeKey]);
+  useEffect(() => { if (page !== 'demands') setDemandFilter(''); }, [page]);
   const data = usePortalData(org, side, termId, schoolOrgId, dataRevision);
   // Keep the overview choices independent of its selected school/term. Read only this
   // enterprise's existing, authorized records; creation forms retain their full catalog.
@@ -175,9 +178,9 @@ function ScopedPortal({ org, side, page, navigate, viewerId, organizationPicker,
       description={pageMeta?.subtitle || (school ? 'Theo dõi hồ sơ, nhu cầu và các bước hợp tác với nhà trường.' : 'Theo dõi nhu cầu, hợp tác và tiến độ tiếp nhận sinh viên.')}
       icon={page === 'overview' ? school ? 'graduation' : 'building' : meta.icon} />;
   const pageContent = <>
-    {page === 'overview' && <PortalDashboard side={side} organizationId={org} revision={dataRevision} demands={data.demands} cooperations={data.cooperations} verifications={data.verifications} navigate={navigate} openTask={openTask} notifications={notifications} termId={termId} />}
+    {page === 'overview' && <PortalDashboard side={side} organizationId={org} revision={dataRevision} demands={data.demands} cooperations={data.cooperations} verifications={data.verifications} navigate={navigate} openTask={openTask} notifications={notifications} termId={termId} openDrafts={() => { setDemandFilter('DRAFT'); navigate('demands'); }} />}
     {page === 'students' && school && <StudentRosterPanel org={org} viewerId={viewerId} termId={termId} onTermChange={value => { if (canLeaveDemand()) changeScope(org, value); }} embedded />}
-    {page === 'demands' && !school && <ScopedDemands key={'d:' + revision} organizationId={org} cooperations={data.cooperations} schoolOrgId={schoolOrgId} termId={termId} />}
+    {page === 'demands' && !school && <ScopedDemands key={'d:' + revision} organizationId={org} cooperations={data.cooperations} schoolOrgId={schoolOrgId} termId={termId} initialStatus={demandFilter} />}
     {page === 'statistics' && !school && <ProtectedStatistics org={org} demands={data.demands} navigate={navigate} />}
     {page === 'matching' && school && <MatchingWorkspace key={termId} organizationId={org} grants={grants} termId={termId} onOpenProposals={coopId => { setCooperationId(coopId); navigate('proposals'); }} />}
     {page === 'reports' && school && <SchoolMatchingReport org={org} termId={termId} openMatching={() => navigate('matching')} />}

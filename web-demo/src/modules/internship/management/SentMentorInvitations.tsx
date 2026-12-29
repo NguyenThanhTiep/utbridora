@@ -3,6 +3,7 @@ import { ApiError, type Grant, type Me } from '../../../api';
 import { Icon, Notice } from '../../../components';
 import { academicTermScopeLabel } from '../../../ui/academicTerms';
 import { readAll } from '../../cooperation/portal/data';
+import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
 import { useOrganizationNames } from '../../useOrganizationNames';
 import type { ContextAssignment, WorkspacePage } from '../types';
 import { accessLost } from '../workflow-api';
@@ -103,16 +104,21 @@ function InvitationScope({assignment,lock,denied}:{assignment:ContextAssignment;
         <div className="t3-sent-card-title"><h3>Danh sách lời mời đã gửi</h3>{typeof rows.data?.totalElements==='number' && <span className="t3-sent-count">{rows.data.totalElements} lời mời</span>}</div>
         <button type="button" className="secondary t3-sent-reload" disabled={busy} onClick={()=>{setConfirmed(false);command.setMessage('');setRevision(n=>n+1);setGroupPage(0);}}><Icon name="refresh" size={14} />Tải lại lời mời</button>
       </div>
-      <Notice message={rows.error || detail.error} tone="error" /><Notice message={notice} /><CommandFeedback command={command} />
+      <Notice message={rows.error} tone="error" /><Notice message={notice} />{!selected && <CommandFeedback command={command} />}
       {rows.loading && <p role="status" className="t3-sent-loading">Đang tải danh sách lời mời…</p>}
-      {!!rows.data?.content.length && <div className="assignment-table t3-sent-table"><table><thead><tr><th>Người nhận</th><th>Trạng thái</th><th>Nhóm hướng dẫn</th><th className="t3-sent-col-action">Thao tác</th></tr></thead><tbody>{rows.data.content.map(row=>{const active=selected===row.invitation.invitationId;return <tr key={row.invitation.invitationId} className={active?'is-selected':undefined}><td className="t3-sent-email">{row.email}</td><td><span className="t3-sent-badge" data-tone={stateTone(row.invitation.state)}>{invitationStateLabel(row.invitation.state)}</span></td><td><span className="t3-sent-groups">{row.invitation.groupIds.length} nhóm</span></td><td className="t3-sent-col-action"><button type="button" className={active?'t3-sent-detail-btn is-active':'secondary t3-sent-detail-btn'} disabled={busy} onClick={()=>{setSelected(row.invitation.invitationId);setConfirmed(false);setReason('');setRevision(n=>n+1);}}>Chi tiết lời mời</button></td></tr>;})}</tbody></table></div>}
+      {!!rows.data?.content.length && <div className="assignment-table t3-sent-table"><table><thead><tr><th>Người nhận</th><th>Trạng thái</th><th>Nhóm hướng dẫn</th><th className="t3-sent-col-action">Thao tác</th></tr></thead><tbody>{rows.data.content.map(row=>{const active=selected===row.invitation.invitationId;return <tr key={row.invitation.invitationId} className={active?'is-selected':undefined}><td className="t3-sent-email">{row.email}</td><td><span className="t3-sent-badge" data-tone={stateTone(row.invitation.state)}>{invitationStateLabel(row.invitation.state)}</span></td><td><span className="t3-sent-groups">{row.invitation.groupIds.length} nhóm</span></td><td className="t3-sent-col-action"><button type="button" className={active?'t3-sent-detail-btn is-active':'secondary t3-sent-detail-btn'} disabled={busy} onClick={()=>{setSelected(row.invitation.invitationId);setConfirmed(false);setReason('');}}>Chi tiết lời mời</button></td></tr>;})}</tbody></table></div>}
       {rows.data?.totalElements===0 && <p className="t3-sent-empty">Chưa có lời mời nào được gửi trong phạm vi này.</p>}
       {!!rows.data && rows.data.totalPages>1 && <ManagementPager data={rows.data} disabled={busy || rows.loading} change={p=>{setSelected('');setPage(p);}} />}
-      {validDetail && invitation && <section className="assignment-detail t3-sent-detail stack" aria-label="Chi tiết lời mời">
+      {selected && <WorkflowDetailDialog label="Chi tiết lời mời" className="t3-sent-detail-dialog" compact blocked={busy} onClose={()=>setSelected('')}>
         <div className="t3-sent-detail-head">
-          <div><span className="t3-sent-detail-eyebrow">Chi tiết lời mời</span><h4>{detail.data!.email}</h4></div>
-          <div className="t3-sent-detail-head-actions"><span className="t3-sent-badge" data-tone={stateTone(invitation.state)}>{invitationStateLabel(invitation.state)}</span><button type="button" className="secondary t3-sent-close-btn" onClick={()=>setSelected('')}>Đóng</button></div>
+          <div><span className="t3-sent-detail-eyebrow">Chi tiết lời mời</span>{validDetail && <h4>{detail.data!.email}</h4>}</div>
+          <div className="t3-sent-detail-head-actions">{validDetail && invitation && <span className="t3-sent-badge" data-tone={stateTone(invitation.state)}>{invitationStateLabel(invitation.state)}</span>}<button type="button" className="secondary t3-sent-close-btn" disabled={busy} onClick={()=>setSelected('')}><Icon name="close" size={16} />Đóng</button></div>
         </div>
+        <section className="assignment-detail t3-sent-detail stack" aria-label="Thông tin lời mời">
+        <Notice message={detail.error} tone="error" /><CommandFeedback command={command} />
+        {detail.loading && <p role="status">Đang tải chi tiết lời mời…</p>}
+        {(detail.error || stale) && <button type="button" className="secondary" disabled={busy || detail.loading} onClick={()=>{setConfirmed(false);command.setMessage('');setRevision(n=>n+1);}}>Tải lại chi tiết</button>}
+        {validDetail && invitation && <>
         <dl className="t3-sent-detail-grid">
           <div><dt>Nhóm hướng dẫn</dt><dd>{namedGroups.length === invitation.groupIds.length && namedGroups.length ? namedGroups.join(', ') : `${invitation.groupIds.length} nhóm`}</dd></div>
           {deadlineVisible && <div><dt>Hạn chấp thuận</dt><dd>{deadline(invitation.expiresAt!)}</dd></div>}
@@ -126,11 +132,13 @@ function InvitationScope({assignment,lock,denied}:{assignment:ContextAssignment;
           <label className="assignment-check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} />Tôi xác nhận thu hồi lời mời.</label>
           <div className="t3-sent-detail-actions">
             <button className="t3-sent-danger-btn" disabled={!confirmed || !reason || stale}>Xác nhận thu hồi</button>
-            {['NEW_IDENTITY_PENDING','ACCOUNT_PENDING','MEMBERSHIP_PENDING','REVOKED'].includes(invitation.state) && <button type="button" className="secondary" disabled={busy} onClick={()=>{setEmail(detail.data!.email);setGroupIds(invitation.groupIds.filter(id=>options.some(g=>g.groupId===id)));setDecision('');setNotice('Kiểm tra nhóm và căn cứ trước khi gửi lại. Máy chủ kiểm tra trạng thái và quyền hiện hành.');}}>Chuẩn bị gửi lại lời mời</button>}
+            {['NEW_IDENTITY_PENDING','ACCOUNT_PENDING','MEMBERSHIP_PENDING','REVOKED'].includes(invitation.state) && <button type="button" className="secondary" disabled={busy} onClick={()=>{setEmail(detail.data!.email);setGroupIds(invitation.groupIds.filter(id=>options.some(g=>g.groupId===id)));setDecision('');setNotice('Kiểm tra nhóm và căn cứ trước khi gửi lại. Máy chủ kiểm tra trạng thái và quyền hiện hành.');setSelected('');}}>Chuẩn bị gửi lại lời mời</button>}
           </div>
         </fieldset></form></details>}
-        {invitation.state==='REVOKED' && <div className="t3-sent-detail-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>{setEmail(detail.data!.email);setGroupIds(invitation.groupIds.filter(id=>options.some(g=>g.groupId===id)));setDecision('');setNotice('Kiểm tra nhóm và căn cứ trước khi gửi lại. Máy chủ kiểm tra trạng thái và quyền hiện hành.');}}>Chuẩn bị gửi lại lời mời</button></div>}
-      </section>}
+        {invitation.state==='REVOKED' && <div className="t3-sent-detail-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>{setEmail(detail.data!.email);setGroupIds(invitation.groupIds.filter(id=>options.some(g=>g.groupId===id)));setDecision('');setNotice('Kiểm tra nhóm và căn cứ trước khi gửi lại. Máy chủ kiểm tra trạng thái và quyền hiện hành.');setSelected('');}}>Chuẩn bị gửi lại lời mời</button></div>}
+        </>}
+        </section>
+      </WorkflowDetailDialog>}
     </section>
     <section className="panel stack t3-sent-compose">
       <div className="t3-sent-card-head"><div><h3>Gửi lời mời Mentor</h3><p className="t3-sent-sub">Nhập email Mentor, căn cứ phân công và chọn nhóm sinh viên cần hướng dẫn.</p></div></div>

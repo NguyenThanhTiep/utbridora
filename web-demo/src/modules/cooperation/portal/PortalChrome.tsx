@@ -12,6 +12,8 @@ export function PortalChrome({
   org,
   side,
   fullDirectory,
+  logoOnly = false,
+  deferProfile = false,
   revision,
   notifications,
   scopeToggle,
@@ -20,6 +22,8 @@ export function PortalChrome({
   org: string;
   side: PortalSide;
   fullDirectory: boolean;
+  logoOnly?: boolean;
+  deferProfile?: boolean;
   revision: number;
   notifications?: ReactNode;
   scopeToggle?: ReactNode;
@@ -48,6 +52,7 @@ export function PortalChrome({
   }, []);
 
   useEffect(() => {
+    if (deferProfile) return;
     const controller = new AbortController();
     let coverObjectUrl = '';
     let logoObjectUrl = '';
@@ -66,23 +71,25 @@ export function PortalChrome({
     };
     void (async () => {
       let orgName = '';
-      try {
-        const profile = await api<Profile>(`${fullDirectory ? '/partner-directory' : '/partner-discovery'}/${encodeURIComponent(org)}`, { signal: controller.signal, headers });
-        if (controller.signal.aborted || profile.organizationId !== org) return;
-        orgName = (profile.legalName || '').trim();
-        const [nextCover, nextLogo] = await Promise.all([
-          side === 'enterprise' ? fetchSlot(profile.media, 'COVER').catch(() => '') : '',
-          fetchSlot(profile.media, 'LOGO').catch(() => ''),
-        ]);
-        if (controller.signal.aborted) {
-          if (nextCover) URL.revokeObjectURL(nextCover);
-          if (nextLogo) URL.revokeObjectURL(nextLogo);
-          return;
-        }
-        coverObjectUrl = nextCover;
-        logoObjectUrl = nextLogo;
-        if (nextCover) setCover({ org, url: nextCover });
-      } catch { /* The directory may be unavailable to organization members. */ }
+      if (!logoOnly) {
+        try {
+          const profile = await api<Profile>(`${fullDirectory ? '/partner-directory' : '/partner-discovery'}/${encodeURIComponent(org)}`, { signal: controller.signal, headers });
+          if (controller.signal.aborted || profile.organizationId !== org) return;
+          orgName = (profile.legalName || '').trim();
+          const [nextCover, nextLogo] = await Promise.all([
+            side === 'enterprise' ? fetchSlot(profile.media, 'COVER').catch(() => '') : '',
+            fetchSlot(profile.media, 'LOGO').catch(() => ''),
+          ]);
+          if (controller.signal.aborted) {
+            if (nextCover) URL.revokeObjectURL(nextCover);
+            if (nextLogo) URL.revokeObjectURL(nextLogo);
+            return;
+          }
+          coverObjectUrl = nextCover;
+          logoObjectUrl = nextLogo;
+          if (nextCover) setCover({ org, url: nextCover });
+        } catch { /* The directory may be unavailable to organization members. */ }
+      }
       if (!logoObjectUrl && !controller.signal.aborted && onLogoChange) {
         const workspaceLogo = await loadWorkspaceLogo(org, controller.signal).catch(() => '');
         if (controller.signal.aborted) {
@@ -98,7 +105,7 @@ export function PortalChrome({
       if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
       if (logoObjectUrl) URL.revokeObjectURL(logoObjectUrl);
     };
-  }, [org, side, fullDirectory, revision, onLogoChange]);
+  }, [org, side, fullDirectory, logoOnly, deferProfile, revision, onLogoChange]);
 
   if (!header) return null;
   const notificationTarget = header.querySelector('.nav-workflow-notifications');

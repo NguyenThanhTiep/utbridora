@@ -179,15 +179,26 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
     ? scopeState : { schools: {}, terms: {} };
   const schoolNameFor = (schoolOrgId?: string) => (schoolOrgId && (scopeMaps.schools[schoolOrgId] || organizationNames[schoolOrgId])) || '';
   const termNameFor = (termId?: string) => (termId && scopeMaps.terms[termId]) || '';
-  const optionLabel = (item: WorkspaceAssignment) => {
+  const optionTitle = (item: WorkspaceAssignment) => {
     const role = item.kind === 'HR' ? 'Nhân sự' : 'Người hướng dẫn';
     const enterprise = item.scope.enterpriseOrgId ? organizationNames[item.scope.enterpriseOrgId] || 'Doanh nghiệp' : 'Chưa xác định doanh nghiệp';
     const school = schoolNameFor(item.scope.schoolOrgId) || 'Trường tiếp nhận';
     const term = termNameFor(item.scope.termId);
+    return [role, enterprise, school, term,
+      item.scope.groupId ? 'Nhóm ' + formatEntityShort(item.scope.groupId) : ''].filter(Boolean).join(' · ');
+  };
+  const optionLabel = (item: WorkspaceAssignment) => {
+    const role = item.kind === 'HR' ? 'Nhân sự' : 'Người hướng dẫn';
+    const enterprise = item.scope.enterpriseOrgId ? organizationNames[item.scope.enterpriseOrgId] || 'Doanh nghiệp' : 'Chưa xác định doanh nghiệp';
+    const hasDifferentSchool = assignments.some(other => other.id !== item.id && other.kind === item.kind
+      && other.scope.enterpriseOrgId === item.scope.enterpriseOrgId
+      && other.scope.schoolOrgId !== item.scope.schoolOrgId);
     const hasDuplicateTerm = assignments.some(other => other.id !== item.id && other.kind === item.kind
       && other.scope.enterpriseOrgId === item.scope.enterpriseOrgId && other.scope.schoolOrgId === item.scope.schoolOrgId
       && other.scope.termId !== item.scope.termId);
-    return [role, enterprise, school, term || (hasDuplicateTerm ? 'Kỳ ' + formatEntityShort(item.scope.termId) : ''),
+    const school = hasDifferentSchool ? (schoolNameFor(item.scope.schoolOrgId) || 'Trường tiếp nhận') : '';
+    const term = hasDuplicateTerm ? (termNameFor(item.scope.termId) || 'Kỳ ' + formatEntityShort(item.scope.termId)) : '';
+    return [role, enterprise, school, term,
       item.scope.groupId ? 'Nhóm ' + formatEntityShort(item.scope.groupId) : ''].filter(Boolean).join(' · ');
   };
   useEffect(() => { if (pageVisible) onKindChange?.(selected?.kind || null); }, [selected?.kind, pageVisible]);
@@ -215,7 +226,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
         </span>
           <div className="portal-context-select">
             <label htmlFor="internship-assignment" className="t3-select-kicker">Phân công đang làm việc</label>
-            <select id="internship-assignment" title={selected ? optionLabel(selected) : undefined} value={selected?.id || ''} disabled={state.status !== 'ready' || !assignments.length}
+            <select id="internship-assignment" title={selected ? optionTitle(selected) : undefined} value={selected?.id || ''} disabled={state.status !== 'ready' || !assignments.length}
               onChange={event => {
                 const id = event.target.value;
                 if(!canLeaveDemand() || onAssignmentChange?.(id)===false)return;

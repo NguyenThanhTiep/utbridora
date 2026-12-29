@@ -6,10 +6,10 @@ import type { PortalSide } from './navigation';
 import { useContextBarCollapsed } from './useContextBarCollapsed';
 import { usePortalOrganizations } from './usePortalOrganizations';
 
-export function PortalAuxiliaryChrome({ org, side, viewerId, termId, fullDirectory, organizationOptions, onOrganizationChange }: {
+export function PortalAuxiliaryChrome({ org, side, viewerId, termId, fullDirectory, logoOnly, deferProfile, organizationOptions, onOrganizationChange }: {
   org: string; side: PortalSide; viewerId: string; termId?: string;
   organizationOptions?: string[]; onOrganizationChange?: (org: string) => void;
-  fullDirectory: boolean;
+  fullDirectory: boolean; logoOnly?: boolean; deferProfile?: boolean;
 }) {
   const school = side === 'school';
   const scopedTerm = school ? termId : undefined;
@@ -20,7 +20,7 @@ export function PortalAuxiliaryChrome({ org, side, viewerId, termId, fullDirecto
   const name = names[org] || logo?.name || (loading ? 'Đang tải tên tổ chức…' : school ? 'Nhà trường hiện tại' : 'Doanh nghiệp hiện tại');
 
   return <>
-    <PortalChrome org={org} side={side} revision={0} fullDirectory={fullDirectory} onLogoChange={setLogo} />
+    <PortalChrome org={org} side={side} revision={0} fullDirectory={fullDirectory} logoOnly={logoOnly} deferProfile={deferProfile} onLogoChange={setLogo} />
     <div ref={scopeRef} className={'portal-context-bar portal-aux-context is-' + side + (collapsed ? ' is-collapsed' : '')} aria-hidden={collapsed}>
       <section className="portal-context-fields" aria-label="Phạm vi tổ chức" inert={collapsed}>
         <div className="portal-organization-field">

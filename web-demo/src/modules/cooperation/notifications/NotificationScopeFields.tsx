@@ -57,13 +57,14 @@ export function NotificationScopeFields({ org, side, schoolOrgId, termId, change
   }
   return <><div className="notification-scope" role="group" aria-label="Phạm vi dữ liệu"><div className="notification-scope-fields">
     {side === 'enterprise' && <div><label htmlFor={id + '-school'}>Trường theo dõi</label>{singleSchool
-      ? <output id={id + '-school'} className="portal-organization-name">{schools[0].name}</output>
-      : <select id={id + '-school'} value={schoolOrgId}
+      ? <output id={id + '-school'} className="portal-organization-name" title={schools[0].name}>{schools[0].name}</output>
+      : <select id={id + '-school'} value={schoolOrgId} title={schools.find(s => s.schoolOrgId === schoolOrgId)?.name || 'Tất cả trường'}
       onChange={event => change(event.target.value, '')}><option value="">Tất cả trường</option>
       {schoolOrgId && !schools.some(school => school.schoolOrgId === schoolOrgId) && <option value={schoolOrgId}>Trường đang theo dõi</option>}
       {schools.map(school => <option key={school.schoolOrgId} value={school.schoolOrgId}>{school.name}</option>)}
     </select>}</div>}
     <div className="portal-term-field"><span className="portal-term-icon" aria-hidden="true"><Icon name="calendar" size={18} /></span><label htmlFor={id + '-term'}>Kỳ theo dõi</label><select id={id + '-term'} value={termId} disabled={!effectiveSchoolId}
+      title={terms.find(t => t.termId === termId) ? academicTermLabel(terms.find(t => t.termId === termId)!) + termStatusSuffix(terms.find(t => t.termId === termId)!.status) : 'Tất cả kỳ'}
       onChange={event => change(effectiveSchoolId, event.target.value)}><option value="">Tất cả kỳ</option>
       {terms.map(term => <option key={term.termId} value={term.termId} title={term.termCode}>{academicTermLabel(term)}{termStatusSuffix(term.status)}</option>)}
     </select></div></div></div>

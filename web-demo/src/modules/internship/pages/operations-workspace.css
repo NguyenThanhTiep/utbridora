@@ -58,6 +58,12 @@
   justify-self: start;
   align-self: end;
 }
+@media (min-width: 901px) {
+  #root .operations-calendar-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    padding-right: 64px;
+  }
+}
 
 .operations-kpis {
   display: grid;
@@ -129,6 +135,17 @@
   border: 1px solid #e0e9f0;
   border-radius: 10px;
   background: #f6f8fa;
+}
+#root .t5-detail-dialog.operations-case-dialog {
+  width: min(960px, calc(100% - 32px));
+}
+#root .t5-detail-dialog.operations-case-dialog .operations-case-dialog-heading {
+  position: sticky;
+  top: calc(-1 * var(--t5-dialog-padding, 22px));
+  z-index: 2;
+  padding-block: 10px 12px;
+  background: var(--saas-surface, #fff);
+  border-bottom: 1px solid var(--saas-border, #e3eaf2);
 }
 .operations-case-header > button { margin-inline-start: auto; }
 #root .operations-case-identity h3 { font-size: 16px; }

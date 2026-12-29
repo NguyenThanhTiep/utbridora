@@ -107,7 +107,7 @@ export function DemandAiDraft({organizationId,existing,form,setForm,locked,onGoT
         <button type="button" className={preview?'secondary':'t5-btn-teal'} disabled={locked||session.busy||checking||!ready||!text.trim()} onClick={()=>void generate()}>{session.busy?'Đang tạo gợi ý…':preview?'Tạo lại gợi ý':'Xem trước gợi ý'}</button>
         {preview&&<button type="button" className="secondary" aria-expanded={editPrompt} onClick={()=>setEditPrompt(!editPrompt)}>Sửa mô tả đầu vào</button>}
         <button type="button" className="secondary" onClick={cancel}>Hủy gợi ý</button>
-        {preview&&<span className="demand-ai-source">{preview.result.mode==='local-java'?'Đang sử dụng bộ xử lý nội bộ. Bạn có thể kiểm tra và bổ sung thông tin.':aiProviderLabel(preview.result.mode)}{preview.result.mode==='ollama'&&' Kênh dự phòng theo cấu hình.'}</span>}
+        {preview&&<span className="demand-ai-source">{preview.result.mode==='local-java'?'Đang sử dụng AI UTBridora. Bạn có thể kiểm tra và bổ sung thông tin.':aiProviderLabel(preview.result.mode)}</span>}
       </div>
       {session.busy&&<p role="status">Đang xử lý; bạn có thể tiếp tục chỉnh sửa biểu mẫu.</p>}
       <Notice message={session.error} tone="error"/>

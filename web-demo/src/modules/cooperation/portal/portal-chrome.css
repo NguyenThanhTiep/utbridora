@@ -32,6 +32,11 @@
     box-shadow:0 4px 14px #142f400a;
   }
   & .portal-workspace > .portal-context-bar {position:sticky;top:calc(var(--portal-header-bottom,76px) + 8px)}
+  @media (min-width:901px) {
+    & .portal-workspace > .portal-context-bar.is-enterprise {grid-template-columns:minmax(320px,1.02fr) minmax(500px,1.48fr)}
+    & .portal-workspace > .portal-context-bar.is-enterprise .notification-scope-fields {grid-template-columns:minmax(0,1.32fr) minmax(230px,.92fr);gap:10px}
+    & .portal-workspace > .portal-context-bar.is-enterprise .portal-context-select select {font-size:15px}
+  }
   & .portal-context-fields {display:contents}
   & .portal-aux-context {position:relative;top:auto;display:block;margin:0 0 12px;min-width:0}
   & .portal-aux-context > .portal-context-fields {display:flex;flex-wrap:wrap;align-items:center;gap:inherit}

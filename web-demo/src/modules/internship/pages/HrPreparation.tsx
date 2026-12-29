@@ -80,7 +80,7 @@ export function HrPreparation({assignment,cohort,changed,denied,lockChanged,onIn
   const label=(id:string)=>context?.students.find(s=>s.caseId===id)?.label||'Hồ sơ đã chọn';
   return <section className="hr-preparation" aria-label="AI hỗ trợ chuẩn bị đợt thực tập">
     <button type="button" className="hr-preparation-toggle" aria-expanded={open} disabled={command.busy||command.pending} onClick={()=>{setOpen(!open);if(!open&&!context)void load();}}><Icon name="sparkles" size={18}/>AI hỗ trợ chuẩn bị đợt thực tập</button>
-    <div hidden={!open} className="stack"><p>Nguồn: Hệ thống nội bộ · Kiểm tra theo phân công HR, trường, kỳ và đợt đang chọn. Chỉ xác nhận cuối mới tạo nhóm.</p>
+    <div hidden={!open} className="stack"><p>Nguồn: AI UTBridora · Kiểm tra theo phân công HR, trường, kỳ và đợt đang chọn. Chỉ xác nhận cuối mới tạo nhóm.</p>
       {context&&<>
         <details open={!draft&&!plan&&!confirmed} id="hr-prep-selection"><summary>Chọn hồ sơ và cách chia nhóm · giữ dữ liệu khi thu gọn</summary>
           <p>Đã kiểm tra {context.students.length}/{context.totalStudents} hồ sơ đã tiếp nhận vào đợt.{!context.complete?' Danh sách chưa đầy đủ; chỉ xử lý tập đã kiểm tra.':''}</p>
