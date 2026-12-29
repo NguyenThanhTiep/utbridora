@@ -5255,7 +5255,7 @@
     "src/main/java/vn/utbridora/auth/modules/cooperation/integration/MockTaxAuthorityAdapter.java": "c7cd7e9c923de088660c02c8f8c20fec94fce9fde3004a857b82dcbe3251afad",
     "src/main/java/vn/utbridora/auth/modules/cooperation/integration/OrganizationSetupReadAdapter.java": "a610ce0dc99a6d78f8b1120ec175d07eb4c9be5a43f8cca873d56633ff000c12",
     "src/main/java/vn/utbridora/auth/modules/cooperation/integration/PartnerRelationRead.java": "e5e74a82531840f85c7b257b0e3abb17e82c0167cef985217f3f538447f4ab14",
-    "src/main/java/vn/utbridora/auth/modules/cooperation/integration/PdfSignatureInspector.java": "1a121f9992bd03df6842f9ded4340b6e86712f990505b01a382007e84bf3dabc",
+    "src/main/java/vn/utbridora/auth/modules/cooperation/integration/PdfSignatureInspector.java": "d2179ffd9acdd98ae102e819e129be527bf9590de1943b1e4dd28e2c329cfd60",
     "src/main/java/vn/utbridora/auth/modules/cooperation/integration/SignatureVerificationConfiguration.java": "1988a87dddb79cfb568d73f1244bbbbf0361192f5a8578e629b6d35fab14387e",
     "src/main/java/vn/utbridora/auth/modules/cooperation/integration/SignatureVerificationProperties.java": "50d713990a4201238407c37c3130322c373acf86cb8ec4514808ec7c32ba32c1",
     "src/main/java/vn/utbridora/auth/modules/cooperation/integration/StudentTermReferenceAdapter.java": "40a176f7c447b3e4e40457c9ac7e235732135737783e7e0a391a5412fa65927a",
