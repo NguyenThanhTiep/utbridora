@@ -102,6 +102,8 @@ export function buildNavigation({viewerId,context,entryIds,facts={},currentRoute
           const rank=(node:NavigationNode)=>{const index=order.indexOf(node.id);return index<0?order.length:index;};
           return rank(a)-rank(b);
         }
+        // Students follow their own internship flow first; the evaluation page closes the group.
+        if(context.audience==='student'&&id==='internship')return Number(a.id==='evaluations')-Number(b.id==='evaluations');
         return Number(b.id.startsWith('internship:'))-Number(a.id.startsWith('internship:'));
       });
     return items.length?[{id,title:id==='overview'?items[0].title:context.audience==='admin'&&id==='audit'?'Nhật ký hệ thống':context.audience==='school'?(schoolGroupTitles[id]??groupTitles[id]??id):context.audience==='enterprise'?(enterpriseGroupTitle(id,kind)??groupTitles[id]??id):groupTitles[id]??id,items}]:[];

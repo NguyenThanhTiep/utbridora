@@ -7,6 +7,7 @@ import { StudentTabs } from '../components/StudentTabs';
 import { StudentIcon } from '../components/StudentUI';
 import {useNoticeFocus} from '../../notifications/useNoticeFocus';
 import {canLeaveDemand} from '../../cooperation/navigation';
+import '../../../ui/guide-toggle.css';
 
 // S08 (SRS 14.1) "Báo cáo & đánh giá" gồm 2 tab: báo cáo tuần dùng nguyên màn T3 (F26, API T3 thật);
 // kết quả đánh giá chỉ đọc StudentResultDto CP-WS4 (F27), không tự tính hay dựng điểm.
@@ -47,7 +48,11 @@ const flow: { code: string; label: string; title: string; text: string; tone: st
   { code: 'Khi cần', label: 'Bản sửa', title: 'Tạo bản sửa', tone: 'purple', icon: <Icon name="refresh" size={18} />,
     text: 'Cần chỉnh nội dung đã nộp: bấm Tạo bản sửa, chọn lý do phù hợp để viết bản nháp mới. Bản cũ được giữ trong Lịch sử.' }];
 function ReportFlow() {
-  return <details className="panel student-report-flow swr-guide" aria-label="Quy trình báo cáo tuần"><summary>Hướng dẫn viết báo cáo</summary>
+  return <details className="panel student-report-flow swr-guide guide-toggle" aria-label="Quy trình báo cáo tuần"><summary>
+      <span className="guide-summary-icon" aria-hidden="true"><Icon name="file" size={18} /></span>
+      <span className="guide-summary-text"><strong>Hướng dẫn viết báo cáo</strong><small>4 bước: viết nháp, nộp, Mentor nhận xét, tạo bản sửa khi cần</small></span>
+      <span className="guide-summary-chevron" aria-hidden="true"><Icon name="chevron-down" size={16} /></span>
+    </summary>
     <div className="student-report-flow-head"><h2>Quy trình báo cáo tuần</h2>
       <p>Mã trạng thái trong danh sách: <b>DRAFT</b> nháp · <b>SUBMITTED</b> đã nộp · <b>REVIEWED</b> đã nhận xét.</p></div>
     <ol className="student-flow">{flow.map((step, index) => <li key={step.title} className={'tone-' + step.tone}>

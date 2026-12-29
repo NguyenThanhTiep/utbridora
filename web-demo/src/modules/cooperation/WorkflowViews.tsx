@@ -129,6 +129,7 @@ export function CooperationFlows({ org, school, demands = [], onLoaded, includeP
   const summaryCards = school
     ? [
         { state: 'SUBMITTED', label: 'Chờ xét duyệt', count: items.filter(c => c.state === 'SUBMITTED').length, tone: 'kpi-pending' },
+        { state: 'NEEDS_CHANGES', label: 'Cần bổ sung', count: items.filter(c => c.state === 'NEEDS_CHANGES').length, tone: 'kpi-warning' },
         { state: 'APPROVED', label: 'Đã duyệt', count: items.filter(c => c.state === 'APPROVED').length, tone: 'kpi-approved' },
         { state: 'REJECTED', label: 'Từ chối', count: items.filter(c => c.state === 'REJECTED').length, tone: 'kpi-rejected' },
       ]

@@ -33,6 +33,12 @@ const deadline = (value: string) => {
   return Number.isFinite(date.getTime()) ? deadlineFormat.format(date) : 'chưa xác định';
 };
 const taskTitle = (title: string) => title.replace(/^DEMO-[\w-]+\s+[-–—]\s+/i, '').trim() || title;
+/** Relative deadline chip on student cards: late, due today, soon (≤ 3 days) or later. */
+const dueChip = (value: string) => {
+  const days = Math.ceil((Date.parse(value) - Date.now()) / 86400000);
+  if (!Number.isFinite(days)) return null;
+  return days < 0 ? { tone: 'late', label: 'Quá hạn ' + -days + ' ngày' } : days === 0 ? { tone: 'soon', label: 'Hạn hôm nay' } : { tone: days <= 3 ? 'soon' : 'ok', label: 'Còn ' + days + ' ngày' };
+};
 
 function forwardTaskListWheel(element: HTMLDivElement | null) {
   if (!element) return;
@@ -234,10 +240,12 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       <div className="student-column-cards">
       {cards.map(({task, assignment: a}) => <article key={a.assignmentId} className={selected===task.taskId?'is-selected':''}>
         <button type="button" className="text-button" aria-pressed={selected===task.taskId && artifactAssignment===a.assignmentId} onClick={() => openTask(task.taskId, a.assignmentId)}>{taskTitle(task.title)}</button>
+        <div className="student-task-chips"><span className="t3-priority" data-priority={task.priority}>Ưu tiên {priorities[task.priority].toLowerCase()}</span>
+          {!['SUBMITTED', 'COMPLETED'].includes(a.state) && dueChip(task.dueAt) && <span className="student-task-due" data-tone={dueChip(task.dueAt)!.tone}>{dueChip(task.dueAt)!.label}</span>}</div>
         <p><Icon name="clock" size={14} /> <time dateTime={task.dueAt}>{deadline(task.dueAt)}</time></p>
         {['NEW', 'REVISION_REQUIRED'].includes(a.state) && <button disabled={busy} onClick={() => void command('/t3/assignments/' + a.assignmentId + '/status', 'PATCH', { expectedVersion: a.version, state: 'IN_PROGRESS' })}>{a.state==='REVISION_REQUIRED'?'Bắt đầu chỉnh sửa':'Bắt đầu làm'}</button>}
       </article>)}
-      {!cards.length && <p className="student-column-empty">{loading ? 'Đang tải…' : 'Chưa có nhiệm vụ'}</p>}
+      {!cards.length && <p className="student-column-empty"><Icon name={stateIcons[status]} size={18} />{loading ? 'Đang tải…' : 'Chưa có nhiệm vụ'}</p>}
       </div>
     </section>)}</div>
     <PagerNav page={page} totalPages={total} onChange={setPage} ariaLabel="Phân trang nhiệm vụ" />

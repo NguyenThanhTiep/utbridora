@@ -8,6 +8,7 @@ import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
 import { FileDropzone } from '../../../ui/FileDropzone';
 import { canLeaveDemand } from '../../cooperation/navigation';
 import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
+import { DetailDialog } from '../../workspace-ui/DetailDialog';
 import { WeeklyReportShare } from '../../collaboration/WeeklyReportShare';
 import { accessLost, workflowError, workflowPages, workflowRead } from '../workflow-api';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
@@ -44,7 +45,8 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
     const c=new AbortController();setLoading(true);setError('');
     void workflowPages<WeeklyReport>('/t3/reports?caseId='+caseId,contextId,c.signal).then(rows=>{
       if(c.signal.aborted)return;if(rows.some(r=>r.caseId!==caseId)){denied();return;}
-      setItems(rows);if(initialWeek){const exact=rows.find(r=>r.weekStart===initialWeek);setSelected(exact?.reportId||'');setCreating(!exact);setWeek(initialWeek);}else{setSelected(old=>rows.some(r=>r.reportId===old)?old:rows[0]?.reportId||'');if(!rows.length)setCreating(true);}
+      // The selected week opens in a dialog, so only an explicit deep link opens it on load.
+      setItems(rows);if(initialWeek){const exact=rows.find(r=>r.weekStart===initialWeek);setSelected(exact?.reportId||'');setCreating(!exact);setWeek(initialWeek);}else setSelected(old=>rows.some(r=>r.reportId===old)?old:'');
     }).catch(e=>{if(!c.signal.aborted){setItems([]);if(accessLost(e))denied();else setError(workflowError(e));}}).finally(()=>{if(!c.signal.aborted)setLoading(false);});
     return()=>c.abort();
   },[caseId,contextId,refresh,initialWeek]);
@@ -70,12 +72,15 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
         {loading&&<p role="status">Đang tải báo cáo…</p>}{error&&<p role="alert">{error}</p>}
         <div className="swr-week-list" tabIndex={0} aria-label="Các tuần báo cáo">
           {rows.map(r=><button type="button" className="secondary student-report-card swr-week" data-active={!creating&&selected===r.reportId?'true':'false'} key={r.reportId} disabled={busy}
-            onClick={()=>{if(!creating&&selected===r.reportId)return;if(canLeaveDemand()){setCreating(false);setSelected(r.reportId);clearCreate();}}}>
-            <strong>Tuần {formatDateDMY(r.weekStart)}</strong><span className="swr-badge" data-state={r.state}>{status(r.state)}</span><small>Bản {r.revisionNo}{r.lateFlag?' · Nộp trễ':''}</small>
+            onClick={()=>{if(canLeaveDemand()){setCreating(false);setSelected(r.reportId);clearCreate();}}}>
+            <strong>Tuần {formatDateDMY(r.weekStart)}</strong><span className="swr-week-range" aria-hidden="true">{weekLabel(r.weekStart)}</span><span className="swr-badge" data-state={r.state}>{status(r.state)}</span><small>Bản {r.revisionNo}{r.lateFlag?' · Nộp trễ':''}</small>
+            <span className="swr-week-cta" aria-hidden="true">{r.state==='DRAFT'?'Viết tiếp':'Xem báo cáo'}<Icon name="chevron-right" size={15}/></span>
           </button>)}
-          {!loading&&!error&&!rows.length&&<p className="swr-empty">{items.length?'Không có tuần thuộc trạng thái này.':'Chưa có báo cáo. Tạo bản nháp đầu tiên ở bên phải.'}</p>}
+          {!loading&&!error&&!rows.length&&<p className="swr-empty">{items.length?'Không có tuần thuộc trạng thái này.':'Chưa có báo cáo. Bấm "Tạo báo cáo tuần" để viết bản nháp đầu tiên.'}</p>}
         </div>
       </aside>
+      <DetailDialog className="swr-detail-dialog" label={creating?'Báo cáo tuần mới':'Chi tiết báo cáo tuần'} open={!error&&(creating||!!selected)} locked={busy}
+        onClose={()=>{if(dirty&&!window.confirm('Báo cáo có thay đổi chưa lưu. Bỏ các thay đổi này?'))return;clearCreate();setCreating(false);setSelected('');}}>
       <div className="swr-main" role="region" aria-label="Không gian viết báo cáo">
         {creating&&!loading&&!error?<form className="swr-create" onSubmit={e=>{
           e.preventDefault();if(busy||!mondayDate(week)||!validText(work,issue,plan))return;
@@ -92,8 +97,9 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
             <AiDraftPreview showGenerationError={false} draft={ai} values={{work,issue,plan}} labels={draftLabels} validField={draftValid} sourceLabel="Nguồn: AI UTBridora" emptyMessage="Chưa có hoạt động được ghi nhận trong tuần này." onGoToForm={()=>document.getElementById('swr-input-work')?.focus()} authorize={async()=>{const original=ai.session.preview?.result;if(!original)return false;const now=checkDraft(await api<WeeklyDraftResponse>(weeklyDraftPath(caseId,week)),caseId,week);if(JSON.stringify(draftFields(original))!==JSON.stringify(draftFields(now)))throw Error("Changed evidence");return true;}} apply={(field,value)=>{if(field==='work')setWork(value);else if(field==='issue')setIssue(value);else if(field==='plan')setPlan(value);}} regenerate={()=>void loadWeeklyAutoDraft()} note={draftNote(ai.session.preview?.result)}/>
             <footer className="swr-action-bar"><span>{dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||!validText(work,issue,plan)}>Tạo bản nháp báo cáo</button></footer>
           </fieldset><CommandFeedback command={command}/>
-        </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} listedVersion={items.find(r=>r.reportId===selected)?.version} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:!loading&&<p>Chọn một tuần để xem báo cáo.</p>}
+        </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} listedVersion={items.find(r=>r.reportId===selected)?.version} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:null}
       </div>
+      </DetailDialog>
     </div>
   </div>;
 }

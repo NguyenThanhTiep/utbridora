@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { EmptyState, Icon, LoadingState } from '../../../components';
 import { getMyCase, listMyInvitations } from '../../student/api';
 import { useMyInternshipCases,myInternshipCaseLabel } from '../../student/my-cases';
@@ -84,8 +85,8 @@ export function StudentEvaluationWorkspace({ userId, denied }: { userId: string;
             description="Nếu đã được cấp hồ sơ, bạn có thể mở hồ sơ đó ở bên dưới." />}
       </section>}
 
-    {(cases !== null || !!error) && <details className="student-evaluation-lookup">
-      <summary>Mở hồ sơ khác</summary>
+    {(cases !== null || !!error) && <details className="student-evaluation-lookup guide-toggle">
+      <summary><GuideSummary icon="search" title="Mở hồ sơ khác" hint="Nhập mã hồ sơ để xem đánh giá của hồ sơ khác" /></summary>
       <form className="t3-inline-form" onSubmit={event => {
         event.preventDefault();
         const id = lookup.trim().toLowerCase();

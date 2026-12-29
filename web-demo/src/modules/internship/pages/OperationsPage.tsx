@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
@@ -145,7 +146,7 @@ export function ScopeOperations({scope,denied,caseId,includePolicy=false,showQua
   const school = scope.mode === 'school';
   const canPublish = scope.permissions.includes('t3:grades:publish');
   const canPolicy = scope.permissions.includes('t3:result_policy:manage');
-  return <div className="stack t3-scope-operations operations-scope">{caseId?<details className="panel"><summary>Tổng quan toàn kỳ / phân công</summary><p>Số liệu tổng hợp của phạm vi đang xem, không chỉ riêng hồ sơ bên dưới.</p><Dashboard scope={scope} denied={denied}/></details>:<Dashboard scope={scope} denied={denied}/>}
+  return <div className="stack t3-scope-operations operations-scope">{caseId?<details className="panel guide-toggle"><summary><GuideSummary icon="activity" title="Tổng quan toàn kỳ / phân công" hint="Số liệu tổng hợp của phạm vi đang xem" /></summary><p>Số liệu tổng hợp của phạm vi đang xem, không chỉ riêng hồ sơ bên dưới.</p><Dashboard scope={scope} denied={denied}/></details>:<Dashboard scope={scope} denied={denied}/>}
     {!caseId && <CaseDirectory scope={scope} denied={denied} onOpen={row=>{setSelectedRow(row);setSelectedEnterprise(row.enterpriseOrgId);}}/>}
     {caseId && <div ref={casePanel} style={{scrollMarginTop:120}}><CaseOperations key={caseId} scope={scope} initialCaseId={caseId} onDenied={denied}/></div>}
     {!caseId && selectedCase && <WorkflowDetailDialog key={selectedCase} className="operations-case-dialog" label="Quản lý hồ sơ thực tập" onClose={()=>setSelectedRow(undefined)}>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError } from '../../../api';
 import { EmptyState, Icon, LoadingState } from '../../../components';
 import { accessLost, workflowRead } from '../../internship/workflow-api';
@@ -79,7 +80,7 @@ export function EvaluationResults({ userId }: { userId: string }) {
     <div className="section-heading"><div><p className="section-kicker">KẾT QUẢ THỰC TẬP</p><h2>Kết quả kỳ thực tập</h2>
       <p className="section-description">Chỉ hiển thị sau khi nhà trường công bố và cho phép sinh viên xem.</p></div>
       <button type="button" className="secondary" disabled={!caseId} onClick={() => setAttempt(previous => previous + 1)}><Icon name="refresh" size={16} />Tải lại kết quả</button></div>
-    <details><summary>Mở hồ sơ bằng mã được cấp</summary><form onSubmit={event => { event.preventDefault();
+    <details className="guide-toggle"><summary><GuideSummary icon="search" title="Mở hồ sơ bằng mã được cấp" hint="Nhập mã hồ sơ thực tập để xem kết quả đã công bố" /></summary><form onSubmit={event => { event.preventDefault();
       if (uuidPattern.test(lookup)) { setResult(null); setCaseId(''); setVerified(''); setLookupError(''); setLookupId(lookup.toLowerCase()); setLookupAttempt(n => n + 1); }
     }}><label>Mã hồ sơ để xem kết quả<input required value={lookup} onChange={event => setLookup(event.target.value)} /></label>
       <p>Có thể mở hồ sơ chưa được giao nhiệm vụ. Máy chủ kiểm tra quyền sở hữu trước khi hiển thị.</p>

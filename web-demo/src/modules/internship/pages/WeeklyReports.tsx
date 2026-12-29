@@ -4,6 +4,11 @@ import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPrev
 import {caseStateLabel} from '../displayLabels';
 import { DateInput } from '../../../ui/DateInput';
 import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
+import { academicTermScopeLabel } from '../../../ui/academicTerms';
+import '../../../ui/guide-toggle.css';
+
+// Case choices must stay distinguishable: keep the term code unless a readable term name exists.
+const termChoiceLabel = (code: string) => { const label = academicTermScopeLabel(code); return label === 'Kỳ thực tập' ? code : label; };
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { api } from '../../../api';
 import { Icon } from '../../../components';
@@ -74,7 +79,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     const c = new AbortController(); setMessage(''); setChoicesBusy(true);
     // All pages, independent of board filters. Canonical API still enforces student ownership.
     const read=student?workflowPages<{caseId:string;enterpriseName?:string;schoolName?:string;termCode?:string;state?:string}>('/t3/me/cases',undefined,c.signal).then(rows=>{
-        if(!c.signal.aborted)setCaseLabels(Object.fromEntries(rows.map(row=>[row.caseId,[row.enterpriseName,row.termCode,row.state?caseStateLabel(row.state):null].filter(Boolean).join(' · ')])));
+        if(!c.signal.aborted)setCaseLabels(Object.fromEntries(rows.map(row=>[row.caseId,[row.enterpriseName,row.termCode?termChoiceLabel(row.termCode):null,row.state?caseStateLabel(row.state):null].filter(Boolean).join(' · ')])));
         return rows.filter(row=>!caseIds||caseIds.includes(row.caseId)).map(row=>row.caseId);
       })
       :workflowPages<InternshipTask>('/t3/tasks',undefined,c.signal).then(tasks=>tasks.flatMap(task=>task.assignments.map(a=>a.caseId)));
@@ -207,8 +212,12 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     )}
 
     {student && (
-      <details className="wr-lookup">
-        <summary>Tìm hồ sơ chưa có nhiệm vụ</summary>
+      <details className="wr-lookup guide-toggle">
+        <summary>
+          <span className="guide-summary-icon" aria-hidden="true"><Icon name="search" size={18} /></span>
+          <span className="guide-summary-text"><strong>Tìm hồ sơ chưa có nhiệm vụ</strong><small>Nhập mã hồ sơ được cấp để mở báo cáo tuần</small></span>
+          <span className="guide-summary-chevron" aria-hidden="true"><Icon name="chevron-down" size={16} /></span>
+        </summary>
         <form onSubmit={event => {
           event.preventDefault();
           if (!sharing && uuidPattern.test(lookup) && canLeaveDemand()) { setLookupId(lookup); setAttempt(n => n + 1); }

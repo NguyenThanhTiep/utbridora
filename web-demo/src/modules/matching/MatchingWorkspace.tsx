@@ -36,6 +36,8 @@ type CandidateEligibility = { selectable: boolean; reasonCode: string | null };
 type NominationCandidatesResponse = { candidates: { content: { selectable: boolean; reasonCode: string | null; match: { studentUserId: string } }[] } };
 type SelectedRun = { evaluation: Evaluated; cooperationVersion: number; termId: string };
 
+/** Term names such as "Kỳ thực tập 2026–2027" already start with "Kỳ"; avoid showing "Kỳ Kỳ …". */
+const termLabel = (name?: string) => !name ? 'Kỳ hiện tại' : name.toLocaleLowerCase('vi').startsWith('kỳ') ? name : 'Kỳ ' + name;
 const outcomeLabels: Record<string, string> = { MATCH: 'Đáp ứng', MISSING_DATA: 'Thiếu dữ liệu', NOT_MATCH: 'Không đáp ứng' };
 const eligibilityReasons: Record<string, string> = {
   PROPOSAL_ALREADY_EXISTS: 'Đã có trong đề xuất',
@@ -355,7 +357,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
           </div>
         <div className="matching-demand-summary" hidden={!current}>
           {current && <>
-            <span>Kỳ {termNames[current.cooperation.termId] || 'hiện tại'}</span>
+            <span>{termLabel(termNames[current.cooperation.termId])}</span>
             <span>Chỉ tiêu {current.demand.data.quantity} vị trí</span>
             <span>Hạn tuyển: {Number.isFinite(deadline.at) ? formatDateTimeDMY(deadline.at, 'Asia/Ho_Chi_Minh') + ' (giờ Việt Nam)' : 'Chưa xác định'}</span>
             {(current.demand.data.required.majorCodes?.length ?? 0) > 0 && (

@@ -571,33 +571,16 @@
 
 /* Freelance and agreement are the day-five and day-six content workspaces. */
 #root#root .ux7-lumen-scope.freelance-workspace {max-width:none;gap:16px;}
-#root#root .ux7-lumen-scope.freelance-workspace .fl-tabs {
-  display:flex;
-  gap:7px;
-  flex-wrap:nowrap;
-  overflow-x:auto;
-  padding:6px;
-  border:1px solid var(--ux7-line);
-  background:#edf4f6;
-  border-radius:12px;
-  scrollbar-width:thin;
-}
-#root#root .ux7-lumen-scope.freelance-workspace .fl-tabs button {white-space:nowrap;flex:none;border-radius:9px;min-height:40px;padding:9px 13px;}
-#root#root .ux7-lumen-scope.freelance-workspace .fl-tabs button.active {background:#fff;color:var(--ux7-brand-deep);box-shadow:0 3px 10px #18435514;}
-#root#root .ux7-lumen-scope.freelance-workspace .fl-layout {grid-template-columns: minmax(250px,305px) minmax(0,1fr);gap:16px;align-items:start;}
+/* Cards fill the width; the selected item opens in .fl-detail-dialog instead of a side column. */
+#root#root .ux7-lumen-scope.freelance-workspace .fl-layout {display:block;}
 #root#root .ux7-lumen-scope.freelance-workspace .fl-list {
-  max-height:min(76vh,830px);
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  scrollbar-gutter:stable;
   display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
   align-content:start;
-  gap:9px;
-  padding:4px 8px 8px 0;
+  gap:14px;
+  padding:0;
 }
-#root#root .ux7-lumen-scope.freelance-workspace .fl-card {border-radius:12px;border-color:var(--ux7-line);padding:16px;background:#fff;box-shadow:none;}
-#root#root .ux7-lumen-scope.freelance-workspace .fl-card.selected {background:#eaf5f5;border-color:#91c1c7;box-shadow:inset 3px 0 var(--ux7-brand);}
-#root#root .ux7-lumen-scope.freelance-workspace .fl-card h3 {font-size:15px;letter-spacing:-.02em;line-height:1.45;}
+#root#root .ux7-lumen-scope.freelance-workspace .fl-detail-dialog .fl-detail {border:0;padding:0;box-shadow:none;border-radius:0;}
 #root#root .ux7-lumen-scope.freelance-workspace :is(.fl-detail,.fl-form) {border-radius:15px;border-color:var(--ux7-line);background:#fff;box-shadow:var(--ux7-shadow);padding:22px;}
 #root#root .ux7-lumen-scope.freelance-workspace .fl-detail .fl-detail {border:0;padding:0;box-shadow:none;}
 #root#root .ux7-lumen-scope.freelance-workspace .fl-agreement-facts {border:1px solid var(--ux7-line);border-radius:12px;background:#f5fafb;padding:15px;}
@@ -614,7 +597,6 @@
   #root#root .ux7-lumen-scope .ux7-lumen-grid {grid-template-columns: minmax(0,1fr);}
   #root#root .ux7-lumen-scope .ux7-lumen-hero {grid-template-columns:minmax(0,1fr) 180px;}
   #root#root .ux7-lumen-scope .ux7-lumen-action__hint {display:none;}
-  #root#root .ux7-lumen-scope.freelance-workspace .fl-layout {grid-template-columns:minmax(220px,270px) minmax(0,1fr);}
 }
 }
 

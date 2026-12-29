@@ -347,8 +347,8 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
     {state.status === 'loading' ? <LoadingState label="Đang tải đợt thực tập…" />
       : state.status === 'error' ? <Failure error={state.error} retry={reset} />
       : state.value.length === 0 ? <EmptyState icon="calendar" title="Chưa có đợt thực tập" description="Chưa có đợt thực tập trong phạm vi phân công này." />
-      : <div className="internship-context"><label htmlFor="internship-cohort">Đợt thực tập</label>
-        <select id="internship-cohort" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
+      : <div className="internship-context">
+        <select id="internship-cohort" aria-label="Đợt thực tập" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
           <option value="">Chọn đợt thực tập…</option>
           {state.value.map(item => {
             const title = cohortTitle(item);

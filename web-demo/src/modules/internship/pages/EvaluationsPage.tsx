@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
@@ -114,8 +115,8 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,actions,onGroupLa
       {fixedCase ? (
         <p className="ev-fixed-case">Hồ sơ được phân công: <strong>{studentNames[fixedCase] || studentCodes[fixedCase] || `Hồ sơ ${formatEntityShort(fixedCase)}`}</strong></p>
       ) : choices.length > 0 ? (
-        <details className="ev-manual-case">
-          <summary>Hoặc nhập mã hồ sơ thủ công</summary>
+        <details className="ev-manual-case guide-toggle">
+          <summary><GuideSummary icon="search" title="Hoặc nhập mã hồ sơ thủ công" hint="Mở đánh giá bằng mã hồ sơ thực tập" /></summary>
           {manualForm}
         </details>
       ) : (
@@ -267,7 +268,7 @@ function SchoolTerm({schoolField,schoolId,grant,denied,initialTerm}:{schoolField
     {loading && <p role="status">Đang tải kỳ đánh giá…</p>}
     {!loading && !error && terms.length===0 && <p>Chưa có kỳ đánh giá để chọn.</p>}
     {error && <p role="alert">{error}</p>}
-    {!loading && <details className="school-evaluation-manual"><summary>Nhập mã kỳ được phân công</summary><form className="school-evaluation-fields" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setTerm(input.toLowerCase());}}>
+    {!loading && <details className="school-evaluation-manual guide-toggle"><summary><GuideSummary icon="calendar" title="Nhập mã kỳ được phân công" hint="Dùng khi kỳ cần xem không có trong danh sách chọn" /></summary><form className="school-evaluation-fields" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setTerm(input.toLowerCase());}}>
       <label>Mã kỳ thực tập<input value={input} onChange={e=>{setInput(e.target.value);setTerm('');}}/></label><button disabled={!uuidPattern.test(input)}>Mở kỳ đánh giá</button>
     </form></details>}
   </section>{term && <SchoolEvaluations key={schoolId+':'+term} schoolId={schoolId} termId={term} denied={denied}

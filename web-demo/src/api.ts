@@ -85,7 +85,38 @@ async function apiResponse(path: string, init: RequestInit = {}): Promise<Respon
   }
   return response;
 }
+// Identical reads of reference data that several panels load at once share one pending request;
+// each caller keeps its own abort and gets its own copy. Workflow reads stay separate on purpose.
+const shareableReads = /^\/(?:school\/cooperations\/[0-9a-f-]{36}|t3\/cases\/[0-9a-f-]{36}|cooperation\/organizations|terms|t3\/me\/cases)(?:$|\?)/;
+const pendingReads = new Map<string, { value: Promise<unknown>; controller: AbortController; users: number }>();
+function sharedRead<T>(path: string, init: RequestInit): Promise<T> {
+  const key = path + '\n' + JSON.stringify([...new Headers(init.headers)].sort());
+  let shared = pendingReads.get(key);
+  if (!shared) {
+    const controller = new AbortController();
+    const created = { controller, users: 0, value: withRequestDeadline({ ...init, signal: controller.signal }, async bounded => {
+      const response = await apiResponse(path, bounded);
+      return response.status === 204 ? undefined : await response.json();
+    }).finally(() => { if (pendingReads.get(key) === created) pendingReads.delete(key); }) };
+    pendingReads.set(key, created); shared = created;
+  }
+  const entry = shared, signal = init.signal;
+  entry.users++;
+  return new Promise<T>((resolve, reject) => {
+    let done = false;
+    const leave = () => {
+      done = true; signal?.removeEventListener('abort', aborted);
+      if (--entry.users === 0 && pendingReads.get(key) === entry) { pendingReads.delete(key); entry.controller.abort(); }
+    };
+    const aborted = () => { if (!done) { leave(); reject(signal?.reason); } };
+    if (signal?.aborted) { aborted(); return; }
+    signal?.addEventListener('abort', aborted, { once: true });
+    entry.value.then(value => { if (!done) { leave(); resolve((value === undefined ? value : structuredClone(value)) as T); } },
+      error => { if (!done) { leave(); reject(error); } });
+  });
+}
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if ((init.method || 'GET').toUpperCase() === 'GET' && !init.body && shareableReads.test(path)) return sharedRead<T>(path, init);
   const operation = mutationFeedback(path, init);
   const snapshot=operation?draftSubmission():null;
   try {

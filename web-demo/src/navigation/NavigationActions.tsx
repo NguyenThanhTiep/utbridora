@@ -63,7 +63,7 @@ export function NavigationActions({navigation,me,studentIdentity,go,logout,busy,
         if(next&&showWorkspaceInbox)void inbox.load();
         if(next&&workflowUnread!==undefined)window.dispatchEvent(new Event('cooperation-data-updated'));
       }}>
-        <Icon name="bell" size={18}/><span>Thông báo</span>
+        <Icon name="bell" size={18}/><span className="navigation-notifications-label">Thông báo</span>
         {unread > 0 && <span className="nav-notif-badge" aria-label={`${unread} thông báo chưa đọc`}>{unread > 99 ? '99+' : unread}</span>}
       </button>
       <div className="navigation-channel-panel" role="region" aria-label="Trung tâm thông báo" hidden={!open}>

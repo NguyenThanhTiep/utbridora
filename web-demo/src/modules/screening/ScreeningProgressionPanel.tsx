@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GuideSummary } from '../../ui/GuideSummary';
 import type { Case, Plan } from './types';
 import type { Commands, DirtyChange } from './ScreeningWorkspace';
 import { useScreeningDirty } from './useScreeningDirty';
@@ -28,7 +29,7 @@ export function ScreeningProgressionPanel({screenCase:c,plan,own,commands,disabl
   <header><div><p className="section-kicker">MỘT KẾ HOẠCH · MỘT LẦN NHẬN LỜI</p><h4>{progressionLabel(c.progressionMode)}</h4></div><span className="screening-round-count">{c.roundCount||1} vòng bắt buộc</span></header>
   <p role="status">{messages[state]||'Theo dõi tiến trình tuyển chọn trong kế hoạch.'}</p>
   <p>Bài test chỉ tính giờ khi bấm <strong>Bắt đầu bài đánh giá</strong>. Phỏng vấn cần lịch họp riêng. Tự chuyển vòng không tự tiếp nhận thực tập.</p>
-  <details><summary>Xem yêu cầu toàn bộ kế hoạch</summary><ol>{(plan.rounds||[]).map(r=><li key={r.roundNo}><strong>Vòng {r.roundNo} · {r.title} · {r.method==='WRITTEN'?'Bài test':'Phỏng vấn'}</strong><ul>{r.rubric.map((line,i)=><li key={i}>{line}</li>)}</ul></li>)}</ol><p>Các vòng dùng chung hạn hoạt động và hạn nguồn hiển thị ở trên. Đề bài chỉ mở theo quyền và thời điểm thực hiện.</p></details>
+  <details className="guide-toggle"><summary><GuideSummary icon="file" title="Xem yêu cầu toàn bộ kế hoạch" hint="Các vòng, hình thức và tiêu chí của kế hoạch" /></summary><ol>{(plan.rounds||[]).map(r=><li key={r.roundNo}><strong>Vòng {r.roundNo} · {r.title} · {r.method==='WRITTEN'?'Bài test':'Phỏng vấn'}</strong><ul>{r.rubric.map((line,i)=><li key={i}>{line}</li>)}</ul></li>)}</ol><p>Các vòng dùng chung hạn hoạt động và hạn nguồn hiển thị ở trên. Đề bài chỉ mở theo quyền và thời điểm thực hiện.</p></details>
   {needsAck&&<label className="screening-plan-ack"><input type="checkbox" checked={accepted} disabled={disabled} onChange={e=>changeAccepted(e.target.checked)}/>Tôi đã đọc tất cả các vòng, hình thức và thời hạn; đồng ý tham gia toàn bộ kế hoạch hiện hành.</label>}
   {own&&c.capabilities.includes('ACCEPT_PLAN')&&<button disabled={disabled||!accepted} onClick={()=>void commands.command('/screening/cases/'+c.id+'/accept-plan',{expectedVersion:c.version,expectedPlanVersion:plan.version})}>Xác nhận thay đổi kế hoạch</button>}
   {!own&&c.capabilities.includes('ADVANCE')&&<fieldset disabled={disabled}><legend>Mở vòng tiếp theo</legend><label>Căn cứ cho tiếp tục<input maxLength={120} value={reason} placeholder="Ví dụ: Đã rà soát kết quả vòng trước" onChange={e=>{setReason(e.target.value);dirty.setDirty(true);}}/></label><button disabled={!reason.trim()} onClick={()=>void commands.command('/screening/cases/'+c.id+'/advance',{expectedVersion:c.version,reasonCode:'CONTINUE_APPROVED',decisionRef:reason.trim()})}>Cho tiếp tục vòng tiếp theo</button><p>Sinh viên đã nhận lời cho kế hoạch; không cần xác nhận tham gia lần nữa.</p></fieldset>}

@@ -11,9 +11,16 @@ type Page={content:Notice[];nextCursor:string|null;unreadCount:number};
 type Scopes={organizations:{id:string;name:string}[];terms:{id:string;name:string}[]};
 const labels:Record<string,string>={verification:'Xác minh',cooperation:'Hợp tác',proposal:'Ứng viên',placement:'Tiếp nhận thực tập',tasks:'Nhiệm vụ',reports:'Báo cáo',grades:'Đánh giá và điểm',operations:'Phối hợp',organization:'Tổ chức và quyền',network:'Mạng lưới',chat:'Trao đổi',meetings:'Lịch họp',freelance:'Freelance',deadlines:'Nhắc hạn'};
 const deliveryLabels:Record<string,string>={IN_APP_ONLY:'Chỉ trong ứng dụng',SENT:'Đã gửi email',QUEUED:'Email đang chờ gửi',PENDING:'Email đang chờ gửi',RETRY_WAIT:'Email đang chờ gửi lại',LEASED:'Đang gửi email',DISPATCHING:'Đang gửi email',FAILED:'Chưa gửi được email',SUPPRESSED:'Email không còn cần gửi',CANCELLED:'Email đã ngừng gửi',HISTORY:'Thông báo lịch sử'};
+// The bell, the menu and the notification page read the same delivery policy; reuse it briefly instead of asking per component.
+const statusReads=new Map<string,{at:number;value:Promise<Status>}>();
+function readStatus(userId:string){
+  const cached=statusReads.get(userId);if(cached&&Date.now()-cached.at<60000)return cached.value;
+  const value=api<Status>('/notification-center/status').catch(e=>{statusReads.delete(userId);throw e;});
+  statusReads.set(userId,{at:Date.now(),value});return value;
+}
 export function useNotificationCenter(userId:string){
   const [status,setStatus]=useState<Status|null>(null);
-  useEffect(()=>{const c=new AbortController();setStatus(null);void api<Status>('/notification-center/status',{signal:c.signal}).then(value=>{if(!c.signal.aborted)setStatus(value);}).catch(()=>{if(!c.signal.aborted)setStatus({enabled:false,automaticEmail:false,digestMinutes:15});});return()=>c.abort();},[userId]);
+  useEffect(()=>{let live=true;setStatus(null);void readStatus(userId).then(value=>{if(live)setStatus(value);}).catch(()=>{if(live)setStatus({enabled:false,automaticEmail:false,digestMinutes:15});});return()=>{live=false;};},[userId]);
   return status;
 }
 export function NotificationHub({userId,disabled=false,embedded=false,initialCategory=''}:{userId:string;disabled?:boolean;embedded?:boolean;initialCategory?:string}){
@@ -24,13 +31,14 @@ export function NotificationHub({userId,disabled=false,embedded=false,initialCat
   const [page,setPage]=useState<Page>({content:[],nextCursor:null,unreadCount:0}),[scopes,setScopes]=useState<Scopes>({organizations:[],terms:[]});
   const [state,setState]=useState('all'),[category,setCategory]=useState(initialCategory),[org,setOrg]=useState(''),[term,setTerm]=useState(''),[search,setSearch]=useState(''),[query,setQuery]=useState('');
   const [loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const epoch=useRef(0),readGeneration=useRef(0),countGeneration=useRef(0),active=useRef(true);
+  const epoch=useRef(0),readGeneration=useRef(0),countGeneration=useRef(0),active=useRef(true),paused=useRef(false);
   const updateCount=useCallback((value:number)=>{latest.current.count=value;setCount(value);window.dispatchEvent(new CustomEvent('bridora:notification-center-count',{detail:value}));},[]);
   useEffect(()=>{active.current=true;epoch.current++;setPage({content:[],nextCursor:null,unreadCount:0});setCount(null);return()=>{active.current=false;epoch.current++;};},[userId]);
   const refreshCount=useCallback(async()=>{const current=epoch.current,request=++countGeneration.current;try{const value=await api<{unreadCount:number}>('/notification-center/count');if(active.current&&current===epoch.current&&request===countGeneration.current){const previous=latest.current.count;updateCount(value.unreadCount);if(latest.current.open&&previous!==null&&previous!==value.unreadCount)setRevision(v=>v+1);}}catch(e){if(active.current&&current===epoch.current&&request===countGeneration.current){setCount(null);if(e instanceof ApiError&&[401,403].includes(e.status))setPage({content:[],nextCursor:null,unreadCount:0});}}},[userId,updateCount]);
   useEffect(()=>{
-    const expired=()=>{epoch.current++;readGeneration.current++;countGeneration.current++;setPage({content:[],nextCursor:null,unreadCount:0});setScopes({organizations:[],terms:[]});setCount(null);setBusy(false);setLoading(false);setError('Đăng nhập lại để tải thông báo của bạn.');if(!embedded)setOpen(false);};
-    const restored=()=>{setRevision(v=>v+1);void refreshCount();};
+    const expired=()=>{paused.current=true;epoch.current++;readGeneration.current++;countGeneration.current++;setPage({content:[],nextCursor:null,unreadCount:0});setScopes({organizations:[],terms:[]});setCount(null);setBusy(false);setLoading(false);setError('Đăng nhập lại để tải thông báo của bạn.');if(!embedded)setOpen(false);};
+    // Sign-out also resumes the session flag; only a session that expired here needs a reload.
+    const restored=()=>{if(!paused.current)return;paused.current=false;setRevision(v=>v+1);void refreshCount();};
     window.addEventListener('session-expired',expired);window.addEventListener('session-restored',restored);
     return()=>{window.removeEventListener('session-expired',expired);window.removeEventListener('session-restored',restored);};
   },[userId,embedded,refreshCount]);
@@ -47,15 +55,16 @@ export function NotificationHub({userId,disabled=false,embedded=false,initialCat
       // Opening an item does not silently mark it read or replay business actions.
     }catch(e){if(active.current&&current===epoch.current){setError(e instanceof ApiError&&e.status===404?'Nội dung không còn được phép xem. Thông báo vẫn được giữ trong lịch sử.':'Chưa mở được nội dung liên quan.');setRevision(v=>v+1);}}finally{if(active.current&&current===epoch.current)setBusy(false);}}
   const content=<section className="unified-notification-center" aria-label="Trung tâm thông báo">
-    <header><div><h2>Thông báo</h2><p aria-live="polite">{count===null?'Đang kiểm tra số thông báo':`${count} thông báo chưa đọc`}</p></div>{!embedded&&<button className="secondary" onClick={()=>setOpen(false)} aria-label="Đóng trung tâm thông báo"><Icon name="close" size={18}/></button>}</header>
+    <header><div><h2>Thông báo</h2><p aria-live="polite">{count===null?'Đang kiểm tra số thông báo':`${count} thông báo chưa đọc`}</p></div>
+      <div className="notification-hub-actions"><button className="secondary" disabled={loading||busy} onClick={()=>{setRevision(v=>v+1);void refreshCount();}}>Làm mới</button><button className="secondary" disabled={busy||loading||!count} onClick={()=>void mark()}>Đánh dấu tất cả đã đọc</button></div>
+      {!embedded&&<button className="secondary" onClick={()=>setOpen(false)} aria-label="Đóng trung tâm thông báo"><Icon name="close" size={18}/></button>}</header>
     <p className="notification-auto-policy">{status?.automaticEmail?'Email công việc được gửi tự động đến người liên quan. Tin nhắn chưa đọc được tổng hợp mỗi 15 phút.':'Thông báo được lưu trong ứng dụng. Hiện chưa gửi email tự động.'}</p>
     <div className="notification-hub-filters"><label>Trạng thái<select value={state} onChange={e=>setState(e.target.value)}><option value="all">Tất cả</option><option value="unread">Chưa đọc</option><option value="read">Đã đọc</option></select></label>
       <label>Loại thông báo<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Tất cả loại</option>{Object.entries(labels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
       <label>Tổ chức<select value={org} onChange={e=>setOrg(e.target.value)}><option value="">Tất cả tổ chức</option>{scopes.organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
       <label>Kỳ<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">Tất cả kỳ</option>{scopes.terms.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-      <label className="notification-hub-search">Tìm thông báo<input type="search" value={search} maxLength={120} placeholder="Nội dung cần tìm…" onChange={e=>setSearch(e.target.value)}/></label>
+      <label className="notification-hub-search"><input type="search" aria-label="Tìm thông báo" value={search} maxLength={120} placeholder="Tìm thông báo…" onChange={e=>setSearch(e.target.value)}/></label>
     </div>
-    <div className="notification-hub-actions"><button className="secondary" disabled={loading||busy} onClick={()=>{setRevision(v=>v+1);void refreshCount();}}>Làm mới</button><button className="secondary" disabled={busy||loading||!count} onClick={()=>void mark()}>Đánh dấu tất cả đã đọc</button></div>
     {error&&<p className="notification-hub-error" role="alert">{error}</p>}{loading&&<p role="status">Đang tải thông báo…</p>}
     {!loading&&!error&&!page.content.length&&<p className="notification-hub-empty">Chưa có thông báo phù hợp với bộ lọc.</p>}
     <div className="notification-hub-scroll" role="region" aria-label="Danh sách thông báo" aria-busy={loading} tabIndex={page.content.length?0:undefined}>
@@ -63,5 +72,5 @@ export function NotificationHub({userId,disabled=false,embedded=false,initialCat
     {page.nextCursor&&<button className="secondary" disabled={loading||busy} onClick={()=>void older()}>Xem thông báo cũ hơn</button>}
     </div>
   </section>;
-  return <>{!embedded&&<button ref={trigger} type="button" className="navigation-notifications" aria-label="Mở trung tâm thông báo" disabled={disabled} onClick={()=>setOpen(true)}><Icon name="bell" size={18}/><span>Thông báo</span>{count!==null&&count>0&&<span className="notification-hub-count" aria-label={`${count} thông báo chưa đọc`}>{count>99?'99+':count}</span>}</button>}{embedded?content:<dialog ref={dialog} className="notification-hub-dialog" aria-label="Trung tâm thông báo" onClose={()=>{setOpen(false);trigger.current?.focus();}} onCancel={()=>setOpen(false)}>{content}</dialog>}</>;
+  return <>{!embedded&&<button ref={trigger} type="button" className="navigation-notifications" aria-label="Mở trung tâm thông báo" disabled={disabled} onClick={()=>setOpen(true)}><Icon name="bell" size={18}/><span className="navigation-notifications-label">Thông báo</span>{count!==null&&count>0&&<span className="notification-hub-count" aria-label={`${count} thông báo chưa đọc`}>{count>99?'99+':count}</span>}</button>}{embedded?content:<dialog ref={dialog} className="notification-hub-dialog" aria-label="Trung tâm thông báo" onClose={()=>{setOpen(false);trigger.current?.focus();}} onCancel={()=>setOpen(false)}>{content}</dialog>}</>;
 }

@@ -29,6 +29,7 @@ function validate(draft: Draft): DraftErrors {
   const errors: DraftErrors = { periods: {} };
   const phoneLength = [...draft.phone.trim()].length;
   if (phoneLength > 0 && (phoneLength < 8 || phoneLength > 20)) errors.phone = 'Số điện thoại cần từ 8 đến 20 ký tự.';
+  else if (phoneLength > 0 && !/^\+?[\d\s().-]+$/.test(draft.phone.trim())) errors.phone = 'Số điện thoại chỉ gồm chữ số, dấu cách, dấu chấm, gạch ngang, ngoặc và dấu + ở đầu.';
   if (draft.availabilityDeclared) draft.availablePeriods.forEach((period, index) => {
     if (!period.startDate || !period.endDate) errors.periods[index] = 'Nhập đủ ngày bắt đầu và ngày kết thúc.';
     else if (period.startDate > period.endDate) errors.periods[index] = 'Ngày bắt đầu phải trước hoặc trùng ngày kết thúc.';

@@ -41,9 +41,10 @@ export function ReviewDecision({ busy, fields, submit, compact = false }: { busy
             {fieldLabels[f] || f}
           </label>)}
         </div>
+        {missing.length === 0 && <small id="workflow-missing-hint" className="muted">Chọn ít nhất một mục cần bổ sung để lưu kết quả.</small>}
       </fieldset>}
       <div className="button-row workflow-review-actions">
-        <button className={decision === 'REJECT' ? 'danger' : decision === 'REQUEST_INFO' ? 'secondary' : 'btn-action-approve-teal'} disabled={decision === 'REQUEST_INFO' && missing.length === 0}>Lưu kết quả xét duyệt</button>
+        <button className={decision === 'REJECT' ? 'danger' : decision === 'REQUEST_INFO' ? 'secondary' : 'btn-action-approve-teal'} disabled={decision === 'REQUEST_INFO' && missing.length === 0} aria-describedby={decision === 'REQUEST_INFO' && missing.length === 0 ? 'workflow-missing-hint' : undefined}>Lưu kết quả xét duyệt</button>
       </div>
     </fieldset>
   </form>;

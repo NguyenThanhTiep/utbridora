@@ -40,8 +40,10 @@ test('owner report flow shares only a reference, without requiring an existing t
 test('uncertain report sharing freezes the destination and retries the exact operation', async ({ page }) => {
   const api = await fixture(page, { uncertain: true });
   await expect(page.getByRole('button', { name: '+ Tạo báo cáo tuần', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: 'Đóng chi tiết báo cáo tuần', exact: true }).click();
   await page.getByText('Tìm hồ sơ chưa có nhiệm vụ',{exact:true}).click();
   await page.getByLabel('Mã hồ sơ thực tập',{exact:true}).fill(caseId);
+  await page.getByRole('button', { name: /^Tuần (?:từ )?30\/11\/2026/ }).click();
   await page.getByRole('tab',{name:'Lịch sử',exact:true}).click();
   await page.getByRole('button', { name: 'Chia sẻ báo cáo vào nhóm', exact: true }).click(); await page.getByRole('button', { name: 'Gửi liên kết báo cáo', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Thử chia sẻ lại', exact: true })).toBeVisible(); await expect(page.getByLabel('Nhóm nhận báo cáo', { exact: true })).toBeDisabled(); await expect(page.getByLabel('Lời nhắn kèm báo cáo')).toBeDisabled();
