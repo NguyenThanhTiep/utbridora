@@ -58,13 +58,15 @@ public class TrainedIntentModel {
         for (int i = 0; i < scores.length; i++) {
             if (!allowed.isEmpty() && !allowed.contains(classes[i])) scores[i] = Double.NEGATIVE_INFINITY;
         }
-        double max = Arrays.stream(scores).max().orElseThrow(), sum = 0;
+        double max = Arrays.stream(scores).max().orElse(Double.NEGATIVE_INFINITY), sum = 0;
+        if (!Double.isFinite(max)) return new Prediction("", 0.0, List.of());
         for (int i = 0; i < scores.length; i++) { scores[i] = Math.exp(scores[i] - max); sum += scores[i]; }
         double total = sum;
         var top = java.util.stream.IntStream.range(0, classes.length).boxed()
             .sorted(Comparator.<Integer>comparingDouble(i -> scores[i]).reversed().thenComparingInt(i -> i))
             .filter(i -> allowed.isEmpty() || allowed.contains(classes[i]))
             .limit(3).map(i -> new Candidate(classes[i], scores[i] / total)).toList();
+        if (top.isEmpty()) return new Prediction("", 0.0, List.of());
         return new Prediction(top.getFirst().intent(), top.getFirst().confidence(), top);
     }
 
