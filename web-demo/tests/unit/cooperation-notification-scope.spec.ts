@@ -58,3 +58,15 @@ test('enterprise proposal notifications preserve enterprise, resolved school and
   expect(projectNotifications(scope, [], rows, demands, rows.map(row => group(row, 'SHARED')))
     .map(n => [n.category, n.target.cooperationId])).toEqual([['cooperation', 'own'], ['proposal', 'own']]);
 });
+
+test('proposal metadata cannot override the current cooperation resolved school', () => {
+  const current = cooperation('scoped', { state: 'APPROVED', version: 2 });
+  const stale = { ...current, version: 1, schoolOrgId: 'school-A' };
+  const proposals = [group(stale, 'ENTERPRISE_ACCEPTED')];
+  expect(projectNotifications(schoolScope, [], [current],
+    [demand(current.demandId, 'school-B')], proposals)).toEqual([]);
+  expect(projectNotifications(schoolScope, [], [current], [], proposals)).toEqual([]);
+  expect(projectNotifications(schoolScope, [], [current],
+    [demand(current.demandId, 'school-A')], proposals)
+    .map(row => [row.category, row.target.cooperationId])).toEqual([['placement', 'scoped']]);
+});
