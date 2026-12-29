@@ -9,14 +9,16 @@ export type FormData = {
 export const skillRow = (skill?: SkillCriterion): SkillRow => ({ id: crypto.randomUUID(), skillCode: skill?.skillCode || '',
   minLevel: skill?.minLevel?.toString() || '', minYearsPractice: skill?.minYearsPractice?.toString() || '' });
 function localDateTime(value: string) {
+  if (!value || !value.trim()) return '';
   const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
   return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 }
 export function initialForm(existing: Demand | null): FormData {
   const data = existing?.data;
   return { schoolOrgId: data?.schoolOrgId || '', termId: data?.termId || '', title: data?.title || '', quantity: data?.quantity.toString() || '1',
     description: data?.description || '', location: data?.location || '', benefits: data?.benefits || '',
-    deadline: data ? localDateTime(data.deadline) : '', majorCodes: data?.required.majorCodes.join(', ') || '',
+    deadline: data?.deadline ? localDateTime(data.deadline) : '', majorCodes: data?.required.majorCodes.join(', ') || '',
     startDate: data?.required.dateRange.startDate || '', endDate: data?.required.dateRange.endDate || '',
     academicCatalogVersion: data?.academicCatalogVersion || '', taxonomyVersion: data?.taxonomyVersion || '',
     required: data?.required.skills.map(skillRow) || [], preferred: data?.preferred.map(skillRow) || [] };
@@ -58,18 +60,46 @@ export function validateDemandForm(form: FormData): ApiFieldError[] {
   if (new Set(nonEmptyCodes).size !== nonEmptyCodes.length) {
     errors.push({ field: 'required.skills', code: 'DUPLICATE_SKILL', message: 'Mỗi mã kỹ năng chỉ xuất hiện một lần trong cả phần Bắt buộc và Ưu tiên.' });
   }
+  const validateSkillRows = (rows: SkillRow[], field: string) => {
+    for (const row of rows) {
+      const levelRaw = row.minLevel.trim();
+      if (levelRaw !== '') {
+        const level = Number(levelRaw);
+        if (!Number.isInteger(level) || level < 1 || level > 5) {
+          errors.push({ field, code: 'INVALID_VALUE', message: 'Cấp độ kỹ năng tối thiểu phải là số nguyên từ 1 đến 5.' });
+        }
+      }
+      const yearsRaw = row.minYearsPractice.trim();
+      if (yearsRaw !== '') {
+        const years = Number(yearsRaw);
+        if (!Number.isFinite(years) || years < 0 || years > 50) {
+          errors.push({ field, code: 'INVALID_VALUE', message: 'Số năm thực hành tối thiểu phải nằm trong khoảng từ 0 đến 50.' });
+        }
+      }
+    }
+  };
+  validateSkillRows(form.required, 'required.skills');
+  validateSkillRows(form.preferred, 'preferred');
   return errors;
 }
 export function demandInput(form: FormData, existing: Demand | null): DemandInput {
+  const parseOptionalNumber = (raw: string, label: string, validate: (value: number) => boolean) => {
+    const trimmed = raw.trim();
+    if (trimmed === '') return null;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || !validate(parsed)) throw new Error(label);
+    return parsed;
+  };
   const toSkills = (rows: SkillRow[]) => rows.map(row => ({ skillCode: row.skillCode.trim(),
-    minLevel: row.minLevel.trim() === '' ? null : Number(row.minLevel.trim()),
-    minYearsPractice: row.minYearsPractice.trim() === '' ? null : Number(row.minYearsPractice.trim()) }));
+    minLevel: parseOptionalNumber(row.minLevel, 'Cấp độ kỹ năng tối thiểu phải là số nguyên từ 1 đến 5.', v => Number.isInteger(v) && v >= 1 && v <= 5),
+    minYearsPractice: parseOptionalNumber(row.minYearsPractice, 'Số năm thực hành tối thiểu phải nằm trong khoảng từ 0 đến 50.', v => v >= 0 && v <= 50) }));
   const required = toSkills(form.required), preferred = toSkills(form.preferred);
   const codes = [...required, ...preferred].map(skill => skill.skillCode);
   const startDate = form.startDate.trim(), endDate = form.endDate.trim();
   if (!form.schoolOrgId.trim() || !form.termId.trim()) throw new Error('Chọn trường và kỳ thực tập trước khi lưu bản nháp.');
   if (codes.some(code => !code)) throw new Error('Mã kỹ năng không được để trống hoặc chỉ có khoảng trắng.');
   if (new Set(codes).size !== codes.length) throw new Error('Mỗi mã kỹ năng chỉ xuất hiện một lần trong cả phần Bắt buộc và Ưu tiên.');
+  if (!startDate || !endDate) throw new Error('Chọn ngày bắt đầu và ngày kết thúc thực tập trước khi lưu.');
   if (endDate < startDate) throw new Error('Ngày kết thúc thực tập phải bằng hoặc sau ngày bắt đầu.');
   if (!form.title.trim() || !form.description.trim()) throw new Error('Tên nhu cầu và mô tả không được chỉ có khoảng trắng.');
   if (!form.academicCatalogVersion.trim() || !form.taxonomyVersion.trim()) throw new Error('Chọn danh mục ngành của trường và danh mục kỹ năng trước khi lưu.');
