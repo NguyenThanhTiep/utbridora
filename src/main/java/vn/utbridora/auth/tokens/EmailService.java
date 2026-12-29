@@ -30,7 +30,8 @@ public class EmailService {
     }
     public void organizationStatus(String to,String messageId) {organizationNotice(to,messageId,false);}
     public void networkNotice(String to,String messageId,String link){
-        if(link==null||!link.matches("/(partners/connections/[0-9a-f-]{36}\\?workspace=[0-9a-f-]{36}|(?:partners|admin)/review-cases/[0-9a-f-]{36})"))throw new org.springframework.mail.MailParseException("Invalid network notice target");
+        String uuid="[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+        if(link==null||!link.matches("/(partners/connections/"+uuid+"\\?workspace="+uuid+"|(?:partners|admin)/review-cases/"+uuid+")"))throw new org.springframework.mail.MailParseException("Invalid network notice target");
         try{var message=new jakarta.mail.internet.MimeMessage((jakarta.mail.Session)null){@Override protected void updateMessageID()throws jakarta.mail.MessagingException{setHeader("Message-ID","<"+java.util.UUID.fromString(messageId)+"@activation.utbridora>");}};message.setFrom(mailFrom);message.setRecipients(jakarta.mail.Message.RecipientType.TO,to);message.setSubject("UT.Bridora - Cập nhật mạng lưới đối tác","UTF-8");message.setText("Có cập nhật cần xem trong mạng lưới đối tác. Hãy đăng nhập để xem nội dung theo quyền hiện hành. Liên kết không cấp quyền hoặc xác nhận hợp tác:\n"+publicUrl+link,"UTF-8");sender.send(message);}catch(jakarta.mail.MessagingException invalid){throw new org.springframework.mail.MailParseException("Network notice could not be constructed");}
     }
     public void partnerPublication(String to,String messageId,String invitationId,String organizationId){
