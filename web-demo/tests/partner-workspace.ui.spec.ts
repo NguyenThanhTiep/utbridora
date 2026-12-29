@@ -78,7 +78,13 @@ for (const role of ['ENTERPRISE', 'SCHOOL_STAFF'] as const) test(`partner discov
   const sidebar = page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true });
   for (const name of ['Khám phá đối tác', 'Danh bạ đối tác', 'Hồ sơ tổ chức của tôi', 'Đề nghị kết nối', 'Yêu cầu xem xét']) {
     await openWorkspacePage(page, name);
-    await expect(sidebar.getByRole('button', { name, exact: true, includeHidden: true })).toHaveCount(1);
+    const personal = ['Hồ sơ tổ chức của tôi', 'Yêu cầu xem xét'].includes(name);
+    await expect(sidebar.getByRole('button', { name, exact: true, includeHidden: true })).toHaveCount(personal ? 0 : 1);
+    if (personal) {
+      await page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ }).click();
+      await expect(page.locator('.role-menu-popover').getByRole('button', { name, exact: true, includeHidden: true })).toHaveCount(1);
+      await page.keyboard.press('Escape');
+    }
   }
   await page.goto('/partners/directory?workspace='+org);
   await expect(page.locator('.partner-directory-card').first()).toBeVisible();
