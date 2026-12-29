@@ -23,3 +23,10 @@ test('finite fractional and out-of-range inputs retain the existing clamping and
   expect(pagerSlots(2, 0)).toEqual([1]);
   expect(pagerSlots(2, -10)).toEqual([1]);
 });
+
+test('non-finite current pages preserve the seven-to-eight page window boundary', () => {
+  for (const current of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    expect(pagerSlots(current, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(pagerSlots(current, 8)).toEqual([1, 2, 3, 4, 5, null, 8]);
+  }
+});
