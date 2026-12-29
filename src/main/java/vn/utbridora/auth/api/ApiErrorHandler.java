@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 public class ApiErrorHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Map<String,String>> invalid(IllegalArgumentException e) {
-        return ResponseEntity.badRequest().body(Map.of("error", "INVALID_REQUEST", "message", e.getMessage()));
+        return ResponseEntity.badRequest().body(Map.of("error", "INVALID_REQUEST", "message", e.getMessage() == null ? "Please check request fields" : e.getMessage()));
     }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<Map<String,String>> invalidBody(MethodArgumentNotValidException e) {
