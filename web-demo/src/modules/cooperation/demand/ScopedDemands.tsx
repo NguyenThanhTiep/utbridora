@@ -30,8 +30,9 @@ const demandStatusCards = [
   { key: 'REJECTED', label: 'Từ chối', tone: 'kpi-rejected' },
 ] as const;
 
-export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOrgId = '', termId = '' }: {
+export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOrgId = '', termId = '', initialStatus = '' }: {
   organizationId: string; cooperations: Resource<CooperationRecord>; onLoaded?: (items: Demand[]) => void; schoolOrgId?: string; termId?: string;
+  initialStatus?: '' | 'DRAFT';
 }) {
   const [pageIndex, setPageIndex] = useState(0), [refresh, setRefresh] = useState(0);
   const [page, setPage] = useState<DemandPage | null>(null), [loading, setLoading] = useState(true);
@@ -42,18 +43,20 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   const [deletedTotal, setDeletedTotal] = useState<{ scope: string; count: number } | null>(null);
   const scopeKey = `${organizationId}:${schoolOrgId}:${termId}`;
   const deletedCount = deletedTotal?.scope === scopeKey ? deletedTotal.count : 0;
-  const [search, setSearch] = useState(''), [status, setStatus] = useState(''), [previewId, setPreviewId] = useState('');
+  const [search, setSearch] = useState(''), [status, setStatus] = useState<string>(initialStatus), [previewId, setPreviewId] = useState('');
   const prefix = useId();
   const nextEditor = useRef(0);
   const editorOpener = useRef<HTMLElement | null>(null);
   const previewOpener = useRef<HTMLElement | null>(null);
+  const restoreEditorFocus = useRef(false);
   const loadedRef = useRef(onLoaded);
   loadedRef.current = onLoaded;
   const submitKeys = useRef(new Map<string, string>());
-  const cooperationState = (record: Demand) => cooperations.items.find(item => item.cooperationId === record.cooperationId
+  const cooperationFor = (record: Demand) => cooperations.items.find(item => item.cooperationId === record.cooperationId
       && item.demandId === record.demandId && item.termId === record.data.termId
       && (!item.enterpriseOrgId || item.enterpriseOrgId === organizationId)
-      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId))?.state;
+      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId));
+  const cooperationState = (record: Demand) => cooperationFor(record)?.state;
   const permits = (record: Demand, allowedStates: string[]) => {
     if (!record.cooperationId) return true;
     if (cooperations.loading || cooperations.error) return false;
@@ -66,7 +69,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
       success: 'Đã mở lại bản nháp.',
     },
     'soft-delete': {
-      confirm: 'Nhu cầu này sẽ rời danh sách chính. Bạn có thể bật “Xem cả nhu cầu đã xóa” để khôi phục.',
+      confirm: 'Nhu cầu này sẽ rời danh sách chính. Bạn có thể bật “Chỉ xem nhu cầu đã xóa” để khôi phục.',
       reasonCode: 'ENTERPRISE_DELETED',
       success: 'Đã xóa nhu cầu.',
     },
@@ -100,13 +103,34 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
       window.dispatchEvent(new Event('cooperation-data-updated'));
     } catch (error) { setListError(failureMessage(error)); } finally { setSaving(false); }
   };
+  const canSubmitCooperation = (record: Demand) => record.state === 'DRAFT' && !record.softDeletedAt
+    && permits(record, ['DRAFT', 'NEEDS_CHANGES'])
+    && (!record.cooperationId || Number.isSafeInteger(cooperationFor(record)?.version));
   const submitCooperation = async (record: Demand) => {
-    const ref = record.demandId + ':' + record.version;
-    if (!submitKeys.current.has(ref)) submitKeys.current.set(ref, newIdempotencyKey()); setSaving(true); setListError('');
-    setSuccess('');
-    try { await api('/enterprise/demands/submit-with-cooperation', { method: 'POST', headers: { 'X-Organization-Id': organizationId, 'Idempotency-Key': submitKeys.current.get(ref)! }, body: JSON.stringify({ demandId: record.demandId, expectedDemandVersion: record.version }) }); submitKeys.current.delete(ref); setSuccess('Đã gửi đề nghị hợp tác.'); setRefresh(n => n + 1); window.dispatchEvent(new Event('cooperation-updated')); }
-    catch (error) { setListError(failureMessage(error)); } finally { setSaving(false); }
+    if (saving || unconfirmed || !canSubmitCooperation(record)) return;
+    const cooperation = record.cooperationId ? cooperationFor(record) : undefined;
+    const ref = `${record.demandId}:${record.version}:${cooperation?.version ?? 'new'}`;
+    if (!submitKeys.current.has(ref)) submitKeys.current.set(ref, newIdempotencyKey());
+    setSaving(true); setListError(''); setSuccess('');
+    try {
+      await api(cooperation ? '/enterprise/cooperations/' + cooperation.cooperationId + '/submit' : '/enterprise/demands/submit-with-cooperation', {
+        method: cooperation ? 'PATCH' : 'POST',
+        headers: { 'X-Organization-Id': organizationId, 'Idempotency-Key': submitKeys.current.get(ref)! },
+        body: JSON.stringify(cooperation
+          ? { expectedVersion: cooperation.version, expectedDemandVersion: record.version }
+          : { demandId: record.demandId, expectedDemandVersion: record.version }),
+      });
+      submitKeys.current.delete(ref);
+      setSuccess(cooperation?.state === 'NEEDS_CHANGES' ? 'Đã gửi lại đề nghị hợp tác để nhà trường xét duyệt.' : 'Đã gửi đề nghị hợp tác.');
+      setRefresh(n => n + 1); window.dispatchEvent(new Event('cooperation-updated'));
+    } catch (error) { setListError(failureMessage(error)); } finally { setSaving(false); }
   };
+  useEffect(() => {
+    if (editor || !restoreEditorFocus.current) return;
+    restoreEditorFocus.current = false;
+    const opener = editorOpener.current;
+    (opener?.isConnected ? opener : document.getElementById(opener?.id || prefix + '-create'))?.focus();
+  }, [editor, prefix]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -157,18 +181,19 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
   });
   const countsUnavailable = rows.some(record => !record.softDeletedAt && record.cooperationId)
     && (cooperations.loading || !!cooperations.error);
-  const visible = rows.filter(record => (!status || (!record.softDeletedAt && rowStatus(record) === status))
+  const visible = rows.filter(record => (includeDeleted
+    ? Boolean(record.softDeletedAt)
+    : (!status || (!record.softDeletedAt && rowStatus(record) === status)))
     && (!query || [record.data.title, schools[record.data.schoolOrgId], record.data.location].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query)));
   const preview = visible.find(record => record.demandId === previewId);
   return <>
-    {editor && <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
-      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {setEditor(null);editorOpener.current?.focus();} }} onSaved={record => {
+    {editor ? <DemandEditor key={editor.key} organizationId={organizationId} existing={editor.record} schoolOrgId={schoolOrgId} termId={termId}
+      onBusy={setSaving} onUnconfirmed={setUnconfirmed} onClose={() => { if (canLeaveDemand()) {restoreEditorFocus.current = true;setEditor(null);} }} onSaved={record => {
         setEditor(null); setUnconfirmed(false);
         setSuccess(`Đã lưu bản nháp “${record.data.title}”, phiên bản ${record.version}. Bước tiếp theo: kiểm tra lại nội dung rồi bấm «Gửi yêu cầu hợp tác» trên dòng nhu cầu để gửi sang nhà trường.`);
         setPageIndex(0); setRefresh(value => value + 1);
         window.dispatchEvent(new Event('cooperation-data-updated'));
-      }} />}
-    <section className="panel demand-list-panel">
+      }} /> : <section className="panel demand-list-panel">
       <div className="section-heading cooperation-heading"><div>
         <div className="workflow-section-heading">
           <h3 className="workflow-subtoolbar-title">Danh sách nhu cầu</h3>
@@ -183,7 +208,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
           <button className="secondary" disabled={loading || blocked} onClick={() => {
             setRefresh(value => value + 1); window.dispatchEvent(new Event('cooperation-data-updated'));
           }}><Icon name="refresh" size={16} />Tải lại</button>
-          <button className="t5-btn-teal" disabled={blocked} onClick={() => open(null)}><Icon name="plus" size={16} />Tạo nhu cầu</button>
+          <button id={prefix + '-create'} className="t5-btn-teal" disabled={blocked} onClick={() => open(null)}><Icon name="plus" size={16} />Tạo nhu cầu</button>
         </div>
       </div>
       <Notice message={success} tone="success" />
@@ -192,7 +217,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
         {demandStatusCards.map(item => <button key={item.key} type="button"
           className={`kpi-card ${item.tone}${status === item.key ? ' is-active' : ''}`}
           disabled={blocked || countsUnavailable} aria-pressed={status === item.key}
-          onClick={() => { setStatus(current => current === item.key ? '' : item.key); setPreviewId(''); }}>
+          onClick={() => { setIncludeDeleted(false); setStatus(current => current === item.key ? '' : item.key); setPreviewId(''); }}>
           <span className="kpi-card-label">{item.label}</span>
           <strong className="kpi-card-value">{countsUnavailable ? '—' : counts.get(item.key) || 0}</strong>
           <span className="kpi-card-hint">Trong trang hiện tại</span>
@@ -207,7 +232,7 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
           </div>
           <div className="demand-filter-status">
             <label className="cooperation-sr-only" htmlFor={prefix + '-status'}>Trạng thái nhu cầu</label>
-            <select id={prefix + '-status'} value={status} onChange={event => {setStatus(event.target.value);setPreviewId('');}}>
+            <select id={prefix + '-status'} value={status} onChange={event => {setIncludeDeleted(false);setStatus(event.target.value);setPreviewId('');}}>
               <option value="">Tất cả trạng thái</option>{Object.entries(demandStatusLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
             </select>
           </div>
@@ -215,8 +240,8 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
         </div>}
         {(deletedCount > 0 || includeDeleted) && <label className="demand-deleted-filter" htmlFor={prefix + '-include-deleted'}>
           <input id={prefix + '-include-deleted'} type="checkbox" checked={includeDeleted} disabled={blocked}
-            onChange={event => { if (canLeaveDemand()) {setIncludeDeleted(event.target.checked);setPageIndex(0);} }} />
-          <span>Xem cả nhu cầu đã xóa</span>{deletedCount > 0 && <span className="demand-deleted-count" aria-hidden="true">{deletedCount}</span>}
+            onChange={event => { if (canLeaveDemand()) {const checked = event.target.checked; setIncludeDeleted(checked); if (checked) setStatus(''); setPreviewId(''); setPageIndex(0);} }} />
+          <span>Chỉ xem nhu cầu đã xóa</span>{deletedCount > 0 && <span className="demand-deleted-count" aria-hidden="true">{deletedCount}</span>}
         </label>}
       </div>
       {loading ? <LoadingState /> : page && page.content.length === 0 ? <EmptyState icon="briefcase" title="Chưa có nhu cầu"
@@ -248,21 +273,21 @@ export function ScopedDemands({ organizationId, cooperations, onLoaded, schoolOr
                     disabled={blocked} onClick={event => openPreview(record, event.currentTarget, true)}><Icon name="eye" size={15} /></button>
                   {record.softDeletedAt ? lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Khôi phục nhu cầu ' + record.data.title} title="Khôi phục nhu cầu" disabled={blocked} onClick={() => void lifecycle(record, 'restore')}><Icon name="refresh" size={15} /></button>
                     : record.state === 'READY' && lifecycleAllowed(record) && <button className="secondary demand-icon-btn" aria-label={'Mở lại bản nháp ' + record.data.title} title="Mở lại bản nháp" disabled={blocked} onClick={() => void lifecycle(record, 'reopen')}><Icon name="refresh" size={15} /></button>}
-                  {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button className="secondary demand-icon-btn" aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
+                  {record.state === 'DRAFT' && !record.softDeletedAt && permits(record, ['DRAFT', 'REJECTED', 'NEEDS_CHANGES']) && <button id={prefix + '-edit-' + record.demandId} className="secondary demand-icon-btn" aria-label={'Sửa bản nháp ' + record.data.title} title="Sửa bản nháp" disabled={blocked}
                     onClick={() => open(record)}><Icon name="edit" size={15} /></button>}
                   {!record.softDeletedAt && lifecycleAllowed(record) && <button className="danger demand-icon-btn" aria-label={'Xóa nhu cầu ' + record.data.title} title="Xóa nhu cầu" disabled={blocked}
                     onClick={() => void lifecycle(record, 'soft-delete')}><Icon name="trash" size={15} /></button>}
                 </div>
-                {!record.cooperationId && record.state === 'DRAFT' && !record.softDeletedAt && <button className="t5-btn-teal demand-action-send" disabled={blocked}
-                  aria-label={'Gửi yêu cầu hợp tác ' + record.data.title} title="Gửi yêu cầu hợp tác"
-                  onClick={() => void submitCooperation(record)}>Gửi hợp tác</button>}
+                {canSubmitCooperation(record) && <button className="t5-btn-teal demand-action-send" disabled={blocked}
+                  aria-label={(cooperationState(record) === 'NEEDS_CHANGES' ? 'Gửi lại hợp tác ' : 'Gửi yêu cầu hợp tác ') + record.data.title}
+                  onClick={() => void submitCooperation(record)}>{cooperationState(record) === 'NEEDS_CHANGES' ? 'Gửi lại hợp tác' : 'Gửi hợp tác'}</button>}
               </div></td>
             </tr>)}</tbody>
           </table>
         </div>}
         {page.totalPages > 1 && <PagerNav page={page.page} totalPages={page.totalPages} totalElements={page.totalElements} busy={blocked} onChange={setPageIndex} ariaLabel="Phân trang nhu cầu" />}
       </>}
-    </section>
+    </section>}
     {preview && <WorkflowDetailDialog key={preview.demandId} className="demand-view-dialog" label="Chi tiết nhu cầu thực tập" onClose={() => setPreviewId('')}>
       <CooperationNextSteps organizationId={organizationId} id={preview.demandId} version={preview.version} kind="demands" onEdit={()=>open(preview)}/>
       <DemandSummary key={preview.demandId + ':' + preview.version} id={prefix + '-preview'} demand={preview} cooperationState={cooperationState(preview)} schoolName={schools[preview.data.schoolOrgId]}

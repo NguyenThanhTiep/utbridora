@@ -813,7 +813,9 @@ test('demand cards expose actual required and preferred skill counts without cha
 });
 
 test('enterprise candidates use the approved cooperation API and switching organization clears the old scope', async ({ page }) => {
-  await session(page);
+  await session(page, false, false, false);
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, "Ứng viên đề xuất");
   await page.getByLabel('Hợp tác đang xem', { exact: true }).selectOption(cooperationId);
   await expect(page.getByLabel('Hợp tác đang xem', { exact: true }).locator('option:checked')).toHaveText(demand.data.title);
@@ -2000,7 +2002,8 @@ test('enterprise cooperation searches real demand and school names and labels pa
 });
 
 for (const state of ['DRAFT', 'SUBMITTED', 'NEEDS_CHANGES', 'APPROVED', 'REJECTED']) test(`enterprise cooperation ${state} keeps feedback and workflow actions consistent`, async ({ page }) => {
-  await session(page);
+  await session(page, false, false, false);
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
   const record = { ...cooperation, state };
   const feedback = ['NEEDS_CHANGES', 'REJECTED', 'APPROVED'].includes(state)
     ? { reasonCode: state === 'NEEDS_CHANGES' ? 'ADDITIONAL_INFO_REQUIRED' : state === 'REJECTED' ? 'REVIEW_REJECTED' : null,
@@ -2985,4 +2988,38 @@ for(const reason of ['capacity','eligibility','permission'])test(`nomination dea
     await page.getByRole('button',{name:'Chạy Matching',exact:true}).click();await expect(page.locator('.matching-results-table tbody tr')).toHaveCount(1);await expect(deadlineButton(page)).toHaveCount(0);await expect(deadlineCheckbox(page)).toHaveCount(0);
   }else{await deadlineResults(page);await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();}
   expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+
+for (const kind of ['missing', 'empty']) test(`enterprise needs changes shows explicit guidance for ${kind} school feedback on desktop`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await session(page, false, false, false);
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
+  const record = { ...cooperation, state: 'NEEDS_CHANGES' };
+  const feedback = kind === 'missing' ? null : {
+    reasonCode: 'ADDITIONAL_INFO_REQUIRED', missingFields: [], decisionRef: 'TB-BOSUNG-2027',
+  };
+  await page.route('**/api/v1/enterprise/cooperations?*', route => route.fulfill({ json: rows([record]) }));
+  await page.route('**/api/v1/enterprise/cooperations/' + cooperationId, route => route.fulfill({ json: {
+    demand: { ...demand, data: { ...demand.data, description: 'Nội dung vị trí thực tập, không phải nhận xét của trường.' } },
+    cooperation: record, feedback,
+  } }));
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/v1/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !isSessionActivity(request)) writes.push(request.url());
+  });
+  await openEnterpriseCooperations(page);
+  await page.getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
+  const response = page.getByRole('region', { name: 'Phản hồi nhà trường', exact: true });
+  await expect(response).toBeVisible();
+  await expect(response.getByRole('heading', { name: 'Yêu cầu bổ sung của nhà trường', exact: true })).toBeVisible();
+  await expect(response).toContainText(kind === 'missing' ? 'Chưa có chi tiết yêu cầu bổ sung cho hồ sơ này.' : 'Chưa ghi rõ nội dung cần bổ sung.');
+  await expect(response).toContainText('Vui lòng liên hệ nhà trường');
+  await expect(response).not.toContainText('Không có');
+  await expect(response).not.toContainText('Nội dung vị trí thực tập');
+  if (feedback) await expect(response).toContainText(feedback.decisionRef);
+  const responseBox = await response.boundingBox();
+  const metaBox = await page.locator('.enterprise-coop-meta').boundingBox();
+  expect(responseBox!.y + responseBox!.height).toBeLessThanOrEqual(metaBox!.y);
+  expect(writes).toEqual([]);
 });

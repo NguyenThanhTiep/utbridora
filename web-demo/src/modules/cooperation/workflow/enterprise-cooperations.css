@@ -94,7 +94,8 @@
 #root .enterprise-coop-meta dt { display: flex; align-items: center; gap: 7px; color: #64788a; font-size: 14px; }
 #root .enterprise-coop-meta dt > .icon { flex-shrink: 0; color: #7d978f; }
 #root .enterprise-coop-meta dd { margin: 9px 0 0; color: #142f40; font-size: 16px; font-weight: 500; line-height: 1.65; overflow-wrap: anywhere; }
-#root .enterprise-coop-criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 14px; min-width: 0; }
+#root .enterprise-coop-criteria { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: stretch; gap: 14px; min-width: 0; }
+#root .enterprise-coop-criteria > * { height: 100%; box-sizing: border-box; }
 #root .enterprise-coop-summary button.school-coop-expand { min-height: 44px; max-width: 100%; margin-top: 12px; padding: 8px 12px; border-color: #cde4db; color: #087b68; background: #fff; font-size: 15px; white-space: normal; }
 #root .enterprise-coop-benefits { margin-top: 20px; }
 #root .enterprise-coop-benefits h4 { margin: 0; color: #314d5e; font-size: 16px; font-weight: 600; }

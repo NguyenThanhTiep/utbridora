@@ -5,7 +5,6 @@ import { prepareSave, saveDemand, type SaveAttempt } from '../api';
 import type { Demand } from '../types';
 import { demandInput, initialForm, skillRow, validateDemandForm, type FormData } from './form';
 import { failureMessage } from './errors';
-import { SkillFields } from './SkillFields';
 import { SkillCatalogPicker } from './SkillCatalogPicker';
 import { DemandReferenceFields, useDemandSchools } from './DemandReferenceFields';
 import { useMajorNames } from '../referenceNames';
@@ -127,17 +126,6 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
         const fallback=field==='dates'?formRef.current?.querySelector<HTMLElement>('input[type="date"]'):null;
         const input=target||fallback;input?.scrollIntoView({block:'center',behavior:'auto'});input?.focus({preventScroll:true});
       }}/>
-      <div className="demand-section-box demand-reference-box">
-        <fieldset disabled={locked} className="cooperation-fields demand-reference-section">
-          <legend className="demand-sr-legend">Trường và kỳ thực tập</legend>
-          <div className="demand-section-heading" aria-hidden="true">
-            <span className="demand-section-title"><Icon name="university" size={17} /><span>Trường và kỳ thực tập</span></span>
-          </div>
-          <DemandReferenceFields org={organizationId} form={form} existing={!!existing} schoolScope={schoolOrgId} termScope={termId} fieldError={fieldError}
-            schools={schools} selectedSchool={selectedSchool} revision={referenceRevision} reload={() => setReferenceRevision(value => value + 1)}
-            change={values => setForm(previous => ({ ...previous, ...values }))} />
-        </fieldset>
-      </div>
       <div className="bm01-two-col-grid">
         <div className="bm01-col-left">
           <div className="demand-section-box">
@@ -166,6 +154,17 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
           </div>
         </div>
         <div className="bm01-col-right">
+          <div className="demand-section-box demand-reference-box">
+            <fieldset disabled={locked} className="cooperation-fields demand-reference-section">
+              <legend className="demand-sr-legend">Trường và kỳ thực tập</legend>
+              <div className="demand-section-heading" aria-hidden="true">
+                <span className="demand-section-title"><Icon name="university" size={17} /><span>Trường và kỳ thực tập</span></span>
+              </div>
+              <DemandReferenceFields org={organizationId} form={form} existing={!!existing} schoolScope={schoolOrgId} termScope={termId} fieldError={fieldError}
+                schools={schools} selectedSchool={selectedSchool} revision={referenceRevision} reload={() => setReferenceRevision(value => value + 1)}
+                change={values => setForm(previous => ({ ...previous, ...values }))} />
+            </fieldset>
+          </div>
           <div className="demand-section-box">
             <fieldset disabled={locked} className="cooperation-fields">
               <legend className="demand-sr-legend">Ngành học và thời gian thực tập</legend>
@@ -203,8 +202,39 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
                   {fieldError('required.majorCodes') && <p className="field-error">{fieldError('required.majorCodes')}</p>}
                 </div>
               ) : (
-                <Field error={fieldError('required.majorCodes')} label="Mã ngành chính thức (không bắt buộc)" value={form.majorCodes} onChange={value => set('majorCodes', value)} required={false}
-                  hint="Nhập mã, cách nhau bằng dấu phẩy; để trống nếu không giới hạn ngành." />
+                <div className="demand-major-selector">
+                  <div className="demand-major-header">
+                    <span className="demand-major-label">Ngành học áp dụng (không bắt buộc)</span>
+                    {selectedMajorCodes.length > 0 && (
+                      <button type="button" className="secondary demand-major-clear" onClick={() => set('majorCodes', '')}>
+                        Bỏ chọn ({selectedMajorCodes.length})
+                      </button>
+                    )}
+                  </div>
+                  {selectedMajorCodes.length > 0 ? (
+                    <div className="demand-major-chips" role="group" aria-label="Ngành học áp dụng">
+                      {selectedMajorCodes.map(code => (
+                        <button
+                          key={code}
+                          type="button"
+                          className="demand-major-chip is-selected"
+                          aria-pressed={true}
+                          onClick={() => toggleMajorCode(code)}
+                        >
+                          <Icon name="check" size={13} />
+                          <span>{code}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="demand-major-empty">
+                      {!selectedSchool || !form.termId
+                        ? 'Chọn Trường nhận nhu cầu và Kỳ thực tập ở khung trên để hiển thị danh sách tên ngành học của trường.'
+                        : 'Trường chưa công bố danh mục tên ngành cho kỳ này. Có thể để trống nếu không giới hạn ngành.'}
+                    </p>
+                  )}
+                  {fieldError('required.majorCodes') && <p className="field-error">{fieldError('required.majorCodes')}</p>}
+                </div>
               )}
             <div className="cooperation-form-grid">
               <Field error={fieldError('required.dateRange')} label="Ngày bắt đầu thực tập" value={form.startDate} onChange={value => set('startDate', value)} type="date"
@@ -228,42 +258,41 @@ export function DemandEditor({ organizationId, existing, onBusy, onUnconfirmed, 
             </div>
             </fieldset>
           </div>
-          <div className="demand-section-box demand-skills-card">
-            <fieldset disabled={locked} className="cooperation-fields">
-              <legend className="demand-sr-legend">Kỹ năng tuyển dụng</legend>
-              <div className="demand-section-heading" aria-hidden="true">
-                <span className="demand-section-title"><Icon name="layers" size={17} /><span>Kỹ năng tuyển dụng</span></span>
-                <span className="demand-section-counts">
-                  <span className="demand-section-count">Bắt buộc: {form.required.length}</span>
-                  <span className="demand-section-count is-preferred">Ưu tiên: {form.preferred.length}</span>
-                </span>
-              </div>
-              <SkillCatalogPicker
-                selected={[...form.required, ...form.preferred].map(row => row.skillCode.trim())}
-                requiredCodes={form.required.map(row => row.skillCode.trim()).filter(Boolean)}
-                preferredCodes={form.preferred.map(row => row.skillCode.trim()).filter(Boolean)}
-                taxonomyVersion={form.taxonomyVersion}
-                onVersion={version => set('taxonomyVersion', version)}
-                onPick={(skill, group, version) =>
-                  setForm(previous => {
-                    if ([...previous.required, ...previous.preferred].some(row => row.skillCode.trim() === skill.skillCode)) return previous;
-                    return {
-                      ...previous,
-                      taxonomyVersion: version,
-                      [group]: [...previous[group], skillRow({ skillCode: skill.skillCode, minLevel: null, minYearsPractice: null })],
-                    };
-                  })
-                }
-              >
-                <div className="demand-selected-skills-list">
-                  <SkillFields error={fieldError('required.skills')} label="Bắt buộc" rows={form.required} change={rows => set('required', rows)} />
-                  <SkillFields error={fieldError('preferred')} label="Ưu tiên" rows={form.preferred} change={rows => set('preferred', rows)} />
-                </div>
-              </SkillCatalogPicker>
-              <p className="demand-criteria-note"><Icon name="info" size={16} /><span>Mỗi kỹ năng chỉ chọn trong một nhóm. Có thể để trống cấp độ và số năm.</span></p>
-            </fieldset>
-          </div>
         </div>
+      </div>
+      <div className="demand-section-box demand-skills-card">
+        <fieldset disabled={locked} className="cooperation-fields">
+          <legend className="demand-sr-legend">Kỹ năng tuyển dụng</legend>
+          <div className="demand-section-heading" aria-hidden="true">
+            <span className="demand-section-title"><Icon name="layers" size={17} /><span>Kỹ năng tuyển dụng</span></span>
+            <span className="demand-section-counts">
+              <span className="demand-section-count">Bắt buộc: {form.required.length}</span>
+              <span className="demand-section-count is-preferred">Ưu tiên: {form.preferred.length}</span>
+            </span>
+          </div>
+          <SkillCatalogPicker
+            selected={[...form.required, ...form.preferred].map(row => row.skillCode.trim())}
+            requiredRows={form.required}
+            preferredRows={form.preferred}
+            onChangeRequired={rows => set('required', rows)}
+            onChangePreferred={rows => set('preferred', rows)}
+            requiredError={fieldError('required.skills')}
+            preferredError={fieldError('preferred')}
+            taxonomyVersion={form.taxonomyVersion}
+            onVersion={version => set('taxonomyVersion', version)}
+            onPick={(skill, group, version) =>
+              setForm(previous => {
+                if ([...previous.required, ...previous.preferred].some(row => row.skillCode.trim() === skill.skillCode)) return previous;
+                return {
+                  ...previous,
+                  taxonomyVersion: version,
+                  [group]: [...previous[group], skillRow({ skillCode: skill.skillCode, minLevel: null, minYearsPractice: null })],
+                };
+              })
+            }
+          />
+          <p className="demand-criteria-note"><Icon name="info" size={16} /><span>Mỗi kỹ năng chỉ chọn trong một nhóm. Có thể để trống cấp độ và số năm.</span></p>
+        </fieldset>
       </div>
       <Notice message={error} tone="error" />
       {fieldErrors.length > 0 && <ul className="cooperation-field-errors" aria-label="Chi tiết thông tin chưa hợp lệ">{fieldErrors.map((message, index) => <li key={index}>{message}</li>)}</ul>}
