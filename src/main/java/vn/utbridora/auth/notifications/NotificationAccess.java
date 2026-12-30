@@ -26,7 +26,7 @@ public class NotificationAccess {
         jdbc=j;core=c;school=s;owners=o;operations=a;this.cases=cases;freelance=f;network=n;this.authority=authority;
     }
     String self(Authentication auth){
-        if(!(auth!=null&&auth.getPrincipal() instanceof AppPrincipal p))throw failure(401,"SESSION_EXPIRED");
+        if(!(auth!=null&&auth.isAuthenticated()&&auth.getPrincipal() instanceof AppPrincipal p))throw failure(401,"SESSION_EXPIRED");
         if(jdbc.queryForObject("SELECT COUNT(*) FROM users u WHERE u.id=? AND u.status='ACTIVE' AND u.security_version=? AND (u.locked_until IS NULL OR u.locked_until<=UTC_TIMESTAMP(6)) AND NOT EXISTS(SELECT 1 FROM network_emergency_restrictions r WHERE r.account_id=u.id AND r.restriction_state='ACTIVE')",Integer.class,p.userId(),p.securityVersion())!=1)throw failure(401,"SESSION_EXPIRED");
         return p.userId();
     }

@@ -5486,7 +5486,7 @@
     "src/main/java/vn/utbridora/auth/modules/taxonomy/repository/TaxonomyCatalogStateRepository.java": "13200bc85f296d563bedb2bb22b617fa685bc88b7b7f4b3bc6459caa2d0919f1",
     "src/main/java/vn/utbridora/auth/monitoring/BusinessMetrics.java": "e2b0e905362b12e9b98d2ccd7390a59a095b53d5dde136075d0adbd98825a484",
     "src/main/java/vn/utbridora/auth/monitoring/OperationalMetrics.java": "8827d37e1902c799f9e677bc738b6de28062761878564145553edfa5b0fcc850",
-    "src/main/java/vn/utbridora/auth/notifications/NotificationAccess.java": "78941660c7a90dfd9b6a9f849cfdd4d787fd2332e19531302aece49907f24f96",
+    "src/main/java/vn/utbridora/auth/notifications/NotificationAccess.java": "5d9930c50bbd9bcb2554ac1f0792bcd91936f40e8132cecebbc65cb47480d1c1",
     "src/main/java/vn/utbridora/auth/notifications/NotificationConfig.java": "e68c9ab9197cd32f42ae4f92a38c4bd6ccd670e6a3be093004cd0bffc73fb85a",
     "src/main/java/vn/utbridora/auth/notifications/NotificationController.java": "8e6ba182a4e54118c818bf03d5cea5fd86c725b724d4585598f5e50023a21e32",
     "src/main/java/vn/utbridora/auth/notifications/NotificationMailQueue.java": "e8f701f588f7fc1ac9c16245b9821eb9f957465f70a194df7b4dc9c616df8b6a",
