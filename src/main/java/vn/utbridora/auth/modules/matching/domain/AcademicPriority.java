@@ -21,6 +21,8 @@ public final class AcademicPriority {
 
     private static final AcademicProgress UNKNOWN=new AcademicProgress(null,null);
     private static AcademicProgress progress(MatchResult row,Map<String,AcademicProgress> facts) {
-        return "MATCH".equals(row.overallStatus())?facts.getOrDefault(row.studentUserId(),UNKNOWN):UNKNOWN;
+        if(!"MATCH".equals(row.overallStatus()) || facts==null) return UNKNOWN;
+        AcademicProgress value=facts.get(row.studentUserId());
+        return value!=null?value:UNKNOWN;
     }
 }

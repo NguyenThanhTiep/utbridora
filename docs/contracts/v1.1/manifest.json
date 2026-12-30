@@ -5409,7 +5409,7 @@
     "src/main/java/vn/utbridora/auth/modules/matching/application/SchoolMatchingCandidates.java": "623c006464e1752fd5b54470e747fb881265da48f9febb34d925a4fc1732110b",
     "src/main/java/vn/utbridora/auth/modules/matching/application/SchoolMatchingReportService.java": "302d3440c9459bcc41fed966edf519cf2447e99a47b15e41a2d78b25187b116a",
     "src/main/java/vn/utbridora/auth/modules/matching/domain/AcademicMatching.java": "6aa93c5f9a09abe9cf68d3c30d69854c8cc901833fdadc397d200072f68cd1c6",
-    "src/main/java/vn/utbridora/auth/modules/matching/domain/AcademicPriority.java": "0856a741092cebe9d273831f2bfa701c175fe07ca4f2940ecbe8202603affaa9",
+    "src/main/java/vn/utbridora/auth/modules/matching/domain/AcademicPriority.java": "82099919aacc657f22268525e0dac15297d3bf530cd30b2ac4f639dd331e0f0f",
     "src/main/java/vn/utbridora/auth/modules/matching/domain/CompletenessPolicy.java": "d2b90b06b3b5bdfbf1eff6b4f81a04aea41478b9f2e0439c81c3c080b4a99c18",
     "src/main/java/vn/utbridora/auth/modules/matching/domain/ProtectedAggregatePolicy.java": "9571313c21aa1acad8c63145516726bb15f07e2e992f24e7113728697ff57263",
     "src/main/java/vn/utbridora/auth/modules/matching/domain/StrictClassifier.java": "895660cbead582258844973db253b0690660071dcaecc8c072803ab35d048a38",
