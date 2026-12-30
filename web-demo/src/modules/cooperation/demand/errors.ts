@@ -17,5 +17,6 @@ export function failureMessage(error: unknown): string {
   const fallback = error.status === 503 ? 'Chức năng hoặc dịch vụ danh mục chưa sẵn sàng. Dữ liệu nhập vẫn được giữ để thử lại.'
     : error.status === 422 ? 'Thông tin hoặc tiêu chí chưa hợp lệ. Kiểm tra mã danh mục, kỳ, ngày và các ngưỡng kỹ năng.'
     : error.status === 409 ? 'Dữ liệu đã thay đổi hoặc nhu cầu đang khóa. Tải lại danh sách trước khi tiếp tục.' : error.message;
-  return (codes[error.errorCode || ''] || fallback) + (error.requestId ? ` Mã hỗ trợ: ${error.requestId}.` : '');
+  const mapped = error.errorCode && Object.prototype.hasOwnProperty.call(codes, error.errorCode) ? codes[error.errorCode] : null;
+  return (mapped || fallback) + (error.requestId ? ` Mã hỗ trợ: ${error.requestId}.` : '');
 }
