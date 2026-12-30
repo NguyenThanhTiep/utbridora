@@ -13,6 +13,6 @@ export type Attempt={id:string;screeningCaseId:string;templateId:string;template
 export type Final={id:string;attemptId:string;versionNo:number;answer:Answer;submittedAt:string};
 export type Result={id:string;screeningCaseId:string;outcome:'PASS'|'FAIL';feedback:string;revision:number;publishedAt:string|null;version:number;caseVersion:number;supersedesResultId:string|null;correctionPending:boolean;effectiveForDecision:boolean;internalNote?:string|null};
 export const stateLabel:Record<string,string>={DRAFT:'Bản nháp',PUBLISHED:'Đã công bố',CLOSED:'Đã đóng',CANCELLED:'Đã hủy',INVITED:'Đang mời',CONFIRMED:'Đã xác nhận',IN_PROGRESS:'Đang thực hiện',SUBMITTED:'Đã nộp/hoàn tất',RESULT_DRAFT:'Đang chấm',RESULT_PUBLISHED:'Đã công bố kết quả',DECLINED:'Đã từ chối',EXPIRED:'Hết hiệu lực',WITHDRAWN:'Đã rút',REVISION_REQUIRED:'Cần bổ sung',SUPPLEMENT_IN_PROGRESS:'Đang bổ sung',RESULT_CORRECTION_PENDING:'Đang xem xét lại kết quả'};
-export function localTime(iso:string){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
+export function localTime(iso:string){const d=new Date(iso);const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return Number.isFinite(local.getTime())?local.toISOString().slice(0,16):'';}
 
-export function localTimeSecond(iso:string){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,19);}
+export function localTimeSecond(iso:string){const d=new Date(iso);const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);return Number.isFinite(local.getTime())?local.toISOString().slice(0,19):'';}
