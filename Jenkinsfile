@@ -2074,6 +2074,32 @@ exit /b %CI_EXIT%
                                 $caseParent = if ($caseFailure.ContainsKey('parent') -and $caseFailure.parent) { [string]$caseFailure.parent } else { $reportParent }
                                 if ($caseParent -notmatch '^UCCT-[0-9]+$') { continue }
                                 $fingerprint = [string]$caseFailure.fingerprint
+                                # UCCT-314 has one cursor defect. Filter only outgoing Bug candidates.
+                                # The original JUnit and build outcome still include SD01, SD02 and SD03.
+                                $sdTestName = [string]$caseFailure.testName
+                                $sdPrefix = '[BACKEND] vn.utbridora.auth.Qa30ScreeningDelegationIT / '
+                                if ($caseParent -eq 'UCCT-314' -or $sdTestName.StartsWith($sdPrefix, [StringComparison]::Ordinal)) {
+                                    if ($caseParent -ne 'UCCT-314' -or
+                                        $sdTestName -cne ($sdPrefix + 'SD01_advancingMemberCursorKeepsAssignmentsOnFirstPage') -or
+                                        $fingerprint -cne '33e5690be728673afa18ac49817e64b8e72e2d2c0b5847126fa7b44b41ecb93f') {
+                                        Write-Host 'UCCT-314: Jira Bug candidate held; full JUnit remains available.'
+                                        continue
+                                    }
+                                }
+                                $payloadBackend = $be
+                                $payloadFrontend = $fe
+                                $payloadFailureCount = $failedCases.Count
+                                if ($caseParent -eq 'UCCT-314') {
+                                    $sdReport = @(Get-Item -LiteralPath 'target/ci-jira-scoped/it-reports/TEST-vn.utbridora.auth.Qa30ScreeningDelegationIT.xml' -ErrorAction SilentlyContinue)
+                                    $payloadBackend = Read-JunitReports $sdReport 'BACKEND'
+                                    if ($payloadBackend.reports -ne 1 -or $payloadBackend.total -ne 5 -or
+                                        @($payloadBackend.failures | Where-Object fingerprint -CEQ $fingerprint).Count -ne 1) {
+                                        Write-Host 'UCCT-314: Jira Bug candidate held; scoped JUnit proof is missing or inconsistent.'
+                                        continue
+                                    }
+                                    $payloadFrontend = @{total=0; passed=0; failed=0; skipped=0}
+                                    $payloadFailureCount = $payloadBackend.failed
+                                }
                                 $dedupeKey = "$caseParent|$fingerprint"
                                 if ($sentFingerprints.ContainsKey($dedupeKey)) { continue }
                                 $sentFingerprints[$dedupeKey] = $true
@@ -2082,13 +2108,16 @@ exit /b %CI_EXIT%
                                     'FAILED TEST CASE',
                                     $caseFailure.detail
                                 )
+                                if ($caseParent -eq 'UCCT-314') {
+                                    $caseLines += 'SD01 represents the Screening delegation cursor defect. See SD02 and SD03 outcomes in this build''s unmodified scoped JUnit XML.'
+                                }
                                 $errorText = Safe-Text ($caseLines -join $nl) 12000
                                 $failureSummary = Safe-Text ([string]$caseFailure.testName) 240
                                 $body = @{
                                     # Current Jira Automation smart values, kept alongside the legacy names below.
                                     issueKey = $caseParent
                                     outcome = 'TEST_FAILED'
-                                    failureCount = $failedCases.Count
+                                    failureCount = $payloadFailureCount
                                     summary = $failureSummary
                                     errorSummary = $errorText
                                     branch = $env:BRANCH_NAME
@@ -2103,14 +2132,14 @@ exit /b %CI_EXIT%
                                     bugFingerprint = $fingerprint
                                     testName = $caseFailure.testName
                                     commitSha = $env:GIT_COMMIT
-                                    backendTotal = $be.total
-                                    backendPassed = $be.passed
-                                    backendFailed = $be.failed
-                                    backendSkipped = $be.skipped
-                                    frontendTotal = $fe.total
-                                    frontendPassed = $fe.passed
-                                    frontendFailed = $fe.failed
-                                    frontendSkipped = $fe.skipped
+                                    backendTotal = $payloadBackend.total
+                                    backendPassed = $payloadBackend.passed
+                                    backendFailed = $payloadBackend.failed
+                                    backendSkipped = $payloadBackend.skipped
+                                    frontendTotal = $payloadFrontend.total
+                                    frontendPassed = $payloadFrontend.passed
+                                    frontendFailed = $payloadFrontend.failed
+                                    frontendSkipped = $payloadFrontend.skipped
                                 } | ConvertTo-Json -Compress -Depth 5
 
                                 try {
