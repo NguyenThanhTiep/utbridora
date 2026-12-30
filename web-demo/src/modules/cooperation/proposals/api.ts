@@ -43,5 +43,5 @@ export function workflowError(error: unknown): string {
     INVALID_PERIOD: 'Thời điểm đóng phải sau thời điểm công bố.',
     SCHEMA_VALIDATION: 'Thông tin chưa hợp lệ. Kiểm tra lý do và các trường bắt buộc.',
   };
-  return (messages[error.errorCode || ''] || error.message) + (error.requestId ? ` Mã hỗ trợ: ${error.requestId}.` : '');
+  return (Object.prototype.hasOwnProperty.call(messages, error.errorCode || '') ? messages[error.errorCode || ''] : error.message) + (error.requestId ? ` Mã hỗ trợ: ${error.requestId}.` : '');
 }
