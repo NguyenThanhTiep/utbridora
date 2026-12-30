@@ -185,6 +185,8 @@ class T311GradeRuntimeIT {
         enable(s,h);assertEquals("VISIBLE",node(owner.call("GET",resultPath(),null,null,true),200).get("visibility").asString());
         node(h.call("PUT",hrPath(true),toggle(0,false),id(),true),200);hidden(owner.call("GET",resultPath(),null,null,true));
         node(h.call("PUT",hrPath(true),toggle(1,true),id(),true),200);
+                var visible = node(owner.call("GET", resultPath(), null, null, true), 200);
+        assertEquals("VISIBLE", visible.get("visibility").asString());
         node(s.call("PUT",schoolPath(),toggle(1,false),id(),true),200);hidden(owner.call("GET",resultPath(),null,null,true));
     }
     @Test void revisionPreservesPublishedPointerUntilRepublished() throws Exception {
