@@ -5222,7 +5222,7 @@
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/T5ScreeningBoundary.java": "c6f520a2df7c915814fa430b16c45cfcf816c178b08507ade443f0bfb81bc314",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/TaxAssessmentEngine.java": "d8d7777e729aac0cee383a527a5b9d93216bd73f9eb86bd3996cd6b7d62f3566",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/TaxVerificationAssessmentService.java": "a03baab309e2cdb486461772c7c313ccec796eb999a3697cad59701c795fda75",
-    "src/main/java/vn/utbridora/auth/modules/cooperation/application/TermManagement.java": "48bb0c91af15c362b55ab0c6816f9446c57d5b47dbf556774e3ba00142ea5268",
+    "src/main/java/vn/utbridora/auth/modules/cooperation/application/TermManagement.java": "b4f3bc7d85a63213b039ef3bfcc95e7e534bd23e8ee69200f9fa760a2fd4577f",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/VerificationService.java": "8b940761b8e0509b72b8aab355575609f83a47514441d074da46326c42694113",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/VerificationTaxCheckService.java": "a962766b1ac839cf19bdc1778fdebd24fd3e3d20c7210cb2930650825c710fd0",
     "src/main/java/vn/utbridora/auth/modules/cooperation/application/VerificationTaxCheckWorker.java": "00592d3d49e0d8e33968a1c5a0e250442f256f9b1a519ac181a790931c005d42",
