@@ -50,7 +50,7 @@ public class PermissionManagement {
     }
     public Map<String,Object> grants(Authentication auth,String view,String kind,String search,String state,String org,int page,int size) {
         self(auth);bounds(page,size);
-        if(!Set.of("received","issued").contains(view)||kind!=null&&!KINDS.contains(kind)
+        if(view==null||!Set.of("received","issued").contains(view)||kind!=null&&!KINDS.contains(kind)
             ||state!=null&&!Set.of("effective","inactive","scheduled","blocked").contains(state)
             ||search!=null&&search.codePointCount(0,search.length())>150)throw failure(400,"SCHEMA_VALIDATION");
         if(org!=null)uuid(org);
@@ -66,7 +66,7 @@ public class PermissionManagement {
         return page(visible,page,size);
     }
     public Map<String,Object> history(Authentication auth,String kind,String id,int page,int size) {
-        self(auth);uuid(id);bounds(page,size);if(!KINDS.contains(kind))throw failure(400,"SCHEMA_VALIDATION");
+        self(auth);uuid(id);bounds(page,size);if(kind==null||!KINDS.contains(kind))throw failure(400,"SCHEMA_VALIDATION");
         boolean own=rows(auth,false).stream().anyMatch(r->id.equals(r.get("id"))&&kind.equals(r.get("kind")));
         if(!own&&!rows(auth,true).stream().anyMatch(r->id.equals(r.get("id"))&&kind.equals(r.get("kind"))))throw failure(404,"RESOURCE_NOT_FOUND");
         // Explicit action allowlist. Never return raw metadata, IPs, email payloads or arbitrary audit events.
