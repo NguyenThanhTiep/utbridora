@@ -148,6 +148,9 @@ class InternshipRuntimeIT {
         try {assertEquals("RETRY",consume(approved).outcome());assertEquals(0,count("internship_cases","placement_id",placement));assertEquals(0,count("placement_inbox","event_id",approved.eventId()));}
         finally {jdbc.execute("ALTER TABLE internship_case_projection_history DROP CHECK reject_projection");}
         assertEquals("ACK_APPLIED",consume(approved).outcome());
+                assertEquals(1, count("internship_cases", "placement_id", placement));
+        assertEquals(1, count("placement_inbox", "event_id", approved.eventId()));
+        assertEquals(1, count("internship_case_projection_history", "event_id", approved.eventId()));
     }
     @Test void cancellationBeforeFirstDeliveryCannotOpenTasksAndDelayedApprovalStaysTerminal() throws Exception {
         jdbc.update("UPDATE placements SET state='CANCELLED',version=3,cancelled_at=UTC_TIMESTAMP(6) WHERE id=?",placement);
