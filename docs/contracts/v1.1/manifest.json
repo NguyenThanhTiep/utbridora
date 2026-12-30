@@ -5153,7 +5153,7 @@
     "src/main/java/vn/utbridora/auth/freelance/FreelanceQuality.java": "d6eb084af5c1cba94694d89867e66750e78baed4e1d8c4c5d740fef4a3175279",
     "src/main/java/vn/utbridora/auth/freelance/FreelanceQualityController.java": "49eddf3e08a6acc49e78a5c1b064c2f84e8cdcb1ee25efcec83c7e63ea3234ce",
     "src/main/java/vn/utbridora/auth/freelance/FreelanceQualityInputs.java": "bf289de14291d7a978b78e33306fe8964ebb5759c5bcc9a1525a84801f219047",
-    "src/main/java/vn/utbridora/auth/freelance/FreelanceReads.java": "1f23add0115ff56957663a98541318d2fc8bd0e0222c5cbc7cc3c2df1ca5affd",
+    "src/main/java/vn/utbridora/auth/freelance/FreelanceReads.java": "c4962e27282f8754b0af4d295fae96c91dd192c0d415269bfbf26f995d39ae53",
     "src/main/java/vn/utbridora/auth/freelance/FreelanceSelection.java": "05e816580c143ebfb50a19ef1285dfba2ba717d60f0f6a1947d3608e89c746a8",
     "src/main/java/vn/utbridora/auth/freelance/FreelanceStatus.java": "1a37a96406dbdaad06b8c08d89200a82e2b547af0963d92c543cd65d53d84d3c",
     "src/main/java/vn/utbridora/auth/freelance/FreelanceStore.java": "0962c43da32e58bb5346fadc0f8cdf3e8eefd6482d8556276236dd7e33bf6e1c",
