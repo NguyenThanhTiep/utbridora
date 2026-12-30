@@ -87,7 +87,8 @@ final class FileSafetyValidator {
                 String name=entry.getName(),canonical=Normalizer.normalize(name,Normalizer.Form.NFC);var expected=entries.get(canonical);
                 if(expected==null || !name.equals(expected.name()) || !seen.add(canonical) || seen.size()>MAX_ENTRIES || entry.getMethod()!=expected.method()) invalid();
                 var body=new ByteArrayOutputStream();byte[] buffer=new byte[8192];long entrySize=0;int read;
-                boolean xml=xlsx && (name.endsWith(".xml") || name.endsWith(".rels"));
+                String lower=name.toLowerCase(Locale.ROOT);
+                boolean xml=xlsx && (lower.endsWith(".xml") || lower.endsWith(".rels"));
                 while((read=zip.read(buffer))!=-1) {
                     entrySize+=read;total+=read;
                     if(total>MAX_EXPANDED || entrySize>expected.size()) invalid();
@@ -99,7 +100,6 @@ final class FileSafetyValidator {
                 if(starts(sample,new byte[]{80,75,3,4}) || starts(sample,new byte[]{80,75,5,6}) || starts(sample,new byte[]{31,(byte)139})
                     || starts(sample,new byte[]{55,122,(byte)188,(byte)175,39,28}) || starts(sample,new byte[]{82,97,114,33})) invalid();
                 if(xlsx) {
-                    String lower=name.toLowerCase(Locale.ROOT);
                     if(lower.contains("vbaproject") || lower.startsWith("xl/externallinks/") || lower.startsWith("xl/embeddings/")) invalid();
                     if(xml) inspectXml(sample,name,maximumXmlRows);
                     workbook|=name.equals("xl/workbook.xml");worksheet|=name.startsWith("xl/worksheets/") && name.endsWith(".xml");
