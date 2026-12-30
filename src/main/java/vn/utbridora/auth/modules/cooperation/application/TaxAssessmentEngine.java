@@ -42,8 +42,13 @@ public class TaxAssessmentEngine {
         if (Boolean.FALSE.equals(validation.checksumValid()) || found != null && (found.status() == TaxpayerStatus.SUSPENDED || found.status() == TaxpayerStatus.DISSOLVED)) {
             verdict = INACTIVE_OR_INVALID; reasons.add("MST không hợp lệ hoặc trạng thái thuế không hoạt động. Cần đối chiếu minh chứng trước khi quyết định.");
         } else if (found != null && found.status() == TaxpayerStatus.ACTIVE) {
-            verdict = fields.isEmpty() ? MATCHED_ACTIVE : INFO_MISMATCH;
-            reasons.add(fields.isEmpty() ? "Thông tin tra cứu phù hợp; kết quả chỉ hỗ trợ, không thay thế quyết định của nhà trường." : "Tên hoặc địa chỉ khai báo khác dữ liệu tra cứu. Cần kiểm tra lại minh chứng.");
+            if (nameMatch == null || addressMatch == null) {
+                verdict = UNVERIFIED_OFFLINE;
+                reasons.add("Thiếu tên hoặc địa chỉ doanh nghiệp để đối chiếu tự động.");
+            } else {
+                verdict = fields.isEmpty() ? MATCHED_ACTIVE : INFO_MISMATCH;
+                reasons.add(fields.isEmpty() ? "Thông tin tra cứu phù hợp; kết quả chỉ hỗ trợ, không thay thế quyết định của nhà trường." : "Tên hoặc địa chỉ khai báo khác dữ liệu tra cứu. Cần kiểm tra lại minh chứng.");
+            }
         } else reasons.add("Chưa xác minh trực tuyến được. Vui lòng kiểm tra thủ công giấy phép/PDF đính kèm.");
         String provider = found != null ? found.provider() : result instanceof NotFound n ? n.provider() : result instanceof Unavailable u ? u.provider() : null;
         Instant checked = found != null ? found.checkedAt() : result instanceof NotFound n ? n.checkedAt() : result instanceof Unavailable u ? u.checkedAt() : clock.instant();

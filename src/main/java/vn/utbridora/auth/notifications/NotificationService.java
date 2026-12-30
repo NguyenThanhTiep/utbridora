@@ -16,13 +16,13 @@ public class NotificationService {
     public record Item(String id,String category,String title,String message,Instant createdAt,Instant readAt,long version,boolean available,String schoolOrgId,String enterpriseOrgId,String termId,String emailState){}
     public record Page(List<Item> content,String nextCursor,long unreadCount){}
     @Transactional public Page list(Authentication auth,String state,String category,String org,String term,String search,Long cursor,int limit){
-        String user=access.self(auth);if(!Set.of("all","unread","read").contains(state)||limit<1||limit>100||cursor!=null&&cursor<1||search.length()>120)throw failure(400,"SCHEMA_VALIDATION");
+        String user=access.self(auth);if(state==null||!Set.of("all","unread","read").contains(state)||limit<1||limit>100||cursor!=null&&cursor<1||search!=null&&search.length()>120)throw failure(400,"SCHEMA_VALIDATION");
         var args=new ArrayList<Object>();args.add(user);String filter=" WHERE recipient_id=?";
         if(!state.equals("all"))filter+=state.equals("unread")?" AND read_at IS NULL":" AND read_at IS NOT NULL";
-        if(!category.isBlank()){filter+=" AND category=?";args.add(category);}
+        if(category!=null&&!category.isBlank()){filter+=" AND category=?";args.add(category);}
         if(org!=null){vn.utbridora.auth.operations.WorkflowValues.uuid(org);filter+=" AND (school_org_id=? OR enterprise_org_id=?)";args.add(org);args.add(org);}
         if(term!=null){vn.utbridora.auth.operations.WorkflowValues.uuid(term);filter+=" AND term_id=?";args.add(term);}
-        if(!search.isBlank()){filter+=" AND (LOCATE(?,title)>0 OR LOCATE(?,message)>0)";args.add(search.trim());args.add(search.trim());}
+        if(search!=null&&!search.isBlank()){filter+=" AND (LOCATE(?,title)>0 OR LOCATE(?,message)>0)";args.add(search.trim());args.add(search.trim());}
         if(cursor!=null){filter+=" AND sequence<?";args.add(cursor);}args.add(limit+1);
         var rows=jdbc.queryForList("SELECT * FROM notification_center_items"+filter+" ORDER BY sequence DESC LIMIT ?",args.toArray());
         boolean more=rows.size()>limit;if(more)rows.removeLast();var items=new ArrayList<Item>();
@@ -35,7 +35,7 @@ public class NotificationService {
         var terms=jdbc.queryForList("SELECT DISTINCT t.id,t.term_code AS name FROM terms t JOIN notification_center_items n ON n.term_id=t.id WHERE n.recipient_id=? ORDER BY t.term_code,t.id",user);
         return Map.of("organizations",organizations,"terms",terms);
     }
-    long unread(String user){return jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND read_at IS NULL",Long.class,user);}
+    long unread(String user){Long value=jdbc.queryForObject("SELECT COUNT(*) FROM notification_center_items WHERE recipient_id=? AND read_at IS NULL",Long.class,user);return value==null?0L:value;}
     @Transactional public Item read(Authentication auth,String id,Long expected){
         String user=access.self(auth);vn.utbridora.auth.operations.WorkflowValues.uuid(id);var rows=jdbc.queryForList("SELECT * FROM notification_center_items WHERE id=? AND recipient_id=? FOR UPDATE",id,user);
         if(rows.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");var n=rows.getFirst();

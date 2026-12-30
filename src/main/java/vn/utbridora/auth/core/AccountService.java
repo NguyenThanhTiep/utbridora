@@ -17,7 +17,8 @@ public class AccountService {
     public AccountService(UserRepository users, PasswordEncoder encoder, AuditService audit){this.users=users;this.encoder=encoder;this.audit=audit;}
     @Transactional
     public void failedLogin(String email) {
-        users.findByEmailForUpdate(email.trim()).ifPresent(u->{
+        if(email==null) return;
+        users.findByEmailForUpdate(email.trim().toLowerCase(java.util.Locale.ROOT)).ifPresent(u->{
             if(u.status!=AccountStatus.ACTIVE) return;
             if(u.lockedUntil!=null && u.lockedUntil.isAfter(Instant.now())) return;
             u.failedAttempts++;

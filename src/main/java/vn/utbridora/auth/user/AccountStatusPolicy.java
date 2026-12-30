@@ -4,6 +4,7 @@ package vn.utbridora.auth.user;
 public final class AccountStatusPolicy {
     private AccountStatusPolicy(){}
     public static boolean adminCanTransition(AccountStatus from,AccountStatus to) {
+        if(from==null || to==null) return false;
         if(from==to) return true;
         return switch(from) {
             case PENDING_ACTIVATION -> to==AccountStatus.SUSPENDED || to==AccountStatus.DEACTIVATED;

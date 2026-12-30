@@ -96,9 +96,9 @@ public final class TabularFileReader {
                 var reader=xml(parts.get("xl/sharedStrings.xml"));StringBuilder item=null;
                 try {while(reader.hasNext()) {
                     int event=reader.next();
-                    if(event==XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("si")) item=new StringBuilder();
+                    if(event==XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("si")) {if(item!=null) throw invalid();item=new StringBuilder();}
                     else if(event==XMLStreamConstants.START_ELEMENT && reader.getLocalName().equals("t") && item!=null) item.append(reader.getElementText());
-                    else if(event==XMLStreamConstants.END_ELEMENT && reader.getLocalName().equals("si")) {strings.add(item.toString());item=null;if(strings.size()>250_000) throw invalid();}
+                    else if(event==XMLStreamConstants.END_ELEMENT && reader.getLocalName().equals("si")) {if(item==null) throw invalid();strings.add(item.toString());item=null;if(strings.size()>250_000) throw invalid();}
                 }} finally {reader.close();}
             }
             var rows=new ArrayList<List<Cell>>();List<Cell> row=null;int col=-1;String type=null,value=null;boolean formula=false;StringBuilder inline=null;

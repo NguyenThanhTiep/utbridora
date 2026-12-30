@@ -15,7 +15,7 @@ public final class AdvisoryPolicy {
         if(inputs.size()>5000 || inputs.stream().map(x->x.entry().studentUserId()).distinct().count()!=inputs.size()) throw new IllegalArgumentException("Invalid advisory population");
         var sorted=inputs.stream().sorted(Comparator.<Unranked,Integer>comparing(x->x.cosine()==null?1:0)
             .thenComparing(x->x.cosine()==null?BigDecimal.ZERO:score(x.cosine()),Comparator.reverseOrder())
-            .thenComparing(Unranked::fitScore,Comparator.reverseOrder()).thenComparing(x->x.entry().studentUserId())).toList();
+            .thenComparing(Unranked::fitScore,Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(x->x.entry().studentUserId())).toList();
         var rows=new ArrayList<Item>();
         for(var x:sorted) {int pos=rows.size()+1;boolean scored=x.cosine()!=null;var e=x.entry();
             rows.add(new Item(e.studentUserId(),e.profileSnapshotId(),e.profileVersion(),e.relevantHash(),"MATCH",x.fitScore(),pos,scored?pos:null,scored?score(x.cosine()):null,scored?"SCORED":"INPUT_TOO_LARGE".equals(x.reason())?"INPUT_TOO_LARGE":"NO_CONTENT",scored?Boolean.TRUE.equals(x.limited()):null,scored?null:x.reason()));

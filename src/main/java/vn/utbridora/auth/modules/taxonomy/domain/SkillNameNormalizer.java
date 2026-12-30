@@ -14,9 +14,10 @@ public final class SkillNameNormalizer {
 
     public static String normalize(String value) {
         if (value == null) throw new IllegalArgumentException("Skill name is required");
-        return Normalizer.normalize(value, Normalizer.Form.NFKC)
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFKC)
+            .replaceAll("[\\s\\p{Z}\\u2028\\u2029]+", " ")
             .trim()
-            .replaceAll("\\s+", " ")
             .toLowerCase(Locale.ROOT);
+        return normalized.length() > 128 ? normalized.substring(0, 128) : normalized;
     }
 }

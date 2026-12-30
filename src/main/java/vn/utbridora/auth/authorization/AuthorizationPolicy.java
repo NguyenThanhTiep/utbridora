@@ -41,7 +41,7 @@ public class AuthorizationPolicy {
     /** Current Core authority held through an internal business transaction's commit. */
     @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
     public boolean holdOrganization(Authentication auth,String organizationId,Role role,String permission) {
-        if(!(auth!=null && auth.getPrincipal() instanceof AppPrincipal p) || role==null || role==Role.ADMIN) return false;
+        if(!(auth!=null && auth.isAuthenticated() && auth.getPrincipal() instanceof AppPrincipal p) || role==null || role==Role.ADMIN) return false;
         if(emergency!=null&&emergency.denied(p.userId(),organizationId,null))return false;
         boolean granted=!entityManager.createNativeQuery("SELECT m.id FROM memberships m JOIN users u ON u.id=m.user_id JOIN organizations o ON o.id=m.organization_id JOIN role_permissions rp ON rp.role=m.role WHERE u.id=?1 AND u.status='ACTIVE' AND u.security_version=?2 AND m.organization_id=?3 AND m.role=?4 AND m.active=true AND o.status='VERIFIED' AND o.type=?5 AND rp.permission_code=?6 FOR SHARE",String.class)
             .setParameter(1,p.userId()).setParameter(2,p.securityVersion()).setParameter(3,organizationId).setParameter(4,role.name())

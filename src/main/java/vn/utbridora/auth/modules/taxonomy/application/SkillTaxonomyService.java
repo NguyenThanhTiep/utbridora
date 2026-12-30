@@ -299,6 +299,7 @@ public class SkillTaxonomyService implements SkillTaxonomyPort {
     }
 
     private void requireActor(AppPrincipal actor) {
+        if (actor == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
         access.requireReader(actor);
     }
 
