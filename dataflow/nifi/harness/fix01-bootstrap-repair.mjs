@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+const {api}=await import('./flow-api.mjs?v='+Date.now());
+export async function run(ctx){assert(ctx.fixMode);const a=api(ctx),id=a.state.processors['005'],before=await a.view(id);assert.equal(before.component.state,'STOPPED');const old=before.component.config.properties;
+ const after=await a.configure(id,{'Authorization':old.Authorization},{sensitiveDynamicPropertyNames:['Authorization']});assert.equal(after.component.config.descriptors.Authorization.sensitive,true);assert.deepEqual(after.component.config.properties,old);
+ const relationshipOnly=await a.configure(id,{});assert.equal(relationshipOnly.component.config.descriptors.Authorization.sensitive,true,'No-value updates must preserve sensitive dynamic properties');
+ const proof=[];for(const[key,id]of Object.entries(a.state.processors)){const e=await a.view(id);assert.equal(e.component.state,'STOPPED');assert.equal(e.component.validationStatus,'VALID',key+': '+JSON.stringify(e.component.validationErrors));proof.push({key,state:e.component.state,validation:e.component.validationStatus});}
+ ctx.save('bootstrap-sensitivity-repair.json',{at:new Date().toISOString(),beforeSensitive:before.component.config.descriptors.Authorization.sensitive,afterSensitive:true,requestField:'ProcessorConfigDTO.sensitiveDynamicPropertyNames',propertiesChanged:false,processors:proof});return{status:'PASS_CONFIG_ONLY_SENSITIVITY_REPAIR',propertiesChanged:false,ready:proof.length};}

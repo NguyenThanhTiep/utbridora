@@ -1,0 +1,2603 @@
+{
+  "flowContents": {
+    "identifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+    "instanceIdentifier": "bb557950-01a2-1000-a143-4346d2707a77",
+    "name": "PG-02 Delivery ACK and Bounded Retry",
+    "comments": "PG02 / P05 / G3B.2A technical verification only. Six processors007/011/012/013/014/018. ACKcapture4097/businesslimit4096, strict ASCII/media/schema/binding/currentattempt, max3sends, no409/429retry. Original retained; no backend/MySQL proof. See README and G3B.2A reports.",
+    "position": {
+      "x": 400,
+      "y": 250
+    },
+    "processGroups": [],
+    "remoteProcessGroups": [],
+    "processors": [
+      {
+        "identifier": "c25c6b74-66b0-3fce-9662-fed06f462504",
+        "instanceIdentifier": "bb557aa5-01a2-1000-3d1a-13b1d83a2ba9",
+        "name": "DF-PROC-012 UpdateAttribute",
+        "comments": "",
+        "position": {
+          "x": 1600,
+          "y": 180
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "df.ack.manifestShape": "${'df.receipt':replaceNull(''):matches('^[\\\\x09\\\\x0a\\\\x0d ]*\\\\{(?=[\\\\s\\\\S]*\"kind\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"state\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"connectionId\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"runId\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"recordCount\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"expectedChunks\"[\\\\x09\\\\x0a\\\\x0d ]*:)[\\\\x09\\\\x0a\\\\x0d ]*(?:\"kind\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"MANIFEST_CHECK\"|\"state\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"VALIDATED\"|\"connectionId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"runId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"recordCount\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"expectedChunks\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2}))(?:[\\\\x09\\\\x0a\\\\x0d ]*,[\\\\x09\\\\x0a\\\\x0d ]*(?:\"kind\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"MANIFEST_CHECK\"|\"state\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"VALIDATED\"|\"connectionId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"runId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"recordCount\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"expectedChunks\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2}))){5}[\\\\x09\\\\x0a\\\\x0d ]*\\\\}[\\\\x09\\\\x0a\\\\x0d ]*$')}",
+          "df.ack.chunkSeq": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.chunkSeq'):replaceNull('')}",
+          "df.ack.chunkKey": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.chunkKey'):replaceNull('')}",
+          "Store State": "Do not store state",
+          "Delete Attributes Expression": null,
+          "df.ack.kind": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.kind'):replaceNull('')}",
+          "df.ack.terminalCount": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.terminalCount'):replaceNull('')}",
+          "df.ack.checkedTx": "${'invokehttp.tx.id':replaceNull('')}",
+          "df.ack.invalid": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.invalid'):replaceNull('')}",
+          "df.ack.encoding": "${literal(${allMatchingAttributes('(?i)^df[.]http[.]response[.]content-encoding$'):join(',')}):replaceNull(''):matches('(?i)^(?:identity)?$')}",
+          "df.ack.runId": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.runId'):replaceNull('')}",
+          "Cache Value Lookup Cache Size": "100",
+          "df.ack.recordCount": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.recordCount'):replaceNull('')}",
+          "df.ack.expectedChunks": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.expectedChunks'):replaceNull('')}",
+          "Stateful Variables Initial Value": null,
+          "df.ack.runState": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.runState'):replaceNull('')}",
+          "df.ack.media": "${literal(${allMatchingAttributes('(?i)^df[.]http[.]response[.]content-type$'):join(',')}):replaceNull(''):matches('(?i)^application/json[ \\\\t]*(?:;[ \\\\t]*charset[ \\\\t]*=[ \\\\t]*(?:utf-8|\"utf-8\")[ \\\\t]*)?$')}",
+          "df.ack.chunkShape": "${'df.receipt':replaceNull(''):matches('^[\\\\x09\\\\x0a\\\\x0d ]*\\\\{(?=[\\\\s\\\\S]*\"receiptId\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"kind\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"connectionId\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"runId\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"chunkSeq\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"chunkKey\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"state\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"terminalCount\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"accepted\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"duplicate\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"invalid\"[\\\\x09\\\\x0a\\\\x0d ]*:)(?=[\\\\s\\\\S]*\"runState\"[\\\\x09\\\\x0a\\\\x0d ]*:)[\\\\x09\\\\x0a\\\\x0d ]*(?:\"receiptId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"kind\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"CHUNK\"|\"connectionId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"runId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"chunkSeq\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"chunkKey\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"state\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"COMMITTED\"|\"terminalCount\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"accepted\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"duplicate\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"invalid\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"runState\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"(?:PARTIAL|COMPLETE)\")(?:[\\\\x09\\\\x0a\\\\x0d ]*,[\\\\x09\\\\x0a\\\\x0d ]*(?:\"receiptId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"kind\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"CHUNK\"|\"connectionId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"runId\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"chunkSeq\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"chunkKey\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\"|\"state\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"COMMITTED\"|\"terminalCount\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"accepted\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"duplicate\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"invalid\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*(?:0|[1-9][0-9]{0,2})|\"runState\"[\\\\x09\\\\x0a\\\\x0d ]*:[\\\\x09\\\\x0a\\\\x0d ]*\"(?:PARTIAL|COMPLETE)\")){11}[\\\\x09\\\\x0a\\\\x0d ]*\\\\}[\\\\x09\\\\x0a\\\\x0d ]*$')}",
+          "df.ack.receiptId": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.receiptId'):replaceNull('')}",
+          "df.ack.length": "${'df.receipt':replaceNull(''):length()}",
+          "df.ack.accepted": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.accepted'):replaceNull('')}",
+          "df.ack.checkedCounter": "${'df.http.retries':replaceNull('')}",
+          "df.ack.connectionId": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.connectionId'):replaceNull('')}",
+          "df.ack.duplicate": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.duplicate'):replaceNull('')}",
+          "df.ack.state": "${'df.receipt':replaceNull(''):isJson():ifElse(${'df.receipt':replaceNull('')},'{}'):jsonPath('$.state'):replaceNull('')}",
+          "df.ack.ascii": "${'df.receipt':replaceNull(''):matches('^[\\\\x09\\\\x0A\\\\x0D\\\\x20-\\\\x7E]*$')}"
+        },
+        "propertyDescriptors": {
+          "df.ack.manifestShape": {
+            "name": "df.ack.manifestShape",
+            "displayName": "df.ack.manifestShape",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.chunkSeq": {
+            "name": "df.ack.chunkSeq",
+            "displayName": "df.ack.chunkSeq",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.chunkKey": {
+            "name": "df.ack.chunkKey",
+            "displayName": "df.ack.chunkKey",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Store State": {
+            "name": "Store State",
+            "displayName": "Store State",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Delete Attributes Expression": {
+            "name": "Delete Attributes Expression",
+            "displayName": "Delete Attributes Expression",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "df.ack.kind": {
+            "name": "df.ack.kind",
+            "displayName": "df.ack.kind",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.terminalCount": {
+            "name": "df.ack.terminalCount",
+            "displayName": "df.ack.terminalCount",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.checkedTx": {
+            "name": "df.ack.checkedTx",
+            "displayName": "df.ack.checkedTx",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.invalid": {
+            "name": "df.ack.invalid",
+            "displayName": "df.ack.invalid",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.encoding": {
+            "name": "df.ack.encoding",
+            "displayName": "df.ack.encoding",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.runId": {
+            "name": "df.ack.runId",
+            "displayName": "df.ack.runId",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Cache Value Lookup Cache Size": {
+            "name": "Cache Value Lookup Cache Size",
+            "displayName": "Cache Value Lookup Cache Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "df.ack.recordCount": {
+            "name": "df.ack.recordCount",
+            "displayName": "df.ack.recordCount",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.expectedChunks": {
+            "name": "df.ack.expectedChunks",
+            "displayName": "df.ack.expectedChunks",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Stateful Variables Initial Value": {
+            "name": "Stateful Variables Initial Value",
+            "displayName": "Stateful Variables Initial Value",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "df.ack.runState": {
+            "name": "df.ack.runState",
+            "displayName": "df.ack.runState",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.media": {
+            "name": "df.ack.media",
+            "displayName": "df.ack.media",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.chunkShape": {
+            "name": "df.ack.chunkShape",
+            "displayName": "df.ack.chunkShape",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.receiptId": {
+            "name": "df.ack.receiptId",
+            "displayName": "df.ack.receiptId",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.length": {
+            "name": "df.ack.length",
+            "displayName": "df.ack.length",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.accepted": {
+            "name": "df.ack.accepted",
+            "displayName": "df.ack.accepted",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.checkedCounter": {
+            "name": "df.ack.checkedCounter",
+            "displayName": "df.ack.checkedCounter",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.connectionId": {
+            "name": "df.ack.connectionId",
+            "displayName": "df.ack.connectionId",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.duplicate": {
+            "name": "df.ack.duplicate",
+            "displayName": "df.ack.duplicate",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.state": {
+            "name": "df.ack.state",
+            "displayName": "df.ack.state",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "df.ack.ascii": {
+            "name": "df.ack.ascii",
+            "displayName": "df.ack.ascii",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "5 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "0108c0f3-6512-3dd1-87e1-73b6426879cc",
+        "instanceIdentifier": "bb5579bc-01a2-1000-effa-1247b63c691a",
+        "name": "DF-PROC-007 InvokeHTTP",
+        "comments": "",
+        "position": {
+          "x": 300,
+          "y": 180
+        },
+        "type": "org.apache.nifi.processors.standard.InvokeHTTP",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "Request Content-Encoding": "DISABLED",
+          "X-Run-Id": "${'df.expected.runId'}",
+          "X-Connection-Id": "${'df.expected.connectionId'}",
+          "Idempotency-Key": "${'df.expected.runId'}",
+          "Accept-Encoding": "identity",
+          "Request Multipart Form-Data Filename Enabled": "true",
+          "Request Chunked Transfer-Encoding Enabled": "false",
+          "Response Header Request Attributes Prefix": "df.http.response.",
+          "X-Delivery-Mode": "MANIFEST_CHECK",
+          "Proxy Configuration Service": null,
+          "HTTP/2 Disabled": "True",
+          "Connection Timeout": "5 sec",
+          "Response Cookie Strategy": "DISABLED",
+          "Authorization": "#{DF_SERVICE_AUTH_HEADER}",
+          "Socket Read Timeout": "5 sec",
+          "Socket Idle Connections": "5",
+          "Request Body Enabled": "true",
+          "OAuth2 Access Token Refresh Strategy": "ON_TOKEN_EXPIRATION",
+          "HTTP URL": "#{DF_API010_URL}",
+          "Request OAuth2 Access Token Provider": null,
+          "Socket Idle Timeout": "5 mins",
+          "Response Redirects Enabled": "False",
+          "Accept": "application/json",
+          "X-Correlation-Id": "${'df.config.correlation'}",
+          "Socket Write Timeout": "5 sec",
+          "Request Header Attributes Pattern": "^$",
+          "Response FlowFile Naming Strategy": "RANDOM",
+          "Response Cache Enabled": "false",
+          "Request Date Header Enabled": "True",
+          "Request Failure Penalization Enabled": "false",
+          "Response Body Attribute Size": "4097",
+          "SSL Context Service": "b560c8fa-b87a-3662-9122-c247bc43c975",
+          "Response Generation Required": "false",
+          "Request User-Agent": null,
+          "Response Header Request Attributes Enabled": "true",
+          "HTTP Method": "POST",
+          "Request Username": null,
+          "Request Content-Type": "application/json",
+          "Response Body Attribute Name": "df.receipt",
+          "Request Digest Authentication Enabled": "false",
+          "Request Multipart Form-Data Name": null,
+          "Response Cache Size": "10MB",
+          "Response Body Ignored": "false"
+        },
+        "propertyDescriptors": {
+          "Request Content-Encoding": {
+            "name": "Request Content-Encoding",
+            "displayName": "Request Content-Encoding",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "X-Run-Id": {
+            "name": "X-Run-Id",
+            "displayName": "X-Run-Id",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "X-Connection-Id": {
+            "name": "X-Connection-Id",
+            "displayName": "X-Connection-Id",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Idempotency-Key": {
+            "name": "Idempotency-Key",
+            "displayName": "Idempotency-Key",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Accept-Encoding": {
+            "name": "Accept-Encoding",
+            "displayName": "Accept-Encoding",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Request Multipart Form-Data Filename Enabled": {
+            "name": "Request Multipart Form-Data Filename Enabled",
+            "displayName": "Request Multipart Form-Data Filename Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Chunked Transfer-Encoding Enabled": {
+            "name": "Request Chunked Transfer-Encoding Enabled",
+            "displayName": "Request Chunked Transfer-Encoding Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Header Request Attributes Prefix": {
+            "name": "Response Header Request Attributes Prefix",
+            "displayName": "Response Header Request Attributes Prefix",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "X-Delivery-Mode": {
+            "name": "X-Delivery-Mode",
+            "displayName": "X-Delivery-Mode",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Proxy Configuration Service": {
+            "name": "Proxy Configuration Service",
+            "displayName": "Proxy Configuration Service",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "HTTP/2 Disabled": {
+            "name": "HTTP/2 Disabled",
+            "displayName": "HTTP/2 Disabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Connection Timeout": {
+            "name": "Connection Timeout",
+            "displayName": "Connection Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Cookie Strategy": {
+            "name": "Response Cookie Strategy",
+            "displayName": "Response Cookie Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Authorization": {
+            "name": "Authorization",
+            "displayName": "Authorization",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": true
+          },
+          "Request Password": {
+            "name": "Request Password",
+            "displayName": "Request Password",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": false
+          },
+          "Socket Read Timeout": {
+            "name": "Socket Read Timeout",
+            "displayName": "Socket Read Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Socket Idle Connections": {
+            "name": "Socket Idle Connections",
+            "displayName": "Socket Idle Connections",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Body Enabled": {
+            "name": "Request Body Enabled",
+            "displayName": "Request Body Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "OAuth2 Access Token Refresh Strategy": {
+            "name": "OAuth2 Access Token Refresh Strategy",
+            "displayName": "OAuth2 Access Token Refresh Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "HTTP URL": {
+            "name": "HTTP URL",
+            "displayName": "HTTP URL",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request OAuth2 Access Token Provider": {
+            "name": "Request OAuth2 Access Token Provider",
+            "displayName": "Request OAuth2 Access Token Provider",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Socket Idle Timeout": {
+            "name": "Socket Idle Timeout",
+            "displayName": "Socket Idle Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Redirects Enabled": {
+            "name": "Response Redirects Enabled",
+            "displayName": "Response Redirects Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Accept": {
+            "name": "Accept",
+            "displayName": "Accept",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "X-Correlation-Id": {
+            "name": "X-Correlation-Id",
+            "displayName": "X-Correlation-Id",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Socket Write Timeout": {
+            "name": "Socket Write Timeout",
+            "displayName": "Socket Write Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Header Attributes Pattern": {
+            "name": "Request Header Attributes Pattern",
+            "displayName": "Request Header Attributes Pattern",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response FlowFile Naming Strategy": {
+            "name": "Response FlowFile Naming Strategy",
+            "displayName": "Response FlowFile Naming Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Cache Enabled": {
+            "name": "Response Cache Enabled",
+            "displayName": "Response Cache Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Date Header Enabled": {
+            "name": "Request Date Header Enabled",
+            "displayName": "Request Date Header Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Failure Penalization Enabled": {
+            "name": "Request Failure Penalization Enabled",
+            "displayName": "Request Failure Penalization Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Body Attribute Size": {
+            "name": "Response Body Attribute Size",
+            "displayName": "Response Body Attribute Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "SSL Context Service": {
+            "name": "SSL Context Service",
+            "displayName": "SSL Context Service",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Generation Required": {
+            "name": "Response Generation Required",
+            "displayName": "Response Generation Required",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request User-Agent": {
+            "name": "Request User-Agent",
+            "displayName": "Request User-Agent",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Header Request Attributes Enabled": {
+            "name": "Response Header Request Attributes Enabled",
+            "displayName": "Response Header Request Attributes Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "HTTP Method": {
+            "name": "HTTP Method",
+            "displayName": "HTTP Method",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Username": {
+            "name": "Request Username",
+            "displayName": "Request Username",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Content-Type": {
+            "name": "Request Content-Type",
+            "displayName": "Request Content-Type",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Body Attribute Name": {
+            "name": "Response Body Attribute Name",
+            "displayName": "Response Body Attribute Name",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Digest Authentication Enabled": {
+            "name": "Request Digest Authentication Enabled",
+            "displayName": "Request Digest Authentication Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Multipart Form-Data Name": {
+            "name": "Request Multipart Form-Data Name",
+            "displayName": "Request Multipart Form-Data Name",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Cache Size": {
+            "name": "Response Cache Size",
+            "displayName": "Response Cache Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Body Ignored": {
+            "name": "Response Body Ignored",
+            "displayName": "Response Body Ignored",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "5 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "Response"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "b3e4deac-2385-3cb0-9837-abcbcc730bcf",
+        "instanceIdentifier": "bb557b63-01a2-1000-b2fe-2434d812f5ad",
+        "name": "DF-PROC-018 UpdateAttribute",
+        "comments": "",
+        "position": {
+          "x": 1600,
+          "y": 630
+        },
+        "type": "org.apache.nifi.processors.attributes.UpdateAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-update-attribute-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "Delete Attributes Expression": "^(df[.]receipt|df[.]ack[.].*|invokehttp[.].*|df[.]http[.]response[.].*)$",
+          "Store State": "Do not store state",
+          "df.dispatch.counter": "${'df.http.retries':replaceNull('')}",
+          "Cache Value Lookup Cache Size": "100",
+          "Stateful Variables Initial Value": null
+        },
+        "propertyDescriptors": {
+          "Delete Attributes Expression": {
+            "name": "Delete Attributes Expression",
+            "displayName": "Delete Attributes Expression",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Store State": {
+            "name": "Store State",
+            "displayName": "Store State",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "df.dispatch.counter": {
+            "name": "df.dispatch.counter",
+            "displayName": "df.dispatch.counter",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Cache Value Lookup Cache Size": {
+            "name": "Cache Value Lookup Cache Size",
+            "displayName": "Cache Value Lookup Cache Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Stateful Variables Initial Value": {
+            "name": "Stateful Variables Initial Value",
+            "displayName": "Stateful Variables Initial Value",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "5 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "ff8254cc-03bc-38d9-a136-6f254905851d",
+        "instanceIdentifier": "bb557a6b-01a2-1000-5fc6-e29234b6bccb",
+        "name": "DF-PROC-011 InvokeHTTP",
+        "comments": "",
+        "position": {
+          "x": 950,
+          "y": 180
+        },
+        "type": "org.apache.nifi.processors.standard.InvokeHTTP",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "Request Content-Encoding": "DISABLED",
+          "X-Run-Id": "${'df.expected.runId'}",
+          "X-Connection-Id": "${'df.expected.connectionId'}",
+          "Idempotency-Key": "${'df.chunk.key'}",
+          "Accept-Encoding": "identity",
+          "Request Multipart Form-Data Filename Enabled": "true",
+          "Request Chunked Transfer-Encoding Enabled": "false",
+          "Response Header Request Attributes Prefix": "df.http.response.",
+          "X-Delivery-Mode": "CHUNK",
+          "Proxy Configuration Service": null,
+          "HTTP/2 Disabled": "True",
+          "Connection Timeout": "5 sec",
+          "Response Cookie Strategy": "DISABLED",
+          "Authorization": "#{DF_SERVICE_AUTH_HEADER}",
+          "Socket Read Timeout": "5 sec",
+          "Socket Idle Connections": "5",
+          "Request Body Enabled": "true",
+          "OAuth2 Access Token Refresh Strategy": "ON_TOKEN_EXPIRATION",
+          "HTTP URL": "#{DF_API010_URL}",
+          "Request OAuth2 Access Token Provider": null,
+          "X-Chunk-Seq": "${'df.chunk.seq'}",
+          "Socket Idle Timeout": "5 mins",
+          "Response Redirects Enabled": "False",
+          "Accept": "application/json",
+          "X-Correlation-Id": "${'df.config.correlation'}",
+          "Socket Write Timeout": "5 sec",
+          "Request Header Attributes Pattern": "^$",
+          "Response FlowFile Naming Strategy": "RANDOM",
+          "Response Cache Enabled": "false",
+          "Request Date Header Enabled": "True",
+          "Request Failure Penalization Enabled": "false",
+          "Response Body Attribute Size": "4097",
+          "SSL Context Service": "b560c8fa-b87a-3662-9122-c247bc43c975",
+          "Response Generation Required": "false",
+          "Request User-Agent": null,
+          "Response Header Request Attributes Enabled": "true",
+          "HTTP Method": "POST",
+          "Request Username": null,
+          "Request Content-Type": "application/json",
+          "Response Body Attribute Name": "df.receipt",
+          "Request Digest Authentication Enabled": "false",
+          "Request Multipart Form-Data Name": null,
+          "Response Cache Size": "10MB",
+          "Response Body Ignored": "false"
+        },
+        "propertyDescriptors": {
+          "Request Content-Encoding": {
+            "name": "Request Content-Encoding",
+            "displayName": "Request Content-Encoding",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "X-Run-Id": {
+            "name": "X-Run-Id",
+            "displayName": "X-Run-Id",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "X-Connection-Id": {
+            "name": "X-Connection-Id",
+            "displayName": "X-Connection-Id",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Idempotency-Key": {
+            "name": "Idempotency-Key",
+            "displayName": "Idempotency-Key",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Accept-Encoding": {
+            "name": "Accept-Encoding",
+            "displayName": "Accept-Encoding",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Request Multipart Form-Data Filename Enabled": {
+            "name": "Request Multipart Form-Data Filename Enabled",
+            "displayName": "Request Multipart Form-Data Filename Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Chunked Transfer-Encoding Enabled": {
+            "name": "Request Chunked Transfer-Encoding Enabled",
+            "displayName": "Request Chunked Transfer-Encoding Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Header Request Attributes Prefix": {
+            "name": "Response Header Request Attributes Prefix",
+            "displayName": "Response Header Request Attributes Prefix",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "X-Delivery-Mode": {
+            "name": "X-Delivery-Mode",
+            "displayName": "X-Delivery-Mode",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Proxy Configuration Service": {
+            "name": "Proxy Configuration Service",
+            "displayName": "Proxy Configuration Service",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "HTTP/2 Disabled": {
+            "name": "HTTP/2 Disabled",
+            "displayName": "HTTP/2 Disabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Connection Timeout": {
+            "name": "Connection Timeout",
+            "displayName": "Connection Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Cookie Strategy": {
+            "name": "Response Cookie Strategy",
+            "displayName": "Response Cookie Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Authorization": {
+            "name": "Authorization",
+            "displayName": "Authorization",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": true
+          },
+          "Request Password": {
+            "name": "Request Password",
+            "displayName": "Request Password",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": false
+          },
+          "Socket Read Timeout": {
+            "name": "Socket Read Timeout",
+            "displayName": "Socket Read Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Socket Idle Connections": {
+            "name": "Socket Idle Connections",
+            "displayName": "Socket Idle Connections",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Body Enabled": {
+            "name": "Request Body Enabled",
+            "displayName": "Request Body Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "OAuth2 Access Token Refresh Strategy": {
+            "name": "OAuth2 Access Token Refresh Strategy",
+            "displayName": "OAuth2 Access Token Refresh Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "HTTP URL": {
+            "name": "HTTP URL",
+            "displayName": "HTTP URL",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request OAuth2 Access Token Provider": {
+            "name": "Request OAuth2 Access Token Provider",
+            "displayName": "Request OAuth2 Access Token Provider",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "X-Chunk-Seq": {
+            "name": "X-Chunk-Seq",
+            "displayName": "X-Chunk-Seq",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Socket Idle Timeout": {
+            "name": "Socket Idle Timeout",
+            "displayName": "Socket Idle Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Redirects Enabled": {
+            "name": "Response Redirects Enabled",
+            "displayName": "Response Redirects Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Accept": {
+            "name": "Accept",
+            "displayName": "Accept",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "X-Correlation-Id": {
+            "name": "X-Correlation-Id",
+            "displayName": "X-Correlation-Id",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Socket Write Timeout": {
+            "name": "Socket Write Timeout",
+            "displayName": "Socket Write Timeout",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Header Attributes Pattern": {
+            "name": "Request Header Attributes Pattern",
+            "displayName": "Request Header Attributes Pattern",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response FlowFile Naming Strategy": {
+            "name": "Response FlowFile Naming Strategy",
+            "displayName": "Response FlowFile Naming Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Cache Enabled": {
+            "name": "Response Cache Enabled",
+            "displayName": "Response Cache Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Date Header Enabled": {
+            "name": "Request Date Header Enabled",
+            "displayName": "Request Date Header Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Failure Penalization Enabled": {
+            "name": "Request Failure Penalization Enabled",
+            "displayName": "Request Failure Penalization Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Body Attribute Size": {
+            "name": "Response Body Attribute Size",
+            "displayName": "Response Body Attribute Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "SSL Context Service": {
+            "name": "SSL Context Service",
+            "displayName": "SSL Context Service",
+            "identifiesControllerService": true,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Generation Required": {
+            "name": "Response Generation Required",
+            "displayName": "Response Generation Required",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request User-Agent": {
+            "name": "Request User-Agent",
+            "displayName": "Request User-Agent",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Header Request Attributes Enabled": {
+            "name": "Response Header Request Attributes Enabled",
+            "displayName": "Response Header Request Attributes Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "HTTP Method": {
+            "name": "HTTP Method",
+            "displayName": "HTTP Method",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Username": {
+            "name": "Request Username",
+            "displayName": "Request Username",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Content-Type": {
+            "name": "Request Content-Type",
+            "displayName": "Request Content-Type",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Body Attribute Name": {
+            "name": "Response Body Attribute Name",
+            "displayName": "Response Body Attribute Name",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Digest Authentication Enabled": {
+            "name": "Request Digest Authentication Enabled",
+            "displayName": "Request Digest Authentication Enabled",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Request Multipart Form-Data Name": {
+            "name": "Request Multipart Form-Data Name",
+            "displayName": "Request Multipart Form-Data Name",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Cache Size": {
+            "name": "Response Cache Size",
+            "displayName": "Response Cache Size",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Response Body Ignored": {
+            "name": "Response Body Ignored",
+            "displayName": "Response Body Ignored",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "5 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [
+          "Response"
+        ],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+        "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80",
+        "name": "DF-PROC-014 RetryFlowFile",
+        "comments": "",
+        "position": {
+          "x": 950,
+          "y": 630
+        },
+        "type": "org.apache.nifi.processors.standard.RetryFlowFile",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "df.http.attempts.used": "3",
+          "Reuse Mode": "fail",
+          "df.error.code": "RETRY_EXHAUSTED",
+          "Retry Attribute": "df.http.retries",
+          "Penalize Retries": "true",
+          "Fail on Nonnumerical Overwrite": "true",
+          "Maximum Retries": "2",
+          "df.http.exhausted": "true"
+        },
+        "propertyDescriptors": {
+          "df.http.attempts.used": {
+            "name": "df.http.attempts.used",
+            "displayName": "df.http.attempts.used",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Reuse Mode": {
+            "name": "Reuse Mode",
+            "displayName": "Reuse Mode",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "df.error.code": {
+            "name": "df.error.code",
+            "displayName": "df.error.code",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Retry Attribute": {
+            "name": "Retry Attribute",
+            "displayName": "Retry Attribute",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Penalize Retries": {
+            "name": "Penalize Retries",
+            "displayName": "Penalize Retries",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Fail on Nonnumerical Overwrite": {
+            "name": "Fail on Nonnumerical Overwrite",
+            "displayName": "Fail on Nonnumerical Overwrite",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Maximum Retries": {
+            "name": "Maximum Retries",
+            "displayName": "Maximum Retries",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "df.http.exhausted": {
+            "name": "df.http.exhausted",
+            "displayName": "df.http.exhausted",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "5 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 0,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+        "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3",
+        "name": "DF-PROC-013 RouteOnAttribute",
+        "comments": "",
+        "position": {
+          "x": 300,
+          "y": 630
+        },
+        "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-standard-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "manifest_ack_valid_nonempty": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'invokehttp.status.code':replaceNull(''):equals('200')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})}):and(${'df.ack.media':replaceNull(''):equals('true'):and(${'df.ack.encoding':replaceNull(''):equals('true')}):and(${'df.ack.ascii':replaceNull(''):equals('true')}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():le(4096)})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('MANIFEST')}):and(${'df.ack.manifestShape':replaceNull(''):equals('true')}):and(${'df.ack.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.expectedChunks':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)})}",
+          "chunk_retry": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():lt(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.stage':replaceNull(''):equals('CHUNK')})}",
+          "chunk_send": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not():not()}):and(${'df.ack.checkedCounter':replaceNull(''):isEmpty()}):and(${'df.stage':replaceNull(''):equals('CHUNK')}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.config.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.runId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.key':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.chunk.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.chunk.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():multiply(20)})}):and(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():ge(0)}):and(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():lt(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber()})}):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():le(20)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)}):ge(20):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():equals(20)}):or(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)}):lt(20):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)})})})})}):and(${'fragment.index':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'fragment.index':replaceNull('')},'-999'):toNumber():equals(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber()})}):and(${'fragment.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'fragment.count':replaceNull('')},'-999'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber()})})})}",
+          "contract_error": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('MANIFEST'):or(${'df.stage':replaceNull(''):equals('CHUNK')})}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'invokehttp.status.code':replaceNull(''):equals('200')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})}):and(${'df.ack.media':replaceNull(''):equals('true'):and(${'df.ack.encoding':replaceNull(''):equals('true')}):and(${'df.ack.ascii':replaceNull(''):equals('true')}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():le(4096)})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('MANIFEST')}):and(${'df.ack.manifestShape':replaceNull(''):equals('true')}):and(${'df.ack.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.expectedChunks':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'invokehttp.status.code':replaceNull(''):equals('200')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})}):and(${'df.ack.media':replaceNull(''):equals('true'):and(${'df.ack.encoding':replaceNull(''):equals('true')}):and(${'df.ack.ascii':replaceNull(''):equals('true')}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():le(4096)})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('MANIFEST')}):and(${'df.ack.manifestShape':replaceNull(''):equals('true')}):and(${'df.ack.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.expectedChunks':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)})}):or(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'invokehttp.status.code':replaceNull(''):equals('200')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})}):and(${'df.ack.media':replaceNull(''):equals('true'):and(${'df.ack.encoding':replaceNull(''):equals('true')}):and(${'df.ack.ascii':replaceNull(''):equals('true')}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():le(4096)})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('CHUNK')}):and(${'df.ack.chunkShape':replaceNull(''):equals('true')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.config.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.runId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.key':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.chunk.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.chunk.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():multiply(20)})}):and(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():ge(0)}):and(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():lt(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber()})}):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():le(20)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)}):ge(20):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():equals(20)}):or(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)}):lt(20):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)})})})})}):and(${'fragment.index':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'fragment.index':replaceNull('')},'-999'):toNumber():equals(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber()})}):and(${'fragment.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'fragment.count':replaceNull('')},'-999'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber()})})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.chunk.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.chunk.connectionId':replaceNull('')})}):and(${'df.ack.chunkSeq':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.chunk.seq':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.chunkKey':replaceNull(''):equals(${'df.chunk.key':replaceNull('')})}):and(${'df.ack.state':replaceNull(''):equals('COMMITTED')}):and(${'df.ack.terminalCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'record.count':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.accepted':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.ack.duplicate':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.ack.invalid':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.ack.accepted':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():plus(${'df.ack.duplicate':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()}):plus(${'df.ack.invalid':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()}):equals(${'record.count':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.runState':replaceNull(''):equals('PARTIAL'):or(${'df.ack.runState':replaceNull(''):equals('COMPLETE')})})}):not()})}",
+          "raw_retry": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():lt(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.stage':replaceNull(''):equals('RAW')})}",
+          "Routing Strategy": "Route to Property name",
+          "raw_contract_error": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.stage':replaceNull(''):equals('RAW')}):and(${'invokehttp.status.code':replaceNull(''):matches('^2[0-9]{2}$')}):and(${'invokehttp.status.code':replaceNull(''):equals('200'):or(${'invokehttp.status.code':replaceNull(''):equals('201')}):not()})}",
+          "manifest_ack_valid_empty": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'invokehttp.status.code':replaceNull(''):equals('200')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})}):and(${'df.ack.media':replaceNull(''):equals('true'):and(${'df.ack.encoding':replaceNull(''):equals('true')}):and(${'df.ack.ascii':replaceNull(''):equals('true')}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():le(4096)})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('MANIFEST')}):and(${'df.ack.manifestShape':replaceNull(''):equals('true')}):and(${'df.ack.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.expectedChunks':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)})}",
+          "chunk_ack_valid": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.ack.checkedCounter':replaceNull(''):equals(${'df.http.retries':replaceNull('')})}):and(${'df.ack.checkedTx':replaceNull(''):equals(${'invokehttp.tx.id':replaceNull('')})}):and(${'invokehttp.status.code':replaceNull(''):equals('200')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})}):and(${'df.ack.media':replaceNull(''):equals('true'):and(${'df.ack.encoding':replaceNull(''):equals('true')}):and(${'df.ack.ascii':replaceNull(''):equals('true')}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.ack.length':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,3})$).*$','-1'):replaceEmpty('-1'):toNumber():le(4096)})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.stage':replaceNull(''):equals('CHUNK')}):and(${'df.ack.chunkShape':replaceNull(''):equals('true')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.config.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.runId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.connectionId':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.chunk.key':replaceNull(''):matches('^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.chunk.runId':replaceNull(''):equals(${'df.expected.runId':replaceNull('')})}):and(${'df.chunk.connectionId':replaceNull(''):equals(${'df.expected.connectionId':replaceNull('')})}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber():multiply(20)})}):and(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():ge(0)}):and(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():lt(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber()})}):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():ge(1)}):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():le(20)}):and(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)}):ge(20):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():equals(20)}):or(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)}):lt(20):and(${'record.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'record.count':replaceNull('')},'-999'):toNumber():equals(${'df.expected.recordCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,2})$'):ifElse(${'df.expected.recordCount':replaceNull('')},'-999'):toNumber():minus(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber():multiply(20)})})})})}):and(${'fragment.index':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'fragment.index':replaceNull('')},'-999'):toNumber():equals(${'df.chunk.seq':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.chunk.seq':replaceNull('')},'-999'):toNumber()})}):and(${'fragment.count':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'fragment.count':replaceNull('')},'-999'):toNumber():equals(${'df.expected.chunkCount':replaceNull(''):matches('^(0|[1-9][0-9]{0,1})$'):ifElse(${'df.expected.chunkCount':replaceNull('')},'-999'):toNumber()})})}):and(${'df.ack.runId':replaceNull(''):equals(${'df.chunk.runId':replaceNull('')})}):and(${'df.ack.connectionId':replaceNull(''):equals(${'df.chunk.connectionId':replaceNull('')})}):and(${'df.ack.chunkSeq':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.chunk.seq':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.chunkKey':replaceNull(''):equals(${'df.chunk.key':replaceNull('')})}):and(${'df.ack.state':replaceNull(''):equals('COMMITTED')}):and(${'df.ack.terminalCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'record.count':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.accepted':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.ack.duplicate':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.ack.invalid':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.ack.accepted':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():plus(${'df.ack.duplicate':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()}):plus(${'df.ack.invalid':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber()}):equals(${'record.count':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.ack.runState':replaceNull(''):equals('PARTIAL'):or(${'df.ack.runState':replaceNull(''):equals('COMPLETE')})})}",
+          "raw_send": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not():not()}):and(${'df.ack.checkedCounter':replaceNull(''):isEmpty()}):and(${'df.stage':replaceNull(''):equals('RAW')})}",
+          "manifest_retry": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0)}):and(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():lt(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.stage':replaceNull(''):equals('MANIFEST')})}",
+          "raw_prepare_valid": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not()}):and(${'df.stage':replaceNull(''):equals('RAW')}):and(${'invokehttp.status.code':replaceNull(''):equals('200'):or(${'invokehttp.status.code':replaceNull(''):equals('201')})})}",
+          "manifest_send": "${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(0):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():le(2)}):and(${'df.http.exhausted':replaceNull(''):isEmpty()}):and(${'df.http.retries':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(${'df.dispatch.counter':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,0})$).*$','-1'):replaceEmpty('-1'):toNumber()})}):and(${'invokehttp.tx.id':replaceNull(''):isEmpty():not():not()}):and(${'df.ack.checkedCounter':replaceNull(''):isEmpty()}):and(${'df.stage':replaceNull(''):equals('MANIFEST')}):and(${'df.expected.runId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$'):and(${'df.expected.connectionId':replaceNull(''):matches('^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$')}):and(${'df.expected.connectionId':replaceNull(''):equals(${'df.config.connectionId':replaceNull('')})}):and(${'df.config.schemaVersion':replaceNull(''):equals('1')}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():equals(0)}):or(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(200)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():ge(1)}):and(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():le(10)}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():gt(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():minus(1):multiply(20)})}):and(${'df.expected.recordCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,2})$).*$','-1'):replaceEmpty('-1'):toNumber():le(${'df.expected.chunkCount':replaceNull(''):replaceAll('(?s)^(?!(?:0|[1-9][0-9]{0,1})$).*$','-1'):replaceEmpty('-1'):toNumber():multiply(20)})})})})})}"
+        },
+        "propertyDescriptors": {
+          "manifest_ack_valid_nonempty": {
+            "name": "manifest_ack_valid_nonempty",
+            "displayName": "manifest_ack_valid_nonempty",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "chunk_retry": {
+            "name": "chunk_retry",
+            "displayName": "chunk_retry",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "chunk_send": {
+            "name": "chunk_send",
+            "displayName": "chunk_send",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "contract_error": {
+            "name": "contract_error",
+            "displayName": "contract_error",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "raw_retry": {
+            "name": "raw_retry",
+            "displayName": "raw_retry",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "Routing Strategy": {
+            "name": "Routing Strategy",
+            "displayName": "Routing Strategy",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "raw_contract_error": {
+            "name": "raw_contract_error",
+            "displayName": "raw_contract_error",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "manifest_ack_valid_empty": {
+            "name": "manifest_ack_valid_empty",
+            "displayName": "manifest_ack_valid_empty",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "chunk_ack_valid": {
+            "name": "chunk_ack_valid",
+            "displayName": "chunk_ack_valid",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "raw_send": {
+            "name": "raw_send",
+            "displayName": "raw_send",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "manifest_retry": {
+            "name": "manifest_retry",
+            "displayName": "manifest_retry",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "raw_prepare_valid": {
+            "name": "raw_prepare_valid",
+            "displayName": "raw_prepare_valid",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          },
+          "manifest_send": {
+            "name": "manifest_send",
+            "displayName": "manifest_send",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": true
+          }
+        },
+        "style": {},
+        "schedulingPeriod": "0 sec",
+        "schedulingStrategy": "TIMER_DRIVEN",
+        "executionNode": "ALL",
+        "penaltyDuration": "5 sec",
+        "yieldDuration": "1 sec",
+        "bulletinLevel": "WARN",
+        "runDurationMillis": 25,
+        "concurrentlySchedulableTaskCount": 1,
+        "autoTerminatedRelationships": [],
+        "scheduledState": "ENABLED",
+        "retryCount": 10,
+        "retriedRelationships": [],
+        "backoffMechanism": "PENALIZE_FLOWFILE",
+        "maxBackoffPeriod": "10 mins",
+        "componentType": "PROCESSOR",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      }
+    ],
+    "inputPorts": [
+      {
+        "identifier": "a5f5a654-4686-3b7a-a0de-b6ec8b52d0d5",
+        "instanceIdentifier": "bb586fdd-01a2-1000-d48f-c998934cf9ac",
+        "name": "RAW_RESPONSE",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 0,
+          "y": 300
+        },
+        "type": "INPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "INPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "f3e719e4-3bf3-3fda-895b-8de5155f5445",
+        "instanceIdentifier": "bb586fd0-01a2-1000-e6c1-33c611137a63",
+        "name": "CHUNK_REQUEST",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 0,
+          "y": 200
+        },
+        "type": "INPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "INPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "264845d3-2fae-3f3a-aae8-c1a880e0dc3b",
+        "instanceIdentifier": "bb586fe9-01a2-1000-7320-af359f4798d4",
+        "name": "TRANSIENT",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 0,
+          "y": 400
+        },
+        "type": "INPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "INPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "18eed76e-fdd4-38ff-9693-20d81e2b1a84",
+        "instanceIdentifier": "bb586fc3-01a2-1000-427f-5d861b5fddf6",
+        "name": "MANIFEST_REQUEST",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 0,
+          "y": 100
+        },
+        "type": "INPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "INPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "25a9d21c-2859-3694-a0b5-6d2f441adcff",
+        "instanceIdentifier": "bb586fa9-01a2-1000-d0fd-1b5af46fc27e",
+        "name": "RAW_REQUEST",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 0,
+          "y": 0
+        },
+        "type": "INPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "INPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      }
+    ],
+    "outputPorts": [
+      {
+        "identifier": "86f66918-57f1-3bd9-a027-f43ccab99a44",
+        "instanceIdentifier": "bb58701f-01a2-1000-e174-e1a2516efc9d",
+        "name": "EMPTY_ACK",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 2100,
+          "y": 800
+        },
+        "type": "OUTPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "OUTPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "8808f1ec-4bad-3311-92f4-f148a82d3143",
+        "instanceIdentifier": "bb586ff6-01a2-1000-9491-b8c28533bef8",
+        "name": "RAW_SEND",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 2100,
+          "y": 500
+        },
+        "type": "OUTPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "OUTPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "27129d46-1dff-3597-92ea-849324e79df3",
+        "instanceIdentifier": "bb58702d-01a2-1000-e8e5-4876e9e6886a",
+        "name": "CHUNK_ACK",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 2100,
+          "y": 900
+        },
+        "type": "OUTPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "OUTPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "dd994dd4-9306-3218-9a79-e0a37f3eb389",
+        "instanceIdentifier": "bb58703b-01a2-1000-17d0-ad3bc7b714ca",
+        "name": "ERROR",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 2100,
+          "y": 1000
+        },
+        "type": "OUTPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "OUTPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "c2ca60ba-8af5-33fd-be86-fb1269a51023",
+        "instanceIdentifier": "bb587006-01a2-1000-3ee1-6a533f6f53d6",
+        "name": "PREPARE_OK",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 2100,
+          "y": 600
+        },
+        "type": "OUTPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "OUTPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "514995c7-0914-305e-80c6-d25c1a248ae2",
+        "instanceIdentifier": "bb587012-01a2-1000-afa1-2497935fa9ce",
+        "name": "VALIDATED_MANIFEST",
+        "comments": "P05 contract boundary; fail closed until PG02 connected",
+        "position": {
+          "x": 2100,
+          "y": 700
+        },
+        "type": "OUTPUT_PORT",
+        "concurrentlySchedulableTaskCount": 1,
+        "scheduledState": "ENABLED",
+        "allowRemoteAccess": false,
+        "portFunction": "STANDARD",
+        "componentType": "OUTPUT_PORT",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      }
+    ],
+    "connections": [
+      {
+        "identifier": "20d95920-5440-3c7c-ab22-531c6be1eb1e",
+        "instanceIdentifier": "bb58719c-01a2-1000-d1a6-ac8fb1e8d96b",
+        "name": "011-014",
+        "source": {
+          "id": "ff8254cc-03bc-38d9-a136-6f254905851d",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-011 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb557a6b-01a2-1000-5fc6-e29234b6bccb"
+        },
+        "destination": {
+          "id": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-014 RetryFlowFile",
+          "comments": "",
+          "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "Retry",
+          "Failure"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "f76ffb4c-7ec0-3933-8997-8de781c172eb",
+        "instanceIdentifier": "bb587089-01a2-1000-e1fd-3407d6d1c2c6",
+        "name": "CHUNK_REQUEST-018",
+        "source": {
+          "id": "f3e719e4-3bf3-3fda-895b-8de5155f5445",
+          "type": "INPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "CHUNK_REQUEST",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb586fd0-01a2-1000-e6c1-33c611137a63"
+        },
+        "destination": {
+          "id": "b3e4deac-2385-3cb0-9837-abcbcc730bcf",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-018 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557b63-01a2-1000-b2fe-2434d812f5ad"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          ""
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "649d125a-549c-3f37-b5fd-78f631d9500e",
+        "instanceIdentifier": "bb58713b-01a2-1000-9b61-94fe9f4ffc7a",
+        "name": "007-ERROR",
+        "source": {
+          "id": "0108c0f3-6512-3dd1-87e1-73b6426879cc",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-007 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb5579bc-01a2-1000-effa-1247b63c691a"
+        },
+        "destination": {
+          "id": "dd994dd4-9306-3218-9a79-e0a37f3eb389",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "ERROR",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb58703b-01a2-1000-17d0-ad3bc7b714ca"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "No Retry"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "7f02afc6-fb6c-329b-acba-8141a1591d30",
+        "instanceIdentifier": "bb587099-01a2-1000-be4d-b3f22fa77978",
+        "name": "RAW_RESPONSE-013",
+        "source": {
+          "id": "a5f5a654-4686-3b7a-a0de-b6ec8b52d0d5",
+          "type": "INPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "RAW_RESPONSE",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb586fdd-01a2-1000-d48f-c998934cf9ac"
+        },
+        "destination": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          ""
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "06340eff-17a6-37d8-a3d5-4003d2b325c1",
+        "instanceIdentifier": "bb5870ac-01a2-1000-76a2-326b886b646e",
+        "name": "TRANSIENT-014",
+        "source": {
+          "id": "264845d3-2fae-3f3a-aae8-c1a880e0dc3b",
+          "type": "INPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "TRANSIENT",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb586fe9-01a2-1000-7320-af359f4798d4"
+        },
+        "destination": {
+          "id": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-014 RetryFlowFile",
+          "comments": "",
+          "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          ""
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "a333ff9b-29e4-330a-beeb-8c4c609f536a",
+        "instanceIdentifier": "bb5875d3-01a2-1000-6165-9ba4cf6647c5",
+        "name": "014-013",
+        "source": {
+          "id": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-014 RetryFlowFile",
+          "comments": "",
+          "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80"
+        },
+        "destination": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "retry"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "b518a02c-9a00-35ee-b406-b1cdbdbaf3e2",
+        "instanceIdentifier": "bb587216-01a2-1000-f82a-3fd81a26b1f5",
+        "name": "013-RAW_SEND",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "8808f1ec-4bad-3311-92f4-f148a82d3143",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "RAW_SEND",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb586ff6-01a2-1000-9491-b8c28533bef8"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "raw_send"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "e11d3731-f274-380b-942d-f5fe86c112b0",
+        "instanceIdentifier": "bb587126-01a2-1000-6e73-6a99f38229a2",
+        "name": "007-014",
+        "source": {
+          "id": "0108c0f3-6512-3dd1-87e1-73b6426879cc",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-007 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb5579bc-01a2-1000-effa-1247b63c691a"
+        },
+        "destination": {
+          "id": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-014 RetryFlowFile",
+          "comments": "",
+          "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "Retry",
+          "Failure"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "6a0b5ddd-3936-3284-a345-6f5b10b08636",
+        "instanceIdentifier": "bb5871ae-01a2-1000-a058-76eee112ebe9",
+        "name": "011-ERROR",
+        "source": {
+          "id": "ff8254cc-03bc-38d9-a136-6f254905851d",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-011 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb557a6b-01a2-1000-5fc6-e29234b6bccb"
+        },
+        "destination": {
+          "id": "dd994dd4-9306-3218-9a79-e0a37f3eb389",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "ERROR",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb58703b-01a2-1000-17d0-ad3bc7b714ca"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "No Retry"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "fb2ebefe-67c9-3b1e-813c-d9ea881a5573",
+        "instanceIdentifier": "bb587075-01a2-1000-68ef-44790892740a",
+        "name": "MANIFEST_REQUEST-018",
+        "source": {
+          "id": "18eed76e-fdd4-38ff-9693-20d81e2b1a84",
+          "type": "INPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "MANIFEST_REQUEST",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb586fc3-01a2-1000-427f-5d861b5fddf6"
+        },
+        "destination": {
+          "id": "b3e4deac-2385-3cb0-9837-abcbcc730bcf",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-018 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557b63-01a2-1000-b2fe-2434d812f5ad"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          ""
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "03f407fa-b480-3fc1-8398-08b470ef9467",
+        "instanceIdentifier": "bb587261-01a2-1000-03b1-6173eff43bf2",
+        "name": "013-PREPARE_OK",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "c2ca60ba-8af5-33fd-be86-fb1269a51023",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "PREPARE_OK",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb587006-01a2-1000-3ee1-6a533f6f53d6"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "raw_prepare_valid"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "63e18fd5-d116-34d3-9632-dd0c0696d74a",
+        "instanceIdentifier": "bb587636-01a2-1000-10b1-d370cbd6cbda",
+        "name": "014-ERROR",
+        "source": {
+          "id": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-014 RetryFlowFile",
+          "comments": "",
+          "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80"
+        },
+        "destination": {
+          "id": "dd994dd4-9306-3218-9a79-e0a37f3eb389",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "ERROR",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb58703b-01a2-1000-17d0-ad3bc7b714ca"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "retries_exceeded",
+          "failure"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "bd751893-6e2a-3508-89af-c1a0a6535873",
+        "instanceIdentifier": "bb5874ab-01a2-1000-2077-87dd44c005f5",
+        "name": "013-018",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "b3e4deac-2385-3cb0-9837-abcbcc730bcf",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-018 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557b63-01a2-1000-b2fe-2434d812f5ad"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "raw_retry",
+          "chunk_retry",
+          "manifest_retry"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "af6aefdb-b262-300c-8d1a-8f9c66109b08",
+        "instanceIdentifier": "bb58737a-01a2-1000-1de5-2b96de8894da",
+        "name": "013-VALIDATED_MANIFEST",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "514995c7-0914-305e-80c6-d25c1a248ae2",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "VALIDATED_MANIFEST",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb587012-01a2-1000-afa1-2497935fa9ce"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "manifest_ack_valid_nonempty"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "9942e7de-5a79-3e5c-9b7b-7dffb8e0f746",
+        "instanceIdentifier": "bb5871bf-01a2-1000-f2d8-385743ea44b0",
+        "name": "012-013",
+        "source": {
+          "id": "c25c6b74-66b0-3fce-9662-fed06f462504",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-012 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557aa5-01a2-1000-3d1a-13b1d83a2ba9"
+        },
+        "destination": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "12029ecb-ed00-301a-a487-b8dc8fdc12fb",
+        "instanceIdentifier": "bb5871ed-01a2-1000-bcaf-6f74e9b4e6f5",
+        "name": "013-007",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "0108c0f3-6512-3dd1-87e1-73b6426879cc",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-007 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb5579bc-01a2-1000-effa-1247b63c691a"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "manifest_send"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "5bb22fa7-5974-33f9-8af0-92bf78342883",
+        "instanceIdentifier": "bb587318-01a2-1000-7fba-e54070521bc1",
+        "name": "013-EMPTY_ACK",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "86f66918-57f1-3bd9-a027-f43ccab99a44",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "EMPTY_ACK",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb58701f-01a2-1000-e174-e1a2516efc9d"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "manifest_ack_valid_empty"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "c2298d12-dd14-3434-9325-9159514d0190",
+        "instanceIdentifier": "bb5872c2-01a2-1000-0a0d-cbc6dcdf5eb7",
+        "name": "013-ERROR",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "dd994dd4-9306-3218-9a79-e0a37f3eb389",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "ERROR",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb58703b-01a2-1000-17d0-ad3bc7b714ca"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "raw_contract_error",
+          "unmatched"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "ce37ee1f-fae3-30a8-9be6-4e5b493c4cbf",
+        "instanceIdentifier": "bb5870cf-01a2-1000-005f-7abe6081c022",
+        "name": "018-013",
+        "source": {
+          "id": "b3e4deac-2385-3cb0-9837-abcbcc730bcf",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-018 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557b63-01a2-1000-b2fe-2434d812f5ad"
+        },
+        "destination": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "success"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "b84c733b-631c-3c7c-a868-a8f5db6eca12",
+        "instanceIdentifier": "bb5870e4-01a2-1000-2a54-ad4574b5d49c",
+        "name": "007-012",
+        "source": {
+          "id": "0108c0f3-6512-3dd1-87e1-73b6426879cc",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-007 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb5579bc-01a2-1000-effa-1247b63c691a"
+        },
+        "destination": {
+          "id": "c25c6b74-66b0-3fce-9662-fed06f462504",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-012 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557aa5-01a2-1000-3d1a-13b1d83a2ba9"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "Original"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "19f9d3f8-7f04-3b4b-a31c-1f3500ad98f2",
+        "instanceIdentifier": "bb587447-01a2-1000-6016-41396f841de7",
+        "name": "013-014",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "2cafc8a7-6452-335a-842f-1eb96de53da2",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-014 RetryFlowFile",
+          "comments": "",
+          "instanceIdentifier": "bb557b1f-01a2-1000-899f-9878363e3b80"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "contract_error"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "4df48e7d-f749-3eae-81ab-f74bf3862684",
+        "instanceIdentifier": "bb587188-01a2-1000-722b-a76ce2b7e2c3",
+        "name": "011-012",
+        "source": {
+          "id": "ff8254cc-03bc-38d9-a136-6f254905851d",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-011 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb557a6b-01a2-1000-5fc6-e29234b6bccb"
+        },
+        "destination": {
+          "id": "c25c6b74-66b0-3fce-9662-fed06f462504",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-012 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557aa5-01a2-1000-3d1a-13b1d83a2ba9"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "Original"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "4287a101-d318-3d77-b223-706b1a4aa8aa",
+        "instanceIdentifier": "bb587201-01a2-1000-6823-ea1effb37ff2",
+        "name": "013-011",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "ff8254cc-03bc-38d9-a136-6f254905851d",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-011 InvokeHTTP",
+          "comments": "",
+          "instanceIdentifier": "bb557a6b-01a2-1000-5fc6-e29234b6bccb"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "chunk_send"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "d431b7b1-3c43-3349-9dba-d8357a0968c3",
+        "instanceIdentifier": "bb5873e0-01a2-1000-fa6e-45cca650da43",
+        "name": "013-CHUNK_ACK",
+        "source": {
+          "id": "f8157098-c5fe-3cdd-a6d5-cc282d2d396c",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-013 RouteOnAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557afc-01a2-1000-3711-408e6c0c03b3"
+        },
+        "destination": {
+          "id": "27129d46-1dff-3597-92ea-849324e79df3",
+          "type": "OUTPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "CHUNK_ACK",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb58702d-01a2-1000-e8e5-4876e9e6886a"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          "chunk_ack_valid"
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      },
+      {
+        "identifier": "65fecbd7-c2a1-32a7-86a4-8a425988e187",
+        "instanceIdentifier": "bb58704e-01a2-1000-6b01-b1b3b8e9acad",
+        "name": "RAW_REQUEST-018",
+        "source": {
+          "id": "25a9d21c-2859-3694-a0b5-6d2f441adcff",
+          "type": "INPUT_PORT",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "RAW_REQUEST",
+          "comments": "P05 contract boundary; fail closed until PG02 connected",
+          "instanceIdentifier": "bb586fa9-01a2-1000-d0fd-1b5af46fc27e"
+        },
+        "destination": {
+          "id": "b3e4deac-2385-3cb0-9837-abcbcc730bcf",
+          "type": "PROCESSOR",
+          "groupId": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087",
+          "name": "DF-PROC-018 UpdateAttribute",
+          "comments": "",
+          "instanceIdentifier": "bb557b63-01a2-1000-b2fe-2434d812f5ad"
+        },
+        "labelIndex": 1,
+        "zIndex": 0,
+        "selectedRelationships": [
+          ""
+        ],
+        "backPressureObjectThreshold": 3,
+        "backPressureDataSizeThreshold": "128 KB",
+        "flowFileExpiration": "0 sec",
+        "prioritizers": [],
+        "bends": [],
+        "loadBalanceStrategy": "DO_NOT_LOAD_BALANCE",
+        "loadBalanceCompression": "DO_NOT_COMPRESS",
+        "componentType": "CONNECTION",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      }
+    ],
+    "labels": [],
+    "funnels": [],
+    "controllerServices": [
+      {
+        "identifier": "b560c8fa-b87a-3662-9122-c247bc43c975",
+        "instanceIdentifier": "bb557bfc-01a2-1000-207b-03ddab89cab8",
+        "name": "PG02_PRIVATE_TLS",
+        "comments": "",
+        "type": "org.apache.nifi.ssl.StandardSSLContextService",
+        "bundle": {
+          "group": "org.apache.nifi",
+          "artifact": "nifi-ssl-context-service-nar",
+          "version": "2.13.0"
+        },
+        "properties": {
+          "Truststore Type": "PKCS12",
+          "Keystore Type": null,
+          "Truststore Filename": "#{DF_TRUSTSTORE_PATH}",
+          "Truststore Password": "#{DF_TRUSTSTORE_PASSWORD}",
+          "TLS Protocol": "TLS",
+          "Keystore Filename": null
+        },
+        "propertyDescriptors": {
+          "Truststore Type": {
+            "name": "Truststore Type",
+            "displayName": "Truststore Type",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Key Password": {
+            "name": "Key Password",
+            "displayName": "Key Password",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": false
+          },
+          "Keystore Type": {
+            "name": "Keystore Type",
+            "displayName": "Keystore Type",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Truststore Filename": {
+            "name": "Truststore Filename",
+            "displayName": "Truststore Filename",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false,
+            "resourceDefinition": {
+              "cardinality": "SINGLE",
+              "resourceTypes": [
+                "FILE"
+              ]
+            }
+          },
+          "Keystore Password": {
+            "name": "Keystore Password",
+            "displayName": "Keystore Password",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": false
+          },
+          "Truststore Password": {
+            "name": "Truststore Password",
+            "displayName": "Truststore Password",
+            "identifiesControllerService": false,
+            "sensitive": true,
+            "dynamic": false
+          },
+          "TLS Protocol": {
+            "name": "TLS Protocol",
+            "displayName": "TLS Protocol",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false
+          },
+          "Keystore Filename": {
+            "name": "Keystore Filename",
+            "displayName": "Keystore Filename",
+            "identifiesControllerService": false,
+            "sensitive": false,
+            "dynamic": false,
+            "resourceDefinition": {
+              "cardinality": "SINGLE",
+              "resourceTypes": [
+                "FILE"
+              ]
+            }
+          }
+        },
+        "controllerServiceApis": [
+          {
+            "type": "org.apache.nifi.ssl.SSLContextProvider",
+            "bundle": {
+              "group": "org.apache.nifi",
+              "artifact": "nifi-standard-services-api-nar",
+              "version": "2.13.0"
+            }
+          },
+          {
+            "type": "org.apache.nifi.ssl.SSLContextService",
+            "bundle": {
+              "group": "org.apache.nifi",
+              "artifact": "nifi-standard-services-api-nar",
+              "version": "2.13.0"
+            }
+          }
+        ],
+        "scheduledState": "DISABLED",
+        "bulletinLevel": "WARN",
+        "componentType": "CONTROLLER_SERVICE",
+        "groupIdentifier": "ec9d4027-eeda-3e9a-a852-26a3ad4c3087"
+      }
+    ],
+    "parameterContextName": "DF_PG02_REQUIRED_CONFIGURATION",
+    "defaultFlowFileExpiration": "0 sec",
+    "defaultBackPressureObjectThreshold": 10000,
+    "defaultBackPressureDataSizeThreshold": "1 GB",
+    "scheduledState": "ENABLED",
+    "executionEngine": "INHERITED",
+    "maxConcurrentTasks": 1,
+    "statelessFlowTimeout": "1 min",
+    "flowFileConcurrency": "UNBOUNDED",
+    "flowFileOutboundPolicy": "STREAM_WHEN_AVAILABLE",
+    "componentType": "PROCESS_GROUP"
+  },
+  "externalControllerServices": {},
+  "parameterContexts": {
+    "DF_PG02_REQUIRED_CONFIGURATION": {
+      "name": "DF_PG02_REQUIRED_CONFIGURATION",
+      "parameters": [
+        {
+          "name": "DF_SERVICE_AUTH_HEADER",
+          "sensitive": true,
+          "provided": false
+        },
+        {
+          "name": "DF_TRUSTSTORE_PASSWORD",
+          "sensitive": true,
+          "provided": false
+        },
+        {
+          "name": "DF_API010_URL",
+          "sensitive": false,
+          "provided": false
+        },
+        {
+          "name": "DF_TRUSTSTORE_PATH",
+          "sensitive": false,
+          "provided": false
+        }
+      ],
+      "inheritedParameterContexts": [],
+      "description": "G3B.2A PG02 only; all environment and sensitive values unset. PG01 remains separate and unchanged. Backend/MySQL integration and full task acceptance deferred to2B/2C.",
+      "componentType": "PARAMETER_CONTEXT"
+    }
+  },
+  "flowEncodingVersion": "1.0",
+  "parameterProviders": {},
+  "latest": false
+}

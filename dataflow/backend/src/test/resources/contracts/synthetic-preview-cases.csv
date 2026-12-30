@@ -1,0 +1,10 @@
+id,service,actor,case,enterprise,assignment,week,coverage,expected
+SYNTHETIC-valid,GATEWAY,student-demo,case-demo,company-demo,assignment-demo,2026-12-21,COMPLETE,ACCEPT
+SYNTHETIC-wrong-student,GATEWAY,other-student,case-demo,company-demo,assignment-demo,2026-12-21,UNKNOWN,SCOPE_DENIED
+SYNTHETIC-wrong-case,GATEWAY,student-demo,other-case,company-demo,assignment-demo,2026-12-21,UNKNOWN,SCOPE_DENIED
+SYNTHETIC-wrong-company,GATEWAY,student-demo,case-demo,other-company,assignment-demo,2026-12-21,UNKNOWN,SCOPE_DENIED
+SYNTHETIC-wrong-assignment,GATEWAY,student-demo,case-demo,company-demo,other-assignment,2026-12-21,UNKNOWN,SCOPE_DENIED
+SYNTHETIC-wrong-service,INGEST,student-demo,case-demo,company-demo,assignment-demo,2026-12-21,UNKNOWN,SERVICE_DENIED
+SYNTHETIC-empty,GATEWAY,student-demo,case-demo,company-demo,assignment-demo,2026-12-21,MISSING,ACCEPT
+SYNTHETIC-unverified,GATEWAY,student-demo,case-demo,company-demo,assignment-demo,2026-12-21,UNKNOWN,ACCEPT
+SYNTHETIC-invalid-week,GATEWAY,student-demo,case-demo,company-demo,assignment-demo,2026-12-22,UNKNOWN,INVALID_CONTRACT

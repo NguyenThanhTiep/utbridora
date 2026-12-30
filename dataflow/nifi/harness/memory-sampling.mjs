@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import path from 'node:path';import {execFile} from 'node:child_process';import {promisify} from 'node:util';
+const exec=promisify(execFile);
+export function sampleDeltaMs(a,b){assert.equal(a.monotonicFrequency,b.monotonicFrequency);return Number(BigInt(b.monotonicTicks)-BigInt(a.monotonicTicks))*1000/Number(a.monotonicFrequency);}
+export async function readPhysical(home){const{stdout}=await exec('powershell.exe',['-NoProfile','-File',path.join(home,'windows-memory.ps1'),'-Count','1'],{windowsHide:true,timeout:10000,maxBuffer:65536});const row=JSON.parse(stdout.trim());for(const k of ['total','available','load'])assert(Number.isFinite(row[k]));assert(row.total>0&&row.available>=0&&row.available<=row.total);assert(Number.isFinite(Date.parse(row.utc)));assert(BigInt(row.monotonicTicks)>0n&&BigInt(row.monotonicFrequency)>0n);return row;}

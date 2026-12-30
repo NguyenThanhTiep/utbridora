@@ -1,0 +1,84 @@
+// Diagnostic only. No I/O, runtime client, policy mutation or authority grant.
+import {createHash} from 'node:crypto';
+import {fieldDiff,ordered,retryComparison} from './fix02a-static-review01-historical.mjs';
+export const DENY=Object.freeze({enableAllowed:false,startAllowed:false,policyApplied:false});
+export class ReviewError extends Error{constructor(code,path=''){super(code);this.name='ReviewError';this.code=code;this.path=path;}}
+export const digest=value=>createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex');
+export const pointer=parts=>'/'+parts.map(x=>String(x).replaceAll('~','~0').replaceAll('/','~1')).join('/');
+export function verifySavedSnapshot(snapshot,expected){validateSnapshot(snapshot);unknownNodes(snapshot);must(snapshot.configurationSha256===expected&&digest(snapshot.configuration)===expected,'CONFIGURATION_HASH_MISMATCH');return true;}
+export function at(object,parts){let value=object;for(const key of parts){if(!value||typeof value!=='object'||!Object.hasOwn(value,key))return {present:false,type:'ABSENT'};value=value[key];}return {present:true,type:value===null?'NULL':Array.isArray(value)?'ARRAY':typeof value,value};}
+export function freeze(value){if(value&&typeof value==='object'){Object.freeze(value);Object.values(value).forEach(freeze);}return value;}
+function must(condition,code,path=''){if(!condition)throw new ReviewError(code,path);}
+export function validateSnapshot(snapshot){
+ must(snapshot&&typeof snapshot==='object','INPUT_MISSING');const c=snapshot.configuration,o=snapshot.observations;must(c&&o,'SCHEMA_NOT_RECOGNIZED');
+ for(const key of ['groups','processors','services','ports','connections','contexts'])must(Array.isArray(c[key]),'SCHEMA_NOT_RECOGNIZED',key);
+ for(const key of ['processors','services','ports','queues'])must(Array.isArray(o[key]),'SCHEMA_NOT_RECOGNIZED','observations/'+key);
+ for(const key of Object.keys(c))must(['groups','processors','services','ports','connections','contexts'].includes(key),'SCHEMA_NOT_RECOGNIZED',key);
+ return snapshot;
+}
+export function unknownNodes(snapshot){
+ validateSnapshot(snapshot);const rows=[],c=snapshot.configuration;
+ const add=(parts,value,owner,descriptor,parameter)=>{
+  must(value&&typeof value==='object'&&['API_OPAQUE_MASK','API_OPAQUE_NULL','CONTENT_HMAC_NOT_PLAINTEXT','PARAMETER_REFERENCE'].includes(value.kind),'UNSANITIZED_OR_UNRECOGNIZED_SENSITIVE_VALUE',pointer(parts));
+  const allowed=value.kind==='PARAMETER_REFERENCE'?['kind','reference']:value.kind==='CONTENT_HMAC_NOT_PLAINTEXT'?['kind','digest']:['kind'];must(Object.keys(value).every(k=>allowed.includes(k)),'SENSITIVE_VALUE_SCHEMA_UNKNOWN',pointer(parts));
+  if(value.kind==='PARAMETER_REFERENCE'){must(/^#\{[A-Za-z0-9_]+\}$/.test(value.reference),'SENSITIVE_REFERENCE_SCHEMA_UNKNOWN',pointer(parts));return;}
+  rows.push({parts,pointer:pointer(parts),kind:value.kind,owner,required:descriptor?.required??null,descriptor,parameter,valueState:'UNKNOWN',blockingCurrent:true});
+ };
+ c.contexts.forEach((ctx,i)=>{must(Array.isArray(ctx.parameters),'SCHEMA_NOT_RECOGNIZED');ctx.parameters.forEach((row,j)=>{const p=row.parameter??row;if(['DF_SERVICE_AUTH_HEADER','DF_TRUSTSTORE_PASSWORD'].includes(p.name))must(p.sensitive===true,'SENSITIVE_PARAMETER_SCHEMA_CHANGED');if(p.sensitive)add(['configuration','contexts',i,'parameters',j,'parameter','value'],p.value,{kind:'context',id:ctx.id,name:ctx.name,parentGroupId:ctx.parentGroupId},null,{name:p.name,sensitive:true,references:p.referencingComponents??[],boundGroups:ctx.boundProcessGroupIds??[]});});});
+ for(const type of ['processors','services'])c[type].forEach((component,i)=>{const holder=type==='processors'?component.config:component;must(holder&&holder.descriptors&&holder.properties,'SCHEMA_NOT_RECOGNIZED');for(const key of ['Authorization','Request Password','Key Password','Keystore Password','Truststore Password'])if(Object.hasOwn(holder.properties,key))must(holder.descriptors[key]?.sensitive===true,'SENSITIVE_DESCRIPTOR_SCHEMA_CHANGED');for(const [key,descriptor]of Object.entries(holder.descriptors))if(descriptor.sensitive&&Object.hasOwn(holder.properties,key))add(['configuration',type,i,...(type==='processors'?['config']:[]),'properties',key],holder.properties[key],{kind:type,id:component.id,name:component.name,type:component.type,parentGroupId:component.parentGroupId,bundle:component.bundle},descriptor);});
+ return rows;
+}
+export function typedDiff(a,b,parts=[]){
+ const changes=[];function walk(x,y,p,xp=true,yp=true){if(xp!==yp){changes.push({pointer:pointer(p),kind:'PRESENCE_CHANGE',a:xp?'PRESENT':'ABSENT',b:yp?'PRESENT':'ABSENT'});return;}if(x===null||y===null||typeof x!=='object'||typeof y!=='object'){if(x!==y)changes.push({pointer:pointer(p),kind:'VALUE_OR_TYPE_CHANGE'});return;}if(Array.isArray(x)||Array.isArray(y)){if(!Array.isArray(x)||!Array.isArray(y)){changes.push({pointer:pointer(p),kind:'ARRAY_TYPE_CHANGE'});return;}if(x.length!==y.length){changes.push({pointer:pointer(p),kind:'ARRAY_LENGTH_CHANGE'});return;}x.forEach((v,i)=>walk(v,y[i],[...p,i]));return;}for(const k of new Set([...Object.keys(x),...Object.keys(y)]))walk(x[k],y[k],[...p,k],Object.hasOwn(x,k),Object.hasOwn(y,k));}walk(a,b,parts);return changes;
+}
+export function multiset(array){must(Array.isArray(array),'EXPECTED_ARRAY');return array.map(x=>JSON.stringify(ordered(x))).sort();}
+export function sameMultiset(a,b){return JSON.stringify(multiset(a))===JSON.stringify(multiset(b));}
+function exactKeys(value,keys){return value&&typeof value==='object'&&!Array.isArray(value)&&JSON.stringify(Object.keys(value).sort())===JSON.stringify([...keys].sort());}
+function validBundle(bundle,artifact){return exactKeys(bundle,['group','artifact','version'])&&bundle.group==='org.apache.nifi'&&bundle.artifact===artifact&&bundle.version==='2.13.0';}
+export function orderFacts(a,b){
+ validateSnapshot(a);validateSnapshot(b);const rows=[];
+ for(const [i,s]of a.configuration.services.entries()){
+  const t=b.configuration.services.find(x=>x.id===s.id);if(!t)continue;
+  if(s.type==='org.apache.nifi.json.JsonTreeReader'&&t.type===s.type){const x=s.descriptors?.['Schema Application Strategy']?.dependencies,y=t.descriptors?.['Schema Application Strategy']?.dependencies;if(Array.isArray(x)&&Array.isArray(y))rows.push({parts:['configuration','services',i,'descriptors','Schema Application Strategy','dependencies'],type:s.type,id:s.id,kind:'DEPENDENCIES',sameTypeAndBundle:validBundle(s.bundle,'nifi-record-serialization-services-nar')&&JSON.stringify(ordered(t.bundle))===JSON.stringify(ordered(s.bundle)),sameLength:x.length===y.length,multisetEqual:sameMultiset(x,y),orderEqual:JSON.stringify(x)===JSON.stringify(y),duplicatesPreserved:true,semantics:'UNRESOLVED_NO_EXACT_RELEASE_IMPLEMENTATION_SOURCE'});}
+  if(s.type==='org.apache.nifi.ssl.StandardSSLContextService'&&t.type===s.type){const x=s.controllerServiceApis,y=t.controllerServiceApis;if(Array.isArray(x)&&Array.isArray(y))rows.push({parts:['configuration','services',i,'controllerServiceApis'],type:s.type,id:s.id,kind:'SERVICE_APIS',sameTypeAndBundle:validBundle(s.bundle,'nifi-ssl-context-service-nar')&&JSON.stringify(ordered(t.bundle))===JSON.stringify(ordered(s.bundle)),sameLength:x.length===y.length,multisetEqual:sameMultiset(x,y),orderEqual:JSON.stringify(x)===JSON.stringify(y),duplicatesPreserved:true,semantics:'UNRESOLVED_NO_EXACT_RELEASE_IMPLEMENTATION_SOURCE'});}
+ }return rows;
+}
+// A tested hypothesis for synthetic fixtures ONLY. Never normalize saved A/B.
+export function syntheticOrderHypothesis(a,b,{synthetic=false}={}){
+ must(synthetic&&a.fixtureKind==='SYNTHETIC'&&b.fixtureKind==='SYNTHETIC','HYPOTHESIS_REQUIRES_SYNTHETIC_FIXTURE');must(![...unknownNodes(a),...unknownNodes(b)].some(r=>r.kind==='CONTENT_HMAC_NOT_PLAINTEXT'),'HMAC_COMPARISON_BASIS_UNAVAILABLE');const left=structuredClone(a.configuration),right=structuredClone(b.configuration);
+ function transform(c){for(const s of c.services){
+  if(s.type==='org.apache.nifi.json.JsonTreeReader'&&validBundle(s.bundle,'nifi-record-serialization-services-nar')){const v=s.descriptors?.['Schema Application Strategy']?.dependencies;must(Array.isArray(v)&&v.every(x=>exactKeys(x,['propertyName','dependentValues'])&&typeof x.propertyName==='string'&&['Schema Access Strategy','Starting Field Strategy'].includes(x.propertyName)&&Array.isArray(x.dependentValues)&&x.dependentValues.every(v=>typeof v==='string')),'HYPOTHESIS_SCHEMA_UNRECOGNIZED');s.descriptors['Schema Application Strategy'].dependencies=[...v].sort((x,y)=>JSON.stringify(ordered(x)).localeCompare(JSON.stringify(ordered(y))));}
+  if(s.type==='org.apache.nifi.ssl.StandardSSLContextService'&&validBundle(s.bundle,'nifi-ssl-context-service-nar')){const v=s.controllerServiceApis;must(Array.isArray(v)&&v.every(x=>exactKeys(x,['type','bundle'])&&['org.apache.nifi.ssl.SSLContextProvider','org.apache.nifi.ssl.SSLContextService'].includes(x.type)&&validBundle(x.bundle,'nifi-standard-services-api-nar')),'HYPOTHESIS_SCHEMA_UNRECOGNIZED');s.controllerServiceApis=[...v].sort((x,y)=>JSON.stringify(ordered(x)).localeCompare(JSON.stringify(ordered(y))));}
+ }}transform(left);transform(right);return {hypothesisOnly:true,changes:typedDiff(left,right,['configuration']),unknown:unknownNodes(a).length,...DENY};
+}
+export function reviewModels(a,b){
+ must(![...unknownNodes(a),...unknownNodes(b)].some(r=>r.kind==='CONTENT_HMAC_NOT_PLAINTEXT'),'HMAC_COMPARISON_BASIS_UNAVAILABLE');const beforeA=digest(a),beforeB=digest(b),historical=fieldDiff(a,b);let canonical;try{canonical=retryComparison(a,b);}catch{canonical={status:'REPLAY_PRECONDITION_OR_STATE_REJECTED'};}
+ const result={historical:{pathCount:historical.changes.length,paths:historical.changes.map(c=>c.path),status:canonical.status,unknownCount:historical.unknown.length},proposed:{effectivePathCount:historical.changes.length,orderFacts:orderFacts(a,b),applicationToAB:'NOT_APPLIED_PENDING_VERSION_SEMANTICS_AND_USER_APPROVAL',typedChanges:typedDiff(a.configuration,b.configuration,['configuration']),unknownA:unknownNodes(a).length,unknownB:unknownNodes(b).length,bindingA:bindingAudit(a),bindingB:bindingAudit(b),...DENY},...DENY};must(digest(a)===beforeA&&digest(b)===beforeB,'INPUT_MUTATED');return result;
+}
+export function bindingAudit(snapshot){
+ validateSnapshot(snapshot);const c=snapshot.configuration,issues=[],all=new Map(),groups=new Map(c.groups.map(g=>[g.id,g])),services=new Map(c.services.map(s=>[s.id,s])),contexts=new Map(c.contexts.map(s=>[s.id,s]));
+ for(const kind of Object.keys(c))for(const item of c[kind]){if(typeof item.id!=='string'||all.has(item.id))issues.push({code:'ID_MISSING_OR_DUPLICATE',kind,id:item.id??null});all.set(item.id,{...item,kind});}
+ const versionIds=new Set();for(const kind of Object.keys(c))for(const item of c[kind])if(item.versionedComponentId){if(versionIds.has(item.versionedComponentId))issues.push({code:'VERSION_IDENTITY_DUPLICATE',kind,id:item.id});versionIds.add(item.versionedComponentId);}
+ for(const g of c.groups)if(g.name!=='FIX02A STOPPED isolated graph'&&!groups.has(g.parentGroupId))issues.push({code:'GROUP_PARENT_MISSING',id:g.id});
+ for(const kind of ['processors','services','ports','connections'])for(const item of c[kind])if(!groups.has(item.parentGroupId))issues.push({code:'PARENT_GROUP_MISSING',kind,id:item.id});
+ const counts={groups:c.groups.length,processors:c.processors.length,processorTypes:new Set(c.processors.map(p=>p.type)).size,ports:c.ports.length,services:c.services.length,connections:c.connections.length,contexts:c.contexts.length};
+ for(const connection of c.connections)for(const key of ['source','destination']){const e=connection[key],owner=all.get(e?.id);if(!owner||owner.parentGroupId!==e.groupId)issues.push({code:'ENDPOINT_OR_PARENT_MISMATCH',id:connection.id,endpoint:key});}
+ let serviceReferences=0,literalParameterReferences=0,parameterConsumerLinks=0;
+ for(const kind of ['processors','services'])for(const item of c[kind]){const h=kind==='processors'?item.config:item;for(const [key,value]of Object.entries(h.properties??{})){
+  if(['SSL Context Service','Record Reader','Record Writer'].includes(key)&&typeof value==='string'&&/^[0-9a-f-]{36}$/i.test(value)){serviceReferences++;if(!services.has(value))issues.push({code:'SERVICE_REFERENCE_MISSING',id:item.id,property:key});}
+  if(typeof value==='string'&&/^#\{[A-Za-z0-9_]+\}$/.test(value)){literalParameterReferences++;const group=groups.get(item.parentGroupId),context=contexts.get(group?.parameterContext?.id);if(!context?.parameters.some(p=>(p.parameter??p).name===value.slice(2,-1)))issues.push({code:'PARAMETER_REFERENCE_MISSING',id:item.id,property:key});}
+ }}
+ for(const group of c.groups)if(group.parameterContext?.id&&!contexts.has(group.parameterContext.id))issues.push({code:'BOUND_CONTEXT_MISSING',id:group.id});
+ for(const context of c.contexts){for(const id of context.boundProcessGroupIds??[])if(groups.get(id)?.parameterContext?.id!==context.id)issues.push({code:'CONTEXT_GROUP_BINDING_MISMATCH',id:context.id,group:id});for(const row of context.parameters){const p=row.parameter??row;for(const ref of p.referencingComponents??[]){parameterConsumerLinks++;const target=all.get(ref.id);if(!target||target.parentGroupId!==ref.processGroupId||!(context.boundProcessGroupIds??[]).includes(ref.processGroupId))issues.push({code:'PARAMETER_CONSUMER_BINDING_MISMATCH',id:context.id,parameter:p.name,consumer:ref.id});}}}
+ return {counts,issues,serviceReferences,literalParameterReferences,parameterConsumerLinks,scope:'Saved normalized DTO/config/reference integrity only; no value equality or runtime authority',...DENY};
+}
+export function nameUuidFromRuntimeId(id){must(typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id),'INVALID_RUNTIME_IDENTIFIER');const bytes=createHash('md5').update(id,'utf8').digest();bytes[6]=(bytes[6]&15)|48;bytes[8]=(bytes[8]&63)|128;const s=bytes.toString('hex');return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-');}
+export function wrapperFacts(a,b){const wrapper=a.configuration.groups.find(g=>g.name==='FIX02A STOPPED isolated graph');must(wrapper,'WRAPPER_NOT_FOUND');const other=b.configuration.groups.find(g=>g.id===wrapper.id);must(other,'WRAPPER_ID_CHANGED');const candidate=nameUuidFromRuntimeId(wrapper.id);return {runtimeId:wrapper.id,parentEqual:wrapper.parentGroupId===other.parentGroupId,aPresence:at(wrapper,['versionedComponentId']).type,bPresence:at(other,['versionedComponentId']).type,bVersionedId:other.versionedComponentId,candidateNameUuid:candidate,candidateMatches:candidate===other.versionedComponentId,sourceCause:'HYPOTHESIS_ONLY_NO_VERIFIED_EXACT_RELEASE_CALL_PATH',emergenceInterval:{afterA:a.at,byB:b.at,intermediateB:'NOT_CAPTURED'},versionControlA:at(wrapper,['versionControlInformation']).type,versionControlB:at(other,['versionControlInformation']).type,...DENY};}
+export function applicability(row,snapshot){
+ const c=row.owner,component=snapshot.configuration[c.kind]?.find(x=>x.id===c.id);if(c.kind==='context')return {usage:'APPLICABLE_CONDITIONAL_ON_CONSUMER',proposedBlocking:true,reason:'Sensitive parameter has recorded consumers; equality unknown'};
+ const property=row.parts.at(-1),props=c.kind==='processors'?component?.config?.properties:component?.properties;
+ const descriptor=key=>(c.kind==='processors'?component?.config?.descriptors:component?.descriptors)?.[key];const noDefault=key=>descriptor(key)&&descriptor(key).sensitive===false&&(!Object.hasOwn(descriptor(key),'defaultValue')||descriptor(key).defaultValue===null);
+ if(property==='Request Password'&&c.type==='org.apache.nifi.processors.standard.InvokeHTTP'&&validBundle(component.bundle,'nifi-standard-nar')){const username=at(props,['Request Username']);if(username.present&&username.type==='NULL'&&noDefault('Request Username'))return {usage:'NOT_APPLICABLE_CANDIDATE_BASIC_AUTH_ONLY',proposedBlocking:false,reason:'Literal non-sensitive Request Username null with no observed default; usage-specific proposal pending approval, secret remains UNKNOWN'};}
+ if(['Key Password','Keystore Password'].includes(property)&&c.type==='org.apache.nifi.ssl.StandardSSLContextService'&&validBundle(component.bundle,'nifi-ssl-context-service-nar')){const filename=at(props,['Keystore Filename']),type=at(props,['Keystore Type']);if(filename.present&&filename.type==='NULL'&&type.present&&type.type==='NULL'&&noDefault('Keystore Filename')&&noDefault('Keystore Type'))return {usage:'NOT_APPLICABLE_CANDIDATE_CLIENT_KEYSTORE_ONLY',proposedBlocking:false,reason:'Non-sensitive keystore filename/type null with no observed default; truststore remains active. Pending implementation proof and user approval'};}
+ return {usage:'APPLICABLE_OR_UNRESOLVED',proposedBlocking:true,reason:'Affects authentication or TLS, or impact not established; optional alone never waives blocking'};
+}

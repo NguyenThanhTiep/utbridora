@@ -9,6 +9,7 @@ export type AuthScreen = 'login' | 'forgot' | 'reset' | 'activate';
 export type ViewRoute = {
   kind: 'workspace'; screen: string; portalPage?: PortalPage; section?: HrSection;
   studentTab?: StudentResponseTab; capabilityTab?: CapabilityTab; detailId?: string; caseId?: string;
+  dataflowPreview?: true;
   followup?: 'policy' | 'quality' | 'close';
   notificationFocus?: 'assignment' | 'meeting' | 'case' | 'result'; notificationFocusId?: string;
   notificationTab?: 'network';
@@ -43,6 +44,7 @@ export function routeHref(route:AppRoute):string {
   return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId:base;
 }
 function routeBaseHref(route:AppRoute):string {
+  if (route.kind === 'workspace' && route.screen === 'student-internship' && route.dataflowPreview) return '/thuc-tap/dataflow';
   if(route.kind==='organization-member')return '/onboarding/member-invitations/'+route.id;
   if(route.kind==='workspace'&&route.screen==='organization-review')return '/admin/organization-applications'+(route.recordId?'/'+route.recordId:'');
   if(route.kind==='workspace'&&route.screen==='organization-governance')return '/admin/sensitive-decisions'+(route.recordId?'/'+route.recordId:'');
@@ -91,6 +93,7 @@ export function readRoute(pathname:string, search='', hash=''):AppRoute {
 }
 function readBaseRoute(pathname:string, search=''):AppRoute {
   const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname,q=new URLSearchParams(search);
+  if (path === '/thuc-tap/dataflow') return q.size ? { kind: 'not-found' } : view('student-internship', { dataflowPreview: true });
   if(path==='/workspace/permissions'){
     const area=q.get('area');
     return [...q.keys()].some(key=>key!=='area')||q.getAll('area').length>1||area!==null&&!['general','organization','school','internship','screening','freelance','admin'].includes(area)

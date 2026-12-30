@@ -51,6 +51,8 @@ import { InvitationsPreferencesPage, type StudentResponseTab } from './modules/s
 const OpportunitiesPage=lazy(()=>import('./modules/student/pages/OpportunitiesPage').then(module=>({default:module.OpportunitiesPage})));
 const InternshipTasksPage=lazy(()=>import('./modules/student/pages/InternshipTasksPage').then(module=>({default:module.InternshipTasksPage})));
 const CapabilityPage=lazy(()=>import('./modules/student/pages/CapabilityPage').then(module=>({default:module.CapabilityPage})));
+import './modules/dataflow/dataflow.css';
+const DataflowPage = lazy(() => import('./modules/dataflow/DataflowPage').then(module => ({ default: module.DataflowPage })));
 const ReportsResultsPage=lazy(()=>import('./modules/student/pages/ReportsResultsPage').then(module=>({default:module.ReportsResultsPage})));
 const MyInternshipPage=lazy(()=>import('./modules/student/pages/MyInternshipPage').then(module=>({default:module.MyInternshipPage})));
 const MentorInvitations=lazy(()=>import('./modules/internship/pages/MentorInvitations').then(module=>({default:module.MentorInvitations})));
@@ -158,6 +160,7 @@ function AppShell() {
   const spaceRole=({school:'SCHOOL_STAFF',enterprise:'ENTERPRISE',student:'STUDENT',admin:'ADMIN',personal:''})[navigation.audience];
   const spaceGrants=grants.filter(g=>g.role===spaceRole);
   const current = screens.find(item => item.id === screen) || {id:'not-found',title:'Không tìm thấy trang',description:'Đường dẫn không tương ứng với một màn hình của hệ thống.',group:undefined};
+  const dataflowPreview = screen === 'student-internship' && destination.dataflowPreview === true;
   const rolePortalSide = navigation.audience==='school'?'school':navigation.audience==='enterprise'&&grants.some(canAuthorDemands)?'enterprise':null;
   const internshipShell = navigation.audience==='enterprise'&&!rolePortalSide;
   const t5Shell = !!rolePortalSide || internshipShell || screen === 'demands' || screen === 'school';
@@ -196,7 +199,7 @@ function AppShell() {
     : internshipSections;
   const screenTitle = portalSide && portalScreen ? portalPageTitle(portalSide, portalPage)
     : screen === 'internship' ? visibleInternshipSections.find(item => item.id === internshipSection)?.label || current.title
-    : current.title;
+    : dataflowPreview ? 'DataFlow' : current.title;
   const pageKicker = screen === 'account' || screen === 'mentor-invitations' ? 'KHÔNG GIAN CÁ NHÂN'
     : navigation.audience === 'student' || current.group === 'student' ? 'KHÔNG GIAN SINH VIÊN'
     : navigation.audience === 'school' ? 'KHÔNG GIAN NHÀ TRƯỜNG'
@@ -601,7 +604,9 @@ function AppShell() {
               : screen === 'student-capability' ? <CapabilityPage key={me.userId} me={me} schools={schools} />
               : screen === 'student-opportunities' ? <OpportunitiesPage schools={schools} openPreferences={() => setStudentTab('preferences')} />
               : screen === 'student-invitations' ? <InvitationsPreferencesPage tab={studentTab} setTab={setStudentTab} />
-              : screen === 'student-internship' ? <MyInternshipPage key={me.userId} me={me} go={goNavigationRoute} />
+              : screen === 'student-internship' ? (dataflowPreview
+                  ? <DataflowPage key={me.userId} />
+                  : <MyInternshipPage key={me.userId} me={me} go={goNavigationRoute} />)
               : screen === 'student-tasks' ? <InternshipTasksPage key={me.userId} me={me} />
               : screen === 'student-reports' ? <ReportsResultsPage key={me.userId} me={me} />
               : screen === 'mentor-invitations' ? <MentorInvitations />

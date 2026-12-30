@@ -1,0 +1,12 @@
+schemaVersion,journalId,studentRef,workDate,workRef,title,declaredStatus,updatedAt,sourceRevision,description,evidenceRef,durationMinutes
+1,J42,AN01,2026-12-22,UTH-42,Xây dựng chức năng đăng nhập,DONE,2026-12-22T10:00:00+07:00,1,,journal:42,60
+1,J43,AN01,2026-12-22,UTH-43,Kiểm tra biểu mẫu,DONE,2026-12-22T10:00:00+07:00,1,,journal:43,60
+1,J44,AN01,2026-12-22,UTH-44,Chuẩn hóa lỗi,DONE,2026-12-22T10:00:00+07:00,1,,journal:44,60
+1,J45,AN01,2026-12-22,UTH-45,Viết hướng dẫn,DONE,2026-12-22T10:00:00+07:00,1,,journal:45,60
+1,J46,AN01,2026-12-22,UTH-46,Rà soát dữ liệu,DONE,2026-12-22T10:00:00+07:00,1,,journal:46,60
+1,J47,AN01,2026-12-22,UTH-47,Khảo sát mở rộng,OPEN,2026-12-22T10:00:00+07:00,1,,journal:47,30
+1,J42,AN01,2026-12-22,UTH-42,Xây dựng chức năng đăng nhập,DONE,2026-12-22T10:00:00+07:00,1,,journal:42,60
+1,J43,AN01,2026-12-22,UTH-43,Kiểm tra biểu mẫu,DONE,2026-12-22T10:00:00+07:00,1,,journal:43,60
+1,J48,AN01,2026-02-31,UTH-48,Kiểm tra dữ liệu lỗi,DONE,2026-12-22T10:00:00+07:00,1,,journal:48,60
+1,J49,AN01,2026-12-22,,Thiếu mã công việc,DONE,2026-12-22T10:00:00+07:00,1,,journal:49,60
+1,J50,OTHER-STUDENT,2026-12-22,UTH-50,Không thuộc phạm vi,DONE,2026-12-22T10:00:00+07:00,1,,journal:50,60

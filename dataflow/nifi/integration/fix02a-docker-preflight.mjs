@@ -1,0 +1,35 @@
+import {randomUUID} from 'node:crypto';
+import {fs,path,root,assert,exec,hash,load,save,docker,protectedInventory,canonicalInventory,listeners,readPhysical} from './common.mjs';
+export const previous='dataflow/runtime/target/g3b2b-fix02a-20261229T014746909Z-11b83bd8';
+export const pins={mysql:{ref:'mysql@sha256:c831a0f11348d402b43d77453e17d770be2eef356615a2823fe0f5a0d6c8b9af',index:'sha256:c831a0f11348d402b43d77453e17d770be2eef356615a2823fe0f5a0d6c8b9af',platform:'sha256:ef9038553b7ea407704f16770e407ffd32f5566f125d0d94f63ff736af1d43f8'},nifi:{ref:'apache/nifi@sha256:bc4f695c6ae29c51b68062a16463fb4f6c93ccac8609e774d5097af0be034672',index:'sha256:bc4f695c6ae29c51b68062a16463fb4f6c93ccac8609e774d5097af0be034672',platform:'sha256:2a5dfd6edfe780ac2cfce75db5532edc988f0e566f17fa9e426c37a79284003c'}};
+export function assertPath(file){const absolute=path.resolve(file);assert(absolute.startsWith(root+path.sep),'Path outside DataFlow');let cur=absolute;while(!fs.existsSync(cur)){const parent=path.dirname(cur);assert.notEqual(parent,cur);cur=parent;}assert.equal(fs.realpathSync(cur).toLowerCase(),cur.toLowerCase(),'Reparse path rejected');return absolute;}
+export async function inventories(exclude=[]){
+ const containers=canonicalInventory(await protectedInventory(exclude));
+ const netIds=(await docker(['network','ls','-q','--no-trunc'])).split(/\r?\n/).filter(Boolean);
+ const networks=netIds.length?(await docker(['network','inspect','--format','{"id":{{json .Id}},"name":{{json .Name}},"internal":{{.Internal}},"created":{{json .Created}},"project":{{json (index .Labels "com.docker.compose.project")}},"session":{{json (index .Labels "org.utbridora.dataflow.session")}},"ipam":{{json .IPAM.Config}},"endpoints":{{json .Containers}}}',...netIds])).split(/\r?\n/).map(JSON.parse).sort((a,b)=>a.id.localeCompare(b.id)):[];
+ const names=(await docker(['volume','ls','-q'])).split(/\r?\n/).filter(Boolean);
+ const volumes=names.length?(await docker(['volume','inspect','--format','{"name":{{json .Name}},"driver":{{json .Driver}},"created":{{json .CreatedAt}},"project":{{json (index .Labels "com.docker.compose.project")}},"session":{{json (index .Labels "org.utbridora.dataflow.session")}}}',...names])).split(/\r?\n/).map(JSON.parse).sort((a,b)=>a.name.localeCompare(b.name)):[];
+ return {containers,networks,volumes,passive8080:await listeners()};
+}
+export async function environment(){
+ const version=JSON.parse(await docker(['version','--format','{{json .}}']));assert.equal(version.Server.Os,'linux');assert.equal(version.Server.Arch,'amd64');
+ const compose=await docker(['compose','version','--short']);
+ const info=JSON.parse(await docker(['info','--format','{"os":{{json .OSType}},"arch":{{json .Architecture}},"memory":{{json .MemTotal}},"cpus":{{json .NCPU}},"root":{{json .DockerRootDir}}}']));
+ const listing=(await exec('wsl.exe',['--list','--verbose'],{windowsHide:true,timeout:15000})).stdout.replaceAll('\0','');assert(/docker-desktop\s+Running/.test(listing),'Do not start a stopped Docker WSL distribution');
+ const vm=(await exec('wsl.exe',['-d','docker-desktop','--exec','sh','-ec','cat /proc/meminfo; cat /proc/loadavg; head -n1 /proc/stat; df -B1 /mnt/docker-desktop-disk; cat /proc/net/route'],{windowsHide:true,timeout:15000})).stdout;
+ const available=+(vm.match(/^MemAvailable:\s+(\d+)/m)?.[1]??0)*1024;assert(available>0,'VM available unknown');
+ const diskLine=vm.split(/\r?\n/).find(s=>/\s\/mnt\/docker-desktop-disk\s*$/.test(s));const diskFree=+(diskLine?.trim().split(/\s+/)[3]??0);assert(diskFree>0,'Docker disk unknown');
+ const images={};for(const [role,pin]of Object.entries(pins)){const i=JSON.parse(await docker(['image','inspect','--platform','linux/amd64','--format','{"id":{{json .Id}},"os":{{json .Os}},"arch":{{json .Architecture}},"digests":{{json .RepoDigests}},"descriptor":{{json .Descriptor}}}',pin.ref]));assert.equal(i.id,pin.platform);assert.equal(i.os,'linux');assert.equal(i.arch,'amd64');assert(i.digests.includes(pin.ref));assert.equal(i.descriptor.digest,pin.platform);images[role]=i;}
+ return {at:new Date().toISOString(),version,compose,info,wsl:listing,vm,vmAvailable:available,dockerDiskFree:diskFree,images};
+}
+export async function prepare(){
+ const git=async args=>(await exec('git.exe',['--no-optional-locks',...args],{cwd:root})).stdout.trimEnd();assert.equal(path.resolve(await git(['rev-parse','--show-toplevel'])),root);assert.equal(await git(['branch','--show-current']),'feature/utb-dataflow');assert.equal(await git(['rev-parse','HEAD']),'e5b2cc25ab62a050882fee15291412c9a5ab6f0f');await git(['diff','--check']);await git(['diff','--cached','--check']);
+ assert.equal(load(previous,'session.json').status,'SEALED');const old=load(previous,'baseline.json'),qa=load(previous,'final-qa.json'),files=new Map(old.files.map(f=>[f.path,f]));for(const f of qa.changedFileManifest)files.set(f.path,f);for(const f of files.values()){assertPath(f.path);assert.equal(hash(fs.readFileSync(f.path)),f.sha256,'Unexplained inherited drift '+f.path);}assert.equal(hash(fs.readFileSync(old.jar.path)),old.jar.sha256);
+ const agents=hash(fs.readFileSync('D:/HKDN-TTTV-UTH/AGENTS.md'));assert.equal(agents,'84fd780330abb669234b508fd96e2e129c5786350cf9eac116bec62f719d344d');
+ const env=await environment(),inventory=await inventories(),host=await readPhysical(path.join(root,'dataflow/nifi/harness'));
+ const name='g3b2b-fix02a-continue-'+new Date().toISOString().replace(/[-:.]/g,'')+'-'+randomUUID().slice(0,8),dir=assertPath(path.join(root,'dataflow/runtime/target',name));assert(!fs.existsSync(dir));fs.mkdirSync(dir);
+ const instruments=fs.readdirSync('dataflow/nifi/integration').filter(n=>n.startsWith('fix02a')).map(n=>({path:'dataflow/nifi/integration/'+n,sha256:hash(fs.readFileSync('dataflow/nifi/integration/'+n))}));
+ save(dir,'baseline.json',{at:new Date().toISOString(),root,branch:'feature/utb-dataflow',head:'e5b2cc25ab62a050882fee15291412c9a5ab6f0f',gitStatus:await git(['status','--porcelain=v2','--branch','--untracked-files=all']),files:[...files.values()],instruments,jar:old.jar,agents});save(dir,'preflight.json',{env,inventory,host});save(dir,'session.json',{name,dir,project:'utb-df-f2a-'+randomUUID().slice(0,8),nonce:randomUUID(),status:'PREPARED',fullStackAllowed:false,retainedResourcesAllowed:false});
+ console.log(JSON.stringify({status:'PREPARED_NO_SERVICE_STARTED',dir,containers:inventory.containers.length,networks:inventory.networks.length,volumes:inventory.volumes.length,activeContainers:inventory.containers.filter(c=>c.state==='running').map(c=>({name:c.name,id:c.id,project:c.project})),passive8080:inventory.passive8080,hostAvailable:host.available,vmAvailable:env.vmAvailable,dockerDiskFree:env.dockerDiskFree}));return dir;
+}
+if(process.argv[1]&&path.resolve(process.argv[1])===path.join(root,'dataflow/nifi/integration/fix02a-docker-preflight.mjs')){try{assert.deepEqual(process.argv.slice(2),['--prepare']);assert(!process.env.UTB_DATAFLOW_PHASE_AUTHORIZATION);await prepare();}catch(e){console.error('FIX02A_PREFLIGHT_BLOCKED '+e.message);process.exitCode=1;}}

@@ -1,0 +1,15 @@
+import {fs,path,assert,root,load,hash,exec} from './common.mjs';
+export async function run(ctx){
+ const backend=ctx.backend;assert(backend);const results=load(ctx.dir,'03-api-cases.json');
+ const canonical=Object.keys(backend.scopes).map(name=>{const row=results.findLast(r=>r.name===name&&r.scope===backend.scopes[name].scope&&r.status==='PASS');assert(row,name);return row;});assert.equal(canonical.length,18);
+ const schema=await ctx.javaTool('inspect');ctx.save('03-schema-after-api.json',schema);
+ const counts=Object.fromEntries(schema.constraints.map(r=>[r.CONSTRAINT_TYPE??r.constraint_type,+r.n]));assert.equal(counts['FOREIGN KEY'],20);assert.equal(counts.UNIQUE,35);assert.equal(counts.CHECK,28);
+ const secretValues=[...Object.values(ctx.secrets),backend.verifier],needles=secretValues.flatMap(v=>[v,v.slice(0,16),v.slice(-16)].flatMap(s=>[Buffer.from(s),Buffer.from(s,'utf16le')]));
+ const scanFiles=[];function scan(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isSymbolicLink())continue;if(e.isDirectory()){if(!['private','classpath','raw','raw-01','raw-02','offline-module','offline-module-02','offline-module-03'].includes(e.name))scan(p);}else if(!e.name.endsWith('.dpapi'))scanFiles.push(p);}}
+ scan(ctx.dir);for(const file of fs.readdirSync(path.join(root,'dataflow/nifi/integration')))if(/\.(mjs|ps1|java)$/.test(file))scanFiles.push(path.join(root,'dataflow/nifi/integration',file));
+ const findings=[];for(const file of scanFiles){const bytes=fs.readFileSync(file);if(needles.some(n=>bytes.includes(n)))findings.push(path.relative(root,file));}
+ ctx.save('03-live-secret-scan.json',{at:new Date().toISOString(),status:findings.length?'FAIL':'PASS_LIVE_EXACT_SECRET_SCAN',files:scanFiles.length,findings,exactAnd16CharacterFragments:true,encodings:['UTF8','UTF16LE'],privateCiphertextAndRawExcluded:true});assert.equal(findings.length,0,'Do not hand off credential-bearing evidence');
+ const summary={at:new Date().toISOString(),status:'PASS_TIER03_REAL_API_MYSQL_SCOPED',canonicalCases:18,canonicalRequests:canonical.reduce((n,r)=>n+r.physicalRequests,0),readinessExcluded:true,S10:canonical.find(r=>r.name==='S10'),F04_14:'PASS_REAL_API_SAME_GENERATION_BINDING_CONFLICT; NIFI_409_NOT_RUN',F04_08:'NOT_RUN_NIFI_REQUIRED',F04_09:'NOT_RUN_NIFI_REQUIRED',rollback:'REAL_SERVICE_TRANSACTION_FAULT1142_AND_HTTP_RECOVERY; NOT_HTTP_INJECTED_FAULT',lostAck:'NOT_RUN',nifiIntegration:'NOT_RUN',currentAuthority:'REAL_JDBC_CURRENT_GRANTS_WITH_REAL_BCRYPT_FILTER',databaseUuid:ctx.serverUuid,fixtureGenerationsRetained:true,rows:schema.counts,wholeTaskPass:false};ctx.save('03-summary.json',summary);
+ await backend.stop();const port=backend.port,stat=(await exec('netstat.exe',['-ano','-p','tcp'],{windowsHide:true})).stdout;assert(!new RegExp('127[.]0[.]0[.]1:'+port+'\\s+\\S+\\s+LISTENING').test(stat),'Owned backend socket still listening');ctx.evidence.stage03='PASS_REAL_API_MYSQL_BACKEND_STOPPED';ctx.persist();
+ return {status:summary.status,cases:18,requests:summary.canonicalRequests,backendStopped:true,remaining:'Stop owned MySQL before NiFi-only tier04; whole pipeline still NOT_RUN'};
+}

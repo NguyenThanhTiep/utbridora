@@ -1,0 +1,8 @@
+/inbox/
+/raw/
+/exports/
+/logs/
+/fixtures/
+/nifi/
+/target/
+/.g1b-docker-config/

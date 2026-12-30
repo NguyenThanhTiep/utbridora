@@ -1,0 +1,24 @@
+{
+  "purpose": "Synthetic S10 An/Bình/ABC source fixtures, UTF-8 without BOM, LF",
+  "weekStart": "2026-12-21",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "expectedFreshNamespace": { "records": 20, "valid": 12, "duplicate": 4, "invalid": 4 },
+  "files": [
+    {
+      "file": "journal.csv",
+      "source": "A",
+      "records": 11,
+      "bytes": 1280,
+      "sha256": "5d2cfb78d8395c96a8d19becf1a82ad4ffca6fadeedf2ced1940ed59d82122c6",
+      "locator": "Logical ordinal starts at 1, display row includes header, physical start line is separate"
+    },
+    {
+      "file": "tasks.json",
+      "source": "B",
+      "records": 9,
+      "bytes": 3517,
+      "sha256": "479ad159f722cedf4935a289919c9c421f036879f981e4927b95dbefcd892e08",
+      "locator": "/records/{zeroBasedIndex}"
+    }
+  ]
+}

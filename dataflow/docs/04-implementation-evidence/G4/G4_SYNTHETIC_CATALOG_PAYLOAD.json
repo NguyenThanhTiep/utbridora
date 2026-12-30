@@ -1,0 +1,34 @@
+{
+  "format": "g4-authority-v1",
+  "issuer": "g4-synthetic-catalog-manager",
+  "purpose": "CATALOG",
+  "evidenceId": "9e926ce8-65f4-4fc0-8dd2-16301f70b22f",
+  "version": 1,
+  "scope": {
+    "root": "a241f9a4-0837-4e9e-a020-809840f44289",
+    "subject": "83f5b9be-f6cf-4396-9ad8-61205553f38f",
+    "caseId": "a29c516f-90e3-4f23-a8f7-afc484c4dcb0",
+    "term": "7080be42-8f04-4403-969a-9182fd353d35",
+    "school": "2497eba0-e178-46ac-ad0c-323dcdd87a88",
+    "enterprise": "78f5b770-9da4-45cb-bc44-3b7666da2329",
+    "week": "2026-12-21"
+  },
+  "issuedAt": "2026-12-29T00:00:00Z",
+  "expiresAt": "2026-12-30T00:00:00Z",
+  "revoked": false,
+  "body": {
+    "operatorId": "a06c776f-9ced-4b22-a6be-779cfa595bf0",
+    "project": "ABC",
+    "works": [
+      {"workRef": "UTH-42", "title": "Công việc tổng hợp 42"},
+      {"workRef": "UTH-43", "title": "Công việc tổng hợp 43"},
+      {"workRef": "UTH-44", "title": "Công việc tổng hợp 44"},
+      {"workRef": "UTH-45", "title": "Công việc tổng hợp 45"},
+      {"workRef": "UTH-46", "title": "Công việc tổng hợp 46"},
+      {"workRef": "UTH-47", "title": "Công việc tổng hợp 47"}
+    ],
+    "journalBindings": [
+      {"connectionId": "34f908cf-0c87-45b9-a1d5-dd10d9c777db", "project": "ABC"}
+    ]
+  }
+}

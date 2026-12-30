@@ -1,0 +1,28 @@
+.dataflow-shell { min-width: 0; }
+.dataflow-panel { padding: clamp(16px, 2vw, 26px); min-width: 0; }
+.dataflow-panel h2 { margin: 0 0 12px; }
+.dataflow-panel h3 { margin: 0; }
+.dataflow-panel-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+.dataflow-muted { color: var(--muted); margin: 0; }
+.dataflow-state-picker { display: grid; gap: 4px; align-self: start; }
+.dataflow-state-picker select { min-width: 12rem; }
+.dataflow-context, .dataflow-sources {
+  display: grid;
+  gap: 12px 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.dataflow-source { border: 1px solid var(--line); padding: 14px; border-radius: 12px; }
+.dataflow-source p { color: var(--muted); margin: 4px 0 10px; }
+.dataflow-source dl { display: grid; gap: 5px; margin: 0; }
+.dataflow-source dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+.dataflow-panel dt { color: var(--muted); }
+.dataflow-panel dd { margin: 0; }
+.dataflow-table-region { overflow-x: auto; max-width: 100%; }
+.dataflow-table-region table { width: 100%; border-collapse: collapse; }
+.dataflow-table-region th, .dataflow-table-region td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.dataflow-table-region:focus-visible,
+.dataflow-state-picker select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

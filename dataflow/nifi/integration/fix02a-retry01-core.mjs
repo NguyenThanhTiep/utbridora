@@ -1,0 +1,50 @@
+import https from 'node:https';
+import assert from 'node:assert/strict';
+import {fs,path,hash} from './common.mjs';
+import {GiB,MiB} from './fix02a-policy.mjs';
+import {ordered} from './fix02a-trial-context.mjs';
+import {TARGET,RAM_FLOOR,validateIdentity,validateSnapshotA,compareResumeSnapshots} from './fix02a-cycle2-core.mjs';
+export const PREVIOUS_START='2026-12-29T04:46:55.551987321Z',PREVIOUS_FINISH='2026-12-29T04:50:05.325055578Z',HISTORICAL_HELPER_WS=857477120;
+export function assessRetryOutcome(result){if(result.error)return 'PARTIAL_COORDINATOR_ERROR';if(result.persistence?.startsWith('FAIL'))return 'PARTIAL_WITH_PERSISTENCE_FAILURE';if(result.persistence?.startsWith('INCONCLUSIVE'))return 'PARTIAL_WITH_SNAPSHOT_B';if(result.persistence?.startsWith('PASS_SCOPED'))return 'PASS_SCOPED';return 'PARTIAL_UNVERIFIED';}
+export function assessHelpers(helpers){const incomplete=helpers.filter(j=>!j.closed||j.code===null||j.code===undefined||!j.audit?.childCreatedUtc||!j.audit?.workerCreatedUtc||j.audit?.observedExitCode===null||j.audit?.observedExitCode===undefined||j.audit.error||j.audit.timeout);return {complete:incomplete.length===0,incomplete:incomplete.map(j=>j.name),nonzero:helpers.filter(j=>Number.isInteger(j.code)&&j.code!==0).map(j=>({name:j.name,code:j.code,mechanism:j.audit?.requestedTermination??'UNKNOWN'}))};}
+export function retryBudget(row){const measured=row.processes.reduce((n,p)=>n+p.workingSet,0),future=448*MiB,helper=Math.max(768*MiB,HISTORICAL_HELPER_WS+256*MiB,measured+future+256*MiB),reserve=Math.ceil(.2*row.total);return {reserve,measuredHelper:measured,futureGrowth:future,historicalWorkingSet:HISTORICAL_HELPER_WS,helper,service:2*GiB,extra:0,required:Math.max(RAM_FLOOR,reserve+2*GiB+helper)};}
+export class RetryWindow{
+ constructor(first){this.frequency=BigInt(first.monotonicFrequency);this.start=BigInt(first.monotonicTicks);this.deadline=this.start+900n*this.frequency;this.previous=null;this.streak=0;this.samples=[];}
+ elapsed(row){assert.equal(BigInt(row.monotonicFrequency),this.frequency);return Number(BigInt(row.monotonicTicks)-this.start)/Number(this.frequency);}
+ live(row){return this.elapsed(row)>=0&&BigInt(row.monotonicTicks)<this.deadline;}
+ observe(row){const b=retryBudget(row);let valid=this.live(row)&&Number.isFinite(Date.parse(row.utc))&&row.total>0&&row.available>=0&&row.available<=row.total&&row.collectionMs<=5000;if(this.previous){const t=Number(BigInt(row.monotonicTicks)-BigInt(this.previous.monotonicTicks))/Number(this.frequency);valid&&=t>=10&&t<20&&Date.parse(row.utc)>Date.parse(this.previous.utc);}this.streak=valid&&row.available>=b.required?this.streak+1:0;this.previous=row;const s={...row,budget:b,streak:this.streak,elapsedSec:this.elapsed(row)};this.samples.push(s);return s;}
+ invalidate(){this.streak=0;this.previous=null;}
+}
+export function retryIdentity(meta,binding,before=false){assert.equal(binding.retry,'RETRY01');assert.equal(binding.expected.started,PREVIOUS_START);assert.equal(binding.expected.finished,PREVIOUS_FINISH);validateIdentity(meta,binding,{before});return true;}
+export function retryStorage(storage){assert.equal(storage.containerId,TARGET);assert.equal(storage.entries.length,7);for(const [kind,size]of [['flow',20429],['keystore',1050]])assert.equal(storage.entries.find(e=>e.kind===kind)?.stat.size,size,'RETRY01_STORAGE_MILESTONE_CHANGED');return true;}
+export function ownerDisposition(expected,actual){assert(expected.pid>0&&Number.isFinite(Date.parse(expected.createdUtc)),'OLD_OWNER_CREATION_REQUIRED');assert(actual&&actual.pid===expected.pid,'MISSING_PROCESS_QUERY');if(!actual.exists)return 'ABSENT';assert(Number.isFinite(Date.parse(actual.createdUtc)),'UNVERIFIABLE_PROCESS_CREATION');return Date.parse(actual.createdUtc)===Date.parse(expected.createdUtc)?'ORIGINAL_OWNER_STILL_ALIVE':'PID_REUSED_UNRELATED';}
+export function acceptSuccession(proof){assert(proof.sameMutexAcquired&&proof.recoveryComplete&&proof.targetStoppedAtExpectedMilestone&&proof.oldEvidenceUnchanged,'SUCCESSION_EVIDENCE_INCOMPLETE');assert(proof.processDispositions.length>0);assert(proof.processDispositions.every(x=>['ABSENT','PID_REUSED_UNRELATED'].includes(x.disposition)),'OLD_OWNER_ACTIVE_OR_UNKNOWN');return true;}
+export function durable(file,value){const fd=fs.openSync(file,'wx');try{fs.writeFileSync(fd,JSON.stringify(value,null,2)+'\n');fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}
+export function reserveRetryRight(directory,binding){const key=hash(Buffer.from(['RETRY01',TARGET,binding.child,PREVIOUS_FINISH].join('|')));for(const name of fs.readdirSync(path.dirname(directory))){const dir=path.join(path.dirname(directory),name);if(!name.startsWith('g3b2b-fix02a-cycle2-retry01-')||dir===directory)continue;for(const file of ['retry01-right-claim.json','start-intent.json'])if(fs.existsSync(path.join(dir,file))){const prior=JSON.parse(fs.readFileSync(path.join(dir,file)));assert.notEqual(prior.rightKey,key,'RETRY01_RIGHT_ALREADY_RESERVED_OR_SPENT');}}
+ const claim={at:new Date().toISOString(),rightKey:key,kind:'RETRY01',target:TARGET,child:binding.child,previousFinished:PREVIOUS_FINISH,nonce:binding.nonce,maxStartCalls:1};durable(path.join(directory,'retry01-right-claim.json'),claim);return claim;}
+export function fieldDiff(a,b){const changes=[],unknown=[];function visit(x,y,p){if(x&&typeof x==='object'&&x.kind){unknown.push({path:p,kind:x.kind,status:'UNKNOWN'});if(JSON.stringify(x)!==JSON.stringify(y))changes.push({path:p,reason:'Sensitive representation changed',expectedKind:x.kind,actualKind:y?.kind});return;}if(Array.isArray(x)){if(!Array.isArray(y)||x.length!==y.length){changes.push({path:p,expectedCount:x.length,actualCount:y?.length});return;}x.forEach((v,i)=>visit(v,y[i],p+'/'+i));}else if(x&&typeof x==='object'){for(const k of new Set([...Object.keys(x),...Object.keys(y??{})]))visit(x[k],y?.[k],p+'/'+k);}else if(JSON.stringify(x)!==JSON.stringify(y))changes.push({path:p,expected:x??null,actual:y??null});}visit(ordered(a.configuration),ordered(b.configuration),'configuration');return {changes,unknown,observableConfigurationEqual:changes.length===0};}
+export function retryComparison(a,b){validateSnapshotA(a);const diff=fieldDiff(a,b);if(diff.changes.length)return {...diff,status:'FAIL_OBSERVABLE_CONFIGURATION_DRIFT',importantSensitiveDataVerified:false};return {...compareResumeSnapshots(a,b),diff};}
+export class MonitorLifetime{
+ constructor(){this.ownedStarted=false;this.confirmedStopped=false;this.events=[];}
+ started(){this.ownedStarted=true;this.events.push({at:Date.now(),kind:'OWNED_START'});}
+ stopped(){this.confirmedStopped=true;this.events.push({at:Date.now(),kind:'STOP_CONFIRMED'});}
+ stopMonitor(){assert(!this.ownedStarted||this.confirmedStopped,'MONITOR_MUST_SURVIVE_UNTIL_TARGET_STOPPED');this.events.push({at:Date.now(),kind:'MONITOR_STOP_ALLOWED'});}
+}
+// Used by both the loopback integration tests and the NiFi coordinator.
+export class ManagedHttpsClient{
+ constructor({port,ca,servername='localhost',onEvent=()=>{},before=()=>{},timeoutMs=10000}){assert(Number.isInteger(port)&&port>0&&port!==8080);this.port=port;this.ca=ca;this.servername=servername;this.onEvent=onEvent;this.before=before;this.timeoutMs=timeoutMs;this.agent=new https.Agent({keepAlive:true,maxSockets:1,ca});this.token=null;this.sequence=0;}
+ async send(route,method='GET',body,headers={}){
+  this.before(route,method,body);assert(route.startsWith('/')&&!route.includes('://'));const id=++this.sequence,start=performance.now(),event=(stage,fields={})=>this.onEvent({at:new Date().toISOString(),id,route,method,stage,elapsedMs:performance.now()-start,...fields});
+  const bytes=body===undefined?undefined:Buffer.from(typeof body==='string'?body:JSON.stringify(body));event('REQUEST_STARTED');
+  return new Promise((resolve,reject)=>{let complete=false,timer,q,responseSeen=false;const fail=e=>{if(complete)return;complete=true;clearTimeout(timer);try{event('FAILED',{code:/^[A-Z0-9_]+$/.test(e.code??'')?e.code:e.message==='HTTP_DEADLINE'?'HTTP_DEADLINE':e.message==='RESPONSE_LIMIT'?'RESPONSE_LIMIT':'TRANSPORT_OR_RESPONSE_ERROR',errorType:e.name});}catch{}reject(e);};
+   try{q=https.request({hostname:'127.0.0.1',port:this.port,servername:this.servername,path:route,method,agent:this.agent,ca:this.ca,rejectUnauthorized:true,headers:{...(this.token?{Authorization:'Bearer '+this.token}:{}),...(bytes?{'Content-Type':'application/json','Content-Length':bytes.length}:{}),...headers}},response=>{
+    try{responseSeen=true;const socket=response.socket,trusted=socket?.authorized===true,tls={authorized:trusted,protocol:socket?.getProtocol?.()??null,fingerprint256:socket?.getPeerCertificate?.()?.fingerprint256??null};event('RESPONSE_HEADERS',{status:response.statusCode,tls,contentType:String(response.headers['content-type']??'')});if(!trusted){const e=Error('TLS_NOT_TRUSTED');response.resume();fail(e);return;}
+     let size=0,ended=false;const chunks=[];response.on('data',chunk=>{size+=chunk.length;if(size>16*1048576){const e=Error('RESPONSE_LIMIT');q.destroy(e);fail(e);}else chunks.push(chunk);});response.once('error',fail);response.once('aborted',()=>fail(Error('RESPONSE_ABORTED')));response.once('close',()=>{if(!ended)fail(Error('RESPONSE_CLOSED_BEFORE_END'));});response.once('end',()=>{try{ended=true;if(complete)return;event('BODY_COMPLETE',{status:response.statusCode,bytes:size,tls});complete=true;clearTimeout(timer);resolve({status:response.statusCode,bytes:Buffer.concat(chunks),tls,id});}catch(e){fail(e);}});
+    }catch(e){fail(e);}
+   });q.once('error',fail);timer=setTimeout(()=>{q.destroy(Error('HTTP_DEADLINE'));fail(Error('HTTP_DEADLINE'));},this.timeoutMs);q.end(bytes);
+   }catch(e){fail(e);}
+  });
+ }
+ parseJson(result){try{const value=JSON.parse(result.bytes);this.onEvent({at:new Date().toISOString(),id:result.id,stage:'JSON_PARSED',status:result.status});return value;}catch(e){this.onEvent({at:new Date().toISOString(),id:result.id,stage:'JSON_PARSE_FAILED',status:result.status});throw Error('JSON_PARSE_FAILED');}}
+ close(){this.agent.destroy();}
+}
