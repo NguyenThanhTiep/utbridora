@@ -30,6 +30,7 @@ public final class ImportRowValidator {
             else if(code==null) errors.add("STUDENT_CODE_REQUIRED");
             String email=value(cells.get("email"));
             if(cells.get("email").kind()==Kind.FORMULA) errors.add("EMAIL_INVALID");
+            else if(cells.get("email").value()!=null && cells.get("email").value().codePoints().anyMatch(Character::isISOControl)) {email=null;errors.add("EMAIL_INVALID");}
             else if(email==null) errors.add("EMAIL_REQUIRED");
             else {
                 email=email.toLowerCase(Locale.ROOT);
