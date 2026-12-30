@@ -30,7 +30,7 @@ public class ActivationMailCipher {
         } catch(RuntimeException invalid) {throw new IllegalStateException("Invalid activation mail key configuration");}
         keys=Map.copyOf(parsed);
     }
-    public void requireReady() {if(!keys.containsKey(activeKeyId)) throw failure(503,"TOKEN_DELIVERY_UNAVAILABLE");}
+    public void requireReady() {if(activeKeyId==null || !keys.containsKey(activeKeyId)) throw failure(503,"TOKEN_DELIVERY_UNAVAILABLE");}
     public Encrypted encrypt(String token,String claim,long generation,String mail) {
         return encrypt(token,claim,generation,mail,"STUDENT_ACTIVATION_V1");
     }
@@ -46,7 +46,7 @@ public class ActivationMailCipher {
         return decrypt(encrypted,claim,generation,mail,"STUDENT_ACTIVATION_V1");
     }
     public String decrypt(Encrypted encrypted,String claim,long generation,String mail,String template) {
-        byte[] key=encrypted==null?null:keys.get(encrypted.keyId());
+        byte[] key=encrypted==null || encrypted.keyId()==null?null:keys.get(encrypted.keyId());
         if(key==null || encrypted.nonce()==null || encrypted.nonce().length!=12 || encrypted.tag()==null || encrypted.tag().length!=16 || encrypted.ciphertext()==null) throw failure(503,"TOKEN_DELIVERY_UNAVAILABLE");
         try {
             var cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,new SecretKeySpec(key,"AES"),new GCMParameterSpec(128,encrypted.nonce()));
@@ -56,7 +56,7 @@ public class ActivationMailCipher {
         } catch(java.security.GeneralSecurityException invalid) {throw failure(503,"TOKEN_DELIVERY_UNAVAILABLE");}
     }
     private byte[] aad(String claim,long generation,String mail,String template) {
-        if(generation<1 || !Set.of("STUDENT_ACTIVATION_V1","ORG_EMAIL_VERIFY_V1","ORG_MEMBER_INVITE_V1").contains(template)) throw failure(503,"TOKEN_DELIVERY_UNAVAILABLE");
+        if(generation<1 || template==null || !Set.of("STUDENT_ACTIVATION_V1","ORG_EMAIL_VERIFY_V1","ORG_MEMBER_INVITE_V1").contains(template)) throw failure(503,"TOKEN_DELIVERY_UNAVAILABLE");
         return (uuid(claim)+"|"+generation+"|"+uuid(mail)+"|"+template).getBytes(StandardCharsets.UTF_8);
     }
 }
