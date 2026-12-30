@@ -44,8 +44,17 @@ export function grantState(row: GrantView, now = Date.now()) {
   return row.effective ? { id: 'effective', label: 'Đang có hiệu lực', tone: 'effective' }
     : { id: 'blocked', label: 'Chưa đủ điều kiện', tone: 'waiting' };
 }
+const PERMISSION_AREAS_BY_KIND: Record<string, PermissionArea> = {
+  MANDATE: 'organization',
+  SCHOOL_DELEGATION: 'school',
+  CONTEXT_ASSIGNMENT: 'internship',
+  SCREENING_ASSIGNMENT: 'screening',
+  FREELANCE_ASSIGNMENT: 'freelance',
+};
 export function permissionAreaForKind(kind: string): PermissionArea {
-  return ({ MANDATE: 'organization', SCHOOL_DELEGATION: 'school', CONTEXT_ASSIGNMENT: 'internship', SCREENING_ASSIGNMENT: 'screening', FREELANCE_ASSIGNMENT: 'freelance' } as Record<string, PermissionArea>)[kind] || 'general';
+  return Object.prototype.hasOwnProperty.call(PERMISSION_AREAS_BY_KIND, kind)
+    ? PERMISSION_AREAS_BY_KIND[kind]
+    : 'general';
 }
 export function groupPermissions(codes: string[], catalog: PermissionDefinition[]) {
   const groups = new Map<string, PermissionDefinition[]>();
