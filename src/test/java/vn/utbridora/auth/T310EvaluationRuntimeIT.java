@@ -142,6 +142,7 @@ class T310EvaluationRuntimeIT {
         var x=login(other,grant);
         node(x.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),404);
         node(x.call("POST",TEMPLATES,templateInput("Invalid"),id(),true),404);
+                assertEquals(0, count("internship_mentor_template_scopes", "created_by", other.id));
         jdbc.update("UPDATE internship_cohort_cases SET group_id=? WHERE case_id=?",different,caseId);
         var list=node(x.call("GET",TEMPLATES+"?caseId="+caseId,null,null,false),200);
         assertEquals(1,list.get("totalElements").asInt());
