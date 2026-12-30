@@ -172,7 +172,7 @@ public class CooperationService {
         where+=" AND (? IS NULL OR school_org_id=?)";
         Object[] args={org,term,term,state,state,schoolOrgId,schoolOrgId};
         var rows=jdbc.queryForList("SELECT id FROM cooperations"+where+" ORDER BY created_at DESC,id ASC",String.class,args);
-        var visible=rows.stream().map(this::read).filter(c->{if(!school)return true;try {scope.require(auth,org,c.termId(),"cooperation:school:review");return true;}catch(vn.utbridora.auth.operations.OperationFailure denied){return false;}}).toList();
+        var visible=rows.stream().map(this::read).filter(c->{if(!school)return true;try {scope.require(auth,org,c.termId(),"cooperation:school:review");return true;}catch(vn.utbridora.auth.operations.OperationFailure denied){if(denied.status==403||denied.status==404)return false;throw denied;}}).toList();
         int from=Math.min(page*size,visible.size());return new Page<>(visible.subList(from,Math.min(from+size,visible.size())),page,size,visible.size(),(visible.size()+size-1)/size);
     }
     @Transactional(readOnly=true)
