@@ -32,4 +32,8 @@ async function savePdf(path: string, headers: Record<string, string>, code: stri
   } finally { anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
-export const signatureTime = (value: string | null) => value ? new Date(value).toLocaleString('vi-VN') : '—';
+export const signatureTime = (value: string | null) => {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '—' : parsed.toLocaleString('vi-VN');
+};
