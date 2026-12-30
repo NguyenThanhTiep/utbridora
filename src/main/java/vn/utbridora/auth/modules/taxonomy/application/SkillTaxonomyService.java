@@ -71,6 +71,7 @@ public class SkillTaxonomyService implements SkillTaxonomyPort {
 
     @Transactional
     CategoryDto updateCategoryStatus(AppPrincipal actor, String code, UpdateCategoryStatus request) {
+        requireActor(actor);
         SkillCategory current = category(code);
         return updateCategory(actor, code, new UpdateCategory(request.expectedVersion(), current.name,
                 request.status()));
