@@ -284,6 +284,10 @@ test('T3-12 rubric editor fits 320px and keyboard input validates before save',a
   await setup(page);await page.setViewportSize({width:320,height:740});await open(page);
   const input=page.getByLabel('Điểm Quality (0–5)',{exact:true});await input.fill('5.001');await input.press('Tab');await expect(page.getByLabel('Nhận xét Quality',{exact:true})).toBeFocused();
   await expect(page.getByRole('button',{name:'Lưu đánh giá',exact:true})).toBeDisabled();
+    await input.fill('4.5');
+  await input.press('Tab');
+  await expect(page.getByLabel('Nhận xét Quality', { exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Lưu đánh giá', exact: true })).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
 test('T3-12 group-scoped HR has only CASE policy and revoked session closes it',async({page})=>{
