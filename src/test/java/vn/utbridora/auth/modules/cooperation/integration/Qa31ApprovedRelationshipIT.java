@@ -75,19 +75,27 @@ class Qa31ApprovedRelationshipIT {
     @Test
     void AR04_cancelledOrUnapprovedPlacementsAreInsufficient() {
         placement("school", "enterprise", "term", "APPROVED", false);
+        assertFalse(hasRelationship(), "APPROVED without approved_at");
+        jdbc.update("DELETE FROM placements");
         placement("school", "enterprise", "term", "CANCELLED", true);
-        assertFalse(hasRelationship());
+        assertFalse(hasRelationship(), "CANCELLED with approved_at");
     }
 
     @Test
     void AR05_rejectsRelationshipsOutsideEachScopeDimension() {
-        cooperation("other", "enterprise", "term", "APPROVED");
-        cooperation("school", "other", "term", "APPROVED");
-        cooperation("school", "enterprise", "other", "APPROVED");
-        placement("other", "enterprise", "term", "APPROVED", true);
-        placement("school", "other", "term", "ACTIVE", true);
-        placement("school", "enterprise", "other", "COMPLETED", true);
-        assertFalse(hasRelationship());
+        for (var scope : new String[][] {
+            {"other", "enterprise", "term"},
+            {"school", "other", "term"},
+            {"school", "enterprise", "other"}
+        }) {
+            cooperation(scope[0], scope[1], scope[2], "APPROVED");
+            assertFalse(hasRelationship(), "Cooperation outside " + String.join("/", scope));
+            jdbc.update("DELETE FROM cooperations");
+
+            placement(scope[0], scope[1], scope[2], "APPROVED", true);
+            assertFalse(hasRelationship(), "Placement outside " + String.join("/", scope));
+            jdbc.update("DELETE FROM placements");
+        }
     }
 
     private boolean hasRelationship() {
