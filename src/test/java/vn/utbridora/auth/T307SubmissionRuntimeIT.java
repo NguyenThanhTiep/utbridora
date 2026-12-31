@@ -307,6 +307,9 @@ class T307SubmissionRuntimeIT {
         }
         assertNotNull(original);assertEquals(original,node(owner.call("POST",submissions(),input(2,"https://example.test/v1"),key,true),201));
         node(owner.call("POST",submissions(),input(2,"https://example.test/v1"),id(),true),409);assertEquals(1,count("internship_submissions","assignment_id",assignment));
+                assertEquals(original.get("submissionId").asString(), jdbc.queryForObject(
+                "SELECT id FROM internship_submissions WHERE assignment_id=?",
+                String.class, assignment));
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE actor_id=? AND action='SUBMISSION_CREATED'",Long.class,student.id));
     }
 
