@@ -39,6 +39,10 @@ export function studentEvaluation(result: StudentResult, caseId: string): Evalua
   if (result.visibility === 'HIDDEN' && result.evaluation === null && result.reasonCode === 'NOT_AVAILABLE') return null;
   const v=result.evaluation;
   if (result.visibility !== 'VISIBLE' || result.reasonCode !== 'VISIBLE' || !v || v.caseId !== caseId
-    || v.state !== 'PUBLISHED' || !v.publishedAt || !v.decisionRef || !validVersion(v.version)) throw new Error('Invalid published result');
+    || v.state !== 'PUBLISHED' || !v.publishedAt || !v.decisionRef || !validVersion(v.version)
+    || !Number.isFinite(v.total100) || v.total100 < 0 || v.total100 > 100
+    || !Array.isArray(v.scores) || v.scores.some(s => !Number.isFinite(s.score) || s.score < 0 || s.score > 5)) {
+    throw new Error('Invalid published result');
+  }
   return v;
 }
