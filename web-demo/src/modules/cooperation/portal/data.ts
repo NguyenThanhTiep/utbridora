@@ -17,6 +17,9 @@ export async function readAll<T>(org: string, path: string, signal: AbortSignal)
   for (let page = 0; ; page++) {
     const value = await api<{ content: T[]; totalPages: number }>(`${path}${path.includes('?') ? '&' : '?'}page=${page}&size=100`,
       { signal, headers: { 'X-Organization-Id': org } });
+    if (!Number.isInteger(value.totalPages) || value.totalPages < 0) {
+      throw new Error('Không thể tải đầy đủ danh sách.');
+    }
     rows.push(...value.content);
     if (page + 1 >= value.totalPages) return rows;
     if (page >= 10000) throw new Error('Không thể tải đầy đủ danh sách.');
