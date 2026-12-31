@@ -7,12 +7,12 @@ function futureLocalDateTime(): string {
   return local.toISOString().slice(0, 16);
 }
 
-test('QA08 DM06 - Enterprise demand CRUD lifecycle matches real MySQL state', async ({ page }) => {
-  test.skip(
-    process.env.QA08_DM_LIVE !== 'true',
-    'Run through Qa08DemandManagementIT'
-  );
+test.beforeEach(() => test.skip(
+  process.env.QA08_DM_LIVE !== 'true',
+  'Run Qa08DemandManagementIT to start isolated backend fixture'
+));
 
+test('QA08 DM06 - Enterprise demand CRUD lifecycle matches real MySQL state', async ({ page }) => {
   test.setTimeout(120000);
 
   const email = process.env.QA08_DM_EMAIL!;
