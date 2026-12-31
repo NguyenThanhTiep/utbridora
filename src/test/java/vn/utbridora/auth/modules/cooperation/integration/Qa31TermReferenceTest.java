@@ -13,6 +13,7 @@ import vn.utbridora.auth.student.port.TermReferencePort;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -58,6 +59,10 @@ class Qa31TermReferenceTest {
         assertTrue(adapter.findById("missing").isEmpty());
         TransactionSynchronizationManager.setActualTransactionActive(true);
         assertTrue(adapter.findById("missing").isEmpty());
+        var calls = inOrder(terms);
+        calls.verify(terms).findById("missing");
+        calls.verify(terms).findByIdForRead("missing");
+        calls.verifyNoMoreInteractions();
     }
 
     @Test
