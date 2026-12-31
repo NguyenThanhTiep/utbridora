@@ -16,10 +16,19 @@ export const pendingWorkspaceGateway: WorkspaceGateway = {
   readGroups: async () => { throw new WorkspacePendingError(); }
 };
 
+const MAX_PAGES = 10000;
 const selectedHeaders = (assignment: WorkspaceAssignment) => ({ 'X-Context-Assignment-Id': assignment.id });
 async function allPages<T>(read: (page: number) => Promise<WorkspacePage<T>>): Promise<T[]> {
-  const first = await read(0), content = [...first.content];
-  for (let page = 1; page < first.totalPages; page++) content.push(...(await read(page)).content);
+  const first = await read(0);
+  if (!Array.isArray(first.content) || !Number.isInteger(first.totalPages) || first.totalPages < 0 || first.totalPages > MAX_PAGES) {
+    throw new WorkspaceScopeError();
+  }
+  const content = [...first.content];
+  for (let page = 1; page < first.totalPages; page++) {
+    const next = await read(page);
+    if (!Array.isArray(next.content)) throw new WorkspaceScopeError();
+    content.push(...next.content);
+  }
   return content;
 }
 // Runtime binding documented in docs/guides/WEEK1_RUNTIME.md. Server revalidates every selected assignment.
