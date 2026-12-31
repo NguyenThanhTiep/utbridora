@@ -1,8 +1,8 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),cli=require.resolve('@playwright/test/cli');
 const sessionFiles=require('./core-ui-sessions.json');
-function collect(config){
-  const raw=cp.execFileSync(process.execPath,[cli,'test','--config',config,'--list','--reporter=json'],{cwd:root,encoding:'utf8',maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});
+function collect(config,args=[]){
+  const raw=cp.execFileSync(process.execPath,[cli,'test','--config',config,'--list','--reporter=json',...args],{cwd:root,encoding:'utf8',maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});
   const report=JSON.parse(raw);assert.equal(report.errors.length,0,'Test collection must not have errors');
   const entries=[];
   function walk(suite,parents=[]){
@@ -24,6 +24,11 @@ for(const relative of fs.readdirSync(path.join(root,'tests'),{recursive:true}).f
 }
 for(const entry of partitioned)assert.equal(entry.project,sessionFiles.includes(entry.file.replaceAll('\\','/').split('/').pop())?'core-accounts':'isolated-ui');
 const counts=Object.fromEntries(['core-accounts','isolated-ui'].map(project=>[project,partitioned.filter(e=>e.project===project).length]));
-const result={original:original.length,partitioned:partitioned.length,exactlyOnce:true,counts,sharedAccountWorkers:1,isolatedUiWorkers:3,retriesAdded:false,timeoutsIncreased:false};
+const hostedAccounts=collect('playwright.core.config.ts',['--project','core-accounts']);
+const hostedUi=[1,2].flatMap(shard=>collect('playwright.core.config.ts',['--project','isolated-ui','--shard',`${shard}/2`]));
+const hosted=[...hostedAccounts,...hostedUi];
+assert.deepEqual(hosted.map(e=>e.identity).sort(),original.map(e=>e.identity).sort(),'Hosted account and UI shards must execute every original case exactly once');
+assert.equal(new Set(hosted.map(e=>e.identity)).size,hosted.length,'Hosted browser jobs must not overlap');
+const result={original:original.length,partitioned:partitioned.length,hosted:hosted.length,exactlyOnce:true,counts,sharedAccountWorkers:1,isolatedUiWorkers:3,isolatedUiShards:2,retriesAdded:false,timeoutsIncreased:false};
 fs.mkdirSync(path.join(root,'../target'),{recursive:true});fs.writeFileSync(path.join(root,'../target/core-ui-inventory.json'),JSON.stringify(result,null,2)+'\n');
 console.log(JSON.stringify(result));
