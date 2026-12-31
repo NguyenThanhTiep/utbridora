@@ -50,6 +50,7 @@ async function readAllPages<T>(path: string, signal?: AbortSignal): Promise<T[]>
   const items: T[] = [];
   for (let page = 0, total = 1; page < total; page++) {
     const result = await api<ContractPage<T>>(path + '?' + new URLSearchParams({ page: String(page), size: '100' }), { signal });
+    validatePageCount(result.totalPages);
     items.push(...result.content);
     total = result.totalPages;
   }
