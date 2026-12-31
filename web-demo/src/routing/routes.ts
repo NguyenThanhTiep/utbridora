@@ -43,13 +43,13 @@ export function routeHref(route:AppRoute):string {
   return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId:base;
 }
 function routeBaseHref(route:AppRoute):string {
-  if(route.kind==='organization-member')return '/onboarding/member-invitations/'+route.id;
-  if(route.kind==='workspace'&&route.screen==='organization-review')return '/admin/organization-applications'+(route.recordId?'/'+route.recordId:'');
-  if(route.kind==='workspace'&&route.screen==='organization-governance')return '/admin/sensitive-decisions'+(route.recordId?'/'+route.recordId:'');
-  if(route.kind==='workspace'&&route.screen==='organization-operations')return route.detailId==='members'&&route.orgId?'/organizations/'+route.orgId+'/members':route.recordId?'/school/setup/terms/'+route.recordId+(route.detailId==='delegations'?'/delegations':''):'/school/setup';
+  if(route.kind==='organization-member')return '/onboarding/member-invitations/'+encodeURIComponent(route.id);
+  if(route.kind==='workspace'&&route.screen==='organization-review')return '/admin/organization-applications'+(route.recordId?'/'+encodeURIComponent(route.recordId):'');
+  if(route.kind==='workspace'&&route.screen==='organization-governance')return '/admin/sensitive-decisions'+(route.recordId?'/'+encodeURIComponent(route.recordId):'');
+  if(route.kind==='workspace'&&route.screen==='organization-operations')return route.detailId==='members'&&route.orgId?'/organizations/'+encodeURIComponent(route.orgId)+'/members':route.recordId?'/school/setup/terms/'+encodeURIComponent(route.recordId)+(route.detailId==='delegations'?'/delegations':''):'/school/setup';
   if(route.kind==='workspace'&&route.screen==='organization-nominations')return '/onboarding/nominations';
   if(route.kind==='workspace'&&route.screen==='organization-invitations')return '/onboarding/member-invitations';
-  if(route.kind==='workspace'&&route.screen==='organization-lifecycle')return route.orgId?'/admin/organizations/'+route.orgId+'/lifecycle':'/admin/organizations';
+  if(route.kind==='workspace'&&route.screen==='organization-lifecycle')return route.orgId?'/admin/organizations/'+encodeURIComponent(route.orgId)+'/lifecycle':'/admin/organizations';
   if(route.kind==='organization-auth')return route.verify?'/xac-thuc-email-to-chuc':'/dang-ky-to-chuc';
   if(route.kind==='home')return '/';
   if(route.kind==='auth')return authPaths[route.auth]+(route.auth==='login'&&route.communityReview?'?tiep-tuc=danh-gia':'');
@@ -109,8 +109,8 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
   if(memberScope)return uuid.test(memberScope[1])?view('organization-operations',{orgId:memberScope[1],detailId:'members'}):{kind:'not-found'};
   if(path==='/onboarding/nominations')return view('organization-nominations');
   if(path==='/onboarding/member-invitations')return view('organization-invitations');
-  const member=/^\/onboarding\/member-invitations\/([0-9a-fA-F-]{36})$/.exec(path);
-  if(member)return uuid.test(member[1])?{kind:'organization-member',id:member[1]}:{kind:'not-found'};
+  const member=/^\/onboarding\/member-invitations\/([^/]+)$/.exec(path);
+  if(member){try{const id=decodeURIComponent(member[1]);return id?{kind:'organization-member',id}:{kind:'not-found'};}catch{return {kind:'not-found'};}}
   const review=/^\/admin\/organization-applications(?:\/([0-9a-fA-F-]{36}))?$/.exec(path);
   if(review)return !review[1]||uuid.test(review[1])?view('organization-review',{recordId:review[1]}):{kind:'not-found'};
   const decision=/^\/admin\/sensitive-decisions(?:\/([0-9a-fA-F-]{36}))?$/.exec(path);
