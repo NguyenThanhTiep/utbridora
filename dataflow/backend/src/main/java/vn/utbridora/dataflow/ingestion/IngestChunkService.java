@@ -94,7 +94,7 @@ public final class IngestChunkService {
                 if (!List.of("PREPARED", "PARTIAL").contains(run.state())) throw IngestionFailure.manifest();
                 int accepted = 0, duplicate = 0, invalid = 0;
                 // New validator semantics never reuse a G3 processing result. Receipt replay above stays immutable.
-                String signature = run.manifest().processingSignature() + ":" + run.ruleVersion() + ":m" + connection.mappingVersion() + ":g4b-v3";
+                String signature = ProcessingSignatures.current(run.manifest().processingSignature(),run.ruleVersion(),connection.mappingVersion());
                 boolean wrongSubject = false;
                 for (int ordinal = chunk.firstOrdinal(); ordinal <= chunk.lastOrdinal(); ordinal++) {
                     NativeRecord record = nativeFile.records().get(ordinal - 1);

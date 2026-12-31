@@ -37,6 +37,8 @@ public final class SignedAuthorityDocuments {
         if(!directory.isAbsolute()||anchors.isEmpty())throw new IllegalArgumentException("Explicit authority directory and anchors required");
     }
     public Path documentPath(Purpose purpose,UUID root){return directory.resolve(purpose.name().toLowerCase(Locale.ROOT)+"-"+root+".json");}
+    /** G5 request-isolated proof slot. Existing G3/G4 document paths and floors stay unchanged. */
+    public SignedAuthorityDocuments gatewayRequest(UUID correlation){Objects.requireNonNull(correlation);return new SignedAuthorityDocuments(directory.resolve("g5-request-"+correlation),anchors.stream().filter(a->a.purpose()==Purpose.GATEWAY_GRANT).toList(),clock,json,durable==null?null:(binding,version,digest)->durable.observe("G5:"+correlation+":"+binding,version,digest));}
     public View read(Purpose purpose,Scope expected){
         try {
             Path file=documentPath(purpose,expected.root());safePath(file);var before=Files.readAttributes(file,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);

@@ -82,6 +82,7 @@ final class ServiceRequestFilter extends OncePerRequestFilter {
             reject(response, 403, correlation, json);
             return;
         }
+        if(target.operation()==ServiceOperation.CONFIRMATION){try{request=new vn.utbridora.dataflow.confirmation.ConfirmationBodyRequest(request);}catch(vn.utbridora.dataflow.ingestion.IngestionFailure malformed){response.setStatus(400);response.setContentType("application/json");response.getOutputStream().write(json.writeValueAsBytes(new DataflowErrorResponse(new DataflowErrorResponse.ErrorDetails("DF_SCHEMA_INVALID","Invalid confirmation request",DataflowErrorResponse.SourceSystem.DATAFLOW,null,List.of(),correlation,false))));return;}}
         Scope scope = switch (client.kind()) {
             case GATEWAY -> gatewayScope(request, client, target);
             case NIFI -> connectionScope(request, client);
@@ -133,6 +134,7 @@ final class ServiceRequestFilter extends OncePerRequestFilter {
             if (observed.isBefore(now.minus(properties.contextMaxAge()))
                     || observed.isAfter(now.plus(properties.contextFutureSkew()))) return null;
             LocalDate week = null;
+            if(target.operation()==ServiceOperation.CONFIRMATION){if(!(request instanceof vn.utbridora.dataflow.confirmation.ConfirmationBodyRequest body)||!caseId.equals(body.caseId))return null;week=body.week;}
             if (target.operation() == ServiceOperation.WORK_PREVIEW) {
                 String weekValue = singleParameter(request, "weekStart");
                 if (weekValue == null || !caseId.equals(canonicalUuid(singleParameter(request, "caseId")))) return null;

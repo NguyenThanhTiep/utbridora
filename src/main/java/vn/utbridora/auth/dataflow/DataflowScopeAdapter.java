@@ -77,7 +77,11 @@ public class DataflowScopeAdapter {
 
     /** G4-only evidence read; the existing policy, errors and lock ordering are unchanged. */
     @Transactional
-    public AuthorityProof resolveProof(HttpServletRequest request,RequestedScope requested){
+    public AuthorityProof resolveProof(HttpServletRequest request,RequestedScope requested){return resolveForPermission(request,requested,READ);}
+    /** G5 explicit write capability; does not derive submission_write from a read grant. */
+    @Transactional
+    public AuthorityProof resolveSubmissionProof(HttpServletRequest request,RequestedScope requested){return resolveForPermission(request,requested,"internship:student:submission_write");}
+    private AuthorityProof resolveForPermission(HttpServletRequest request,RequestedScope requested,String permission){
         try {
             Instant now = clock.instant();
             var session = request.getSession(false);
@@ -97,7 +101,7 @@ public class DataflowScopeAdapter {
                 throw unavailable();
             }
             if (!requested.caseId().equals(current.caseId()) || !subject.equals(current.studentUserId())
-                    || !authority.holdOrganization(actor, current.schoolOrgId().toString(), Role.STUDENT, READ)) {
+                    || !authority.holdOrganization(actor, current.schoolOrgId().toString(), Role.STUDENT, permission)) {
                 throw hidden();
             }
             PlacementView placement = placements.readCurrentForGuard(current.placementId().toString())

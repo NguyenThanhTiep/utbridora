@@ -53,11 +53,11 @@ public final class G4CoverageReadService {
                               AND ((occurrence.occurrence_state='INVALID' AND current_result.occurrence_id=occurrence.id)
                                 OR (occurrence.occurrence_state IN ('VALID','DUPLICATE') AND current_result.source_version_id=occurrence.source_version_id)))) AS current_results
                         FROM ingestion_batch b WHERE b.scope_key=? AND b.connection_id=? ORDER BY b.generation_no
-                        ""","nifi-v1:"+root.get("rule_version")+":m"+n(root,"mapping_version")+":g4b-v3",scope,same.getFirst().get("id"));
+                        """,ProcessingSignatures.current("nifi-v1",root.get("rule_version").toString(),n(root,"mapping_version")),scope,same.getFirst().get("id"));
                     for(var row:rows){Integer records=row.get("record_count")==null?null:((Number)row.get("record_count")).intValue();boolean complete="COMPLETE".equals(row.get("state"));
                         boolean receipts=records!=null&&n(row,"chunks")==n(row,"chunk_count")&&n(row,"receipt_terminal")==n(row,"terminal_count");
                         runs.add(new SourceCoverageProjection.Run(n(row,"generation_no"),row.get("state").toString(),records,(int)n(row,"terminal_count"),n(row,"prepares")==1,receipts,instant(row.get("received")),complete?instant(row.get("updated_at")):null));
-                        if(complete)semanticProofCurrent=records!=null&&n(row,"current_results")==records&&Objects.equals(row.get("run_rule_version"),root.get("rule_version"));
+                        if(complete)semanticProofCurrent=records!=null&&n(row,"current_results")==records&&Objects.equals(ProcessingSignatures.qualityRule(row.get("run_rule_version").toString()),ProcessingSignatures.qualityRule(root.get("rule_version").toString()));
                         if(!rows.isEmpty()&&row==rows.getLast())rawAvailable=n(row,"unavailable")==0;
                     }
                 }
@@ -71,7 +71,7 @@ public final class G4CoverageReadService {
                 WHERE p.scope_key=? AND p.target_kind='SOURCE_VERSION' AND b.state='COMPLETE'
                   AND p.processing_signature=? AND b.generation_no=(SELECT MAX(newest.generation_no) FROM ingestion_batch newest
                     WHERE newest.scope_key=b.scope_key AND newest.connection_id=b.connection_id AND newest.state='COMPLETE') ORDER BY p.id
-                """,scope,"nifi-v1:"+root.get("rule_version")+":m"+n(root,"mapping_version")+":g4b-v3");
+                """,scope,ProcessingSignatures.current("nifi-v1",root.get("rule_version").toString(),n(root,"mapping_version")));
             var ids=results.stream().map(row->row.get("id").toString()).collect(java.util.stream.Collectors.toSet());
             var links=jdbc.queryForList("SELECT id,work_id,result_id,link_version,link_kind,selected,decision_version,conflict_group_key,conflict_codes,resolution_state FROM work_evidence WHERE scope_key=? AND link_state='ACTIVE' ORDER BY id",scope).stream().filter(row->ids.contains(row.get("result_id").toString())).toList();
             var works=jdbc.queryForList("SELECT id,work_ref,week_start,version,selected_status,selected,decision_version,resolution_state FROM work_item WHERE scope_key=? ORDER BY work_ref,id",scope);
@@ -85,7 +85,7 @@ public final class G4CoverageReadService {
                   AND b.generation_no=(SELECT MAX(newest.generation_no) FROM ingestion_batch newest
                     WHERE newest.scope_key=b.scope_key AND newest.connection_id=b.connection_id AND newest.state='COMPLETE')
                 ORDER BY o.connection_id,o.ordinal
-                ""","nifi-v1:"+root.get("rule_version")+":m"+n(root,"mapping_version")+":g4b-v3",scope);
+                """,ProcessingSignatures.current("nifi-v1",root.get("rule_version").toString(),n(root,"mapping_version")),scope);
             var counters=Map.of("occurrences",(long)occurrences.size(),"sourceVersions",(long)results.size(),"links",(long)links.size(),"linkedWorks",links.stream().map(row->row.get("work_id")).distinct().count(),"duplicates",occurrences.stream().filter(row->"DUPLICATE".equals(row.get("occurrence_state"))).count(),"invalid",occurrences.stream().filter(row->"INVALID".equals(row.get("occurrence_state"))).count());
             Instant feedback=instant(jdbc.queryForObject("SELECT MAX(last_successful_sync_at) FROM report_sync WHERE scope_key=? AND record_kind IN ('DELIVERY','CURRENT','SUBMITTED','REVIEW')",Object.class,scope));
             authorize(request);

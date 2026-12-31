@@ -39,7 +39,7 @@ public final class ExactWorkLinkService {
               AND b.generation_no=(SELECT MAX(current_run.generation_no) FROM ingestion_batch current_run
                   WHERE current_run.scope_key=b.scope_key AND current_run.connection_id=b.connection_id AND current_run.state='COMPLETE')
             ORDER BY p.id
-            """,c.scopeId().toString(),projects.getFirst(),"nifi-v1:"+c.ruleVersion()+":m"+c.mappingVersion()+":g4b-v3");
+            """,c.scopeId().toString(),projects.getFirst(),ProcessingSignatures.current("nifi-v1",c.ruleVersion(),c.mappingVersion()));
         int created=0;
         var currentFacts=new ArrayList<WorkConflictProjection.Evidence>();var workByResult=new HashMap<UUID,String>();
         for(var result:results){

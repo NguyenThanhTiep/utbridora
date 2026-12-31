@@ -35,7 +35,7 @@ public final class G4FinalNativeContext implements AutoCloseable {
         @Bean DataflowScopeAdapter scopeAdapter(HttpSessionSecurityContextRepository sessions,UserRepository users,AuthorizationPolicy authority,CaseRuntime cases,PlacementReadPort placements){return new DataflowScopeAdapter(sessions,users,authority,cases,placements);}
         @Bean AppUserDetailsService details(UserRepository users,MembershipRepository memberships){return new AppUserDetailsService(users,memberships);}
         @Bean AuthenticationManager authentication(AppUserDetailsService users){var provider=new DaoAuthenticationProvider(users);provider.setPasswordEncoder(new BCryptPasswordEncoder());return new ProviderManager(provider);}
-        @Bean JdbcIndexedSessionRepository sessionRepository(JdbcTemplate jdbc,JpaTransactionManager manager){return new JdbcIndexedSessionRepository(jdbc,new TransactionTemplate(manager));}
+        @Bean JdbcIndexedSessionRepository sessionRepository(JdbcTemplate jdbc,JpaTransactionManager manager){var repository=new JdbcIndexedSessionRepository(jdbc,new TransactionTemplate(manager));repository.setCleanupCron("-");return repository;}
         @Bean SessionRepositoryFilter<?> sessions(JdbcIndexedSessionRepository repository){return new SessionRepositoryFilter<>(repository);}
     }
 }

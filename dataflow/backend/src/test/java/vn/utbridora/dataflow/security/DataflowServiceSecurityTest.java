@@ -67,6 +67,12 @@ class DataflowServiceSecurityTest {
             throws Exception {
         var calls = new AtomicInteger();
         var request = request(method, path, operation.kind() == PrincipalKind.GATEWAY ? GATEWAY : NIFI);
+        if (operation == CONFIRMATION) {
+            // G5 binds the current gateway scope to the bounded request body before dispatch.
+            request.setContentType("application/json");
+            request.setContent(("{\"caseId\":\"" + CASE + "\",\"weekStart\":\"2026-12-21\"}")
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
         filter(verified -> {
             assertEquals(operation, verified.target().operation());
             assertEquals(CORRELATION, verified.correlationId());

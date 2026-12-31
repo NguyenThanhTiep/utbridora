@@ -28,12 +28,27 @@ public final class G4FinalTestTarget {
         resourceRunId=parentRun(p);this.metadata=Objects.requireNonNull(metadata);metadata.verify(this);
     }
     private String parentRun(tools.jackson.databind.JsonNode proof)throws Exception{
+        if(proof.has("resumeOriginalProofHash"))return resumeRun(proof);
         if(!proof.has("originRunId"))return root.getFileName().toString();
         if(role!=Role.DATAFLOW||!containerId.equals("e5f991fdf6873cedd0a3ebdab9740fe6cf5d32bf297eeaea29258574b9075376")||!root.getFileName().toString().startsWith("g4-final-r1-"))throw new IllegalArgumentException("R1 parent role denied");
         Path file=root.resolve("r1-authorization.json");if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||!file.toRealPath().equals(file)||Files.size(file)>32768)throw new IllegalArgumentException("R1 authorization missing");var a=new IngestionJson().tree(Files.readAllBytes(file));
         if(!"G4-FINAL-NATIVE-RECOVERY-R1".equals(a.path("phase").asString())||!"USER_EXPLICIT_R1".equals(a.path("authorizedBy").asString())||!root.getFileName().toString().equals(a.path("runId").asString())||!proof.path("originRunId").asString().equals(a.path("parentRunId").asString()))throw new IllegalArgumentException("R1 parent run denied");
         Path parent=Path.of(a.path("parentRoot").asString()).toAbsolutePath().normalize();if(!parent.equals(parent.toRealPath())||!parent.getParent().equals(root.getParent())||!parent.getFileName().toString().equals(a.path("parentRunId").asString()))throw new IllegalArgumentException("R1 parent path denied");Path original=parent.resolve("dataflow-target-public.json");String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original)));if(!digest.equals(a.path("parentProofSha256").asString())||!digest.equals(proof.path("parentProofSha256").asString()))throw new IllegalArgumentException("R1 parent proof drift");
         var old=new IngestionJson().tree(Files.readAllBytes(original));for(String key:List.of("containerId","serverUuid","owner","project","networkId","volume","image","schema","hostPort"))if(!proof.path(key).equals(a.path("parentDataflow").path(key))||!proof.path(key).equals(old.path(key)))throw new IllegalArgumentException("R1 parent resource drift");return a.path("parentRunId").asString();
+    }
+    private String resumeRun(tools.jackson.databind.JsonNode proof)throws Exception{
+        if(!root.getFileName().toString().startsWith("g4-final-r1-resume-"))throw new IllegalArgumentException("Resume path denied");
+        String expected=role==Role.NATIVE?"d214d11d6498161e28fe45b2fedb07a50df799459445030b87555a3f7d329690":"e5f991fdf6873cedd0a3ebdab9740fe6cf5d32bf297eeaea29258574b9075376";
+        String expectedUuid=role==Role.NATIVE?"d53c7113-03a5-11f2-b74a-de2bb0960bfc":"39c1cdce-0396-11f2-83b8-aa0531c72d81";
+        if(!expected.equals(containerId)||!expectedUuid.equals(serverUuid.toString()))throw new IllegalArgumentException("Resume target denied");
+        Path manifest=root.resolve("resume-authorization.json");if(!Files.isRegularFile(manifest,LinkOption.NOFOLLOW_LINKS)||!manifest.equals(manifest.toRealPath())||Files.size(manifest)>32768)throw new IllegalArgumentException("Resume manifest denied");
+        var a=new IngestionJson().tree(Files.readAllBytes(manifest));if(!"USER_EXPLICIT_G4_R1_RESUME".equals(a.path("authorizedBy").asString())||!root.getFileName().toString().equals(a.path("runId").asString()))throw new IllegalArgumentException("Resume authorization denied");
+        var binding=a.path("targets").path(role.name());Path original=Path.of(binding.path("originalFile").asString()).toAbsolutePath().normalize();
+        if(!original.equals(original.toRealPath())||!original.getParent().getParent().equals(root.getParent())||!original.getFileName().toString().equals(role.name().toLowerCase(Locale.ROOT)+"-target-public.json"))throw new IllegalArgumentException("Resume original denied");
+        byte[] bytes=Files.readAllBytes(original);String digest=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        if(!digest.equals(binding.path("sha256").asString())||!digest.equals(proof.path("resumeOriginalProofHash").asString()))throw new IllegalArgumentException("Resume proof drift");
+        var old=new IngestionJson().tree(bytes);for(String key:List.of("containerId","serverUuid","owner","project","networkId","volume","image","schema","hostPort","repositoryDigest","platformDigest"))if(!proof.path(key).equals(old.path(key)))throw new IllegalArgumentException("Resume immutable mismatch");
+        return old.has("originRunId")?old.path("originRunId").asString():old.path("runId").asString();
     }
     public static G4FinalTestTarget environment(Role role)throws Exception{
         if(!"new-g4-final-only".equals(System.getenv("DF_G4_FINAL_RESOURCE_APPROVED")))throw new IllegalArgumentException("G4-FINAL approval missing");

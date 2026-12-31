@@ -88,6 +88,26 @@ class DataflowScopeAdapterTest {
     }
 
     @Test
+    void readPermissionDoesNotImplySubmissionWrite() {
+        var denied = assertThrows(OperationFailure.class,
+                () -> adapter.resolveSubmissionProof(request("POST"), requested()));
+        assertEquals(404, denied.status);
+        verify(authority).holdOrganization(actor, SCHOOL.toString(), Role.STUDENT,
+                "internship:student:submission_write");
+    }
+
+    @Test
+    void explicitCurrentSubmissionPermissionProducesWriteProof() {
+        when(authority.holdOrganization(actor, SCHOOL.toString(), Role.STUDENT,
+                "internship:student:submission_write")).thenReturn(true);
+        assertEquals(A, adapter.resolveSubmissionProof(request("POST"), requested()).scope().subjectId());
+        verify(authority).holdOrganization(actor, SCHOOL.toString(), Role.STUDENT,
+                "internship:student:submission_write");
+    }
+
+
+
+    @Test
     void hidesOtherStudentsCaseRegardlessOfSharedDisplayIdentity() {
         when(cases.read(CASE)).thenReturn(caseFor(B));
         var request = request("GET");
