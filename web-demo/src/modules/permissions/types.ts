@@ -38,12 +38,12 @@ export function permissionLabel(code: string, catalog: PermissionDefinition[]) {
 }
 export function grantState(row: GrantView, now = Date.now()) {
   if (!row.active) return { id: 'inactive', label: 'Đã thu hồi', tone: 'inactive' };
-  if (row.validUntil) {
+  if (row.validUntil !== null) {
     const until = Date.parse(row.validUntil);
     if (Number.isNaN(until)) return { id: 'blocked', label: 'Chưa đủ điều kiện', tone: 'waiting' };
     if (until <= now) return { id: 'inactive', label: 'Đã hết hạn', tone: 'inactive' };
   }
-  if (row.validFrom) {
+  if (row.validFrom !== null) {
     const from = Date.parse(row.validFrom);
     if (Number.isNaN(from)) return { id: 'blocked', label: 'Chưa đủ điều kiện', tone: 'waiting' };
     if (from > now) return { id: 'scheduled', label: 'Chưa đến hiệu lực', tone: 'waiting' };
