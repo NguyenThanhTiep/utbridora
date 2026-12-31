@@ -381,7 +381,10 @@ class T311GradeRuntimeIT {
         node(m.call("POST",path(evaluation)+"/submit",Map.of("expectedVersion",2),id(),true),200);enable(s,h);
         node(owner.call("GET","/api/v1/files/"+file+"/metadata",null,null,true),404);
         node(s.call("POST",path(evaluation)+"/publish",publication(3),id(),true),200);
-        node(owner.call("GET","/api/v1/files/"+file+"/metadata",null,null,true),200);
+               var metadata = node(owner.call("GET", "/api/v1/files/" + file + "/metadata",
+                null, null, true), 200);
+        assertEquals(file, metadata.get("fileId").asString());
+        assertEquals("evidence.pdf", metadata.get("originalName").asString());
         assertEquals(200,owner.call("GET","/api/v1/files/"+file+"/content",null,null,true).statusCode());
         node(s.call("POST",path(evaluation)+"/revisions",revision(4),id(),true),201);String orphan=upload(m,evaluation);
         node(owner.call("GET","/api/v1/files/"+orphan+"/metadata",null,null,true),404);
