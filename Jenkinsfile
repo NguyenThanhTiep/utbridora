@@ -1,6 +1,6 @@
-// UTBridora CI/CD v6.6 Bridge - V6.5 + Python Jira Automation over local authenticated HTTP.
-// Default BRIDGE_DRY_RUN: no Jira write from this Jenkinsfile; existing external Jira flows
-// are independent. BRIDGE_LIVE requires Python LIVE and disabling the four old Jira flows.
+// UTBridora CI/CD v6.7 Bridge - V6.6 + durable successful commit synchronization cursor.
+// Default BRIDGE_LIVE requires Python LIVE and the four old Jira flows disabled.
+// BRIDGE_DRY_RUN previews changes and never advances the durable commit cursor.
 // LEGACY explicitly restores the V6.5 native webhook/build-info behavior.
 // AUTO_RETEST_OPEN_JIRA is opt-in, uses existing jira-api credential only on primary shared branch.
 // Query open Task/Bug keys; require reachable history and reviewed scope or unambiguous test plan.
@@ -121,7 +121,7 @@ pipeline {
 
     parameters {
         choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
-        choice(name: 'JIRA_AUTOMATION_MODE', choices: ['BRIDGE_LIVE', 'BRIDGE_DRY_RUN', 'LEGACY'], description: 'Default: Python dry run, no Jira changes from pipeline. LIVE requires start-live.bat and old flows disabled. LEGACY restores original native webhooks.')
+        choice(name: 'JIRA_AUTOMATION_MODE', choices: ['BRIDGE_LIVE', 'BRIDGE_DRY_RUN', 'LEGACY'], description: 'Default LIVE: start-live.bat and old flows disabled. DRY_RUN previews only. LEGACY restores native webhooks.')
         booleanParam(name: 'AUTO_RETEST_OPEN_JIRA', defaultValue: false, description: 'Primary shared-branch controller only: query active Jira Task/Bug keys with jira-api; run known scopes; unknown scopes stay open. Do not combine with manual retest keys or pinned SHA.')
         string(name: 'CI_TARGET_SHA', defaultValue: '', description: 'Optional full 40-character SHA on the shared branch, FULL only. Read-only acceptance: no Jira transitions or Bug publishing.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
@@ -157,7 +157,7 @@ pipeline {
                             error('Pinned acceptance cannot publish reviewed Jira Bugs. Use a normal build instead.')
                         }
                     }
-                    echo "UTBridora CI V6.6 Bridge mode: ${env.CI_TEST_MODE}"
+                    echo "UTBridora CI V6.7 Bridge mode: ${env.CI_TEST_MODE}"
                     env.CI_OPEN_SCAN = params.AUTO_RETEST_OPEN_JIRA == true ? 'true' : 'false'
                     env.CI_OPEN_KEYS = ''
                     env.CI_OPEN_BUG_KEYS = ''
@@ -190,7 +190,6 @@ pipeline {
                     env.CI_FL_PASS = 'false'
                     env.CI_FL_REVIEW_PARENT = 'false'
                     env.CI_PREVIOUS_SHA = ''
-                    env.CI_BRIDGE_PREVIOUS_SHA = ''
                     env.CI_CHECKOUT_SHA = ''
                 }
                 bat 'whoami'
@@ -237,8 +236,6 @@ pipeline {
                         env.GIT_CONFIG_COUNT = '0'
                         env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
                         env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
-                        // For commit events use the last checkout, not last successful test run.
-                        env.CI_BRIDGE_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
                         env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
                     }
                     env.CI_CHECKOUT_DONE = 'true'
@@ -253,37 +250,51 @@ pipeline {
             when { expression { return env.CI_JIRA_PRIMARY == 'true' && env.CI_AUTOMATION_MODE != 'LEGACY' } }
             steps {
                 script {
-                    // This is an event at checkout time, not a GitHub push-time webhook.
-                    // Ignore same-SHA rebuilds and merge commits. A first/rewritten checkout
-                    // has no safe range, so inspect only HEAD, never the whole history.
+                    // Only advance the durable cursor after all commits have been accepted in LIVE.
+                    // Jenkins checkout/build success is not an Automation delivery acknowledgement.
+                    // Keep state outside the deleted workspace (one primary Windows agent).
                     try {
                         withBridgeWebhook('commit') {
                             powershell '''
                                 $ErrorActionPreference = 'Stop'
                                 $head = [string]$env:CI_CHECKOUT_SHA
-                                $base = [string]$env:CI_BRIDGE_PREVIOUS_SHA
                                 if ($head -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit SHA' }
+                                $actual = (git rev-parse HEAD | Out-String).Trim()
+                                if ($LASTEXITCODE -ne 0 -or $actual -ne $head) { throw 'Checkout SHA mismatch' }
+                                $stateDir = 'C:/JenkinsAgent/automation-state'
+                                $cursorFile = Join-Path $stateDir 'UCCT-shared-branch-commit.cursor'
+                                $bootstrapSince = '2026-12-31T00:00:00+07:00'
+                                $base = ''
+                                if (Test-Path -LiteralPath $cursorFile) {
+                                    $base = (Get-Content -Raw -LiteralPath $cursorFile).Trim()
+                                    if ($base -notmatch '^[a-f0-9]{40}$') {
+                                        throw 'Invalid persistent commit cursor. Inspect it before continuing.'
+                                    }
+                                }
                                 if ($base -eq $head) {
-                                    Write-Host 'Bridge commit: same-SHA rebuild; no new commit event.'
+                                    Write-Host 'Bridge commit sync: current SHA already acknowledged.'
                                     exit 0
                                 }
                                 $range = $false
-                                if ($base -match '^[a-f0-9]{40}$') {
-                                    git merge-base --is-ancestor $base $head 2>$null
-                                    $range = ($LASTEXITCODE -eq 0)
+                                if ($base) {
+                                    git cat-file -e "$base^{commit}" 2>$null
+                                    if ($LASTEXITCODE -eq 0) {
+                                        git merge-base --is-ancestor $base $head 2>$null
+                                        $range = ($LASTEXITCODE -eq 0)
+                                    }
                                 }
                                 if ($range) {
+                                    Write-Host ('Bridge commit sync: durable cursor ' + $base.Substring(0,8) + ' -> ' + $head.Substring(0,8))
                                     $shas = @(git rev-list --reverse --no-merges "$base..$head")
                                 } else {
-                                    $shas = @(git rev-list --max-count=1 $head)
+                                    # First rollout or history rewritten: reconcile from the confirmed
+                                    # quota-outage date, never from arbitrary old checkout history.
+                                    Write-Host ('Bridge commit sync: bootstrap/reconcile since ' + $bootstrapSince)
+                                    $shas = @(git rev-list --reverse --no-merges "--since-as-filter=$bootstrapSince" $head)
                                 }
                                 if ($LASTEXITCODE -ne 0) { throw 'Cannot read commit range' }
-                                if ($shas.Count -eq 0) {
-                                    Write-Host 'Bridge commit: no non-merge commits.'
-                                    exit 0
-                                }
-                                # One POST per commit; stable SHA makes re-delivery idempotent.
                                 $errors = 0
+                                $accepted = 0
                                 foreach ($sha in $shas) {
                                     if ($sha -notmatch '^[a-f0-9]{40}$') { throw 'Invalid SHA in commit range' }
                                     $parents = (git show -s --format=%P $sha | Out-String).Trim()
@@ -296,17 +307,45 @@ pipeline {
                                     $body = @{ commits = @(@{sha=$sha; message=$message; parentCount=$parentCount}) } | ConvertTo-Json -Compress -Depth 6
                                     try {
                                         $response = Invoke-RestMethod -Uri $env:JIRA_WEBHOOK_URL -Method Post -Headers @{ 'X-Automation-Secret' = $env:JIRA_WEBHOOK_SECRET } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 0
+                                        $expectedDry = $env:CI_BRIDGE_DRY -eq 'true'
+                                        if ($response.status -eq 'duplicate' -and -not $expectedDry) {
+                                            # The Python SQLite ledger already accepted this event.
+                                        } elseif ($response.status -ne 'ok' -or $response.dry_run -isnot [bool] -or $response.dry_run -ne $expectedDry) {
+                                            throw 'Bridge did not acknowledge the requested mode'
+                                        }
+                                        $accepted++
                                         Write-Host ('Bridge commit ' + $sha.Substring(0,8) + ': ' + ($response | ConvertTo-Json -Compress -Depth 6))
                                     } catch {
                                         $errors++
-                                        Write-Host ('Bridge commit delivery failed: ' + $sha.Substring(0,8) + '; check Python log.')
+                                        Write-Host ('Bridge commit delivery failed: ' + $sha.Substring(0,8) + '; cursor will not advance. Check Python log.')
                                     }
                                 }
-                                if ($errors -gt 0) { exit 1 }
+                                Write-Host ('Bridge commit sync: acknowledged=' + $accepted + '; errors=' + $errors)
+                                if ($errors -gt 0) {
+                                    Write-Host 'Bridge commit sync: retained previous cursor, will retry on next build.'
+                                    exit 1
+                                }
+                                if ($env:CI_BRIDGE_DRY -eq 'true') {
+                                    Write-Host 'Bridge commit sync: DRY RUN; cursor unchanged.'
+                                    exit 0
+                                }
+                                New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
+                                $tmp = Join-Path $stateDir ('UCCT-cursor-' + [Guid]::NewGuid().ToString('N') + '.tmp')
+                                try {
+                                    [System.IO.File]::WriteAllText($tmp, $head, [Text.Encoding]::ASCII)
+                                    if ([System.IO.File]::Exists($cursorFile)) {
+                                        [System.IO.File]::Replace($tmp, $cursorFile, $null)
+                                    } else {
+                                        [System.IO.File]::Move($tmp, $cursorFile)
+                                    }
+                                } finally {
+                                    if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force }
+                                }
+                                Write-Host ('Bridge commit sync: cursor saved ' + $head.Substring(0,8))
                             '''
                         }
                     } catch (Exception e) {
-                        echo 'Warning: commit Bridge incomplete. Check Python process, mode, Jenkins credential and log; CI tests continue.'
+                        echo 'Warning: commit Bridge incomplete. The previous successful cursor is retained; missed commits will retry on next build. CI tests continue.'
                     }
                 }
             }
