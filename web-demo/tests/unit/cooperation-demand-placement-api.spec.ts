@@ -23,17 +23,18 @@ const sampleInput: DemandInput = {
   termId: '22222222-2222-4222-8222-222222222222',
   title: 'Backend Java Intern',
   quantity: 5,
+  description: 'Backend internship role',
+  deadline: '2026-05-31T23:59:59Z',
   required: {
     majorCodes: ['SE'],
     dateRange: { startDate: '2026-06-01', endDate: '2026-09-01' },
-    minGpa: 3.0,
     skills: [],
   },
-  preferred: { skills: [], notes: '' },
+  preferred: [],
   benefits: 'Allowance',
   location: 'HCMC',
-  academicCatalogVersion: 1,
-  taxonomyVersion: 1,
+  academicCatalogVersion: 'academic-v1',
+  taxonomyVersion: 'skills-v1',
 };
 
 test.describe('cooperation/api demand and placement client', () => {
@@ -87,6 +88,7 @@ test.describe('cooperation/api demand and placement client', () => {
       state: 'DRAFT',
       version: 7,
       criteriaVersion: 2,
+      validationState: 'VALID',
       cooperationId: null,
       softDeletedAt: null,
       data: sampleInput,

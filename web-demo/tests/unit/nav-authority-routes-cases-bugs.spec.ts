@@ -34,8 +34,8 @@ test.describe('FE-BUG-04: navigation/authority, routing/routes, and internship/c
       userId: 'u-rep-1',
       email: 'rep@corp.vn',
       displayName: 'Rep',
-      memberships: [{ organizationId: 'org-ent-1', role: 'ENTERPRISE', active: true }],
-    } as Me;
+      memberships: [{ organizationId: 'org-ent-1', role: 'ENTERPRISE' }],
+    };
     const grants: Grant[] = [{ organizationId: 'org-ent-1', role: 'ENTERPRISE', permissions: ['partner:profile:manage'] } as Grant];
     const sources = emptySources({
       mandates: {
@@ -54,7 +54,7 @@ test.describe('FE-BUG-04: navigation/authority, routing/routes, and internship/c
       },
     });
 
-    const facts = navigationFacts(me, grants, { audience: 'personal', orgId: null, schoolId: null, termId: null, assignmentId: null }, sources, NOW);
+    const facts = navigationFacts(me, grants, { audience: 'personal', orgId: undefined, schoolId: undefined, termId: undefined, assignmentId: undefined }, sources, NOW);
     expect(
       facts['partner-manage'].status,
       'BUG navigation/authority.ts:104: mandateStatus fallback ternary (: true) leaks partner-manage entry into personal audience',
@@ -68,7 +68,7 @@ test.describe('FE-BUG-04: navigation/authority, routing/routes, and internship/c
   test('BUG-02: navigationFacts must not grant student evaluations entry when all student grants are revoked', () => {
     const me: Me = { userId: 'u-stu-1', email: 's@ut.edu.vn', displayName: 'Student', memberships: [] } as Me;
     const revokedGrants: Grant[] = [];
-    const facts = navigationFacts(me, revokedGrants, { audience: 'student', orgId: null, schoolId: null, termId: null, assignmentId: null }, emptySources(), NOW);
+    const facts = navigationFacts(me, revokedGrants, { audience: 'student', orgId: undefined, schoolId: undefined, termId: undefined, assignmentId: undefined }, emptySources(), NOW);
 
     expect(facts['student-overview'].status).toBe('unavailable');
     expect(
@@ -82,8 +82,8 @@ test.describe('FE-BUG-04: navigation/authority, routing/routes, and internship/c
       userId: 'u-mentor-1',
       email: 'mentor@corp.vn',
       displayName: 'Mentor',
-      memberships: [{ organizationId: 'org-ent-1', role: 'ENTERPRISE', active: true }],
-    } as Me;
+      memberships: [{ organizationId: 'org-ent-1', role: 'ENTERPRISE' }],
+    };
     const grants: Grant[] = [{ organizationId: 'org-ent-1', role: 'ENTERPRISE', permissions: ['t3:workspace:read'] } as Grant];
     const mentorAssignment: ContextAssignment = {
       id: 'asg-mentor-1',
@@ -98,7 +98,7 @@ test.describe('FE-BUG-04: navigation/authority, routing/routes, and internship/c
     const facts = navigationFacts(
       me,
       grants,
-      { audience: 'enterprise', orgId: 'org-ent-1', schoolId: null, termId: null, assignmentId: 'asg-mentor-1' },
+      { audience: 'enterprise', orgId: 'org-ent-1', schoolId: undefined, termId: undefined, assignmentId: 'asg-mentor-1' },
       emptySources({ assignments: { state: 'ready', data: [mentorAssignment] } }),
       NOW,
     );
@@ -168,8 +168,8 @@ test.describe('FE-BUG-04: navigation/authority, routing/routes, and internship/c
         userId: 'u-hr-1',
         email: 'hr@corp.vn',
         displayName: 'HR',
-        memberships: [{ organizationId: 'ent-1', role: 'ENTERPRISE', active: true }],
-      } as Me;
+        memberships: [{ organizationId: 'ent-1', role: 'ENTERPRISE' }],
+      };
       const grants: Grant[] = [{ organizationId: 'ent-1', role: 'ENTERPRISE', permissions: ['t3:workspace:read'] } as Grant];
 
       let thrown: unknown = null;
