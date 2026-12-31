@@ -30,6 +30,7 @@ public class GradeService {
     public EvaluationDto publish(Authentication auth,UUID id,String key,PublishEvaluation input){return change(auth,id,key,input,input.expectedVersion(),input.decisionRef(),null);}
     public EvaluationDto revision(Authentication auth,UUID id,String key,CreateEvaluationRevision input){return change(auth,id,key,input,input.expectedVersion(),input.decisionRef(),input.reasonCode());}
     private EvaluationDto change(Authentication auth,UUID id,String key,Object input,long expected,String decision,String reason){
+        actor(auth);
         var initial=root(id,false);var c=access.schoolCase(auth,initial.caseId());
         return ledger.execute(command(auth,c.schoolOrgId(),reason==null?"T3_EVALUATION_PUBLISH":"T3_EVALUATION_REVISION",key,Map.of("evaluationId",id,"request",input),reason==null?200:201),EvaluationDto.class,()->{
             access.holdSchoolMutation(auth,c);
