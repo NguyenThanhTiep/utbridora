@@ -11,7 +11,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -51,11 +53,18 @@ class Qa31ActivationEvidenceTest {
                      List.of(operational.get("dataMode"), operational.get("sourceMode"), operational.get("watermark")));
         assertEquals(List.of("DEMO", "MOCK", "h-demo:7"),
                      List.of(demo.get("dataMode"), demo.get("sourceMode"), demo.get("watermark")));
+        assertEquals(NOW, operational.get("effectiveAt"));
+        assertEquals(NOW, demo.get("effectiveAt"));
+        assertTrue(operational.get("sourceSha256") instanceof String value && value.matches("[a-f0-9]{64}"));
+        assertTrue(demo.get("sourceSha256") instanceof String value && value.matches("[a-f0-9]{64}"));
+        assertNotEquals(operational.get("sourceSha256"), demo.get("sourceSha256"));
     }
 
     private static OrganizationActivationEvidence source(List<Map<String, Object>> rows) {
         var jdbc = mock(JdbcTemplate.class);
-        when(jdbc.queryForList(anyString(), eq(ORG))).thenReturn(rows);
+        when(jdbc.queryForList(argThat(sql -> sql.contains("a.target_organization_id=?")
+            && sql.contains("a.purpose='NEW_ORGANIZATION'")
+            && sql.contains("a.state='APPROVED'")), eq(ORG))).thenReturn(rows);
         return new OrganizationActivationEvidence(jdbc, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
