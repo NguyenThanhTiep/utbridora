@@ -11,7 +11,7 @@ export type ProfileFile = {
 export const scanLabels: Record<ScanStatus, string> = { PENDING: 'Đang chờ quét', CLEAN: 'Đã xác nhận an toàn', REJECTED: 'Bị từ chối' };
 const ALLOWED_TYPES = ['application/pdf', 'image/png', 'image/jpeg'], MAX_BYTES = 10 * 1024 * 1024;
 export const fileProblem = (file: File) => !ALLOWED_TYPES.includes(file.type) ? 'Chỉ nhận tệp PDF, PNG hoặc JPEG.'
-  : file.size === 0 ? 'Tệp đang rỗng.' : file.size > MAX_BYTES ? 'Tệp vượt quá 10 MiB.' : '';
+  : !Number.isFinite(file.size) || file.size <= 0 ? 'Tệp đang rỗng.' : file.size > MAX_BYTES ? 'Tệp vượt quá 10 MiB.' : '';
 
 // Tệp mới luôn PENDING; chỉ gắn vào hồ sơ được khi T1 xác nhận CLEAN (BC11 dòng 778).
 export function uploadProfileFile(studentUserId: string, purpose: ProfileFilePurpose, file: File, idempotencyKey: string) {
