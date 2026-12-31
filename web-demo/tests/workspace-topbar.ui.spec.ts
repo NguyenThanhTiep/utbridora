@@ -43,6 +43,27 @@ const schoolUtilityPages = [
   ['/workspace/mentor-invitations', 'Lời mời hướng dẫn'],
 ] as const;
 
+test('school portal and utility headers use a white desktop background', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await session(page, 'school', [
+    'enterprise_verification:school:review', 'student:preference:school:review',
+    't3:coordinator:confirm', 't3:result_policy:manage', 't3:workspace:read',
+  ]);
+  for (const [path, title] of [
+    ['/school/overview', 'Tổng quan'],
+    ['/school/verifications', 'Xác minh doanh nghiệp'],
+    ['/school/cooperations', 'Duyệt hợp tác'],
+    ...schoolUtilityPages,
+  ]) {
+    await page.goto(path);
+    await expect(page.locator('.workspace-navigation.is-school')).toBeVisible();
+    const header = page.locator('.workspace-main > .topbar');
+    await expect(header.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
+    await expect(header).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(header).toHaveCSS('background-image', 'none');
+  }
+});
+
 for (const width of [1440, 390]) test(`school utility headers align with connection requests and stay together while scrolling at ${width}px`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });

@@ -753,6 +753,10 @@ test('school dashboard verification task opens and expands the exact dossier out
   await page.route('**/api/v1/school/verifications?*', route => route.fulfill({ json: new URL(route.request().url()).searchParams.get('size') === '25'
     ? { ...rows([dossiers[0]]), size: 25, totalElements: 26, totalPages: 2 } : rows(dossiers) }));
   for (const dossier of dossiers) await page.route('**/api/v1/school/verifications/' + dossier.verificationId, route => route.fulfill({ json: dossier }));
+  const termEnd = '2099-06-30';
+  await page.route('**/api/v1/terms?*', route => route.fulfill({ json: rows([
+    { termId: term, schoolOrgId: school, termCode: 'HK2', status: 'ACTIVE', endDate: termEnd },
+  ]) }));
   await page.reload();
   const tasks = page.locator('.portal-dashboard-tasks');
   await tasks.getByRole('row').filter({ hasText: dossiers[1].data.registeredName }).getByRole('button', { name: 'Xem hồ sơ', exact: true }).click();
@@ -761,6 +765,10 @@ test('school dashboard verification task opens and expands the exact dossier out
   await expect(detail.locator('.bm03-expanded-section')).toBeVisible();
   await expect(detail).toContainText(dossiers[1].data.address);await expect(detail).not.toContainText(dossiers[0].data.registeredName);
   await expect(detail).toBeFocused();
+  const validity = detail.getByRole('region', { name: 'Thiết lập thời hạn xác thực theo kỳ' });
+  const termSelect = validity.getByRole('combobox', { name: 'Kỳ thực tập áp dụng' });
+  await termSelect.selectOption(term);
+  await expect(validity.getByLabel('Có hiệu lực đến ngày', { exact: true })).toHaveValue(termEnd);
   await detail.getByRole('button', { name: 'Đóng chi tiết hồ sơ', exact: true }).click();
   await page.getByRole('row').filter({ hasText: dossiers[0].data.registeredName }).click();
   await expect(detail.getByRole('heading', { name: 'Hồ sơ · ' + dossiers[0].data.registeredName, exact: true })).toBeVisible();

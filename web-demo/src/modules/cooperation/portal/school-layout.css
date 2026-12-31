@@ -1492,6 +1492,54 @@
   color: #9c5a0c;
 }
 
+/* Per-term validity selector */
+.portal-workspace.is-school .bm03-validity-box {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid #cce7e2;
+  border-radius: 12px;
+  background: #f5fcfb;
+}
+.portal-workspace.is-school .bm03-validity-head {
+  display: grid;
+  gap: 3px;
+}
+.portal-workspace.is-school .bm03-validity-head strong {
+  font-size: 13.5px;
+  color: #0f4c5c;
+}
+.portal-workspace.is-school .bm03-validity-head span {
+  font-size: 12.5px;
+  color: #475569;
+}
+.portal-workspace.is-school .bm03-validity-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.portal-workspace.is-school .bm03-validity-fields label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #1e293b;
+}
+.portal-workspace.is-school .bm03-expiry-tag {
+  font-size: 11.5px;
+  color: #475569;
+  white-space: nowrap;
+}
+.portal-workspace.is-school .bm03-expiry-tag.is-soon {
+  color: #b45309;
+  font-weight: 600;
+}
+.portal-workspace.is-school .bm03-expiry-tag.is-expired {
+  color: #c2410c;
+  font-weight: 600;
+}
+
 /* Action Footer */
 .portal-workspace.is-school .bm03-action-footer {
   display: flex;

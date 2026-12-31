@@ -320,7 +320,12 @@ class BusinessModulesIT {
         var approved=s.reviewer.verify("PATCH",path,decision(6,"APPROVE",List.of()),UUID.randomUUID().toString());assertEquals(200,approved.statusCode(),approved.body());
         assertEquals("APPROVED",JsonPath.read(approved.body(),"$.state"));assertEquals(2,(int)JsonPath.read(approved.body(),"$.submissionNo"));assertEquals(7,(int)JsonPath.read(approved.body(),"$.version"));
         assertEquals("0901234567",jdbc.queryForObject("SELECT JSON_UNQUOTE(JSON_EXTRACT(snapshot_json,'$.data.contactPhone')) FROM enterprise_verification_history WHERE verification_id=? AND to_state='SUBMITTED' AND submission_no=1",String.class,id));
-        assertEquals(Set.of("verificationId","enterpriseOrgId","schoolOrgId","state","submissionNo","version","previousVerificationId","data","submittedAt","decidedAt","decisionRef","missingFields"),new tools.jackson.databind.ObjectMapper().readValue(approved.body(),Map.class).keySet());
+        var approvedBody = new tools.jackson.databind.ObjectMapper().readValue(approved.body(), Map.class);
+        assertEquals(Set.of("verificationId","enterpriseOrgId","schoolOrgId","state","submissionNo","version","previousVerificationId",
+            "data","submittedAt","decidedAt","decisionRef","missingFields","verifiedTermId","validUntil","expired"), approvedBody.keySet());
+        assertNull(approvedBody.get("verifiedTermId"));
+        assertNull(approvedBody.get("validUntil"));
+        assertEquals(Boolean.FALSE, approvedBody.get("expired"));
         var principal=new vn.utbridora.auth.security.AppPrincipal(s.staff.id,s.staff.email,null,s.staff.securityVersion,List.of());
         var auth=org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(principal,null,List.of());
         var context=vn.utbridora.auth.modules.cooperation.port.OrganizationSchoolVerificationPort.ReadContext.fromAuthenticatedWorkflow(auth,s.termId,vn.utbridora.auth.modules.cooperation.port.OrganizationSchoolVerificationPort.Purpose.CONFIRM_COORDINATOR);

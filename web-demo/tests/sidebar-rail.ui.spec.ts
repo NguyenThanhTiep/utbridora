@@ -60,8 +60,8 @@ for (const width of [1440, 1920]) {
         if (path.endsWith('/members')) return route.fulfill({ json: pageOf([{ userId: `${role.toLowerCase()}-user`, membershipId: coopId, displayName: 'Đại diện C14', active: true, canRevoke: false }]) });
         if (path === '/partner-discovery/' + organizationId || path === '/partner-directory/' + organizationId) return route.fulfill({ json: {
           organizationId, legalName: name, media: artwork ? [
-            { slot: 'LOGO', url: `/api/v1/partner-media/verified/${organizationId}/1/LOGO` },
-            { slot: 'COVER', url: `/api/v1/partner-media/verified/${organizationId}/1/COVER` },
+            { slot: 'LOGO', url: `/api/v1/partner-media/${path.startsWith('/partner-directory/') ? 'verified' : 'discovery'}/${organizationId}/1/LOGO` },
+            { slot: 'COVER', url: `/api/v1/partner-media/${path.startsWith('/partner-directory/') ? 'verified' : 'discovery'}/${organizationId}/1/COVER` },
           ] : [],
         } });
         if (path.startsWith('/partner-media/')) return artwork
@@ -83,8 +83,12 @@ for (const width of [1440, 1920]) {
         await expect(logo).toBeVisible();
         await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(500);
       } else await expect(logo).toHaveCount(0);
-      if (scenario === 'enterprise-artwork') await expect(page.locator('.portal-header-artwork img')).toBeVisible();
-      else await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
+      const cover = page.locator('.workspace-topbar > .portal-header-artwork');
+      if (scenario === 'enterprise-artwork') {
+        await expect(cover).toHaveCSS('display', 'none');
+      } else {
+        await expect(cover).toHaveCount(0);
+      }
       await page.screenshot({ path: testInfo.outputPath('organization-setup.png') });
       const checkLayout = async () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -105,6 +109,21 @@ for (const width of [1440, 1920]) {
       if (artwork) await expect(logo).toBeVisible();
       await checkLayout();
       expect(portalLoads).toEqual([]);
+      if (scenario === 'enterprise-artwork') {
+        await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
+        await page.goto('/enterprise/overview');
+        await expect(page.locator('.portal-workspace.is-enterprise .portal-page-stage.is-overview')).toBeVisible();
+        await expect(cover).toHaveCSS('display', 'none');
+        await page.route('**/api/v1/partner-discovery/eligibility', route => route.fulfill({ json: {
+          eligible: true, emailVerified: true, verifiedRepresentative: true,
+        } }));
+        await page.route('**/api/v1/partner-discovery?*', route => route.fulfill({ json: {
+          items: [], facets: [], page: 0, size: 25, totalElements: 0, emptyReason: null,
+        } }));
+        await page.goto('/partners/discovery');
+        await expect(page.locator('.workspace-topbar').getByRole('heading', { name: 'Khám phá đối tác' })).toBeVisible();
+        await expect(cover).toHaveCSS('display', 'none');
+      }
     });
   }
 }

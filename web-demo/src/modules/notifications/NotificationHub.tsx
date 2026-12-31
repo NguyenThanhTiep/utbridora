@@ -3,6 +3,7 @@ import {api,ApiError} from '../../api';
 import {Icon} from '../../components';
 import {readRoute} from '../../routing/routes';
 import {useBrowserRouting} from '../../routing/BrowserRouting';
+import {academicTermScopeLabel} from '../../ui/academicTerms';
 import './notifications.css';
 
 type Status={enabled:boolean;automaticEmail:boolean;digestMinutes:number};
@@ -54,6 +55,8 @@ export function NotificationHub({userId,disabled=false,embedded=false,initialCat
       if(router){if(router.go(target))setOpen(false);}else location.assign(value.href);
       // Opening an item does not silently mark it read or replay business actions.
     }catch(e){if(active.current&&current===epoch.current){setError(e instanceof ApiError&&e.status===404?'Nội dung không còn được phép xem. Thông báo vẫn được giữ trong lịch sử.':'Chưa mở được nội dung liên quan.');setRevision(v=>v+1);}}finally{if(active.current&&current===epoch.current)setBusy(false);}}
+  const termOptions = scopes.terms.map(item => ({ value: item.id, label: academicTermScopeLabel(item.name) }));
+  const selectedTermLabel = termOptions.find(item => item.value === term)?.label || 'Tất cả kỳ';
   const content=<section className="unified-notification-center" aria-label="Trung tâm thông báo">
     <header><div><h2>Thông báo</h2><p aria-live="polite">{count===null?'Đang kiểm tra số thông báo':`${count} thông báo chưa đọc`}</p></div>
       <div className="notification-hub-actions"><button className="secondary" disabled={loading||busy} onClick={()=>{setRevision(v=>v+1);void refreshCount();}}>Làm mới</button><button className="secondary" disabled={busy||loading||!count} onClick={()=>void mark()}>Đánh dấu tất cả đã đọc</button></div>
@@ -62,7 +65,12 @@ export function NotificationHub({userId,disabled=false,embedded=false,initialCat
     <div className="notification-hub-filters"><label>Trạng thái<select value={state} onChange={e=>setState(e.target.value)}><option value="all">Tất cả</option><option value="unread">Chưa đọc</option><option value="read">Đã đọc</option></select></label>
       <label>Loại thông báo<select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Tất cả loại</option>{Object.entries(labels).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
       <label>Tổ chức<select value={org} onChange={e=>setOrg(e.target.value)}><option value="">Tất cả tổ chức</option>{scopes.organizations.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>
-      <label>Kỳ<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">Tất cả kỳ</option>{scopes.terms.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+      <label className="notification-hub-term-filter">Kỳ thực tập
+        <select value={term} title={selectedTermLabel} onChange={e=>setTerm(e.target.value)}>
+          <option value="">Tất cả kỳ</option>
+          {termOptions.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+      </label>
       <label className="notification-hub-search"><input type="search" aria-label="Tìm thông báo" value={search} maxLength={120} placeholder="Tìm thông báo…" onChange={e=>setSearch(e.target.value)}/></label>
     </div>
     {error&&<p className="notification-hub-error" role="alert">{error}</p>}{loading&&<p role="status">Đang tải thông báo…</p>}

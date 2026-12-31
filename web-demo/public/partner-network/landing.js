@@ -135,11 +135,343 @@ document.addEventListener('utbridora:read-article', async event => {
 // ut-process-visibility
 (()=>{const el=document.getElementById('quy-trinh');if(!el)return;if('IntersectionObserver' in window){new IntersectionObserver(([e])=>el.classList.toggle('ut-process-paused',!e.isIntersecting),{threshold:0}).observe(el)}})();;
 
-// ut-flip-timeline-js
-(()=>{const root=document.querySelector('.ut-flip-section');if(!root)return;const slots=[...root.querySelectorAll('.ut-flip-slot')],motion=matchMedia('(prefers-reduced-motion: reduce)');let paused=motion.matches,visible=false,hover=false,focus=false,manual=false,t=0,last=0,active=-1,timer=0;
-function flip(i,moveFocus=false){slots.forEach((s,j)=>{const on=i===j;s.classList.toggle('ut-flipped',on);const f=s.querySelector('.ut-flip-front'),b=s.querySelector('.ut-flip-back');f.inert=on;b.inert=!on;f.setAttribute('aria-hidden',String(on));b.setAttribute('aria-hidden',String(!on));f.querySelector('button').setAttribute('aria-expanded',String(on))});active=i;if(moveFocus&&i>=0)slots[i].querySelector('.ut-flip-back button').focus({preventScroll:true})}
-function ui(){const stop=paused||manual||!visible||hover||focus||document.hidden;root.classList.toggle('ut-flip-stopped',stop);if(stop){clearTimeout(timer);timer=0}else if(!timer){last=performance.now();timer=setTimeout(tick,100)}}
-slots.forEach((s,i)=>{s.querySelector('.ut-flip-front button').addEventListener('click',()=>{manual=true;flip(i,true);ui()});s.querySelector('.ut-flip-back button').addEventListener('click',()=>{flip(-1);manual=false;t=0;s.querySelector('.ut-flip-front button').focus({preventScroll:true});ui()})});root.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;ui()}});root.addEventListener('pointerleave',()=>{hover=false;ui()});root.addEventListener('focusin',()=>{focus=true;ui()});root.addEventListener('focusout',()=>{setTimeout(()=>{focus=root.contains(document.activeElement);ui()},0)});if('IntersectionObserver'in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;ui()},{threshold:.15}).observe(root);else visible=true;document.addEventListener('visibilitychange',ui);motion.addEventListener?.('change',e=>{paused=e.matches;if(paused)flip(-1);ui()});function tick(){timer=0;const now=performance.now(),dt=Math.min(250,now-last);last=now;if(!paused&&!manual&&visible&&!hover&&!focus&&!document.hidden){t=(t+dt)%20000;const i=Math.floor(t/5000),phase=t%5000;const target=phase>=700&&phase<4200?i:-1;if(target!==active)flip(target)}ui()}ui()})();;
+// ut-process-v2-js (hover/click/keyboard flip + example toggle)
+(()=>{const sec=document.getElementById('quy-trinh');if(!sec)return;const slots=[...sec.querySelectorAll('.ut-flip-slot')],exToggle=document.getElementById('ut-proc-ex-toggle'),exClose=document.getElementById('ut-proc-ex-close'),exBox=document.getElementById('ut-proc-example');slots.forEach(slot=>{slot.addEventListener('mouseleave',()=>{slot.classList.remove('ut-flipped')});slot.addEventListener('click',()=>{slot.classList.toggle('ut-flipped')});slot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();slot.classList.toggle('ut-flipped')}})});function setExample(open){if(!exBox||!exToggle)return;exBox.hidden=!open;exToggle.setAttribute('aria-expanded',String(open));const txt=open?'Đóng ví dụ hợp tác thực tập':'Xem ví dụ hợp tác thực tập';exToggle.setAttribute('aria-label',txt);exToggle.setAttribute('data-tooltip',txt)}if(exToggle){exToggle.addEventListener('click',()=>setExample(exBox.hidden))}if(exClose){exClose.addEventListener('click',()=>setExample(false))}})();;
+
+// ut-role-cta-and-freelance-js
+(()=>{
+  const roles = {
+    school: {
+      desc: 'Đăng ký để nộp hồ sơ đại diện trường và tìm doanh nghiệp hợp tác.',
+      ctaText: 'Đăng ký tổ chức',
+      ctaHref: '/dang-ky-to-chuc',
+      showCta: true,
+      showStudentHelp: false
+    },
+    company: {
+      desc: 'Đăng ký để giới thiệu doanh nghiệp và gửi nhu cầu thực tập.',
+      ctaText: 'Đăng ký tổ chức',
+      ctaHref: '/dang-ky-to-chuc',
+      showCta: true,
+      showStudentHelp: false
+    },
+    student: {
+      desc: 'Mở thư mời từ trường để kích hoạt. Đã có tài khoản?',
+      ctaText: 'Đăng nhập',
+      ctaHref: '/dang-nhap',
+      showCta: true,
+      showStudentHelp: true
+    }
+  };
+  const tabs = Array.from(document.querySelectorAll('.ut-role-tab'));
+  const descEl = document.getElementById('ut-role-desc');
+  const ctaEl = document.getElementById('ut-role-cta');
+  const guideBtn = document.getElementById('ut-student-guide-btn');
+  const guideBox = document.getElementById('ut-student-guide-box');
+  const helpBtn = document.getElementById('ut-student-help-btn');
+  const helpBox = document.getElementById('ut-student-help-box');
+  function selectRole(key){
+    const cfg = roles[key];
+    if(!cfg) return;
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.role === key)));
+    if(descEl) descEl.textContent = cfg.desc;
+    if(ctaEl){
+      ctaEl.hidden = !cfg.showCta;
+      const label = ctaEl.querySelector('.ut-cta-label');
+      if(label) label.textContent = cfg.ctaText;
+      else ctaEl.textContent = cfg.ctaText;
+      ctaEl.setAttribute('href', cfg.ctaHref);
+    }
+    if(guideBtn) guideBtn.hidden = !cfg.showStudentHelp;
+    if(helpBtn) helpBtn.hidden = !cfg.showStudentHelp;
+    if(!cfg.showStudentHelp){
+      if(guideBox && guideBtn){ guideBox.hidden = true; guideBtn.setAttribute('aria-expanded', 'false'); }
+      if(helpBox && helpBtn){ helpBox.hidden = true; helpBtn.setAttribute('aria-expanded', 'false'); }
+    }
+  }
+  if(tabs.length){
+    selectRole('school');
+    tabs.forEach(t => t.addEventListener('click', () => selectRole(t.dataset.role)));
+  }
+  if(guideBtn && guideBox){
+    guideBtn.addEventListener('click', () => {
+      const next = guideBox.hidden;
+      guideBox.hidden = !next;
+      guideBtn.setAttribute('aria-expanded', String(next));
+      if(next && helpBox && helpBtn){ helpBox.hidden = true; helpBtn.setAttribute('aria-expanded', 'false'); }
+    });
+  }
+  if(helpBtn && helpBox){
+    helpBtn.addEventListener('click', () => {
+      const next = helpBox.hidden;
+      helpBox.hidden = !next;
+      helpBtn.setAttribute('aria-expanded', String(next));
+      if(next && guideBox && guideBtn){ guideBox.hidden = true; guideBtn.setAttribute('aria-expanded', 'false'); }
+    });
+  }
+  const fBtn = document.getElementById('ut-freelance-toggle');
+  const fDetail = document.getElementById('ut-freelance-detail');
+  const oppGrid = fBtn ? fBtn.closest('.portal-opp-grid') : null;
+  if(fBtn && fDetail){
+    fBtn.addEventListener('click', () => {
+      const next = fDetail.hidden;
+      fDetail.hidden = !next;
+      if(oppGrid) oppGrid.classList.toggle('is-detail-open', next);
+      fBtn.setAttribute('aria-expanded', String(next));
+      fBtn.innerHTML = next
+        ? 'Thu gọn quy trình <span aria-hidden="true">▴</span>'
+        : 'Xem quy trình dự án <span aria-hidden="true">▾</span>';
+    });
+  }
+})();;
+
+// ut-internship-week-js
+(()=>{
+  const root = document.getElementById('mot-tuan-thuc-tap');
+  if(!root) return;
+  const arrowSvg = '<span class="ut-wf-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg></span>';
+  const icons = {
+    folderPlus: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6"></path><path d="M9 13h6"></path><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>',
+    userPlus: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" x2="19" y1="8" y2="14"></line><line x1="22" x2="16" y1="11" y2="11"></line></svg>',
+    send: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"></path><path d="M22 2 11 13"></path></svg>',
+    sparkles: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 4.6L5.5 9.5l4.6 1.9L12 16l1.9-4.6 4.6-1.9-4.6-1.9Z"></path></svg>',
+    sliders: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="m16 11 2 2 4-4"></path></svg>',
+    clipboardCheck: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>',
+    inbox: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>',
+    codeCheck: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m9 15 2 2 4-4"></path></svg>',
+    upload: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>'
+  };
+  const data = {
+    hr: {
+      photo: '/partner-network/image-06.webp',
+      photoAlt: 'Hướng dẫn thực hành và đào tạo thực tế tại doanh nghiệp',
+      credit: 'Ảnh minh họa: hoạt động đào tạo và chuẩn bị nhóm thực tập tại doanh nghiệp',
+      steps: [
+        { label: 'Tạo nhóm thực tập', ico: icons.folderPlus },
+        { label: 'Thêm sinh viên', ico: icons.userPlus },
+        { label: 'Mời người hướng dẫn', ico: icons.send }
+      ],
+      previewTitle: 'Nhân sự doanh nghiệp · Chuẩn bị nhóm thực tập',
+      outcome: 'Nhóm thực tập đã sẵn sàng và đã gửi lời mời đến người hướng dẫn.',
+      previewHtml:
+        '<div class="ut-wp-card"><div class="ut-wp-row"><strong>Nhóm Kiểm thử phần mềm – Đợt 1</strong><span class="ut-wp-tag">2 sinh viên</span></div><div class="ut-wp-sub">Tạo nhóm theo đợt tiếp nhận · Gắn mã SV-01 (QA), SV-02 (QA) đã xác nhận · Thông tin cá nhân được ẩn để bảo mật.</div></div>' +
+        '<div class="ut-wp-card"><div class="ut-wp-row"><strong>Lời mời người hướng dẫn · Mentor A</strong><span class="ut-wp-tag warn">Chờ chấp nhận</span></div><div class="ut-wp-sub">Nhân sự doanh nghiệp (HR) gửi lời mời phụ trách hướng dẫn cho nhóm Kiểm thử phần mềm.</div></div>'
+    },
+    mentor: {
+      photo: '/partner-network/image-04.webp',
+      photoAlt: 'Hướng dẫn sinh viên trong chương trình học kỳ doanh nghiệp',
+      credit: 'Ảnh minh họa: người hướng dẫn trao đổi và giao việc cho sinh viên',
+      steps: [
+        { label: 'Xem gợi ý công việc', ico: icons.sparkles },
+        { label: 'Giao cho sinh viên', ico: icons.sliders },
+        { label: 'Hướng dẫn & góp ý', ico: icons.clipboardCheck }
+      ],
+      previewTitle: 'Người hướng dẫn · Giao việc và theo dõi',
+      outcome: 'Sinh viên đã nhận rõ công việc cần làm, thời hạn và tiêu chí đánh giá.',
+      previewHtml:
+        '<div class="ut-wp-card"><div class="ut-wp-row"><strong>Công việc: Kiểm thử đăng nhập</strong><span class="ut-wp-tag">Gợi ý AI (tham khảo)</span></div><div class="ut-wp-meta-grid"><div class="ut-wp-field"><strong>Người phụ trách</strong>SV-01 (có thể điều chỉnh)</div><div class="ut-wp-field"><strong>Hạn nộp</strong>Thứ 6 · 17:00</div></div><div class="ut-wp-sub">Bao gồm kiểm tra đăng nhập đúng, xử lý sai mật khẩu và khóa tạm thời.</div><span class="ut-wp-cta-sim">Người hướng dẫn xác nhận giao việc</span></div>'
+    },
+    student: {
+      photo: '/partner-network/image-03.webp',
+      photoAlt: 'Sinh viên thực tập và làm việc nhóm thực tế',
+      credit: 'Ảnh minh họa: sinh viên thực hiện nhiệm vụ và tổng hợp kết quả thực tập',
+      steps: [
+        { label: 'Nhận công việc', ico: icons.inbox },
+        { label: 'Thực hiện nhiệm vụ', ico: icons.codeCheck },
+        { label: 'Nộp kết quả', ico: icons.upload }
+      ],
+      previewTitle: 'Sinh viên · Thực hiện và nộp kết quả',
+      outcome: 'Hoàn thành công việc đúng hạn và được xác nhận đạt yêu cầu.',
+      previewHtml:
+        '<div class="ut-wp-card"><div class="ut-wp-row"><strong>Kiểm thử đăng nhập</strong><span class="ut-wp-tag">Đang thực hiện</span></div><div class="ut-wp-sub"><strong>Lịch sử nộp:</strong> Lần 1 (24/12) – Thiếu trường hợp sai mật khẩu · Lần 2 (26/12) – Đã bổ sung đầy đủ báo cáo.</div></div>' +
+        '<div class="ut-wp-card"><div class="ut-wp-row"><strong>Góp ý của người hướng dẫn · Mentor A</strong><span class="ut-wp-tag">Đạt yêu cầu</span></div><div class="ut-wp-sub">Đã bổ sung đủ 5 trường hợp kiểm thử và ảnh chụp minh họa rõ ràng.</div></div>'
+    }
+  };
+  const tabs = Array.from(root.querySelectorAll('.ut-week-tab'));
+  const arrows = Array.from(root.querySelectorAll('.ut-week-arrow'));
+  const photoBoxEl = root.querySelector('.ut-week-photo-box');
+  const photoEl = document.getElementById('ut-week-photo');
+  const creditEl = document.getElementById('ut-week-photo-credit');
+  const previewEl = root.querySelector('.ut-week-preview');
+  const miniStepsEl = document.getElementById('ut-week-mini-steps');
+  const pTitleEl = document.getElementById('ut-week-preview-title');
+  const outcomeEl = document.getElementById('ut-week-outcome-text');
+  const pBodyEl = document.getElementById('ut-week-preview-body');
+  const pBodyInnerEl = pBodyEl ? pBodyEl.querySelector('.ut-week-preview-inner') : null;
+  const detailBtn = document.getElementById('ut-week-detail-toggle');
+  const detailLabelEl = detailBtn ? detailBtn.querySelector('.ut-week-detail-label') : null;
+  function triggerSwitchMotion(el){
+    if(!el) return;
+    el.classList.remove('is-switching');
+    void el.offsetWidth;
+    el.classList.add('is-switching');
+  }
+  function selectWeekRole(role){
+    const cfg = data[role];
+    if(!cfg) return;
+    const activeIdx = tabs.findIndex(t => t.dataset.weekRole === role);
+    tabs.forEach((t, i) => {
+      t.setAttribute('aria-selected', String(i === activeIdx));
+      t.classList.toggle('is-done', i < activeIdx);
+    });
+    arrows.forEach((a, i) => a.classList.toggle('is-done', i < activeIdx));
+    if(photoEl){
+      photoEl.src = cfg.photo;
+      photoEl.alt = cfg.photoAlt;
+      photoEl.dataset.weekRole = role;
+    }
+    if(creditEl) creditEl.textContent = cfg.credit || '';
+    if(miniStepsEl){
+      miniStepsEl.innerHTML = cfg.steps.map(st =>
+        '<div class="ut-wf-node"><span class="ut-wf-ico">' + st.ico + '</span><span class="ut-wf-label">' + st.label + '</span></div>'
+      ).join(arrowSvg);
+    }
+    if(pTitleEl) pTitleEl.textContent = cfg.previewTitle;
+    if(outcomeEl) outcomeEl.textContent = cfg.outcome;
+    if(pBodyInnerEl) pBodyInnerEl.innerHTML = cfg.previewHtml;
+    triggerSwitchMotion(previewEl);
+    triggerSwitchMotion(photoBoxEl);
+  }
+  tabs.forEach(t => t.addEventListener('click', () => selectWeekRole(t.dataset.weekRole)));
+  if(detailBtn && pBodyEl){
+    detailBtn.addEventListener('click', () => {
+      const next = !pBodyEl.classList.contains('is-open');
+      pBodyEl.classList.toggle('is-open', next);
+      pBodyEl.setAttribute('aria-hidden', String(!next));
+      detailBtn.setAttribute('aria-expanded', String(next));
+      if(detailLabelEl) detailLabelEl.textContent = next ? 'Thu gọn chi tiết' : 'Xem cách hoạt động';
+    });
+  }
+})();;
+
+// ut-faq-popover-js
+(()=>{
+  const faqRoot = document.getElementById('faq');
+  const popover = document.getElementById('faq-popover');
+  if(!faqRoot || !popover) return;
+  if(popover.parentElement !== document.body) document.body.appendChild(popover);
+  const badgeEl = document.getElementById('faq-popover-badge');
+  const titleEl = document.getElementById('faq-popover-title');
+  const bodyEl = document.getElementById('faq-popover-body');
+  const closeBtn = document.getElementById('faq-popover-close');
+  let activeTrigger = null;
+  const faqMap = {
+    '1': { grp: 'Đăng ký & xác thực', q: 'Ai có thể đăng ký tổ chức?', a: 'Nhà trường và doanh nghiệp có thể đăng ký tổ chức để tham gia mạng lưới.' },
+    '2': { grp: 'Đăng ký & xác thực', q: 'Đăng ký bằng cách nào?', a: 'Nhập email tổ chức tại trang đăng ký và thực hiện hướng dẫn xác thực.' },
+    '3': { grp: 'Đăng ký & xác thực', q: 'Liên kết xác thực có hiệu lực bao lâu?', a: 'Liên kết dùng một lần, có hiệu lực trong 48 giờ.' },
+    '4': { grp: 'Phân quyền & kết nối đối tác', q: 'Có được cấp quyền ngay sau khi xác thực email?', a: 'Không. Hồ sơ và minh chứng quyền đại diện cần được quản trị viên xét duyệt.' },
+    '6': { grp: 'Phân quyền & kết nối đối tác', q: 'Vì sao đã kết nối nhưng vẫn cần xác minh theo trường?', a: 'Hai bên đã đồng ý trao đổi. Mỗi trường sẽ xét hồ sơ doanh nghiệp riêng trước khi nhận đề nghị hợp tác thực tập.' },
+    '5': { grp: 'Sinh viên & thực tập', q: 'Sinh viên lấy tài khoản ở đâu?', a: 'Mở email mời từ nhà trường để kích hoạt tài khoản. Nếu chưa nhận được, hãy kiểm tra thư rác và liên hệ cán bộ trường.' },
+    '7': { grp: 'Sinh viên & thực tập', q: 'Gửi nguyện vọng có nghĩa là đã được nhận chưa?', a: 'Nhà trường sẽ xem xét nguyện vọng. Bạn có thể theo dõi lời mời và phản hồi trong tài khoản sinh viên.' }
+  };
+  function closePopover(){
+    popover.classList.remove('is-visible');
+    popover.setAttribute('aria-hidden', 'true');
+    if(activeTrigger){
+      activeTrigger.classList.remove('is-active');
+      activeTrigger = null;
+    }
+  }
+  function positionPopover(btn){
+    const rect = btn.getBoundingClientRect();
+    const pw = Math.min(360, window.innerWidth - 32);
+    popover.style.width = pw + 'px';
+    const ph = popover.offsetHeight || 160;
+    let left = rect.left;
+    if(left + pw > window.innerWidth - 16) left = window.innerWidth - pw - 16;
+    if(left < 16) left = 16;
+    let top = rect.bottom + 8;
+    if(top + ph > window.innerHeight - 16){
+      top = Math.max(16, rect.top - ph - 8);
+    }
+    popover.style.left = Math.round(left) + 'px';
+    popover.style.top = Math.round(top) + 'px';
+  }
+  function openPopover(btn, relId){
+    const data = faqMap[String(relId)];
+    if(!data) return;
+    if(activeTrigger === btn && popover.classList.contains('is-visible')){
+      closePopover();
+      return;
+    }
+    if(activeTrigger) activeTrigger.classList.remove('is-active');
+    activeTrigger = btn;
+    btn.classList.add('is-active');
+    badgeEl.textContent = data.grp;
+    titleEl.textContent = data.q;
+    bodyEl.textContent = data.a;
+    popover.setAttribute('aria-hidden', 'false');
+    popover.classList.add('is-visible');
+    positionPopover(btn);
+  }
+  faqRoot.addEventListener('click', (e) => {
+    if(e.target.closest('.faq-toggle')){ closePopover(); return; }
+    const relBtn = e.target.closest('.faq-rel-btn');
+    if(relBtn){
+      e.stopPropagation();
+      openPopover(relBtn, relBtn.dataset.relFaq);
+    }
+  });
+  faqRoot.addEventListener('keydown', (e) => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const relBtn = e.target.closest('.faq-rel-btn');
+    if(relBtn){
+      e.preventDefault();
+      e.stopPropagation();
+      openPopover(relBtn, relBtn.dataset.relFaq);
+    }
+  });
+  if(closeBtn){
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePopover();
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if(!popover.classList.contains('is-visible')) return;
+    if(popover.contains(e.target) || e.target.closest('.faq-rel-btn')) return;
+    closePopover();
+  });
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && popover.classList.contains('is-visible')) closePopover();
+  });
+  window.addEventListener('scroll', () => {
+    if(popover.classList.contains('is-visible') && activeTrigger) positionPopover(activeTrigger);
+  }, { passive: true });
+})();;
+
+// ut-wave-ticker-keyboard-js & reader-arrow-keys
+(()=>{
+  const ticker = document.querySelector('.partner-public .marketing-strip.ut-wave-ticker');
+  if(ticker){
+    ticker.addEventListener('mouseenter', () => { ticker.classList.remove('ut-kb-resumed'); });
+    ticker.addEventListener('mouseleave', () => { ticker.classList.remove('is-paused'); });
+    ticker.addEventListener('focusout', () => { ticker.classList.remove('is-paused', 'ut-kb-resumed'); });
+    ticker.addEventListener('keydown', e => {
+      if(e.key === ' ' || e.key === 'Enter' || e.key === 'p' || e.key === 'P'){
+        e.preventDefault();
+        if(ticker.classList.contains('ut-kb-resumed')){
+          ticker.classList.remove('ut-kb-resumed');
+          ticker.classList.add('is-paused');
+        }else{
+          ticker.classList.remove('is-paused');
+          ticker.classList.add('ut-kb-resumed');
+        }
+      }else if(e.key === 'Escape'){
+        ticker.classList.remove('is-paused');
+        ticker.classList.add('ut-kb-resumed');
+        ticker.blur();
+      }
+    });
+  }
+  const reader = document.getElementById('portal-reader');
+  if(reader){
+    reader.addEventListener('keydown', e => {
+      if(e.key === 'ArrowLeft') document.getElementById('portal-prev')?.click();
+      if(e.key === 'ArrowRight') document.getElementById('portal-next')?.click();
+    });
+  }
+})();;
 
 // ut-crystal-chat-js
 (() => {

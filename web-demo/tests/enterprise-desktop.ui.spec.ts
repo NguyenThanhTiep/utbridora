@@ -260,6 +260,22 @@ test('student chat and meetings match HR and Mentor controls at desktop width', 
   await page.getByRole('tab',{name:mode==='student'?'Trao đổi nhóm':'Trao đổi',exact:true}).click();
   const search=page.locator('.chat-header-search');
   await expect(search).toBeVisible();
+  const layout = await search.evaluate(element => {
+   const conversation = element.closest('.chat-conversation')!;
+   const tabs = conversation.closest('.ws-views')!.querySelector('.ws-view-tabs')!;
+   const chat = conversation.getBoundingClientRect();
+   return {
+    extraWidth: chat.width - tabs.getBoundingClientRect().width,
+    bodyHeight: conversation.querySelector('.chat-main')!.getBoundingClientRect().height,
+    composerGap: chat.bottom - conversation.querySelector('.chat-composer')!.getBoundingClientRect().bottom,
+    fits: chat.left >= 0 && chat.right <= window.innerWidth,
+   };
+  });
+  expect(layout.extraWidth).toBeGreaterThanOrEqual(23);
+  expect(layout.bodyHeight).toBeGreaterThanOrEqual(596);
+  expect(layout.composerGap).toBeGreaterThanOrEqual(0);
+  expect(layout.composerGap).toBeLessThanOrEqual(14);
+  expect(layout.fits).toBe(true);
   const chat=await search.evaluate(element=>{
    const composer=document.querySelector('.chat-compose-line > label')!;
    return {direction:getComputedStyle(element).flexDirection, searchHeight:element.getBoundingClientRect().height,

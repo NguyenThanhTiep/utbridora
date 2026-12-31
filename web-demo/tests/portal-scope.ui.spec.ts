@@ -81,6 +81,25 @@ test('enterprise overview clears an old school filter when the enterprise has no
   await expect(page.getByRole('button', { name: 'Tạo hồ sơ xác minh với trường', exact: true })).toBeVisible();
 });
 
+test('enterprise draft shortcut counts effective statuses and opens only drafts', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await setup(page, { startUrl: '/enterprise/demands' });
+  const draft = { ...records[0].demand, state: 'DRAFT', cooperationId: null };
+  const needsChanges = { ...records[1].demand, state: 'DRAFT' };
+  const deleted = { ...records[2].demand, state: 'DRAFT', cooperationId: null, softDeletedAt: '2026-12-01T00:00:00Z' };
+  await page.route('**/api/v1/enterprise/demands?**', route => route.fulfill({ json: rows([draft, needsChanges, deleted]) }));
+  await page.route('**/api/v1/enterprise/cooperations?**', route => route.fulfill({ json: rows([{ ...records[1].cooperation, state: 'NEEDS_CHANGES' }]) }));
+  await page.goto('/enterprise/overview');
+  const card = page.getByRole('button', { name: /Bản nháp nhu cầu/ });
+  await expect(card.locator('strong')).toHaveText('1');
+  await card.click();
+  await expect(page.getByLabel('Trạng thái nhu cầu', { exact: true })).toHaveValue('DRAFT');
+  await expect(page.locator('.demand-clickable-row')).toHaveCount(1);
+  await expect(page.locator('.demand-clickable-row')).toContainText(draft.data.title);
+  await page.getByRole('button', { name: 'Xóa bộ lọc', exact: true }).click();
+  await expect(page.getByLabel('Trạng thái nhu cầu', { exact: true })).toHaveValue('');
+});
+
 async function setup(page: Page, options: { recordIndexes?: number[]; verificationSchools?: string[]; failDemands?: boolean; demandPages?: boolean; startUrl?: string } = {}) {
   const sourceRecords = options.recordIndexes ? options.recordIndexes.map(index => records[index]) : records;
   const queries: { path: string; school: string | null; term: string | null }[] = [];

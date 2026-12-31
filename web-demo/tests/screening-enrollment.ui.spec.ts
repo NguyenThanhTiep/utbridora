@@ -74,10 +74,10 @@ test('new plan defaults to auto progression and offers a manager gate and legacy
  await page.getByRole('button',{name:'Tạo kế hoạch tuyển chọn',exact:true}).click();
  const mode=page.getByLabel('Cách mời và chuyển vòng',{exact:true});await expect(mode).toHaveValue('AUTO');await mode.selectOption('MANAGER');await expect(page.getByText('người quản lý chọn cho tiếp tục',{exact:false})).toBeVisible();await mode.selectOption('EACH_ROUND');await expect(page.getByText('Mỗi vòng gửi lời mời',{exact:false})).toBeVisible();
 });
-test('desktop plan journey is readable without horizontal overflow',async({page})=>{
+test('desktop plan journey is readable without horizontal overflow',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:1100});await fixture(page,{student:false,mode:'MANAGER',state:'RESULT_PUBLISHED',progress:'READY'});
  const journey=page.locator('[aria-label="Tham gia toàn bộ kế hoạch"]');await expect(journey).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await journey.screenshot({path:'D:/HKDN-TTTV-UTH/outputs/screening-plan-enrollment-20261213/CHUYEN_VONG_KE_HOACH.png'});
+ await journey.screenshot({path:testInfo.outputPath('CHUYEN_VONG_KE_HOACH.png')});
 });
 
 test('plan and case read-version mismatch prevents acknowledging unseen requirements',async({page})=>{

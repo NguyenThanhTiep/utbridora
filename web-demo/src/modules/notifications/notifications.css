@@ -45,6 +45,44 @@
 }
 /* Desktop: the dialog opens as a panel under the bell; filters stay outside the scrolling result list. */
 @media (min-width: 1000px) {
+  #root .notification-hub-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    #root .notification-hub-term-filter select,
+    #root .notification-hub-term-filter select::picker(select) {
+      appearance: base-select;
+    }
+    #root .unified-notification-center .notification-hub-term-filter select {
+      height: auto;
+      min-height: 34px;
+      padding: 6px 10px;
+      background-image: none;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-overflow: clip;
+    }
+    #root .notification-hub-term-filter select::picker(select) {
+      box-sizing: border-box;
+      inline-size: anchor-size(self-inline);
+      max-inline-size: calc(100dvw - 32px);
+      max-block-size: min(280px, 45dvh);
+      margin-block: 4px;
+      padding: 4px;
+      overflow-y: auto;
+      border: 1px solid #c9dadf;
+      border-radius: 8px;
+      background: #fff;
+      color: #173b48;
+      box-shadow: 0 8px 24px #102f4524;
+    }
+    #root .notification-hub-term-filter option {
+      padding: 8px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
   #root .notification-hub-scroll {
     min-width: 0;
     min-height: 0;

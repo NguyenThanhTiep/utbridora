@@ -307,3 +307,38 @@
   font-weight: 700 !important;
   box-shadow: 0 2px 8px rgba(15, 45, 42, 0.08) !important;
 }
+@media (min-width: 1000px) {
+  #root#root .student-tasks-page > .ws-views > .ws-view-tabs {
+    gap: 4px !important;
+    padding: 3px !important;
+  }
+  #root#root .student-tasks-page > .ws-views > .ws-view-tabs > [role="tab"] {
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+  }
+}
+
+
+/* Keep desktop layout width, padding, and empty-state card uniform across Nhiệm vụ / Trao đổi nhóm / Lịch họp */
+@media (min-width: 1000px) {
+  #root#root .workspace-student #main-content:has(.student-tasks-page),
+  #root#root .workspace-student #main-content:has(.student-tasks-page.is-communication-view) {
+    scrollbar-gutter: stable;
+    padding-top: 20px;
+    padding-inline: 28px;
+  }
+  #root#root .student-tasks-page.is-communication-view > .ws-views > .ws-view-panel > .ws-empty {
+    min-height: 360px;
+    margin: 0;
+    padding: 48px 24px;
+    border: 1px solid #d9e7ed;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(24, 67, 85, 0.05);
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 10px;
+  }
+}

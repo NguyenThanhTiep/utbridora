@@ -10,7 +10,8 @@ import { canLeaveDemand } from '../../cooperation/navigation';
 import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
 import { DetailDialog } from '../../workspace-ui/DetailDialog';
 import { WeeklyReportShare } from '../../collaboration/WeeklyReportShare';
-import { accessLost, workflowError, workflowPages, workflowRead } from '../workflow-api';
+import { accessLost, executeAttempt, newAttempt, workflowError, workflowPages, workflowRead } from '../workflow-api';
+import { newIdempotencyKey } from '../../student/api';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
 import { mondayDate, textWithin, validVersion, type WeeklyReport, type ReportReview, type ReportFile } from '../workflow';
 import { ReportEvidence } from './ReportEvidence';
@@ -36,11 +37,13 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
   const [items,setItems]=useState<WeeklyReport[]>([]),[selected,setSelected]=useState(''),[creating,setCreating]=useState(false);
   const [loading,setLoading]=useState(true),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
   const [week,setWeek]=useState(initialWeek||''),[work,setWork]=useState(''),[issue,setIssue]=useState(''),[plan,setPlan]=useState('');
+  const [createUpload,setCreateUpload]=useState<File|null>(null),[createUploadReset,setCreateUploadReset]=useState(0),[uploadingCreate,setUploadingCreate]=useState(false);
   const [editor,setEditor]=useState(clean),[filter,setFilter]=useState('');
   const command=useWorkflowCommand(contextId,denied);
-  const busy=scopeBlocked||command.busy||command.pending||editor.busy;
+  const busy=scopeBlocked||command.busy||command.pending||editor.busy||uploadingCreate;
+  const createUploadValid=!createUpload||(createUpload.size>0&&createUpload.size<=10*1024*1024&&['application/pdf','image/png','image/jpeg'].includes(createUpload.type));
   const ai=useAiPreview<WeeklyDraftResponse>([caseId,contextId,week,scopeBlocked,creating,selected,refresh],denied,weeklyDraftError);
-  const dirty=creating?!!(week||work||issue||plan):editor.dirty;
+  const dirty=creating?!!(week||work||issue||plan||createUpload):editor.dirty;
   useEffect(()=>{
     const c=new AbortController();setLoading(true);setError('');
     void workflowPages<WeeklyReport>('/t3/reports?caseId='+caseId,contextId,c.signal).then(rows=>{
@@ -57,7 +60,7 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
     return()=>{window.removeEventListener('demand-before-leave',leave);window.removeEventListener('beforeunload',unload);};
   },[busy,dirty]);
   useEffect(()=>{onSharingChange(command.busy||command.pending||editor.busy);return()=>onSharingChange(false);},[command.busy,command.pending,editor.busy,onSharingChange]);
-  function clearCreate(){setWeek('');setWork('');setIssue('');setPlan('');ai.cancel();}
+  function clearCreate(){setWeek('');setWork('');setIssue('');setPlan('');setCreateUpload(null);setCreateUploadReset(n=>n+1);ai.cancel();}
   function newReport(){if(!busy&&canLeaveDemand()){clearCreate();setCreating(true);}}
   async function loadWeeklyAutoDraft() {
     if (busy || !mondayDate(week)) return;
@@ -83,19 +86,43 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
         onClose={()=>{if(dirty&&!window.confirm('Báo cáo có thay đổi chưa lưu. Bỏ các thay đổi này?'))return;clearCreate();setCreating(false);setSelected('');}}>
       <div className="swr-main" role="region" aria-label="Không gian viết báo cáo">
         {creating&&!loading&&!error?<form className="swr-create" onSubmit={e=>{
-          e.preventDefault();if(busy||!mondayDate(week)||!validText(work,issue,plan))return;
+          e.preventDefault();if(busy||!mondayDate(week)||!validText(work,issue,plan)||!createUploadValid)return;
+          const fileToUpload=createUpload;
           command.run<WeeklyReport>('/t3/reports',{caseId,weekStart:week,completedWork:work.trim(),difficulties:issue.trim(),nextPlan:plan.trim(),evidenceFileIds:[]},value=>{
-            if(value.caseId!==caseId){denied();return;}clearCreate();setCreating(false);setSelected(value.reportId);setRefresh(n=>n+1);
+            if(value.caseId!==caseId){denied();return;}
+            if(!fileToUpload){clearCreate();setCreating(false);setSelected(value.reportId);setRefresh(n=>n+1);return;}
+            setUploadingCreate(true);
+            void(async()=>{
+              const c=new AbortController();
+              try{
+                const body=new FormData();
+                body.set('file',fileToUpload);body.set('resourceType','WEEKLY_REPORT');body.set('resourceId',value.reportId);body.set('purpose','WEEKLY_REPORT');
+                const uploaded=await executeAttempt<ReportFile>({path:'/files',method:'POST',body,key:newIdempotencyKey()},contextId,c.signal);
+                if(uploaded.resource.resourceId!==value.reportId||uploaded.resource.resourceType!=='WEEKLY_REPORT'||uploaded.purpose!=='WEEKLY_REPORT'){denied();return;}
+                await executeAttempt(newAttempt('/t3/reports/'+value.reportId,'PATCH',{expectedVersion:value.version,completedWork:value.completedWork,difficulties:value.difficulties,nextPlan:value.nextPlan,evidenceFileIds:[uploaded.fileId]}),contextId,c.signal);
+              }catch(err){
+                if(accessLost(err)){denied();return;}
+                command.setMessage('Đã tạo bản nháp nhưng chưa gắn được tệp minh chứng ('+workflowError(err)+'). Bạn có thể tải lại ở tab Minh chứng.');
+              }finally{
+                setUploadingCreate(false);clearCreate();setCreating(false);setSelected(value.reportId);setRefresh(n=>n+1);
+              }
+            })();
           });
-        }}><header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN MỚI</span><h3>Viết bản nháp</h3><p>Chọn tuần trước khi tổng hợp. Lưu nháp trước để thêm minh chứng và nộp báo cáo.</p></div><div className="swr-head-actions"><button type="button" className="secondary" aria-label="Gợi ý báo cáo tuần" disabled={busy||ai.session.busy||!mondayDate(week)} onClick={()=>void loadWeeklyAutoDraft()}><Icon name="sparkles" size={16}/>{ai.session.busy?'Đang tổng hợp…':'Gợi ý báo cáo tuần'}</button>{selected&&<button type="button" className="secondary" disabled={busy} onClick={()=>{if(canLeaveDemand()){clearCreate();setCreating(false);}}}>Hủy tạo mới</button>}</div></header>
+        }}><header className="swr-report-head"><div><span className="swr-eyebrow">BÁO CÁO TUẦN MỚI</span><h3>Viết bản nháp</h3><p>Chọn tuần trước khi tổng hợp. Bạn có thể đính kèm tệp minh chứng ngay hoặc bổ sung sau khi lưu nháp.</p></div><div className="swr-head-actions"><button type="button" className="secondary" aria-label="Gợi ý báo cáo tuần" disabled={busy||ai.session.busy||!mondayDate(week)} onClick={()=>void loadWeeklyAutoDraft()}><Icon name="sparkles" size={16}/>{ai.session.busy?'Đang tổng hợp…':'Gợi ý báo cáo tuần'}</button>{selected&&<button type="button" className="secondary" disabled={busy} onClick={()=>{if(canLeaveDemand()){clearCreate();setCreating(false);}}}>Hủy tạo mới</button>}</div></header>
           <AiDraftFeedback message={ai.session.error}/>
           <fieldset disabled={busy}><legend className="swr-visually-hidden">Tạo báo cáo tuần mới</legend>
-            <label className="swr-week-input">Thứ Hai bắt đầu tuần<DateInput type="date" aria-label="Thứ Hai bắt đầu tuần" required value={week} onChange={e=>setWeek(e.target.value)}/></label>
-            {week&&!mondayDate(week)&&<p role="alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
-            <p className="swr-ai-context">Tuần {weekLabel(week)}. Tổng hợp từ nhiệm vụ, bài nộp và nhận xét được ghi nhận trong tuần bạn chọn.</p>
+            <div className="swr-week-strip">
+              <label className="swr-week-input">Thứ Hai bắt đầu tuần<DateInput type="date" aria-label="Thứ Hai bắt đầu tuần" required value={week} onChange={e=>setWeek(e.target.value)}/></label>
+              <p className="swr-ai-context">Tuần {weekLabel(week)}. Tổng hợp từ nhiệm vụ, bài nộp và nhận xét được ghi nhận trong tuần bạn chọn.</p>
+              {week&&!mondayDate(week)&&<p role="alert" className="swr-week-alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
+            </div>
             <StudentReportFields work={work} issue={issue} plan={plan} setWork={setWork} setIssue={setIssue} setPlan={setPlan}/>
+            <div className="swr-create-evidence">
+              <FileDropzone key={createUploadReset} label="Minh chứng đính kèm (tùy chọn)" hint="PDF, PNG hoặc JPEG · Tối đa 10 MiB · Tự động gắn khi tạo bản nháp" maxBytes={10*1024*1024} accept=".pdf,.png,.jpg,.jpeg" file={createUpload} disabled={busy} state={uploadingCreate?'uploading':'selected'} onChange={e=>setCreateUpload(e.target.files?.[0]||null)} onRemove={()=>setCreateUpload(null)}/>
+              {createUpload&&!createUploadValid&&<p role="alert" className="swr-week-alert">Tệp phải đúng định dạng PDF/PNG/JPEG, không rỗng và không vượt quá 10 MiB.</p>}
+            </div>
             <AiDraftPreview showGenerationError={false} draft={ai} values={{work,issue,plan}} labels={draftLabels} validField={draftValid} sourceLabel="Nguồn: AI UTBridora" emptyMessage="Chưa có hoạt động được ghi nhận trong tuần này." onGoToForm={()=>document.getElementById('swr-input-work')?.focus()} authorize={async()=>{const original=ai.session.preview?.result;if(!original)return false;const now=checkDraft(await api<WeeklyDraftResponse>(weeklyDraftPath(caseId,week)),caseId,week);if(JSON.stringify(draftFields(original))!==JSON.stringify(draftFields(now)))throw Error("Changed evidence");return true;}} apply={(field,value)=>{if(field==='work')setWork(value);else if(field==='issue')setIssue(value);else if(field==='plan')setPlan(value);}} regenerate={()=>void loadWeeklyAutoDraft()} note={draftNote(ai.session.preview?.result)}/>
-            <footer className="swr-action-bar"><span>{dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||!validText(work,issue,plan)}>Tạo bản nháp báo cáo</button></footer>
+            <footer className="swr-action-bar"><span>{uploadingCreate?'Đang tải lên minh chứng…':dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||!validText(work,issue,plan)||!createUploadValid}>{uploadingCreate?'Đang tải tệp…':'Tạo bản nháp báo cáo'}</button></footer>
           </fieldset><CommandFeedback command={command}/>
         </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} listedVersion={items.find(r=>r.reportId===selected)?.version} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:null}
       </div>

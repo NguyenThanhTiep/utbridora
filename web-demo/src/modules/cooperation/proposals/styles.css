@@ -112,6 +112,11 @@
 .pill-approved .pill-dot, .pill-active .pill-dot, .pill-completed .pill-dot { background: #0B927C; }
 .pill-cancelled, .pill-rejected { background: #FFF0F0; color: #D32F2F; border: 1px solid #f7c6c6; }
 .pill-cancelled .pill-dot, .pill-rejected .pill-dot { background: #D32F2F; }
+.pill-expired { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+.pill-expired .pill-dot { background: #EA580C; }
+.verification-expiry-note { display: block; margin-top: 3px; font-size: 12px; color: #475569; }
+.verification-expiry-note.is-soon { color: #B45309; font-weight: 600; }
+.verification-expiry-note.is-expired { color: #C2410C; font-weight: 600; }
 
 .placement-meta-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

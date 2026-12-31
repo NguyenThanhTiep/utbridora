@@ -70,6 +70,23 @@
   font-weight: 700;
   box-shadow: 0 2px 8px rgba(13, 102, 93, 0.1);
 }
+@media (min-width: 1000px) {
+  #root#root .ux7-lumen-scope:is(.internship-group-detail, .student-tasks-page) > .ws-views {
+    gap: 8px;
+  }
+  #root#root .ux7-lumen-scope.internship-group-detail > .ws-views > .ws-view-tabs {
+    gap: 4px;
+    padding: 3px;
+  }
+  #root#root .ux7-lumen-scope.internship-group-detail > .ws-views > .ws-view-tabs > [role=tab] {
+    min-height: 34px;
+    padding: 4px 12px;
+  }
+  #root#root .ux7-lumen-scope.internship-group-detail > .ws-views > .ws-view-tabs > [role=tab]:focus-visible {
+    outline: 2px solid var(--ux7-brand);
+    outline-offset: -3px;
+  }
+}
 #root#root .ux7-lumen-scope .ws-view-panel {
   min-width: 0;
   border: 1px solid var(--ux7-line);

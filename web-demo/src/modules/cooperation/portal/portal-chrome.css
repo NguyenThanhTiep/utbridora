@@ -3,6 +3,12 @@
   & .portal-header-artwork { display: none; }
 }
 
+@media (min-width: 1000px) {
+  #root .workspace-topbar > .portal-header-artwork {
+    display: none;
+  }
+}
+
 #root .workspace:is(.workspace-t5-portal, .workspace-t5-chrome) {
   --workspace-gutter:20px;
   overflow-anchor:none;
