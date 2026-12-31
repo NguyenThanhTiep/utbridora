@@ -10,11 +10,13 @@ import vn.utbridora.auth.modules.taxonomy.port.TaxonomyReferencePort.References;
 import vn.utbridora.auth.security.AppPrincipal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -34,21 +36,21 @@ class Qa31TaxonomyReferenceTest {
     void TX01_emptySelectionsReadVersionOnly() {
         assertEquals(new References("skills-v17", Set.of(), Set.of()), reader.read(actor, Set.of(), Set.of()));
         verify(access).requireReader(actor);
-        verify(jdbc, never()).queryForList(anyString(), eq(Map.of("codes", Set.of())), eq(String.class));
+        verify(jdbc, never()).queryForList(anyString(), anyMap(), eq(String.class));
     }
 
     @Test
     void TX02_skillOnlyLeavesCategoriesEmpty() {
         skills(List.of("S"));
         assertEquals(new References("skills-v17", Set.of("S"), Set.of()), reader.read(actor, Set.of("S"), Set.of()));
-        verify(jdbc, never()).queryForList(contains("skill_categories"), eq(Map.of("codes", Set.of())), eq(String.class));
+        verify(jdbc, never()).queryForList(contains("skill_categories"), anyMap(), eq(String.class));
     }
 
     @Test
     void TX03_categoryOnlyLeavesSkillsEmpty() {
         categories(List.of("C"));
         assertEquals(new References("skills-v17", Set.of(), Set.of("C")), reader.read(actor, Set.of(), Set.of("C")));
-        verify(jdbc, never()).queryForList(contains("FROM skills "), eq(Map.of("codes", Set.of())), eq(String.class));
+        verify(jdbc, never()).queryForList(contains("FROM skills "), anyMap(), eq(String.class));
     }
 
     @Test
@@ -64,6 +66,7 @@ class Qa31TaxonomyReferenceTest {
         when(version.queryForObject(anyString(), eq(Long.class))).thenReturn(17L, 18L);
         assertEquals("skills-v17", reader.read(actor, Set.of(), Set.of()).taxonomyVersion());
         assertEquals("skills-v18", reader.read(actor, Set.of(), Set.of()).taxonomyVersion());
+        verify(version, times(2)).queryForObject(contains("FOR SHARE"), eq(Long.class));
     }
 
     private void skills(List<String> rows) {
