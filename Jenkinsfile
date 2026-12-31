@@ -1,4 +1,7 @@
-// UTBridora CI/CD v6.5 - V6.4 + dynamic scoped Jira QA (Unit, Integration/IT, Playwright).
+// UTBridora CI/CD v6.6 Bridge - V6.5 + Python Jira Automation over local authenticated HTTP.
+// Default BRIDGE_DRY_RUN: no Jira write from this Jenkinsfile; existing external Jira flows
+// are independent. BRIDGE_LIVE requires Python LIVE and disabling the four old Jira flows.
+// LEGACY explicitly restores the V6.5 native webhook/build-info behavior.
 // AUTO_RETEST_OPEN_JIRA is opt-in, uses existing jira-api credential only on primary shared branch.
 // Query open Task/Bug keys; require reachable history and reviewed scope or unambiguous test plan.
 // Unknown scopes remain open; never assume BASIC covers every issue. Normal V6.3 path unchanged.
@@ -7,7 +10,7 @@
 // GitHub executes the Core jobs on its isolated Linux runners; never impersonate GITHUB_ACTIONS
 // or run the official scanner smoke test on the developer Docker daemon.
 // FULL reuses the push workflow result; it does NOT dispatch/rerun GitHub Actions.
-// FULL needs no new credentials. QA PASS and Bug FAIL use separate authenticated webhooks.
+// Bridge uses utbridora-bridge-secret; legacy QA PASS and Bug FAIL retain their old credentials.
 // Pinned FULL is read-only for Jira; optional Jira REST comments reuse existing jira-api if available.
 // Basic: stable per-test SHA-256. Freelance: reviewed root-cause SHA-256.
 // Runs on the existing Windows agent. No webhook secrets in source.
@@ -52,6 +55,60 @@ def withFailureWebhook(Closure body) {
     }
 }
 
+// Only use the Bridge on the same Windows agent as the Python process.
+// Verify the server mode before any Bridge event; never silently fall back to native webhooks.
+def withBridgeWebhook(String route, Closure body) {
+    if (!(route in ['commit', 'build-success', 'qa-pass', 'test-failure'])) {
+        error('Invalid Python Bridge route.')
+    }
+    if (!(env.CI_AUTOMATION_MODE in ['BRIDGE_DRY_RUN', 'BRIDGE_LIVE'])) {
+        error('Python Bridge is not selected.')
+    }
+    withEnv([
+        'JIRA_WEBHOOK_URL=http://127.0.0.1:8765/' + route,
+        'JIRA_WEBHOOK_HEADER=X-Automation-Secret',
+        'CI_BRIDGE_DRY=' + (env.CI_AUTOMATION_MODE == 'BRIDGE_DRY_RUN' ? 'true' : 'false')
+    ]) {
+        withCredentials([string(credentialsId: 'utbridora-bridge-secret', variable: 'JIRA_WEBHOOK_SECRET')]) {
+            powershell '''
+                $ErrorActionPreference = 'Stop'
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/health' -Method Get -UseBasicParsing -TimeoutSec 10 -MaximumRedirection 0
+                $expectedDry = $env:CI_BRIDGE_DRY -eq 'true'
+                if ($health.status -ne 'ready' -or $health.dry_run -isnot [bool] -or $health.dry_run -ne $expectedDry) {
+                    throw 'Python Bridge mode mismatch. No event sent. Check start.bat / start-live.bat.'
+                }
+                Write-Host ('Python Bridge ready; dry_run=' + $health.dry_run)
+            '''
+            body()
+        }
+    }
+}
+
+def withQaAutomation(Closure body) {
+    if (env.CI_AUTOMATION_MODE != 'LEGACY') {
+        withBridgeWebhook('qa-pass', body)
+    } else {
+        withEnv(['JIRA_WEBHOOK_HEADER=X-Automation-Webhook-Token']) {
+            withCredentials([
+                string(credentialsId: 'utbridora-jira-pass-webhook-url', variable: 'JIRA_WEBHOOK_URL'),
+                string(credentialsId: 'utbridora-jira-pass-webhook-secret', variable: 'JIRA_WEBHOOK_SECRET')
+            ]) {
+                body()
+            }
+        }
+    }
+}
+
+def withFailureAutomation(Closure body) {
+    if (env.CI_AUTOMATION_MODE != 'LEGACY') {
+        withBridgeWebhook('test-failure', body)
+    } else {
+        withEnv(['JIRA_WEBHOOK_HEADER=X-Automation-Webhook-Token']) {
+            withFailureWebhook(body)
+        }
+    }
+}
+
 pipeline {
     agent {
         label 'utbridora-windows'
@@ -64,6 +121,7 @@ pipeline {
 
     parameters {
         choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
+        choice(name: 'JIRA_AUTOMATION_MODE', choices: ['BRIDGE_DRY_RUN', 'BRIDGE_LIVE', 'LEGACY'], description: 'Default: Python dry run, no Jira changes from pipeline. LIVE requires start-live.bat and old flows disabled. LEGACY restores original native webhooks.')
         booleanParam(name: 'AUTO_RETEST_OPEN_JIRA', defaultValue: false, description: 'Primary shared-branch controller only: query active Jira Task/Bug keys with jira-api; run known scopes; unknown scopes stay open. Do not combine with manual retest keys or pinned SHA.')
         string(name: 'CI_TARGET_SHA', defaultValue: '', description: 'Optional full 40-character SHA on the shared branch, FULL only. Read-only acceptance: no Jira transitions or Bug publishing.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
@@ -81,6 +139,11 @@ pipeline {
                     env.CI_STAGE = 'Check Windows Agent'
                     env.CI_TEST_MODE = params.CI_TEST_MODE == 'FULL' ? 'FULL' : 'QUICK'
                     env.CI_FULL_PASS = 'false'
+                    env.CI_AUTOMATION_MODE = params.JIRA_AUTOMATION_MODE ?: 'BRIDGE_DRY_RUN'
+                    if (!(env.CI_AUTOMATION_MODE in ['BRIDGE_DRY_RUN', 'BRIDGE_LIVE', 'LEGACY'])) {
+                        error('Invalid JIRA_AUTOMATION_MODE.')
+                    }
+                    echo ('Jira automation mode: ' + env.CI_AUTOMATION_MODE)
                     env.CI_TARGET_SHA = (params.CI_TARGET_SHA ?: '').trim().toLowerCase()
                     env.CI_PINNED = env.CI_TARGET_SHA ? 'true' : 'false'
                     if (env.CI_PINNED == 'true') {
@@ -94,7 +157,7 @@ pipeline {
                             error('Pinned acceptance cannot publish reviewed Jira Bugs. Use a normal build instead.')
                         }
                     }
-                    echo "UTBridora CI V6.5 mode: ${env.CI_TEST_MODE}"
+                    echo "UTBridora CI V6.6 Bridge mode: ${env.CI_TEST_MODE}"
                     env.CI_OPEN_SCAN = params.AUTO_RETEST_OPEN_JIRA == true ? 'true' : 'false'
                     env.CI_OPEN_KEYS = ''
                     env.CI_OPEN_BUG_KEYS = ''
@@ -127,6 +190,7 @@ pipeline {
                     env.CI_FL_PASS = 'false'
                     env.CI_FL_REVIEW_PARENT = 'false'
                     env.CI_PREVIOUS_SHA = ''
+                    env.CI_BRIDGE_PREVIOUS_SHA = ''
                     env.CI_CHECKOUT_SHA = ''
                 }
                 bat 'whoami'
@@ -173,6 +237,8 @@ pipeline {
                         env.GIT_CONFIG_COUNT = '0'
                         env.CI_CHECKOUT_SHA = bat(returnStdout: true, script: '@git rev-parse HEAD').trim()
                         env.CI_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: env.GIT_PREVIOUS_SUCCESSFUL_COMMIT ?: checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
+                        // For commit events use the last checkout, not last successful test run.
+                        env.CI_BRIDGE_PREVIOUS_SHA = checkoutInfo?.GIT_PREVIOUS_COMMIT ?: env.GIT_PREVIOUS_COMMIT ?: ''
                         env.CI_JIRA_PRIMARY = (env.UTBRIDORA_JIRA_REPORTER == 'true' && env.BRANCH_NAME == 'test/basic-be-fe-20261219') ? 'true' : 'false'
                     }
                     env.CI_CHECKOUT_DONE = 'true'
@@ -180,6 +246,69 @@ pipeline {
                 }
                 echo "Git Branch: ${env.BRANCH_NAME}"
                 bat 'git log -1 --oneline'
+            }
+        }
+
+        stage('Python Bridge - Commit event') {
+            when { expression { return env.CI_JIRA_PRIMARY == 'true' && env.CI_AUTOMATION_MODE != 'LEGACY' } }
+            steps {
+                script {
+                    // This is an event at checkout time, not a GitHub push-time webhook.
+                    // Ignore same-SHA rebuilds and merge commits. A first/rewritten checkout
+                    // has no safe range, so inspect only HEAD, never the whole history.
+                    try {
+                        withBridgeWebhook('commit') {
+                            powershell '''
+                                $ErrorActionPreference = 'Stop'
+                                $head = [string]$env:CI_CHECKOUT_SHA
+                                $base = [string]$env:CI_BRIDGE_PREVIOUS_SHA
+                                if ($head -notmatch '^[a-f0-9]{40}$') { throw 'Invalid commit SHA' }
+                                if ($base -eq $head) {
+                                    Write-Host 'Bridge commit: same-SHA rebuild; no new commit event.'
+                                    exit 0
+                                }
+                                $range = $false
+                                if ($base -match '^[a-f0-9]{40}$') {
+                                    git merge-base --is-ancestor $base $head 2>$null
+                                    $range = ($LASTEXITCODE -eq 0)
+                                }
+                                if ($range) {
+                                    $shas = @(git rev-list --reverse --no-merges "$base..$head")
+                                } else {
+                                    $shas = @(git rev-list --max-count=1 $head)
+                                }
+                                if ($LASTEXITCODE -ne 0) { throw 'Cannot read commit range' }
+                                if ($shas.Count -eq 0) {
+                                    Write-Host 'Bridge commit: no non-merge commits.'
+                                    exit 0
+                                }
+                                # One POST per commit; stable SHA makes re-delivery idempotent.
+                                $errors = 0
+                                foreach ($sha in $shas) {
+                                    if ($sha -notmatch '^[a-f0-9]{40}$') { throw 'Invalid SHA in commit range' }
+                                    $parents = (git show -s --format=%P $sha | Out-String).Trim()
+                                    if ($LASTEXITCODE -ne 0) { throw 'Cannot read commit parents' }
+                                    $parentCount = @($parents -split ' ' | Where-Object { $_ }).Count
+                                    if ($parentCount -gt 1) { continue }
+                                    $message = (git show -s --format=%B $sha | Out-String).Trim()
+                                    if ($LASTEXITCODE -ne 0) { throw 'Cannot read commit message' }
+                                    if ($message -cnotmatch 'UCCT-[0-9]+') { continue }
+                                    $body = @{ commits = @(@{sha=$sha; message=$message; parentCount=$parentCount}) } | ConvertTo-Json -Compress -Depth 6
+                                    try {
+                                        $response = Invoke-RestMethod -Uri $env:JIRA_WEBHOOK_URL -Method Post -Headers @{ 'X-Automation-Secret' = $env:JIRA_WEBHOOK_SECRET } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 0
+                                        Write-Host ('Bridge commit ' + $sha.Substring(0,8) + ': ' + ($response | ConvertTo-Json -Compress -Depth 6))
+                                    } catch {
+                                        $errors++
+                                        Write-Host ('Bridge commit delivery failed: ' + $sha.Substring(0,8) + '; check Python log.')
+                                    }
+                                }
+                                if ($errors -gt 0) { exit 1 }
+                            '''
+                        }
+                    } catch (Exception e) {
+                        echo 'Warning: commit Bridge incomplete. Check Python process, mode, Jenkins credential and log; CI tests continue.'
+                    }
+                }
             }
         }
 
@@ -1575,10 +1704,7 @@ exit /b %CI_EXIT%
                         if (env.UTBRIDORA_JIRA_QA_AUTOCLOSE == 'true') {
                             withEnv(['CI_QA_PASS_KEYS=' + qaKeys.join(',')]) {
                                 try {
-                                    withCredentials([
-                                        string(credentialsId: 'utbridora-jira-pass-webhook-url', variable: 'JIRA_PASS_URL'),
-                                        string(credentialsId: 'utbridora-jira-pass-webhook-secret', variable: 'JIRA_PASS_SECRET')
-                                    ]) {
+                                    withQaAutomation {
                                         powershell '''
                                             $ErrorActionPreference = 'Stop'
                                             $errors = 0
@@ -1612,10 +1738,14 @@ exit /b %CI_EXIT%
                                                     mode = $env:CI_TEST_MODE
                                                 } | ConvertTo-Json -Compress
                                                 try {
-                                                    $null = Invoke-WebRequest -Uri $env:JIRA_PASS_URL -Method Post -Headers @{
-                                                        'X-Automation-Webhook-Token' = $env:JIRA_PASS_SECRET
-                                                    } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 30 -MaximumRedirection 0
-                                                    Write-Host "QA PASS webhook accepted for $key; verify Jira audit log"
+                                                    $headers = @{}
+                                                    $headers[$env:JIRA_WEBHOOK_HEADER] = $env:JIRA_WEBHOOK_SECRET
+                                                    $response = Invoke-WebRequest -Uri $env:JIRA_WEBHOOK_URL -Method Post -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 0
+                                                    if ($env:CI_AUTOMATION_MODE -eq 'LEGACY') {
+                                                        Write-Host "QA PASS webhook accepted for $key; verify Jira audit log"
+                                                    } else {
+                                                        Write-Host "Python Bridge QA PASS $key : $($response.Content)"
+                                                    }
                                                 } catch {
                                                     $errors++
                                                     Write-Host "QA PASS webhook delivery failed for $key (credentials/network/configuration)"
@@ -1625,14 +1755,48 @@ exit /b %CI_EXIT%
                                         '''
                                     }
                                 } catch (Exception e) {
-                                    echo 'Warning: QA PASS webhook incomplete; verify Jira audit log and credentials.'
+                                    echo 'Warning: QA PASS publication incomplete; check Python log (Bridge) or Jira audit log (LEGACY), mode and credentials.'
                                 }
                             }
                         } else {
-                            echo 'QA auto-close disabled; configure PASS webhook and UTBRIDORA_JIRA_QA_AUTOCLOSE=true on primary controller.'
+                            echo 'QA auto-close disabled; set UTBRIDORA_JIRA_QA_AUTOCLOSE=true on primary controller to enable PASS publication.'
                         }
                     }
-                    if (keys && env.CI_OPEN_SCAN == 'true' && currentBuild.currentResult == 'SUCCESS') {
+                    // Built-in success rule is mirrored only for the original verified legacy
+                    // build-info keys; the Python rule also requires ci-auto-close + active status.
+                    // Do not send broadly detected keys or open-scan backlog to this rule.
+                    if (env.CI_AUTOMATION_MODE != 'LEGACY' && keys &&
+                        env.CI_OPEN_SCAN != 'true' && currentBuild.currentResult == 'SUCCESS' &&
+                        (env.JOB_NAME ?: '').tokenize('/').contains('UTBridora-CI-CD-Auto')) {
+                        try {
+                            withEnv(['CI_BRIDGE_BUILD_KEYS=' + keys.join(',')]) {
+                                withBridgeWebhook('build-success') {
+                                    powershell '''
+                                        $ErrorActionPreference = 'Stop'
+                                        $keys = @($env:CI_BRIDGE_BUILD_KEYS -split ',' | Where-Object { $_ } | Select-Object -Unique)
+                                        if (@($keys | Where-Object { $_ -notmatch '^UCCT-[0-9]+$' }).Count -gt 0) { throw 'Invalid build key' }
+                                        # The multibranch child JOB_NAME contains a branch suffix;
+                                        # the Jira Automation trigger matches the parent job name.
+                                        $body = @{
+                                            jobName='UTBridora-CI-CD-Auto'; status='SUCCESS'; issueKeys=$keys
+                                            buildNumber=$env:BUILD_NUMBER; commitSha=$env:CI_CHECKOUT_SHA
+                                            branchName=$env:BRANCH_NAME; sourceJob=$env:JOB_NAME; buildUrl=$env:BUILD_URL
+                                        } | ConvertTo-Json -Compress -Depth 5
+                                        $response = Invoke-RestMethod -Uri $env:JIRA_WEBHOOK_URL -Method Post -Headers @{ 'X-Automation-Secret' = $env:JIRA_WEBHOOK_SECRET } -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) -UseBasicParsing -TimeoutSec 120 -MaximumRedirection 0
+                                        Write-Host ('Python Bridge build-success: ' + ($response | ConvertTo-Json -Compress -Depth 6))
+                                    '''
+                                }
+                            }
+                        } catch (Exception e) {
+                            echo 'Warning: Python Bridge build-success delivery failed; check Bridge log, job name, mode and credentials.'
+                        }
+                    } else if (env.CI_AUTOMATION_MODE != 'LEGACY') {
+                        echo 'Bridge build-success skipped: no verified legacy keys, unsuccessful/open-scan build, or parent job name differs.'
+                    }
+
+                    if (env.CI_AUTOMATION_MODE == 'BRIDGE_DRY_RUN') {
+                        echo 'Bridge DRY RUN: native Jira build-info suppressed.'
+                    } else if (keys && env.CI_OPEN_SCAN == 'true' && currentBuild.currentResult == 'SUCCESS') {
                         // The legacy plugin can infer extra commit keys. Backlog auto-close
                         // uses only the explicit per-key PASS webhook.
                         echo 'Open Jira scan: legacy successful build-info omitted; use scoped PASS webhook.'
@@ -1647,7 +1811,7 @@ exit /b %CI_EXIT%
                     }
                     // Khoi's direct REST comments are optional: missing REST credentials
                     // must never block build-info, QA PASS, or the failure webhook.
-                    if (commentKeys) {
+                    if (commentKeys && env.CI_AUTOMATION_MODE != 'BRIDGE_DRY_RUN') {
                         env.CI_FINAL_STATUS = currentBuild.currentResult
                         try {
                             withEnv([
@@ -1735,7 +1899,7 @@ exit /b %CI_EXIT%
                     env.CI_FINAL_STATUS = currentBuild.currentResult
                     echo 'Build/test unsuccessful - Checking failed test cases for Jira reporting'
 
-                    withFailureWebhook {
+                    withFailureAutomation {
                         powershell '''
                             $ErrorActionPreference = 'Stop'
                             $nl = [Environment]::NewLine
@@ -2062,9 +2226,8 @@ exit /b %CI_EXIT%
                                 exit 0
                             }
 
-                            $headers = @{
-                                'X-Automation-Webhook-Token' = $env:JIRA_WEBHOOK_SECRET
-                            }
+                            $headers = @{}
+                            $headers[$env:JIRA_WEBHOOK_HEADER] = $env:JIRA_WEBHOOK_SECRET
 
                             # A repeated testcase within one build is reported just once.
                             # Jira Automation handles matching across different Jenkins installations.
@@ -2150,10 +2313,13 @@ exit /b %CI_EXIT%
                                         -ContentType 'application/json; charset=utf-8' `
                                         -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) `
                                         -UseBasicParsing `
-                                        -TimeoutSec 30 `
+                                        -TimeoutSec 120 `
                                         -MaximumRedirection 0
 
                                     Write-Host "Jira webhook HTTP status: $($response.StatusCode) fingerprint: $fingerprint"
+                                    if ($env:CI_AUTOMATION_MODE -ne 'LEGACY') {
+                                        Write-Host "Python Bridge failure: $($response.Content)"
+                                    }
                                 }
                                 catch {
                                     $sendErrors++
@@ -2169,6 +2335,8 @@ exit /b %CI_EXIT%
                     }
                     if (fileExists('target/ci-jira-blocked.json')) {
                         archiveArtifacts artifacts: 'target/ci-jira-blocked.json', allowEmptyArchive: false
+                    }
+                    if (fileExists('target/ci-jira-blocked.json') && env.CI_AUTOMATION_MODE != 'BRIDGE_DRY_RUN') {
                         try {
                             withCredentials([usernamePassword(credentialsId: 'jira-api', usernameVariable: 'JIRA_API_USER', passwordVariable: 'JIRA_API_TOKEN')]) {
                                 powershell '''
