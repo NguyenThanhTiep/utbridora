@@ -14,6 +14,8 @@ class Qa31AcademicProgressTest {
     @Test
     void AP01_acceptsBothInclusiveBoundaries() {
         accepts(1, "0");
+        accepts(1, "1000");
+        accepts(12, "0");
         accepts(12, "1000");
     }
 
