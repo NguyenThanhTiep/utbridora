@@ -221,6 +221,9 @@ test('T3-12 missing CASE=false policy can be explicitly created with expectedVer
 test('T3-12 School publish requires decision and preserves expectedVersion',async({page})=>{
   const s=await setup(page,draft({state:'SUBMITTED',version:4}));await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();
   const publish=page.getByRole('button',{name:'Công bố điểm',exact:true});await expect(publish).toBeDisabled();await page.getByLabel('Căn cứ quyết định').fill('x'.repeat(121));await expect(publish).toBeDisabled();
+    await page.getByLabel('Căn cứ quyết định').fill('   ');
+  await expect(publish).toBeDisabled();
+  expect(s.mutations).toHaveLength(0);
   await page.getByLabel('Căn cứ quyết định').fill(' DECISION-1 ');await publish.click();await expect(page.getByRole('button',{name:/Hồ sơ .*Đã công bố/})).toBeVisible();
   expect(s.mutations[0]).toMatchObject({path:'/t3/evaluations/evaluation/publish',body:{expectedVersion:4,decisionRef:'DECISION-1'}});
 });
