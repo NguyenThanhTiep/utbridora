@@ -56,7 +56,9 @@ public class GroupMeetingOwner {
         if(assigned.isPresent())return until.isBefore(assigned.get())?until:assigned.get();
         var placements=jdbc.queryForList("SELECT p.end_date,p.effective_at FROM internship_cohort_cases b JOIN internship_cases c ON c.id=b.case_id JOIN placements p ON p.id=c.placement_id WHERE b.group_id=? AND c.student_user_id=? AND c.state IN ('WAITING_START','IN_PROGRESS') AND p.state IN ('APPROVED','ACTIVE') FOR SHARE",a.groupId(),actor(auth));
         if(placements.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");var p=placements.getFirst();
-        if(((java.time.LocalDateTime)p.get("effective_at")).toInstant(ZoneOffset.UTC).isAfter(Instant.now()))throw failure(409,"SOURCE_WINDOW_INVALID");
+        var rawEffectiveAt=p.get("effective_at");
+        Instant effectiveAt=rawEffectiveAt instanceof java.sql.Timestamp ts?ts.toInstant():rawEffectiveAt instanceof java.time.LocalDateTime ldt?ldt.toInstant(ZoneOffset.UTC):rawEffectiveAt instanceof Instant inst?inst:null;
+        if(effectiveAt!=null&&effectiveAt.isAfter(Instant.now()))throw failure(409,"SOURCE_WINDOW_INVALID");
         var end=((java.sql.Date)p.get("end_date")).toLocalDate().plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();return until.isBefore(end)?until:end;
     }
 }
