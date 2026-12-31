@@ -62,8 +62,12 @@ export function buildNavigation({viewerId,context,entryIds,facts={},currentRoute
     ...childDestinations.filter(c=>allowed.has(c.screen)).flatMap(c=>{
       const url=new URL(c.href,'https://navigation.invalid'),route=readRoute(url.pathname,url.search);
       if(route.kind!=='workspace')return [];
-      const target=route.screen==='school'||route.screen==='demands'
-        ?portalDestination(currentRoute??view(route.screen,{orgId:context.orgId,schoolId:context.schoolId,termId:context.termId}),route.screen,route.portalPage??'overview'):route;
+      let target:ViewRoute|null=route;
+      if(route.screen==='school'||route.screen==='demands'){
+        const source=currentRoute?.screen==='school'||currentRoute?.screen==='demands'
+          ?currentRoute:view(route.screen,{orgId:context.orgId,schoolId:context.schoolId,termId:context.termId});
+        target=portalDestination(source,route.screen,route.portalPage??'overview');
+      }
       return [{id:c.id,screen:c.screen,title:c.title,route:target,placement:c.placement}];
     }),
   ];
