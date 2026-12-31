@@ -29,7 +29,7 @@ public final class SemanticHttpClient implements Client,AutoCloseable {
         this(base,token,revision,timeout,TEMPLATE);
     }
     public SemanticHttpClient(URI base,String token,String revision,Duration timeout,String template) {
-        if(!Set.of(TEMPLATE,ADVISORY_TEMPLATE).contains(template)) throw new IllegalArgumentException("Invalid semantic template");
+        if(template==null || !Set.of(TEMPLATE,ADVISORY_TEMPLATE).contains(template)) throw new IllegalArgumentException("Invalid semantic template");
         this.template=template;
         if(base.getScheme()==null || base.getHost()==null || !Set.of("http","https").contains(base.getScheme()) || base.getUserInfo()!=null
             || base.getQuery()!=null || base.getFragment()!=null || !(base.getPath().isEmpty() || base.getPath().equals("/")))

@@ -242,6 +242,7 @@ public class CooperationService {
     }
     private void enterprise(Authentication auth,String org) {if(!core.holdOrganization(auth,uuid(org),Role.ENTERPRISE,"enterprise:cooperation:submit")) throw failure(403,"ACCESS_DENIED");}
     private StoredDemand ready(Authentication auth,StoredDemand d,String state) {
+        if(d.version()>=9_007_199_254_740_991L) throw failure(409,"VERSION_CONFLICT");
         long next=d.version()+1;version(next);
         jdbc.update("UPDATE demands SET state=?,version=?,updated_at=UTC_TIMESTAMP(6) WHERE id=?",state,next,d.id());
         var updated=demands.findLocked(d.id(),d.enterpriseOrgId()).orElseThrow();
