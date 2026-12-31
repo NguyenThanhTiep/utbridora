@@ -121,7 +121,7 @@ pipeline {
 
     parameters {
         choice(name: 'CI_TEST_MODE', choices: ['QUICK', 'FULL'], description: 'QUICK = existing V5 tests on push. FULL = QUICK + Freelance (shared branch) + all 8 GitHub verify.yml checks for the exact checked-out SHA. Does not rerun Actions.')
-        choice(name: 'JIRA_AUTOMATION_MODE', choices: ['BRIDGE_DRY_RUN', 'BRIDGE_LIVE', 'LEGACY'], description: 'Default: Python dry run, no Jira changes from pipeline. LIVE requires start-live.bat and old flows disabled. LEGACY restores original native webhooks.')
+        choice(name: 'JIRA_AUTOMATION_MODE', choices: ['BRIDGE_LIVE', 'BRIDGE_DRY_RUN', 'LEGACY'], description: 'Default: Python dry run, no Jira changes from pipeline. LIVE requires start-live.bat and old flows disabled. LEGACY restores original native webhooks.')
         booleanParam(name: 'AUTO_RETEST_OPEN_JIRA', defaultValue: false, description: 'Primary shared-branch controller only: query active Jira Task/Bug keys with jira-api; run known scopes; unknown scopes stay open. Do not combine with manual retest keys or pinned SHA.')
         string(name: 'CI_TARGET_SHA', defaultValue: '', description: 'Optional full 40-character SHA on the shared branch, FULL only. Read-only acceptance: no Jira transitions or Bug publishing.')
         string(name: 'JIRA_RETEST_KEYS', defaultValue: '', description: 'Optional comma-separated UCCT keys to retest without a new commit; must occur in reachable history.')
@@ -139,7 +139,7 @@ pipeline {
                     env.CI_STAGE = 'Check Windows Agent'
                     env.CI_TEST_MODE = params.CI_TEST_MODE == 'FULL' ? 'FULL' : 'QUICK'
                     env.CI_FULL_PASS = 'false'
-                    env.CI_AUTOMATION_MODE = params.JIRA_AUTOMATION_MODE ?: 'BRIDGE_DRY_RUN'
+                    env.CI_AUTOMATION_MODE = params.JIRA_AUTOMATION_MODE ?: 'BRIDGE_LIVE'
                     if (!(env.CI_AUTOMATION_MODE in ['BRIDGE_DRY_RUN', 'BRIDGE_LIVE', 'LEGACY'])) {
                         error('Invalid JIRA_AUTOMATION_MODE.')
                     }
