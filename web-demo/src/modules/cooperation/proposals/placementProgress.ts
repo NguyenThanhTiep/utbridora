@@ -17,6 +17,7 @@ function validCounters(value: unknown, school: boolean) {
 export function validProgress(value: unknown, org: string, school: boolean): value is ProgressPage {
   return object(value) && !!value.totals && Array.isArray(value.content) && validCounters(value.totals, school)
     && ['schools', 'terms'].every(key => Array.isArray(value[key]) && value[key].every(choice => object(choice) && typeof choice.id === 'string' && typeof choice.name === 'string'))
+    && Number.isSafeInteger(value.size) && Number(value.size) > 0
     && ['page', 'totalElements', 'totalPages'].every(key => Number.isInteger(value[key]) && Number(value[key]) >= 0)
     && value.content.every(row => object(row) && (school ? row.schoolOrgId : row.enterpriseOrgId) === org
       && typeof row.demandId === 'string' && typeof row.status === 'string' && Object.hasOwn(progressLabels, row.status) && validCounters(row.counters, school));
