@@ -1,9 +1,19 @@
 import type { ScreeningDecisionSummary } from './types';
-export function screeningDecisionText(summary: ScreeningDecisionSummary | null | undefined) {
-  if (!summary) return 'Chưa kiểm tra được tuyển chọn';
-  return ({ NOT_REQUIRED: 'Không yêu cầu tuyển chọn', PASSED: 'Đạt đủ các vòng tuyển chọn', FAILED: 'Chưa đạt tuyển chọn',
-    PENDING: 'Chưa hoàn tất tuyển chọn', REVIEWING: 'Đang xem xét lại kết quả', INVALID: 'Cần kiểm tra lại nguồn tuyển chọn',
-    UNAVAILABLE: 'Chưa kiểm tra được tuyển chọn', RESTRICTED: 'Chưa có quyền xem kết quả tuyển chọn' })[summary.status];
+const SCREENING_DECISION_LABELS: Record<string, string> = {
+  NOT_REQUIRED: 'Không yêu cầu tuyển chọn',
+  PASSED: 'Đạt đủ các vòng tuyển chọn',
+  FAILED: 'Chưa đạt tuyển chọn',
+  PENDING: 'Chưa hoàn tất tuyển chọn',
+  REVIEWING: 'Đang xem xét lại kết quả',
+  INVALID: 'Cần kiểm tra lại nguồn tuyển chọn',
+  UNAVAILABLE: 'Chưa kiểm tra được tuyển chọn',
+  RESTRICTED: 'Chưa có quyền xem kết quả tuyển chọn',
+};
+export function screeningDecisionText(summary: ScreeningDecisionSummary | null | undefined): string {
+  if (!summary || typeof summary.status !== 'string' || !Object.hasOwn(SCREENING_DECISION_LABELS, summary.status)) {
+    return 'Chưa kiểm tra được tuyển chọn';
+  }
+  return SCREENING_DECISION_LABELS[summary.status];
 }
 export function screeningBlocksAcceptance(summary: ScreeningDecisionSummary | null | undefined) {
   return !summary || !summary.satisfied || !['PASSED', 'NOT_REQUIRED'].includes(summary.status);
