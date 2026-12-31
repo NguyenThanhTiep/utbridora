@@ -123,7 +123,8 @@ export function navigationFacts(me:Me,grants:Grant[],context:NavigationContext,s
     &&grants.some(g=>g.role==='ENTERPRISE'&&g.organizationId===a.scope.enterpriseOrgId&&g.permissions.includes('t3:mentor:invite')))),'/t3/context-assignments/me:HR_INVITATION_SCOPE');
   for(const id of ['school-internship-cases','internship-operations','evaluations'] as ScreenId[]){
     const schoolEntry=schoolCapability(id==='evaluations'?['t3:grades:publish','t3:result_policy:manage']:['t3:workspace:read']);
-    put(id,context.audience==='enterprise'?(workspaceStatus==='no-scope'?'unavailable':workspaceStatus)
+    const allowEnterprise=id!=='school-internship-cases';
+    put(id,context.audience==='enterprise'?(allowEnterprise?(workspaceStatus==='no-scope'?'unavailable':workspaceStatus):'unavailable')
       :context.audience==='school'?schoolEntry:id==='evaluations'&&context.audience==='student'&&studentGrants(grants).length?'entry':'unavailable',
       context.audience==='enterprise'?'/t3/context-assignments/me:ENTRY_ONLY':'/auth/me/navigation-school-scopes:CURRENT_DELEGATION');
   }
