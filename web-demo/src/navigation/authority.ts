@@ -99,7 +99,7 @@ export function navigationFacts(me:Me,grants:Grant[],context:NavigationContext,s
   if(sources.eligibility.state==='ready'&&!sources.eligibility.data.eligible)put('partner-discovery','no-scope','/partner-discovery/eligibility');
   const mandateStatus=(permission?:string,history=false)=>status(sources.mandates,rows=>rows.some(m=>
     m.subjectUserId===me.userId&&(!context.orgId||m.organizationId===context.orgId)&&m.state==='ACTIVE'
-    &&(context.audience==='school'?m.kind==='SCHOOL_PRIMARY':context.audience==='enterprise'?m.kind==='ENTERPRISE_PRIMARY':true)
+    &&(context.audience==='school'?m.kind==='SCHOOL_PRIMARY':context.audience==='enterprise'?m.kind==='ENTERPRISE_PRIMARY':false)
     &&(history||m.effective&&inTime(m.validFrom,m.validUntil,now))&&(!permission||m.permissionCeiling.includes(permission))));
   put('partner-full',mandateStatus('partner:directory:read'),'/organization-mandates:CURRENT_DIRECTORY_SCOPE');
   put('partner-manage',mandateStatus('partner:profile:manage'),'/organization-mandates:CURRENT_PROFILE_SCOPE');
