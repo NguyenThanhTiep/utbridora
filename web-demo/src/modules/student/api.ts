@@ -16,12 +16,20 @@ export const saveMyProfile = (input: ProfileInput, idempotencyKey: string) =>
   api<SelfProfileView>('/students/me/profile', { method: 'PUT', headers: { 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(input) });
 
 export type AcademicCatalogItem = { code: string; name: string; majorCodes: string[]; status: 'ACTIVE' | 'INACTIVE' };
+const MAX_REFERENCE_PAGES = 10000;
+function validatePageCount(totalPages: number) {
+  if (!Number.isInteger(totalPages) || totalPages < 0 || totalPages > MAX_REFERENCE_PAGES) {
+    throw new Error('Invalid reference data page count');
+  }
+}
+
 export async function listMajors(termId: string): Promise<AcademicCatalogItem[]> {
   type Catalog = { catalogVersion: string; entries: ContractPage<AcademicCatalogItem> };
   const read = (page: number, version?: string) => api<Catalog>('/students/me/catalogs?' + new URLSearchParams({
     termId, kind: 'MAJOR', page: String(page), size: '100', ...(version ? { expectedCatalogVersion: version } : {})
   }));
   const first = await read(0), entries = [...first.entries.content];
+  validatePageCount(first.entries.totalPages);
   for (let page = 1; page < first.entries.totalPages; page++) entries.push(...(await read(page, first.catalogVersion)).entries.content);
   return entries.filter(entry => entry.status === 'ACTIVE');
 }
@@ -31,6 +39,7 @@ export async function listTerms(schoolOrgId: string): Promise<TermReference[]> {
   const read = (page: number) => api<ContractPage<TermReference>>(
     '/terms?' + new URLSearchParams({ schoolOrgId, page: String(page), size: '100' }));
   const first = await read(0);
+  validatePageCount(first.totalPages);
   const terms = [...first.content];
   for (let page = 1; page < first.totalPages; page++) terms.push(...(await read(page)).content);
   return terms;
