@@ -199,15 +199,30 @@ class T308ReportRuntimeIT {
         assertEquals(submittedAt,Instant.parse(reloaded.get("submittedAt").asString()));assertTrue(reloaded.get("lateFlag").asBoolean());
         assertEquals(1,jdbc.queryForObject("SELECT submitted_submicro_nanos FROM internship_weekly_report_revisions WHERE report_id=?",Integer.class,report));
     }
-    @Test void concurrentDifferentKeysWithSameVersionHaveOneWinner() throws Exception {
-        var owner=login(student,null);String report=create(owner);var body=edit(1,"Concurrent edit",List.of());
-        try(var pool=Executors.newFixedThreadPool(2)) {
-            var a=pool.submit(()->owner.call("PATCH",path(report),body,id(),true));
-            var b=pool.submit(()->owner.call("PATCH",path(report),body,id(),true));
-            var statuses=new ArrayList<>(List.of(a.get().statusCode(),b.get().statusCode()));Collections.sort(statuses);
-            assertEquals(List.of(200,409),statuses);
+     @Test void concurrentDifferentKeysWithSameVersionHaveOneWinner() throws Exception {
+        var owner = login(student, null);
+        String report = create(owner);
+        String firstWork = "Concurrent edit A";
+        String secondWork = "Concurrent edit B";
+        String winningWork;
+
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(() -> owner.call(
+                    "PATCH", path(report), edit(1, firstWork, List.of()), id(), true));
+            var second = pool.submit(() -> owner.call(
+                    "PATCH", path(report), edit(1, secondWork, List.of()), id(), true));
+
+            var firstResponse = first.get();
+            var secondResponse = second.get();
+            var statuses = new ArrayList<>(List.of(firstResponse.statusCode(), secondResponse.statusCode()));
+            Collections.sort(statuses);
+            assertEquals(List.of(200, 409), statuses);
+            winningWork = firstResponse.statusCode() == 200 ? firstWork : secondWork;
         }
-        assertEquals(2,node(owner.call("GET",path(report),null,null,true),200).get("version").asInt());
+
+        var saved = node(owner.call("GET", path(report), null, null, true), 200);
+        assertEquals(2, saved.get("version").asInt());
+        assertEquals(winningWork, saved.get("completedWork").asString());
     }
     @Test void auditFailureRollsBackEntireReportAndLedger() throws Exception {
         var owner=login(student,null);String key=id();var body=draft();
