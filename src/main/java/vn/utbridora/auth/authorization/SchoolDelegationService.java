@@ -84,16 +84,21 @@ public class SchoolDelegationService {
         return read(id);
     }
     @Transactional public RevocationAck revoke(Authentication auth,String id,String key,Revoke request) {
-        id=uuid(id);version(request.expectedVersion());reason(request.reasonCode());
+        String user=actor(auth);id=uuid(id);version(request.expectedVersion());reason(request.reasonCode());
+        var sourceRows=jdbc.queryForList("SELECT root_kind,root_mandate_id FROM school_delegations WHERE id=? FOR SHARE",id);
+        if(sourceRows.isEmpty()){
+            if(!core.hasGlobal(auth,"membership:admin:write") && access.currentScopes(auth,"school:delegation:manage").isEmpty())throw failure(403,"ACCESS_DENIED");
+            throw failure(404,"RESOURCE_NOT_FOUND");
+        }
         Delegation target=read(id);
-        var source=jdbc.queryForMap("SELECT root_kind,root_mandate_id FROM school_delegations WHERE id=? FOR SHARE",id);
+        var source=sourceRows.getFirst();
         if("MANDATE".equals(source.get("root_kind"))) {
             if(organizationAuthority==null)throw failure(503,"AUTHORITY_UNAVAILABLE");
             var mandate=organizationAuthority.mandate(auth,target.schoolOrgId(),"school:delegation:root_issue",null);
             if(!Objects.equals(mandate.get("id"),source.get("root_mandate_id")))throw failure(403,"ACCESS_DENIED");
-        } else if(core.hasGlobal(auth,"membership:admin:write") && target.decisionRef().startsWith("DEMO-")) administration.lockAndCheckActor(actor(auth),"membership:admin:write");
+        } else if(core.hasGlobal(auth,"membership:admin:write") && target.decisionRef().startsWith("DEMO-")) administration.lockAndCheckActor(user,"membership:admin:write");
         else access.require(auth,target.schoolOrgId(),target.termId(),"school:delegation:manage");
-        String user=actor(auth),targetId=id;
+        String targetId=id;
         if(!target.grantedBy().equals(user) || target.userId().equals(user)) throw failure(403,"ACCESS_DENIED");
         return ledger.execute(new OperationLedger.Command(user,target.schoolOrgId(),"SCHOOL_DELEGATION_REVOKE",key,Map.of("id",id,"request",request),200),RevocationAck.class,()->{
             var affected=jdbc.queryForList("WITH RECURSIVE descendants AS (SELECT id,user_id FROM school_delegations WHERE id=? UNION ALL SELECT d.id,d.user_id FROM school_delegations d JOIN descendants p ON d.parent_id=p.id), workspace AS (SELECT id,user_id FROM internship_context_assignments WHERE school_delegation_id IN (SELECT id FROM descendants) UNION ALL SELECT x.id,x.user_id FROM internship_context_assignments x JOIN workspace w ON x.parent_assignment_id=w.id) SELECT user_id FROM descendants UNION SELECT user_id FROM workspace",String.class,targetId);
