@@ -9,6 +9,7 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -384,7 +385,7 @@ class T311GradeRuntimeIT {
                var metadata = node(owner.call("GET", "/api/v1/files/" + file + "/metadata",
                 null, null, true), 200);
         assertEquals(file, metadata.get("fileId").asString());
-        assertEquals("evidence.pdf", metadata.get("originalName").asString());
+                assertEquals(file + ".pdf", metadata.get("originalName").asString());
         assertEquals(200,owner.call("GET","/api/v1/files/"+file+"/content",null,null,true).statusCode());
         node(s.call("POST",path(evaluation)+"/revisions",revision(4),id(),true),201);String orphan=upload(m,evaluation);
         node(owner.call("GET","/api/v1/files/"+orphan+"/metadata",null,null,true),404);
