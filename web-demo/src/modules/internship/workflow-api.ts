@@ -22,7 +22,9 @@ export async function workflowPages<T>(path: string, contextId: string | undefin
   for (let page = 0, total = 1; page < total; page++) {
     const result = await workflowRead<WorkspacePage<T>>(path + (path.includes('?') ? '&' : '?') + 'size=100&page=' + page, contextId, signal);
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (!Array.isArray(result.content) || result.page !== page || !Number.isInteger(result.totalPages) || result.totalPages < 0 || result.totalPages > 10001)
+    if (!result || typeof result !== 'object' || !Array.isArray(result.content) || result.page !== page
+        || !Number.isInteger(result.totalPages) || result.totalPages < 0 || result.totalPages > 10001
+        || (result.totalPages === 0 && result.content.length > 0))
       throw new Error('Invalid page');
     items.push(...result.content); total = result.totalPages;
   }
