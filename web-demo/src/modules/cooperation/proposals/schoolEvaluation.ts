@@ -14,7 +14,7 @@ export function schoolEvaluation(value: unknown, scope: { caseId: string; placem
   if ((!caseMatches && !placementMatches)
     || value.caseId != null && value.caseId !== scope.caseId
     || value.placementId != null && scope.placementId != null && value.placementId !== scope.placementId
-    || value.termId !== undefined && value.termId !== scope.termId) return null;
+    || value.termId != null && value.termId !== scope.termId) return null;
   const state = value.publicationStatus ?? value.state, score = value.summaryScore ?? value.total100 ?? null;
   if (typeof value.evaluationId !== 'string' || typeof state !== 'string' || !Object.hasOwn(evaluationLabels, state)
     || value.state != null && value.publicationStatus != null && value.state !== value.publicationStatus
