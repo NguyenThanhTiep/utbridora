@@ -1,4 +1,4 @@
-// UTBridora CI/CD v6.7 Bridge - V6.6 + durable successful commit synchronization cursor.
+// UTBridora CI/CD v6.8 Bridge - V6.7 + conservative Vite 5178 recovery and cleanup.
 // Default BRIDGE_LIVE requires Python LIVE and the four old Jira flows disabled.
 // BRIDGE_DRY_RUN previews changes and never advances the durable commit cursor.
 // LEGACY explicitly restores the V6.5 native webhook/build-info behavior.
@@ -109,6 +109,84 @@ def withFailureAutomation(Closure body) {
     }
 }
 
+// Only retire a loopback Vite listener whose command line names the Vite entry
+// script inside this build's leased workspace. Do not kill an arbitrary node.exe,
+// a different workspace, an unidentified process, or a non-loopback service.
+def vitePortGuardScript() {
+    return '''
+        function Ensure-CiVitePort5178 {
+            $port = 5178
+            $listeners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+            if ($listeners.Count -eq 0) { return $true }
+            # Allow a completed test runner a short grace period for normal shutdown.
+            for ($i = 0; $i -lt 5; $i++) {
+                Start-Sleep -Seconds 1
+                $listeners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+                if ($listeners.Count -eq 0) { return $true }
+            }
+            $owners = @($listeners | Select-Object -ExpandProperty OwningProcess -Unique)
+            if ($owners.Count -ne 1 -or @($listeners | Where-Object { $_.LocalAddress -notin @('127.0.0.1','::1') }).Count -gt 0) {
+                Write-Host 'Vite guard: 5178 has ambiguous or non-loopback listeners; leaving untouched.'
+                return $false
+            }
+            $ownerId = [int]$owners[0]
+            try {
+                if (-not $env:WORKSPACE -or -not (Test-Path -LiteralPath $env:WORKSPACE -PathType Container)) {
+                    Write-Host 'Vite guard: no verified workspace; leaving listener untouched.'
+                    return $false
+                }
+                $workspace = [IO.Path]::GetFullPath($env:WORKSPACE).Replace([char]92,[char]47).TrimEnd('/')
+                $prefix = $workspace + '/web-demo/node_modules/'
+                $entryPaths = @(($prefix + 'vite/bin/vite.js'), ($prefix + '.bin/../vite/bin/vite.js'))
+                $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $ownerId" -ErrorAction Stop
+                if ($null -eq $proc -or $proc.Name -ne 'node.exe' -or -not $proc.CommandLine -or -not $proc.CreationDate) {
+                    Write-Host "Vite guard: PID $ownerId not identifiable as workspace Vite; leaving untouched."
+                    return $false
+                }
+                $line = $proc.CommandLine.Replace([char]92,[char]47) -replace '/+', '/'
+                $owned = $false
+                foreach ($entryPath in $entryPaths) {
+                    $pattern = '(?i)(^|[ "' + [char]9 + '])' + [regex]::Escape($entryPath) + '($|[ "' + [char]9 + '])'
+                    if ($line -match $pattern) { $owned = $true; break }
+                }
+                if (-not $owned) {
+                    Write-Host "Vite guard: PID $ownerId belongs to another or unknown workspace; leaving untouched."
+                    return $false
+                }
+                # Also refuse a process listening on other ports. Recheck identity and
+                # ownership immediately before stopping it. Hold a process handle.
+                $handle = [System.Diagnostics.Process]::GetProcessById($ownerId)
+                try {
+                    $null = $handle.Handle
+                    $current = Get-CimInstance Win32_Process -Filter "ProcessId = $ownerId" -ErrorAction Stop
+                    $sockets = @(Get-NetTCPConnection -OwningProcess $ownerId -State Listen -ErrorAction SilentlyContinue)
+                    $currentOwners = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+                    if ($null -eq $current -or $handle.HasExited -or
+                        $current.CreationDate -ne $proc.CreationDate -or $current.CommandLine -cne $proc.CommandLine -or
+                        $sockets.Count -eq 0 -or @($sockets | Where-Object { $_.LocalPort -ne $port -or $_.LocalAddress -notin @('127.0.0.1','::1') }).Count -gt 0 -or
+                        $currentOwners.Count -eq 0 -or @($currentOwners | Where-Object { $_.OwningProcess -ne $ownerId -or $_.LocalAddress -notin @('127.0.0.1','::1') }).Count -gt 0) {
+                        Write-Host "Vite guard: PID $ownerId changed or serves other sockets; leaving untouched."
+                        return $false
+                    }
+                    Write-Host "Vite guard: stopping leftover workspace Vite PID $ownerId on 5178."
+                    $handle.Kill()
+                    $null = $handle.WaitForExit(5000)
+                } finally { $handle.Dispose() }
+            } catch {
+                Write-Host ('Vite guard: could not safely retire listener: ' + $_.Exception.Message)
+            }
+            $remaining = @(Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)
+            if ($remaining.Count -gt 0) {
+                Write-Host 'Vite guard: port 5178 remains busy; will not run tests against unknown server.'
+                return $false
+            }
+            Write-Host 'Vite guard: port 5178 released.'
+            return $true
+        }
+
+    '''
+}
+
 pipeline {
     agent {
         label 'utbridora-windows'
@@ -157,7 +235,7 @@ pipeline {
                             error('Pinned acceptance cannot publish reviewed Jira Bugs. Use a normal build instead.')
                         }
                     }
-                    echo "UTBridora CI V6.7 Bridge mode: ${env.CI_TEST_MODE}"
+                    echo "UTBridora CI V6.8 Bridge mode: ${env.CI_TEST_MODE}"
                     env.CI_OPEN_SCAN = params.AUTO_RETEST_OPEN_JIRA == true ? 'true' : 'false'
                     env.CI_OPEN_KEYS = ''
                     env.CI_OPEN_BUG_KEYS = ''
@@ -874,14 +952,13 @@ pipeline {
             steps {
                 script {
                     env.CI_STAGE = 'QA05 Placement Playwright Testing'
-                    powershell '''
+                    powershell(vitePortGuardScript() + '''
                         $ErrorActionPreference = 'Stop'
                         if (Test-Path -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml') {
                             Remove-Item -LiteralPath 'web-demo/test-results/TEST-placement-week4.xml' -Force
                         }
-                        $listener = @(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue)
-                        if ($listener.Count -gt 0) { throw 'QA05 Playwright fixture port 5178 is already in use.' }
-                    '''
+                        if (-not (Ensure-CiVitePort5178)) { throw 'QA05 Playwright fixture port 5178 is already in use.' }
+                    ''')
                     dir('web-demo') {
                         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                             runCiCommand(
@@ -1222,7 +1299,7 @@ exit /b %CI_EXIT%
                 script {
                     env.CI_STAGE = 'Scoped Jira QA testing'
                     catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                        powershell '''
+                        powershell(vitePortGuardScript() + '''
                             $ErrorActionPreference = 'Stop'
                             $root = 'target/ci-jira-scoped'
                             $plan = Get-Content -Raw -LiteralPath "$root/plan.json" | ConvertFrom-Json
@@ -1292,7 +1369,7 @@ exit /b %CI_EXIT%
                                     $dockerOk = ($LASTEXITCODE -eq 0 -and ($engine -join '').Trim() -eq 'linux')
                                     # PublicContentIT allocates its own browser port. Keep the preflight for other harnesses.
                                     $needsPortCheck = @($itClasses | Where-Object { $_ -ne 'vn.utbridora.auth.PublicContentIT' }).Count -gt 0
-                                    $portBusy = $needsPortCheck -and (@(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0)
+                                    $portBusy = $needsPortCheck -and (-not (Ensure-CiVitePort5178))
                                     if (-not $dockerOk) {
                                         $beFailed = $true
                                         $failureNotes += 'Scoped IT blocked: Linux Docker Engine unavailable.'
@@ -1341,7 +1418,7 @@ exit /b %CI_EXIT%
                                     if ($env:CI_FE_PREP_DONE -ne 'true') {
                                         $feFailed = $true
                                         $failureNotes += "Scoped Playwright UI blocked for ${key}: frontend dependencies/Chromium were not prepared."
-                                    } elseif (@(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0) {
+                                    } elseif (-not (Ensure-CiVitePort5178)) {
                                         $feFailed = $true
                                         $failureNotes += "Scoped Playwright UI blocked for ${key}: port 5178 is already in use."
                                     } else {
@@ -1475,7 +1552,7 @@ exit /b %CI_EXIT%
                                 throw $reason
                             }
                             Write-Host ('Verified Scoped Jira QA keys: ' + ($passed -join ','))
-                        '''
+                        ''')
                     }
                     if (fileExists('target/ci-jira-scoped/proof.json')) {
                         def proofLines = powershell(returnStdout: true, script: '''
@@ -1659,6 +1736,16 @@ exit /b %CI_EXIT%
         always {
             script {
                 if (env.CI_CHECKOUT_DONE == 'true') {
+                    try {
+                        powershell(vitePortGuardScript() + '''
+                            $ErrorActionPreference = 'Stop'
+                            if (-not (Ensure-CiVitePort5178)) {
+                                Write-Host 'Vite guard: end-of-build cleanup left unidentified port owner untouched.'
+                            }
+                        ''')
+                    } catch (Exception e) {
+                        echo 'Vite guard: end-of-build cleanup unavailable; test evidence remains unchanged.'
+                    }
                     catchError(buildResult: 'FAILURE') {
                         junit testResults: 'target/surefire-reports/TEST-vn.utbridora.auth.*Basic*Test.xml',
                               skipPublishingChecks: true
