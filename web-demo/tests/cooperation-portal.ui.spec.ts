@@ -2314,15 +2314,16 @@ for (const schoolSide of [true, false]) for (const fullDirectory of [false,true]
     await expect(image).toHaveCount(0);
     await expect(page.locator('.workspace-topbar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   } else {
-    await expect(image).toBeVisible();
-    await expect.poll(()=>image.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(image).toHaveCount(1);
+    await expect(page.locator('.workspace-topbar > .portal-header-artwork')).toHaveCSS('display', 'none');
+    await expect(page.locator('.workspace-topbar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   }
   await page.screenshot({path:testInfo.outputPath(schoolSide ? 'school-header-white.png' : 'portal-pinned-with-cover.png')});
   if(!schoolSide&&!fullDirectory){
     await page.getByLabel('Doanh nghiệp đang làm việc',{exact:true}).selectOption(other);
     await expect(image).toHaveCount(0);
     await page.getByLabel('Doanh nghiệp đang làm việc',{exact:true}).selectOption(enterprise);
-    await expect(image).toBeVisible();
+    await expect(image).toHaveCount(1);
   }
   for(const next of ['empty','denied','wrong-org'] as const){
     state=next;

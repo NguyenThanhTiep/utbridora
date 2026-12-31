@@ -40,6 +40,7 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
   const [createUpload,setCreateUpload]=useState<File|null>(null),[createUploadReset,setCreateUploadReset]=useState(0),[uploadingCreate,setUploadingCreate]=useState(false);
   const [editor,setEditor]=useState(clean),[filter,setFilter]=useState('');
   const command=useWorkflowCommand(contextId,denied);
+  const duplicateWeek=!!(week&&mondayDate(week)&&items.some(r=>r.weekStart===week));
   const busy=scopeBlocked||command.busy||command.pending||editor.busy||uploadingCreate;
   const createUploadValid=!createUpload||(createUpload.size>0&&createUpload.size<=10*1024*1024&&['application/pdf','image/png','image/jpeg'].includes(createUpload.type));
   const ai=useAiPreview<WeeklyDraftResponse>([caseId,contextId,week,scopeBlocked,creating,selected,refresh],denied,weeklyDraftError);
@@ -115,6 +116,7 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
               <label className="swr-week-input">Thứ Hai bắt đầu tuần<DateInput type="date" aria-label="Thứ Hai bắt đầu tuần" required value={week} onChange={e=>setWeek(e.target.value)}/></label>
               <p className="swr-ai-context">Tuần {weekLabel(week)}. Tổng hợp từ nhiệm vụ, bài nộp và nhận xét được ghi nhận trong tuần bạn chọn.</p>
               {week&&!mondayDate(week)&&<p role="alert" className="swr-week-alert">Chọn ngày thứ Hai. Tuần phải giao với thời gian thực tập.</p>}
+              {duplicateWeek&&<p role="alert" className="swr-week-alert">Tuần {formatDateDMY(week)} đã có báo cáo tuần. Vui lòng chọn tuần khác hoặc mở báo cáo đã tạo trong danh sách để chỉnh sửa.</p>}
             </div>
             <StudentReportFields work={work} issue={issue} plan={plan} setWork={setWork} setIssue={setIssue} setPlan={setPlan}/>
             <div className="swr-create-evidence">
@@ -122,8 +124,9 @@ export function StudentWeeklyReports({caseId,initialWeek,contextId,denied,review
               {createUpload&&!createUploadValid&&<p role="alert" className="swr-week-alert">Tệp phải đúng định dạng PDF/PNG/JPEG, không rỗng và không vượt quá 10 MiB.</p>}
             </div>
             <AiDraftPreview showGenerationError={false} draft={ai} values={{work,issue,plan}} labels={draftLabels} validField={draftValid} sourceLabel="Nguồn: AI UTBridora" emptyMessage="Chưa có hoạt động được ghi nhận trong tuần này." onGoToForm={()=>document.getElementById('swr-input-work')?.focus()} authorize={async()=>{const original=ai.session.preview?.result;if(!original)return false;const now=checkDraft(await api<WeeklyDraftResponse>(weeklyDraftPath(caseId,week)),caseId,week);if(JSON.stringify(draftFields(original))!==JSON.stringify(draftFields(now)))throw Error("Changed evidence");return true;}} apply={(field,value)=>{if(field==='work')setWork(value);else if(field==='issue')setIssue(value);else if(field==='plan')setPlan(value);}} regenerate={()=>void loadWeeklyAutoDraft()} note={draftNote(ai.session.preview?.result)}/>
-            <footer className="swr-action-bar"><span>{uploadingCreate?'Đang tải lên minh chứng…':dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||!validText(work,issue,plan)||!createUploadValid}>{uploadingCreate?'Đang tải tệp…':'Tạo bản nháp báo cáo'}</button></footer>
-          </fieldset><CommandFeedback command={command}/>
+            {command.failureStatus===409&&<div role="alert" className="swr-create-alert"><strong>Không thể tạo báo cáo tuần mới.</strong> Hồ sơ thực tập đã kết thúc/hoàn thành hoặc tuần bạn chọn đã có sẵn báo cáo tuần.</div>}
+            <footer className="swr-action-bar"><span>{uploadingCreate?'Đang tải lên minh chứng…':dirty?'Có thay đổi chưa lưu':'Chưa lưu bản nháp'}</span><button disabled={!mondayDate(week)||duplicateWeek||!validText(work,issue,plan)||!createUploadValid}>{uploadingCreate?'Đang tải tệp…':'Tạo bản nháp báo cáo'}</button></footer>
+          </fieldset>{command.failureStatus!==409&&<CommandFeedback command={command}/>}
         </form>:selected&&!error?<StudentReportEditor key={selected} reportId={selected} listedVersion={items.find(r=>r.reportId===selected)?.version} caseId={caseId} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} scopeBlocked={scopeBlocked||loading} boundary={setEditor} changed={()=>setRefresh(n=>n+1)}/>:null}
       </div>
       </DetailDialog>

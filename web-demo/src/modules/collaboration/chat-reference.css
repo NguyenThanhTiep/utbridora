@@ -43,7 +43,7 @@
   }
   #root#root .ux7-lumen-scope .chat-reference .chat-main::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: 15% 0 0; background: radial-gradient(ellipse 95% 35% at -18% 83%, #a3e3e32b 0%, #a3e3e32b 70%, transparent 70.4%), radial-gradient(ellipse 90% 30% at 105% 96%, #b6e9e733 0%, #b6e9e733 65%, transparent 65.4%); }
   #root#root .ux7-lumen-scope .chat-reference :is(.chat-messages, .chat-empty-thread) { flex: 1 1 0; min-block-size: 160px; box-sizing: border-box; }
-  #root#root .ux7-lumen-scope .chat-reference .chat-messages { height: auto; max-height: none; padding: 16px var(--chat-gutter); gap: 14px; scrollbar-width: thin; scrollbar-color: #8da9b7 #edf6fa; }
+  #root#root .ux7-lumen-scope .chat-reference .chat-messages { height: auto; max-height: 100%; padding: 16px var(--chat-gutter); gap: 14px; scrollbar-width: thin; scrollbar-color: #8da9b7 #edf6fa; }
   #root#root .ux7-lumen-scope .chat-reference .chat-messages > li.chat-message { max-width: min(calc(100% - 70px), 660px); margin-left: 51px; }
   #root#root .ux7-lumen-scope .chat-reference .chat-messages > li.chat-own { margin-left: 0; margin-right: 51px; }
   #root#root .ux7-lumen-scope .chat-reference .chat-avatar { left: -51px; width: 38px; height: 38px; font-size: 13px; background: #dce6f5; color: #425a86; box-shadow: 0 2px 5px #10526c12; }
