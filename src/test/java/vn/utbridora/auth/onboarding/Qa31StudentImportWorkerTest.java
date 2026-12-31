@@ -1,12 +1,15 @@
 package vn.utbridora.auth.onboarding;
 
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import vn.utbridora.auth.operations.OperationFailure;
 
-import static org.awaitility.Awaitility.await;
-import static java.time.Duration.ofSeconds;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -66,8 +69,14 @@ class Qa31StudentImportWorkerTest {
         var worker = new StudentImportWorker(processor, enabled);
         try {
             worker.tick();
-            var busy = (AtomicBoolean) ReflectionTestUtils.getField(worker, "busy");
-            await().atMost(ofSeconds(5)).until(() -> !busy.get());
+            var executor = assertInstanceOf(ExecutorService.class, ReflectionTestUtils.getField(worker, "executor"));
+            // A sentinel on the same serial executor completes after any work queued by tick().
+            executor.submit(() -> {}).get(15, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            fail("Interrupted while waiting for the worker tick", interrupted);
+        } catch (ExecutionException | TimeoutException unsuccessful) {
+            fail("Worker tick did not complete", unsuccessful);
         } finally {
             worker.close();
         }
