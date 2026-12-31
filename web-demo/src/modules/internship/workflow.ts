@@ -23,8 +23,12 @@ export const textWithin = (text: string, min: number, max: number) => {
   const length = [...text.trim()].length; return length >= min && length <= max;
 };
 export function httpsArtifact(value: string): boolean {
-  try { const url = new URL(value); return value === value.trim() && !/[\s\\]/u.test(value)
-    && value.startsWith('https://') && url.protocol === 'https:' && !!url.hostname && !url.username && !url.password; }
+  try { const url = new URL(value);
+    // URL removes empty userinfo; inspect the original authority, including extra slashes.
+    const authority = /^https:\/+([^/?#]*)/u.exec(value)?.[1] ?? '';
+    return value === value.trim() && !/[\s\\]/u.test(value)
+      && value.startsWith('https://') && url.protocol === 'https:' && !!url.hostname
+      && !authority.includes('@') && !url.username && !url.password; }
   catch { return false; }
 }
 export function mondayDate(value: string): boolean {
