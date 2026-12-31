@@ -5,7 +5,7 @@ import {isScreenId} from './catalog';
 /** URL parsing remains the single validation boundary. No new query parameters. */
 function canonical(route:ViewRoute):ViewRoute|null {
   const url=new URL(routeHref(route),'https://navigation.invalid');
-  const parsed=readRoute(url.pathname,url.search);
+  const parsed=readRoute(url.pathname,url.search,url.hash);
   return parsed.kind==='workspace' && parsed.screen===route.screen?parsed:null;
 }
 

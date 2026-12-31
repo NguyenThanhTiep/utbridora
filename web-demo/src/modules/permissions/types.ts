@@ -38,8 +38,16 @@ export function permissionLabel(code: string, catalog: PermissionDefinition[]) {
 }
 export function grantState(row: GrantView, now = Date.now()) {
   if (!row.active) return { id: 'inactive', label: 'Đã thu hồi', tone: 'inactive' };
-  if (row.validUntil && Date.parse(row.validUntil) <= now) return { id: 'inactive', label: 'Đã hết hạn', tone: 'inactive' };
-  if (row.validFrom && Date.parse(row.validFrom) > now) return { id: 'scheduled', label: 'Chưa đến hiệu lực', tone: 'waiting' };
+  if (row.validUntil) {
+    const until = Date.parse(row.validUntil);
+    if (Number.isNaN(until)) return { id: 'blocked', label: 'Chưa đủ điều kiện', tone: 'waiting' };
+    if (until <= now) return { id: 'inactive', label: 'Đã hết hạn', tone: 'inactive' };
+  }
+  if (row.validFrom) {
+    const from = Date.parse(row.validFrom);
+    if (Number.isNaN(from)) return { id: 'blocked', label: 'Chưa đủ điều kiện', tone: 'waiting' };
+    if (from > now) return { id: 'scheduled', label: 'Chưa đến hiệu lực', tone: 'waiting' };
+  }
   if (row.kind === 'MEMBERSHIP') return { id: 'blocked', label: 'Vai trò nền', tone: 'waiting' };
   return row.effective ? { id: 'effective', label: 'Đang có hiệu lực', tone: 'effective' }
     : { id: 'blocked', label: 'Chưa đủ điều kiện', tone: 'waiting' };

@@ -16,8 +16,8 @@ export function normalizeCustomTermCode(raw: string): string {
     .replace(/[^A-Z0-9._:/-]/g, '')
     .replace(/-{2,}/g, '-')
     .replace(/^[^A-Z0-9]+/, '')
-    .replace(/-+$/, '')
-    .slice(0, 64);
+    .slice(0, 64)
+    .replace(/-+$/, '');
 }
 
 export function schoolTermDraft(code = ''): SchoolTermDraft {
