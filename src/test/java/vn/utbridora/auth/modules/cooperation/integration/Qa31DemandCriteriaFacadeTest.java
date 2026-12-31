@@ -16,7 +16,9 @@ import vn.utbridora.auth.modules.cooperation.integration.DemandCriteriaPort.Purp
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class Qa31DemandCriteriaFacadeTest {
@@ -48,6 +50,8 @@ class Qa31DemandCriteriaFacadeTest {
         when(port.read(actor.authentication(), actor.organizationId(), "demand", 7L, Purpose.NOMINATE))
             .thenReturn(snapshot);
         assertSame(snapshot, ((Success) facade.read(actor, request)).value());
+        verify(port).read(actor.authentication(), actor.organizationId(), "demand", 7L, Purpose.NOMINATE);
+        verifyNoMoreInteractions(port);
     }
 
     @Test
