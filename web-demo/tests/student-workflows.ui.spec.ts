@@ -16,13 +16,17 @@ const reports: WeeklyReport[] = Array.from({ length: 40 }, (_, index) => ({ repo
 
 async function session(page: Page) {
   const writes: { path: string; body: Record<string, unknown>; key?: string }[] = [];
+  let createdReport: WeeklyReport | undefined;
   const calendarTask = { ...tasks[0], taskId: 'calendar-task', title: 'Nhiệm vụ mở từ lịch' };
   await page.route('**/api/v1/**', route => {
     const request = route.request(), path = new URL(request.url()).pathname.replace('/api/v1', '');
     if(isSessionActivity(request))return route.fulfill({json:{idleTimeoutSeconds:1800,lastActivityAt:new Date().toISOString()}});
     if (request.method() !== 'GET') {
       writes.push({ path, body: request.postDataJSON(), key: request.headers()['idempotency-key'] });
-      if (path === '/t3/reports' && request.method() === 'POST') return route.fulfill({ json: reports[0] });
+      if (path === '/t3/reports' && request.method() === 'POST') {
+        createdReport = { ...reports[0], ...request.postDataJSON(), reportId: 'report-created' };
+        return route.fulfill({ json: createdReport });
+      }
     }
     if (path === '/auth/me') return route.fulfill({ json: { userId, displayName: 'Sinh viên kiểm tra', email: 'student-workflow@example.test', memberships: [{ role: 'STUDENT', organizationId: schoolId }] } });
     if (path === '/auth/me/permissions') return route.fulfill({ json: [{ role: 'STUDENT', organizationId: schoolId, permissions: ['student_profile:self:read', 'student_profile:self:write'] }] });
@@ -32,7 +36,8 @@ async function session(page: Page) {
     if (path === '/t3/tasks/calendar-task') return route.fulfill({ json: calendarTask });
     if (path === '/t3/tasks/task-0') return route.fulfill({ json: tasks[0] });
     if (path === '/t3/calendar') return route.fulfill({ json: pageOf([{ taskId: calendarTask.taskId, assignmentId: null, title: 'Mốc công việc trong lịch', state: 'COMPLETED', dueAt: '2026-11-20T10:00:00Z' }]) });
-    if (path === '/t3/reports') return route.fulfill({ json: pageOf(reports) });
+    if (path === '/t3/reports') return route.fulfill({ json: pageOf(createdReport ? [createdReport, ...reports] : reports) });
+    if (createdReport && path === '/t3/reports/' + createdReport.reportId) return route.fulfill({ json: createdReport });
     if (path === '/t3/reports/report-0') return route.fulfill({ json: reports[0] });
     if (path === '/terms' || path === '/invitations/me' || path === '/preferences/me' || path.endsWith('/submissions') || path.endsWith('/comments')) return route.fulfill({ json: pageOf([]) });
     return route.fulfill({ status: 404, json: { errorCode: 'RESOURCE_NOT_FOUND' } });
@@ -197,11 +202,20 @@ for (const width of [1440, 390, 320]) {
     await form.getByLabel('Việc đã làm', { exact: true }).fill('Công việc tạo mới');
     await form.getByLabel('Khó khăn', { exact: true }).fill('');
     await form.getByLabel('Kế hoạch tiếp theo', { exact: true }).fill('Kế hoạch tạo mới');
-    await form.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true }).click();
+    const create = form.getByRole('button', { name: 'Tạo bản nháp báo cáo', exact: true });
+    await expect(form.getByRole('alert')).toContainText('đã có báo cáo tuần');
+    await expect(create).toBeDisabled();
+    expect(writes).toEqual([]);
+    await date.fill('2026-11-23');
+    await expect(form.locator('.vn-date-display', { hasText: '23/11/2026' })).toBeVisible();
+    await expect(form.getByRole('alert')).toHaveCount(0);
+    await expect(create).toBeEnabled();
+    await create.click();
     await expect.poll(() => writes.length).toBe(1);
-    expect(writes[0].body).toEqual({ caseId, weekStart: '2026-11-16', completedWork: 'Công việc tạo mới', difficulties: '', nextPlan: 'Kế hoạch tạo mới', evidenceFileIds: [] });
+    expect(writes[0].body).toEqual({ caseId, weekStart: '2026-11-23', completedWork: 'Công việc tạo mới', difficulties: '', nextPlan: 'Kế hoạch tạo mới', evidenceFileIds: [] });
     expect(writes[0].key).toBeTruthy();
-    await expect(detail.getByLabel('Việc đã làm',{exact:true})).toBeVisible();
+    await expect(cards).toHaveCount(41);
+    await expect(detail.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Công việc tạo mới');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `../target/student-t2-reports-${width}.png`, fullPage: true, animations: 'disabled' });
   });
