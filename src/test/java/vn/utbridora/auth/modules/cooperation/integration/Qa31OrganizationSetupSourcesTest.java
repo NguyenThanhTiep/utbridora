@@ -46,7 +46,16 @@ class Qa31OrganizationSetupSourcesTest {
     void OS04_activeTermDoesNotImplyCatalogOrDelegation() {
         activeTerms(List.of("term"));
         delegationRows();
+        when(catalog.activatable("term")).thenReturn(false);
+        when(delegations.currentAssignment("d","user","org","term","manage")).thenReturn(false);
         assertEquals(List.of("CATALOG_MISSING","DELEGATION_MISSING"), source.missing("org", "UNIVERSITY"));
+
+        when(catalog.activatable("term")).thenReturn(true);
+        assertEquals(List.of("DELEGATION_MISSING"), source.missing("org", "UNIVERSITY"));
+
+        when(catalog.activatable("term")).thenReturn(false);
+        when(delegations.currentAssignment("d","user","org","term","manage")).thenReturn(true);
+        assertEquals(List.of("CATALOG_MISSING"), source.missing("org", "UNIVERSITY"));
     }
 
     @Test
