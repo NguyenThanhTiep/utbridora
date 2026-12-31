@@ -51,10 +51,9 @@ class Qa31TermDependencyCountsIT {
 
     @Test
     void TD02_countsOnlyActiveImportJobs() {
-        job("A", "VALIDATING");
-        job("A", "PROCESSING");
-        job("A", "COMPLETED");
-        assertEquals(Map.of("imports", 2L), imports.counts("A"));
+        assertImportState("VALIDATING", 1L);
+        assertImportState("PROCESSING", 1L);
+        assertImportState("COMPLETED", 0L);
     }
 
     @Test
@@ -80,10 +79,23 @@ class Qa31TermDependencyCountsIT {
 
     @Test
     void TD05_countsOnlyOpenInternshipCases() {
-        for (var state : new String[] {"WAITING_START","IN_PROGRESS","COMPLETED","TERMINATED","CANCELLED"}) {
-            studentCase("A", state);
-        }
-        assertEquals(Map.of("cases", 2L), cases.counts("A"));
+        assertCaseState("WAITING_START", 1L);
+        assertCaseState("IN_PROGRESS", 1L);
+        assertCaseState("COMPLETED", 0L);
+        assertCaseState("TERMINATED", 0L);
+        assertCaseState("CANCELLED", 0L);
+    }
+
+    private void assertImportState(String state, long expected) {
+        jdbc.update("DELETE FROM student_import_jobs");
+        job("A", state);
+        assertEquals(Map.of("imports", expected), imports.counts("A"), state);
+    }
+
+    private void assertCaseState(String state, long expected) {
+        jdbc.update("DELETE FROM internship_cases");
+        studentCase("A", state);
+        assertEquals(Map.of("cases", expected), cases.counts("A"), state);
     }
 
     private void job(String term, String state) {
