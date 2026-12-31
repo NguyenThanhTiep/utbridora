@@ -26,6 +26,7 @@ class Qa31TaskCommentAssignmentTest {
     private final SubmissionPorts.Session owner = mock(SubmissionPorts.Session.class);
     private final TaskCommentAssignmentsAdapter adapter = new TaskCommentAssignmentsAdapter(owner);
     private final UUID id = UUID.randomUUID();
+    private final UUID taskId = UUID.randomUUID();
     private final UUID caseId = UUID.randomUUID();
     private final UUID studentId = UUID.randomUUID();
     private final UUID cohortId = UUID.randomUUID();
@@ -68,8 +69,8 @@ class Qa31TaskCommentAssignmentTest {
     @Test
     void TC05_locksExistingIdAndReturnsRefreshedOwnerTarget() {
         transaction(false);
-        var previous = target(context(2L));
         var refreshed = context(3L);
+        var previous = target(context(2L));
         when(owner.lockAssignment(id)).thenReturn(refreshed);
         assertEquals(target(refreshed), adapter.holdForMutation(previous));
         verify(owner).lockAssignment(id);
@@ -93,7 +94,7 @@ class Qa31TaskCommentAssignmentTest {
         when(group.cohortId()).thenReturn(cohortId);
         when(group.id()).thenReturn(groupId);
         var assignment = new AssignmentDto(id, caseId, studentId, AssignmentState.NEW, version, null);
-        var task = new InternshipTask(new TaskDto(UUID.randomUUID(), groupId, "title", "description",
+        var task = new InternshipTask(new TaskDto(taskId, groupId, "title", "description",
             Instant.parse("2027-01-01T00:00:00Z"), TaskPriority.values()[0], true, 1L, List.of(assignment)));
         return new SubmissionPorts.AssignmentContext(cohort, group, task, assignment);
     }
