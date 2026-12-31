@@ -165,6 +165,7 @@ public class StudentPreferenceService {
                         "VALUES(?,?,?,?,?,1,1,'SUBMITTED',?,?,?,?)", preferenceId, student, opportunity.schoolOrgId(),
                     opportunity.termId(), opportunityId, message, utc(changedAt), utc(changedAt), utc(changedAt));
             } else {
+                if (current.version() >= 9_007_199_254_740_991L) throw failure(409, "VERSION_CONFLICT");
                 version(current.version() + 1);
                 jdbc.update("UPDATE student_preferences SET intent_version=?,version=?,status='SUBMITTED',message=?," +
                         "intent_created_at=?,withdrawn_at=NULL,reviewed_at=NULL,reviewed_by_user_id=NULL,updated_at=? " +
