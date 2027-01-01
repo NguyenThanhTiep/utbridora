@@ -523,6 +523,8 @@ try {
     }, fixture.subject);
     assert.equal(status, 200); step('NEGATIVE_SYNTHETIC_SUBJECT_SESSIONS_REVOKED_BY_REAL_ADMIN_API');
   } else if (mode.startsWith('mentor-')) {
+    await page.locator('.topbar').waitFor({state:'visible'});
+    await expect(page.locator('main')).toHaveCount(1);
     const assignments = await page.evaluate(async () => {
       const response = await fetch('/api/v1/t3/context-assignments/me', { credentials: 'include', cache: 'no-store' });
       return { status: response.status, body: await response.json() };
