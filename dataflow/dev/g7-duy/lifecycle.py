@@ -38,7 +38,8 @@ def inspect_owned(container,intent):
     return m
 
 def ids(intent,run,service):
-    values=output(compose_args(intent,run)+['ps','-a','-q',service]).splitlines()
+    values=output(['docker','ps','-a','-q','--filter','label=com.docker.compose.project='+intent['project'],
+        '--filter','label=com.docker.compose.service='+service,'--filter','label=com.docker.compose.oneoff=False']).splitlines()
     if len(values)!=1:raise RuntimeError('Expected one existing owned '+service+'; no recreate during resume')
     inspect_owned(values[0],intent);return values[0]
 

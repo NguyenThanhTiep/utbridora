@@ -10,6 +10,7 @@ def renewed_payload(payload,target,issued=None):
 
 def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
     intent,run,config,info=status();end=instant(target);clock=dt.datetime.now(dt.timezone.utc)
+    if info.get('pendingCatalog'):raise ValueError('Pending catalog transaction: use lease_catalog.py resume --transaction ... --expected-version ...; no new renewal')
     target=end.isoformat().replace('+00:00','Z') # SignedAuthorityDocuments requires canonical UTC Z.
     if expected!=info['version']:raise ValueError('STALE_VERSION')
     if end<=clock:raise ValueError('Target is past; no backdating')
@@ -53,7 +54,7 @@ def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
             documents.append((source,envelope,payload,key_name,actual_public))
         olds=[d[2]['expiresAt'] for d in documents]+[op[op_prefix+'expiresAt']]
         result.update(before=olds,action='EXTEND_SINGLE_ROOT_LEASE' if all(end>instant(old) for old in olds) else 'NO_OP_PRESERVE_CURRENT')
-        result['catalogImpact']={'candidateAndLinkVersionsAdvanceOnce':True,'existingOutputsRetained':True,'freshPreviewRequired':True,'mechanism':'EXISTING_CATALOG_PROVISIONING_SERVICE_WITH_ROOT_CAS'}
+        result['catalogImpact']={'candidateAndLinkVersionsAdvanceOnce':result['action']=='EXTEND_SINGLE_ROOT_LEASE','existingOutputsRetained':True,'freshPreviewRequired':result['action']=='EXTEND_SINGLE_ROOT_LEASE','mechanism':'EXISTING_CATALOG_PROVISIONING_SERVICE_WITH_ROOT_CAS'}
         write_json(folder/'plan.json',result)
         if not apply or result['action'].startswith('NO_OP'):return result
         from lease_catalog import prepare_catalog_role,catalog_command
@@ -78,7 +79,7 @@ def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
         if code:raise ValueError('Lease publisher failed; retain transaction, inspect, never retry blindly')
         for source,*_ in documents:source.write_bytes((private/source.name).read_bytes())
         op['version']=str(int(op['version'])+1);op[op_prefix+'expiresAt']=target;properties(operator_file,op)
-        pending_state={'version':expected+1,'ownerId':intent['ownerId'],'runId':intent['runId'],'configSha256':hashlib.sha256(config.read_bytes()).hexdigest(),'kind':kind,'committedAt':now(),'reloadRequired':True,'catalogApplyRequired':True}
+        pending_state={'version':expected+1,'ownerId':intent['ownerId'],'runId':intent['runId'],'configSha256':hashlib.sha256(config.read_bytes()).hexdigest(),'kind':kind,'committedAt':now(),'reloadRequired':True,'catalogApplyRequired':True,'catalogRole':catalog_role.name,'root':root,'expectedRootVersion':catalog_before['rootVersion']}
         write_json(run/'gateway-provisioning-state.json',pending_state)
         result['catalogProvisioning']=catalog_command(intent,run,catalog_role,'apply',catalog_before['rootVersion'])
     else:raise ValueError('Unknown renewal kind')

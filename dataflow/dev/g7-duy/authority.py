@@ -48,12 +48,14 @@ def status():
        'leaseExpiresAt':min(leases,key=instant),'anchorExpiresAt':min(anchor_ends,key=instant),
        'operations':operations,'builderExpiresAt':p['dataflow.service-security.clients[1].credentials[0].expires-at'],
        'configSha256':hashlib.sha256(config.read_bytes()).hexdigest(),'registrySource':'OWNED_PROTECTED_LOCAL_DEV_CONFIGURATION',
+       'pendingCatalog':bool(state.get('catalogApplyRequired')),'pendingCatalogTransaction':state.get('catalogRole'),
        'expirySemantics':'EXCLUSIVE; reject at expiresAt; no host/service clock changes'}
     if statefile.exists() and state.get('configSha256')!=value['configSha256']: raise ValueError('Registry drift: preserve and review')
     return intent,run,config,value
 
 def renew(target,expected,apply=False):
     intent,run,config,value=status()
+    if value.get('pendingCatalog'):raise ValueError('Complete explicit pending catalog transaction before another renewal')
     if intent['runId']=='g7-duy-20270101T023718Z-5a621796' and instant(target)!=instant(DUY_APPROVED_END):
         raise ValueError('FINAL-R1 approval on this existing Duy run ends exactly2027-01-02T17:00:00Z')
     action=plan_change(value['gatewayExpiresAt'],target,value['version'],expected,value['leaseExpiresAt'],value['anchorExpiresAt'])

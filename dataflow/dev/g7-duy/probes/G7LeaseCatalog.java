@@ -21,9 +21,11 @@ public final class G7LeaseCatalog {
         if(args[0].equals("inspect")) {
             System.out.println("G7_CATALOG_RESULT="+json.mapper.writeValueAsString(Map.of("rootVersion",rootVersion,"writes",0)));return;
         }
-        if(!args[0].equals("apply")||rootVersion!=plan.path("expectedRootVersion").asLong())throw new IllegalStateException("Catalog root CAS stale; retain transaction");
+        if(!args[0].equals("apply"))throw new IllegalStateException("Explicit catalog apply required");
+        long expected=plan.path("expectedRootVersion").asLong();
         var app=new SpringApplication(G7DataflowMain.class);app.setWebApplicationType(WebApplicationType.NONE);
         app.setDefaultProperties(Map.of("spring.config.location","file:/run/g7/dataflow/application.properties"));
+        app.addInitializers(context->context.getBeanFactory().registerSingleton("g7LeaseClock",Clock.systemUTC()));
         try(var context=app.run()) {
             var highWater=new ProtectedAuthorityHighWater(Path.of("/g7/df-state"),json);
             var operators=new ProtectedOperatorDirectory(Path.of("/run/g7/dataflow/operators.properties"),highWater);
@@ -31,10 +33,10 @@ public final class G7LeaseCatalog {
             char[] password=Files.readString(Path.of("/run/g7/dataflow/operator-password")).toCharArray();
             try {
                 UUID operator=UUID.fromString(plan.path("operatorId").asString());
-                var dry=provisioner.execute(operator,password,scope,false,rootVersion);
-                var result=provisioner.execute(operator,password,scope,true,rootVersion);
-                if(!result.applied()||result.replay())throw new IllegalStateException("Expected one new catalog generation");
-                System.out.println("G7_CATALOG_RESULT="+json.mapper.writeValueAsString(Map.of("rootVersionBefore",rootVersion,"rootVersionAfter",result.rootVersion(),"catalogVersion",result.catalogVersion(),"workCount",result.workCount(),"applied",result.applied())));
+                var dry=provisioner.execute(operator,password,scope,false,expected);
+                var result=provisioner.execute(operator,password,scope,true,expected);
+                if(!result.applied()&&!result.replay())throw new IllegalStateException("Catalog generation not applied or reconciled");
+                System.out.println("G7_CATALOG_RESULT="+json.mapper.writeValueAsString(Map.of("rootVersionBefore",rootVersion,"rootVersionAfter",result.rootVersion(),"catalogVersion",result.catalogVersion(),"workCount",result.workCount(),"applied",result.applied(),"replay",result.replay())));
             } finally {Arrays.fill(password,'\0');}
         }
     }
