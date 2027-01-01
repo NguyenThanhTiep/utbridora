@@ -18,6 +18,7 @@ const sidebarStyles = {
 };
 export function nodeActive(node:NavigationNode,route:ViewRoute):boolean {
   if(node.screen!==route.screen||!node.route)return false;
+  if(node.screen==='student-internship')return !!node.route.dataflowPreview===!!route.dataflowPreview;
   if(node.screen==='school'||node.screen==='demands')return (node.route.portalPage??'overview')===(route.portalPage??'overview');
   if(node.screen==='internship')return node.id==='internship:overview'||(node.route.section??'overview')===(route.section??'overview');
   return true;

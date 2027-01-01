@@ -605,7 +605,7 @@ function AppShell() {
               : screen === 'student-opportunities' ? <OpportunitiesPage schools={schools} openPreferences={() => setStudentTab('preferences')} />
               : screen === 'student-invitations' ? <InvitationsPreferencesPage tab={studentTab} setTab={setStudentTab} />
               : screen === 'student-internship' ? (dataflowPreview
-                  ? <DataflowPage key={me.userId} />
+                  ? <DataflowPage key={me.userId} me={me} />
                   : <MyInternshipPage key={me.userId} me={me} go={goNavigationRoute} />)
               : screen === 'student-tasks' ? <InternshipTasksPage key={me.userId} me={me} />
               : screen === 'student-reports' ? <ReportsResultsPage key={me.userId} me={me} />

@@ -1,0 +1,135 @@
+name: ${G7_PROJECT:?owned project required}
+x-owned: &owned
+  labels:
+    dev.g7.owner: ${G7_OWNER_ID:?owner required}
+    dev.g7.run: ${G7_RUN_ID:?run required}
+  restart: "no"
+  stop_grace_period: 30s
+  security_opt: ["no-new-privileges:true"]
+x-db: &db
+  <<: *owned
+  image: ${G7_MYSQL_IMAGE:-mysql@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea}
+  mem_limit: 1g
+  cpus: 1
+  environment:
+    MYSQL_ROOT_PASSWORD_FILE: /run/g7-db/root-password
+  entrypoint: ["bash", "-ec", "install -m 600 /run/g7-db/admin.cnf /tmp/g7-admin.cnf; install -m 600 -o mysql -g mysql /run/g7-db/key.pem /tmp/g7-key.pem; exec docker-entrypoint.sh mysqld \"$$@\"", "g7-db"]
+  healthcheck:
+    test: ["CMD-SHELL", "mysql --defaults-extra-file=/tmp/g7-admin.cnf --batch --skip-column-names -e 'SELECT 1' >/dev/null"]
+    interval: 10s
+    timeout: 5s
+    retries: 18
+    start_period: 30s
+services:
+  native-db:
+    <<: *db
+    command: ["--require-secure-transport=ON", "--ssl-ca=/run/g7-db/ca.pem", "--ssl-cert=/run/g7-db/cert.pem", "--ssl-key=/tmp/g7-key.pem", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - native-db:/var/lib/mysql
+      - ${G7_PRIVATE}/native-db:/run/g7-db:ro
+      - ${G7_PRIVATE}/native-db/init.sql:/docker-entrypoint-initdb.d/01-g7.sql:ro
+    networks: [native-data]
+  dataflow-db:
+    <<: *db
+    command: ["--require-secure-transport=ON", "--ssl-ca=/run/g7-db/ca.pem", "--ssl-cert=/run/g7-db/cert.pem", "--ssl-key=/tmp/g7-key.pem", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_bin"]
+    volumes:
+      - dataflow-db:/var/lib/mysql
+      - ${G7_PRIVATE}/dataflow-db:/run/g7-db:ro
+      - ${G7_PRIVATE}/dataflow-db/init.sql:/docker-entrypoint-initdb.d/01-g7.sql:ro
+    networks: [df-data]
+  native:
+    <<: *owned
+    image: ${G7_PROJECT}-native:dev
+    build:
+      context: ${G7_CONTEXT}/native
+      dockerfile: Dockerfile
+    mem_limit: 1536m
+    cpus: 1
+    read_only: true
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    environment:
+      G7_OWNER_ID: ${G7_OWNER_ID}
+      G7_RUN_ID: ${G7_RUN_ID}
+    volumes:
+      - ${G7_PRIVATE}/native-app:/run/g7/native:ro
+      - exchange:/g7/exchange
+      - native-state:/g7/native-state
+      - attachments:/g7/attachments
+    depends_on:
+      native-db: {condition: service_healthy}
+    networks: [gateway-hop, native-data]
+    healthcheck:
+      test: ["CMD", "java", "-Xmx32m", "-cp", "/app/dev:/app/classes:/app/lib/*", "dev.g7.TlsLiveness", "native", "19461"]
+      interval: 20s
+      timeout: 6s
+      retries: 6
+      start_period: 60s
+  dataflow:
+    <<: *owned
+    image: ${G7_PROJECT}-dataflow:dev
+    build:
+      context: ${G7_CONTEXT}/dataflow
+      dockerfile: Dockerfile
+    mem_limit: 1024m
+    cpus: 1
+    read_only: true
+    tmpfs: ["/tmp:size=96m,mode=1777"]
+    environment:
+      G7_OWNER_ID: ${G7_OWNER_ID}
+      G7_RUN_ID: ${G7_RUN_ID}
+    volumes:
+      - ${G7_PRIVATE}/dataflow-app:/run/g7/dataflow:ro
+      - exchange:/g7/exchange:ro
+      - df-state:/g7/df-state
+      - df-archive:/g7/df-archive
+      - raw:/g7/raw
+    depends_on:
+      dataflow-db: {condition: service_healthy}
+    networks: [gateway-hop, df-data]
+    healthcheck:
+      test: ["CMD", "java", "-Xmx32m", "-cp", "/app/dev:/app/classes:/app/lib/*", "dev.g7.TlsLiveness", "dataflow", "19462"]
+      interval: 20s
+      timeout: 6s
+      retries: 6
+      start_period: 60s
+  frontend:
+    <<: *owned
+    image: ${G7_PROJECT}-frontend:dev
+    build:
+      context: ${G7_CONTEXT}/frontend
+      dockerfile: Dockerfile
+    mem_limit: 768m
+    cpus: 1
+    environment:
+      G7_OWNER_ID: ${G7_OWNER_ID}
+      G7_RUN_ID: ${G7_RUN_ID}
+      API_PROXY_TARGET: https://native:19461
+      API_FILE_PROXY_TARGET: https://native:19461
+      G7_BROWSER_PORT: ${G7_FRONTEND_PORT:-19460}
+    ports: ["127.0.0.1:${G7_FRONTEND_PORT:-19460}:19460"]
+    volumes:
+      - ${G7_PRIVATE}/frontend:/run/g7/frontend:ro
+      - ${G7_SOURCE}/web-demo/src:/app/src:ro
+    depends_on:
+      native: {condition: service_healthy}
+      dataflow: {condition: service_healthy}
+    networks: [edge, gateway-hop]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const h=require('https'),f=require('fs');const r=h.get('https://localhost:19460/',{ca:f.readFileSync('/run/g7/frontend/ca.pem')},s=>{s.resume();process.exitCode=s.statusCode===200?0:1});r.setTimeout(3000,()=>r.destroy());r.on('error',()=>process.exitCode=1)"]
+      interval: 20s
+      timeout: 5s
+      retries: 6
+networks:
+  edge: {name: "${G7_PROJECT}_edge-browser", internal: false}
+  gateway-hop: {internal: true}
+  native-data: {internal: true}
+  df-data: {internal: true}
+volumes:
+  native-db: {name: "${G7_NATIVE_DB_VOLUME:?owned native volume required}", labels: {dev.g7.owner: "${G7_OWNER_ID}", dev.g7.run: "${G7_RUN_ID}"}}
+  dataflow-db: {labels: {dev.g7.owner: "${G7_OWNER_ID}", dev.g7.run: "${G7_RUN_ID}"}}
+  exchange: {labels: {dev.g7.owner: "${G7_OWNER_ID}"}}
+  native-state: {labels: {dev.g7.owner: "${G7_OWNER_ID}"}}
+  attachments: {labels: {dev.g7.owner: "${G7_OWNER_ID}"}}
+  df-state: {labels: {dev.g7.owner: "${G7_OWNER_ID}"}}
+  df-archive: {labels: {dev.g7.owner: "${G7_OWNER_ID}"}}
+  raw: {labels: {dev.g7.owner: "${G7_OWNER_ID}"}}

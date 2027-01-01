@@ -1,121 +1,58 @@
-import { useId, useState } from 'react';
-import { EmptyState, LoadingState, Notice } from '../../components';
+import { useEffect, useState } from 'react';
+import type { Me } from '../../api';
+import { EmptyState, LoadingState } from '../../components';
+import { DateInput } from '../../ui/DateInput';
+import { useMyInternshipCases } from '../student/my-cases';
+import { FoundationPreview, type DataflowPreviewState } from './FoundationPreview';
+import { currentMonday, isMonday } from './model';
+import { DataflowWorkspace } from './DataflowWorkspace';
+export type { DataflowPreviewState } from './FoundationPreview';
 
-export type DataflowPreviewState = 'loading' | 'empty' | 'error' | 'synthetic';
-
-const states: Record<DataflowPreviewState, string> = {
-  synthetic: 'Dữ liệu mẫu',
-  loading: 'Đang tải',
-  empty: 'Chưa có dữ liệu',
-  error: 'Lỗi đọc dữ liệu',
-};
-
-const syntheticSources = [
-  {
-    label: 'Nhật ký thực tập (CSV)',
-    status: 'Đã tiếp nhận tệp mẫu',
-    lastReceivedAt: '2026-12-21T08:00:00Z',
-    lastSuccessfulProcessingAt: null,
-    lastFeedbackSynchronizationAt: null,
-  },
-  {
-    label: 'Nhiệm vụ thực tập (JSON)',
-    status: 'Chưa xác minh',
-    lastReceivedAt: null,
-    lastSuccessfulProcessingAt: null,
-    lastFeedbackSynchronizationAt: null,
-  },
-];
-
-const stamp = new Intl.DateTimeFormat('vi-VN', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-
-function Timestamp({ value }: { value: string | null }) {
-  return value ? <time dateTime={value}>{stamp.format(new Date(value))}</time> : 'Chưa xác minh';
+// Explicit fixture entry preserves the G1 tests; the application always supplies its native viewer.
+type Props = { me: Me; initialState?: never } | { initialState: DataflowPreviewState; me?: never };
+export function DataflowPage(props: Props) {
+  return props.me ? <AuthorizedDataflow me={props.me} /> : <FoundationPreview initialState={props.initialState} />;
 }
-
-export function DataflowPage({ initialState = 'synthetic' }: { initialState?: DataflowPreviewState }) {
-  const [state, setState] = useState(initialState);
-  const id = useId();
-
-  return (
-    <div className="stack dataflow-shell" aria-label="DataFlow">
-      <section className="panel dataflow-panel" aria-labelledby={id + '-overview'}>
-        <div className="dataflow-panel-head">
-          <div>
-            <h2 id={id + '-overview'}>Tổng quan tuần</h2>
-            <p className="dataflow-muted">Dữ liệu giả lập (SYNTHETIC). Chưa kết nối NiFi hoặc báo cáo thật.</p>
-          </div>
-          <div className="dataflow-state-picker">
-            <label htmlFor={id + '-state'}>Trạng thái mô phỏng</label>
-            <select
-              id={id + '-state'}
-              value={state}
-              onChange={event => setState(event.currentTarget.value as DataflowPreviewState)}
-            >
-              {Object.entries(states).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </div>
-        </div>
-        {state === 'synthetic' ? (
-          <>
-            <dl className="dataflow-context">
-              <div><dt>Sinh viên</dt><dd>Sinh viên mẫu</dd></div>
-              <div><dt>Doanh nghiệp</dt><dd>Đơn vị thực tập mẫu</dd></div>
-              <div><dt>Mentor</dt><dd>Mentor mẫu</dd></div>
-              <div><dt>Tuần thực tập</dt><dd><time dateTime="2026-12-21">21–27/12/2026</time></dd></div>
-            </dl>
-            <div className="dataflow-sources">
-              {syntheticSources.map(source => (
-                <article className="dataflow-source" key={source.label}>
-                  <h3>{source.label}</h3>
-                  <p>{source.status}</p>
-                  <dl>
-                    <div><dt>Tiếp nhận gần nhất</dt><dd><Timestamp value={source.lastReceivedAt} /></dd></div>
-                    <div><dt>Xử lý thành công gần nhất</dt><dd><Timestamp value={source.lastSuccessfulProcessingAt} /></dd></div>
-                    <div><dt>Đồng bộ phản hồi gần nhất</dt><dd><Timestamp value={source.lastFeedbackSynchronizationAt} /></dd></div>
-                  </dl>
-                </article>
-              ))}
-            </div>
-          </>
-        ) : state === 'loading' ? (
-          <LoadingState label="Đang tải tổng quan mẫu…" />
-        ) : state === 'error' ? (
-          <Notice tone="error" message="Không đọc được tổng quan trong kịch bản mô phỏng." />
-        ) : (
-          <EmptyState title="Chưa có dữ liệu tuần" description="Kịch bản này chưa có nguồn dữ liệu để hiển thị." />
-        )}
-      </section>
-
-      <section className="panel dataflow-panel" aria-labelledby={id + '-evidence'}>
-        <h2 id={id + '-evidence'}>Đối soát minh chứng</h2>
-        {state === 'loading' ? <LoadingState label="Đang tải danh sách minh chứng mẫu…" />
-          : state === 'error' ? <Notice tone="error" message="Không đọc được minh chứng trong kịch bản mô phỏng." />
-          : (
-            <div className="dataflow-table-region" role="region" aria-label="Danh sách minh chứng" tabIndex={0}>
-              <table>
-                <thead><tr><th scope="col">Minh chứng</th><th scope="col">Nguồn</th><th scope="col">Trạng thái</th></tr></thead>
-                <tbody>{state === 'synthetic'
-                  ? <tr><td>Nhật ký ngày 21/12 (mẫu)</td><td>CSV</td><td>Chờ đối soát</td></tr>
-                  : <tr><td colSpan={3}>Chưa có minh chứng cho tuần này.</td></tr>}
-                </tbody>
-              </table>
-            </div>
-          )}
-      </section>
-
-      <section className="panel dataflow-panel" aria-labelledby={id + '-report'}>
-        <h2 id={id + '-report'}>Báo cáo thực tập</h2>
-        <dl className="dataflow-context">
-          <div><dt>Snapshot</dt><dd>Chưa có bản xác nhận</dd></div>
-          <div><dt>Chuyển bản nháp</dt><dd>Chưa khả dụng</dd></div>
-          <div><dt>Phản hồi Mentor</dt><dd>Chưa xác minh</dd></div>
-        </dl>
-      </section>
-    </div>
-  );
+function AuthorizedDataflow({ me }: { me: Me }) {
+  const cases = useMyInternshipCases(me.userId);
+  const [selected, setSelected] = useState(''), [week, setWeek] = useState(currentMonday);
+  const [dirty, setDirty] = useState(false), [closed, setClosed] = useState(false);
+  const choices = closed ? [] : cases.items?.filter(item => item.state === 'IN_PROGRESS') ?? [];
+  const selectedCase = choices.find(item => item.caseId === selected) ?? (choices.length === 1 ? choices[0] : undefined);
+  useEffect(() => {
+    const close = () => { setClosed(true); setSelected(''); setDirty(false); };
+    window.addEventListener('session-expired', close);
+    window.addEventListener('dataflow:scope-invalid', close);
+    return () => { window.removeEventListener('session-expired', close); window.removeEventListener('dataflow:scope-invalid', close); };
+  }, []);
+  const change = (action: () => void) => {
+    if (!dirty || window.confirm('Lựa chọn chưa xác nhận sẽ mất khi đổi phạm vi. Tiếp tục?')) { setDirty(false); action(); }
+  };
+  return <div className="stack dataflow-shell" data-draft-ignore>
+    <header className="panel dataflow-panel">
+      <div className="dataflow-panel-head"><div><p className="dataflow-kicker">Minh chứng thực tập</p>
+        <h2>DataFlow</h2><p className="dataflow-muted">Đối soát hai nguồn, xác nhận nội dung và chuyển báo cáo tuần.</p></div>
+        <span className="dataflow-badge">Không gian sinh viên</span></div>
+      <div className="dataflow-context-controls">
+        <label>Hồ sơ thực tập<select value={selectedCase?.caseId ?? ''} disabled={closed || !choices.length}
+          onChange={event => change(() => setSelected(event.target.value))}>
+          <option value="">Chọn hồ sơ có quyền truy cập</option>
+          {choices.map(item => <option key={item.caseId} value={item.caseId}>{item.enterpriseName} · {item.termCode}</option>)}
+        </select></label>
+        <label>Ngày đầu tuần (thứ Hai)<DateInput type="date" value={week} disabled={closed}
+          onChange={event => change(() => setWeek(event.target.value))} aria-invalid={!isMonday(week)}
+          aria-describedby={!isMonday(week) ? 'dataflow-week-error' : undefined} /></label>
+      </div>
+      {!isMonday(week) && <p id="dataflow-week-error" role="alert">Chọn ngày thứ Hai để xem đúng tuần báo cáo.</p>}
+    </header>
+    {closed ? <section className="panel dataflow-panel"><p role="alert">Phiên hoặc quyền đã thay đổi. Dữ liệu đã được xóa khỏi màn hình.</p>
+      <button type="button" onClick={() => { cases.retry(); setClosed(false); }}>Xác minh lại phạm vi</button></section>
+      : cases.error ? <section className="panel dataflow-panel"><p role="alert">{cases.error}</p>
+        <button type="button" onClick={cases.retry}>Tải lại hồ sơ</button></section>
+      : cases.items === null ? <LoadingState label="Đang đọc hồ sơ thực tập của bạn…" />
+      : !choices.length ? <EmptyState title="Chưa có hồ sơ đang thực tập" description="DataFlow sử dụng hồ sơ thực tập hiện hành do UTBridora cấp quyền." />
+      : selectedCase && isMonday(week) ? <DataflowWorkspace key={me.userId + ':' + selectedCase.caseId + ':' + week}
+        scope={{ caseId: selectedCase.caseId, weekStart: week }} context={selectedCase} displayName={me.displayName} onDirty={setDirty} />
+      : <EmptyState title="Chọn hồ sơ và tuần" description="Chỉ các hồ sơ của chính bạn được sử dụng trong DataFlow." />}
+  </div>;
 }
