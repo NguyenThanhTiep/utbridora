@@ -33,8 +33,8 @@ public class G7GuardProbe { public static void main(String[] args) throws Except
         results.append({'case':case,'passed':passed,'writes':0})
         if not passed:raise RuntimeError('Guard probe failed: '+case+'; private attempt retained')
     with socket.socket() as busy:
-        busy.bind(('127.0.0.1',19460));port=choose_port()
-        if port==19460:raise RuntimeError('Busy port not avoided')
+        occupied=choose_port();busy.bind(('127.0.0.1',occupied));port=choose_port()
+        if port==occupied:raise RuntimeError('Busy port not avoided')
         results.append({'case':'occupied-port','passed':True,'selectedPort':port,'foreignProcessStopped':False})
     write_json(run/'FINAL-R1/guard-checks.json',{'at':now(),'ownerId':intent['ownerId'],'cases':results,'sqlBusinessWrites':0})
     print(json.dumps({'guardChecks':'PASS','cases':len(results),'businessWrites':0}))
