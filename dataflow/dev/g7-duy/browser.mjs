@@ -34,7 +34,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -299,6 +299,7 @@ try {
     evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
   }
   if(mode==='native-layout') {
+    phase='NATIVE_FORM_LAYOUT_READ_ONLY';
     const {page}=await pageFor();await dataflowPage(page);
     await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');await page.getByRole('button',{name:'Cập nhật phản hồi',exact:true}).click();
@@ -322,6 +323,7 @@ try {
     evidence.status='PASS_SCOPED_NATIVE_FORM_READ_ONLY';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
   }
   if(mode==='account-switch') {
+    phase='SAME_PROFILE_ACCOUNT_SWITCH';
     const {page}=await pageFor();const before=await dataflowPage(page);await evidenceTab(page);
     await decision(page,'UTH-42','Giải quyết mâu thuẫn','Đề xuất riêng chỉ trong phiên tài khoản đầu.','OPEN');
     const signOut=async()=>{
@@ -736,6 +738,16 @@ try {
       assert.equal(result.commands.length, 0); assert.equal(result.history.length, 2);
       step('REAL_UI_RESTORE_CONFIRMED_SIX_WORKS_TWELVE_EVIDENCE_NO_REPORT_COMMAND');
       await second.context.close();
+    } else if (mode === 'handoff-existing') {
+      phase='EXISTING_CONFIRMED_SNAPSHOT_HANDOFF';
+      assert.equal(value.commands.length,0,'Existing command: reconcile, never create a second handoff');assert.equal(value.history.length,2);
+      const latest=[...value.history].sort((a,b)=>b.snapshotVersion-a.snapshotVersion)[0];assert.equal(latest.snapshotKind,'REPORT_READY');
+      await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+      await page.getByText('Lịch sử bản xác nhận',{exact:true}).click();await page.getByRole('button',{name:'Chọn bản '+latest.snapshotVersion,exact:true}).click();
+      const write=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/handoffs'),observed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');
+      await page.getByRole('button',{name:'Chuyển bản nháp',exact:true}).click();const response=await write;assert.equal(response.status(),201);const delivery=await response.json();assert.equal((await observed).status(),200);await idle(page);await readNativeReport(page,delivery);
+      const after=await overview(page);assert.equal(after.commands.length,1);assert.equal(after.history.length,2);assert.equal(after.commands[0].snapshotId,latest.snapshotId);
+      await observer?.capturePair('existing-snapshot-handoff',page);step('REAL_EXISTING_SNAPSHOT_CREATE_NO_ADDITIONAL_CONFIRMATION',{snapshotVersion:latest.snapshotVersion});
     } else if (mode === 'outage') {
       phase = 'OWNED_DF_OUTAGE_PROPOSAL_PRESERVATION';
       await evidenceTab(page);
