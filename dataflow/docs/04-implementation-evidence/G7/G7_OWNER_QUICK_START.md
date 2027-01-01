@@ -9,11 +9,16 @@ Nếu thiếu Python/Node, lấy archiveportable từ [Python Windows](https://w
 ## Lấy source vào thư mục mới
 
 ```powershell
+$ErrorActionPreference='Stop'
+$sourceCommit='SHA_40_KY_TU_DUY_GUI'
+if($sourceCommit -notmatch '^[a-f0-9]{40}$'){throw 'Dán SHA40 đã nhận trước khi chạy.'}
 $demoDirectory=Join-Path $env:USERPROFILE 'utb-g7-demo'
 if(Test-Path -LiteralPath $demoDirectory){throw 'Chọn thư mục mới; giữ checkout đang có.'}
 git clone --branch feature/utb-dataflow-g7-duy https://github.com/NguyenThanhTiep/utbridora.git $demoDirectory
-Set-Location -LiteralPath $demoDirectory
-git switch --detach <SHA_40_KY_TU_DUY_GUI>
+if($LASTEXITCODE -ne 0){throw 'Clone thất bại; không chuyển branch hoặc chạy trong checkout hiện tại.'}
+Set-Location -LiteralPath $demoDirectory -ErrorAction Stop
+git switch --detach $sourceCommit
+if($LASTEXITCODE -ne 0){throw 'Không pin được SHA bàn giao; dừng tại đây.'}
 .\dataflow\dev\g7-duy\g7-demo.cmd demo
 ```
 
