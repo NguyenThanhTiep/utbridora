@@ -276,7 +276,7 @@ export function DataflowWorkspace({ scope, onDirty }: {
           {preview.blockingErrors.map(error => <p role="alert" key={error}>{error}</p>)}
           {!snapshot && <label className="dataflow-check"><input type="checkbox" checked={confirmedReview} disabled={!!busy || confirmUncertain}
             onChange={event => setConfirmedReview(event.target.checked)} />Tôi đã kiểm tra nội dung xem trước và muốn lưu bản xác nhận.</label>}
-        </> : <EmptyState title="Chưa có bản xem trước" description="Đối soát lựa chọn rồi bấm Xem trước để máy chủ tính nội dung." />}
+        </> : <p className="dataflow-muted">Chưa có bản xem trước. Đối soát lựa chọn rồi bấm Xem trước để máy chủ tính nội dung.</p>}
         <div className="dataflow-actions"><button type="button" disabled={!!busy || !preview || !!snapshot || !confirmedReview || stale || confirmUncertain || !!preview?.blockingErrors.length}
           className={snapshot ? 'secondary' : undefined} onClick={confirmPlan}>Xác nhận</button>
           <button type="button" className={!snapshot || hasCreate ? 'secondary' : undefined} disabled={!!busy || !snapshot || snapshot.snapshotKind !== 'REPORT_READY' || hasCreate || stale || confirmUncertain}
