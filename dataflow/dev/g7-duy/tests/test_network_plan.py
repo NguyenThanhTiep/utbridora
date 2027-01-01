@@ -15,4 +15,9 @@ class NetworkPlan(unittest.TestCase):
   with tempfile.TemporaryDirectory() as directory,patch('network_plan.subprocess.check_output',side_effect=['net-id',json.dumps([{'Name':'none','IPAM':{'Config':None}}]),'[]']):
    plan_networks({'project':'synthetic','ownerId':'owner','runId':'run'},Path(directory))
    self.assertEqual(len(json.loads((Path(directory)/'mode-network-ipam.json').read_text())['networks']),4)
+ def test_existing_network_is_pinned_without_overriding_its_compose_definition(self):
+  existing={'Name':'synthetic_native-data','Id':'retained','Labels':{'com.docker.compose.project':'synthetic','com.docker.compose.network':'native-data'},'IPAM':{'Config':[{'Subnet':'172.30.0.0/16'}]}}
+  with tempfile.TemporaryDirectory() as directory,patch('network_plan.subprocess.check_output',side_effect=['net-id',json.dumps([existing]),'[]']):
+   plan_networks({'project':'synthetic','ownerId':'owner','runId':'run'},Path(directory))
+   self.assertNotIn('native-data',json.loads((Path(directory)/'mode-network-ipam.json').read_text())['networks'])
 if __name__=='__main__':unittest.main()

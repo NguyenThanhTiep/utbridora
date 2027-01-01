@@ -34,6 +34,8 @@ def plan_networks(intent,run):
             configs=found.get('IPAM',{}).get('Config') or []
             if len(configs)!=1 or not configs[0].get('Subnet'):raise RuntimeError('Existing owned network IPAM ambiguous; preserved')
             subnet=configs[0]['Subnet'];existing.append({'name':name,'id':found['Id'],'subnet':subnet})
+            # Even equivalent explicit IPAM changes Compose's config hash. Keep its original definition.
+            continue
         else:subnet=choose_subnets(occupied,1)[0];occupied.append(subnet)
         plan[key]={'ipam':{'config':[{'subnet':subnet}]}}
     write_json(run/'network-ipam-plan.json',{'at':now(),'ownerId':intent['ownerId'],'runId':intent['runId'],'networks':plan,'existingPreserved':existing,'dockerAndHostRoutesChecked':True,'daemonChanged':False,'networksRemoved':0})
