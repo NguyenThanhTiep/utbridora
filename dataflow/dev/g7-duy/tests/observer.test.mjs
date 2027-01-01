@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {publicRoute,publicConsole,createBrowserObserver} from '../browser-observer.mjs';
+import {publicRoute,publicConsole,createBrowserObserver,publicCsrfConflictCode} from '../browser-observer.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -24,4 +24,9 @@ test('repeated milestone names preserve separate screenshot references',async()=
     assert.equal(path.dirname(path.resolve(directory)),path.resolve(os.tmpdir()));assert(path.basename(directory).startsWith('g7-observer-'));
     fs.rmSync(directory,{recursive:true});
   }
+});
+test('CSRF diagnostic retains only allowlisted error codes, never arbitrary body values',()=>{
+  assert.equal(publicCsrfConflictCode({error:'CONFLICT',message:'CANARY_PRIVATE_MESSAGE'}),'CONFLICT');
+  assert.equal(publicCsrfConflictCode({error:{code:'CSRF_INVALID'}}),'CSRF_INVALID');
+  assert.equal(publicCsrfConflictCode({error:'CANARY_PRIVATE_VALUE'}),'UNKNOWN_ERROR_CODE');
 });

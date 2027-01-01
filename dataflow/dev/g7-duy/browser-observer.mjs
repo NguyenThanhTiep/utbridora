@@ -15,6 +15,10 @@ export function publicConsole(value,scrub=text=>text) {
     const safe=publicRoute(raw);return safe.origin+safe.path+(safe.queryKeys.length?'?[parameters]':'');
   });
 }
+export function publicCsrfConflictCode(body) {
+  const candidate=body?.error?.code??body?.code??body?.errorCode??body?.error;
+  return ['CONFLICT','CSRF_INVALID','SESSION_EXPIRED','ACCESS_DENIED'].includes(candidate)?candidate:'UNKNOWN_ERROR_CODE';
+}
 
 export function createBrowserObserver({directory,mode,attempt,sourceCommit,scriptSha256,scrub}) {
   if(!directory)return null;
@@ -41,6 +45,11 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
       const request=response.request(),prior=requests.get(request);
       event('response',{...meta,id:prior?.id,...publicRoute(response.url()),method:request.method(),status:response.status(),
         durationMs:prior?Date.now()-prior.startedAt:null,page:publicRoute(page.url()).path});
+      if(response.status()===409&&publicRoute(response.url()).path==='/api/v1/auth/csrf') {
+        const identity={...meta,id:prior?.id,phase:data.phase,path:'/api/v1/auth/csrf',status:409};
+        void response.json().then(body=>event('csrf-conflict-diagnostic',{...identity,errorCode:publicCsrfConflictCode(body)}))
+          .catch(()=>event('observation-limit',{...identity,detail:'CSRF_ERROR_CODE_BODY_NOT_AVAILABLE'}));
+      }
     });
     page.on('requestfailed',request=>{
       const prior=requests.get(request);event('requestfailed',{...meta,id:prior?.id,...publicRoute(request.url()),method:request.method(),
