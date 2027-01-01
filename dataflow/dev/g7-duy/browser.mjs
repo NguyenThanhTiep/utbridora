@@ -282,6 +282,9 @@ try {
     await student.page.bringToFront();
     evidence.status='INTERACTIVE_DEMO_RUNNING';step('DEMO_TWO_REAL_LOGINS_ISOLATED_CONTEXTS_NO_AUTO_WRITES');
     console.log('Demo opened: student DataFlow and separate native Mentor window. Close browser when finished. No acceptance claimed.');
+    if(process.env.G7_DEMO_SMOKE_CLOSE==='1') {
+      await browser.close();browser=null;evidence.status='PASS_HEADFUL_ENTRYPOINT_SMOKE_ONLY';step('AUTOMATED_SMOKE_CLOSED_OWN_BROWSER_NO_MANUAL_ACCEPTANCE');process.exit(0);
+    }
     await new Promise(resolve=>browser.once('disconnected',resolve));
     browser=null;evidence.status='INTERACTIVE_DEMO_CLOSED_NO_ACCEPTANCE_CLAIM';step('DEMO_CLOSED');process.exit(0);
   }
