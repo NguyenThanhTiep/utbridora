@@ -312,9 +312,9 @@ try {
         await page.locator('.swr-content-sections').getByRole('button',{name:label,exact:true}).click();
         const field=page.getByLabel(label,{exact:true});await expect(field).toHaveValue(feedback.current.projection[key]);await field.scrollIntoViewIfNeeded();await field.focus();
         await observer?.capture('native-field-'+key+'-'+width,page);
-        const layout=await field.evaluate(node=>{const r=node.getBoundingClientRect(),label=node.labels[0].getBoundingClientRect(),button=document.querySelector('.swr-action-bar button:last-child'),b=button.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2),fieldHit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {field:{top:r.top,bottom:r.bottom,hit:fieldHit===node,labelTop:label.top},action:{top:b.top,bottom:b.bottom,hit:hit===button||button.contains(hit)},viewport:innerHeight,pageY:scrollY};});
+        const layout=await field.evaluate(node=>{const r=node.getBoundingClientRect(),labelNode=node.labels[0],label=labelNode.getBoundingClientRect(),button=document.querySelector('.swr-action-bar button:last-child'),b=button.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2),fieldHit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),labelHit=document.elementFromPoint(label.x+label.width/2,label.y+label.height/2);return {field:{top:r.top,bottom:r.bottom,hit:fieldHit===node,labelTop:label.top,labelHit:labelHit===labelNode||labelNode.contains(labelHit)},action:{top:b.top,bottom:b.bottom,hit:hit===button||button.contains(hit)},viewport:innerHeight,pageY:scrollY};});
         assert(layout.action.top>=0&&layout.action.bottom<=layout.viewport+1&&layout.action.hit,'Native action must stay reachable without force');
-        assert(layout.field.hit&&layout.field.labelTop>=0&&layout.field.bottom<=layout.viewport+1,'Focused native field and label must remain accessible');
+        assert(layout.field.hit&&layout.field.labelHit&&layout.field.labelTop>=0&&layout.field.bottom<=layout.viewport+1,'Focused native field and label must remain accessible');
         step('NATIVE_SECTION_VALUE_AND_ACTION_VISIBLE',{width,section:key,...layout});
       }
     }

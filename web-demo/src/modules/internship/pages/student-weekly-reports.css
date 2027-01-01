@@ -87,4 +87,4 @@
 #root#root .swr-field textarea {min-height:10rem;max-height:24rem;font-size:15px;color:#142f40}
 #root#root .swr-field>small {color:#526171}
 #root#root .swr-report-head {padding-bottom:12px;margin-bottom:12px}
-#root#root .swr-tab-content {min-height:0}
+#root#root .swr-tab-content {min-height:0;max-height:max(22rem,calc(100dvh - 28rem));scroll-padding-block:12px;scrollbar-gutter:stable}
