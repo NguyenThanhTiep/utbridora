@@ -325,7 +325,7 @@ try {
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       const geometry=await field.evaluate(node=>{const form=node.closest('form'),rect=e=>{const b=e.getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};};const button=form.querySelector('button:not([type=button])'),b=button.getBoundingClientRect();return {viewport:innerHeight,form:rect(form),label:rect(node.closest('label')),field:rect(node),button:rect(button),buttonHit:button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};});
       assert(geometry.field.top>=0&&geometry.label.top>=0&&geometry.field.bottom<=geometry.viewport+1&&geometry.button.bottom<=geometry.viewport+1&&geometry.buttonHit,'Mentor field, label and submit must be visible together after focus');
-      await page.getByRole('button',{name:'Gửi nhận xét báo cáo',exact:true}).click({trial:true});await observer?.capture('mentor-focused-'+width+'-csszoom-'+zoom,page);step('MENTOR_FOCUS_PRESERVES_FIELD_LABEL_AND_ACTIONS',{width,cssZoom:zoom,...geometry});
+      await page.getByRole('button',{name:'Gửi nhận xét báo cáo',exact:true}).click({trial:true});await observer?.capture('mentor-focused-'+width+'-csszoom-'+zoom,page);await field.fill('');step('MENTOR_FOCUS_PRESERVES_FIELD_LABEL_AND_ACTIONS',{width,cssZoom:zoom,...geometry});
     }
     evidence.status='PASS_SCOPED_REAL_MENTOR_FORM_LAYOUT_NO_REVIEW_WRITE';save();await closeObservedBrowser();process.exit(0);
   }

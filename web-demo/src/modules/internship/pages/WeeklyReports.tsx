@@ -463,7 +463,7 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
               }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
               {aiReviewNote && <small role="status" className="wr-muted">{aiReviewNote}</small>}
             </div>
-            <label>Nhận xét báo cáo<textarea required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
+            <label>Nhận xét báo cáo<textarea aria-label="Nhận xét báo cáo" required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
             <button disabled={!textWithin(comment, 1, 2000)}>Gửi nhận xét báo cáo</button>
           </fieldset>
         </form>
