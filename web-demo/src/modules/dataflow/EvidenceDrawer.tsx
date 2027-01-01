@@ -19,7 +19,7 @@ export function EvidenceDrawer({ evidence, work, overview, plan, onPlan, onClose
   useEffect(() => {
     const opener=returnFocus, previous=document.body.style.overflow;
     const fitViewport=()=>{
-      const value=getComputedStyle(document.documentElement).zoom;
+      const value=getComputedStyle(document.documentElement).getPropertyValue('zoom');
       const parsed=value.endsWith('%')?parseFloat(value)/100:parseFloat(value);
       const scale=Number.isFinite(parsed)&&parsed>0?parsed:1;
       // Bound the modal in layout units; text keeps the user's existing CSS/browser zoom.

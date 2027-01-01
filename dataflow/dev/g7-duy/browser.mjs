@@ -260,11 +260,13 @@ try {
     const extension=path.join(run,'browser-zoom-extension');fs.mkdirSync(extension,{recursive:true});
     fs.writeFileSync(path.join(extension,'manifest.json'),JSON.stringify({manifest_version:3,name:'Owned G7 local zoom probe',version:'1.0',permissions:['tabs'],background:{service_worker:'background.js'}}));
     fs.writeFileSync(path.join(extension,'background.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
-    const context=await chromium.launchPersistentContext(path.join(privateRoot,'browser-zoom-profile'),{headless:false,channel:'chromium',ignoreHTTPSErrors:false,viewport:{width:1366,height:768},
+    const context=await chromium.launchPersistentContext(path.join(privateRoot,'browser-zoom-profile-'+attempt),{headless:false,channel:'chromium',ignoreHTTPSErrors:false,viewport:{width:1366,height:768},
       args:['--ignore-certificate-errors-spki-list='+pin,'--disable-extensions-except='+extension,'--load-extension='+extension]});
     browser={newContext:async()=>context,close:()=>context.close()};
     const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
-    const {page}=await pageFor();await dataflowPage(page);const baseline=await page.evaluate(()=>devicePixelRatio);
+    const {page}=await pageFor();await dataflowPage(page);
+    const initialZoom=await worker.evaluate(async base=>{const tab=(await chrome.tabs.query({})).find(t=>t.url?.startsWith(base+'/'));if(!tab)throw Error('Owned browser tab absent');await chrome.tabs.setZoom(tab.id,1);return chrome.tabs.getZoom(tab.id);},base);
+    assert.equal(initialZoom,1);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));const baseline=await page.evaluate(()=>devicePixelRatio);
     for(const width of [1366,1920])for(const zoom of [1,1.25,1.5]) {
       await page.setViewportSize({width,height:width===1366?768:1080});
       const actual=await worker.evaluate(async({base,zoom})=>{
@@ -855,6 +857,7 @@ try {
         await page.setViewportSize(size);
         for (const zoom of [1, 1.25, 1.5]) {
           await page.evaluate(value => { document.documentElement.style.zoom = String(value); }, zoom);
+          const appliedCssZoom=await page.evaluate(()=>Number(getComputedStyle(document.documentElement).getPropertyValue('zoom')));assert(Math.abs(appliedCssZoom-zoom)<0.01,'Requested CSS zoom must actually apply');
           await evidenceTab(page);
           const opener = page.getByRole('button', { name: 'Quyết định · UTH-42', exact: true });
           await opener.focus(); await page.keyboard.press('Enter');

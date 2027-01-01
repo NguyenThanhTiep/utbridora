@@ -95,7 +95,7 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
           return {tag:element.tagName,label:(element.getAttribute('aria-label')||element.labels?.[0]?.textContent||element.textContent||'').trim().slice(0,100),
             ...box(element),inViewport:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth,hit:!!point&&(point===element||element.contains(point)),disabled:element.disabled||false};
         });
-      return {viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},scroll:{x:scrollX,y:scrollY},
+      return {viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,rootCssZoom:getComputedStyle(document.documentElement).getPropertyValue('zoom'),bodyCssZoom:getComputedStyle(document.body).getPropertyValue('zoom')},scroll:{x:scrollX,y:scrollY},
         page:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,scrollHeight:document.documentElement.scrollHeight},surfaces,controls};
     });
     const nameSafe=String(data.captures.length+1).padStart(3,'0')+'-'+name.replace(/[^a-zA-Z0-9_.-]/g,'-'),shot=stem+'-'+nameSafe+'-viewport.png';
