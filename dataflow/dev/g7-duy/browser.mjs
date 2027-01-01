@@ -249,7 +249,7 @@ try {
         if(!tab)throw Error('Owned browser tab absent');
         await chrome.tabs.setZoom(tab.id,zoom);return chrome.tabs.getZoom(tab.id);
       },{base,zoom});
-      assert.equal(actual,zoom);await page.getByRole('heading',{name:'DataFlow',exact:true}).waitFor();
+      assert.equal(actual,zoom);await page.getByRole('heading',{name:'DataFlow',exact:true,level:2}).waitFor();
       const layout=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,cssZoom:getComputedStyle(document.body).zoom,overflow:document.documentElement.scrollWidth>innerWidth+1}));
       assert.equal(layout.cssZoom,'1');assert(Math.abs(layout.dpr/baseline-zoom)<0.02);assert.equal(layout.overflow,false);
       step('REAL_CHROME_TABS_BROWSER_ZOOM',{viewport:width,zoom,actual,...layout});
