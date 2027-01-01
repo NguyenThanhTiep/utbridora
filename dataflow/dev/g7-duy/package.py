@@ -1,5 +1,5 @@
 """Export only tested images and committed public source. Never export runtime or volumes."""
-import argparse,datetime as dt,hashlib,json,shutil,subprocess,tarfile
+import argparse,datetime as dt,gzip,hashlib,io,json,shutil,subprocess,tarfile
 from pathlib import Path
 from g7 import ROOT,current,write_json,now
 from source_identity import source_digest
@@ -9,6 +9,26 @@ def sha(path):
     with path.open('rb') as stream:
         for chunk in iter(lambda:stream.read(1024*1024),b''):value.update(chunk)
     return value.hexdigest()
+
+def scan_stream(stream,secrets):
+    overlap=max(map(len,secrets),default=1)-1;tail=b''
+    for chunk in iter(lambda:stream.read(1024*1024),b''):
+        content=tail+chunk
+        if any(secret in content for secret in secrets):raise RuntimeError('Private material in image; bundle quarantined')
+        tail=content[-overlap:] if overlap else b''
+
+def scan_layers(archive,secrets):
+    layers=0
+    with tarfile.open(archive,'r:') as outer:
+        for member in outer:
+            if not member.isfile():continue
+            with outer.extractfile(member) as raw:
+                header=raw.read(4);raw.seek(0)
+                if header[:2]==b'\x1f\x8b':
+                    with gzip.GzipFile(fileobj=raw) as expanded:scan_stream(expanded,secrets)
+                    layers+=1
+                else:scan_stream(raw,secrets)
+    return layers
 
 def main(destination):
     intent,run=current();target=Path(destination).resolve()
@@ -20,6 +40,10 @@ def main(destination):
     tree=subprocess.check_output(['git','rev-parse','HEAD^{tree}'],cwd=ROOT,text=True).strip()
     # Secret canaries from this run are compared in-memory; never printed or put in the manifest.
     secrets=[v.encode() for v in json.loads((run/'private/credentials.json').read_text(encoding='utf-8')).values() if isinstance(v,str)]
+    accounts=json.loads((run/'private/database-accounts.json').read_text(encoding='utf-8'))
+    secrets += [account['password'].encode() for roles in accounts.values() for account in roles.values()]
+    secrets += [(run/f'private/{side}-db/root-password').read_bytes() for side in ['native','dataflow']]
+    secrets += [p.read_bytes() for p in (run/'private/ca').glob('*.der') if not p.name.endswith('-public.der')]
     configs={}
     for image in sorted(set(images.values())):
         config=json.loads(subprocess.check_output(['docker','image','inspect',image],text=True))[0]
@@ -31,15 +55,13 @@ def main(destination):
     archive=target/'g7-images.tar'
     subprocess.run(['docker','image','save','--output',str(archive),*sorted(set(images.values()))],check=True)
     # Scan every saved byte for actual run secrets, with overlap across chunks; no extraction.
-    overlap=max(map(len,secrets),default=1)-1;tail=b''
     with archive.open('rb') as stream:
-        for chunk in iter(lambda:stream.read(1024*1024),b''):
-            content=tail+chunk
-            if any(secret in content for secret in secrets):raise RuntimeError('Secret in saved image layers; bundle quarantined')
-            tail=content[-overlap:] if overlap else b''
+        scan_stream(stream,secrets)
+    expanded_layers=scan_layers(archive,secrets)
     manifest={'format':'g7-image-bundle-v1','createdAt':now(),'sourceCommit':head,'sourceTree':tree,'sourceDigest':source_digest(),
         'platform':'linux/amd64','images':images,'imageMetadata':configs,'imageTar':archive.name,'imageTarBytes':archive.stat().st_size,
         'imageTarSha256':sha(archive),'containsVolumes':False,'containsRuntimeCredentials':False,
+        'expandedCompressedLayersScanned':expanded_layers,
         'offlineVerified':False,'dependencies':'Git, PowerShell, Docker Desktop, Python3.11+, Node24+; browser packages may need network'}
     bundle=target/'utbridora-g7.bundle'
     subprocess.run(['git','bundle','create',str(bundle),'HEAD','refs/heads/feature/utb-dataflow-g7-duy'],cwd=ROOT,check=True)

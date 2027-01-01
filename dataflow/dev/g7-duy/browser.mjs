@@ -31,7 +31,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -233,6 +233,31 @@ async function rehearse() {
 }
 try {
   await checkLiveTls(); step('TLS_CA_SAN_TIME_AND_LIVE_LEAF_VERIFIED');
+  if(mode==='browser-zoom') {
+    const extension=path.join(run,'browser-zoom-extension');fs.mkdirSync(extension,{recursive:true});
+    fs.writeFileSync(path.join(extension,'manifest.json'),JSON.stringify({manifest_version:3,name:'Owned G7 local zoom probe',version:'1.0',permissions:['tabs'],background:{service_worker:'background.js'}}));
+    fs.writeFileSync(path.join(extension,'background.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
+    const context=await chromium.launchPersistentContext(path.join(privateRoot,'browser-zoom-profile'),{headless:false,channel:'chromium',ignoreHTTPSErrors:false,
+      args:['--ignore-certificate-errors-spki-list='+pin,'--disable-extensions-except='+extension,'--load-extension='+extension]});
+    browser={newContext:async()=>context,close:()=>context.close()};
+    const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
+    const {page}=await pageFor();await dataflowPage(page);const baseline=await page.evaluate(()=>devicePixelRatio);
+    for(const width of [1366,1920])for(const zoom of [1,1.25,1.5]) {
+      await page.setViewportSize({width,height:width===1366?768:1080});
+      const actual=await worker.evaluate(async({base,zoom})=>{
+        const tabs=await chrome.tabs.query({});const tab=tabs.find(t=>t.url?.startsWith(base+'/'));
+        if(!tab)throw Error('Owned browser tab absent');
+        await chrome.tabs.setZoom(tab.id,zoom);return chrome.tabs.getZoom(tab.id);
+      },{base,zoom});
+      assert.equal(actual,zoom);await page.getByRole('heading',{name:'DataFlow',exact:true}).waitFor();
+      const layout=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,cssZoom:getComputedStyle(document.body).zoom,overflow:document.documentElement.scrollWidth>innerWidth+1}));
+      assert.equal(layout.cssZoom,'1');assert(Math.abs(layout.dpr/baseline-zoom)<0.02);assert.equal(layout.overflow,false);
+      step('REAL_CHROME_TABS_BROWSER_ZOOM',{viewport:width,zoom,actual,...layout});
+      await page.screenshot({path:path.join(run,`browser-zoom-${width}-${zoom}-${attempt}.png`),fullPage:true});
+    }
+    assert.equal(evidence.uncaught.length,0);evidence.status='PASS_SCOPED_REAL_BROWSER_ZOOM';save();
+    console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));await browser.close();browser=null;process.exit(0);
+  }
   browser = await chromium.launch({ headless: mode !== 'demo', args: ['--ignore-certificate-errors-spki-list=' + pin] });
   if(mode==='rehearse'){
     await rehearse();evidence.status='PASS_SCOPED_AUTO_REHEARSAL';save();
