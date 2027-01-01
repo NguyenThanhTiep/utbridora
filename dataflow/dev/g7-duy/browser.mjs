@@ -34,7 +34,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['long-layout-contract','ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -310,6 +310,32 @@ try {
     const mentor=await pageFor('mentor');await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);
     await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).waitFor();await observer?.capturePair('shell-mentor-case',mentor.page);
     evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
+  }
+  if(mode==='long-layout-contract') {
+    phase='COMPONENT_FIXTURE_ONLY_NOT_RUNTIME_BUSINESS_PROOF';const {page}=await pageFor();const initial=await dataflowPage(page);
+    const text=('Kiểm chứng nội dung tiếng Việt có dấu, tên nhiều từ và chuỗi liền: '+'MinhChứng'.repeat(24));
+    let body={...initial,works:initial.works.map(row=>({...row,title:text})),results:initial.results.map(row=>({...row,title:text}))};
+    let writes=0;await page.route('**/api/v1/dataflow/**',async route=>{
+      if(route.request().method()!=='GET'){writes++;return route.abort('blockedbyclient');}
+      if(new URL(route.request().url()).pathname==='/api/v1/dataflow/work-preview')return route.fulfill({status:200,json:body});
+      return route.continue();
+    });
+    for(const count of [1,120])for(const width of [1366,1920]) {
+      body={...body,works:Array.from({length:count},(_,index)=>({...initial.works[0],workId:index===0?initial.works[0].workId:randomUUID(),workRef:'UTH-LONG-'+index,title:text})),results:initial.results.map(row=>({...row,title:text}))};
+      await page.setViewportSize({width,height:width===1366?768:1080});await page.reload();await page.getByText('Hai nguồn minh chứng',{exact:true}).waitFor();await evidenceTab(page);
+      await expect(page.getByRole('button',{name:'Công việc ('+count+')',exact:true})).toBeVisible();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+1),false);
+      const opener=page.getByRole('button',{name:'Quyết định · UTH-LONG-0',exact:true});await opener.click();const drawer=page.getByRole('dialog');
+      await drawer.getByRole('button',{name:'Loại khỏi báo cáo',exact:true}).click();const reason=drawer.getByLabel('Lý do quyết định',{exact:true});await expect(reason).toBeFocused();
+      const longReason=('Lý do kiểm chứng có dấu và nội dung dài. '.repeat(12)).normalize('NFC');assert([...longReason].length<=500);await reason.fill(longReason);
+      const before=await page.evaluate(()=>scrollY);await drawer.getByRole('button',{name:'Loại khỏi báo cáo',exact:true}).click();assert.equal(await page.evaluate(()=>scrollY),before);
+      const geometry=await drawer.evaluate(node=>{const footer=node.querySelector('footer').getBoundingClientRect(),button=node.querySelector('footer button').getBoundingClientRect();return {footerBottom:footer.bottom,height:innerHeight,buttonHit:!!document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)?.closest('button')};});
+      assert(geometry.footerBottom<=geometry.height+1&&geometry.buttonHit);await observer?.capture('component-fixture-'+count+'-rows-'+width, page);
+      await page.keyboard.press('Escape');page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Bỏ đề xuất',exact:true}).click();
+      step('COMPONENT_FIXTURE_LONG_TEXT_NO_BUSINESS_WRITES',{width,rows:count,reasonCodepoints:[...longReason].length,...geometry});
+    }
+    await page.unroute('**/api/v1/dataflow/**');const after=await overview(page);assert.equal(writes,0);assert.equal(after.commands.length,initial.commands.length);assert.equal(after.history.length,initial.history.length);
+    evidence.status='PASS_COMPONENT_FIXTURE_ONLY_NOT_RUNTIME_BUSINESS_PROOF';save();await closeObservedBrowser();process.exit(0);
   }
   if(mode==='ui-gallery') {
     phase='READ_ONLY_UI_GALLERY';const {page}=await pageFor();await dataflowPage(page);await observer?.capturePair('overview',page);
