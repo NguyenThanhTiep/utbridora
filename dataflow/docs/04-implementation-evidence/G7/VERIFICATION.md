@@ -5,7 +5,7 @@
 | Kiểm chứng | Kết quả mới |
 |---|---|
 | Frontend | 13 unit/contract; TypeScript app/tests; Vite442modules PASS, còn chunk530/612kB |
-| Helper | 13 Python +2 Node redaction canary PASS |
+| Helper | 15 Python +2 Node redaction canary PASS |
 | Hành trình thật | CREATE201 → UPDATE200 cùng report → submit/review → revision2/manual protection PASS_SCOPED |
 | 202 thật | Refresh UNVERIFIED/fence, handoff COMMITTED/SYNC_PENDING, phục hồi004; một command/một report |
 | ACK/idempotency | Scope mới, đóng phiên/login/004; replay200/khác payload409; một effect |
@@ -21,6 +21,8 @@ Runtime đầu kiểm gói: `g7-duy-20270101T050534Z-14c57b15`; auto rehearsal10
 Runtime image-bundle độc lập: `g7-duy-20270101T053635Z-e4bb0dd5`; source FRESHc94f8087, helper cuối09188725. Source Git bundle không chứa ignored files; mới hoàn toàn DB/UUID/CA/key/account/cache, default3scope và không fault profile. Setup-ready05:40:27UTC (khoảng232giây tính từ run-ID); native74/DF3 validate và lần hai0migration, failed0. Hành trình thứ hai96,084giây, artifact `browser-rehearse-2027-01-01T05-42-07-006Z.json`. Đây là lượt chạy lại trên bản cài khác, không cộng milestone thành test mới. Helper cuối chỉ thêm guard phiên bản Python và in tiến độ không buffer; build input/image vẫn trùng. Docker engine/image cache vẫn cùng máy; không nhận offline hoặc máy chủ dự án đã kiểm.
 
 SHA256 của `g7-images.tar`: `bf0249143736644b7fdedd833ecacca4c87bbb60777f2f5c1c138365c9c6960b`. Gói local được bàn giao riêng theo manifest/checksum, không upload Git/registry/release. Source Git bundle/manifest được cập nhật sau commit tài liệu cuối, giữ cùng digest phần code đã kiểm và giữ image tar nguyên byte.
+
+Post-apply lease đã bắt503 ở ROOT thử: signed timestamp cần UTC-Z và catalog mới cần provisioning/audit digest tương ứng. Đã sửa chỉ DEV helper/one-shot source (ngoài image build context), không đổi backend hoặc image. Transaction thiếu Clock trước ghi được giữ và đối soát CAS8→9/catalog3; Gateway001/refresh200 chạy lại đạt. Sau đó gia hạn REHEARSAL có output: CAS10→11/catalog2; no-op; browser feedback giữ revision2DRAFT/version6/manual marker, review1 trong history và khóa overwrite. `lease-business-preservation.json` chứng minh245native/12DF: chỉ session/audit Native thêm, DF chỉsource_connection/audit_log theo impact; snapshot/report_sync/work/evidence và mọi bảng còn lại không đổi. Các container thử được dừng mềm, giữ dữ liệu.
 
 Giới hạn: 429 runtime NOT_RUN_BY_SCOPE (chỉ tạo ở ingestion private); Firefox/file-state/full matrix/manual QA còn chờ; Gate A/NiFi và PRE-C02 chưa được thay thế. Auto rehearsal có46Console errors từ API nền shell, zero uncaught/private/wrong-origin; xem danh sách cụ thể trong RESULTS. Không nhận full UX/Network PASS. Attempt đỏ được giữ, gồm lỗi cwd/lệnh kiểm và selector probe, rồi chạy lại đúng; không nới oracle.
 

@@ -40,6 +40,10 @@ URL mặc định `https://localhost:19460`; nếu cổng thuộc hệ thống k
 
 `renew -Kind lease -Root <ROOT_HIEN_HANH>` chọn đúng một ROOT; `renew -Kind anchor -Purpose SOURCE_OWNERSHIP|CATALOG|GATEWAY_GRANT` chọn mộtpurpose. Đíchphải được ownerchọn rõ, tương lai, trongquyềnCA/anchor/lease; CAS/audit/backupgiữlịchsử. Không auto-renew403, không bulkrenew, không xóa marker/FRESH đểnéhết hạn. Status in metadatahạn/cậnloạitrừ và phiênbản, không password/verifier/key.
 
+Gia hạn lease phát hành thế hệ signed SOURCE/CATALOG mới ở UTC `Z`, rồi gọi đúng CatalogProvisioningService hiện hữu với ROOT CAS. Vì catalog có thế hệ mới, candidate/link version tăng một lần; snapshot/command/report/review cũ được giữ làm lịch sử và phải xem trước/xác nhận mới trước lần ghi tiếp theo. Dry-run nêu rõ impact này. Nếu bước provisioning thất bại, giữ transaction/audit và lỗi, không gọi FRESH hoặc tự sửa SQL/signed file; đối soát bước còn thiếu trước retry.
+
+Nếu status có `pendingCatalog=true`, dùng đúng `pendingCatalogTransaction` và `version` của máy đang chạy: `python dataflow/dev/g7-duy/lease_catalog.py resume --transaction TEN_TU_STATUS --expected-version VERSION` để dry-run; thêm `--apply` sau khi đối chiếu ROOT/version. Công cụ gọi lại đúng CatalogProvisioningService bằng CAS hoặc xác nhận replay đã commit, không ký lại, đổi hạn/key hoặc seed. Hoàn tất transaction này trước gia hạn khác. Snapshot/command/report đã có vẫn được giữ. Bản thử cũ trước khi có tên transaction trong status cần đọc checkpoint private để xác định đúng folder, không chọn đoán.
+
 Stop chỉ dừng đúngrun/IDs/owner/UUID, giữ haiDB/volume/key/report/history. Chạy demo lần hai là RESUME, không seed hoặc tạoDBtrùng. Scope đã tiêu thụ được giữ; dùng checkout/projectkiểmriêng và fixtureREHEARSALmới cho diễn tập, không xóa outputDEMO_INPUT. Tài khoản được tạo cục bộ trong privatecredentialfile cóACL; launcher sử dụng trongbộnhớ, không gửi mật khẩu qua chat/PR/log.
 
 ## Nạp gói image local

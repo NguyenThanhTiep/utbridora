@@ -8,6 +8,7 @@
 - Stop/resume giữ ID/image/mount/cap/UUID, output và key. 242 bảng nghiệp vụ Native và 12 bảng DF không đổi; chỉ thêm session/audit. DB Duy gốc cũng đã đọc đối chiếu: business nguyên vẹn, revoke NEGATIVE security_version3/audit3; dừng lại sau kiểm.
 - Đã tạo image tar 734.744.576 byte, bốn image cho năm service, quét36 layer nén, config/history, không có secret của run. Nạp FRESH từ Git/image bundle đạt năm service/74+3 migrations và E2E thứ hai96,084giây; không build/pull app, default profile không bật fault probe. Xem VERIFICATION.
 - Checkout cha/AGENTS và runtime AI giữ nguyên. Auto-review từng từ chối ca DB Duy vì nhầm ranh giới; sau khi đối chiếu quyền trực tiếp trong prompt và nhãn/UUID, ca đọc thu hẹp được duyệt và hoàn tất. Không truy vấn DB chủ dự án.
+- Kiểm lease sau apply đã bắt503; đã sửa DEV UTC-Z và bổ sung CatalogProvisioningService/ROOT CAS, giữ pending transaction và Clock.systemUTC thật. Đọc lại Gateway ROOT lỗi đã PASS; lease trên scope có report/review giữ nguyên nội dung/history/manual guard. Fingerprint chỉ đổi source_connection/audit DF theo impact đã nêu. Tổng15Python và2canary; các lần lỗi/khắc phục được giữ trong RESULTS.
 
 ---
 ## Lịch sử trước cập nhật hiện hành
