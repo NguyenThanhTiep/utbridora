@@ -1,0 +1,20 @@
+FROM eclipse-temurin@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS build
+WORKDIR /build
+COPY pom.xml mvnw ./
+COPY .mvn .mvn
+COPY src/main src/main
+ARG G7_BUILD_CACHE_NAMESPACE=g7-public
+RUN --mount=type=cache,id=${G7_BUILD_CACHE_NAMESPACE}-native-m2,target=/root/.m2 sed -i 's/\r$//' mvnw && chmod 755 mvnw \
+    && MAVEN_OPTS='-Xmx768m -XX:MaxMetaspaceSize=256m' ./mvnw -B -Dmaven.test.skip=true package \
+    && mkdir /unpacked && cd /unpacked && jar xf /build/target/utbridora-auth-foundation-0.2.0-SNAPSHOT.jar
+COPY dev dev
+RUN mkdir /devclasses && javac -J-Xmx512m -encoding UTF-8 -cp '/unpacked/BOOT-INF/classes:/unpacked/BOOT-INF/lib/*' -d /devclasses $(find /build/dev -name '*.java')
+
+FROM eclipse-temurin@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d
+RUN groupadd -g 10001 g7 && useradd -u 10001 -g g7 -M -s /usr/sbin/nologin g7
+WORKDIR /app
+COPY --from=build /unpacked/BOOT-INF/classes classes
+COPY --from=build /unpacked/BOOT-INF/lib lib
+COPY --from=build /devclasses dev
+USER 10001:10001
+ENTRYPOINT ["java","-Xms128m","-Xmx768m","-XX:MaxMetaspaceSize=256m","-cp","/app/dev:/app/classes:/app/lib/*","dev.g7.G7NativeMain"]

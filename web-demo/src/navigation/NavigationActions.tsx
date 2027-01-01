@@ -14,7 +14,7 @@ export function NavigationActions({navigation,me,studentIdentity,go,logout,busy,
   const center=useNotificationCenter(me.userId);
   const [open,setOpen]=useState(false),root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null);
   const route=useBrowserRouting()?.route;
-  const showWorkspaceInbox = !center?.enabled && (navigation.audience === 'student' || navigation.audience === 'enterprise');
+  const showWorkspaceInbox = center !== null && !center.enabled && (navigation.audience === 'student' || navigation.audience === 'enterprise');
   const inbox = useWorkspaceNotifications(showWorkspaceInbox);
   const unread = (showWorkspaceInbox ? inbox.unread : 0) + (workflowUnread ?? 0);
   useEffect(()=>{

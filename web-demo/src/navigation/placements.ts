@@ -72,6 +72,7 @@ export const placements:Record<ScreenId,Placement>={
   "taxonomy":{"group":"catalogue","audiences":["admin","school","enterprise","student"],"surface":"sidebar","note":""}
 };
 export const childDestinations:readonly {id:string;screen:ScreenId;title:string;href:string;placement:Placement}[]=[
+  {id:'student-internship:dataflow',screen:'student-internship',title:'DataFlow',href:'/thuc-tap/dataflow',placement:{group:'internship',audiences:['student'],surface:'sidebar'}},
   {"id":"school:overview","screen":"school","title":"Tổng quan","href":"/school/overview","placement":{"group":"overview","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:students","screen":"school","title":"Danh sách và kích hoạt","href":"/school/students","placement":{"group":"students","audiences":["school"],"surface":"sidebar"}},
   {"id":"school:verifications","screen":"school","title":"Xác minh doanh nghiệp","href":"/school/verifications","placement":{"group":"partners","audiences":["school"],"surface":"sidebar"}},

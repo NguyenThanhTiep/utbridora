@@ -50,7 +50,9 @@ export function useSessionActivity(userId:string|undefined) {
       if(last>sent&&Date.now()-sent>=30000)void pulse();
       else void verifySession();
     },4000);
-    share();void pulse();
-    return()=>{alive=false;clearInterval(timer);events.forEach(name=>document.removeEventListener(name,touch));window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);};
+    // A discarded effect must not send an activity mutation (including StrictMode's setup/cleanup probe).
+    // Trusted input can still pulse immediately; pending prevents a duplicate from this scheduled start.
+    share();const startup=window.setTimeout(()=>{if(alive)void pulse();},0);
+    return()=>{alive=false;clearTimeout(startup);clearInterval(timer);events.forEach(name=>document.removeEventListener(name,touch));window.removeEventListener('focus',onFocus);document.removeEventListener('visibilitychange',onFocus);};
   },[userId]);
 }

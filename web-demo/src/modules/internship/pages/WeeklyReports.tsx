@@ -433,8 +433,44 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
   const uploadValid = !!upload && upload.size > 0 && upload.size <= 10 * 1024 * 1024
     && ['application/pdf', 'image/png', 'image/jpeg'].includes(upload.type);
 
+  const mentorForm = mentor && isCurrent && view?.state === 'SUBMITTED' && (
+        <form className="t3-mentor-review wr-mentor-form" onFocusCapture={event => {
+          const form=event.currentTarget;
+          requestAnimationFrame(()=>{
+            if(!form.isConnected)return;
+            const bounds=form.getBoundingClientRect();
+            const header=document.querySelector('.topbar')?.getBoundingClientRect().bottom??80;
+            if(bounds.height<window.innerHeight-header-24&&(bounds.bottom>window.innerHeight-12||bounds.top<header+12))
+              form.scrollIntoView({block:'end',behavior:'instant'});
+          });
+        }} onSubmit={event => {
+          event.preventDefault(); if (current && textWithin(comment, 1, 2000)) command.run('/t3/reports/' + reportId + '/reviews',
+            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); setAiReviewNote(''); done(); });
+        }}>
+          <fieldset disabled={blocked}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+              <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
+                setAiReviewBusy(true); setAiReviewNote('');
+                const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
+                void api<{ mode: string; comment: string; privacySummary?: string }>(
+                  '/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft',
+                  { method: 'POST', headers },
+                ).then(res => {
+                  setComment(res.comment);
+                  setAiReviewNote(res.privacySummary || 'Đã tạo gợi ý nhận xét. Hãy xem lại trước khi gửi.');
+                }).catch(err => setAiReviewNote(workflowError(err)))
+                  .finally(() => setAiReviewBusy(false));
+              }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
+              {aiReviewNote && <small role="status" className="wr-muted">{aiReviewNote}</small>}
+            </div>
+            <label>Nhận xét báo cáo<textarea aria-label="Nhận xét báo cáo" required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
+            <button disabled={!textWithin(comment, 1, 2000)}>Gửi nhận xét báo cáo</button>
+          </fieldset>
+        </form>
+      );
+
   const reportText = view && (
-    <div className="wr-content-cards">
+    <div className="wr-content-cards wr-report-reader" role="region" aria-label="Nội dung báo cáo để đối chiếu" tabIndex={0}>
       <div className="wr-section-card" data-tone="work">
         <span className="wr-section-card__label">Việc đã làm</span>
         <p className="t3-preserve-text">{view.completedWork}</p>
@@ -572,7 +608,7 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
         </form>
         <button disabled={blocked || dirty} onClick={() => current && command.run('/t3/reports/' + reportId + '/submit', { expectedVersion: current.version }, done)}>Nộp báo cáo tuần</button>
         {dirty && <p>Lưu nội dung vừa sửa trước khi nộp báo cáo.</p>}
-      </> : student ? reportText : <div className="stack">{reportText}{evidencePanel}</div>}
+      </> : student ? reportText : <div className="wr-report-review-layout"><div className="stack wr-review-reading">{reportText}{evidencePanel}</div>{mentorForm}</div>}
 
       {student && isCurrent && ['SUBMITTED', 'REVIEWED'].includes(view.state) && (
         <form onSubmit={event => {
@@ -586,32 +622,7 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
         </form>
       )}
 
-      {mentor && isCurrent && view.state === 'SUBMITTED' && (
-        <form className="t3-mentor-review wr-mentor-form" onSubmit={event => {
-          event.preventDefault(); if (current && textWithin(comment, 1, 2000)) command.run('/t3/reports/' + reportId + '/reviews',
-            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); setAiReviewNote(''); done(); });
-        }}>
-          <fieldset disabled={blocked}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-              <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
-                setAiReviewBusy(true); setAiReviewNote('');
-                const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
-                void api<{ mode: string; comment: string; privacySummary?: string }>(
-                  '/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft',
-                  { method: 'POST', headers },
-                ).then(res => {
-                  setComment(res.comment);
-                  setAiReviewNote(res.privacySummary || 'Đã tạo gợi ý nhận xét. Hãy xem lại trước khi gửi.');
-                }).catch(err => setAiReviewNote(workflowError(err)))
-                  .finally(() => setAiReviewBusy(false));
-              }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
-              {aiReviewNote && <small role="status" className="wr-muted">{aiReviewNote}</small>}
-            </div>
-            <label>Nhận xét báo cáo<textarea required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
-            <button disabled={!textWithin(comment, 1, 2000)}>Gửi nhận xét báo cáo</button>
-          </fieldset>
-        </form>
-      )}
+
     </>}
   </section>;
 }
