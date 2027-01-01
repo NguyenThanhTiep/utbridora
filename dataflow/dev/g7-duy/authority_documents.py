@@ -4,8 +4,13 @@ from authority import status,instant,PREFIX
 from environment import OPENSSL,quiet,properties,compose_args
 from g7 import write_json,now
 
+def renewed_payload(payload,target,issued=None):
+    return {**payload,'version':payload['version']+1,'issuedAt':instant(issued or now()).isoformat().replace('+00:00','Z'),
+        'expiresAt':instant(target).isoformat().replace('+00:00','Z')}
+
 def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
     intent,run,config,info=status();end=instant(target);clock=dt.datetime.now(dt.timezone.utc)
+    target=end.isoformat().replace('+00:00','Z') # SignedAuthorityDocuments requires canonical UTC Z.
     if expected!=info['version']:raise ValueError('STALE_VERSION')
     if end<=clock:raise ValueError('Target is past; no backdating')
     p=dict(line.split('=',1) for line in config.read_text(encoding='utf-8').splitlines() if '=' in line)
@@ -48,13 +53,18 @@ def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
             documents.append((source,envelope,payload,key_name,actual_public))
         olds=[d[2]['expiresAt'] for d in documents]+[op[op_prefix+'expiresAt']]
         result.update(before=olds,action='EXTEND_SINGLE_ROOT_LEASE' if all(end>instant(old) for old in olds) else 'NO_OP_PRESERVE_CURRENT')
+        result['catalogImpact']={'candidateAndLinkVersionsAdvanceOnce':True,'existingOutputsRetained':True,'freshPreviewRequired':True,'mechanism':'EXISTING_CATALOG_PROVISIONING_SERVICE_WITH_ROOT_CAS'}
         write_json(folder/'plan.json',result)
         if not apply or result['action'].startswith('NO_OP'):return result
+        from lease_catalog import prepare_catalog_role,catalog_command
+        catalog_role=prepare_catalog_role(intent,run,selected)
+        catalog_before=catalog_command(intent,run,catalog_role,'inspect')
+        result['catalogImpact']['expectedRootVersion']=catalog_before['rootVersion'];write_json(folder/'plan.json',result)
         # New signed versions are staged privately, then verified and CAS-published by a guarded CLI.
         private=run/'private'/('lease-publication-v'+str(expected)+'-'+root);private.mkdir(exist_ok=False)
         manifest={'ownerId':intent['ownerId'],'runId':intent['runId'],'files':[]}
         for source,envelope,payload,key_name,public in documents:
-            original=source.read_bytes();payload.update(version=payload['version']+1,issuedAt=now(),expiresAt=target)
+            original=source.read_bytes();payload=renewed_payload(payload,target)
             raw=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode();data=private/(key_name+'.bin');data.write_bytes(raw);signature=private/(key_name+'.sig')
             quiet([OPENSSL,'pkeyutl','-sign','-rawin','-inkey',run/f'private/ca/{key_name}.pem','-in',data,'-out',signature])
             updated={**envelope,'payload':base64.b64encode(raw).decode(),'signature':base64.b64encode(signature.read_bytes()).decode()}
@@ -68,6 +78,9 @@ def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
         if code:raise ValueError('Lease publisher failed; retain transaction, inspect, never retry blindly')
         for source,*_ in documents:source.write_bytes((private/source.name).read_bytes())
         op['version']=str(int(op['version'])+1);op[op_prefix+'expiresAt']=target;properties(operator_file,op)
+        pending_state={'version':expected+1,'ownerId':intent['ownerId'],'runId':intent['runId'],'configSha256':hashlib.sha256(config.read_bytes()).hexdigest(),'kind':kind,'committedAt':now(),'reloadRequired':True,'catalogApplyRequired':True}
+        write_json(run/'gateway-provisioning-state.json',pending_state)
+        result['catalogProvisioning']=catalog_command(intent,run,catalog_role,'apply',catalog_before['rootVersion'])
     else:raise ValueError('Unknown renewal kind')
     state={'version':expected+1,'ownerId':intent['ownerId'],'runId':intent['runId'],'configSha256':hashlib.sha256(config.read_bytes()).hexdigest(),
         'kind':kind,'committedAt':now(),'reloadRequired':True}
