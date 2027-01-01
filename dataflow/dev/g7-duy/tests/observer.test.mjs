@@ -1,6 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {publicRoute,publicConsole} from '../browser-observer.mjs';
+import {publicRoute,publicConsole,createBrowserObserver} from '../browser-observer.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {createRedactor} from '../redact.mjs';
 test('telemetry retains route/status identity without UUID or query credentials',()=>{
   const value=publicRoute('https://localhost:19460/api/v1/cases/12345678-1234-1234-1234-123456789abc?token=CANARY_QUERY&view=overview');
@@ -9,4 +12,16 @@ test('telemetry retains route/status identity without UUID or query credentials'
 test('telemetry removes header and URL secret canaries while retaining the diagnostic',()=>{
   const result=publicConsole('TLS failed\ncookie: SESSION=CANARY_SESSION\nx-csrf-token: CANARY_CSRF\nhttps://localhost/api?token=CANARY_QUERY',createRedactor());
   assert(result.includes('TLS failed'));for(const canary of ['CANARY_SESSION','CANARY_CSRF','CANARY_QUERY'])assert(!result.includes(canary));
+});
+test('repeated milestone names preserve separate screenshot references',async()=>{
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),'g7-observer-'));
+  try {
+    const observer=createBrowserObserver({directory,mode:'canary',attempt:'unique',sourceCommit:'synthetic',scriptSha256:'synthetic',scrub:text=>text});
+    const page={isClosed:()=>false,evaluate:async()=>({viewport:{width:1366,height:768}}),screenshot:async()=>{},url:()=> 'https://localhost/canary'};
+    const first=await observer.capture('same-milestone',page),second=await observer.capture('same-milestone',page);
+    assert.notEqual(first.image,second.image);observer.finish('CONTRACT_SIMULATION');
+  } finally {
+    assert.equal(path.dirname(path.resolve(directory)),path.resolve(os.tmpdir()));assert(path.basename(directory).startsWith('g7-observer-'));
+    fs.rmSync(directory,{recursive:true});
+  }
 });

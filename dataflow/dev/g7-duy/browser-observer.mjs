@@ -84,7 +84,7 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
       return {viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},scroll:{x:scrollX,y:scrollY},
         page:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,scrollHeight:document.documentElement.scrollHeight},surfaces,controls};
     });
-    const nameSafe=name.replace(/[^a-zA-Z0-9_.-]/g,'-'),shot=stem+'-'+nameSafe+'-viewport.png';
+    const nameSafe=String(data.captures.length+1).padStart(3,'0')+'-'+name.replace(/[^a-zA-Z0-9_.-]/g,'-'),shot=stem+'-'+nameSafe+'-viewport.png';
     await page.screenshot({path:path.join(root,shot),fullPage:false});
     const row={at:new Date().toISOString(),name,phase:data.phase,...pageMeta.get(page),page:publicRoute(page.url()).path,image:shot,metrics};
     if(fullPage){row.fullPageImage=stem+'-'+nameSafe+'-full.png';await page.screenshot({path:path.join(root,row.fullPageImage),fullPage:true});}

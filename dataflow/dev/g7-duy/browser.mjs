@@ -132,6 +132,7 @@ async function dataflowPage(page) {
 }
 async function evidenceTab(page) {
   await page.getByRole('navigation', { name: 'Các vùng DataFlow' }).getByRole('button', { name: 'Đối soát minh chứng', exact: true }).click();
+  await page.getByRole('heading',{name:'Công việc và minh chứng',exact:true}).waitFor();
 }
 async function recoveryPanel(page) {
   const panel = page.locator('details.dataflow-recovery');
@@ -172,6 +173,7 @@ async function previewConfirm(page, workCount = 5, evidenceCount = 10) {
   assert.equal(preview.projection.evidenceFileIds.length, 0);
   if (workCount === 5) assert(!preview.projection.completedWork.includes('UTH-47'));
   step('REAL_PREVIEW', { selectedWorks: preview.selectedWorkCount, selectedEvidence: preview.selectedEvidenceCount, nativeAttachments: 0 });
+  await page.getByLabel('Tôi đã kiểm tra nội dung xem trước và muốn lưu bản xác nhận.').waitFor();
   await observer?.capturePair('preview-'+workCount+'-'+evidenceCount,page);
   await page.getByLabel('Tôi đã kiểm tra nội dung xem trước và muốn lưu bản xác nhận.').check();
   const confirmationResponse = page.waitForResponse(value => new URL(value.url()).pathname === '/api/v1/dataflow/confirmations' && value.request().postDataJSON()?.mode === 'CONFIRM');
