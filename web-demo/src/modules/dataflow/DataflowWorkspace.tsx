@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { EmptyState, LoadingState } from '../../components';
-import type { MyInternshipCase } from '../student/my-cases';
 import type { Command, Confirmation, ConfirmationRequest, Delivery, EventHistory, HandoffRequest,
   Overview, Plan, Projection, Refresh, Revision, Scope, Snapshot, Vector } from './contracts';
 import * as client from './dataflowApi';
@@ -18,11 +17,14 @@ const warningLabel: Record<string, string> = { EMPTY_SOURCE: 'Nguồn rỗng đ�
   MISSING_CONTENT: 'Thiếu nội dung cần thiết để xác minh.', EMPTY_JOURNAL: 'Nhật ký tuần rỗng.', EMPTY_TASK: 'Nguồn nhiệm vụ tuần rỗng.' };
 const vectorEqual = (a: Vector | null, b: Vector) => !!a && JSON.stringify(a) === JSON.stringify(b);
 function ProjectionView({ projection, label }: { projection: Projection; label: string }) {
+  const [section, setSection] = useState('completedWork');
+  const sections = [['completedWork', 'Việc đã làm', 10000], ['difficulties', 'Khó khăn', 5000], ['nextPlan', 'Kế hoạch tiếp theo', 5000]] as const;
   return <section className="dataflow-projection" aria-label={label}>
-    {([['completedWork', 'Công việc đã thực hiện', 10000], ['difficulties', 'Khó khăn', 5000], ['nextPlan', 'Kế hoạch tiếp theo', 5000]] as const)
-      .map(([key, title, max]) => <div key={key}><h4>{title} <small>{codepoints(projection[key])}/{max}</small></h4>
-        <p>{projection[key] || 'Không có nội dung khó khăn.'}</p></div>)}
-    <p className="dataflow-muted">{projection.evidenceFileIds.length} tệp đính kèm native. Minh chứng nguồn DataFlow được giữ riêng.</p>
+    <div className="dataflow-segments" aria-label="Phần nội dung báo cáo">{sections.map(([key,title]) => <button className="secondary" type="button" key={key}
+      aria-pressed={section === key} onClick={() => setSection(key)}>{title}</button>)}</div>
+    {sections.filter(([key]) => key === section).map(([key,title,max]) => <div key={key} className="dataflow-report-text" tabIndex={0} role="region" aria-label={title}>
+      <h4>{title} <small>{codepoints(projection[key])}/{max} ký tự</small></h4><p>{projection[key] || 'Không có khó khăn phát sinh.'}</p></div>)}
+    <p className="dataflow-muted">{projection.evidenceFileIds.length} tệp đính kèm báo cáo. Minh chứng nguồn được giữ riêng.</p>
   </section>;
 }
 function revisionKey(row: Revision) { return row.reportId + ':' + row.revisionNo + ':' + row.entityVersion; }
@@ -32,8 +34,8 @@ function mergeRevisions(previous: Revision[], incoming: Revision[]) {
   return [...result.values()].sort((a, b) => b.revisionNo - a.revisionNo || b.entityVersion - a.entityVersion);
 }
 
-export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
-  scope: Scope; context: MyInternshipCase; displayName: string; onDirty: (dirty: boolean) => void;
+export function DataflowWorkspace({ scope, onDirty }: {
+  scope: Scope; onDirty: (dirty: boolean) => void;
 }) {
   const [overview, setOverview] = useState<Overview | null>(null), [base, setBase] = useState<Vector | null>(null);
   const [plan, setPlan] = useState<Plan>(emptyPlan), [preview, setPreview] = useState<Confirmation | null>(null);
@@ -43,6 +45,7 @@ export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
   const [selectedCommand, setSelectedCommand] = useState(''), [events, setEvents] = useState<EventHistory | null>(null);
   const [busy, setBusy] = useState(''), [failure, setFailure] = useState<Error | null>(null), [message, setMessage] = useState('');
   const [tab, setTab] = useState<'overview' | 'evidence' | 'report'>('overview'), [filter, setFilter] = useState('');
+  const [table, setTable] = useState<'works' | 'evidence'>('works');
   const [drawer, setDrawer] = useState<{ evidenceId?: string; workId?: string } | null>(null);
   const [stale, setStale] = useState(false), [consent, setConsent] = useState(false), [confirmedReview, setConfirmedReview] = useState(false);
   const [confirmUncertain, setConfirmUncertain] = useState(false);
@@ -196,9 +199,8 @@ export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
   const selectedWork = drawer?.workId ? overview?.works.find(item => item.workId === drawer.workId) ?? null : null;
   const errors = failure instanceof client.DataflowError ? failure : null;
   return <>
-    <section className="panel dataflow-panel" aria-label="Ngữ cảnh và thao tác" aria-busy={!!busy}>
-      <div className="dataflow-panel-head"><dl className="dataflow-context"><div><dt>Sinh viên</dt><dd>{displayName}</dd></div>
-        <div><dt>Doanh nghiệp</dt><dd>{context.enterpriseName}</dd></div><div><dt>Trường và kỳ</dt><dd>{context.schoolName} · {context.termCode}</dd></div></dl>
+    <section className="dataflow-notices" aria-label="Trạng thái và thao tác" aria-busy={!!busy}>
+      <div className="dataflow-panel-head"><p className="dataflow-muted">Đối soát minh chứng, xem trước rồi chuyển bản nháp. Nộp báo cáo tại UTBridora.</p>
         <button type="button" className="secondary" onClick={load} disabled={!!busy}>Làm mới dữ liệu</button></div>
       {busy && <p role="status">{busy}</p>}{message && <p role="status" className="dataflow-status">{message}</p>}
       {failure && <div className="dataflow-error" role="alert"><p>{failure.message}</p>
@@ -219,7 +221,7 @@ export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
       onClick={() => setTab(key)}>{title}</button>)}</nav>
     {!overview ? busy ? <LoadingState label="Đang tải DataFlow…" /> : <EmptyState title="Chưa đọc được dữ liệu tuần" description="Kiểm tra thông báo rồi chọn Làm mới dữ liệu." /> : <>
       {tab === 'overview' && <section className="panel dataflow-panel" aria-label="Tổng quan tuần">
-        <h3>Hai nguồn minh chứng</h3><div className="dataflow-sources">{(['JOURNAL', 'TASK'] as const).map(kind => {
+        <div className="dataflow-panel-head"><h3>Hai nguồn minh chứng</h3><span className="dataflow-muted">Giờ Việt Nam · UTC+07</span></div><div className="dataflow-sources">{(['JOURNAL', 'TASK'] as const).map(kind => {
           const source = overview.coverageDetails[kind];
           return <article className="dataflow-source" key={kind}><h4>{kind === 'JOURNAL' ? 'Nhật ký thực tập · CSV' : 'Nhiệm vụ thực tập · JSON'}</h4>
             <p className="dataflow-badge">{coverageLabel[source.coverage] ?? 'Chưa xác minh'}</p><dl>
@@ -236,21 +238,23 @@ export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
       {tab === 'evidence' && <section className="panel dataflow-panel" aria-label="Đối soát minh chứng">
         <div className="dataflow-panel-head"><h3>Công việc và minh chứng</h3><label>Lọc trên dữ liệu đã đọc<input type="search" value={filter}
           onChange={event => setFilter(event.target.value)} placeholder="Tìm theo mã hoặc tên công việc" /></label></div>
-        <div className="dataflow-table-region" role="region" aria-label="Công việc" tabIndex={0}><table><thead><tr><th scope="col">Công việc</th>
+        <div className="dataflow-segments" aria-label="Loại danh sách"><button type="button" className="secondary" aria-pressed={table === 'works'} onClick={() => setTable('works')}>Công việc ({overview.works.length})</button>
+          <button type="button" className="secondary" aria-pressed={table === 'evidence'} onClick={() => setTable('evidence')}>Minh chứng ({overview.results.length})</button></div>
+        {table === 'works' && <div className="dataflow-table-region" role="region" aria-label="Công việc" tabIndex={0}><table><thead><tr><th scope="col">Công việc</th>
           <th scope="col">Trạng thái từ nguồn</th><th scope="col">Minh chứng</th><th scope="col">Quyết định</th></tr></thead><tbody>
           {overview.works.filter(work => (work.workRef + ' ' + work.title).toLocaleLowerCase('vi').includes(filter.toLocaleLowerCase('vi'))).map(work => <tr key={work.workId}>
             <th scope="row">{work.workRef}<span className="dataflow-cell-title">{work.title}</span></th><td>{work.statuses.map(status => statusLabel[status]).join(' / ') || 'Chưa có'}
               {work.statuses.length > 1 && <span className="dataflow-badge">Cần đối soát</span>}</td><td>{work.evidenceCount}</td>
             <td><button type="button" className="secondary" disabled={!!busy} onClick={() => openDetail({ workId: work.workId })}>Quyết định · {work.workRef}</button></td></tr>)}
-        </tbody></table></div>
-        <div className="dataflow-table-region" role="region" aria-label="Danh sách minh chứng" tabIndex={0}><table><thead><tr><th scope="col">Minh chứng</th>
+        </tbody></table></div>}
+        {table === 'evidence' && <div className="dataflow-table-region" role="region" aria-label="Danh sách minh chứng" tabIndex={0}><table><thead><tr><th scope="col">Minh chứng</th>
           <th scope="col">Nguồn</th><th scope="col">Lựa chọn hiện hành</th><th scope="col">Thao tác</th></tr></thead><tbody>
           {overview.results.filter(row => (row.title + ' ' + (row.workRef ?? '')).toLocaleLowerCase('vi').includes(filter.toLocaleLowerCase('vi'))).map(row => <tr key={row.resultId}>
             <td>{row.workRef ?? 'Chưa liên kết'}<span className="dataflow-cell-title">{row.title}</span></td><td>{row.originalLocator.kind === 'CSV' ? 'Nhật ký CSV' : 'Nhiệm vụ JSON'}</td>
             <td>{row.selection.selection === 'EXCLUDED' ? 'Đã loại' : 'Đang chọn'}{plan.selectionDecisions.some(item => item.targetId === row.resultId) && ' · Có đề xuất chưa lưu'}</td>
             <td><button type="button" className="secondary" disabled={!!busy} onClick={() => openDetail({ evidenceId: row.resultId })}>Xem chi tiết · {row.workRef ?? 'Minh chứng'}</button></td></tr>)}
           {!overview.results.length && <tr><td colSpan={4}>Chưa có minh chứng cho tuần này. Kiểm tra trạng thái hai nguồn.</td></tr>}
-        </tbody></table></div>
+        </tbody></table></div>}
         {!!filter && !overview.results.some(row => (row.title + ' ' + (row.workRef ?? '')).toLocaleLowerCase('vi').includes(filter.toLocaleLowerCase('vi')))
           && <p role="status">Không có minh chứng khớp bộ lọc. Dữ liệu và bộ lọc được giữ.</p>}
         <button type="button" disabled={!!busy || stale || confirmUncertain} onClick={previewPlan}>Xem trước</button>
@@ -268,36 +272,36 @@ export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
             onChange={event => setConfirmedReview(event.target.checked)} />Tôi đã kiểm tra nội dung xem trước và muốn lưu bản xác nhận.</label>}
         </> : <EmptyState title="Chưa có bản xem trước" description="Đối soát lựa chọn rồi bấm Xem trước để máy chủ tính nội dung." />}
         <div className="dataflow-actions"><button type="button" disabled={!!busy || !preview || !!snapshot || !confirmedReview || stale || confirmUncertain || !!preview?.blockingErrors.length}
-          onClick={confirmPlan}>Xác nhận</button>
-          <button type="button" disabled={!!busy || !snapshot || snapshot.snapshotKind !== 'REPORT_READY' || hasCreate || stale || confirmUncertain}
+          className={snapshot ? 'secondary' : undefined} onClick={confirmPlan}>Xác nhận</button>
+          <button type="button" className={!snapshot || hasCreate ? 'secondary' : undefined} disabled={!!busy || !snapshot || snapshot.snapshotKind !== 'REPORT_READY' || hasCreate || stale || confirmUncertain}
             onClick={() => sendDraft('CREATE')}>Chuyển bản nháp</button>
           {deliveryReportId || feedback?.current ? <a className="dataflow-native-link" href="/thuc-tap/bao-cao-danh-gia">Mở UTBridora</a>
-            : <button type="button" disabled title="Cần có báo cáo native đã được xác minh">Mở UTBridora</button>}</div>
-        <p className="dataflow-muted">Chuyển bản nháp cần bản xác nhận có nội dung, dữ liệu còn hiện hành và chưa có lệnh CREATE. Nộp và nhận xét thực hiện tại UTBridora.</p>
+            : <button type="button" disabled title="Cần có báo cáo đã được xác minh">Mở UTBridora</button>}</div>
+        <p className="dataflow-muted">Chuyển bản nháp chưa phải nộp báo cáo. Mở UTBridora để kiểm tra, nộp và nhận xét.</p>
         {snapshot && <p role="status">Bản xác nhận {snapshot.snapshotVersion} · {snapshot.snapshotKind === 'REPORT_READY' ? 'Có thể chuyển khi đủ điều kiện' : 'Chỉ lưu quyết định, không chuyển báo cáo'}</p>}
         {pendingCommand && <p role="status">Chưa xác minh kết quả lệnh vừa gửi. Đối soát trước khi thực hiện lệnh tiếp theo.</p>}
-        {delivered && <p>Biên nhận lịch sử: Bản nháp · revision {delivered.receipt.revisionNo}, phiên bản {delivered.receipt.entityVersion}. Trạng thái hiện hành được đọc riêng bên dưới.</p>}
-        <section className="dataflow-feedback"><div className="dataflow-panel-head"><h3>Phản hồi và phiên bản native</h3>
+        {delivered && <details><summary>Kết quả chuyển đã ghi nhận</summary><p>Đã nhận bản nháp {delivered.receipt.revisionNo}, phiên bản lưu {delivered.receipt.entityVersion}. Đây là kết quả tại thời điểm chuyển; xem trạng thái hiện tại bên dưới.</p></details>}
+        <section className="dataflow-feedback"><div className="dataflow-panel-head"><h3>Phản hồi từ UTBridora</h3>
           <button type="button" className="secondary" disabled={!!busy} onClick={() => refreshFeedback()}>Cập nhật phản hồi</button></div>
           {feedback ? <><p>{feedback.syncState === 'SYNCED' ? 'Đã đồng bộ' : feedback.syncState === 'SYNC_PENDING' ? 'Đang đối soát kết quả' : 'Chưa xác minh'} · {
             feedback.comparison === 'SAME_CONTENT' ? 'Nội dung khớp bản chuyển' : feedback.comparison === 'MODIFIED_IN_UTBRIDORA' ? 'Đã sửa tại UTBridora — bảo vệ nội dung sửa tay' : 'Chưa đủ dữ liệu so nội dung'}</p>
             <p>Đồng bộ thành công gần nhất: <Timestamp value={feedback.lastSuccessfulSyncAt} /></p>
-            {feedback.current && <article><h4>Hiện hành · revision {feedback.current.revisionNo} · {statusLabel[feedback.current.state]} · phiên bản {feedback.current.entityVersion}</h4>
-              <ProjectionView projection={feedback.current.projection} label="Nội dung native hiện hành" />
-              {feedback.current.review ? <blockquote>Nhận xét revision {feedback.current.revisionNo}: {feedback.current.review.comment}<footer><Timestamp value={feedback.current.review.reviewedAt} /></footer></blockquote>
-                : <p>Chưa có nhận xét cho revision hiện hành.</p>}</article>}
+            {feedback.current && <article><h4>Bản {feedback.current.revisionNo} · {statusLabel[feedback.current.state]}</h4>
+              {feedback.current.review ? <blockquote>Nhận xét bản {feedback.current.revisionNo}: {feedback.current.review.comment}<footer><Timestamp value={feedback.current.review.reviewedAt} /></footer></blockquote>
+                : <p>Chưa có nhận xét cho bản hiện tại.</p>}
+              <details><summary>Đọc nội dung báo cáo hiện tại</summary><ProjectionView projection={feedback.current.projection} label="Nội dung báo cáo hiện tại" /></details></article>}
             {feedback.current?.state === 'DRAFT' && <><label className="dataflow-check"><input type="checkbox" checked={consent}
               disabled={!!busy || !canUpdate || pendingCommand} onChange={event => setConsent(event.target.checked)} />Tôi đồng ý cập nhật đúng bản nháp đã liên kết bằng bản xác nhận mới.</label>
               <button type="button" disabled={!!busy || !consent || !canUpdate || !snapshot || stale || snapshot.snapshotKind !== 'REPORT_READY' || confirmUncertain || pendingCommand}
                 onClick={() => sendDraft('UPDATE_DRAFT')}>Cập nhật bản nháp</button>
               {!canUpdate && <p>Chưa đủ bằng chứng bản nháp còn khớp nội dung và thứ tự tệp đã chuyển. Mở UTBridora hoặc đối soát lại.</p>}</>}
-            <details><summary>Lịch sử revision native</summary>{revisions.map(row => <article key={revisionKey(row)}>
-              <h4>Revision {row.revisionNo} · {statusLabel[row.state]} · phiên bản {row.entityVersion}</h4>
+            <details><summary>Lịch sử các bản báo cáo</summary>{revisions.map(row => <article key={revisionKey(row)}>
+              <h4>Bản {row.revisionNo} · {statusLabel[row.state]}</h4>
               <p>{row.review ? 'Nhận xét: ' + row.review.comment : 'Chưa có nhận xét ở phiên bản này.'}</p></article>)}
-              {feedback.nextBeforeRevisionNo && <button type="button" disabled={!!busy} onClick={() => refreshFeedback(command, feedback.nextBeforeRevisionNo!)}>Đọc revision cũ hơn</button>}</details>
+              {feedback.nextBeforeRevisionNo && <button type="button" disabled={!!busy} onClick={() => refreshFeedback(command, feedback.nextBeforeRevisionNo!)}>Đọc bản cũ hơn</button>}</details>
           </> : <p>Chưa đọc phản hồi hiện hành. Chọn Cập nhật phản hồi.</p>}
         </section>
-        <section className="dataflow-feedback"><h3>Lệnh chuyển và phục hồi</h3>
+        <details className="dataflow-feedback dataflow-recovery" open={pendingCommand || undefined}><summary>Đối soát kết quả chuyển</summary>
           {!!commands.length && <label>Lệnh tại máy chủ<select value={command?.commandId ?? ''} disabled={!!busy}
             onChange={event => { setSelectedCommand(event.target.value); setFeedback(null); setConsent(false); }}>
             {commands.map((item, index) => <option key={item.commandId} value={item.commandId}>Lệnh {index + 1} · {item.action === 'CREATE' ? 'Tạo bản nháp' : 'Cập nhật bản nháp'} · bản xác nhận {item.snapshotVersion} · lượt {item.dispatchAttempt}</option>)}
@@ -307,7 +311,7 @@ export function DataflowWorkspace({ scope, context, displayName, onDirty }: {
             onClick={() => refreshFeedback(command)}>Đối soát lệnh cũ</button>
             {command && <button type="button" disabled={!!busy || !retryBinding(command, feedback)} onClick={() => sendDraft(command.action, command)}>Gửi lại đúng lệnh đã đối soát</button>}</div>
           {feedback?.recovery && <p>{feedback.recovery.retryEligible ? 'Máy chủ cho phép thử lại đúng lệnh trong giới hạn còn lại.' : 'Chỉ đối soát và đọc trạng thái; chưa được gửi lại lệnh.'}</p>}
-        </section>
+        </details>
         <details><summary>Lịch sử bản xác nhận</summary>{overview.history.map(item => <p key={item.snapshotId}>Bản {item.snapshotVersion} · {
           item.snapshotKind === 'REPORT_READY' ? 'Có nội dung báo cáo' : 'Chỉ lưu quyết định'} · <Timestamp value={item.confirmedAt} />
           <button type="button" className="secondary" disabled={!!busy || dirty || confirmUncertain} onClick={() => {

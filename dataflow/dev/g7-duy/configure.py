@@ -45,6 +45,8 @@ def configure() -> None:
         'app.t3.week3.http.enabled': 'true', 'app.dataflow.g5.backend': 'https://dataflow:19462',
         'app.dataflow.g5.credential-file': '/run/g7/native/gateway-token',
         'app.dataflow.g4.state': '/g7/native-state', 'app.ai.external-llm-enabled': 'false',
+        # Existing shell capabilities on this isolated DEV; no production defaults changed.
+        'app.collaboration.enabled': 'true', 'app.partner-directory.enabled': 'true',
         'app.cooperation.tax-verification.automatic.enabled': 'false', 'app.cooperation.tax-verification.mode': 'live',
         'app.cooperation.tax-verification.live.app-id': '', 'app.cooperation.tax-verification.live.app-secret': '',
         'app.cooperation.signature-verification.mode': 'off', 'app.onboarding.import-worker-enabled': 'false',

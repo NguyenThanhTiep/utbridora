@@ -7,6 +7,7 @@ import { createHash, X509Certificate } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRedactor } from './redact.mjs';
+import { createBrowserObserver } from './browser-observer.mjs';
 
 const root = fs.realpathSync(fileURLToPath(new URL('../../../', import.meta.url)));
 const require = createRequire(path.join(root, 'web-demo/package.json'));
@@ -31,7 +32,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -57,8 +58,9 @@ async function restoreDataflow() {
 }
 const secrets = Object.values(credentials).filter(value => typeof value === 'string');
 const scrub = createRedactor(secrets);
+const observer=createBrowserObserver({directory:process.env.G7_R2_EVIDENCE,mode,attempt,sourceCommit:intent.commit,scriptSha256:ownHash,scrub});
 function save() { fs.writeFileSync(path.join(run, `browser-${mode}-${attempt}.json`), JSON.stringify(evidence, null, 2)); }
-function step(name, details = {}) { evidence.steps.push({ at: new Date().toISOString(), name, ...details }); save(); }
+function step(name, details = {}) { observer?.phase(name);evidence.steps.push({ at: new Date().toISOString(), name, ...details }); save(); }
 function checkLiveTls() {
   return new Promise((resolve, reject) => {
     const request = https.get(base + '/', { ca: caBytes, rejectUnauthorized: true }, response => {
@@ -78,6 +80,7 @@ async function pageFor(role = 'student') {
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: false });
   const page = await context.newPage();
   lastPage = page;
+  await observer?.watch(page,role);
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     const privateCall = url.pathname.startsWith('/internal/');
@@ -130,6 +133,10 @@ async function dataflowPage(page) {
 async function evidenceTab(page) {
   await page.getByRole('navigation', { name: 'Các vùng DataFlow' }).getByRole('button', { name: 'Đối soát minh chứng', exact: true }).click();
 }
+async function recoveryPanel(page) {
+  const panel = page.locator('details.dataflow-recovery');
+  if (await panel.count() && !await panel.evaluate(node => node.open)) await panel.locator('summary').click();
+}
 async function idle(page) {
   await expect(page.getByRole('button', { name: 'Làm mới dữ liệu', exact: true })).toBeEnabled({ timeout: 35000 });
 }
@@ -147,6 +154,9 @@ async function readNativeReport(page, delivered) {
 async function decision(page, workRef, action, reason, status = 'IN_PROGRESS') {
   await page.getByRole('button', { name: 'Quyết định · ' + workRef, exact: true }).click();
   const drawer = page.getByRole('dialog');
+  await drawer.waitFor({state:'visible'});
+  await drawer.getByLabel('Thao tác quyết định').selectOption(action === 'Giải quyết mâu thuẫn' ? 'resolve' : 'selection');
+  await observer?.capturePair('decision-'+workRef+'-'+status,page);
   await drawer.getByLabel('Lý do quyết định', { exact: true }).fill(reason);
   if (action === 'Giải quyết mâu thuẫn') await drawer.getByLabel('Trạng thái được chọn').selectOption(status);
   await drawer.getByRole('button', { name: action, exact: true }).click();
@@ -162,6 +172,7 @@ async function previewConfirm(page, workCount = 5, evidenceCount = 10) {
   assert.equal(preview.projection.evidenceFileIds.length, 0);
   if (workCount === 5) assert(!preview.projection.completedWork.includes('UTH-47'));
   step('REAL_PREVIEW', { selectedWorks: preview.selectedWorkCount, selectedEvidence: preview.selectedEvidenceCount, nativeAttachments: 0 });
+  await observer?.capturePair('preview-'+workCount+'-'+evidenceCount,page);
   await page.getByLabel('Tôi đã kiểm tra nội dung xem trước và muốn lưu bản xác nhận.').check();
   const confirmationResponse = page.waitForResponse(value => new URL(value.url()).pathname === '/api/v1/dataflow/confirmations' && value.request().postDataJSON()?.mode === 'CONFIRM');
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
@@ -176,8 +187,8 @@ async function rehearse() {
   const started=Date.now();step('AUTO_REHEARSAL_START',{manualRehearsal:'PENDING',artificialWaits:false});
   const student=await pageFor();const page=student.page;
   const initial=await dataflowPage(page);assert.equal(initial.commands.length,0);assert.equal(initial.history.length,0,'Fresh rehearsal scope required');
-  const shot=async name=>page.screenshot({path:path.join(run,'rehearsal-'+name+'-'+attempt+'.png'),fullPage:true});
-  await shot('overview');await evidenceTab(page);
+  const shot=async name=>{await observer?.capturePair(name,page,{fullPage:true});await page.screenshot({path:path.join(run,'rehearsal-'+name+'-'+attempt+'.png'),fullPage:true});};
+  await shot('overview');await evidenceTab(page);await observer?.capturePair('evidence-tables',page);
   await decision(page,'UTH-42','Giải quyết mâu thuẫn','Đã rà soát hai nguồn; công việc đang tiếp tục.','IN_PROGRESS');
   await decision(page,'UTH-47','Loại khỏi báo cáo','Phần khảo sát mở rộng chưa đưa vào báo cáo tuần.');
   await previewConfirm(page);await idle(page);await shot('confirmed');
@@ -188,6 +199,7 @@ async function rehearse() {
   await readNativeReport(page,created);step('AUTO_CREATE',{reportId:created.receipt.reportId,version:created.receipt.entityVersion});
   await page.getByRole('link',{name:'Mở UTBridora',exact:true}).click();await expect(page).toHaveURL(base+'/thuc-tap/bao-cao-danh-gia');
   await page.getByRole('button',{name:'Nộp báo cáo tuần',exact:true}).waitFor();
+  await observer?.capturePair('native-student-form',page,{fullPage:true});
   await dataflowPage(page);await evidenceTab(page);
   await decision(page,'UTH-42','Giải quyết mâu thuẫn','Đã hoàn tất và kiểm tra phần đăng nhập sau lần chuyển đầu.','DONE');
   await previewConfirm(page);await idle(page);
@@ -205,6 +217,7 @@ async function rehearse() {
   const mentor=await pageFor('mentor');
   await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).click();
   await mentor.page.locator('.wr-student-picker button').click();await mentor.page.locator('.wr-week-list button').click();
+  await mentor.page.getByLabel('Nhận xét báo cáo',{exact:true}).waitFor();await observer?.capturePair('native-mentor-form',mentor.page,{fullPage:true});
   await mentor.page.getByLabel('Nhận xét báo cáo',{exact:true}).fill('Đã đối chiếu nội dung và minh chứng; tiến độ phù hợp, tiếp tục phần kiểm thử tuần tới.');
   write=mentor.page.waitForResponse(r=>r.request().method()==='POST'&&/\/reports\/[^/]+\/reviews$/.test(new URL(r.url()).pathname));
   await mentor.page.getByRole('button',{name:'Gửi nhận xét báo cáo',exact:true}).click();assert.equal((await write).status(),200);step('AUTO_NATIVE_MENTOR_REVIEW');
@@ -259,8 +272,53 @@ try {
     console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));await browser.close();browser=null;process.exit(0);
   }
   browser = await chromium.launch({ headless: mode !== 'demo', args: ['--ignore-certificate-errors-spki-list=' + pin] });
+  if(mode==='shell-only') {
+    const student=await pageFor();await student.page.goto(base+'/thuc-tap/bao-cao-danh-gia');
+    await student.page.getByRole('heading',{name:'Báo cáo tuần',exact:true}).first().waitFor();await observer?.capturePair('shell-student-report',student.page);
+    const mentor=await pageFor('mentor');await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);
+    await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).waitFor();await observer?.capturePair('shell-mentor-case',mentor.page);
+    evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await browser.close();browser=null;process.exit(0);
+  }
+  if(mode==='drawer-contract') {
+    const {page}=await pageFor();const initial=await dataflowPage(page);
+    for(const width of [1366,1920]) {
+      await page.setViewportSize({width,height:width===1366?768:1080});await evidenceTab(page);
+      const opener=page.getByRole('button',{name:'Quyết định · UTH-42',exact:true});await opener.click();
+      const drawer=page.getByRole('dialog');await drawer.waitFor({state:'visible'});
+      await drawer.getByRole('button',{name:'Loại khỏi báo cáo',exact:true}).click();
+      await expect(drawer.getByRole('alert')).toBeVisible();
+      const reason=drawer.getByLabel('Lý do quyết định',{exact:true});await expect(reason).toBeFocused();
+      await reason.fill('Lý do loại riêng, không dùng cho giải quyết mâu thuẫn.');
+      await drawer.getByLabel('Thao tác quyết định').selectOption('resolve');await expect(reason).toHaveValue('');
+      await reason.fill('Lý do đối soát riêng cho hai trạng thái.');
+      await drawer.getByLabel('Thao tác quyết định').selectOption('selection');await expect(reason).toHaveValue('Lý do loại riêng, không dùng cho giải quyết mâu thuẫn.');
+      await drawer.getByLabel('Thao tác quyết định').selectOption('resolve');await expect(reason).toHaveValue('Lý do đối soát riêng cho hai trạng thái.');
+      const layout=await drawer.evaluate(node=>{const rect=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};};return {viewport:innerHeight,pageY:scrollY,dialog:rect(node),head:rect(node.querySelector('header')),foot:rect(node.querySelector('footer')),textareas:node.querySelectorAll('textarea').length};});
+      assert.equal(layout.textareas,1);assert(layout.head.top>=0&&layout.foot.bottom<=layout.viewport+1,'Drawer header/footer must fit actual viewport');
+      await observer?.capture('drawer-reasons-'+width,page);
+      await drawer.getByRole('button',{name:'Giải quyết mâu thuẫn',exact:true}).click();assert.equal(await page.evaluate(()=>scrollY),layout.pageY,'Short decision must not scroll the background page');
+      page.once('dialog',dialog=>dialog.accept());await page.keyboard.press('Escape');await expect(drawer).toHaveCount(0);await expect(opener).toBeFocused();
+      page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Bỏ đề xuất',exact:true}).click();
+      step('DRAWER_SEPARATE_REASONS_ERROR_FOCUS_VIEWPORT_AND_ESCAPE',{width,...layout});
+    }
+    const after=await overview(page);assert.equal(after.commands.length,initial.commands.length);assert.equal(after.history.length,initial.history.length);
+    evidence.status='PASS_SCOPED_DRAWER_NO_PERSISTENCE';observer?.finish(evidence.status,evidence);save();await browser.close();browser=null;process.exit(0);
+  }
+  if(mode==='visual-survey') {
+    const {page}=await pageFor();const initial=await dataflowPage(page);assert.equal(initial.commands.length,0);assert.equal(initial.history.length,0);
+    await observer?.capturePair('survey-overview',page,{fullPage:true});await evidenceTab(page);await observer?.capturePair('survey-evidence',page,{fullPage:true});
+    await decision(page,'UTH-42','Giải quyết mâu thuẫn','Đối chiếu hai nguồn cho lượt kiểm giao diện.','IN_PROGRESS');
+    await decision(page,'UTH-47','Loại khỏi báo cáo','Mục khảo sát được loại trong đề xuất kiểm giao diện.');
+    await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+    const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/confirmations'&&r.request().postDataJSON()?.mode==='PREVIEW');
+    await page.getByRole('button',{name:'Xem trước',exact:true}).click();assert.equal((await response).status(),200);await idle(page);
+    await observer?.capturePair('survey-preview-consent',page,{fullPage:true});
+    page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Bỏ đề xuất',exact:true}).click();
+    const after=await overview(page);assert.equal(after.commands.length,0);assert.equal(after.history.length,0);
+    evidence.status='PASS_SCOPED_VISUAL_SURVEY_NO_CONFIRM_OR_HANDOFF';observer?.finish(evidence.status,evidence);save();await browser.close();browser=null;process.exit(0);
+  }
   if(mode==='rehearse'){
-    await rehearse();evidence.status='PASS_SCOPED_AUTO_REHEARSAL';save();
+    await rehearse();evidence.status='PASS_SCOPED_AUTO_REHEARSAL';save();observer?.finish(evidence.status,evidence);
     console.log(JSON.stringify({mode,result:evidence.status,seconds:evidence.autoRehearsalSeconds,evidence:`browser-${mode}-${attempt}.json`}));
     await browser.close();browser=null;process.exit(0);
   }
@@ -402,7 +460,7 @@ try {
         await secondary.page.getByRole('button',{name:'Làm mới dữ liệu',exact:true}).click();assert.equal((await read).status(),200);await idle(secondary.page);
         await secondary.page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
         const unknown=secondary.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');
-        await secondary.page.getByRole('button',{name:'Đối soát lệnh cũ',exact:true}).click();
+        await recoveryPanel(secondary.page);await secondary.page.getByRole('button',{name:'Đối soát lệnh cũ',exact:true}).click();
         const response=await unknown;assert.equal(response.status(),202);const body=await response.json();assert.equal(body.commitOutcome,'UNVERIFIED');
         await idle(secondary.page);await expect(secondary.page.getByRole('button',{name:'Gửi lại đúng lệnh đã đối soát',exact:true})).toBeDisabled();
         step('REAL_REFRESH_202_UNKNOWN_FENCED_READ_NO_RETRY',{commitOutcome:body.commitOutcome,reason:body.recovery?.reasonCode});
@@ -416,7 +474,7 @@ try {
       await idle(page);await expect(page.getByText(/đã nhận bản nháp\. Đang cập nhật trạng thái/)).toBeVisible();
       await restoreDataflow();
       const reconciled=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');
-      await page.getByRole('button',{name:'Đối soát lệnh cũ',exact:true}).click();const recovered=await reconciled;assert.equal(recovered.status(),200);
+      await recoveryPanel(page);await page.getByRole('button',{name:'Đối soát lệnh cũ',exact:true}).click();const recovered=await reconciled;assert.equal(recovered.status(),200);
       const observation=await recovered.json();assert.equal(observation.commitOutcome,'COMMITTED');assert.equal(observation.current.reportId,body.reportId);
       await idle(page);const final=await overview(page);assert.equal(final.commands.length,1);
       step('REAL_202_RECONCILED_WITH_ONE_COMMAND_ONE_REPORT',{reportId:body.reportId,commandId:binding.commandId});await secondary.context.close();
@@ -552,7 +610,7 @@ try {
       assert.equal(current.commands.length, 1); assert.equal(current.commands[0].commandId, binding.commandId);
       await reopened.page.getByRole('navigation', { name: 'Các vùng DataFlow' }).getByRole('button', { name: 'Báo cáo tuần', exact: true }).click();
       const observed = reopened.page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/dataflow/refresh');
-      await reopened.page.getByRole('button', { name: 'Đối soát lệnh cũ', exact: true }).click();
+      await recoveryPanel(reopened.page);await reopened.page.getByRole('button', { name: 'Đối soát lệnh cũ', exact: true }).click();
       const refreshed = await observed; assert.equal(refreshed.status(), 200); const observation = await refreshed.json();
       assert.equal(observation.commitOutcome, 'COMMITTED'); assert.equal(observation.current.reportId, delivered.receipt.reportId);
       await idle(reopened.page);
@@ -583,11 +641,13 @@ try {
       await evidenceTab(page);
       await decision(page, 'UTH-42', 'Giải quyết mâu thuẫn', 'Đã rà soát tiến độ hoàn tất từ hai nguồn.', 'DONE');
       await decision(page, 'UTH-47', 'Loại khỏi báo cáo', 'Tách công việc mở rộng để kiểm chứng khôi phục sau đó.');
+      await page.getByRole('button', { name: /^Minh chứng \(/ }).click();
       await page.getByRole('region', { name: 'Danh sách minh chứng', exact: true }).getByRole('row').filter({ hasText: 'UTH-43' }).first().getByRole('button').click();
       const drawer = page.getByRole('dialog');
+      await drawer.getByLabel('Thao tác quyết định').selectOption('link');
       await drawer.getByLabel('Lý do quyết định', { exact: true }).fill('Đối chiếu và xác lập liên kết thủ công trong cùng hồ sơ.');
       await drawer.getByRole('combobox', { name: /^Công việc đích/ }).selectOption(value.works.find(item => item.workRef === 'UTH-43').workId);
-      await drawer.getByRole('button', { name: 'Link thủ công', exact: true }).click();
+      await drawer.getByRole('button', { name: 'Liên kết công việc', exact: true }).click();
       await drawer.getByRole('button', { name: 'Đóng chi tiết', exact: true }).click();
       await previewConfirm(page); await idle(page);
       step('REAL_UI_MANUAL_LINK_RESOLVE_EXCLUDE_CONFIRMED');
@@ -669,6 +729,7 @@ try {
           const opener = page.getByRole('button', { name: 'Quyết định · UTH-42', exact: true });
           await opener.focus(); await page.keyboard.press('Enter');
           const dialog = page.getByRole('dialog'); await expect(dialog).toBeVisible();
+          await dialog.getByLabel('Thao tác quyết định').selectOption('resolve');
           await dialog.getByRole('button', { name: 'Giải quyết mâu thuẫn', exact: true }).click();
           await expect(dialog.getByRole('alert')).toBeVisible();
           await expect(dialog.getByLabel('Lý do quyết định', { exact: true })).toBeFocused();
@@ -778,5 +839,5 @@ try {
   process.exitCode = 1;
 } finally {
   try { await restoreDataflow(); } catch (error) { evidence.cleanupFailure = scrub(error.message); process.exitCode = 1; }
-  if (browser) await browser.close(); save();
+  observer?.phase('TEARDOWN');if (browser) await browser.close(); save();observer?.finish(evidence.status,evidence);
 }

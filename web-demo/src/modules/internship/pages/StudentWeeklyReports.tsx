@@ -197,7 +197,9 @@ function StudentReportEditor({reportId,listedVersion,caseId,contextId,denied,rev
 }
 
 function StudentReportFields({work,issue,plan,setWork,setIssue,setPlan}:{work:string;issue:string;plan:string;setWork:(s:string)=>void;setIssue:(s:string)=>void;setPlan:(s:string)=>void}) {
-  return <div className="swr-fields">{[['work','Việc đã làm',work,setWork,10000,'Ghi việc đã thực hiện và kết quả cụ thể.'],['issue','Khó khăn',issue,setIssue,5000,'Nêu vướng mắc cần Mentor hỗ trợ (nếu có).'],['plan','Kế hoạch tiếp theo',plan,setPlan,5000,'Ghi công việc dự kiến và kết quả mong muốn.']].map(([id,label,text,change,max,hint])=><div key={String(id)} className={'swr-field swr-field-'+id}>
+  const [section,setSection]=useState('work');
+  return <><div className="swr-content-sections" aria-label="Phần nội dung cần sửa">{[['work','Việc đã làm'],['issue','Khó khăn'],['plan','Kế hoạch tiếp theo']].map(([key,label])=><button key={key} type="button" className="secondary" aria-pressed={section===key} onClick={()=>setSection(key)}>{label}</button>)}</div>
+  <div className="swr-fields">{[['work','Việc đã làm',work,setWork,10000,'Ghi việc đã thực hiện và kết quả cụ thể.'],['issue','Khó khăn',issue,setIssue,5000,'Nêu vướng mắc cần Mentor hỗ trợ (nếu có).'],['plan','Kế hoạch tiếp theo',plan,setPlan,5000,'Ghi công việc dự kiến và kết quả mong muốn.']].filter(([id])=>id===section).map(([id,label,text,change,max,hint])=><div key={String(id)} className={'swr-field swr-field-'+id}>
     <label htmlFor={'swr-input-'+id}>{String(label)}</label><small id={'swr-hint-'+id}>{String(hint)}</small><textarea id={'swr-input-'+id} required={id!=='issue'} aria-describedby={'swr-hint-'+id} rows={id==='work'?5:4} value={String(text)} onChange={e=>(change as (s:string)=>void)(e.target.value)}/><small className="swr-counter" aria-live="off">{[...String(text)].length.toLocaleString('vi-VN')} / {Number(max).toLocaleString('vi-VN')} ký tự</small>
-  </div>)}</div>;
+  </div>)}</div></>;
 }

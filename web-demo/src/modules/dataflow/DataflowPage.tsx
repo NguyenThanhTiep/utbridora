@@ -29,10 +29,8 @@ function AuthorizedDataflow({ me }: { me: Me }) {
     if (!dirty || window.confirm('Lựa chọn chưa xác nhận sẽ mất khi đổi phạm vi. Tiếp tục?')) { setDirty(false); action(); }
   };
   return <div className="stack dataflow-shell" data-draft-ignore>
-    <header className="panel dataflow-panel">
-      <div className="dataflow-panel-head"><div><p className="dataflow-kicker">Minh chứng thực tập</p>
-        <h2>DataFlow</h2><p className="dataflow-muted">Đối soát hai nguồn, xác nhận nội dung và chuyển báo cáo tuần.</p></div>
-        <span className="dataflow-badge">Không gian sinh viên</span></div>
+    <header className="panel dataflow-panel dataflow-toolbar">
+      <div><h2>DataFlow</h2><p className="dataflow-muted">Minh chứng → bản nháp báo cáo tuần</p></div>
       <div className="dataflow-context-controls">
         <label>Hồ sơ thực tập<select value={selectedCase?.caseId ?? ''} disabled={closed || !choices.length}
           onChange={event => change(() => setSelected(event.target.value))}>
@@ -52,7 +50,7 @@ function AuthorizedDataflow({ me }: { me: Me }) {
       : cases.items === null ? <LoadingState label="Đang đọc hồ sơ thực tập của bạn…" />
       : !choices.length ? <EmptyState title="Chưa có hồ sơ đang thực tập" description="DataFlow sử dụng hồ sơ thực tập hiện hành do UTBridora cấp quyền." />
       : selectedCase && isMonday(week) ? <DataflowWorkspace key={me.userId + ':' + selectedCase.caseId + ':' + week}
-        scope={{ caseId: selectedCase.caseId, weekStart: week }} context={selectedCase} displayName={me.displayName} onDirty={setDirty} />
+        scope={{ caseId: selectedCase.caseId, weekStart: week }} onDirty={setDirty} />
       : <EmptyState title="Chọn hồ sơ và tuần" description="Chỉ các hồ sơ của chính bạn được sử dụng trong DataFlow." />}
   </div>;
 }

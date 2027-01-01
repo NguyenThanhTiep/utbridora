@@ -78,3 +78,13 @@
 #root#root .swr-tab-content {max-height:calc(100dvh - 570px);overflow:auto;overscroll-behavior:contain;padding-right:5px}
 @media(max-width:999px){#root#root .wr-student-shell>.wr-topbar>.wr-select-wrap{grid-template-columns:1fr;gap:6px;box-sizing:border-box}}
 @media(max-width:999px){#root#root .swr-layout{grid-template-columns:1fr}#root#root .swr-sidebar{position:static}#root#root .swr-week-list{max-height:220px}#root#root .swr-fields{grid-template-columns:1fr}#root#root .swr-tabs,#root#root .swr-action-bar,#root#root .swr-report-head,#root#root .swr-file{flex-wrap:wrap}}
+
+/* R2: choose one field at a time; all values stay in the existing editor state. */
+#root#root .swr-content-sections {display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+#root#root .swr-content-sections button {color:#234656;background:white;border:1px solid #b8c9d1;font-size:14px}
+#root#root .swr-content-sections button[aria-pressed=true] {background:#097b69;color:white;border-color:#097b69}
+#root#root .swr-fields {grid-template-columns:minmax(0,1fr)}
+#root#root .swr-field textarea {min-height:10rem;max-height:24rem;font-size:15px;color:#142f40}
+#root#root .swr-field>small {color:#526171}
+#root#root .swr-report-head {padding-bottom:12px;margin-bottom:12px}
+#root#root .swr-tab-content {min-height:0}

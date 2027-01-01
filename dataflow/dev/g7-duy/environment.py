@@ -58,7 +58,7 @@ def prepare() -> None:
     scopes = []
     monday = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).date()
     monday -= dt.timedelta(days=monday.weekday())
-    labels=['REHEARSAL','DEMO_INPUT','NEGATIVE']+(['ACK_REHEARSAL','PENDING_REHEARSAL'] if intent.get('testFixtures') else [])
+    labels=['REHEARSAL','DEMO_INPUT','NEGATIVE']+(['ACK_REHEARSAL','PENDING_REHEARSAL','REHEARSAL_1920'] if intent.get('testFixtures') else [])
     for label in labels:
         value = {key: str(uuid.uuid4()) for key in ['root', 'subject', 'caseId', 'term', 'school', 'enterprise',
             'journal', 'task', 'placement', 'mentor', 'coordinator', 'schoolOfficer', 'cohort', 'group',

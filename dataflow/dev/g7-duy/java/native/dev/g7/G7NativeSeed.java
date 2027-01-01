@@ -68,6 +68,11 @@ public final class G7NativeSeed {
         jdbc.update("INSERT INTO school_delegation_permissions(assignment_id,permission_code) VALUES (?,?)",s(p,"delegation"),"t3:coordinator:confirm");
         jdbc.update("INSERT INTO enterprise_verifications(id,enterprise_org_id,school_org_id,state,submission_no,registration_code,registered_name,address,contact_name,contact_email,contact_phone,evidence_file_ids_json,missing_fields_json,decision_ref,submitter_id,submitted_at,reviewer_id,reviewed_at,version,created_at,updated_at) VALUES (?,?,?,'APPROVED',1,'G7_SYNTHETIC','G7 training company','Synthetic local address','Synthetic coordinator','g7@example.invalid','0900000000',JSON_ARRAY(),JSON_ARRAY(),'G7_DUY_SYNTHETIC_INPUT',?,UTC_TIMESTAMP(6),?,UTC_TIMESTAMP(6),1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
             s(p,"verification"),enterprise,school,s(p,"coordinator"),s(p,"schoolOfficer"));
+        String roster=id();
+        jdbc.update("INSERT INTO student_rosters(id,school_org_id,student_code,user_id,full_name,email,major_code,term_code,created_at) VALUES (?,?,?,?,?,?,'G7_SYNTHETIC',?,UTC_TIMESTAMP(6))",
+            roster,school,"G7-"+label,subject,"Sinh viên thực hành · "+label,s(p,"studentEmail"),"G7-"+label);
+        jdbc.update("INSERT INTO student_term_eligibilities(id,student_roster_id,term_code,user_id,school_org_id,term_id,approved_by,approved_at,reason_code,school_approved,created_at) VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(6),'G7_DUY_SYNTHETIC_INPUT',true,UTC_TIMESTAMP(6))",
+            id(),roster,"G7-"+label,subject,school,term,s(p,"schoolOfficer"));
         assignment(p,"coordinatorAssignment","COORDINATOR",s(p,"coordinator"),s(p,"schoolOfficer"),null,s(p,"delegation"),null);
         assignment(p,"hrAssignment","HR",s(p,"hr"),s(p,"coordinator"),s(p,"coordinatorAssignment"),null,null);
         jdbc.update("INSERT INTO placements(id,student_user_id,school_org_id,enterprise_org_id,term_id,demand_id,cooperation_id,proposal_item_id,state,version,effective_at,start_date,end_date,approved_at,decision_ref) VALUES (?,?,?,?,?,?,?,?,'ACTIVE',2,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 7 DAY),?,?,DATE_SUB(UTC_TIMESTAMP(6),INTERVAL 8 DAY),'G7_DUY_SYNTHETIC_INPUT')",

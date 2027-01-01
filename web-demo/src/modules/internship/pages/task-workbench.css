@@ -2177,3 +2177,12 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* G7 R2 integration: long report content scrolls in a named, keyboard reachable reader. */
+#root#root .wr-report-reader {max-height:32rem;overflow:auto;overscroll-behavior:contain;min-width:0}
+#root#root .wr-report-reader:focus-visible {outline:3px solid #075c4c;outline-offset:3px}
+#root#root .wr-detail-card:has(.wr-mentor-form) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:16px;align-items:start}
+#root#root .wr-detail-card:has(.wr-mentor-form)>:is(header,.wr-meta-strip,.weekly-report-share,.wr-review-box,[role=alert],[role=status]) {grid-column:1/-1}
+#root#root .wr-detail-card .wr-mentor-form {margin:0;min-width:0}
+#root#root .wr-detail-card .wr-mentor-form fieldset {min-width:0;margin:0}
+#root#root .wr-detail-card .wr-mentor-form textarea {box-sizing:border-box;width:100%;min-height:10rem;font-size:15px;line-height:1.6;resize:vertical}

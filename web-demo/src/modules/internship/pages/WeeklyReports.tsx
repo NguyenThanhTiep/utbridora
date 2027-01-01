@@ -434,7 +434,7 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
     && ['application/pdf', 'image/png', 'image/jpeg'].includes(upload.type);
 
   const reportText = view && (
-    <div className="wr-content-cards">
+    <div className="wr-content-cards wr-report-reader" role="region" aria-label="Nội dung báo cáo để đối chiếu" tabIndex={0}>
       <div className="wr-section-card" data-tone="work">
         <span className="wr-section-card__label">Việc đã làm</span>
         <p className="t3-preserve-text">{view.completedWork}</p>
