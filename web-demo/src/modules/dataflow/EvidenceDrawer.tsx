@@ -18,8 +18,17 @@ export function EvidenceDrawer({ evidence, work, overview, plan, onPlan, onClose
   const actionLabel = action === 'selection' ? excluded ? 'Khôi phục lựa chọn' : 'Loại khỏi báo cáo' : action === 'link' ? 'Liên kết công việc' : 'Giải quyết mâu thuẫn';
   useEffect(() => {
     const opener=returnFocus, previous=document.body.style.overflow;
-    dialog.current?.showModal(); document.body.style.overflow='hidden';
-    return () => {document.body.style.overflow=previous;if(opener?.isConnected)opener.focus({preventScroll:true});};
+    const fitViewport=()=>{
+      const value=getComputedStyle(document.documentElement).zoom;
+      const parsed=value.endsWith('%')?parseFloat(value)/100:parseFloat(value);
+      const scale=Number.isFinite(parsed)&&parsed>0?parsed:1;
+      // Bound the modal in layout units; text keeps the user's existing CSS/browser zoom.
+      dialog.current?.style.setProperty('--dataflow-visible-height',`${window.innerHeight/scale}px`);
+    };
+    dialog.current?.showModal();fitViewport();document.body.style.overflow='hidden';
+    window.addEventListener('resize',fitViewport);window.visualViewport?.addEventListener('resize',fitViewport);
+    return () => {window.removeEventListener('resize',fitViewport);window.visualViewport?.removeEventListener('resize',fitViewport);
+      document.body.style.overflow=previous;if(opener?.isConnected)opener.focus({preventScroll:true});};
   },[]);
   function close() {if(!disabled&&(!Object.values(reasons).some(value=>value.trim())||window.confirm('Bỏ nội dung quyết định chưa thêm vào đề xuất?')))onClose();}
   function apply() {

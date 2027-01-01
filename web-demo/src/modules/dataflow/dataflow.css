@@ -60,7 +60,7 @@
 .dataflow-shell summary,.dataflow-drawer summary {cursor:pointer;color:#075c4c;font-weight:600}
 .dataflow-shell blockquote,.dataflow-drawer blockquote {white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;padding:12px;background:#f3f7f8}
 .dataflow-native-link {color:#075c4c;font-weight:650;text-underline-offset:3px;padding:8px}
-.dataflow-drawer {box-sizing:border-box;margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(42rem,85vw);max-width:100%;border:0;padding:0;color:#142f40;background:white;overflow:visible}
+.dataflow-drawer {box-sizing:border-box;margin:0 0 0 auto;height:var(--dataflow-visible-height,100dvh);max-height:var(--dataflow-visible-height,100dvh);width:min(42rem,85vw);max-width:100%;border:0;padding:0;color:#142f40;background:white;overflow:visible}
 .dataflow-drawer[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .dataflow-drawer::backdrop {background:rgb(20 47 64 / 40%)}
 .dataflow-drawer-head {display:flex;justify-content:space-between;align-items:start;gap:16px;padding:18px 24px;border-bottom:1px solid #cfdae0}
