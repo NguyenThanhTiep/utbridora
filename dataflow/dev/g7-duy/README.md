@@ -8,6 +8,6 @@ Profilehữu hạn mới: credential24h/lease48h/anchor7d/cert14d/CA30d tính t�
 
 `-ColdBuild` dùng no-cache vàcacheMaven namespace mới để kiểmkhôngnhờcachecũ. `-TestFixtures` chỉ cho projectkiểmriêng: thêmACK/PENDINGscopes vàopt-inprobeG6cósẵn cóboundedpause trên đúngcommand/pendingcase; defaultdemo khôngbậtprobebean hoặcmountcontrol. KhôngthêmAPI/writer/ledgerpolicy. `browser.mjs rehearse` tựchạyliềnmạch qua2backend/2DB/loginthật, đo thời giankỹthuật, khôngsleepđểđủ7phút. Manualrehearsal/QA ghiPENDINGđếnkhixácnhận.
 
-`package.py <thu_muc_moi>` xuấtimage-save+Gitbundlecommittedpublicsource/manifest/checksums; khôngruntime/private/volume/dump. Khôngpushimage/tar/registry/release. Chỉcommit/pushG7 vàDraftPRđúnghead/base theoC06, khôngmerge/deploy.
+`package.py <thu_muc_moi>` xuấtimage-save+Gitbundlecommittedpublicsource/manifest/checksums; khôngruntime/private/volume/dump. Khôngpushimage/tar/registry/release. Source chỉ commit/push khi có chỉ thị; báo cáo tiến độ, bàn giao và kết quả kiểm chứng chỉ lưu local trong thư mục bị Git ignore. Khôngmerge/deploy.
 
 Chỉdesktop1366/1920; mộtCodex; RAMR2 dưới5% chỉcảnhbáo, giữcap/serviceguards. G3/NiFi/G8–G10/AIprovider khôngthuộcscope. GateAthiếu nênfullGateC/G7chưaPASS; G7-PRE-C02metadata vẫnhoãn.
