@@ -15,6 +15,7 @@ def output(args):return subprocess.check_output([str(a) for a in args],text=True
 
 def doctor():
     no_links(ROOT)
+    if sys.version_info<(3,11):raise RuntimeError('Python3.11+ required; see local-tools.ps1')
     for name in ['git','docker']:
         if not shutil.which(name):raise RuntimeError(name+' required on PATH')
     context=output(['docker','context','show'])
@@ -174,11 +175,13 @@ def browser(mode):
     if version<24:raise RuntimeError('Node24+ required; use local-tools.ps1')
     front=ROOT/'web-demo'
     if not (front/'node_modules/playwright/package.json').is_file():
+        print('Installing browser dependencies into this checkout; see browser-npm-ci.log',flush=True)
         npm='npm.cmd' if os.name=='nt' else 'npm'
         run_checked([npm,'ci','--ignore-scripts','--no-audit','--no-fund','--cache',current()[1]/'npm-cache'],current()[1]/'browser-npm-ci.log',front)
     cache=current()[1]/'browser-cache'
     os.environ['PLAYWRIGHT_BROWSERS_PATH']=str(cache)
     if not any(cache.glob('chromium-*')):
+        print('Downloading Chromium into this run only; see browser-install.log',flush=True)
         run_checked(['node',front/'node_modules/playwright/cli.js','install','chromium'],current()[1]/'browser-install.log')
     run_checked(['node',DEV/'browser.mjs',mode])
 

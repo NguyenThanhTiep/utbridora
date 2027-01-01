@@ -19,5 +19,5 @@ if($Images){$arguments+=@('--images',[IO.Path]::GetFullPath($Images))}
 if($Command -eq 'renew'){$arguments+=@('--kind',$Kind);if($Root){$arguments+=@('--root',$Root)};if($Purpose){$arguments+=@('--purpose',$Purpose)}}
 Push-Location -LiteralPath $repoRoot
 $launcherCode="import runpy,sys;from pathlib import Path;p=Path(sys.argv[1]);sys.path.insert(0,str(p.parent));sys.argv=sys.argv[1:];runpy.run_path(str(p),run_name='__main__')"
-try { & $pythonCommand.Source -c $launcherCode @arguments; if($LASTEXITCODE -ne 0){throw "G7 $Command failed; xem checkpoint/log local da loc."} }
+try { & $pythonCommand.Source -u -c $launcherCode @arguments; if($LASTEXITCODE -ne 0){throw "G7 $Command failed; xem checkpoint/log local da loc."} }
 finally { Pop-Location }
