@@ -1,0 +1,61 @@
+# G7 FINAL-R1 — kết quả và giới hạn, 01/01/2027
+
+Đây là kết quả mới của một Codex trên máy Duy, chỉ desktop. Hướng dẫn người nhận: [Owner Quick Start](G7_OWNER_QUICK_START.md). C01–C07 của FINAL-R1 cho phép đóng gói, commit G7, push thường và Draft PR; không merge hoặc deploy. G7-PRE-C02 về metadata vẫn hoãn.
+
+| Mục | Kết quả có bằng chứng | Giới hạn |
+|---|---|---|
+| SOURCE_COMPLETE | YES: UI, DEV, fixture, renewal, kiểm gói và tài liệu | Không đồng nghĩa hoàn tất mọi AC |
+| DEV_RUNTIME_VERIFIED | PASS_SCOPED: Native/Gateway, DF, hai MySQL, frontend HTTPS thật | Dữ liệu synthetic, không NiFi |
+| T001 | PARTIAL: context/tuần/2 nguồn/coverage/view/drawer | Metadata filename/excerpt/history phụ thuộc PRE-C02 |
+| T002 | PASS_SCOPED: 12 thao tác, CREATE/UPDATE có điều kiện, refresh/reconcile | Không nhận full ma trận AC/file-state |
+| T003 | PASS_SCOPED_LOCAL_FIXTURE_E2E | Full T003 và Gate C phụ thuộc Gate A/NiFi thật |
+| T004 | PARTIAL: Chromium, hai desktop, zoom trình duyệt thật, keyboard/contrast | Firefox và QA thủ công còn chờ |
+| T005 | PARTIAL: lỗi/quyền, stale CAS, lost ACK và 202 thật | 429 runtime và ma trận sâu còn giới hạn bên dưới |
+| UI_API_DEMO_READY | YES_SCOPED_WITH_KNOWN_SHELL_WARNINGS | Có API nền shell trả 404/503 |
+| AUTO_REHEARSAL | PASS_SCOPED, **104,238 giây**, không chèn chờ để đủ giờ | Thời gian tự động, không phải thời gian thuyết trình |
+| MANUAL_REHEARSAL / MANUAL_DESKTOP_QA | PENDING / PENDING | Không tự đánh dấu thay Duy |
+| CLEAN_SOURCE_INSTALL | PASS_SCOPED trên máy Duy, clone có dấu cách | Máy Windows thứ hai chưa kiểm |
+| OWNER_MACHINE_VERIFIED | NO | Chưa truy cập hoặc deploy máy chủ dự án |
+| G7_IMPLEMENTATION_COMPLETE / FULL_G7_ACCEPTANCE | NO / NO | AC còn mở và dependency chưa được nghiệm thu |
+| GATE_C | BLOCKED_GATE_A_NIFI | Không thay Gate A bằng fixture |
+
+## Nguồn, môi trường và cài sạch
+
+Mốc bàn giao là `31f129e69e739f1483acba1eeb09f8f86215aa06`. Clone kiểm gói bắt đầu tại candidate `fdb1dc6084b94e83296084cf592f3f9ad0905304`, build ba image tuần tự với no-cache và namespace Maven mới. Run kiểm là `g7-duy-20270101T050534Z-14c57b15`, hoàn tất setup lúc 05:14:00 UTC. Khoảng run-ID lúc 05:05:34 đến setup-ready là khoảng **506 giây**; riêng thời gian từ intent được ghi 05:06:07 đến ready là khoảng 473 giây. Tải dependency/browser và thời gian trình diễn được đo riêng.
+
+Không chép ignored/private/dependency từ worktree Duy. Hai DB, UUID, CA, key, credential, namespace, network và mount mới; Docker engine và base image công khai vẫn cùng máy Duy. Browser có npm/cache Chromium riêng. Các commit tiếp theo chỉ sửa helper/test/tài liệu; tất cả file trong manifest build context được hash lại và trùng bản đã build. Không tráo image của runtime Duy. Final code được kiểm qua clone sạch, không nhận đã kiểm máy chủ dự án hay offline.
+
+Lệnh `.ps1` trực tiếp bị ScriptsDisabled trên terminal mặc định của Duy. Wrapper `g7-demo.cmd` dùng RemoteSigned chỉ trong tiến trình con đã chạy thực: FRESH/build lạnh, start/resume, demo hai phiên hiển thị, status/renew/stop. Smoke tự đóng đúng browser sau khi hai vai trò đã đăng nhập; chạy demo bình thường giữ browser mở. Điều kiện host thật: Git/OpenSSL, Docker Linux amd64/Compose, PowerShell, Python 3.11+, Node 24+; không cần Java/Maven host.
+
+## Hành trình và bằng chứng mới
+
+Lượt liền mạch thực hiện quyết định từ CSV/JSON qua signed catalog/ingestion thật, PREVIEW 5 công việc/10 minh chứng, CONFIRM, CREATE 201, native readback, CONFIRM mới, UPDATE 200 cùng report, submit 200, Mentor được phân công review 200, feedback REVIEWED revision 1, tạo revision 2, sửa tay và MODIFIED khóa overwrite. Revision 2 không nhận review của revision 1; history giữ review cũ. Bằng chứng: `browser-rehearse-2027-01-01T05-17-15-429Z.json` và sáu ảnh mốc trong runtime ignored. Input được ghi rõ **LOCAL_FIXTURE_BUILDER_NOT_NIFI**.
+
+Scope ACK_REHEARSAL mới: Link/resolve/exclude/RESTORE, hai tab stale409, native commit thật rồi cắt ACK, đóng phiên/đăng nhập lại/004, replay cùng key 200, khác body409, một effect. Scope PENDING_REHEARSAL mới với profile test opt-in: seam G6 có sẵn giữ transaction bounded trước commit; 004 trả202 UNVERIFIED và không cho retry; tắt đúng DF của run trước giao nhận, native commit trả202 COMMITTED; phục hồi DF rồi004 xác nhận một command/một report. Default demo không bật probe, không mount control và không có endpoint mới.
+
+Chromium hai desktop 1366×768/1920×1080: `chrome.tabs.setZoom/getZoom` xác nhận 100/125/150%, devicePixelRatio đổi đúng, CSS zoom=1 và không tràn ngang. CSS zoom của ca cũ được ghi riêng. Keyboard Tab/ShiftTab/Escape/trả focus, drawer/error và contrast văn bản ≥4,5:1 đã chạy tự động. Không suy QA thủ công từ ảnh.
+
+Đã giữ attempt đỏ của selector trùng h1/h2 rồi sửa chỉ selector probe và chạy lại; không nới assertion. Một lượt unit từ cwd sai và lệnh Vite sai option thất bại; chạy lại đúng `web-demo` bằng npm script đạt. Kết quả cuối: **13 frontend unit/contract** (11 kế thừa chạy lại + 2 mô phỏng 202/429 có nhãn), TypeScript app/tests và Vite build 442 modules đạt. Vẫn có chunk lớn khoảng 530/612 kB. **13 Python** gồm 7 authority, 3 fixture thời gian/idempotence, 3 scanner; **2 Node redaction canary** đạt. Clock probe gọi authenticator thật với clock cô lập kiểm giây/nanogiây cuối hợp lệ, cận đầu hết hạn bị từ chối; không phải proof thời gian live.
+
+Tám guard configuration/read-only probe đạt: kết nối đúng, sai owner/run/host/UUID, thiếu secret, truststore không hợp lệ và cổng bận. Không ghi SQL nghiệp vụ. Bản cài mới dùng finite DEV profile theo lúc cài; không hardcode hạn hoặc UUID Duy. Fixture mới chuẩn hóa capture/event theo thời gian thật của tuần Việt Nam; input đã có trên Duy giữ nguyên byte, không viết lại lịch sử.
+
+## Credential và provisioning
+
+Gateway Duy đã dry-run/apply CAS v1→v2, reload đúng DF container, login/session/001 và no-op sau apply đạt. Trước: **02/01/2027 10:00:57 +07:00 = 2027-01-02T03:00:57Z**. Sau: cận loại trừ **03/01/2027 00:00:00 +07:00 = 2027-01-02T17:00:00Z**, bao phủ hết giây 23:59:59 ngày02/01 và từ mốc đó từ chối. Không đổi clock, key hoặc scope bốn operations Gateway; không cấp ingestion.
+
+Giữ riêng lease Duy **03/01/2027 10:00:57 +07:00 / 03:00:57Z** và anchor **08/01/2027 10:00:57 +07:00 / 03:00:57Z**. Builder cũ **02/01/2027 10:00:57 +07:00** không gia hạn. Không tự kéo dài toàn bộ chuỗi. Trên runtime kiểm mới đã dry-run/apply độc lập Gateway, lease đúng một ROOT và anchor đúng một purpose, giữ key/scope, ký/version/CAS/archive/audit; no-op và stale version bị từ chối. Không coi unit clock là proof live.
+
+## Các phần hoãn theo C05 và việc cần xác nhận
+
+- **429 runtime NOT_RUN_BY_SCOPE**: nơi tạo429 tìm thấy là `IngestionAdmission` private; Gateway có adapter chuyển429, nhưng không có điều kiện công khai phù hợp để ép429 mà không tạo tải/mở private endpoint. Unit mô phỏng kiểm retry delay và không tự retry; không nhận runtime PASS.
+- **Firefox NOT_RUN**: không có Firefox trong hai đường cài chuẩn hoặc công cụ NSS local cho profile tin đúng CA riêng. Không dùng ignoreHTTPS/trust-all hoặc import CA hệ thống để chạy qua. Chromium desktop là browser demo đã kiểm.
+- **File PENDING/CLEAN/order runtime đầy đủ, review đến trễ, lịch sử TTL/attempt/fence sâu và ma trận lỗi/quyền toàn bộ** còn PARTIAL/NOT_RUN. Chưa có proof CLEAN nên giữ FILE_NOT_CLEAN; demo chính không có tệp Native. So sánh ba trường/thứ tự file có unit proof riêng, không thay bằng kết luận runtime.
+- **PRE-C02 metadata và Gate A/NiFi** vẫn phụ thuộc quyết định/hệ thống ngoài G7; không sửa API001/005, production schema, auth, ledger, writer hoặc G4/G5/G6 để lấy PASS.
+- **Shell chung**: auto rehearsal ghi 46 Console errors, không có uncaught error hoặc gọi API sai origin/private. Có401 trước login,404 notifications/academic profile/case theo vai trò,503 partner eligibility/directory/media và một409 CSRF đã phục hồi. Không gọi Console/Network toàn ứng dụng là sạch. Không mở rộng sửa backend/seed toàn bộ nghiệp vụ partner trong G7. Luồng report/Mentor vẫn đạt; cảnh báo phạm vi nền cần owner xem tại QA desktop.
+- **Manual QA và rehearsal 7–10 phút** còn PENDING. Kịch bản dự kiến8phút30giây nằm trong [runbook](G7_DEMO_AND_OWNER_HANDOFF.md); không thêm sleep để biến104giây tự động thành8phút.
+
+## Bảo toàn, đóng gói và publication
+
+Trạng thái restart, gói image và publication cuối được ghi ở đầu `VERIFICATION.md` và checkpoint FINAL-R1 trong runtime. Không đưa raw log, cookie, credential, key, dump, volume, node_modules hoặc tar image vào Git. Các bản sao DB/config và attempt lỗi được giữ riêng. Đã rà artifact ngoài private bằng giá trị secret trong bộ nhớ, không in lại cookie/CSRF cũ; không tìm thấy file mới cần cách ly ngoài private. Bằng chứng revoke được kiểm lại riêng trước bàn giao.
+
+Một Codex, build tuần tự, một browser/worker mỗi lượt, giữ caps và RAM R2; mức dưới5% chỉ cảnh báo và không phát hiện OOM trong các ca đã đo. Không sửa checkout cha/AGENTS hay Docker chung. Không dùng runtime/DB/credential chủ dự án, không chạy G3/NiFi/G8–G10/AI/provider và không đụng8080.

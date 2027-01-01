@@ -14,10 +14,10 @@ if(Test-Path -LiteralPath $demoDirectory){throw 'Chọn thư mục mới; giữ 
 git clone --branch feature/utb-dataflow-g7-duy https://github.com/NguyenThanhTiep/utbridora.git $demoDirectory
 Set-Location -LiteralPath $demoDirectory
 git switch --detach <SHA_40_KY_TU_DUY_GUI>
-& .\dataflow\dev\g7-duy\g7-demo.ps1 demo
+.\dataflow\dev\g7-duy\g7-demo.cmd demo
 ```
 
-Nếu `.ps1` bị chặn bởi policy mặc định của terminal, wrapper tương thích là **`.\dataflow\dev\g7-duy\g7-demo.cmd demo`**. Wrapper dùng RemoteSigned chỉ ở tiến trình PowerShell con, không đổiLocalMachine/CurrentUser hoặc vượt GroupPolicy. Không tắt TLS/CSRF/datasourceguard. NếuGroupPolicy vẫn chặn, giữ lỗi và làm theo chính sách máy; không dùng đường bỏ qua.
+Lệnh `.ps1` trực tiếp trên terminal Duy bị chặn bởi policy mặc định (ScriptsDisabled). Lệnh thực đã kiểm là **`.\dataflow\dev\g7-duy\g7-demo.cmd demo`**. Wrapper dùng RemoteSigned chỉ ở tiến trình PowerShell con, không đổi LocalMachine/CurrentUser hoặc vượt GroupPolicy. Không tắt TLS/CSRF/datasource guard. Nếu GroupPolicy vẫn chặn, giữ lỗi và làm theo chính sách máy.
 
 Lệnh demo tự doctor → FRESH nếu chưa córun, hoặc RESUME đúngresources nếu đã có → mở hai cửa sổ đăng nhập thật student/Mentor riêng. FRESH dùng profileDEV hữu hạn: credential24giờ, lease48giờ, anchor7ngày, cert14ngày/CA30ngày tính từ lúc cài, không có ngày02/01 cố định cho máy mới. Intent được ghi trước tài nguyên; UUID/schema/CA/key/password mới, không dùng UUID/port/credential của Duy. Chỉ lần đầu mới seed input qua signedcatalog/ingestionthật, không seed output.
 
@@ -42,3 +42,9 @@ Stop chỉ dừng đúngrun/IDs/owner/UUID, giữ haiDB/volume/key/report/histor
 Gói không nằm trên GitHub/registry; người gửi cung cấp thư mục vàchecksum qua kênh được phép. Chỉ localpath trên máyDuy không có nghĩa người nhận đã nhậnfile. VerifySHA256SUMS/manifest trước load. Có `utbridora-g7.bundle` đểclone sourcecôngkhai tạiSHAđãghi; saucloneđặt origin về URLrepođúng. Dùng `load-images.ps1 -BundleDirectory <THU_MUC_GOI>` rồi từsourceđãpin chạy `g7-demo.cmd demo -Images <manifest.json_tuyet_doi>`. Không pull/buildapp nếu đủimageIDs khớp sourceDigest; hosttool/browserdependencies vẫn có thể cần mạng. Không tuyên bố offline khi chưa kiểm.
 
 KhôngmergePR/deploy/AI/NiFi. G3/GateAđóngbăng nên fullGateC/G7chưaPASS. QA và rehearsal có người thuyết trình cần chủ dự án/Duy xác nhận thật; kết quả tự động ghi riêng.
+
+## Tài khoản và tuần
+
+Launcher tự đăng nhập hai vai trò bằng tài khoản synthetic mới. Nếu cần đăng nhập bằng tay, đọc `g7-duy-active.json` trong `dataflow/runtime/target`, rồi mở cục bộ `fixture-intent.json` của run để lấy email/tuần và file `private/credentials.json` để xem mật khẩu đúng vai trò. Đây là dữ liệu riêng trên chính máy chạy; không gửi file, chụp mật khẩu hoặc đưa vào Git/chat. Không dùng tài khoản chủ dự án có sẵn. Chọn scope DEMO_INPUT cho trình diễn; REHEARSAL dành cho kiểm tự động đã ghi output.
+
+Đã kiểm wrapper trong clone có dấu cách, build lạnh, hai phiên hiển thị và gọi lại không tự ghi. Kiểm tự động mở rồi đóng browser riêng bằng cờ smoke; khi người dùng chạy bình thường, browser giữ mở. Chưa xác nhận trực tiếp máy chủ dự án. Một số API nền của shell chung thiếu dữ liệu synthetic (thông báo/hồ sơ/partner) còn trả 404/503 và hiển thị cảnh báo phạm vi; luồng DataFlow và Native report/Mentor đã chạy được. Không nhận Console/Network toàn ứng dụng là sạch.
