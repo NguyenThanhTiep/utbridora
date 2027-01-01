@@ -34,7 +34,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['long-layout-contract','ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['mentor-layout','long-layout-contract','ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -313,6 +313,21 @@ try {
     const mentor=await pageFor('mentor');await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);
     await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).waitFor();await observer?.capturePair('shell-mentor-case',mentor.page);
     evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
+  }
+  if(mode==='mentor-layout') {
+    phase='REAL_SUBMITTED_MENTOR_FORM_FOCUS_LAYOUT';const {page}=await pageFor('mentor');
+    for(const width of [1366,1920])for(const zoom of [1,1.25,1.5]) {
+      await page.setViewportSize({width,height:width===1366?768:1080});await page.goto(base+'/workspace/cases/'+fixture.caseId);
+      await page.getByRole('tab',{name:'Báo cáo',exact:true}).click();await page.locator('.wr-student-picker button').click();await page.locator('.wr-week-list button').click();
+      const field=page.getByLabel('Nhận xét báo cáo',{exact:true});await field.waitFor();await page.evaluate(zoom=>{document.documentElement.style.zoom=String(zoom);},zoom);
+      await observer?.capture('mentor-initial-'+width+'-csszoom-'+zoom,page);
+      await field.fill('Đã đối chiếu nội dung có dấu, cần giữ cả nhãn và hành động gửi trong khung hình.');
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const geometry=await field.evaluate(node=>{const form=node.closest('form'),rect=e=>{const b=e.getBoundingClientRect();return {top:b.top,bottom:b.bottom,height:b.height};};const button=form.querySelector('button:not([type=button])'),b=button.getBoundingClientRect();return {viewport:innerHeight,form:rect(form),label:rect(node.closest('label')),field:rect(node),button:rect(button),buttonHit:button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};});
+      assert(geometry.field.top>=0&&geometry.label.top>=0&&geometry.field.bottom<=geometry.viewport+1&&geometry.button.bottom<=geometry.viewport+1&&geometry.buttonHit,'Mentor field, label and submit must be visible together after focus');
+      await page.getByRole('button',{name:'Gửi nhận xét báo cáo',exact:true}).click({trial:true});await observer?.capture('mentor-focused-'+width+'-csszoom-'+zoom,page);step('MENTOR_FOCUS_PRESERVES_FIELD_LABEL_AND_ACTIONS',{width,cssZoom:zoom,...geometry});
+    }
+    evidence.status='PASS_SCOPED_REAL_MENTOR_FORM_LAYOUT_NO_REVIEW_WRITE';save();await closeObservedBrowser();process.exit(0);
   }
   if(mode==='long-layout-contract') {
     phase='COMPONENT_FIXTURE_ONLY_NOT_RUNTIME_BUSINESS_PROOF';const {page}=await pageFor();const initial=await dataflowPage(page);

@@ -434,7 +434,16 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
     && ['application/pdf', 'image/png', 'image/jpeg'].includes(upload.type);
 
   const mentorForm = mentor && isCurrent && view?.state === 'SUBMITTED' && (
-        <form className="t3-mentor-review wr-mentor-form" onSubmit={event => {
+        <form className="t3-mentor-review wr-mentor-form" onFocusCapture={event => {
+          const form=event.currentTarget;
+          requestAnimationFrame(()=>{
+            if(!form.isConnected)return;
+            const bounds=form.getBoundingClientRect();
+            const header=document.querySelector('.topbar')?.getBoundingClientRect().bottom??80;
+            if(bounds.height<window.innerHeight-header-24&&(bounds.bottom>window.innerHeight-12||bounds.top<header+12))
+              form.scrollIntoView({block:'end',behavior:'instant'});
+          });
+        }} onSubmit={event => {
           event.preventDefault(); if (current && textWithin(comment, 1, 2000)) command.run('/t3/reports/' + reportId + '/reviews',
             { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); setAiReviewNote(''); done(); });
         }}>
