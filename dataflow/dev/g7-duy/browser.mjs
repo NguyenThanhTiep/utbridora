@@ -845,7 +845,7 @@ try {
       const failed = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/dataflow/confirmations');
       await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
       assert.equal((await failed).status(), 503); await idle(page);
-      await expect(page.getByRole('region', { name: 'Ngữ cảnh và thao tác' }).getByRole('alert')).toContainText('Chưa lấy được kết quả tin cậy');
+      await expect(page.getByRole('region', { name: 'Trạng thái và thao tác' }).getByRole('alert')).toContainText('Chưa lấy được kết quả tin cậy');
       await expect(page.getByText(/Chưa lưu — 1 lựa chọn/)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Xác nhận', exact: true })).toBeDisabled();
       step('REAL_DF_OUTAGE_503_PRESERVES_PROPOSAL_AND_INVALIDATES_PREVIEW');
