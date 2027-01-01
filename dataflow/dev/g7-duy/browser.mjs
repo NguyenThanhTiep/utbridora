@@ -376,7 +376,7 @@ try {
     await expect(page.locator('.swr-file small')).toHaveText('Đang chờ quét');await expect(page.getByRole('button',{name:/^Tải minh chứng/})).toBeDisabled();
     const rejected=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/t3/reports/'+current.reportId+'/submit');await page.getByRole('button',{name:'Nộp báo cáo tuần',exact:true}).click();assert.equal((await rejected).status(),409);
     await expect(page.getByRole('alert').filter({hasText:'FILE_NOT_CLEAN'})).toContainText('Kiểm tra trạng thái minh chứng');
-    const proof=await page.evaluate(async id=>{const response=await fetch('/api/v1/t3/reports/'+id,{credentials:'include'});return {status:response.status(),body:await response.json()};},current.reportId);
+    const proof=await page.evaluate(async id=>{const response=await fetch('/api/v1/t3/reports/'+id,{credentials:'include'});return {status:response.status,body:await response.json()};},current.reportId);
     assert.equal(proof.status,200);assert.equal(proof.body.state,'DRAFT');assert.equal(proof.body.version,current.entityVersion);assert.deepEqual(proof.body.evidenceFileIds,current.projection.evidenceFileIds);
     await observer?.capturePair('pending-file-actionable-rejection-no-new-upload',page);step('FILE_NOT_CLEAN_GUIDANCE_AND_EXISTING_DRAFT_VERSION_FILES_PRESERVED',{version:proof.body.version,newUpload:false});evidence.status='PASS_SCOPED_EXISTING_PENDING_FILE_REJECTION';save();await closeObservedBrowser();process.exit(0);
   }
