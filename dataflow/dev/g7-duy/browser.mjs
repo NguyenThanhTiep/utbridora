@@ -60,7 +60,9 @@ async function restoreDataflow() {
 }
 const secrets = Object.values(credentials).filter(value => typeof value === 'string');
 const scrub = createRedactor(secrets);
-const observer=createBrowserObserver({directory:process.env.G7_R2_EVIDENCE,mode,attempt,sourceCommit:intent.commit,scriptSha256:ownHash,scrub});
+const observedSourceCommit=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+evidence.sourceCommit=observedSourceCommit;evidence.runtimeProvisionedCommit=intent.commit;
+const observer=createBrowserObserver({directory:process.env.G7_R2_EVIDENCE,mode,attempt,sourceCommit:observedSourceCommit,scriptSha256:ownHash,scrub});
 function save() { fs.writeFileSync(path.join(run, `browser-${mode}-${attempt}.json`), JSON.stringify(evidence, null, 2)); }
 function step(name, details = {}) { observer?.phase(name);evidence.steps.push({ at: new Date().toISOString(), name, ...details }); save(); }
 function checkLiveTls() {
