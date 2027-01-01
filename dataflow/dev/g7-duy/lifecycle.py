@@ -124,6 +124,8 @@ def setup(images=None,cold=False,test_fixtures=False):
             run_checked(compose_args(intent,run)+['build',*flags,side],run/('build-'+side+'.log'))
     os.environ['G7_MATERIAL_IMAGE']=intent['project']+'-native:dev'
     prepare()
+    from network_plan import plan_networks
+    plan_networks(intent,run)
     for side in ['native','dataflow']:
         run_checked(compose_args(intent,run)+['up','-d','--no-deps',side+'-db'],run/(side+'-db-create.log'))
         healthy(ids(intent,run,side+'-db'),intent)

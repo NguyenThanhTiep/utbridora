@@ -202,6 +202,7 @@ def stage() -> None:
 def compose_args(intent: dict, run: Path) -> list[str]:
     command=['docker', 'compose', '--env-file', str(run / 'compose.env'), '-p', intent['project'],
             '-f', str(DEV / 'compose.g7-dev.yaml')]
+    if (run/'mode-network-ipam.json').exists():command+=['-f',str(run/'mode-network-ipam.json')]
     if intent.get('testFixtures') and (run/'mode-test-faults.json').exists():command+=['-f',str(run/'mode-test-faults.json')]
     return command
 

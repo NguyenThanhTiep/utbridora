@@ -11,3 +11,5 @@ Profilehữu hạn mới: credential24h/lease48h/anchor7d/cert14d/CA30d tính t�
 `package.py <thu_muc_moi>` xuấtimage-save+Gitbundlecommittedpublicsource/manifest/checksums; khôngruntime/private/volume/dump. Khôngpushimage/tar/registry/release. Source chỉ commit/push khi có chỉ thị; báo cáo tiến độ, bàn giao và kết quả kiểm chứng chỉ lưu local trong thư mục bị Git ignore. Khôngmerge/deploy.
 
 Chỉdesktop1366/1920; mộtCodex; RAMR2 dưới5% chỉcảnhbáo, giữcap/serviceguards. G3/NiFi/G8–G10/AIprovider khôngthuộcscope. GateAthiếu nênfullGateC/G7chưaPASS; G7-PRE-C02metadata vẫnhoãn.
+
+DEV networking uses four small subnets selected against current Docker networks and host IPv4 routes. The plan is pinned in the ignored run folder and passed as a Compose override. It preserves existing networks and never changes Docker daemon address pools. If the reserved 10.253.0.0/16 range overlaps every candidate, setup stops with a checkpoint for a local network plan; do not prune networks to continue. Windows needs Get-NetRoute; Linux needs iproute2. Recheck routing changes before resuming DEV.
