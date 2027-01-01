@@ -104,10 +104,17 @@ def prepare_inputs() -> None:
     for scope in plan['scopes']:
         target = run / 'private/dataflow-seed/inputs' / scope['label']
         target.mkdir(parents=True, exist_ok=True)
-        delta = dt.date.fromisoformat(scope['week']) - dt.date(2026, 12, 21)
+        capture_file=target/'capture.json'
+        if not capture_file.exists() and any((target/name).exists() for name in ['journal.csv','tasks.json']):
+            if not all((target/name).is_file() for name in ['journal.csv','tasks.json']):raise RuntimeError('Incomplete immutable legacy input; inspect checkpoint')
+            continue # Existing Duy inputs are retained byte-for-byte; no temporal rewrite.
+        if not capture_file.exists():write_json(capture_file,{'capturedAt':now(),'scopeId':scope['root']})
+        capture=json.loads(capture_file.read_text(encoding='utf-8'))
+        if capture['scopeId']!=scope['root']:raise RuntimeError('Fixture capture scope mismatch')
+        from fixture_inputs import render_fixture
         for name in ['journal.csv', 'tasks.json']:
             text = (source / name).read_text(encoding='utf-8')
-            text = re.sub(r'2026-12-2[1-7]', lambda match: (dt.date.fromisoformat(match.group()) + delta).isoformat(), text)
+            text = render_fixture(text,name,scope['week'],capture['capturedAt'])
             output = target / name
             if output.exists() and output.read_text(encoding='utf-8') != text:
                 raise RuntimeError('Existing immutable synthetic input differs')

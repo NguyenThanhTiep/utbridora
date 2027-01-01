@@ -54,7 +54,7 @@ def _renew_document(kind,target,expected,apply=False,root=None,purpose=None):
         private=run/'private'/('lease-publication-v'+str(expected)+'-'+root);private.mkdir(exist_ok=False)
         manifest={'ownerId':intent['ownerId'],'runId':intent['runId'],'files':[]}
         for source,envelope,payload,key_name,public in documents:
-            original=source.read_bytes();payload.update(version=payload['version']+1,evidenceId=str(uuid.uuid4()),issuedAt=now(),expiresAt=target)
+            original=source.read_bytes();payload.update(version=payload['version']+1,issuedAt=now(),expiresAt=target)
             raw=json.dumps(payload,ensure_ascii=False,separators=(',',':')).encode();data=private/(key_name+'.bin');data.write_bytes(raw);signature=private/(key_name+'.sig')
             quiet([OPENSSL,'pkeyutl','-sign','-rawin','-inkey',run/f'private/ca/{key_name}.pem','-in',data,'-out',signature])
             updated={**envelope,'payload':base64.b64encode(raw).decode(),'signature':base64.b64encode(signature.read_bytes()).decode()}

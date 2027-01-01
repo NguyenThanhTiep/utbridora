@@ -175,7 +175,7 @@ def browser(mode):
     front=ROOT/'web-demo'
     if not (front/'node_modules/playwright/package.json').is_file():
         npm='npm.cmd' if os.name=='nt' else 'npm'
-        run_checked([npm,'ci','--ignore-scripts','--no-audit','--no-fund'],current()[1]/'browser-npm-ci.log',front)
+        run_checked([npm,'ci','--ignore-scripts','--no-audit','--no-fund','--cache',current()[1]/'npm-cache'],current()[1]/'browser-npm-ci.log',front)
     cache=current()[1]/'browser-cache'
     os.environ['PLAYWRIGHT_BROWSERS_PATH']=str(cache)
     if not any(cache.glob('chromium-*')):
@@ -199,7 +199,7 @@ def main():
             from authority_documents import renew_document
             result=renew_document(args.kind,args.until,args.expected_version,args.apply,args.root,args.purpose)
         print(json.dumps(result,ensure_ascii=False))
-    elif args.command=='stop':run_checked([sys.executable,DEV/'stop.py'])
+    elif args.command=='stop':__import__('runpy').run_path(str(DEV/'stop.py'),run_name='__main__')
     elif args.command=='demo':
         if not ACTIVE.exists():setup(args.images,args.cold_build,args.test_fixtures)
         start()
