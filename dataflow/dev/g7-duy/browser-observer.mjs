@@ -70,7 +70,8 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const metrics=await page.evaluate(()=>{
       const box=element=>{const r=element.getBoundingClientRect(),s=getComputedStyle(element);return {x:r.x,y:r.y,width:r.width,height:r.height,
-        scrollHeight:element.scrollHeight,clientHeight:element.clientHeight,overflowY:s.overflowY,overflowX:s.overflowX,position:s.position};};
+        scrollHeight:element.scrollHeight,clientHeight:element.clientHeight,overflowY:s.overflowY,overflowX:s.overflowX,position:s.position,
+        padding:s.padding,margin:s.margin,gap:s.gap,display:s.display,alignContent:s.alignContent,fontSize:s.fontSize,fontFamily:s.fontFamily};};
       const selectors=['.topbar','.page-header','.dataflow-context-controls','.dataflow-tabs','.dataflow-panel','.dataflow-table-region',
         '.dataflow-drawer','.dataflow-drawer-head','.dataflow-drawer-body','.dataflow-drawer-foot','.dataflow-report-text','.dataflow-actions','.dataflow-feedback',
         '.swr-editor','.swr-fields','.swr-action-bar','.wr-detail-card','.wr-report-reader','.wr-mentor-form','dialog[open]'];

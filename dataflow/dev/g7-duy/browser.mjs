@@ -22,6 +22,7 @@ const credentials = JSON.parse(fs.readFileSync(path.join(privateRoot, 'credentia
 const mode = process.argv[2] || 'readiness';
 const defaultScope=['demo','demo-readiness'].includes(mode)?'DEMO_INPUT':mode==='pending'?'PENDING_REHEARSAL':['actions','decision-only','session-revoke','recovery','recovery-resume','revoke-sessions'].includes(mode)?'NEGATIVE':'REHEARSAL';
 const scopeLabel=process.env.G7_SCOPE_LABEL||defaultScope;
+const desktopWidth=Number(process.env.G7_DESKTOP_WIDTH||1366);assert([1366,1920].includes(desktopWidth),'Only approved desktop viewports');
 assert(scopeLabel!=='DEMO_INPUT'||['demo','demo-readiness'].includes(mode),'DEMO_INPUT cannot be used for automated writes');
 const fixture=JSON.parse(fs.readFileSync(path.join(run,'fixture-intent.json'))).scopes.find(scope=>scope.label===scopeLabel);
 assert(fixture,'Explicit scope must belong to the current owned run');
@@ -77,7 +78,7 @@ function checkLiveTls() {
 async function pageFor(role = 'student') {
   // Exact SPKI exception only after CA/signature/SAN/time AND live Node VERIFY_IDENTITY checks.
   // The exception is restricted to this browser leaf key. Server hops retain normal TLS verification.
-  const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, ignoreHTTPSErrors: false });
+  const context = await browser.newContext({ viewport: { width: desktopWidth, height: desktopWidth===1366?768:1080 }, ignoreHTTPSErrors: false });
   const page = await context.newPage();
   lastPage = page;
   await observer?.watch(page,role);
@@ -153,6 +154,7 @@ async function readNativeReport(page, delivered) {
   step('NATIVE_REPORT_READBACK_MATCHES_RECEIPT', { reportId: result.body.reportId, version: result.body.version, revision: result.body.revisionNo });
 }
 async function decision(page, workRef, action, reason, status = 'IN_PROGRESS') {
+  const works=page.getByRole('button',{name:/^Công việc \(/});if(await works.count())await works.click();
   await page.getByRole('button', { name: 'Quyết định · ' + workRef, exact: true }).click();
   const drawer = page.getByRole('dialog');
   await drawer.waitFor({state:'visible'});

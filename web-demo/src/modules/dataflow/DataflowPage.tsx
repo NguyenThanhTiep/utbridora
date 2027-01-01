@@ -30,7 +30,7 @@ function AuthorizedDataflow({ me }: { me: Me }) {
   };
   return <div className="stack dataflow-shell" data-draft-ignore>
     <header className="panel dataflow-panel dataflow-toolbar">
-      <div><h2>DataFlow</h2><p className="dataflow-muted">Minh chứng → bản nháp báo cáo tuần</p></div>
+      <div><h2>DataFlow</h2><p className="dataflow-muted">{selectedCase ? selectedCase.schoolName + ' · ' + selectedCase.termCode : 'Minh chứng → bản nháp báo cáo tuần'}</p></div>
       <div className="dataflow-context-controls">
         <label>Hồ sơ thực tập<select value={selectedCase?.caseId ?? ''} disabled={closed || !choices.length}
           onChange={event => change(() => setSelected(event.target.value))}>

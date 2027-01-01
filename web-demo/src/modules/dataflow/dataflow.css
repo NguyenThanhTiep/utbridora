@@ -1,5 +1,5 @@
 ﻿/* Desktop DataFlow: one context, one active area, bounded reading surfaces. */
-#root .dataflow-shell {min-width:0;gap:12px;--muted:#526171;--brand-dark:#097b69;color:#142f40}
+#root .dataflow-shell {min-width:0;gap:12px;align-content:start;align-items:start;--muted:#526171;--brand-dark:#097b69;color:#142f40}
 #root .dataflow-panel {padding:18px 20px;min-width:0;margin:0}
 #root .dataflow-panel :is(h2,h3) {margin:0}
 .dataflow-panel-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
@@ -65,7 +65,7 @@
 .dataflow-drawer-head {display:flex;justify-content:space-between;align-items:start;gap:16px;padding:18px 24px;border-bottom:1px solid #cfdae0}
 .dataflow-drawer h2 {font-size:1.25rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
 .dataflow-drawer-body {overflow:auto;overscroll-behavior:contain;padding:16px 24px;min-height:0}
-.dataflow-drawer textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:6rem}
+.dataflow-drawer textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:6rem;font:inherit;line-height:1.5}
 .dataflow-detail-list {display:grid;gap:8px;margin:0 0 12px}
 .dataflow-detail-list div {display:grid;grid-template-columns:9rem minmax(0,1fr);gap:12px}
 .dataflow-detail-list dt {color:#526171}
