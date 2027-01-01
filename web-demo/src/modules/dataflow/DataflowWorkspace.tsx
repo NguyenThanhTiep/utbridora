@@ -198,6 +198,12 @@ export function DataflowWorkspace({ scope, onDirty }: {
   const selectedEvidence = drawer?.evidenceId ? overview?.results.find(item => item.resultId === drawer.evidenceId) ?? null : null;
   const selectedWork = drawer?.workId ? overview?.works.find(item => item.workId === drawer.workId) ?? null : null;
   const errors = failure instanceof client.DataflowError ? failure : null;
+  function selectionLabel(kind: 'WORK' | 'EVIDENCE', id: string, stored?: 'INCLUDED' | 'EXCLUDED') {
+    const proposed = plan.selectionDecisions.find(item => item.targetKind === kind && item.targetId === id);
+    if (proposed) return proposed.decision === 'EXCLUDE' ? 'Đề xuất loại · chưa lưu' : 'Đề xuất khôi phục · chưa lưu';
+    const current = overview?.currentSelection.find(item => item.targetKind === kind && item.targetId === id)?.selection ?? stored;
+    return current === 'EXCLUDED' ? 'Đã loại khỏi báo cáo' : current === 'INCLUDED' ? 'Đang chọn' : 'Chưa xác minh lựa chọn';
+  }
   return <>
     <section className="dataflow-notices" aria-label="Trạng thái và thao tác" aria-busy={!!busy}>
       <div className="dataflow-panel-head"><p className="dataflow-muted">Đối soát minh chứng, xem trước rồi chuyển bản nháp. Nộp báo cáo tại UTBridora.</p>
@@ -243,7 +249,7 @@ export function DataflowWorkspace({ scope, onDirty }: {
         {table === 'works' && <div className="dataflow-table-region" role="region" aria-label="Công việc" tabIndex={0}><table><thead><tr><th scope="col">Công việc</th>
           <th scope="col">Trạng thái từ nguồn</th><th scope="col">Minh chứng</th><th scope="col">Quyết định</th></tr></thead><tbody>
           {overview.works.filter(work => (work.workRef + ' ' + work.title).toLocaleLowerCase('vi').includes(filter.toLocaleLowerCase('vi'))).map(work => <tr key={work.workId}>
-            <th scope="row">{work.workRef}<span className="dataflow-cell-title">{work.title}</span></th><td>{work.statuses.map(status => statusLabel[status]).join(' / ') || 'Chưa có'}
+            <th scope="row">{work.workRef}<span className="dataflow-cell-title">{work.title}</span><span className="dataflow-cell-state">{selectionLabel('WORK', work.workId)}</span></th><td>{work.statuses.map(status => statusLabel[status]).join(' / ') || 'Chưa có'}
               {work.statuses.length > 1 && <span className="dataflow-badge">Cần đối soát</span>}</td><td>{work.evidenceCount}</td>
             <td><button type="button" className="secondary" disabled={!!busy} onClick={() => openDetail({ workId: work.workId })}>Quyết định · {work.workRef}</button></td></tr>)}
         </tbody></table></div>}
@@ -251,7 +257,7 @@ export function DataflowWorkspace({ scope, onDirty }: {
           <th scope="col">Nguồn</th><th scope="col">Lựa chọn hiện hành</th><th scope="col">Thao tác</th></tr></thead><tbody>
           {overview.results.filter(row => (row.title + ' ' + (row.workRef ?? '')).toLocaleLowerCase('vi').includes(filter.toLocaleLowerCase('vi'))).map(row => <tr key={row.resultId}>
             <td>{row.workRef ?? 'Chưa liên kết'}<span className="dataflow-cell-title">{row.title}</span></td><td>{row.originalLocator.kind === 'CSV' ? 'Nhật ký CSV' : 'Nhiệm vụ JSON'}</td>
-            <td>{row.selection.selection === 'EXCLUDED' ? 'Đã loại' : 'Đang chọn'}{plan.selectionDecisions.some(item => item.targetId === row.resultId) && ' · Có đề xuất chưa lưu'}</td>
+            <td>{selectionLabel('EVIDENCE', row.resultId, row.selection.selection)}</td>
             <td><button type="button" className="secondary" disabled={!!busy} onClick={() => openDetail({ evidenceId: row.resultId })}>Xem chi tiết · {row.workRef ?? 'Minh chứng'}</button></td></tr>)}
           {!overview.results.length && <tr><td colSpan={4}>Chưa có minh chứng cho tuần này. Kiểm tra trạng thái hai nguồn.</td></tr>}
         </tbody></table></div>}

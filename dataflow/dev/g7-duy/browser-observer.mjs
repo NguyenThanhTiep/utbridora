@@ -67,11 +67,15 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
   }
   async function capture(name,page,{fullPage=false}={}){
     if(page.isClosed())return;
+    const animations=await page.evaluate(async()=>{
+      const pending=document.getAnimations().filter(a=>a.playState==='running'&&Number.isFinite(a.effect?.getComputedTiming().endTime));
+      const result=await Promise.allSettled(pending.map(a=>a.finished));return {waited:pending.length,cancelled:result.filter(x=>x.status==='rejected').length};
+    });
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const metrics=await page.evaluate(()=>{
       const box=element=>{const r=element.getBoundingClientRect(),s=getComputedStyle(element);return {x:r.x,y:r.y,width:r.width,height:r.height,
         scrollHeight:element.scrollHeight,clientHeight:element.clientHeight,overflowY:s.overflowY,overflowX:s.overflowX,position:s.position,
-        padding:s.padding,margin:s.margin,gap:s.gap,display:s.display,alignContent:s.alignContent,fontSize:s.fontSize,fontFamily:s.fontFamily};};
+        padding:s.padding,margin:s.margin,gap:s.gap,display:s.display,alignContent:s.alignContent,gridColumns:s.gridTemplateColumns,gridColumn:s.gridColumn,fontSize:s.fontSize,fontFamily:s.fontFamily};};
       const selectors=['.topbar','.page-header','.dataflow-context-controls','.dataflow-tabs','.dataflow-panel','.dataflow-table-region',
         '.dataflow-drawer','.dataflow-drawer-head','.dataflow-drawer-body','.dataflow-drawer-foot','.dataflow-report-text','.dataflow-actions','.dataflow-feedback',
         '.swr-editor','.swr-fields','.swr-action-bar','.wr-detail-card','.wr-report-reader','.wr-mentor-form','dialog[open]'];
@@ -87,7 +91,7 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
     });
     const nameSafe=String(data.captures.length+1).padStart(3,'0')+'-'+name.replace(/[^a-zA-Z0-9_.-]/g,'-'),shot=stem+'-'+nameSafe+'-viewport.png';
     await page.screenshot({path:path.join(root,shot),fullPage:false});
-    const row={at:new Date().toISOString(),name,phase:data.phase,...pageMeta.get(page),page:publicRoute(page.url()).path,image:shot,metrics};
+    const row={at:new Date().toISOString(),name,phase:data.phase,...pageMeta.get(page),page:publicRoute(page.url()).path,image:shot,metrics,animations};
     if(fullPage){row.fullPageImage=stem+'-'+nameSafe+'-full.png';await page.screenshot({path:path.join(root,row.fullPageImage),fullPage:true});}
     data.captures.push(row);save();return row;
   }
@@ -111,5 +115,6 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
       requestFailures:main.filter(x=>x.kind==='requestfailed').length,uncaught:main.filter(x=>x.kind==='uncaught').length};
     save();return {file:path.basename(file),totals:data.totals,captures:data.captures.length};
   }
-  save();return {phase,watch,capture,capturePair,finish,event};
+  const actor=(page,role)=>{const meta=pageMeta.get(page);if(meta)meta.role=role;};
+  save();return {phase,watch,capture,capturePair,finish,event,actor};
 }

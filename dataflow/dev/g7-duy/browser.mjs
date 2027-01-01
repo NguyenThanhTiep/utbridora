@@ -34,7 +34,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -75,6 +75,9 @@ function checkLiveTls() {
     request.setTimeout(5000, () => request.destroy(Error('TLS readiness request timed out')));
     request.on('error', reject);
   });
+}
+async function closeObservedBrowser() {
+  observer?.phase('TEARDOWN');const current=browser;browser=null;if(current)await current.close();observer?.finish(evidence.status,evidence);
 }
 async function pageFor(role = 'student') {
   // Exact SPKI exception only after CA/signature/SAN/time AND live Node VERIFY_IDENTITY checks.
@@ -275,7 +278,7 @@ try {
       await page.screenshot({path:path.join(run,`browser-zoom-${width}-${zoom}-${attempt}.png`),fullPage:true});
     }
     assert.equal(evidence.uncaught.length,0);evidence.status='PASS_SCOPED_REAL_BROWSER_ZOOM';save();
-    console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));await browser.close();browser=null;process.exit(0);
+    console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));await closeObservedBrowser();browser=null;process.exit(0);
   }
   if(browserFamily==='firefox') {
     const contexts=new Set();evidence.browserTrust='OWNED_CA_NSS_FIREFOX_PROFILE_ONLY_NO_TLS_IGNORE';
@@ -293,7 +296,58 @@ try {
     await student.page.getByRole('heading',{name:'Báo cáo tuần',exact:true}).first().waitFor();await observer?.capturePair('shell-student-report',student.page);
     const mentor=await pageFor('mentor');await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);
     await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).waitFor();await observer?.capturePair('shell-mentor-case',mentor.page);
-    evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await browser.close();browser=null;process.exit(0);
+    evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
+  }
+  if(mode==='native-layout') {
+    const {page}=await pageFor();await dataflowPage(page);
+    await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+    const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');await page.getByRole('button',{name:'Cập nhật phản hồi',exact:true}).click();
+    const result=await response;assert.equal(result.status(),200);const feedback=await result.json();assert.equal(feedback.current.state,'DRAFT');await idle(page);
+    await page.getByRole('link',{name:'Mở UTBridora',exact:true}).click();await page.getByLabel('Việc đã làm',{exact:true}).waitFor();
+    await observer?.capturePair('native-initial-frame',page);
+    const sections=[['Việc đã làm','completedWork'],['Khó khăn','difficulties'],['Kế hoạch tiếp theo','nextPlan']];
+    for(const width of [1366,1920]) {
+      await page.setViewportSize({width,height:width===1366?768:1080});
+      for(const [label,key] of sections) {
+        await page.locator('.swr-content-sections').getByRole('button',{name:label,exact:true}).click();
+        const field=page.getByLabel(label,{exact:true});await expect(field).toHaveValue(feedback.current.projection[key]);await field.scrollIntoViewIfNeeded();await field.focus();
+        await observer?.capture('native-field-'+key+'-'+width,page);
+        const layout=await field.evaluate(node=>{const r=node.getBoundingClientRect(),label=node.labels[0].getBoundingClientRect(),button=document.querySelector('.swr-action-bar button:last-child'),b=button.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2),fieldHit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {field:{top:r.top,bottom:r.bottom,hit:fieldHit===node,labelTop:label.top},action:{top:b.top,bottom:b.bottom,hit:hit===button||button.contains(hit)},viewport:innerHeight,pageY:scrollY};});
+        assert(layout.action.top>=0&&layout.action.bottom<=layout.viewport+1&&layout.action.hit,'Native action must stay reachable without force');
+        assert(layout.field.hit&&layout.field.labelTop>=0&&layout.field.bottom<=layout.viewport+1,'Focused native field and label must remain accessible');
+        step('NATIVE_SECTION_VALUE_AND_ACTION_VISIBLE',{width,section:key,...layout});
+      }
+    }
+    await expect(page.getByRole('button',{name:'Lưu bản nháp',exact:true})).toBeDisabled();
+    evidence.status='PASS_SCOPED_NATIVE_FORM_READ_ONLY';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
+  }
+  if(mode==='account-switch') {
+    const {page}=await pageFor();const before=await dataflowPage(page);await evidenceTab(page);
+    await decision(page,'UTH-42','Giải quyết mâu thuẫn','Đề xuất riêng chỉ trong phiên tài khoản đầu.','OPEN');
+    const signOut=async()=>{
+      await page.locator('.workspace-account-trigger').click();page.once('dialog',dialog=>dialog.accept());
+      const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/logout');await page.getByRole('button',{name:'Đăng xuất',exact:true}).click();
+      assert([200,204].includes((await response).status()));await page.locator('input[type=email]').first().waitFor();await expect(page.locator('.dataflow-shell')).toHaveCount(0);
+    };
+    const signIn=async(role,subject)=>{
+      observer?.actor(page,role);step('SAME_PROFILE_LOGIN_'+role.toUpperCase());
+      await page.locator('input[type=email]').first().fill(role==='mentor'?subject.mentorEmail:subject.studentEmail);
+      await page.locator('input[type=password]').first().fill(role==='mentor'?credentials.mentorPassword:credentials.studentPassword);
+      const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/auth/login'&&r.request().method()==='POST');await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();assert.equal((await response).status(),200);
+      const viewer=await page.evaluate(async()=>{const r=await fetch('/api/v1/auth/me',{credentials:'include'});return {status:r.status,body:await r.json()};});
+      assert.equal(viewer.status,200);assert.equal(viewer.body.userId,role==='mentor'?subject.mentor:subject.subject);
+    };
+    await signOut();await signIn('mentor',fixture);await page.goto(base+'/thuc-tap/dataflow');
+    await expect(page.locator('.dataflow-table-region')).toHaveCount(0);
+    const denied=await page.evaluate(async fixture=>(await fetch('/api/v1/dataflow/work-preview?'+new URLSearchParams({caseId:fixture.caseId,weekStart:fixture.week,view:'overview',limit:'20'}),{credentials:'include'})).status,fixture);
+    assert([403,404].includes(denied));await observer?.capture('switched-mentor-no-student-data',page);
+    await signOut();const other=JSON.parse(fs.readFileSync(path.join(run,'fixture-intent.json'))).scopes.find(s=>s.label==='NEGATIVE');assert.notEqual(other.subject,fixture.subject);
+    await signIn('student-secondary',other);await page.goto(base+'/thuc-tap/dataflow');await page.getByText('Hai nguồn minh chứng',{exact:true}).waitFor();
+    await expect(page.getByLabel('Hồ sơ thực tập',{exact:true})).toHaveValue(other.caseId);await expect(page.getByRole('button',{name:'Bỏ đề xuất',exact:true})).toHaveCount(0);
+    await observer?.capturePair('switched-student-own-scope',page);
+    const after=await page.evaluate(async fixture=>{const r=await fetch('/api/v1/dataflow/work-preview?'+new URLSearchParams({caseId:fixture.caseId,weekStart:fixture.week,view:'overview',limit:'20'}),{credentials:'include'});return {status:r.status,body:await r.json()};},fixture);
+    assert([403,404].includes(after.status));step('SAME_PROFILE_STUDENT_MENTOR_OTHER_STUDENT_NO_SCOPE_OR_PROPOSAL_LEAK',{priorCommands:before.commands.length,priorSnapshots:before.history.length,deniedOldCase:after.status});
+    evidence.status='PASS_SCOPED_SAME_PROFILE_ACCOUNT_SWITCH';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
   }
   if(mode==='drawer-contract') {
     const {page}=await pageFor();const initial=await dataflowPage(page);
@@ -318,7 +372,7 @@ try {
       step('DRAWER_SEPARATE_REASONS_ERROR_FOCUS_VIEWPORT_AND_ESCAPE',{width,...layout});
     }
     const after=await overview(page);assert.equal(after.commands.length,initial.commands.length);assert.equal(after.history.length,initial.history.length);
-    evidence.status='PASS_SCOPED_DRAWER_NO_PERSISTENCE';observer?.finish(evidence.status,evidence);save();await browser.close();browser=null;process.exit(0);
+    evidence.status='PASS_SCOPED_DRAWER_NO_PERSISTENCE';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
   }
   if(mode==='visual-survey') {
     const {page}=await pageFor();const initial=await dataflowPage(page);assert.equal(initial.commands.length,0);assert.equal(initial.history.length,0);
@@ -331,12 +385,12 @@ try {
     await observer?.capturePair('survey-preview-consent',page,{fullPage:true});
     page.once('dialog',dialog=>dialog.accept());await page.getByRole('button',{name:'Bỏ đề xuất',exact:true}).click();
     const after=await overview(page);assert.equal(after.commands.length,0);assert.equal(after.history.length,0);
-    evidence.status='PASS_SCOPED_VISUAL_SURVEY_NO_CONFIRM_OR_HANDOFF';observer?.finish(evidence.status,evidence);save();await browser.close();browser=null;process.exit(0);
+    evidence.status='PASS_SCOPED_VISUAL_SURVEY_NO_CONFIRM_OR_HANDOFF';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
   }
   if(mode==='rehearse'){
     await rehearse();evidence.status='PASS_SCOPED_AUTO_REHEARSAL';save();observer?.finish(evidence.status,evidence);
     console.log(JSON.stringify({mode,result:evidence.status,seconds:evidence.autoRehearsalSeconds,evidence:`browser-${mode}-${attempt}.json`}));
-    await browser.close();browser=null;process.exit(0);
+    await closeObservedBrowser();browser=null;process.exit(0);
   }
   if (mode === 'demo' || mode === 'demo-readiness') {
     const student=await pageFor(); await dataflowPage(student.page);
@@ -351,13 +405,13 @@ try {
     if(mode==='demo-readiness') {
       evidence.status='PASS_SCOPED_DEMO_SETUP_ONLY';step('COMPLETE');
       console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));
-      await browser.close();browser=null;process.exit(0);
+      await closeObservedBrowser();browser=null;process.exit(0);
     }
     await student.page.bringToFront();
     evidence.status='INTERACTIVE_DEMO_RUNNING';step('DEMO_TWO_REAL_LOGINS_ISOLATED_CONTEXTS_NO_AUTO_WRITES');
     console.log('Demo opened: student DataFlow and separate native Mentor window. Close browser when finished. No acceptance claimed.');
     if(process.env.G7_DEMO_SMOKE_CLOSE==='1') {
-      await browser.close();browser=null;evidence.status='PASS_HEADFUL_ENTRYPOINT_SMOKE_ONLY';step('AUTOMATED_SMOKE_CLOSED_OWN_BROWSER_NO_MANUAL_ACCEPTANCE');process.exit(0);
+      await closeObservedBrowser();browser=null;evidence.status='PASS_HEADFUL_ENTRYPOINT_SMOKE_ONLY';step('AUTOMATED_SMOKE_CLOSED_OWN_BROWSER_NO_MANUAL_ACCEPTANCE');process.exit(0);
     }
     await new Promise(resolve=>browser.once('disconnected',resolve));
     browser=null;evidence.status='INTERACTIVE_DEMO_CLOSED_NO_ACCEPTANCE_CLAIM';step('DEMO_CLOSED');process.exit(0);
@@ -530,7 +584,7 @@ try {
       step('REAL_OPEN_NATIVE_LINK_RETAINS_CURRENT_MANUAL_REVISION');
       evidence.status='PASS_SCOPED';step('COMPLETE');save();
       console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));
-      await browser.close();browser=null;process.exit(0);
+      await closeObservedBrowser();browser=null;process.exit(0);
     } else if (mode === 'session-revoke') {
       phase = 'REAL_ADMIN_SESSION_REVOCATION_CLEARS_UI';
       await evidenceTab(page);
@@ -551,7 +605,7 @@ try {
       await admin.context.close();
       evidence.status = 'PASS_SCOPED'; step('COMPLETE'); save();
       console.log(JSON.stringify({mode, result: evidence.status, evidence:`browser-${mode}-${attempt}.json`}));
-      await browser.close(); browser=null; process.exit(0);
+      await closeObservedBrowser(); browser=null; process.exit(0);
     } else if (mode === 'contrast') {
       phase = 'COMPUTED_TEXT_CONTRAST';
       const samples = [];
@@ -648,7 +702,7 @@ try {
       assert.equal(evidence.boundaryViolations.length, 0); assert.equal(evidence.uncaught.length, 0);
       evidence.status = 'PASS_SCOPED'; step('COMPLETE'); save();
       console.log(JSON.stringify({ mode, result: evidence.status, evidence: `browser-${mode}-${attempt}.json` }));
-      await browser.close(); browser = null; process.exit(0);
+      await closeObservedBrowser(); browser = null; process.exit(0);
     } else if (mode === 'actions') {
       phase = 'NEGATIVE_SCOPE_LINK_RESTORE_TWO_TABS';
       assert.equal(value.commands.length, 0); assert.equal(value.history.length, 0, 'Existing outputs: inspect instead of replay');
@@ -774,7 +828,7 @@ try {
       assert.equal(evidence.boundaryViolations.length, 0); assert.equal(evidence.uncaught.length, 0);
       evidence.status = 'PASS_SCOPED'; step('COMPLETE');
       console.log(JSON.stringify({ mode, result: evidence.status, evidence: `browser-${mode}-${attempt}.json` }));
-      await browser.close(); browser = null; save(); process.exit(0);
+      await closeObservedBrowser(); browser = null; save(); process.exit(0);
     } else if (mode === 'to-draft') {
       phase = 'FIRST_PREVIEW_CONFIRM_CREATE';
       assert.equal(value.commands.length, 0, 'Existing command found: reconcile instead of starting the journey again');
@@ -855,5 +909,5 @@ try {
   process.exitCode = 1;
 } finally {
   try { await restoreDataflow(); } catch (error) { evidence.cleanupFailure = scrub(error.message); process.exitCode = 1; }
-  observer?.phase('TEARDOWN');if (browser) await browser.close(); save();observer?.finish(evidence.status,evidence);
+  observer?.phase('TEARDOWN');if (browser) await closeObservedBrowser(); save();observer?.finish(evidence.status,evidence);
 }

@@ -41,6 +41,7 @@
 .dataflow-table-region :is(th,td):last-child {width:23%}
 .dataflow-table-region thead th {background:#f5f9fa;position:sticky;top:0;z-index:1}
 .dataflow-cell-title {display:block;font-weight:400;margin-top:4px}
+.dataflow-cell-state {display:block;font-size:.875rem;font-weight:400;color:#526171;margin-top:4px}
 .dataflow-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
 .dataflow-unsaved,.dataflow-warning {background:#fff6df;color:#64420a;padding:10px 12px;border-radius:8px}
 .dataflow-unsaved button {margin-left:12px}
