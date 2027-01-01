@@ -16,7 +16,7 @@ def plan_networks(intent,run):
     if target.exists():return
     ids=subprocess.check_output(['docker','network','ls','-q'],text=True).split()
     networks=json.loads(subprocess.check_output(['docker','network','inspect',*ids],text=True)) if ids else []
-    occupied=[c.get('Subnet') for n in networks for c in n.get('IPAM',{}).get('Config',[])]
+    occupied=[c.get('Subnet') for n in networks for c in (n.get('IPAM',{}).get('Config') or [])]
     if os.name=='nt':
         routes=json.loads(subprocess.check_output(['powershell.exe','-NoProfile','-NonInteractive','-Command','@(Get-NetRoute -AddressFamily IPv4 | Select-Object -ExpandProperty DestinationPrefix -Unique) | ConvertTo-Json -Compress'],text=True))
         if isinstance(routes,str):routes=[routes]
@@ -31,7 +31,7 @@ def plan_networks(intent,run):
         if found:
             labels=found.get('Labels') or {}
             if labels.get('com.docker.compose.project')!=intent['project'] or labels.get('com.docker.compose.network')!=key:raise RuntimeError('Foreign network collision; preserved')
-            configs=found.get('IPAM',{}).get('Config',[])
+            configs=found.get('IPAM',{}).get('Config') or []
             if len(configs)!=1 or not configs[0].get('Subnet'):raise RuntimeError('Existing owned network IPAM ambiguous; preserved')
             subnet=configs[0]['Subnet'];existing.append({'name':name,'id':found['Id'],'subnet':subnet})
         else:subnet=choose_subnets(occupied,1)[0];occupied.append(subnet)
