@@ -34,7 +34,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['mentor-layout','long-layout-contract','ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['file-guard-readback','mentor-layout','long-layout-contract','ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -367,6 +367,18 @@ try {
     await observer?.capturePair('report-feedback-initial-frame',page);await page.getByText('Lịch sử các bản báo cáo',{exact:true}).click();
     await page.getByText('Lịch sử các bản báo cáo',{exact:true}).scrollIntoViewIfNeeded();await observer?.capturePair('report-history-after-scroll',page);
     evidence.status='PASS_SCOPED_UI_GALLERY_NO_REPORT_WRITES';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();process.exit(0);
+  }
+  if(mode==='file-guard-readback') {
+    assert.equal(fixture.label,'NEGATIVE');const {page}=await pageFor();await dataflowPage(page);
+    await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+    const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');await page.getByRole('button',{name:'Cập nhật phản hồi',exact:true}).click();const response=await pending;assert.equal(response.status(),200);const current=(await response.json()).current;assert.equal(current.state,'DRAFT');assert.equal(current.projection.evidenceFileIds.length,1);await idle(page);
+    await page.getByRole('link',{name:'Mở UTBridora',exact:true}).click();await page.getByRole('tab',{name:/^Minh chứng/}).click();
+    await expect(page.locator('.swr-file small')).toHaveText('Đang chờ quét');await expect(page.getByRole('button',{name:/^Tải minh chứng/})).toBeDisabled();
+    const rejected=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/t3/reports/'+current.reportId+'/submit');await page.getByRole('button',{name:'Nộp báo cáo tuần',exact:true}).click();assert.equal((await rejected).status(),409);
+    await expect(page.getByRole('alert').filter({hasText:'FILE_NOT_CLEAN'})).toContainText('Kiểm tra trạng thái minh chứng');
+    const proof=await page.evaluate(async id=>{const response=await fetch('/api/v1/t3/reports/'+id,{credentials:'include'});return {status:response.status(),body:await response.json()};},current.reportId);
+    assert.equal(proof.status,200);assert.equal(proof.body.state,'DRAFT');assert.equal(proof.body.version,current.entityVersion);assert.deepEqual(proof.body.evidenceFileIds,current.projection.evidenceFileIds);
+    await observer?.capturePair('pending-file-actionable-rejection-no-new-upload',page);step('FILE_NOT_CLEAN_GUIDANCE_AND_EXISTING_DRAFT_VERSION_FILES_PRESERVED',{version:proof.body.version,newUpload:false});evidence.status='PASS_SCOPED_EXISTING_PENDING_FILE_REJECTION';save();await closeObservedBrowser();process.exit(0);
   }
   if(mode==='file-pending') {
     phase='REAL_NATIVE_PENDING_FILE_GUARDS';assert.equal(fixture.label,'NEGATIVE');

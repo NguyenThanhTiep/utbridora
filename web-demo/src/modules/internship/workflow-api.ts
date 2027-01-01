@@ -8,6 +8,7 @@ export const accessLost = (error: unknown) => error instanceof ApiError
 export function workflowError(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Chưa nhận được kết quả từ máy chủ. Giữ nguyên thao tác để thử lại.';
   const message = accessLost(error) ? 'Phiên hoặc quyền truy cập đã thay đổi. Vui lòng xác nhận lại phạm vi.'
+    : error.errorCode === 'FILE_NOT_CLEAN' ? 'Minh chứng chưa được xác nhận sạch. Giữ bản nháp và dùng “Kiểm tra trạng thái minh chứng” trước khi nộp lại.'
     : error.status === 409 ? 'Dữ liệu đã thay đổi hoặc yêu cầu đang xử lý. Nội dung nhập được giữ; tải phiên bản hiện tại trước khi gửi lại.'
     : error.status === 404 || error.status === 503 ? 'Chức năng chưa sẵn sàng hoặc dữ liệu không còn truy cập được. Vui lòng thử lại sau.'
     : error.status === 422 ? 'Dữ liệu hoặc trạng thái chưa hợp lệ. Kiểm tra nội dung, hạn nộp và trạng thái thực tập.' : error.message;
