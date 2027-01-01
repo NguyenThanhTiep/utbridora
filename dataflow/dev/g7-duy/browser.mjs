@@ -284,7 +284,8 @@ try {
       await evidenceTab(page);await page.getByRole('button',{name:'Quyết định · UTH-42',exact:true}).click();
       const drawer=page.getByRole('dialog');await drawer.waitFor();await drawer.getByLabel('Thao tác quyết định').selectOption('resolve');
       await drawer.getByRole('button',{name:'Giải quyết mâu thuẫn',exact:true}).click();await expect(drawer.getByRole('alert')).toBeVisible();
-      await observer?.capture('browserzoom-'+width+'-'+zoom+'-drawer',page);
+      await drawer.locator('footer button').click({trial:true});
+      await observer?.capture('browserzoom-'+width+'-'+zoom+'-drawer',page,{nativeSurface:true});
       const bounds=await drawer.evaluate(node=>{const b=node.querySelector('footer').getBoundingClientRect(),h=node.querySelector('header').getBoundingClientRect();return {headerTop:h.top,footerBottom:b.bottom,height:innerHeight,bodyScroll:node.querySelector('.dataflow-drawer-body').scrollHeight};});
       assert(bounds.headerTop>=0&&bounds.footerBottom<=bounds.height+1,'Real browser zoom must retain drawer actions');
       step('REAL_BROWSER_ZOOM_DRAWER_VALIDATION_AND_ACTIONS',{width,zoom,...bounds});await page.keyboard.press('Escape');

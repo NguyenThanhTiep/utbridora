@@ -74,7 +74,7 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
     } catch {event('observation-limit',{...meta,detail:'CDP_INITIATOR_NOT_AVAILABLE'});}
     phase('LOGIN_'+role.toUpperCase());return contextId;
   }
-  async function capture(name,page,{fullPage=false}={}){
+  async function capture(name,page,{fullPage=false,nativeSurface=false}={}){
     if(page.isClosed())return;
     const animations=await page.evaluate(async()=>{
       const pending=document.getAnimations().filter(a=>a.playState==='running'&&Number.isFinite(a.effect?.getComputedTiming().endTime));
@@ -100,8 +100,12 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
         page:{scrollWidth:document.documentElement.scrollWidth,clientWidth:document.documentElement.clientWidth,scrollHeight:document.documentElement.scrollHeight},surfaces,controls};
     });
     const nameSafe=String(data.captures.length+1).padStart(3,'0')+'-'+name.replace(/[^a-zA-Z0-9_.-]/g,'-'),shot=stem+'-'+nameSafe+'-viewport.png';
-    await page.screenshot({path:path.join(root,shot),fullPage:false});
-    const row={at:new Date().toISOString(),name,phase:data.phase,...pageMeta.get(page),page:publicRoute(page.url()).path,image:shot,metrics,animations};
+    if(nativeSurface){
+      const session=await page.context().newCDPSession(page);
+      try{const result=await session.send('Page.captureScreenshot',{format:'png',fromSurface:true,captureBeyondViewport:false});fs.writeFileSync(path.join(root,shot),Buffer.from(result.data,'base64'));}
+      finally{await session.detach();}
+    }else await page.screenshot({path:path.join(root,shot),fullPage:false});
+    const row={at:new Date().toISOString(),name,phase:data.phase,...pageMeta.get(page),page:publicRoute(page.url()).path,image:shot,metrics,animations,captureMethod:nativeSurface?'CDP_NATIVE_SURFACE_NO_VIEWPORT_OVERRIDE':'PLAYWRIGHT_VIEWPORT'};
     if(fullPage){row.fullPageImage=stem+'-'+nameSafe+'-full.png';await page.screenshot({path:path.join(root,row.fullPageImage),fullPage:true});}
     data.captures.push(row);save();return row;
   }
