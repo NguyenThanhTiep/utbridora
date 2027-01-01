@@ -84,6 +84,7 @@ async function pageFor(role = 'student') {
   // The exception is restricted to this browser leaf key. Server hops retain normal TLS verification.
   const context = await browser.newContext({ viewport: { width: desktopWidth, height: desktopWidth===1366?768:1080 }, ignoreHTTPSErrors: false });
   const page = await context.newPage();
+  page.setDefaultTimeout(30000);page.setDefaultNavigationTimeout(45000);
   lastPage = page;
   await observer?.watch(page,role);
   await context.route('**/*', route => {
@@ -274,7 +275,9 @@ try {
         if(!tab)throw Error('Owned browser tab absent');
         await chrome.tabs.setZoom(tab.id,zoom);return chrome.tabs.getZoom(tab.id);
       },{base,zoom});
-      assert.equal(actual,zoom);await page.getByRole('heading',{name:'Hồ sơ và tuần',exact:true,level:2}).waitFor();
+      assert.equal(actual,zoom);
+      await page.waitForFunction(({baseline,zoom})=>Math.abs(devicePixelRatio/baseline-zoom)<0.02,{baseline,zoom},{timeout:8000});
+      await page.getByRole('heading',{name:'Hồ sơ và tuần',exact:true,level:2}).waitFor();
       const layout=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,cssZoom:getComputedStyle(document.body).zoom,overflow:document.documentElement.scrollWidth>innerWidth+1}));
       assert.equal(layout.cssZoom,'1');assert(Math.abs(layout.dpr/baseline-zoom)<0.02);assert.equal(layout.overflow,false);
       step('REAL_CHROME_TABS_BROWSER_ZOOM',{viewport:width,zoom,actual,...layout});
@@ -314,7 +317,8 @@ try {
     await page.getByRole('region',{name:'Danh sách minh chứng',exact:true}).waitFor();await observer?.capturePair('evidence-table',page);
     await page.getByRole('region',{name:'Danh sách minh chứng',exact:true}).getByRole('button').first().click();await page.getByRole('dialog').waitFor();
     await page.getByRole('dialog').getByText('Thông tin đối chiếu',{exact:true}).click();await observer?.capturePair('evidence-detail-metadata-limit',page);
-    await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+    step('GALLERY_CLOSE_DETAIL');await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();
+    step('GALLERY_OPEN_FEEDBACK');await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
     const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');await page.getByRole('button',{name:'Cập nhật phản hồi',exact:true}).click();assert.equal((await response).status(),200);await idle(page);
     await observer?.capturePair('report-feedback-initial-frame',page);await page.getByText('Lịch sử các bản báo cáo',{exact:true}).click();
     await page.getByText('Lịch sử các bản báo cáo',{exact:true}).scrollIntoViewIfNeeded();await observer?.capturePair('report-history-after-scroll',page);

@@ -78,7 +78,8 @@ export function createBrowserObserver({directory,mode,attempt,sourceCommit,scrip
     if(page.isClosed())return;
     const animations=await page.evaluate(async()=>{
       const pending=document.getAnimations().filter(a=>a.playState==='running'&&Number.isFinite(a.effect?.getComputedTiming().endTime));
-      const result=await Promise.allSettled(pending.map(a=>a.finished));return {waited:pending.length,cancelled:result.filter(x=>x.status==='rejected').length};
+      let timer;const result=await Promise.race([Promise.allSettled(pending.map(a=>a.finished)),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),3000);})]);
+      clearTimeout(timer);return {waited:pending.length,cancelled:result?.filter(x=>x.status==='rejected').length??null,timedOut:result===null};
     });
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     const metrics=await page.evaluate(()=>{
