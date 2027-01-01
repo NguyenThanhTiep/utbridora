@@ -34,7 +34,7 @@ const leaf = new X509Certificate(fs.readFileSync(path.join(privateRoot, 'fronten
 assert(leaf.verify(ca.publicKey)); assert.equal(leaf.checkHost('localhost'), 'localhost');
 assert(Date.parse(leaf.validFrom) <= Date.now() && Date.now() < Date.parse(leaf.validTo));
 const pin = createHash('sha256').update(leaf.publicKey.export({ type: 'spki', format: 'der' })).digest('base64');
-assert(['handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
+assert(['ui-gallery','file-pending','handoff-existing','native-layout','account-switch','drawer-contract','visual-survey','shell-only','browser-zoom', 'pending', 'rehearse', 'demo', 'demo-readiness', 'readiness', 'native-open', 'mentor-negative', 'contrast', 'actions', 'decision-only', 'session-revoke', 'recovery', 'recovery-resume', 'revoke-sessions', 'desktop-check', 'outage', 'native-manual', 'native-revision', 'negative-read', 'to-draft', 'update', 'native-submit', 'mentor-inspect', 'mentor-review', 'feedback', 'inspect'].includes(mode));
 const attempt = new Date().toISOString().replace(/[:.]/g, '-');
 const ownSource = fs.readFileSync(fileURLToPath(import.meta.url));
 const ownHash = createHash('sha256').update(ownSource).digest('hex');
@@ -227,6 +227,7 @@ async function rehearse() {
   await mentor.page.locator('.wr-student-picker button').click();await mentor.page.locator('.wr-week-list button').click();
   await mentor.page.getByLabel('Nhận xét báo cáo',{exact:true}).waitFor();await observer?.capturePair('native-mentor-form',mentor.page,{fullPage:true});
   await mentor.page.getByLabel('Nhận xét báo cáo',{exact:true}).fill('Đã đối chiếu nội dung và minh chứng; tiến độ phù hợp, tiếp tục phần kiểm thử tuần tới.');
+  await observer?.capturePair('native-mentor-focused-field-and-actions',mentor.page);
   write=mentor.page.waitForResponse(r=>r.request().method()==='POST'&&/\/reports\/[^/]+\/reviews$/.test(new URL(r.url()).pathname));
   await mentor.page.getByRole('button',{name:'Gửi nhận xét báo cáo',exact:true}).click();assert.equal((await write).status(),200);step('AUTO_NATIVE_MENTOR_REVIEW');
   await mentor.page.screenshot({path:path.join(run,'rehearsal-mentor-'+attempt+'.png'),fullPage:true});
@@ -259,7 +260,7 @@ try {
     const extension=path.join(run,'browser-zoom-extension');fs.mkdirSync(extension,{recursive:true});
     fs.writeFileSync(path.join(extension,'manifest.json'),JSON.stringify({manifest_version:3,name:'Owned G7 local zoom probe',version:'1.0',permissions:['tabs'],background:{service_worker:'background.js'}}));
     fs.writeFileSync(path.join(extension,'background.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
-    const context=await chromium.launchPersistentContext(path.join(privateRoot,'browser-zoom-profile'),{headless:false,channel:'chromium',ignoreHTTPSErrors:false,
+    const context=await chromium.launchPersistentContext(path.join(privateRoot,'browser-zoom-profile'),{headless:false,channel:'chromium',ignoreHTTPSErrors:false,viewport:{width:1366,height:768},
       args:['--ignore-certificate-errors-spki-list='+pin,'--disable-extensions-except='+extension,'--load-extension='+extension]});
     browser={newContext:async()=>context,close:()=>context.close()};
     const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker');
@@ -275,6 +276,13 @@ try {
       const layout=await page.evaluate(()=>({width:innerWidth,dpr:devicePixelRatio,cssZoom:getComputedStyle(document.body).zoom,overflow:document.documentElement.scrollWidth>innerWidth+1}));
       assert.equal(layout.cssZoom,'1');assert(Math.abs(layout.dpr/baseline-zoom)<0.02);assert.equal(layout.overflow,false);
       step('REAL_CHROME_TABS_BROWSER_ZOOM',{viewport:width,zoom,actual,...layout});
+      await evidenceTab(page);await page.getByRole('button',{name:'Quyết định · UTH-42',exact:true}).click();
+      const drawer=page.getByRole('dialog');await drawer.waitFor();await drawer.getByLabel('Thao tác quyết định').selectOption('resolve');
+      await drawer.getByRole('button',{name:'Giải quyết mâu thuẫn',exact:true}).click();await expect(drawer.getByRole('alert')).toBeVisible();
+      await observer?.capture('browserzoom-'+width+'-'+zoom+'-drawer',page);
+      const bounds=await drawer.evaluate(node=>{const b=node.querySelector('footer').getBoundingClientRect(),h=node.querySelector('header').getBoundingClientRect();return {headerTop:h.top,footerBottom:b.bottom,height:innerHeight,bodyScroll:node.querySelector('.dataflow-drawer-body').scrollHeight};});
+      assert(bounds.headerTop>=0&&bounds.footerBottom<=bounds.height+1,'Real browser zoom must retain drawer actions');
+      step('REAL_BROWSER_ZOOM_DRAWER_VALIDATION_AND_ACTIONS',{width,zoom,...bounds});await page.keyboard.press('Escape');
       await page.screenshot({path:path.join(run,`browser-zoom-${width}-${zoom}-${attempt}.png`),fullPage:true});
     }
     assert.equal(evidence.uncaught.length,0);evidence.status='PASS_SCOPED_REAL_BROWSER_ZOOM';save();
@@ -297,6 +305,43 @@ try {
     const mentor=await pageFor('mentor');await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);
     await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).waitFor();await observer?.capturePair('shell-mentor-case',mentor.page);
     evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
+  }
+  if(mode==='ui-gallery') {
+    phase='READ_ONLY_UI_GALLERY';const {page}=await pageFor();await dataflowPage(page);await observer?.capturePair('overview',page);
+    await evidenceTab(page);await observer?.capturePair('works-table',page);await page.getByRole('button',{name:/^Minh chứng \(/}).click();
+    await page.getByRole('region',{name:'Danh sách minh chứng',exact:true}).waitFor();await observer?.capturePair('evidence-table',page);
+    await page.getByRole('region',{name:'Danh sách minh chứng',exact:true}).getByRole('button').first().click();await page.getByRole('dialog').waitFor();
+    await page.getByRole('dialog').getByText('Thông tin đối chiếu',{exact:true}).click();await observer?.capturePair('evidence-detail-metadata-limit',page);
+    await page.getByRole('button',{name:'Đóng chi tiết',exact:true}).click();await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+    const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');await page.getByRole('button',{name:'Cập nhật phản hồi',exact:true}).click();assert.equal((await response).status(),200);await idle(page);
+    await observer?.capturePair('report-feedback-initial-frame',page);await page.getByText('Lịch sử các bản báo cáo',{exact:true}).click();
+    await page.getByText('Lịch sử các bản báo cáo',{exact:true}).scrollIntoViewIfNeeded();await observer?.capturePair('report-history-after-scroll',page);
+    evidence.status='PASS_SCOPED_UI_GALLERY_NO_REPORT_WRITES';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();process.exit(0);
+  }
+  if(mode==='file-pending') {
+    phase='REAL_NATIVE_PENDING_FILE_GUARDS';assert.equal(fixture.label,'NEGATIVE');
+    const {page}=await pageFor();const initial=await dataflowPage(page);assert.equal(initial.commands.length,1);
+    await page.getByRole('navigation',{name:'Các vùng DataFlow'}).getByRole('button',{name:'Báo cáo tuần',exact:true}).click();
+    const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');await page.getByRole('button',{name:'Cập nhật phản hồi',exact:true}).click();
+    const observed=await refreshed;assert.equal(observed.status(),200);const feedback=await observed.json();assert.equal(feedback.current.state,'DRAFT');assert.equal(feedback.current.projection.evidenceFileIds.length,0);await idle(page);
+    const reportId=feedback.current.reportId;await page.getByRole('link',{name:'Mở UTBridora',exact:true}).click();await page.getByRole('tab',{name:/^Minh chứng/}).click();
+    let pdf='%PDF-1.4\n',offsets=[0];const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 180] /Contents 4 0 R /Resources << >> >>','<< /Length 0 >>\nstream\nendstream'];
+    objects.forEach((object,index)=>{offsets.push(Buffer.byteLength(pdf));pdf+=(index+1)+' 0 obj\n'+object+'\nendobj\n';});const xref=Buffer.byteLength(pdf);pdf+='xref\n0 5\n0000000000 65535 f \n'+offsets.slice(1).map(offset=>String(offset).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+    const filePath=path.join(run,'g7-native-pending-synthetic.pdf');fs.writeFileSync(filePath,pdf,{encoding:'ascii',flag:'wx'});
+    await page.locator('.swr-upload input[type=file]').setInputFiles(filePath);
+    const uploaded=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/files'&&r.request().method()==='POST');await page.getByRole('button',{name:'Tải lên minh chứng',exact:true}).click();
+    const accepted=await uploaded;assert.equal(accepted.status(),202);const file=await accepted.json();assert.equal(file.scanStatus,'PENDING');assert.equal(file.resource.resourceId,reportId);
+    step('REAL_FILE_UPLOAD_ACCEPTED_202_SCAN_PENDING',{fileId:file.fileId,reportId,bytes:Buffer.byteLength(pdf),noCleanOverride:true});
+    const saved=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/t3/reports/'+reportId&&r.request().method()==='PATCH');await page.getByRole('button',{name:'Lưu bản nháp',exact:true}).click();
+    const saveResult=await saved;assert.equal(saveResult.status(),200);const draft=await saveResult.json();assert.deepEqual(draft.evidenceFileIds,[file.fileId]);assert.equal(draft.state,'DRAFT');
+    await expect(page.locator('.swr-file small')).toHaveText('Đang chờ quét');await expect(page.getByRole('button',{name:/^Tải minh chứng/})).toBeDisabled();
+    await observer?.capturePair('native-file-pending-download-disabled',page);
+    const submitted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/t3/reports/'+reportId+'/submit');await page.getByRole('button',{name:'Nộp báo cáo tuần',exact:true}).click();
+    const rejected=await submitted;assert.equal(rejected.status(),409);const error=await rejected.json();assert.equal(error.error?.code??error.code??error.errorCode??error.error,'FILE_NOT_CLEAN');
+    const proof=await page.evaluate(async({reportId,fileId})=>{const report=await fetch('/api/v1/t3/reports/'+reportId,{credentials:'include'});const metadata=await fetch('/api/v1/files/'+fileId+'/metadata',{credentials:'include'});const content=await fetch('/api/v1/files/'+fileId+'/content',{credentials:'include'});return {reportStatus:report.status,report:await report.json(),metadataStatus:metadata.status,metadata:await metadata.json(),contentStatus:content.status};},{reportId,fileId:file.fileId});
+    assert.equal(proof.reportStatus,200);assert.equal(proof.report.state,'DRAFT');assert.equal(proof.report.version,draft.version);assert.deepEqual(proof.report.evidenceFileIds,[file.fileId]);assert.equal(proof.metadataStatus,200);assert.equal(proof.metadata.scanStatus,'PENDING');assert.equal(proof.contentStatus,409);
+    await observer?.capturePair('native-file-not-clean-submit-rejected',page);step('REAL_PENDING_FILE_SUBMIT_AND_CONTENT_DENIED_DRAFT_PRESERVED',{reportId,fileId:file.fileId,version:draft.version,submitStatus:409,contentStatus:409,scanStatus:'PENDING'});
+    evidence.status='PASS_SCOPED_PENDING_FILE_NO_CLEAN_OR_ORDER_CLAIM';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();process.exit(0);
   }
   if(mode==='native-layout') {
     phase='NATIVE_FORM_LAYOUT_READ_ONLY';
@@ -536,6 +581,7 @@ try {
         const response=await unknown;assert.equal(response.status(),202);const body=await response.json();assert.equal(body.commitOutcome,'UNVERIFIED');
         await idle(secondary.page);await expect(secondary.page.getByRole('button',{name:'Gửi lại đúng lệnh đã đối soát',exact:true})).toBeDisabled();
         step('REAL_REFRESH_202_UNKNOWN_FENCED_READ_NO_RETRY',{commitOutcome:body.commitOutcome,reason:body.recovery?.reasonCode});
+        await observer?.capturePair('pending-unverified-before-commit',secondary.page);
         const pin=JSON.parse(fs.readFileSync(path.join(run,resourceFile))).after.find(item=>item.service==='dataflow');
         const metadata=JSON.parse(execFileSync('docker',['inspect',pin.id],{encoding:'utf8'}))[0];
         assert.equal(metadata.Config.Labels['dev.g7.owner'],intent.ownerId);assert.equal(metadata.Config.Labels['dev.g7.run'],intent.runId);
@@ -544,6 +590,7 @@ try {
       const response=await written;assert.equal(response.status(),202);const body=await response.json();assert.equal(body.committed,true);assert.equal(body.commitOutcome,'COMMITTED');
       step('REAL_HANDOFF_202_COMMITTED_DELIVERY_OUTAGE',{reportId:body.reportId,commitOutcome:body.commitOutcome});
       await idle(page);await expect(page.getByText(/đã nhận bản nháp\. Đang cập nhật trạng thái/)).toBeVisible();
+      await observer?.capturePair('pending-committed-before-delivery',page);
       await restoreDataflow();
       const reconciled=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/dataflow/refresh');
       await recoveryPanel(page);await page.getByRole('button',{name:'Đối soát lệnh cũ',exact:true}).click();const recovered=await reconciled;assert.equal(recovered.status(),200);
@@ -561,6 +608,7 @@ try {
       await page.getByRole('button',{name:'Xem trước',exact:true}).click();assert.equal((await invalid).status(),400);await idle(page);
       await expect(page.getByText(/Chưa lưu — 6 lựa chọn/)).toBeVisible();
       step('REAL_SERVER_MALFORMED_REQUEST_400_UI_RETAINS_SIX_PROPOSALS',{fault:'REQUEST_BODY_MUTATION_NO_FAKE_RESPONSE'});
+      await observer?.capturePair('validation-400-retains-proposal',page);
       await page.unroute('**/api/v1/dataflow/confirmations',malformed);
       const previewed=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/v1/dataflow/confirmations');
       await page.getByRole('button',{name:'Xem trước',exact:true}).click();const previewResponse=await previewed;
@@ -815,6 +863,8 @@ try {
           await dialog.getByRole('button', { name: 'Giải quyết mâu thuẫn', exact: true }).click();
           await expect(dialog.getByRole('alert')).toBeVisible();
           await expect(dialog.getByLabel('Lý do quyết định', { exact: true })).toBeFocused();
+          await observer?.capture('csszoom-'+size.width+'-'+zoom+'-drawer',page);
+          const footer=await dialog.locator('footer').boundingBox();assert(footer&&footer.y>=0&&footer.y+footer.height<=size.height+1,'CSS zoom must retain modal actions');
           for (let count = 0; count < 12; count++) {
             await page.keyboard.press('Tab');
             assert(await page.evaluate(() => !!document.activeElement?.closest('dialog')), 'Modal focus must stay inside drawer');
