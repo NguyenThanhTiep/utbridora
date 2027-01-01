@@ -183,9 +183,12 @@ def browser(mode):
         run_checked([npm,'ci','--ignore-scripts','--no-audit','--no-fund','--cache',current()[1]/'npm-cache'],current()[1]/'browser-npm-ci.log',front)
     cache=current()[1]/'browser-cache'
     os.environ['PLAYWRIGHT_BROWSERS_PATH']=str(cache)
-    if not any(cache.glob('chromium-*')):
-        print('Downloading Chromium into this run only; see browser-install.log',flush=True)
-        run_checked(['node',front/'node_modules/playwright/cli.js','install','chromium'],current()[1]/'browser-install.log')
+    family=os.environ.get('G7_BROWSER','chromium')
+    if family not in ['chromium','firefox']:raise RuntimeError('Unsupported owned browser')
+    os.environ['G7_PYTHON']=sys.executable
+    if not any(cache.glob(family+'-*')):
+        print('Downloading '+family+' into this run only; see browser-install.log',flush=True)
+        run_checked(['node',front/'node_modules/playwright/cli.js','install',family],current()[1]/('browser-install-'+family+'.log'))
     run_checked(['node',DEV/'browser.mjs',mode])
 
 def main():

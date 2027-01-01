@@ -3,7 +3,7 @@ import path from 'node:path';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { createHash, X509Certificate } from 'node:crypto';
+import { createHash, X509Certificate, randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRedactor } from './redact.mjs';
@@ -11,7 +11,7 @@ import { createBrowserObserver } from './browser-observer.mjs';
 
 const root = fs.realpathSync(fileURLToPath(new URL('../../../', import.meta.url)));
 const require = createRequire(path.join(root, 'web-demo/package.json'));
-const { chromium } = require('playwright');
+const { chromium, firefox } = require('playwright');
 const { expect } = require('@playwright/test');
 const active = JSON.parse(fs.readFileSync(path.join(root, 'dataflow/runtime/target/g7-duy-active.json')));
 const run = path.join(root, 'dataflow/runtime/target', active.runId);
@@ -23,6 +23,7 @@ const mode = process.argv[2] || 'readiness';
 const defaultScope=['demo','demo-readiness'].includes(mode)?'DEMO_INPUT':mode==='pending'?'PENDING_REHEARSAL':['actions','decision-only','session-revoke','recovery','recovery-resume','revoke-sessions'].includes(mode)?'NEGATIVE':'REHEARSAL';
 const scopeLabel=process.env.G7_SCOPE_LABEL||defaultScope;
 const desktopWidth=Number(process.env.G7_DESKTOP_WIDTH||1366);assert([1366,1920].includes(desktopWidth),'Only approved desktop viewports');
+const browserFamily=process.env.G7_BROWSER||'chromium';assert(['chromium','firefox'].includes(browserFamily));
 assert(scopeLabel!=='DEMO_INPUT'||['demo','demo-readiness'].includes(mode),'DEMO_INPUT cannot be used for automated writes');
 const fixture=JSON.parse(fs.readFileSync(path.join(run,'fixture-intent.json'))).scopes.find(scope=>scope.label===scopeLabel);
 assert(fixture,'Explicit scope must belong to the current owned run');
@@ -42,7 +43,7 @@ fs.writeFileSync(path.join(run, 'source-pins', `browser-${ownHash}.mjs`), ownSou
 const evidence = { at: new Date().toISOString(), mode, scope: fixture.label, layer: 'ACTUAL_BROWSER_NATIVE_DF_TWO_MYSQL',
   input: 'LOCAL_FIXTURE_BUILDER_NOT_NIFI', baseCommit: intent.commit, steps: [], network: [], console: [], uncaught: [],
   boundaryViolations: [], blockedEgress: [], browserTrust: 'EXACT_SPKI_AFTER_CA_SAN_TIME_LIVE_LEAF_VERIFICATION',
-  scriptSha256: ownHash, status: 'RUNNING' };
+  scriptSha256: ownHash, browserFamily, desktopWidth, status: 'RUNNING' };
 const resourceFile = fs.existsSync(path.join(run,'resources.json')) ? 'resources.json' : 'pause-runtime.json';
 let browser, lastPage, phase = 'TLS_PREFLIGHT';
 let stoppedDataflow;
@@ -251,6 +252,7 @@ async function rehearse() {
 try {
   await checkLiveTls(); step('TLS_CA_SAN_TIME_AND_LIVE_LEAF_VERIFIED');
   if(mode==='browser-zoom') {
+    assert.equal(browserFamily,'chromium','This real browser zoom probe requires the owned Chromium extension');
     const extension=path.join(run,'browser-zoom-extension');fs.mkdirSync(extension,{recursive:true});
     fs.writeFileSync(path.join(extension,'manifest.json'),JSON.stringify({manifest_version:3,name:'Owned G7 local zoom probe',version:'1.0',permissions:['tabs'],background:{service_worker:'background.js'}}));
     fs.writeFileSync(path.join(extension,'background.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
@@ -275,7 +277,17 @@ try {
     assert.equal(evidence.uncaught.length,0);evidence.status='PASS_SCOPED_REAL_BROWSER_ZOOM';save();
     console.log(JSON.stringify({mode,result:evidence.status,evidence:`browser-${mode}-${attempt}.json`}));await browser.close();browser=null;process.exit(0);
   }
-  browser = await chromium.launch({ headless: mode !== 'demo', args: ['--ignore-certificate-errors-spki-list=' + pin] });
+  if(browserFamily==='firefox') {
+    const contexts=new Set();evidence.browserTrust='OWNED_CA_NSS_FIREFOX_PROFILE_ONLY_NO_TLS_IGNORE';
+    browser={newContext:async options=>{
+      const profile=path.join(privateRoot,'firefox-'+randomUUID());
+      execFileSync(process.env.G7_PYTHON||'python',[fileURLToPath(new URL('./firefox_trust.py',import.meta.url)),
+        '--profile',profile,'--nss-dir',path.dirname(firefox.executablePath())],{cwd:root,stdio:'pipe'});
+      const context=await firefox.launchPersistentContext(profile,{...options,headless:mode!=='demo',
+        firefoxUserPrefs:{'security.enterprise_roots.enabled':false}});
+      contexts.add(context);context.on('close',()=>contexts.delete(context));return context;
+    },close:async()=>{for(const context of [...contexts])await context.close();}};
+  } else browser = await chromium.launch({ headless: mode !== 'demo', args: ['--ignore-certificate-errors-spki-list=' + pin] });
   if(mode==='shell-only') {
     const student=await pageFor();await student.page.goto(base+'/thuc-tap/bao-cao-danh-gia');
     await student.page.getByRole('heading',{name:'Báo cáo tuần',exact:true}).first().waitFor();await observer?.capturePair('shell-student-report',student.page);
