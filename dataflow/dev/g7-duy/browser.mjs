@@ -309,7 +309,8 @@ try {
   } else browser = await chromium.launch({ headless: mode !== 'demo', args: ['--ignore-certificate-errors-spki-list=' + pin] });
   if(mode==='shell-only') {
     const student=await pageFor();await student.page.goto(base+'/thuc-tap/bao-cao-danh-gia');
-    await student.page.getByRole('heading',{name:'Báo cáo tuần',exact:true}).first().waitFor();await observer?.capturePair('shell-student-report',student.page);
+    await expect(student.page.locator('.swr-toolbar strong')).toHaveText('Báo cáo tuần');
+    await student.page.getByRole('button',{name:'Nộp báo cáo tuần',exact:true}).waitFor();await observer?.capturePair('shell-student-report',student.page);
     const mentor=await pageFor('mentor');await mentor.page.goto(base+'/workspace/cases/'+fixture.caseId);
     await mentor.page.getByRole('tab',{name:'Báo cáo',exact:true}).waitFor();await observer?.capturePair('shell-mentor-case',mentor.page);
     evidence.status='PASS_SCOPED_READ_ONLY_SHELL';observer?.finish(evidence.status,evidence);save();await closeObservedBrowser();browser=null;process.exit(0);
