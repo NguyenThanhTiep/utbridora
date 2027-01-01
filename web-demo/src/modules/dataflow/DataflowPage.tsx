@@ -32,7 +32,7 @@ function AuthorizedDataflow({ me }: { me: Me }) {
     <header className="panel dataflow-panel dataflow-toolbar">
       <div><h2>Hồ sơ và tuần</h2><p className="dataflow-muted">{selectedCase ? selectedCase.schoolName + ' · ' + selectedCase.termCode : 'Chọn phạm vi báo cáo tuần'}</p></div>
       <div className="dataflow-context-controls">
-        <label>Hồ sơ thực tập<select value={selectedCase?.caseId ?? ''} disabled={closed || !choices.length}
+        <label>Hồ sơ thực tập<select aria-label="Hồ sơ thực tập" value={selectedCase?.caseId ?? ''} disabled={closed || !choices.length}
           onChange={event => change(() => setSelected(event.target.value))}>
           <option value="">Chọn hồ sơ có quyền truy cập</option>
           {choices.map(item => <option key={item.caseId} value={item.caseId}>{item.enterpriseName} · {item.termCode}</option>)}
