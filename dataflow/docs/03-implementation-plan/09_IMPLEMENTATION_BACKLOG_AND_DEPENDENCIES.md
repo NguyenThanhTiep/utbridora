@@ -371,3 +371,9 @@ DF-G9-T006–011 là sáu dòng reserve được quản lý trong bucket QA củ
 Chỉ ghi mục PRE01 trong P09 và hai Markdown dự kiến khi thực hiện. Không đọc AI worktree/Git/env/mount/log riêng; không Docker/Compose/WSL, DB/SQL/JDBC/health check, HTTP/network/browser, chạy ứng dụng/NiFi/relay, build/test/cài gói, đọc credential hoặc cấu hình chứa bí mật. Chỉ Git đọc với --no-optional-locks; không Git mutation hoặc deploy. Runtime AI và DB không được truy cập hay kiểm tra trạng thái trong PRE01.
 
 Giữ nguyên 82 đầu mục,100 cạnh,76 task thực thi,6 reserve;111 giờ P0 +41 giờ P1 +12 giờ dự phòng, target100 giờ. Không thêm task thứ83, không đổi ID/dependency/priority/estimate/lịch/gate/trạng thái T006–008, không tính khảo sát vào số task PASS hoặc tự cộng effort. Nếu baseline sau này thay đổi có căn cứ thì báo chênh lệch, không ghi đè để ép khớp mốc cũ.
+
+### Cập nhật PRE01 tại bàn giao G6 — 31/12/2026
+
+Theo prompt G6/C02 mới của chủ dự án, đã thực hiện kiểm kê tĩnh trước G6-T001 trên HEAD `ae58d532959a95e89ec35d314553cec0256944ed`. [Báo cáo inventory](../04-implementation-evidence/G2C-PRE01/G2C_PRE01_UTBRIDORA_API_INVENTORY_REPORT.md) và [Verification](../04-implementation-evidence/G2C-PRE01/VERIFICATION.md) đã tồn tại; trạng thái mapping **PASS_STATIC_WITH_LIMITED_PERMISSION_COVERAGE**, runtime NOT_RUN, quyền hiệu lực động vẫn có giới hạn ghi rõ từng dòng. N=556 operation native; D=0, P=0, W hiện tại=0, W dự kiến G6=6. Các tỷ lệ 0/556=0,00% không tính Java nội bộ/private API vào HTTP native và không mô tả tải runtime.
+
+Giữ nguyên registry, 82 task/100 cạnh/effort/dependency/gate và prefix lịch sử bên trên. Prompt G6 mới cấp quyền tiếp tục G6 sau PRE01, thay điểm dừng của checklist PRE01 lịch sử; không cấp quyền quay lại G3 hoặc triển khai G7–G10.

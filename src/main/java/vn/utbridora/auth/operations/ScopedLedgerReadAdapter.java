@@ -89,8 +89,20 @@ public final class ScopedLedgerReadAdapter {
 
     public ScopedLedgerReadAdapter(JdbcTemplate jdbc, DataSourceTransactionManager transactions,
                                    CurrentAuthority authority, CanonicalTarget canonical, Clock clock) {
+        this(jdbc, transactions.getDataSource(), transactions, authority, canonical, clock);
+    }
+
+    /** CR-G6-001: same fence algorithm on the native JPA/JDBC transaction manager. */
+    public ScopedLedgerReadAdapter(JdbcTemplate jdbc, org.springframework.orm.jpa.JpaTransactionManager transactions,
+                                   CurrentAuthority authority, CanonicalTarget canonical, Clock clock) {
+        this(jdbc, transactions.getDataSource(), transactions, authority, canonical, clock);
+    }
+
+    private ScopedLedgerReadAdapter(JdbcTemplate jdbc, javax.sql.DataSource dataSource,
+                                    org.springframework.transaction.PlatformTransactionManager transactions,
+                                    CurrentAuthority authority, CanonicalTarget canonical, Clock clock) {
         this.jdbc = Objects.requireNonNull(jdbc);
-        if (jdbc.getDataSource() == null || jdbc.getDataSource() != transactions.getDataSource()) {
+        if (jdbc.getDataSource() == null || jdbc.getDataSource() != dataSource) {
             throw new IllegalArgumentException("Recovery read must use the native transaction datasource");
         }
         this.authority = Objects.requireNonNull(authority);

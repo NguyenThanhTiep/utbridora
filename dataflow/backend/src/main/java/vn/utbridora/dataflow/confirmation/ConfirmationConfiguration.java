@@ -3,5 +3,5 @@ import org.springframework.context.annotation.*;import org.springframework.boot.
 @Configuration(proxyBeanMethods=false) @ConditionalOnProperty(name={"dataflow.confirmation.enabled","dataflow.g4-authority.enabled","dataflow.ingestion.enabled"},havingValue="true")
 public class ConfirmationConfiguration {
  @Bean ConfirmationAuthority confirmationAuthority(SignedAuthorityDocuments docs,JdbcTemplate jdbc,ServiceSecurityProperties registry,Clock clock){return new ConfirmationAuthority(docs,jdbc,registry,clock);}
- @Bean ConfirmationService confirmationService(JdbcTemplate jdbc,CurrentServiceGrants grants,JdbcTransactionManager manager,IngestionJson json,Clock clock,CatalogProvisioningService catalog){return new ConfirmationService(jdbc,grants,manager,json,clock,catalog);}
+ @Bean ConfirmationService confirmationService(JdbcTemplate jdbc,CurrentServiceGrants grants,JdbcTransactionManager manager,IngestionJson json,Clock clock,CatalogProvisioningService catalog,org.springframework.beans.factory.ObjectProvider<ConfirmationService.CommandReader> commands){return new ConfirmationService(jdbc,grants,manager,json,clock,catalog,commands.getIfAvailable());}
 }

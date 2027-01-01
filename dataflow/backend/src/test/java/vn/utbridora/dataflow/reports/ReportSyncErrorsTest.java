@@ -1,0 +1,13 @@
+package vn.utbridora.dataflow.reports;
+import java.time.*;import java.util.*;import org.junit.jupiter.api.*;import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;import org.springframework.test.web.servlet.*;import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import vn.utbridora.dataflow.ingestion.*;import vn.utbridora.dataflow.security.*;
+import static org.mockito.Mockito.*;import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** MVC error transport regression, not a substitute for service authentication or real HTTP proof. */
+class ReportSyncErrorsTest {
+ final ReportSyncService service=mock(ReportSyncService.class);final ReportSyncAuthority authority=mock(ReportSyncAuthority.class);final IngestionJson json=new IngestionJson();MockMvc mvc;
+ final CurrentServiceGrants.VerifiedRequest request=new CurrentServiceGrants.VerifiedRequest("g6-client","g6-key",new ServiceOperation.Target(ServiceOperation.REPORT_OBSERVATION,null),new CurrentServiceGrants.GatewayScope(UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),UUID.randomUUID(),Instant.now(),LocalDate.of(2026,12,28)),UUID.randomUUID());
+ @BeforeEach void setup(){when(authority.bindRequest(request)).thenReturn(request);mvc=MockMvcBuilders.standaloneSetup(new ReportSyncController(service,json,authority)).setControllerAdvice(new ReportSyncErrors()).build();}
+ @Test void domainDenialRetains404JsonEnvelopeInsteadOfEmpty403ErrorDispatch()throws Exception{when(service.observe(eq(request),any())).thenThrow(new IngestionFailure(404,"DF_PERMISSION_DENIED"));mvc.perform(post("/internal/v1/report-observations").principal(UsernamePasswordAuthenticationToken.authenticated(request,null,List.of())).contentType("application/json").content("{}")).andExpect(status().isNotFound()).andExpect(jsonPath("$.error.code").value("DF_PERMISSION_DENIED")).andExpect(header().string("Cache-Control","no-store"));}
+ @Test void dependencyExceptionDoesNotLeakSqlOrCredentials()throws Exception{when(service.observe(eq(request),any())).thenThrow(new IllegalStateException("private-driver-detail-secret-marker"));var result=mvc.perform(post("/internal/v1/report-observations").principal(UsernamePasswordAuthenticationToken.authenticated(request,null,List.of())).contentType("application/json").content("{}")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.error.code").value("DF_DEPENDENCY_UNAVAILABLE")).andReturn();Assertions.assertFalse(result.getResponse().getContentAsString().contains("private-driver-detail-secret-marker"));}
+}
