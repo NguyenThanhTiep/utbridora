@@ -43,6 +43,21 @@ Gói không nằm trên GitHub/registry; người gửi cung cấp thư mục v�
 
 KhôngmergePR/deploy/AI/NiFi. G3/GateAđóngbăng nên fullGateC/G7chưaPASS. QA và rehearsal có người thuyết trình cần chủ dự án/Duy xác nhận thật; kết quả tự động ghi riêng.
 
+Sau khi nhận gói riêng và chọn đúng thư mục đã nhận, có thể kiểm mọi file và nạp image như sau (không dùng đường dẫn máy Duy):
+
+```powershell
+$bundle=(Resolve-Path '.\g7-image-bundle').Path
+Get-Content -LiteralPath (Join-Path $bundle 'SHA256SUMS.txt') | ForEach-Object {
+  $expected,$name=$_ -split '  ',2
+  $actual=(Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $bundle $name)).Hash
+  if($actual -ne $expected){throw "Checksum mismatch: $name"}
+}
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\dataflow\dev\g7-duy\load-images.ps1 -BundleDirectory $bundle
+.\dataflow\dev\g7-duy\g7-demo.cmd demo -Images (Join-Path $bundle 'manifest.json')
+```
+
+Đường image đã nạp không build/pull app nếu đủ đúng ID; Python/Node/npm/Chromium vẫn là dependency host và có thể cần mạng. Gói Git source trong bundle có public templates/fixture/scripts qua repo; không chứa runtime/private. Không tuyên bố offline verified. Để diễn tập mới sau khi scope đã có output, giữ run hiện có và dùng một clone/thư mục mới để FRESH namespace riêng; dừng run cũ trước, không xóa DB hoặc marker để làm sạch.
+
 ## Tài khoản và tuần
 
 Launcher tự đăng nhập hai vai trò bằng tài khoản synthetic mới. Nếu cần đăng nhập bằng tay, đọc `g7-duy-active.json` trong `dataflow/runtime/target`, rồi mở cục bộ `fixture-intent.json` của run để lấy email/tuần và file `private/credentials.json` để xem mật khẩu đúng vai trò. Đây là dữ liệu riêng trên chính máy chạy; không gửi file, chụp mật khẩu hoặc đưa vào Git/chat. Không dùng tài khoản chủ dự án có sẵn. Chọn scope DEMO_INPUT cho trình diễn; REHEARSAL dành cho kiểm tự động đã ghi output.

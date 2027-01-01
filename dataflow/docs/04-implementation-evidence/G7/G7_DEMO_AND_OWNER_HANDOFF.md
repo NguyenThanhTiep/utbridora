@@ -1,3 +1,18 @@
+# FINAL-R1 — mở demo và diễn tập desktop
+
+Chủ dự án dùng [Quick Start](G7_OWNER_QUICK_START.md): clone vào thư mục mới, pin SHA40 được gửi sau publication, chạy `g7-demo.cmd demo`. `.ps1` trực tiếp bị policy mặc định Duy chặn; wrapper đã chạy thực và không đổi policy toàn máy. Hai phiên hiển thị student/Mentor đăng nhập thật, DEMO_INPUT không tự ghi.
+
+Auto rehearsal đã chạy liền mạch **104,238giây**, không sleep kéo dài: 5work/10evidence → CREATE201 → UPDATE200 cùng report → nộp → Mentor review → revision/history → bảo vệ sửa tay. Đây là số đo kỹ thuật. **MANUAL_REHEARSAL=PENDING; MANUAL_DESKTOP_QA=PENDING**. Kịch bản8phút30giây bên dưới vẫn là timebox để Duy trình bày, không phải số đo đã xác nhận.
+
+Bản cài mới cấp thời hạn finite theo lúc cài. Riêng Duy Gateway đã áp dụng CASv2 đến cận loại trừ03/01/2027 00:00:00+07:00 (2027-01-02T17:00:00Z), bao phủ hết02/01; lease03/01 và anchor08/01 giữ nguyên. Không dùng hạn/UUID/key Duy cho chủ dự án. Xem status trước buổi demo; renew cần dry-run/expected-version/apply rõ ràng.
+
+Readiness hai vai trò, hai nguồn, Mentor đúng phạm vi và stop/resume đã kiểm. DB Duy/DEMO_INPUT gốc giữ nguyên. Còn cảnh báo API nền shell404/503 trên fixture tối thiểu; báo đúng khi trình bày. Firefox, ca file sâu,429 runtime và fullGateC chưa PASS. Xem [kết quả và phục hồi](G7_FINAL_R1_RESULTS.md), [QA desktop](G7_FINAL_R1_DESKTOP_QA.md).
+
+---
+## Kịch bản và checkpoint lịch sử
+
+Những dòng hạn cũ/chưa có CLI/chưa commit trong phần sau là lịch sử; dùng trạng thái FINAL-R1 phía trên và Quick Start cho bản nhận mới.
+
 > FINAL-R1 — 01/01/2027: C01–C07 hiện hành thay điều kiện chờ publish trước đây trong đúng scopeG7. Đã pin/bảo toàn source, backupprivate, gia hạn Gateway đến cậnloạitrừ2027-01-02T17:00:00Z (cuối02JanVN), CASv2/no-op/login001PASS; lease/anchor/builderDuykhôngđổi. Frontend13unit/contractPASS (11kếthừa+2môphỏng202/429),7renewalunit+2redactioncanary+real-authfixed-clockPASS. Launcher PowerShell/FRESH/RESUME/renew và packaging đang được kiểm từcandidate sạch; chưa nhận CLEAN_SOURCE_INSTALL/IMAGE_BUNDLE/AUTO_REHEARSAL choFINAL-R1 khi chưa cóartifact thực. ManualQA/rehearsalPENDING. Xem [OwnerQuickStart](G7_OWNER_QUICK_START.md). Phần dưới là lịch sử được giữ; privatepathsđược lọc khi đưa raGit.
 
 # G7 — chạy demo desktop và bàn giao cho Duy

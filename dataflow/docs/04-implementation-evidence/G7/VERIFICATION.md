@@ -1,3 +1,32 @@
+# FINAL-R1 — kiểm chứng hiện hành 01/01/2027
+
+[Ma trận task/AC, số ca và giới hạn](G7_FINAL_R1_RESULTS.md). Proof mới là browser/HTTP/SQL hai backend/hai MySQL với dữ liệu synthetic; clock/canary và hai contract202/429 được tách riêng.
+
+| Kiểm chứng | Kết quả mới |
+|---|---|
+| Frontend | 13 unit/contract; TypeScript app/tests; Vite442modules PASS, còn chunk530/612kB |
+| Helper | 13 Python +2 Node redaction canary PASS |
+| Hành trình thật | CREATE201 → UPDATE200 cùng report → submit/review → revision2/manual protection PASS_SCOPED |
+| 202 thật | Refresh UNVERIFIED/fence, handoff COMMITTED/SYNC_PENDING, phục hồi004; một command/một report |
+| ACK/idempotency | Scope mới, đóng phiên/login/004; replay200/khác payload409; một effect |
+| Desktop | Chromium1366/1920, browser zoom100/125/150 thật và CSSzoom riêng, keyboard/contrast PASS_SCOPED |
+| Guard | Tám probe chỉ đọc, sai owner/run/host/UUID/secret/truststore/cổng đều chặn đúng |
+| Renewal | Duy Gateway v1→v2 apply/no-op; mới Gateway/lease/anchor apply/no-op/stale CAS PASS_SCOPED |
+| Restart | Cùng ID/image/mount/cap/UUID; 242 native business tables và12DF không đổi, auth/audit chỉ tăng; DEMO_INPUT0output |
+| Duy gốc | 245 native/12DF đối chiếu binary-safe; mọi business table giữ nguyên, auth/audit thêm nhưng không mất hàng; NEGATIVE securityVersion3/audit3 |
+| Gói image | PASS_SCOPED export/load/FRESH:4image/36layer nén; tar734.744.576byte;5service healthy;74+3 migrations/no-op;E2E96,084giây, không build/pull app |
+
+Runtime đầu kiểm gói: `g7-duy-20270101T050534Z-14c57b15`; auto rehearsal104,238giây, artifact `browser-rehearse-2027-01-01T05-17-15-429Z.json`. Các artifact còn lại được liệt kê trong checkpoint/manifest ignored của run. Build tại candidatefdb1dc60; hash toàn bộ build input trùng source cuối. Final helper được lấy lại bằng Git từ clone sạch và chạy phần bị ảnh hưởng, không chép private/cache.
+
+Runtime image-bundle độc lập: `g7-duy-20270101T053635Z-e4bb0dd5`; source FRESHc94f8087, helper cuối09188725. Source Git bundle không chứa ignored files; mới hoàn toàn DB/UUID/CA/key/account/cache, default3scope và không fault profile. Setup-ready05:40:27UTC (khoảng232giây tính từ run-ID); native74/DF3 validate và lần hai0migration, failed0. Hành trình thứ hai96,084giây, artifact `browser-rehearse-2027-01-01T05-42-07-006Z.json`. Đây là lượt chạy lại trên bản cài khác, không cộng milestone thành test mới. Helper cuối chỉ thêm guard phiên bản Python và in tiến độ không buffer; build input/image vẫn trùng. Docker engine/image cache vẫn cùng máy; không nhận offline hoặc máy chủ dự án đã kiểm.
+
+SHA256 của `g7-images.tar`: `bf0249143736644b7fdedd833ecacca4c87bbb60777f2f5c1c138365c9c6960b`. Gói local được bàn giao riêng theo manifest/checksum, không upload Git/registry/release. Source Git bundle/manifest được cập nhật sau commit tài liệu cuối, giữ cùng digest phần code đã kiểm và giữ image tar nguyên byte.
+
+Giới hạn: 429 runtime NOT_RUN_BY_SCOPE (chỉ tạo ở ingestion private); Firefox/file-state/full matrix/manual QA còn chờ; Gate A/NiFi và PRE-C02 chưa được thay thế. Auto rehearsal có46Console errors từ API nền shell, zero uncaught/private/wrong-origin; xem danh sách cụ thể trong RESULTS. Không nhận full UX/Network PASS. Attempt đỏ được giữ, gồm lỗi cwd/lệnh kiểm và selector probe, rồi chạy lại đúng; không nới oracle.
+
+---
+## Lịch sử trước cập nhật hiện hành
+
 > FINAL-R1 — 01/01/2027: C01–C07 hiện hành thay điều kiện chờ publish trước đây trong đúng scopeG7. Đã pin/bảo toàn source, backupprivate, gia hạn Gateway đến cậnloạitrừ2027-01-02T17:00:00Z (cuối02JanVN), CASv2/no-op/login001PASS; lease/anchor/builderDuykhôngđổi. Frontend13unit/contractPASS (11kếthừa+2môphỏng202/429),7renewalunit+2redactioncanary+real-authfixed-clockPASS. Launcher PowerShell/FRESH/RESUME/renew và packaging đang được kiểm từcandidate sạch; chưa nhận CLEAN_SOURCE_INSTALL/IMAGE_BUNDLE/AUTO_REHEARSAL choFINAL-R1 khi chưa cóartifact thực. ManualQA/rehearsalPENDING. Xem [OwnerQuickStart](G7_OWNER_QUICK_START.md). Phần dưới là lịch sử được giữ; privatepathsđược lọc khi đưa raGit.
 
 # G7 — bảng bằng chứng hiện hành

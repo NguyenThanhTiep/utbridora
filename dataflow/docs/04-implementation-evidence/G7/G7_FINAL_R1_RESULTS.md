@@ -15,6 +15,9 @@
 | AUTO_REHEARSAL | PASS_SCOPED, **104,238 giây**, không chèn chờ để đủ giờ | Thời gian tự động, không phải thời gian thuyết trình |
 | MANUAL_REHEARSAL / MANUAL_DESKTOP_QA | PENDING / PENDING | Không tự đánh dấu thay Duy |
 | CLEAN_SOURCE_INSTALL | PASS_SCOPED trên máy Duy, clone có dấu cách | Máy Windows thứ hai chưa kiểm |
+| DOCKER_PACKAGE_READY | YES_SCOPED: source build và image load/FRESH đã chạy | Cần host prerequisites thật |
+| IMAGE_BUNDLE | PASS_SCOPED_EXPORT_LOAD_FRESH_E2E | Bốn image, giữ engine/cache cùng máy; OFFLINE_VERIFIED=NO |
+| RESTART_PRESERVATION | PASS_SCOPED | Đúng run/IDs/image/mount/cap/UUID, không reseed |
 | OWNER_MACHINE_VERIFIED | NO | Chưa truy cập hoặc deploy máy chủ dự án |
 | G7_IMPLEMENTATION_COMPLETE / FULL_G7_ACCEPTANCE | NO / NO | AC còn mở và dependency chưa được nghiệm thu |
 | GATE_C | BLOCKED_GATE_A_NIFI | Không thay Gate A bằng fixture |
@@ -26,6 +29,8 @@ Mốc bàn giao là `31f129e69e739f1483acba1eeb09f8f86215aa06`. Clone kiểm gó
 Không chép ignored/private/dependency từ worktree Duy. Hai DB, UUID, CA, key, credential, namespace, network và mount mới; Docker engine và base image công khai vẫn cùng máy Duy. Browser có npm/cache Chromium riêng. Các commit tiếp theo chỉ sửa helper/test/tài liệu; tất cả file trong manifest build context được hash lại và trùng bản đã build. Không tráo image của runtime Duy. Final code được kiểm qua clone sạch, không nhận đã kiểm máy chủ dự án hay offline.
 
 Lệnh `.ps1` trực tiếp bị ScriptsDisabled trên terminal mặc định của Duy. Wrapper `g7-demo.cmd` dùng RemoteSigned chỉ trong tiến trình con đã chạy thực: FRESH/build lạnh, start/resume, demo hai phiên hiển thị, status/renew/stop. Smoke tự đóng đúng browser sau khi hai vai trò đã đăng nhập; chạy demo bình thường giữ browser mở. Điều kiện host thật: Git/OpenSSL, Docker Linux amd64/Compose, PowerShell, Python 3.11+, Node 24+; không cần Java/Maven host.
+
+Gói image đã load và FRESH ở clone thứ hai có dấu cách, run `g7-duy-20270101T053635Z-e4bb0dd5`: năm service healthy, UUID/CA/key/account mới, native74/DF3 migrations, lần hai no-op/failed0, không build/pull app và không bật fault profile. Setup khoảng232giây từ run-ID đến ready. Lượt E2E thứ hai **96,084giây**, artifact `browser-rehearse-2027-01-01T05-42-07-006Z.json`, là lượt chạy lại chứ không cộng thành AC/test mới. Host helper cuối bổ sung kiểm Python3.11+ và xuất tiến độ ngay, đã chạy trong clone; hash toàn bộ image build input không đổi. Image tar734.744.576byte, SHA256`bf0249143736644b7fdedd833ecacca4c87bbb60777f2f5c1c138365c9c6960b`. Không có image/volume/runtime/credential được gửi lên GitHub.
 
 ## Hành trình và bằng chứng mới
 
@@ -51,7 +56,7 @@ Giữ riêng lease Duy **03/01/2027 10:00:57 +07:00 / 03:00:57Z** và anchor **0
 - **Firefox NOT_RUN**: không có Firefox trong hai đường cài chuẩn hoặc công cụ NSS local cho profile tin đúng CA riêng. Không dùng ignoreHTTPS/trust-all hoặc import CA hệ thống để chạy qua. Chromium desktop là browser demo đã kiểm.
 - **File PENDING/CLEAN/order runtime đầy đủ, review đến trễ, lịch sử TTL/attempt/fence sâu và ma trận lỗi/quyền toàn bộ** còn PARTIAL/NOT_RUN. Chưa có proof CLEAN nên giữ FILE_NOT_CLEAN; demo chính không có tệp Native. So sánh ba trường/thứ tự file có unit proof riêng, không thay bằng kết luận runtime.
 - **PRE-C02 metadata và Gate A/NiFi** vẫn phụ thuộc quyết định/hệ thống ngoài G7; không sửa API001/005, production schema, auth, ledger, writer hoặc G4/G5/G6 để lấy PASS.
-- **Shell chung**: auto rehearsal ghi 46 Console errors, không có uncaught error hoặc gọi API sai origin/private. Có401 trước login,404 notifications/academic profile/case theo vai trò,503 partner eligibility/directory/media và một409 CSRF đã phục hồi. Không gọi Console/Network toàn ứng dụng là sạch. Không mở rộng sửa backend/seed toàn bộ nghiệp vụ partner trong G7. Luồng report/Mentor vẫn đạt; cảnh báo phạm vi nền cần owner xem tại QA desktop.
+- **CR FINAL-R1-SHELL-001 — OPEN, ngoài phạm vi G7**: auto rehearsal ghi 46 Console errors, không có uncaught error hoặc gọi API sai origin/private. Có401 trước login,404 notifications/academic profile/case theo vai trò,503 partner eligibility/directory/media và một409 CSRF đã phục hồi. Tái hiện: FRESH profile tối thiểu → đăng nhập student/Mentor → mở DataFlow/Native report, xem Network của các endpoint trên. Cần điều tra prerequisite/cách hiển thị cảnh báo ở shell chung trong tác vụ riêng; chưa kết luận nguyên nhân backend. Không gọi Console/Network toàn ứng dụng là sạch hoặc mở rộng seed toàn bộ nghiệp vụ partner để che lỗi. Luồng report/Mentor vẫn đạt; owner cần xem cảnh báo tại QA desktop.
 - **Manual QA và rehearsal 7–10 phút** còn PENDING. Kịch bản dự kiến8phút30giây nằm trong [runbook](G7_DEMO_AND_OWNER_HANDOFF.md); không thêm sleep để biến104giây tự động thành8phút.
 
 ## Bảo toàn, đóng gói và publication

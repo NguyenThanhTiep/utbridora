@@ -1,3 +1,19 @@
+# FINAL-R1 — cập nhật hiện hành 01/01/2027
+
+Đã hoàn thiện desktop và bộ Docker DEV trong phạm vi C01–C07. Xem [kết quả/AC/ca hoãn](G7_FINAL_R1_RESULTS.md) và [hướng dẫn chủ dự án](G7_OWNER_QUICK_START.md). Không sửa production backend, auth, ledger, writer, migration, G4/G5/G6 hoặc HANDOVER.
+
+- Source và runtime thật đã kiểm theo phạm vi; T001/T004/T005 còn PARTIAL, T003 full/Gate C phụ thuộc Gate A/NiFi. G7_IMPLEMENTATION_COMPLETE=NO, FULL_G7_ACCEPTANCE=NO.
+- Auto rehearsal 104,238 giây; CREATE/UPDATE cùng report, nộp, Mentor review, revision/history/manual protection và 202/lost ACK thật đạt. Manual rehearsal/QA vẫn PENDING.
+- Gateway Duy CASv2 đã gia hạn đến cận loại trừ 2027-01-02T17:00:00Z; các hạn Duy khác giữ nguyên. Fresh/renewal và replay/CAS đã kiểm độc lập.
+- Stop/resume giữ ID/image/mount/cap/UUID, output và key. 242 bảng nghiệp vụ Native và 12 bảng DF không đổi; chỉ thêm session/audit. DB Duy gốc cũng đã đọc đối chiếu: business nguyên vẹn, revoke NEGATIVE security_version3/audit3; dừng lại sau kiểm.
+- Đã tạo image tar 734.744.576 byte, bốn image cho năm service, quét36 layer nén, config/history, không có secret của run. Nạp FRESH từ Git/image bundle đạt năm service/74+3 migrations và E2E thứ hai96,084giây; không build/pull app, default profile không bật fault probe. Xem VERIFICATION.
+- Checkout cha/AGENTS và runtime AI giữ nguyên. Auto-review từng từ chối ca DB Duy vì nhầm ranh giới; sau khi đối chiếu quyền trực tiếp trong prompt và nhãn/UUID, ca đọc thu hẹp được duyệt và hoàn tất. Không truy vấn DB chủ dự án.
+
+---
+## Lịch sử trước cập nhật hiện hành
+
+Các trạng thái bên dưới là checkpoint lịch sử; không dùng thay cho kết quả FINAL-R1 phía trên.
+
 > FINAL-R1 — 01/01/2027: C01–C07 hiện hành thay điều kiện chờ publish trước đây trong đúng scopeG7. Đã pin/bảo toàn source, backupprivate, gia hạn Gateway đến cậnloạitrừ2027-01-02T17:00:00Z (cuối02JanVN), CASv2/no-op/login001PASS; lease/anchor/builderDuykhôngđổi. Frontend13unit/contractPASS (11kếthừa+2môphỏng202/429),7renewalunit+2redactioncanary+real-authfixed-clockPASS. Launcher PowerShell/FRESH/RESUME/renew và packaging đang được kiểm từcandidate sạch; chưa nhận CLEAN_SOURCE_INSTALL/IMAGE_BUNDLE/AUTO_REHEARSAL choFINAL-R1 khi chưa cóartifact thực. ManualQA/rehearsalPENDING. Xem [OwnerQuickStart](G7_OWNER_QUICK_START.md). Phần dưới là lịch sử được giữ; privatepathsđược lọc khi đưa raGit.
 
 # G7 Dev Duy — báo cáo triển khai và kiểm chứng hiện hành
