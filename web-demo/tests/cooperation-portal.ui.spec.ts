@@ -1450,6 +1450,7 @@ test('batch UI reads the API and displays empty when no shared batch is visible'
 });
 
 test('enterprise batch uses live-shaped API data and opens the same cooperation candidates', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'));
   await session(page);let candidateReads = 0;
   const batchId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   await page.route(`**/api/v1/enterprise/cooperations/${cooperationId}/proposal-batches?*`, route => {
@@ -2475,6 +2476,7 @@ test('school matching displays canonical major and skill names instead of raw co
 });
 
 for (const width of [1440, 390, 320]) test(`compact school matching keeps full skills, criterion outcomes and manual nomination at ${width}px`, async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'));
   await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ reducedMotion: 'reduce' });
   await session(page, true);
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school,

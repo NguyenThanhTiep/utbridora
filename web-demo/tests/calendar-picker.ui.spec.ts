@@ -201,6 +201,7 @@ test('student availability range calendar supports 320px viewport, keyboard arro
 });
 
 test('type="month" Lucian popover selects month across years and reduced motion disables slide durations', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
 
