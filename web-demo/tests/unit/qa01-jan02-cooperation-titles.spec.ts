@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import type { ViteDevServer } from 'vite';
 
@@ -46,11 +46,15 @@ async function fixtures(page: Page, response: (id: string, call: number) => Retu
   return { calls, scopeHeaders };
 }
 
-test('WT01 renders trimmed titles from the correct scoped detail', async ({ page }) => {
-  const { scopeHeaders } = await fixtures(page, id => detail(id));
+test('WT01 accepts trimmed titles only from the selected school scope', async ({ page }) => {
+  const { scopeHeaders } = await fixtures(page, id => {
+    const response = detail(id);
+    if (id === 'B') response.demand.data.schoolOrgId = 'other-school';
+    return response;
+  });
   expect(scopeHeaders).toEqual(['school-fixture', 'school-fixture']);
   await expect(page.locator('#title-A')).toHaveJSProperty('textContent', 'Fixture A version 1');
-  await expect(page.locator('#title-B')).toHaveJSProperty('textContent', 'Fixture B version 1');
+  await expect(page.locator('#title-B')).toHaveText('Unresolved');
 });
 
 test('WT02 does not present a draft title in the school list', async ({ page }) => {
@@ -60,9 +64,14 @@ test('WT02 does not present a draft title in the school list', async ({ page }) 
 });
 
 test('WT03 ignores metadata for a different demand', async ({ page }) => {
-  await fixtures(page, id => detail(id, 1, 'ACTIVE', id === 'A' ? 'other-demand' : 'demand-B'));
+  await fixtures(page, id => {
+    const response = detail(id);
+    if (id === 'A') response.cooperation.demandId = 'other-demand';
+    else response.demand.demandId = 'other-demand';
+    return response;
+  });
   await expect(page.locator('#title-A')).toHaveText('Unresolved');
-  await expect(page.locator('#title-B')).toHaveJSProperty('textContent', 'Fixture B version 1');
+  await expect(page.locator('#title-B')).toHaveText('Unresolved');
 });
 
 test('WT04 reuses a cached version and refreshes titles after changing version', async ({ page }) => {
