@@ -69,16 +69,18 @@ class Qa01SchoolMatchingContextTest {
     }
 
     @Test
-    void MS04_deniedReviewDoesNotQueryPreferencesOrRemoveAcademicPermission() {
-        when(access.profileFields(actor, SCHOOL, TERM)).thenReturn(Set.of());
+    void MS04_deniedReviewLeavesPermittedCodeAndAcademicPermission() throws Exception {
+        when(access.profileFields(actor, SCHOOL, TERM)).thenReturn(Set.of("studentCode"));
+        ResultSet row = identityRow();
+        when(row.getString(3)).thenReturn("ST-7");
         doThrow(new OperationFailure(403, "FORBIDDEN", "Fixture", null))
             .when(access).require(actor, SCHOOL, TERM, REVIEW);
 
         var result = facts.context(actor, SCHOOL, TERM, DEMAND, true);
 
-        assertEquals(new Context(Map.of(), Set.of(), false, false, true), result);
+        assertEquals(new Context(Map.of("student-1", new Identity(null, "ST-7")), Set.of(), false, false, true), result);
         verify(access).require(actor, SCHOOL, TERM, APPROVE);
-        verifyNoInteractions(jdbc);
+        verify(jdbc, never()).queryForList(contains("student_preferences"), eq(String.class), eq(DEMAND), eq(SCHOOL), eq(TERM));
     }
 
     @Test
