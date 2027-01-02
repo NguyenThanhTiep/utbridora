@@ -66,6 +66,9 @@ test('Mentor batch submission preserves saved scores and submits only complete d
   const c=u.searchParams.get('caseId');await r.fulfill({json:{caseId:c,evaluationId:c,state:c===id(1)?'DRAFT':'PUBLISHED',version:7,total100:80,template:{templateId:'template',templateVersion:1,criteria:[{criterionCode:'A',label:'Chất lượng',weight:100}]},scores:[{criterionCode:'A',score:4,comment:'Đã kiểm tra',evidenceFileIds:[]}]}});return true;}
   if(u.pathname.endsWith('/submit')){await r.fulfill({json:{caseId:id(1),state:'SUBMITTED'}});return true;}return false;
  };await open(page,'mentor');await page.getByRole('button',{name:'Chọn tất cả 2 kết quả'}).click();await page.getByLabel('Thao tác',{exact:true}).selectOption('submit');await page.getByRole('button',{name:'Xem trước xử lý nhiều hồ sơ'}).click();await page.getByRole('button',{name:'Kiểm tra 2 hồ sơ',exact:true}).click();await expect(page.getByRole('cell',{name:/Nộp đánh giá đã lưu · 80.00/})).toBeVisible();expect(s.writes).toEqual([]);await ackRun(page);await expect(page.getByRole('cell',{name:'Thành công',exact:true})).toHaveCount(1);expect(s.writes[0].body).toEqual({expectedVersion:7});
+   expect(s.writes.map(({ path }) => path)).toEqual([
+    `/t3/evaluations/${id(1)}/submit`,
+  ]);
 });
 test('Mentor report batch exposes each report content before recording a reviewed comment',async({page})=>{
  const s=await setup(page,2);s.intercept=async r=>{const req=r.request(),u=new URL(req.url());if(u.pathname==='/api/v1/t3/reports'||u.pathname.startsWith('/api/v1/t3/reports/')){
