@@ -23,7 +23,7 @@ async function expectTerms(page: Page, terms: Record<string, string>) {
   await expect.poll(async () => JSON.parse((await page.locator('#terms').textContent()) ?? '{}')).toEqual(terms);
 }
 
-test('WL01 deduplicates school requests and sends organization scope', async ({ page }) => {
+test('WL01 reordering the same school set preserves labels and avoids duplicate scoped requests', async ({ page }) => {
   const requests: string[] = [];
   await page.route(path, async route => {
     const req = route.request();
@@ -33,7 +33,11 @@ test('WL01 deduplicates school requests and sends organization scope', async ({ 
     await route.fulfill({ json: content([row(school, school + '-term')]) });
   });
   await page.goto(url);
-  await expectTerms(page, { 'school-a': 'school-a-term', 'school-b': 'school-b-term' });
+  const labels = { 'school-a': 'school-a-term', 'school-b': 'school-b-term' };
+  await expectTerms(page, labels);
+  await page.getByRole('button', { name: 'Reorder same schools' }).click();
+  await expect(page.locator('#schools-settled')).toHaveText('reordered');
+  await expectTerms(page, labels);
   expect(requests.sort()).toEqual(['school-a|0|100|org-one', 'school-b|0|100|org-one']);
 });
 
