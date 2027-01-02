@@ -9,6 +9,9 @@ import { validQuality } from '../../src/modules/freelance/QualityFields';
 test.describe('Freelance Fee Formatting, Link Encoding/Fallback, and Quality Validation Bugs (FE-BUG-08)', () => {
   test('BUG01: formatReferenceFee should preserve minus sign for -0.5 and avoid throwing SyntaxError on invalid input', () => {
     expect(formatReferenceFee('-0.5')).toBe('-0,5');
+    expect(formatReferenceFee(' -0.00500 ')).toBe('-0,005');
+    expect(formatReferenceFee('-9007199254740993.01')).toBe('-9.007.199.254.740.993,01');
+    expect(formatReferenceFee('1.2.3')).toBe('1.2.3');
     expect(() => formatReferenceFee('not-a-number')).not.toThrow();
   });
 
