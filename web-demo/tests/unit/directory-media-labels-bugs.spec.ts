@@ -37,6 +37,14 @@ test.describe('Directory Filters, Partner Media, and Label Lookup Real Bugs (FE-
     expect(q.has('organizationTypes')).toBe(false);
   });
 
+  test('deduplicates mixed organization types in first-selection order', () => {
+    const q = directoryQuery({
+      organizationTypes: ['UNIVERSITY', 'ENTERPRISE', 'UNIVERSITY', 'ENTERPRISE'],
+    }, 0);
+    expect(q.has('organizationType')).toBe(false);
+    expect(q.getAll('organizationTypes')).toEqual([JSON.stringify(['UNIVERSITY', 'ENTERPRISE'])]);
+  });
+
   test('BUG03: declaredPartnerImageMime should normalize MIME case and fitPartnerImageBounds should reject NaN dimensions', () => {
     expect(declaredPartnerImageMime({ type: 'IMAGE/PNG', name: 'logo.bin' })).toBe('image/png');
     expect(declaredPartnerImageMime({ type: 'Image/Jpeg', name: 'cover.bin' })).toBe('image/jpeg');
