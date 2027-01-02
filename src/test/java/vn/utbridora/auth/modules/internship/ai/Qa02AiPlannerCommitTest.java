@@ -66,7 +66,7 @@ class Qa02AiPlannerCommitTest {
         assertEquals(30, keys.getAllValues().stream().distinct().count());
         for (int i = 0; i < 30; i++) {
             var input = request.tasks().get(i);
-            assertEquals(new CreateTask(group, input.title(), "fixture", due, TaskPriority.NORMAL,
+            assertEquals(new CreateTask(group, input.title(), "fixture", due, i == 0 ? TaskPriority.HIGH : TaskPriority.NORMAL,
                 List.of(studentCase), i != 0), calls.getAllValues().get(i));
         }
     }
@@ -90,7 +90,7 @@ class Qa02AiPlannerCommitTest {
     private AiTaskPlannerService.CommitRequest batch(int count) {
         return new AiTaskPlannerService.CommitRequest(IntStream.range(0, count)
             .mapToObj(i -> new AiTaskPlannerService.CommitItem("Synthetic " + i, "fixture", due,
-                i == 0 ? TaskPriority.NORMAL : null, List.of(studentCase), i == 0 ? Boolean.FALSE : null))
+                i == 0 ? TaskPriority.HIGH : null, List.of(studentCase), i == 0 ? Boolean.FALSE : null))
             .toList());
     }
 
