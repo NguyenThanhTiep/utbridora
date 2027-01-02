@@ -306,6 +306,7 @@ class T310EvaluationRuntimeIT {
         jdbc.update("UPDATE internship_context_assignments SET active=false,version=version+1 WHERE id=?",hrGrant);
         node(reviewer.call("POST",EVALUATIONS,body,key,true),403);
         node(reviewer.call("GET",path(evaluation),null,null,false),403);
+                assertEquals(1, count("internship_evaluations", "case_id", caseId));
     }
     @Test void movingCaseRevokesOldMentorAndAllowsCurrentGroupMentor() throws Exception {
         var reviewer=login(mentor,mentorGrant);String evaluation=create(reviewer);
