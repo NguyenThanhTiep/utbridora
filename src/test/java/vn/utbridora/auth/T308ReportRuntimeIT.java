@@ -176,6 +176,7 @@ class T308ReportRuntimeIT {
         node(reviewer.call("POST",path(report)+"/reviews",body,key,true),200);
         jdbc.update("UPDATE internship_context_assignments SET active=false,version=version+1 WHERE id=?",hrGrant);
         node(reviewer.call("POST",path(report)+"/reviews",body,key,true),403);
+                assertEquals(1, count("internship_weekly_report_reviews", "report_id", report));
         jdbc.update("UPDATE placements SET state='CANCELLED',version=version+1,cancelled_at=UTC_TIMESTAMP(6) WHERE id=?",placement);
         node(owner.call("POST",path(report)+"/revisions",Map.of("expectedVersion",3,"reasonCode","CORRECTION"),id(),true),409);
         node(owner.call("GET",path(report),null,null,true),200);
