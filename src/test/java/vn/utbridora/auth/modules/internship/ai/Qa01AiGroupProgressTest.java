@@ -30,7 +30,8 @@ class Qa01AiGroupProgressTest {
     private final UUID group = UUID.randomUUID(), school = UUID.randomUUID(),
         enterprise = UUID.randomUUID(), term = UUID.randomUUID();
     private final UUID first = UUID.randomUUID(), second = UUID.randomUUID(), third = UUID.randomUUID();
-    private final Instant past = Instant.now().minusSeconds(3600);
+    private final Instant now = Instant.parse("2027-01-02T00:00:00Z");
+    private final Instant past = now.minusSeconds(3600);
     private final AiTaskPlannerService service = new AiTaskPlannerService(jdbc, runtime, authority, null, null, null, null);
 
     @Test
@@ -59,7 +60,7 @@ class Qa01AiGroupProgressTest {
         ready(List.of(row(first, "NEW", past, "new"), row(first, "IN_PROGRESS", past, "open"),
             row(first, "SUBMITTED", past, "submitted"), row(second, "REVISION_REQUIRED", past, "revise"),
             row(second, "COMPLETED", past, "complete")));
-        var result = service.progress(actor, group);
+        var result = progress();
         assertEquals(group, result.groupId());
         assertEquals(5, result.totalAssignments());
         assertEquals(List.of(1, 1, 1, 1, 1, 3), List.of(result.newCount(), result.inProgressCount(),
@@ -67,19 +68,18 @@ class Qa01AiGroupProgressTest {
         assertEquals(3, result.students().size());
         assertEquals(new AiTaskPlannerService.StudentProgress(first, "Roster name", 2, 1, 0, 0, 2), result.students().get(0));
         assertEquals(new AiTaskPlannerService.StudentProgress(second, "ST02", 0, 0, 1, 1, 1), result.students().get(1));
-        assertEquals(third, result.students().get(2).caseId());
-        assertTrue(result.students().get(2).displayLabel().endsWith(" 3"));
-        assertEquals(0, result.students().get(2).openCount());
+        assertEquals(new AiTaskPlannerService.StudentProgress(third, "Sinh viên 3", 0, 0, 0, 0, 0),
+            result.students().get(2));
     }
 
     @Test
     void AR04_routesSubmittedToReviewAndOpenNearDueToAlert() {
-        Instant soon = Instant.now().plusSeconds(3600);
-        Instant later = soon.plusSeconds(3 * 86400);
+        Instant soon = now.plusSeconds(48 * 3600);
+        Instant later = soon.plusSeconds(1);
         var review = row(first, "SUBMITTED", past, "review");
         var due = row(second, "NEW", soon, "due");
         ready(List.of(review, due, row(first, "COMPLETED", past, "closed"), row(first, "IN_PROGRESS", later, "far")));
-        var result = service.progress(actor, group);
+        var result = progress();
         assertEquals(List.of(new AiTaskPlannerService.PendingReview((UUID) review.get("task_id"), "review",
             past, "Roster name")), result.pendingReviews());
         assertEquals(List.of(new AiTaskPlannerService.TaskAlert((UUID) due.get("task_id"), "due",
@@ -91,13 +91,23 @@ class Qa01AiGroupProgressTest {
         var rows = new ArrayList<Map<String, Object>>();
         for (int n = 0; n < 11; n++) rows.add(row(first, "IN_PROGRESS", past, "fixture-task-" + (char)('A' + n)));
         ready(rows);
-        var result = service.progress(actor, group);
+        var result = progress();
         assertEquals(11, result.dueAlerts().size());
         assertTrue(result.dueAlerts().stream().allMatch(AiTaskPlannerService.TaskAlert::overdue));
         assertEquals(11, result.overdueCount());
-        assertTrue(result.reminderDraft().contains("10. fixture-task-J"));
-        assertFalse(result.reminderDraft().contains("fixture-task-K"));
-        assertTrue(result.reminderDraft().contains("1 "));
+        var lines = result.reminderDraft().lines().toList();
+        assertEquals(12, lines.size());
+        for (int n = 0; n < 10; n++) {
+            assertTrue(lines.get(n + 1).startsWith((n + 1) + ". fixture-task-" + (char) ('A' + n) + " — Roster name"));
+        }
+        assertEquals("… và 1 lượt khác trên Bảng công việc.", lines.getLast());
+    }
+
+    private AiTaskPlannerService.GroupProgressResponse progress() {
+        try (var instant = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
+            instant.when(Instant::now).thenReturn(now);
+            return service.progress(actor, group);
+        }
     }
 
     private void groupExists() {
