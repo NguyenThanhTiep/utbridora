@@ -122,7 +122,7 @@ public class MentorInvitationService implements MentorActivationPort {
         audit.writeScoped(user,"MENTOR_INVITATION_ACCEPTED","account_invitation",invite.id(),"SUCCESS",invite.scope().enterpriseOrgId(),"MENTOR_OWNER_ACCEPTED");
     }
     @Transactional public MentorInviteDto revoke(Authentication auth,String id,String key,Revoke request) {
-        uuid(id);String address=jdbc.queryForObject("SELECT email FROM mentor_invitation_refs WHERE id=?",String.class,id);lockPendingIdentity(address);
+        uuid(id);var addresses=jdbc.queryForList("SELECT email FROM mentor_invitation_refs WHERE id=?",String.class,id);if(addresses.isEmpty())throw failure(404,"RESOURCE_NOT_FOUND");lockPendingIdentity(addresses.getFirst());
         var before=read(id);version(request.expectedVersion());reason(request.reasonCode());
         workspace.validateInvite(auth,before.scope().enterpriseOrgId(),before.scope().termId(),before.scope().groupIds());if(!actor(auth).equals(before.hr())) throw failure(404,"RESOURCE_NOT_FOUND");
         return ledger.execute(new OperationLedger.Command(actor(auth),before.scope().enterpriseOrgId(),"MENTOR_INVITATION_REVOKE",key,Map.of("id",id,"request",request),200),MentorInviteDto.class,()->{

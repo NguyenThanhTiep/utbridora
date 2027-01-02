@@ -154,7 +154,7 @@ public class ProposalService implements InternshipInvitationPort {
     }
     @Transactional public NominationContext nominationCandidates(Authentication auth,String cooperationId,String runId,String status,int page,int size,List<String> studentUserIds) {
         page(page,size);
-        if(!Set.of("MATCH","MISSING_DATA","NOT_MATCH").contains(status)) throw failure(400,"SCHEMA_VALIDATION");
+        if(status==null || !Set.of("MATCH","MISSING_DATA","NOT_MATCH").contains(status)) throw failure(400,"SCHEMA_VALIDATION");
         if(studentUserIds!=null && (studentUserIds.isEmpty() || studentUserIds.size()>100 || new HashSet<>(studentUserIds).size()!=studentUserIds.size())) throw failure(400,"SCHEMA_VALIDATION");
         if(studentUserIds!=null) studentUserIds.forEach(vn.utbridora.auth.operations.WorkflowValues::uuid);
         var c=cooperations.read(cooperationId);scope.require(auth,c.schoolOrgId(),c.termId(),"t5:proposal:manage");

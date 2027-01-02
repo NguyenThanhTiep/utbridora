@@ -121,7 +121,7 @@ public class AccountTokenService {
     }
     @Transactional
     public void requestPasswordChange(String userId,long securityVersion,String currentPassword) {
-        UserAccount user=users.findByIdForUpdate(userId).orElseThrow();
+        UserAccount user=users.findByIdForUpdate(userId).orElseThrow(()->new org.springframework.security.authentication.CredentialsExpiredException("Session expired or revoked"));
         requireCurrentPassword(user,securityVersion,currentPassword);
         boolean recent=tokens.findByUserIdAndPurposeAndConsumedAtIsNull(userId,Purpose.PASSWORD_RESET).stream()
             .anyMatch(t->t.issuedAt!=null&&t.issuedAt.isAfter(Instant.now().minusSeconds(60))&&t.revokedAt==null);
@@ -147,7 +147,7 @@ public class AccountTokenService {
     private void requireCurrentPassword(UserAccount user,long version,String current) {
         if(user.status!=AccountStatus.ACTIVE||user.securityVersion!=version)
             throw new org.springframework.security.authentication.CredentialsExpiredException("Session expired or revoked");
-        if(current.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!encoder.matches(current,user.passwordHash))
+        if(current==null||current.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72||!encoder.matches(current,user.passwordHash))
             throw new IllegalArgumentException("Current password is incorrect");
     }
     @Transactional
