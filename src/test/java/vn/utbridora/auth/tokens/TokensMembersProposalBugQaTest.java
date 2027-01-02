@@ -191,5 +191,12 @@ class TokensMembersProposalBugQaTest {
         ), "nominationCandidates() must reject null status with OperationFailure(400, SCHEMA_VALIDATION) instead of Set.of().contains(null) NPE");
         assertEquals(400, ex.status);
         assertEquals("SCHEMA_VALIDATION", ex.code);
+
+        var filtered = assertThrows(OperationFailure.class, () -> service.nominationCandidates(
+            authOf(UUID.randomUUID().toString()), UUID.randomUUID().toString(),
+            UUID.randomUUID().toString(), null, 0, 20, List.of(UUID.randomUUID().toString())
+        ));
+        assertEquals(400, filtered.status);
+        assertEquals("SCHEMA_VALIDATION", filtered.code);
     }
 }
