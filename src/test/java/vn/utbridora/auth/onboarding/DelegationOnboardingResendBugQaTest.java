@@ -68,6 +68,22 @@ class DelegationOnboardingResendBugQaTest {
     }
 
     @Test
+    void unauthenticatedDelegationMustNotReadTermEvenWhenIdIsValid() {
+        var jdbc = mock(JdbcTemplate.class);
+        var authority = mock(OrganizationAuthority.class);
+        var delegation = new SchoolMandateDelegation(
+            jdbc, authority, mock(OperationLedger.class), mock(SchoolDelegationService.class));
+        var caller = UsernamePasswordAuthenticationToken.unauthenticated("guest", null);
+        var payload = JSON.readTree("{\"expectedMandateVersion\":1}");
+
+        var error = assertThrows(OperationFailure.class, () -> delegation.issue(
+            caller, UUID.randomUUID().toString(), UUID.randomUUID().toString(), payload));
+        assertEquals(401, error.status);
+        assertEquals("SESSION_EXPIRED", error.code);
+        verifyNoInteractions(jdbc, authority);
+    }
+
+    @Test
     void bug02_schoolMandateDelegationIssueShouldMapInactiveTermTo409StateConflictNotEmptyResultException() {
         String termId = UUID.randomUUID().toString();
         String schoolId = UUID.randomUUID().toString();
