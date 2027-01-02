@@ -5,10 +5,18 @@ import { useScreeningDirty } from '../../src/modules/screening/useScreeningDirty
 type FormProps = { id: string; version: number; notify: (id: string, dirty: boolean) => void;
   discarded: (value: string) => void };
 function Form({ id, version, notify, discarded }: FormProps) {
-  const { setDirty } = useScreeningDirty(id, notify, () => discarded(id + ':' + version));
+  const baseline = 'Initial ' + id;
+  const [value, setValue] = useState(baseline);
+  const { setDirty } = useScreeningDirty(id, notify, () => {
+    setValue(baseline);
+    discarded(id + ':' + version);
+  });
   return createElement('div', null,
     createElement('button', { onClick: () => setDirty(true) }, 'Edit ' + id),
-    createElement('button', { onClick: () => setDirty(false) }, 'Save ' + id));
+    createElement('input', { 'aria-label': 'Draft ' + id, value, onChange: event => {
+      setValue(event.currentTarget.value);
+      setDirty(true);
+    } }));
 }
 
 function Fixture() {
