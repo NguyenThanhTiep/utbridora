@@ -37,7 +37,7 @@ public class CaseClosureService implements InternshipCaseReadPort {
             if(!Set.of("WAITING_START","IN_PROGRESS").contains(c.state()) || !Set.of("APPROVED","ACTIVE").contains(p.state()) || p.approvedAt()==null || p.approvedAt().isAfter(clock.instant())) throw failure(409,"STATE_CONFLICT");
             var gates=gates(c,p);
             boolean normal=input.decision().equals("NORMAL_COMPLETION");
-            if(normal && (!c.state().equals("IN_PROGRESS") || !p.state().equals("ACTIVE") || p.effectiveAt().isAfter(clock.instant()) || !gates.endDateReached() || !gates.allTasksCompleted() || !gates.allReportsReviewed() || !gates.evaluationPublished())) throw failure(409,"CASE_CLOSE_PRECONDITION_FAILED");
+            if(normal && (!c.state().equals("IN_PROGRESS") || !p.state().equals("ACTIVE") || p.effectiveAt()==null || p.effectiveAt().isAfter(clock.instant()) || !gates.endDateReached() || !gates.allTasksCompleted() || !gates.allReportsReviewed() || !gates.evaluationPublished())) throw failure(409,"CASE_CLOSE_PRECONDITION_FAILED");
             long next=c.version()+1;String state=normal?"COMPLETED":"TERMINATED";Instant now=clock.instant();
             var proof=new CaseClosureProof(id.toString(),p.placementId(),next,state,input.decision(),input.decisionRef(),input.reasonCode(),actor(auth),p.schoolOrgId(),p.termId(),now,gates.endDateReached(),gates.allTasksCompleted(),gates.allReportsReviewed(),gates.evaluationPublished());
             jdbc.update("UPDATE internship_cases SET state=?,version=? WHERE id=? AND version=?",state,next,id.toString(),c.version());
@@ -55,7 +55,7 @@ public class CaseClosureService implements InternshipCaseReadPort {
         var p=source.readCurrentForGuard(c.placementId().toString()).orElseThrow(()->failure(503,"DEPENDENCY_UNAVAILABLE"));
         var g=gates(c,p);
         boolean active=c.state().equals("IN_PROGRESS") && p.state().equals("ACTIVE") && p.approvedAt()!=null
-            && !p.approvedAt().isAfter(clock.instant()) && !p.effectiveAt().isAfter(clock.instant());
+            && !p.approvedAt().isAfter(clock.instant()) && p.effectiveAt()!=null && !p.effectiveAt().isAfter(clock.instant());
         return new Readiness(id,c.version(),active,g.endDateReached(),g.allTasksCompleted(),g.allReportsReviewed(),g.evaluationPublished(),
             active && g.endDateReached() && g.allTasksCompleted() && g.allReportsReviewed() && g.evaluationPublished(),p.endDate(),g.requiredReportWeeks(),g.reviewedReportWeeks());
     }

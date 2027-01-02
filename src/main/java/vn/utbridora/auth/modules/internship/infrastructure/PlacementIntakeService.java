@@ -56,7 +56,7 @@ public class PlacementIntakeService {
             var p=current.get(row.placementId());
             boolean scoped=p!=null && row.studentId().equals(p.studentUserId()) && cohort.scope().schoolOrgId().toString().equals(p.schoolOrgId())
                 && cohort.scope().enterpriseOrgId().toString().equals(p.enterpriseOrgId()) && cohort.scope().termId().toString().equals(p.termId());
-            boolean valid=scoped && Set.of("APPROVED","ACTIVE").contains(p.state()) && p.approvedAt()!=null;
+            boolean valid=scoped && p.state()!=null && Set.of("APPROVED","ACTIVE").contains(p.state()) && p.approvedAt()!=null;
             return new Candidate(UUID.fromString(row.placementId()),UUID.fromString(row.studentId()),row.name(),scoped?p.state():null,
                 scoped?p.startDate():null,scoped?p.endDate():null,row.present(),valid&&!row.present());
         }).toList();
@@ -68,7 +68,7 @@ public class PlacementIntakeService {
             Map.of("cohortId",id,"expectedCohortVersion",expected,"fileHash",file.sha256()),200),PlacementPreview.class,()->{
                 var table=file.table();
                 if(table.rows().size()>1000) throw failure(422,"PLACEMENT_ROW_LIMIT_EXCEEDED");
-                if(table.headers().isEmpty() || table.headers().stream().anyMatch(h->!Set.of("placementId","studentUserId").contains(h))) throw failure(422,"FILE_STRUCTURE_INVALID");
+                if(table.headers().isEmpty() || table.headers().stream().anyMatch(h->h==null || !Set.of("placementId","studentUserId").contains(h))) throw failure(422,"FILE_STRUCTURE_INVALID");
                 List<PlacementPreviewRow> rows=new ArrayList<>();Set<UUID> seen=new HashSet<>();
                 for(var row:table.rows()) {
                     UUID placement=null;String error=null;

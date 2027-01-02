@@ -154,7 +154,9 @@ public class WorkspaceRuntime {
             var plans=jdbc.queryForList("SELECT groups_json,cohort_version,expires_at FROM internship_grouping_plans WHERE id=? AND cohort_id=? FOR UPDATE",plan.toString(),id.toString());
             if(plans.isEmpty()) throw new WorkspaceRuleException(NOT_FOUND);
             var stored=plans.getFirst();
-            if(!((java.time.LocalDateTime)stored.get("expires_at")).toInstant(java.time.ZoneOffset.UTC).isAfter(Instant.now())) throw new OperationFailure(409,"GROUPING_PLAN_EXPIRED","Kế hoạch chia nhóm đã hết hạn.",null);
+            Object rawExpires=stored.get("expires_at");
+            Instant expiresAt=rawExpires instanceof java.sql.Timestamp ts?ts.toInstant():((java.time.LocalDateTime)rawExpires).toInstant(java.time.ZoneOffset.UTC);
+            if(!expiresAt.isAfter(Instant.now())) throw new OperationFailure(409,"GROUPING_PLAN_EXPIRED","Kế hoạch chia nhóm đã hết hạn.",null);
             if(((Number)stored.get("cohort_version")).longValue()!=c.version()) throw new WorkspaceRuleException(VERSION_CONFLICT);
             var data=json.readValue((String)stored.get("groups_json"),PlanData.class);List<GroupDto> result=new ArrayList<>();
             if(!new HashSet<>(data.groups().stream().map(PlannedGroup::ordinal).toList()).containsAll(names.keySet()))
