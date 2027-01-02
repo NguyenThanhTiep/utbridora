@@ -161,6 +161,8 @@ class InternshipRuntimeIT {
         assertEquals("CANCELLED",jdbc.queryForObject("SELECT state FROM internship_cases WHERE id=?",String.class,c));
         assertEquals("ACK_STALE",consume(cancelled).outcome());
         assertEquals("ACK_DUPLICATE",consume(approved).outcome());
+                assertEquals("CANCELLED", jdbc.queryForObject(
+                "SELECT state FROM internship_cases WHERE id=?", String.class, c));
         assertEquals(1,count("internship_cases","placement_id",placement));
         assertEquals(1,count("internship_case_projection_history","case_id",c));
         assertEquals(3,jdbc.queryForObject("SELECT last_applied_version FROM internship_cases WHERE id=?",Integer.class,c));
