@@ -12,11 +12,13 @@ export type DirectoryFilters = {
 
 /** Single selections keep the existing query format; plural selections use JSON arrays. */
 export function directoryQuery(filters: DirectoryFilters, page: number) {
-  const query = new URLSearchParams({page: String(page), size: '25'});
+  const safePage = Number.isFinite(page) ? Math.max(0, Math.trunc(page)) : 0;
+  const query = new URLSearchParams({page: String(safePage), size: '25'});
   for (const key of ['name', 'locationCode', 'fromDate', 'toDate', 'acceptingConnections'] as const) {
-    if (filters[key]) query.set(key, filters[key]);
+    const trimmed = filters[key]?.trim();
+    if (trimmed) query.set(key, trimmed);
   }
-  const types = filters.organizationTypes ?? [], sectors = filters.sectorRefs ?? [];
+  const types = [...new Set(filters.organizationTypes ?? [])], sectors = filters.sectorRefs ?? [];
   if (types.length === 1) query.set('organizationType', types[0]);
   else if (types.length > 1) query.set('organizationTypes', JSON.stringify(types));
   if (sectors.length === 1) {

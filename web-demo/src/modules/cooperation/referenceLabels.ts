@@ -1,10 +1,13 @@
+const ownLabel = (map: Record<string, string>, key: string): string | undefined =>
+  key && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
+
 export function resolveSkillLabel(
   skillNames: Record<string, string>,
   skillCode?: string | null,
   inlineName?: string | null,
 ): string {
   const code = (skillCode || '').trim();
-  return (code && skillNames[code]) || inlineName?.trim() || code;
+  return ownLabel(skillNames, code) || inlineName?.trim() || code;
 }
 
 export function resolveMajorLabel(
@@ -12,7 +15,7 @@ export function resolveMajorLabel(
   majorCode?: string | null,
 ): string {
   const code = (majorCode || '').trim();
-  return (code && majorNames[code]) || code;
+  return ownLabel(majorNames, code) || code;
 }
 
 export function formatCriterionDisplay(
@@ -32,5 +35,5 @@ export function formatCriterionDisplay(
   if (criterionCode === 'TERM') return 'Kỳ thực tập';
   const raw = criterionCode.startsWith('SKILL:') ? criterionCode.slice(6) : criterionCode;
   const trimmed = raw.trim();
-  return (trimmed && skillNames[trimmed]) || raw.replace(/_/g, ' ');
+  return ownLabel(skillNames, trimmed) || raw.replace(/_/g, ' ');
 }

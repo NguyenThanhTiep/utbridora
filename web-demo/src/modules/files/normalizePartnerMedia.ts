@@ -33,9 +33,10 @@ export function sniffPartnerImageMime(header: Uint8Array): SupportedImageMime | 
 }
 
 export function declaredPartnerImageMime(file: Pick<File, 'type' | 'name'>): SupportedImageMime | null {
-  if (file.type === 'image/png' || file.type === 'image/jpeg' || file.type === 'image/webp') return file.type;
-  if (file.type === 'image/jpg') return 'image/jpeg';
-  if (!file.type) {
+  const normalizedType = (file.type || '').trim().toLowerCase();
+  if (normalizedType === 'image/png' || normalizedType === 'image/jpeg' || normalizedType === 'image/webp') return normalizedType;
+  if (normalizedType === 'image/jpg') return 'image/jpeg';
+  if (!normalizedType) {
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.png')) return 'image/png';
     if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
@@ -45,12 +46,15 @@ export function declaredPartnerImageMime(file: Pick<File, 'type' | 'name'>): Sup
 }
 
 export function fitPartnerImageBounds(width: number, height: number, maxEdge = PARTNER_MEDIA_MAX_EDGE): { width: number; height: number } {
-  const longest = Math.max(width, height);
-  if (longest <= maxEdge) return { width: Math.max(1, Math.round(width)), height: Math.max(1, Math.round(height)) };
-  const scale = maxEdge / longest;
+  const safeMax = Number.isFinite(maxEdge) && maxEdge >= 1 ? maxEdge : PARTNER_MEDIA_MAX_EDGE;
+  const safeWidth = Number.isFinite(width) && width > 0 ? width : 1;
+  const safeHeight = Number.isFinite(height) && height > 0 ? height : 1;
+  const longest = Math.max(safeWidth, safeHeight);
+  if (longest <= safeMax) return { width: Math.max(1, Math.round(safeWidth)), height: Math.max(1, Math.round(safeHeight)) };
+  const scale = safeMax / longest;
   return {
-    width: Math.max(1, Math.round(width * scale)),
-    height: Math.max(1, Math.round(height * scale)),
+    width: Math.max(1, Math.round(safeWidth * scale)),
+    height: Math.max(1, Math.round(safeHeight * scale)),
   };
 }
 
