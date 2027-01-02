@@ -84,7 +84,7 @@ public class SchoolDelegationManagement {
         return new Page<>(ids.stream().map(id->describe(auth,admin,id)).toList(),page,size,total,(int)((total+size-1)/size));
     }
     public Detail detail(Authentication auth,boolean admin,String id) {
-        uuid(id);if(admin) admin(auth);
+        actor(auth);uuid(id);if(admin) admin(auth);
         var d=service.read(id);scope(auth,admin,d.termId());return describe(auth,admin,id);
     }
     private Detail describe(Authentication auth,boolean admin,String id) {

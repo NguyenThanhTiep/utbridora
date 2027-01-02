@@ -24,7 +24,9 @@ public class StudentActivationResend {
             var account=runtime.jdbc().queryForList("SELECT status FROM users WHERE email=? FOR UPDATE",String.class,claim.email());
             if(claim.state().equals("ACTIVATED") || !account.isEmpty() && account.getFirst().equals("ACTIVE")) throw failure(409,"ACCOUNT_ALREADY_ACTIVE");
             if(!claim.context().equals("ROSTER") || !claim.state().equals("PENDING") || !account.isEmpty() && !account.getFirst().equals("PENDING_ACTIVATION")) throw failure(409,"ACTIVATION_NOT_PENDING");
-            var row=runtime.jdbc().queryForMap("SELECT row_state,version FROM student_import_rows WHERE id=? AND job_id=? FOR UPDATE",rowId,id);
+            var lockedRows=runtime.jdbc().queryForList("SELECT row_state,version FROM student_import_rows WHERE id=? AND job_id=? FOR UPDATE",rowId,id);
+            if(lockedRows.isEmpty()) throw failure(404,"RESOURCE_NOT_FOUND");
+            var row=lockedRows.getFirst();
             if(!row.get("row_state").equals("PROVISIONED")) throw failure(409,"ACTIVATION_NOT_PENDING");
             long rowVersion=((Number)row.get("version")).longValue();
             if(rowVersion!=in.expectedRowVersion() || claim.version()!=in.expectedInvitationVersion()) throw failure(409,"STATE_CONFLICT");

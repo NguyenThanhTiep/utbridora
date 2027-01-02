@@ -67,7 +67,7 @@ public final class OrganizationJson {
                 case "email" -> {if(!text.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+"))throw new IllegalArgumentException();}
                 case "date" -> {try{java.time.LocalDate.parse(text);}catch(java.time.format.DateTimeParseException e){throw new IllegalArgumentException(e);}}
                 case "date-time" -> {try{java.time.Instant.parse(text);}catch(java.time.format.DateTimeParseException e){throw new IllegalArgumentException(e);}}
-                case "uri" -> {URI uri=URI.create(text);if(uri.getHost()==null || uri.getUserInfo()!=null || !Set.of("http","https").contains(uri.getScheme()))throw new IllegalArgumentException();}
+                case "uri" -> {URI uri=URI.create(text);if(uri.getScheme()==null || uri.getHost()==null || uri.getUserInfo()!=null || !Set.of("http","https").contains(uri.getScheme()))throw new IllegalArgumentException();}
                 default -> {}
             }
         } else if(n.isNumber()) {
