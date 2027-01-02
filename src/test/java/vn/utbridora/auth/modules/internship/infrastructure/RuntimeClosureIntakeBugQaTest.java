@@ -253,5 +253,14 @@ class RuntimeClosureIntakeBugQaTest {
         ), "preview() must reject null CSV/XLSX header with OperationFailure(422, FILE_STRUCTURE_INVALID), not Set.of().contains(null) NPE");
         assertEquals(422, ex.status);
         assertEquals("FILE_STRUCTURE_INVALID", ex.code);
+
+        // A missing first column must also fail before any data rows are read.
+        var table = new TabularFileReader.Table(Arrays.asList(null, "studentUserId"), List.of());
+        when(file.table()).thenReturn(table);
+        var firstColumn = assertThrows(OperationFailure.class, () -> intake.preview(
+            authOf(UUID.randomUUID().toString()), cohortId, UUID.randomUUID().toString(), 1L, file
+        ));
+        assertEquals(422, firstColumn.status);
+        assertEquals("FILE_STRUCTURE_INVALID", firstColumn.code);
     }
 }
