@@ -66,13 +66,35 @@ public class WorkspaceRuntime {
             ()->workspace.createCohort(actor,input),c->c.cohortId().toString());
     }
     @Transactional public TaskDto createTask(Authentication actor,String key,CreateTask input) {
+        var scope=taskCreationScope(actor,input);
+        return ledger.execute(command(actor,scope,"T3_TASK_CREATE",key,input,201),TaskDto.class,
+            ()->workspace.createTask(actor,input),t->t.taskId().toString());
+    }
+    /** One durable receipt for the entire ordered batch; replay still checks current write authority. */
+    public record TaskBatch(List<TaskDto> tasks) {}
+    @Transactional public TaskBatch createTaskBatch(Authentication actor,String key,UUID groupId,List<CreateTask> inputs) {
+        if(inputs==null || inputs.isEmpty() || inputs.size()>30) throw new IllegalArgumentException("Invalid task batch");
+        WorkspaceScope scope=null;
+        for(var input:inputs) {
+            if(!groupId.equals(input.groupId()))throw new WorkspaceRuleException(SCOPE_MISMATCH);
+            scope=taskCreationScope(actor,input);
+        }
+        return ledger.execute(command(actor,scope,"T3_TASK_BATCH_CREATE",key,Map.of("groupId",groupId,"tasks",inputs),201),TaskBatch.class,()->{
+            List<TaskDto> result=new ArrayList<>();
+            for(int i=0;i<inputs.size();i++) {
+                String childKey=UUID.nameUUIDFromBytes((key+":"+i).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+                result.add(createTask(actor,childKey,inputs.get(i)));
+            }
+            return new TaskBatch(List.copyOf(result));
+        },result->groupId.toString());
+    }
+    private WorkspaceScope taskCreationScope(Authentication actor,CreateTask input) {
         var selected=requireKind(actor,"MENTOR");
         if(!core.holdOrganization(actor,selected.scope().enterpriseOrgId(),Role.ENTERPRISE,"internship:enterprise:task_write")) throw new WorkspaceRuleException(DENIED);
         var group=group(input.groupId());var cohort=cohort(group.cohortId());
         for(UUID id:input.caseIds()) authority.requireMentor(actor,cohort.scope(),group.id(),id);
         if(!core.hasOrganization(actor,cohort.scope().enterpriseOrgId().toString(),Role.ENTERPRISE,"internship:enterprise:task_write")) throw new WorkspaceRuleException(DENIED);
-        return ledger.execute(command(actor,cohort.scope(),"T3_TASK_CREATE",key,input,201),TaskDto.class,
-            ()->workspace.createTask(actor,input),t->t.taskId().toString());
+        return cohort.scope();
     }
     @Transactional public TaskDto readTask(Authentication actor,UUID task) {
         try {return workspace.readTask(actor,task);}
@@ -120,12 +142,24 @@ public class WorkspaceRuntime {
         },r->r.cohortId().toString());
     }
     @Transactional public GroupingPlan preview(Authentication actor,UUID id,String key,int groupSize,long expectedVersion) {
+        return previewGrouping(actor,id,key,groupSize,expectedVersion,null,null);
+    }
+    /** Same preview ledger and confirm writer; selection is explicit and the stored plan is authoritative. */
+    @Transactional public GroupingPlan previewSelection(Authentication actor,UUID id,String key,List<UUID> selected,int count,long expectedVersion) {
+        HrPreparationRules.partition(selected,count);
+        return previewGrouping(actor,id,key,1,expectedVersion,selected.stream().sorted().toList(),count);
+    }
+    private GroupingPlan previewGrouping(Authentication actor,UUID id,String key,int groupSize,long expectedVersion,List<UUID> selected,Integer count) {
         requireKind(actor,"HR");
         Cohort c=cohort(id);authority.requireHr(actor,c.scope(),null);
         if(groupSize<1 || groupSize>1000) throw new IllegalArgumentException("Invalid group size");
-        return ledger.execute(command(actor,c.scope(),"T3_GROUP_PREVIEW",key,Map.of("cohortId",id,"groupSize",groupSize,"expectedVersion",expectedVersion),200),GroupingPlan.class,()->{
+        Map<String,Object> payload=new LinkedHashMap<>(Map.of("cohortId",id,"groupSize",groupSize,"expectedVersion",expectedVersion));
+        if(selected!=null){payload.put("caseIds",selected);payload.put("groupCount",count);}
+        return ledger.execute(command(actor,c.scope(),"T3_GROUP_PREVIEW",key,payload,200),GroupingPlan.class,()->{
             requireVersion(c,expectedVersion);
-            var candidates=jdbc.queryForList("SELECT case_id FROM internship_cohort_cases WHERE cohort_id=? AND group_id IS NULL ORDER BY case_id",String.class,id.toString());
+            var available=jdbc.queryForList("SELECT case_id FROM internship_cohort_cases WHERE cohort_id=? AND group_id IS NULL ORDER BY case_id",String.class,id.toString());
+            if(selected!=null && !new HashSet<>(available).containsAll(selected.stream().map(UUID::toString).toList()))throw new WorkspaceRuleException(SCOPE_MISMATCH);
+            var candidates=selected==null?available:selected.stream().map(UUID::toString).toList();
             if(candidates.isEmpty()) throw new OperationFailure(422,"NO_GROUPABLE_CASES","Không có hồ sơ để chia nhóm.",null);
             List<PlannedGroup> groups=new ArrayList<>();Map<String,Long> versions=new LinkedHashMap<>();List<UUID> pending=new ArrayList<>();
             int existing=groupCount(id);
@@ -135,6 +169,10 @@ public class WorkspaceRuntime {
                 if(pending.size()==groupSize) {groups.add(plannedGroup(existing,groups.size()+1,pending));pending.clear();}
             }
             if(!pending.isEmpty()) groups.add(plannedGroup(existing,groups.size()+1,pending));
+            if(selected!=null) {
+                groups.clear();
+                for(var members:HrPreparationRules.partition(selected,count))groups.add(plannedGroup(existing,groups.size()+1,members));
+            }
             UUID plan=UUID.randomUUID();Instant expiry=Instant.now().plusSeconds(900);
             jdbc.update("INSERT INTO internship_grouping_plans(id,cohort_id,cohort_version,groups_json,expires_at) VALUES (?,?,?,?,?)",plan.toString(),id.toString(),c.version(),json.writeValueAsString(new PlanData(groups,versions)),java.time.LocalDateTime.ofInstant(expiry,java.time.ZoneOffset.UTC));
             return new GroupingPlan(plan,c.version(),expiry,List.copyOf(groups));

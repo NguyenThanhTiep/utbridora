@@ -10,6 +10,11 @@ export async function openWorkspacePage(page: Page, title: string) {
   if (title === 'Thông tin chung') title = 'Thông tin và kỹ năng';
   if (title === 'Thực tập') title = 'Không gian thực tập';
   await expectSignedIn(page);
+  if (title === 'Thống kê Matching') {
+    await openWorkspacePage(page, 'Nhật ký hệ thống');
+    await page.getByRole('button', { name: title, exact: true }).click();
+    return;
+  }
   const hrActions: Record<string, string> = {
     'Đợt thực tập': 'Quản lý đợt thực tập',
     'Nhóm thực tập': 'Phân nhóm thực tập',
@@ -44,12 +49,14 @@ export async function openWorkspacePage(page: Page, title: string) {
   if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
   const expandRail = page.getByRole('button', { name: 'Mở rộng thanh điều hướng', exact: true });
   if (await expandRail.isVisible()) await expandRail.click();
-  const navigation = page.getByRole('navigation', { name: 'Điều hướng chính' });
-  await expect(navigation.getByTestId('workspace-navigation')).toBeVisible();
+  const navigation = page.getByRole('navigation', { name: 'Điều hướng chính', includeHidden: true });
+  await expect(navigation.getByTestId('workspace-navigation')).toHaveCount(1);
   await expect(page.locator('.navigation-scope-status [role="status"]')).toHaveCount(0);
   // Once HR/Mentor has a selected assignment the selector is represented by
   // the role's overview entry. Follow that entry instead of inventing authority.
-  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao'] : [title];
+  const captions = title === 'Không gian thực tập' ? ['Không gian thực tập', 'Tổng quan HR', 'Nhóm được giao', 'Chọn phân công HR / Mentor', 'Kiểm tra phân công']
+    : title === 'Quản lý thực tập' ? ['Quản lý thực tập', 'Theo dõi thực tập']
+    : title === 'Đánh giá thực tập' ? ['Đánh giá thực tập', 'Quyền hiển thị kết quả'] : [title];
   const caption = new RegExp('^(?:' + captions.map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')$');
   // A group and its destination may share a caption after modules are combined.
   // Expand groups below, then choose the actual destination rather than its toggle.
@@ -60,6 +67,7 @@ export async function openWorkspacePage(page: Page, title: string) {
   let personalEntry=false;
   await expect.poll(async()=>{
   if(await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+  if(!await navigation.isVisible())return false;
   const controls = await navigation.locator('.workspace-nav-toggle[aria-controls]')
     .evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-controls')!));
   for (const control of controls) {
@@ -83,7 +91,11 @@ export async function openWorkspacePage(page: Page, title: string) {
     const account = page.locator('.topbar').getByRole('button', { name: /Mở menu tài khoản$/ });
     if (await account.isVisible()) {
       if (await account.getAttribute('aria-expanded') !== 'true') await account.click();
-      const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button', { name: title, exact: true });
+      await expect(page.locator('.role-menu-popover, #account-menu')).toBeVisible();
+      for (const section of await page.locator('.role-menu-popover details, #account-menu details').all()) {
+        if (await section.getAttribute('open') === null) await section.locator('summary').click();
+      }
+      const personal = page.locator('.role-menu-popover, #account-menu').getByRole('button').filter({ has: page.getByText(caption) });
       if (await personal.count() === 1) {
         await expect(personal).toBeVisible();
         await expect(personal).toBeEnabled();
@@ -95,7 +107,7 @@ export async function openWorkspacePage(page: Page, title: string) {
   }
   return await entry.count()===1;
   }).toBe(true);
-  if(personalEntry){await page.locator('.role-menu-popover, #account-menu').getByRole('button',{name:title,exact:true}).click();return;}
+  if(personalEntry){await page.locator('.role-menu-popover, #account-menu').getByRole('button').filter({has:page.getByText(caption)}).click();return;}
   await expect(entry).toHaveCount(1);
   await expect(entry).toBeVisible();
   await expect(entry).toBeEnabled();

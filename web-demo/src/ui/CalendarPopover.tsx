@@ -747,6 +747,6 @@ export function CalendarPopover({
         </div>
       </div>
     </div>,
-    document.body,
+    anchorRef.current?.closest('dialog[open]') ?? document.body,
   );
 }

@@ -18,7 +18,7 @@ test('student self case entry needs workspace permission and keeps its evaluatio
   const context:NavigationContext={audience:'student'},f=facts(sources(),context,full);
   const model=buildNavigation({viewerId:'viewer',context,entryIds:entryScreens(me(full),full,view('student-overview')).map(s=>s.id),facts:f});
   const ids=model.groups.flatMap(g=>g.items.map(n=>n.id));expect(ids).toContain('student-internship');expect(ids).toContain('evaluations');
-  expect(model.groups.flatMap(g=>g.items).some(n=>n.screen==='partner-discovery')).toBe(true);
+  expect(model.groups.flatMap(g=>g.items).some(n=>n.screen==='partner-discovery')).toBe(false);
 });
 test('multiple roles require a space choice and do not create global HR or Mentor roles',()=>{
   const grants=[grant('SCHOOL_STAFF'),grant('ENTERPRISE',[],b),grant('STUDENT',['student_profile:self:read'])];
@@ -61,10 +61,10 @@ test('enterprise directory, reports and related cases remain reachable after men
   const build=()=>buildNavigation({viewerId:'viewer',context,entryIds:entryScreens(me(grants),grants,view('demands')).map(n=>n.id),facts:facts(s,context,grants)});
   s.mandates={state:'ready',data:[mandate({kind:'ENTERPRISE_PRIMARY'})]};
   const model=build(),sidebar=model.groups.flatMap(g=>g.items).map(n=>n.id);
-  expect(sidebar).not.toContain('internship:overview');expect(sidebar).toEqual(expect.arrayContaining(['internship','partner-discovery','network-cases']));
-  expect(sidebar).toContain('enterprise:statistics');
+  expect(sidebar).not.toContain('internship:overview');expect(sidebar).toContain('partner-discovery');expect(sidebar).not.toContain('internship');expect(model.supplementary.map(n=>n.id)).toEqual(expect.arrayContaining(['internship','network-cases']));
+  expect(sidebar).toContain('freelance');expect(sidebar).not.toContain('enterprise:statistics');
   expect(model.personal.map(n=>n.id)).not.toContain('network-cases');
-  expect(model.groups.find(g=>g.id==='opportunities')?.title).toBe('Nhu cầu thực tập');
+  expect(model.groups.find(g=>g.id==='opportunities')?.title).toBe('Nhu cầu và tuyển chọn');
   expect(model.groups.flatMap(g=>g.items).find(n=>n.id==='enterprise:verifications')?.title).toBe('Xác minh theo trường');
   s.mandates={state:'error',message:'offline',denied:false};expect(build().groups.flatMap(g=>g.items).map(n=>n.id)).toContain('partner-discovery');
   s.mandates={state:'ready',data:[mandate({kind:'ENTERPRISE_PRIMARY',organizationId:b})]};
@@ -128,7 +128,7 @@ test('school discovery stays available until directory authority is confirmed in
   const build=(f:ReturnType<typeof facts>)=>buildNavigation({viewerId:'viewer',context,entryIds:['partner-discovery','partner-full','network-cases','school-internship-cases'],facts:f});
   const visible=(model:ReturnType<typeof build>)=>model.groups.flatMap(g=>g.items).map(n=>n.id);
   s.mandates={state:'ready',data:[mandate()]};expect(visible(build(facts(s,context,grants)))).toContain('partner-discovery');
-  expect(visible(build(facts(s,context,grants)))).toContain('network-cases');
+  expect(build(facts(s,context,grants)).supplementary.map(n=>n.id)).toContain('network-cases');
   s.mandates={state:'loading'};expect(visible(build(facts(s,context,grants)))).toContain('partner-discovery');
   s.mandates={state:'error',message:'offline',denied:false};expect(visible(build(facts(s,context,grants)))).toContain('partner-discovery');
   s.mandates={state:'ready',data:[mandate({organizationId:b})]};expect(visible(build(facts(s,context,grants)))).toContain('partner-discovery');

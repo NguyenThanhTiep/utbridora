@@ -134,7 +134,7 @@ test('T3-09 409 preserves URL/note and explicit refresh uses latest version with
     } return false;
   });
   await openTask(page); await page.getByLabel('Đường dẫn bài nộp HTTPS').fill('https://example.test/my-work'); await page.getByLabel('Ghi chú bài nộp').fill('Không mất bản nháp');
-  await page.getByRole('button', { name: 'Gửi bài nộp', exact: true }).click(); await expect(page.getByRole('alert')).toContainText('VERSION_CONFLICT');
+  await page.getByRole('button', { name: 'Gửi bài nộp', exact: true }).click(); await expect(page.getByRole('region', { name: 'Bài nộp và trao đổi', exact: true }).getByRole('alert')).toContainText('VERSION_CONFLICT');
   await page.getByRole('button', { name: 'Tải lại bài nộp', exact: true }).click();
   await expect(page.locator('.student-submission-header')).toContainText('Đang thực hiện');
   await expect(page.getByLabel('Ghi chú bài nộp')).toHaveValue('Không mất bản nháp');
@@ -265,25 +265,26 @@ test('T3-09 delayed response from previous context cannot restore its artifacts'
 test('T3-09 missing report backend is visible as unavailable, not successful empty history', async ({ page }) => {
   const server = await setup(page);
   server.intercept(async route => { if (route.request().url().includes('/reports?')) { await route.fulfill({ status: 503, json: envelope('DEPENDENCY_UNAVAILABLE') }); return true; } return false; });
-  await openReports(page); await expect(page.getByRole('alert')).toContainText('DEPENDENCY_UNAVAILABLE');
+  await openReports(page); await expect(page.getByRole('complementary', { name: 'Danh sách tuần báo cáo', exact: true }).getByRole('alert')).toContainText('DEPENDENCY_UNAVAILABLE');
   await expect(page.getByText('Chưa có báo cáo tuần nào cho hồ sơ này.')).toHaveCount(0);
 });
 
 test('weekly report tabs retain drafts and creating a new week requires explicit discard',async({page})=>{
-  const s=await setup(page);s.reports.push(report());await openReports(page);
+  const s=await setup(page);s.reports.push(report());await openReports(page);await page.getByRole('button',{name:'Tuần 09/11/2026 Bản nháp Bản 1',exact:true}).click();
   const editor=page.getByRole('region',{name:'Chi tiết báo cáo',exact:true});
   await editor.getByLabel('Việc đã làm',{exact:true}).fill('Keep my work across tabs');
   await editor.getByRole('tab',{name:/^Minh chứng/}).click();await expect(editor.getByLabel('Việc đã làm',{exact:true})).toBeHidden();
   await editor.getByRole('tab',{name:'Nhận xét Mentor',exact:true}).click();await editor.getByRole('tab',{name:'Nội dung',exact:true}).click();
   await expect(editor.getByLabel('Việc đã làm',{exact:true})).toHaveValue('Keep my work across tabs');
-  page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();
+  // The open week is a dialog: leaving it (to create another week) asks before discarding unsaved text.
+  page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Đóng chi tiết báo cáo tuần',exact:true}).click();
   await expect(editor).toBeVisible();await expect(page.getByLabel('Thứ Hai bắt đầu tuần',{exact:true})).toHaveCount(0);
-  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();
-  await expect(editor).toHaveCount(0);await expect(page.getByLabel('Thứ Hai bắt đầu tuần',{exact:true})).toBeVisible();expect(s.mutations).toEqual([]);
+  page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Đóng chi tiết báo cáo tuần',exact:true}).click();
+  await expect(editor).toHaveCount(0);await page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true}).click();await expect(page.getByLabel('Thứ Hai bắt đầu tuần',{exact:true})).toBeVisible();expect(s.mutations).toEqual([]);
 });
 test('weekly report uncertain save locks scope switches and retries original payload',async({page})=>{
   const s=await setup(page);s.reports.push(report());let fail=true;s.intercept(async r=>{if(r.request().method()==='PATCH'&&fail){fail=false;await r.abort('failed');return true;}return false;});
-  await openReports(page);const e=page.getByRole('region',{name:'Chi tiết báo cáo',exact:true});
+  await openReports(page);await page.getByRole('button',{name:'Tuần 09/11/2026 Bản nháp Bản 1',exact:true}).click();const e=page.getByRole('region',{name:'Chi tiết báo cáo',exact:true});
   await e.getByLabel('Việc đã làm',{exact:true}).fill('Uncertain draft');await e.getByRole('button',{name:'Lưu bản nháp',exact:true}).click();
   await expect(e.getByRole('button',{name:'Thử lại thao tác vừa gửi'})).toBeVisible();await expect(page.getByRole('button',{name:'+ Tạo báo cáo tuần',exact:true})).toBeDisabled();
   await expect(page.getByRole('combobox',{name:'Hồ sơ thực tập',exact:true})).toBeDisabled();await expect(e.getByLabel('Việc đã làm',{exact:true})).toBeDisabled();
@@ -292,7 +293,7 @@ test('weekly report uncertain save locks scope switches and retries original pay
 });
 
 test('T3-09 create draft, save, submit, revise and read old server revision', async ({ page }) => {
-  const server = await setup(page); await openReports(page);
+  const server = await setup(page); await openReports(page); await page.getByRole('button', { name: '+ Tạo báo cáo tuần', exact: true }).click();
   await page.getByLabel('Thứ Hai bắt đầu tuần').fill('2026-11-10'); await expect(page.getByRole('button', { name: 'Tạo bản nháp báo cáo' })).toBeDisabled();
   await page.getByLabel('Thứ Hai bắt đầu tuần').fill('2026-11-09'); await page.getByRole('textbox', { name: 'Việc đã làm', exact: true }).fill('Báo cáo gốc');
   await page.getByRole('textbox', { name: 'Kế hoạch tiếp theo', exact: true }).fill('Làm tiếp'); await page.getByRole('button', { name: 'Tạo bản nháp báo cáo' }).click();
@@ -327,13 +328,13 @@ test('T3-09 report 409 preserves edits and file refs, refresh updates expectedVe
 test('refreshing the week list updates an open current report', async ({ page }) => {
   const server = await setup(page);
   server.reports.push(report({ revisionNo: 2, version: 8, completedWork: 'Nội dung bản 2' }));
-  await openReports(page);
+  await openReports(page); await page.getByRole('button',{name:/^Tuần 09\/11\/2026/}).click();
   const editor = page.getByRole('region', { name: 'Chi tiết báo cáo' });
   const completedWork = editor.getByRole('textbox', { name: 'Việc đã làm', exact: true });
   await expect(completedWork).toHaveValue('Nội dung bản 2');
 
   server.reports.push(report({ revisionNo: 3, version: 11, completedWork: 'Nội dung bản 3' }));
-  await page.getByRole('complementary', { name: 'Danh sách tuần báo cáo', exact: true }).getByRole('button', { name: 'Tải lại', exact: true }).click();
+  await editor.getByRole('button', { name: 'Tải lại', exact: true }).click();
   await expect(completedWork).toHaveValue('Nội dung bản 3');
 });
 
@@ -379,7 +380,7 @@ test('T3-09 report response for another case closes scope without exposing conte
   server.intercept(async route => { if (route.request().method() === 'GET' && new URL(route.request().url()).pathname.endsWith('/reports/' + rootId)) {
     await route.fulfill({ json: report({ caseId: ids.other, completedWork: 'PRIVATE-OTHER-CASE' }) }); return true;
   } return false; });
-  await page.goto(fixture); await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click();
+  await page.goto(fixture); await page.getByRole('button', { name: 'Mở báo cáo tuần', exact: true }).click(); await page.getByRole('button',{name:'Tuần 09/11/2026 Bản nháp Bản 1',exact:true}).click();
   await expect(page.getByText('Dữ liệu của phạm vi này đã được đóng.', { exact: false })).toBeVisible();
   await expect(page.getByText('PRIVATE-OTHER-CASE')).toHaveCount(0);
 });
@@ -391,6 +392,7 @@ test('T3-09 student without tasks verifies a case through scoped API before open
   await page.getByText('Tìm hồ sơ chưa có nhiệm vụ', { exact: true }).click();
   await page.getByLabel('Mã hồ sơ thực tập', { exact: true }).fill(ids.case); await page.getByRole('button', { name: 'Xác nhận hồ sơ' }).click();
   await expect(page.getByRole('combobox', { name: 'Hồ sơ thực tập', exact: true })).toHaveValue(ids.case);
+  await page.getByRole('button', { name: '+ Tạo báo cáo tuần', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Tạo bản nháp báo cáo' })).toBeVisible();
 });
 

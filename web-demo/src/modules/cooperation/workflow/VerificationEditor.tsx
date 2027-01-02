@@ -10,19 +10,36 @@ import { states } from './types';
 import { VerificationEvidence, type QueuedEvidenceFile, type VerificationEvidenceSeed } from './VerificationEvidence';
 import { SignatureAttestationSection } from './SignatureAttestationSection';
 
-export function VerificationEditor({ org, existing, busy, onCancel, save, submitError = '', rejectedFields = [], openExisting, schoolScope = '', evidenceSeed, initialFileIds = [] }: {
-  org: string; existing: VerificationRecord | null; busy: boolean; onCancel: () => void;
+export function VerificationEditor({ org, existing, renewFrom = null, busy, onCancel, save, submitError = '', rejectedFields = [], openExisting, schoolScope = '', evidenceSeed, initialFileIds = [] }: {
+  org: string; existing: VerificationRecord | null; renewFrom?: VerificationRecord | null; busy: boolean; onCancel: () => void;
   save: (data: VerificationInput, queuedFiles?: QueuedEvidenceFile[]) => Promise<unknown>;
   submitError?: string; rejectedFields?: string[]; openExisting?: (record: VerificationRecord) => void;
   schoolScope?: string;
   evidenceSeed?: VerificationEvidenceSeed;
   initialFileIds?: string[];
 }) {
-  const [data, setData] = useState<VerificationInput>(() => {
-    const base = existing?.data || {
+  const initialData = (): VerificationInput => {
+    if (existing?.data) return existing.data;
+    if (renewFrom?.data) {
+      return {
+        schoolOrgId: renewFrom.data.schoolOrgId,
+        previousVerificationId: renewFrom.verificationId,
+        registrationCode: renewFrom.data.registrationCode,
+        registeredName: renewFrom.data.registeredName,
+        address: renewFrom.data.address,
+        contactName: renewFrom.data.contactName,
+        contactEmail: renewFrom.data.contactEmail,
+        contactPhone: renewFrom.data.contactPhone,
+        evidenceFileIds: [],
+      };
+    }
+    return {
       schoolOrgId: schoolScope, previousVerificationId: null, registrationCode: '', registeredName: '', address: '',
       contactName: '', contactEmail: '', contactPhone: '', evidenceFileIds: [],
     };
+  };
+  const [data, setData] = useState<VerificationInput>(() => {
+    const base = initialData();
     return initialFileIds.length
       ? { ...base, evidenceFileIds: [...new Set([...base.evidenceFileIds, ...initialFileIds])] }
       : base;
@@ -33,10 +50,7 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
   useEffect(()=>{if(!busy&&invalid.length)formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();},[busy,invalid]);
   const [retry,setRetry]=useState(0);
   const [queuedFiles, setQueuedFiles] = useState<QueuedEvidenceFile[]>([]);
-  const original = useRef(JSON.stringify(existing?.data || {
-    schoolOrgId: schoolScope, previousVerificationId: null, registrationCode: '', registeredName: '', address: '',
-    contactName: '', contactEmail: '', contactPhone: '', evidenceFileIds: [],
-  }));
+  const original = useRef(JSON.stringify(initialData()));
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -59,7 +73,7 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [org, existing?.verificationId,retry]);
-  const occupied = records.filter(record => ['DRAFT', 'SUBMITTED', 'NEEDS_CHANGES', 'APPROVED'].includes(record.state));
+  const occupied = records.filter(record => !record.expired && ['DRAFT', 'SUBMITTED', 'NEEDS_CHANGES', 'APPROVED'].includes(record.state));
   const duplicate = existing ? undefined : occupied.find(record => record.data.schoolOrgId === data.schoolOrgId);
   useEffect(() => {
     const dirty = evidenceBusy || queuedFiles.length > 0 || original.current !== JSON.stringify(data);
@@ -80,13 +94,15 @@ export function VerificationEditor({ org, existing, busy, onCancel, save, submit
   return <form ref={formRef} data-draft-id="enterprise-verification" data-draft-scope={JSON.stringify([org,schoolScope,existing?.verificationId||'new'])} className="workflow-review-form enterprise-verification-editor" onSubmit={event => {
     event.preventDefault(); if (!busy && !loading && !error && !duplicate && !evidenceBusy) void save(data, queuedFiles);
   }}>
-    <h3 ref={heading} tabIndex={-1}>{existing ? 'Bổ sung thông tin xác minh' : 'Tạo hồ sơ xác minh'}</h3>
-    <p className="verification-editor-intro">Sau khi lưu hồ sơ và đính kèm minh chứng, chọn Gửi xác minh trong danh sách.</p>
+    <h3 ref={heading} tabIndex={-1}>{existing ? 'Bổ sung thông tin xác minh' : renewFrom ? 'Gia hạn xác minh cho kỳ mới' : 'Tạo hồ sơ xác minh'}</h3>
+    <p className="verification-editor-intro">{renewFrom
+      ? 'Thông tin pháp nhân và liên hệ đã được điền sẵn từ kỳ trước. Rà lại thông tin, đính kèm minh chứng kỳ mới rồi lưu và gửi xác minh.'
+      : 'Sau khi lưu hồ sơ và đính kèm minh chứng, chọn Gửi xác minh trong danh sách.'}</p>
     <Notice tone="error" message={error} />
     {error&&<button type="button" className="secondary" disabled={loading} onClick={()=>setRetry(n=>n+1)}>Thử tải lại trường nhận hồ sơ</button>}
     <Notice tone="error" message={submitError} />
     <fieldset disabled={busy}>
-      <label>Trường nhận hồ sơ<select aria-label="Trường nhận hồ sơ" required value={data.schoolOrgId} disabled={!!existing || !!schoolScope || loading || !schools.length}
+      <label>Trường nhận hồ sơ<select aria-label="Trường nhận hồ sơ" required value={data.schoolOrgId} disabled={!!existing || !!renewFrom || !!schoolScope || loading || !schools.length}
         onChange={event => setData(old => ({ ...old, schoolOrgId: event.target.value }))}>
         <option value="">{loading ? 'Đang tải trường…' : 'Chọn trường'}</option>
         {data.schoolOrgId && !schools.some(school => school.schoolOrgId === data.schoolOrgId)

@@ -6,7 +6,7 @@ import { formatDateDMY } from '../../../ui/dateFormat';
 import { assignmentDecisionLabel } from '../../../ui/decisionReference';
 import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
 import { recordRow } from '../../cooperation/ui/recordRow';
-import { useSchoolTermNames } from '../../cooperation/workflow/useSchoolTermNames';
+import { useEnterpriseTermNames, useSchoolTermNames } from '../../cooperation/workflow/useSchoolTermNames';
 import { useOrganizationNames } from '../../useOrganizationNames';
 import type { WorkspacePage } from '../types';
 import { useWorkflowCommand } from '../useWorkflowCommand';
@@ -30,7 +30,13 @@ export function AssignmentManagementPage({audience}:{audience?:string}={}) {
   const visibleScopes=scopes.data?.content.filter(s=>!audience||(audience==='school'?s.mode==='SCHOOL':audience==='enterprise'?['COORDINATOR','HR'].includes(s.mode):false));
   const scope = visibleScopes?.find(s => s.id === id) || (!id ? visibleScopes?.[0] : undefined);
   const names = useOrganizationNames();
-  const terms = useSchoolTermNames(scope?.schoolOrgId || '', !!scope);
+  const schoolTerms = useSchoolTermNames(scope?.schoolOrgId || '', !!scope && scope.mode === 'SCHOOL');
+  const enterpriseOrg = scope?.mode !== 'SCHOOL' ? scope?.enterpriseOrgId || '' : '';
+  const enterpriseSchools = (scopes.data?.content || [])
+    .filter(item => item.mode !== 'SCHOOL' && item.enterpriseOrgId === enterpriseOrg)
+    .map(item => item.schoolOrgId);
+  const enterpriseTerms = useEnterpriseTermNames(enterpriseOrg, enterpriseSchools, !!scope && scope.mode !== 'SCHOOL' && !!enterpriseOrg);
+  const terms = scope?.mode === 'SCHOOL' ? schoolTerms : enterpriseTerms;
   const termLabel = (item: ManagementScope) => (item.schoolOrgId === scope?.schoolOrgId && terms[item.termId]) || academicTermScopeLabel(item.termCode);
   const reset = useCallback(() => { setId(''); setRevision(n => n + 1); }, []);
   useEffect(() => {

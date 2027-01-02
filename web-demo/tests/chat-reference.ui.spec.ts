@@ -98,6 +98,12 @@ for(const width of [1440,1920])test(`reference chat desktop ${width}: header, th
   await expect(page.locator('.chat-pin-feedback.is-unpin')).toContainText('Phạm Hoàng Nam đã bỏ ghim');
   const threadBox=await thread.boundingBox(),composeBox=await composer.boundingBox();
   expect(threadBox&&composeBox&&composeBox.y>=threadBox.y+threadBox.height-1).toBeTruthy();
+  const draftInput = page.getByLabel('Nội dung tin nhắn');
+  await draftInput.fill('Dòng 1\nDòng 2\nDòng 3\nDòng 4');
+  await expect.poll(async () => (await composer.boundingBox())!.height).toBeGreaterThan(composeBox!.height);
+  await expect.poll(async () => (await thread.boundingBox())!.height).toBeLessThan(threadBox!.height);
+  await draftInput.clear();
+  await expect.poll(async () => (await thread.boundingBox())!.height).toBeCloseTo(threadBox!.height, 0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   const bubble=await page.locator('.chat-own .chat-message-bubble').boundingBox(),avatar=await page.locator('.chat-own .chat-avatar').boundingBox();
   expect(bubble&&avatar&&avatar.x>=bubble.x+bubble.width).toBeTruthy();

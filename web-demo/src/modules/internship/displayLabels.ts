@@ -22,7 +22,7 @@ const ISSUE_STATES: Record<string, string> = {
 };
 
 const ASSIGNMENT_STATES: Record<string, string> = {
-  NEW: 'Mới giao',
+  NEW: 'Chưa bắt đầu',
   IN_PROGRESS: 'Đang thực hiện',
   SUBMITTED: 'Đã nộp',
   REVISION_REQUIRED: 'Cần bổ sung',
@@ -65,7 +65,8 @@ export function formatGroupTitle(group: { code: string; name?: string | null }, 
   const code = group.code.trim();
   const demoNumber = /^utb-synth-\d{8}-v\d+-[\w-]+-(\d+)$/i.exec(code)?.[1];
   if (demoNumber) return 'Nhóm ' + demoNumber;
-  if (ordinal !== undefined && (autoGroupCode.test(code) || uuidToken.test(code))) return 'Nhóm ' + ordinal;
+  // A list position is not a group name: retain the same label across sorting and pages.
+  if (autoGroupCode.test(code) || uuidToken.test(code)) return 'Nhóm chưa đặt tên · ' + formatGroupCode(code);
   // Older records can store a readable group label in the code field.
   return /\s/u.test(code) ? code : 'Nhóm ' + formatGroupCode(code);
 }

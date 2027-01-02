@@ -90,6 +90,11 @@
   .portal-assistant { right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); }
   .portal-assistant-panel { width: min(410px, calc(100vw - 24px)); }
 }
+/* Keep the footer text clear of the fixed launcher: beside it on desktop, above it on phones. */
+#root#root .workspace:has(> .portal-assistant) .app-footer-inner { padding-inline-end: 96px; }
+@media (max-width: 640px) {
+  #root#root .workspace:has(> .portal-assistant) .app-footer-inner { padding-inline-end: max(12px, env(safe-area-inset-right)); padding-block-end: 84px; }
+}
 
 .portal-assistant-feedback {
   display: flex;

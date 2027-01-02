@@ -12,16 +12,16 @@ export type ViewRoute = {
   dataflowPreview?: true;
   followup?: 'policy' | 'quality' | 'close';
   notificationFocus?: 'assignment' | 'meeting' | 'case' | 'result'; notificationFocusId?: string;
-  notificationTab?: 'network';
+  notificationTab?: 'network'; weekStart?: string;
   ownerType?:'GROUP'|'SCREENING_CASE'|'FREELANCE_AGREEMENT'|'FREELANCE_APPLICATION';ownerId?:string;
   networkContext?:'CONNECTION'|'ORGANIZATION'|'APPLICATION';
-  orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
+  orgId?:string; schoolId?:string; termId?:string; recordId?:string; cooperationId?:string; planId?:string; proposalId?:string; resourceType?:'PROJECT'|'APPLICATION'|'OFFER'|'AGREEMENT';
   permissionArea?:'general'|'organization'|'school'|'internship'|'screening'|'freelance'|'admin';
 };
 export type AppRoute = ViewRoute | {kind:'organization-member';id:string} | {kind:'organization-auth';verify:boolean} | {kind:'home'} | {kind:'auth';auth:AuthScreen;communityReview?:true} | {kind:'not-found'};
 const screenPaths:Record<string,string> = {
   freelance:'/freelance', screening:'/tuyen-chon', onboarding:'/onboarding', account:'/tai-khoan', 'admin-overview':'/admin/overview', users:'/admin/users', organizations:'/admin/organizations',
-  audit:'/admin/audit', 'matching-statistics':'/admin/matching-statistics', delegations:'/workspace/delegations',
+  audit:'/admin/audit', 'matching-statistics':'/admin/matching-statistics', 'delivery-operations':'/admin/mail-deliveries', delegations:'/workspace/delegations',
   'community-reviews-admin':'/admin/community-reviews',
   'public-articles-admin':'/admin/articles',
   'assignment-management':'/workspace/assignments', 'school-preferences':'/school/preferences',
@@ -41,7 +41,7 @@ const opaqueId=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/;
 export const view = (screen:string, options:Omit<ViewRoute,'kind'|'screen'> = {}):ViewRoute => ({kind:'workspace',screen,...options});
 export function routeHref(route:AppRoute):string {
   const base=routeBaseHref(route);
-  return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId:base;
+  return route.kind==='workspace'&&route.notificationFocus&&route.notificationFocusId&&uuid.test(route.notificationFocusId)?base+'#'+route.notificationFocus+'='+route.notificationFocusId+(route.screen==='student-reports'&&route.notificationFocus==='case'&&validReportWeek(route.weekStart)?'&weekStart='+route.weekStart:''):base;
 }
 function routeBaseHref(route:AppRoute):string {
   if (route.kind === 'workspace' && route.screen === 'student-internship' && route.dataflowPreview) return '/thuc-tap/dataflow';
@@ -80,7 +80,7 @@ function routeBaseHref(route:AppRoute):string {
   if(route.screen==='student-invitations')return (route.studentTab==='preferences'?'/nguyen-vong':'/loi-moi')+(route.detailId?'/'+encodeURIComponent(route.detailId):'');
   if(route.screen==='freelance'){const q=new URLSearchParams();if(route.recordId){q.set('recordId',route.recordId);q.set('resourceType',route.resourceType||'PROJECT');}return '/freelance'+(q.size?'?'+q:'');}
   if(route.screen==='conversation')return '/trao-doi?'+new URLSearchParams({ownerType:route.ownerType||'GROUP',ownerId:route.ownerId||''});
-  if(route.screen==='screening')return '/tuyen-chon'+(route.recordId?'?recordId='+encodeURIComponent(route.recordId):'');
+  if(route.screen==='screening')return '/tuyen-chon'+(route.cooperationId?'?cooperationId='+encodeURIComponent(route.cooperationId)+(route.planId?'&planId='+encodeURIComponent(route.planId):''):route.recordId?'?recordId='+encodeURIComponent(route.recordId):'');
   if(route.screen==='permission-management')return '/workspace/permissions'+(route.permissionArea?'?area='+route.permissionArea:'');
   const path=Object.hasOwn(screenPaths,route.screen)?screenPaths[route.screen]:undefined;
   return path ? path+(route.screen==='student-opportunities' && route.detailId?'/'+encodeURIComponent(route.detailId):'') : '/404';
@@ -88,9 +88,11 @@ function routeBaseHref(route:AppRoute):string {
 /** Only known internal destinations are accepted. No redirect URL or token is read from query parameters. */
 export function readRoute(pathname:string, search='', hash=''):AppRoute {
   const route=readBaseRoute(pathname,search),focus=new URLSearchParams(hash.replace(/^#/,''));
+  if(route.kind==='workspace'&&route.screen==='student-reports'&&focus.size===2&&focus.has('case')&&uuid.test(focus.get('case')||'')&&validReportWeek(focus.get('weekStart')||''))return {...route,notificationFocus:'case',notificationFocusId:focus.get('case')!,weekStart:focus.get('weekStart')!};
   if(route.kind==='workspace'&&focus.size===1){const [key,id]=[...focus.entries()][0];if(['assignment','meeting','case','result'].includes(key)&&uuid.test(id))return {...route,notificationFocus:key as ViewRoute['notificationFocus'],notificationFocusId:id};}
   return route;
 }
+function validReportWeek(value?:string){if(!value||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.getUTCDay()===1&&d.toISOString().slice(0,10)===value;}
 function readBaseRoute(pathname:string, search=''):AppRoute {
   const path=pathname.length>1?pathname.replace(/\/+$/,''):pathname,q=new URLSearchParams(search);
   if (path === '/thuc-tap/dataflow') return q.size ? { kind: 'not-found' } : view('student-internship', { dataflowPreview: true });
@@ -167,7 +169,12 @@ function readBaseRoute(pathname:string, search=''):AppRoute {
   }
   if(path==='/freelance'){const id=q.get('recordId'),type=q.get('resourceType');return [...q.keys()].some(k=>!['recordId','resourceType'].includes(k)||q.getAll(k).length!==1)||id&&!uuid.test(id)||type&&!['PROJECT','APPLICATION','OFFER','AGREEMENT'].includes(type)||type&&!id?{kind:'not-found'}:view('freelance',{...(id?{recordId:id}:{}),...(type?{resourceType:type as ViewRoute['resourceType']}:{})});}
   if(path==='/trao-doi'){const type=q.get('ownerType'),id=q.get('ownerId');return q.size!==2||[...q.keys()].some(k=>!['ownerType','ownerId'].includes(k)||q.getAll(k).length!==1)||!type||!['GROUP','SCREENING_CASE','FREELANCE_AGREEMENT','FREELANCE_APPLICATION'].includes(type)||!id||!uuid.test(id)?{kind:'not-found'}:view('conversation',{ownerType:type as ViewRoute['ownerType'],ownerId:id});}
-  if(path==='/tuyen-chon'){const id=q.get('recordId');return [...q.keys()].some(k=>k!=='recordId')||q.getAll('recordId').length>1||id&&!uuid.test(id)?{kind:'not-found'}:view('screening',id?{recordId:id}:{});}
+  if(path==='/tuyen-chon'){
+    const id=q.get('recordId'),cooperation=q.get('cooperationId'),plan=q.get('planId');
+    return [...q.keys()].some(k=>!['recordId','cooperationId','planId'].includes(k)||q.getAll(k).length!==1)
+      ||id!==null&&!uuid.test(id)||cooperation!==null&&!uuid.test(cooperation)||plan!==null&&!uuid.test(plan)||id&&cooperation||plan&&!cooperation?{kind:'not-found'}
+      :view('screening',cooperation?{cooperationId:cooperation,...(plan?{planId:plan}:{})}:id?{recordId:id}:{});
+  }
   const entry=Object.entries(screenPaths).find(([,p])=>p===path);
   return entry?view(entry[0]):{kind:'not-found'};
 }

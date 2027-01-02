@@ -8,11 +8,16 @@ function pad2(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-/** Display a timestamp in local time, with the same day-first order as date fields. */
-export function formatDateTimeDMY(value: string | number): string {
+/** Display a timestamp in local time, with the same day-first order as date fields (to the minute). */
+export function formatDateTimeDMY(value: string | number, timeZone?: string): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return '—';
-  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} · ${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
+  if(timeZone){
+    const parts=new Intl.DateTimeFormat('vi-VN',{timeZone,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);
+    const get=(type:Intl.DateTimeFormatPartTypes)=>parts.find(p=>p.type===type)?.value||'';
+    return `${get('day')}/${get('month')}/${get('year')} · ${get('hour')}:${get('minute')}`;
+  }
+  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()} · ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
 }
 
 /**

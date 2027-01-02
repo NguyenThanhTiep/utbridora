@@ -49,7 +49,7 @@ test('serves the V2 HTML directly and links to the real UTBridora screens', asyn
   await page.goto('/?from=home#loi-ich');
   await expect(page).toHaveURL('/mang-luoi-doi-tac?from=home#loi-ich');
   await expect(page).toHaveTitle('Mạng lưới đối tác | UTBridora');
-  await expect(page.locator('#public-title')).toHaveText(/Tổng quan.*Nhà trường.*Doanh nghiệp/);
+  await expect(page.locator('#public-title')).toHaveText(/Nền tảng kết nối.*và quản lý thực tập/);
   await expect(page.locator('.public-benefit')).toHaveCount(4);
   await expect(page.locator('.ut-flip-slot')).toHaveCount(4);
   await expect(page.locator('#public-navigation a[href="#loi-ich"]')).toHaveAttribute('aria-current', 'location');

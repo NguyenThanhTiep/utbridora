@@ -55,7 +55,7 @@ public class StudentConsentService implements StudentConsentPort {
         page(page,size);var ids=jdbc.queryForList("SELECT id FROM student_consents WHERE student_user_id=? ORDER BY id",String.class,actor(auth));
         var values=ids.stream().map(this::stored).peek(c->require(auth,c.schoolOrgId())).toList();int from=Math.min(page*size,values.size());return new Page<>(values.subList(from,Math.min(from+size,values.size())),page,size,values.size(),(values.size()+size-1)/size);
     }
-    @Override @Transactional(propagation=Propagation.MANDATORY) public GrantValidation lockAndCheckForShare(vn.utbridora.auth.contracts.ActorContext actor,GrantCheck request) {
+    @Override @Transactional(propagation=Propagation.MANDATORY,noRollbackFor=vn.utbridora.auth.operations.OperationFailure.class) public GrantValidation lockAndCheckForShare(vn.utbridora.auth.contracts.ActorContext actor,GrantCheck request) {
         if(actor==null) throw failure(401,"SESSION_EXPIRED");
         var auth=actor.authentication();
         if(!core.holdOrganization(auth,request.recipientOrgId(),Role.ENTERPRISE,"student_profile:shared:read")

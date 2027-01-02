@@ -1,0 +1,29 @@
+# Kết nối AI chung sau G2A
+
+`AiTaskPlannerClient`, `AiWorkflowAssistService`, `AssistantLlmResponder` dùng cùng singleton `AiConnection` → `BoundedAiHttpTransport`. Mỗi adapter giữ prompt, kiểm tra cấu trúc, phân quyền, quy tắc Java và hợp đồng API hiện hành. Không thêm API, migration hoặc dữ liệu nghiệp vụ. Không dùng AI để cấp quyền hoặc tự ghi kết quả gợi ý.
+
+Mentor vẫn đi qua `AiReviewDraftAccess` G1 trước khi đọc nội dung/dựng prompt. Transaction đọc đã đóng trước HTTP; `AiConnection` còn chặn nếu caller đang ở transaction. Trước khi chuyển provider, callback bắt buộc kiểm lại quyền và ngữ cảnh hiện hành (review: cùng nội dung/bản; planner: cùng scope/roster; chatbot portal: cùng quyền phiên). Thu hồi quyền hoặc đổi ngữ cảnh làm dừng, không gọi provider thứ hai. Khi xác nhận, các service nghiệp vụ tiếp tục kiểm quyền/phiên bản hiện hành. Ngoại lệ phân quyền không bị chuyển thành fallback. Mỗi lần preview đều kiểm quyền, kể cả request trùng; không cache phản hồi AI.
+
+Gemini là nhánh chính khi provider được chọn là Gemini. Giữ chế độ local thủ công và lựa chọn Ollama cục bộ tường minh để tương thích cấu hình. Không có model mặc định. Thiếu model/khóa/cờ hoặc ngân sách sẽ dùng Java/nhập tay. Ollama cần cờ riêng, model, địa chỉ và số đo thời gian trên máy đích; không được tự dò máy, tải model hay gọi health khi tải trang.
+
+Giới hạn dùng chung cho cả ba adapter, kể cả chatbot công khai: người dùng (danh tính backend; khách theo địa chỉ kết nối), project và provider/model. Hạn mức request/phút và request/ngày dùng cửa sổ UTC cố định. Mọi lần thử provider, kể cả lỗi, đều trừ request. Sáu giá trị ngân sách project/model phải dương sau khi operator đối chiếu quota thực; mặc định chưa cấu hình sẽ chặn gọi. Các giới hạn này không phải quota do nhà cung cấp công bố.
+
+Ngân sách token dùng **đơn vị dự phòng thận trọng**: số byte UTF-8 của prompt + trần output token cho mỗi lần thử. Đây không phải token đã đo. Không hoàn lại dự phòng khi thiếu usage/lỗi; nếu provider báo tổng lớn hơn thì cộng phần vượt, bão hòa số nguyên để tránh tràn. Nên cấu hình thấp hơn quota thực có khoảng dự phòng cho các ứng dụng khác. Usage thực dùng riêng số provider trả; thiếu là `null`/unknown, không tự ghi 0. `totalTokenCount` (khi có) còn dùng để tính phần vượt dự phòng.
+
+Một semaphore nhận tối đa 6 request, từ chối ngay khi bận; không xếp hàng. Dedupe giữ hash có salt của actor/tính năng/scope/prompt trong TTL ngắn, gồm cả đang chạy và vừa hoàn tất; không giữ prompt/kết quả. Bảng actor và dedupe có trần 4096 phần tử. Tắt/lỗi/quota/trùng đều trở về gợi ý Java hoặc hướng nhập tay; không retry cùng provider. Fallback giữ bản nháp nhận xét/công việc đã có trên UI và ghi nguồn, không gắn nhãn 0 token cho request đã thử AI.
+
+Deadline monotonic cho toàn chuỗi tối đa 20 giây. Gemini dùng một phần ngân sách; Ollama chỉ thử nếu còn đủ thời gian theo số đo cấu hình, dùng phần còn lại, không cộng thêm timeout mới. HTTP không theo redirect; giới hạn byte ngay trong BodySubscriber, deadline bao gồm headers và đọc body, hủy future/subscription khi timeout. Trần output truyền trong `maxOutputTokens`/`num_predict`. Mục tiêu 5–15 giây và trải nghiệm 30 giây phải đo trên VPS sau này; test mock không chứng minh hiệu năng model thật. Frontend giữ deadline tổng 30 giây hiện hành.
+
+Telemetry Micrometer: `ai.connection.requests`, `ai.connection.outcomes`, `ai.connection.duration`, `ai.connection.input.tokens`, `ai.connection.output.tokens`, `ai.connection.usage.unknown`. Tag hữu hạn: feature/provider/model/status/fallbackFrom. Bộ nhớ chỉ giữ tối đa 256 event đã lọc. Không có actor, mã hồ sơ, khóa, prompt, body hay exception message trong event/log. Không mở endpoint usage mới hoặc thay đổi quyền truy cập metrics.
+
+## Biến cấu hình (chỉ tên)
+
+`AI_EXTERNAL_LLM_ENABLED`, `ASSISTANT_LOG_QUERY_TEXT`, `AI_TASK_PLANNER_PROVIDER`, `AI_GEMINI_API_KEY`, `AI_GEMINI_MODEL`, `AI_OLLAMA_BASE_URL`, `AI_OLLAMA_MODEL`, `AI_TASK_PLANNER_TIMEOUT_MS`, `AI_CONNECTION_PROJECT`, `AI_OLLAMA_ENABLED`, `AI_OLLAMA_MEASURED_MS`, `AI_GEMINI_TIMEOUT_MS`, `AI_MAX_INPUT_BYTES`, `AI_MAX_RESPONSE_BYTES`, `AI_MAX_OUTPUT_TOKENS`, `AI_USER_RPM`, `AI_PROJECT_RPM`, `AI_PROJECT_RPD`, `AI_MODEL_RPM`, `AI_MODEL_RPD`, `AI_PROJECT_TOKEN_UNITS_PER_MINUTE`, `AI_MODEL_TOKEN_UNITS_PER_MINUTE`, `AI_MAX_CONCURRENT`, `AI_DEDUP_SECONDS`.
+
+Spring properties tương ứng nằm trong `app.ai.task-planner` và `app.ai.connection`; cờ cloud là `app.ai.external-llm-enabled`. File properties riêng ngoài Git vẫn có thể cung cấp các khóa tương ứng. Không đọc/commit/in file bí mật để kiểm tra. Local và VPS phải cấp cấu hình độc lập. `compose.ai.yaml` chỉ là override truyền tên biến vào **backend hiện hữu**; chưa áp dụng, chưa xác minh Compose/VPS thực. File `.env` ngoài container tự nó không cấu hình được backend nếu không có environment/secret injection. Không chạy override bằng project hoặc base Compose suy đoán từ tài liệu cũ.
+
+## Giới hạn và bước sau
+
+Quota/dedupe/usage ở bộ nhớ của **một tiến trình backend**; reset khi restart, không phải bộ đếm thanh toán, không bao phủ ứng dụng khác dùng cùng Google project. Chưa hỗ trợ nhiều replica hoặc bảo toàn hạn mức ngày qua restart. Trước khi mở production phải quyết định cơ chế lưu/chia sẻ nếu cần, hoặc giữ một instance và cấp ngân sách vận hành phù hợp. Lỗi/quota remote vẫn fallback; không được dùng giới hạn local làm bằng chứng quota cloud còn đủ.
+
+G2B tiếp tục riêng các vấn đề đúng tuần, nhận xét/quyết định dựa trên minh chứng và ghi trùng khi xác nhận. G2A chỉ bảo toàn nháp **khi fallback**; hành vi áp dụng gợi ý AI thành công và race đổi hồ sơ sẽ được xử lý trong giai đoạn đó. Không coi regex che PII là bằng chứng tuyệt đối không có thông tin cá nhân trong văn bản tự do; còn cần nghiệm thu dữ liệu mẫu trước khi bật cloud. Không có provider call thật, benchmark Ollama hoặc triển khai VPS trong G2A.

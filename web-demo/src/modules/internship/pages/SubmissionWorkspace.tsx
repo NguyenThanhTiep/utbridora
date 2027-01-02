@@ -1,3 +1,5 @@
+import {StudentChecklist} from './StudentChecklist';
+import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPreview';
 import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useEffect, useState } from 'react';
 import { ApiError, api } from '../../../api';
@@ -14,6 +16,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   caseNames?: Record<string, string>; userNames?: Record<string, string>;
   viewerUserId?: string; onChanged?: () => void;
 }) {
+  const [taskVersion,setTaskVersion]=useState(0),[taskTitle,setTaskTitle]=useState('');
   const [current, setCurrent] = useState(assignment), [refresh, setRefresh] = useState(0);
   const [history, setHistory] = useState<Submission[]>([]), [comments, setComments] = useState<TaskComment[]>([]);
   const [historyError, setHistoryError] = useState(''), [commentError, setCommentError] = useState(''), [currentError, setCurrentError] = useState('');
@@ -21,7 +24,6 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
   const [url, setUrl] = useState(''), [note, setNote] = useState(''), [comment, setComment] = useState('');
   const [artifactMode,setArtifactMode]=useState<'url'|'files'>('url'),[fileIds,setFileIds]=useState<string[]>([]),[filesReady,setFilesReady]=useState(false);
   const [verdict, setVerdict] = useState<Review['verdict']>('REQUEST_REVISION'), [reviewText, setReviewText] = useState('');
-  const [aiReviewBusy, setAiReviewBusy] = useState(false), [aiReviewNote, setAiReviewNote] = useState('');
   const [selectedReview, setSelectedReview] = useState('');
   const [tab,setTab]=useState<'submission'|'comments'|'history'>('submission');
   const command = useWorkflowCommand(contextId, denied);
@@ -42,7 +44,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
       if (c.signal.aborted) return;
       const value = task.assignments.find(a => a.assignmentId === assignment.assignmentId && a.caseId === assignment.caseId);
       if (!value) { denied(); return; }
-      setCurrent(value); updated(value); setCurrentReady(true);
+      setCurrent(value); setTaskVersion(task.version); setTaskTitle(task.title); updated(value); setCurrentReady(true);
     }).catch(error => { if (!c.signal.aborted) { if (accessLost(error)) denied(); else setCurrentError(workflowError(error)); } });
     void workflowPages<Submission>('/t3/assignments/' + assignment.assignmentId + '/submissions', contextId, c.signal).then(items => {
       if (c.signal.aborted) return;
@@ -63,12 +65,26 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     || history.reduce<Submission | undefined>((latest, item) => !latest || item.versionNo > latest.versionNo ? item : latest, undefined);
   const Column = 'div', Layout = 'div';
   const latest = history.find(item => item.submissionId === current.currentSubmissionId);
+  const ai = useAiPreview<AiReviewPreview>([taskId, assignment.assignmentId, assignment.caseId, contextId, mentor, blocked, refresh,
+    current.version, current.state, current.currentSubmissionId, latest?.versionNo, selectedReview, verdict], denied);
+  const generateReview = () => {
+    if (blocked || !mentor || !latest || current.state !== 'SUBMITTED') return;
+    void ai.generate({comment: reviewText}, async signal => {
+      const result = await api<AiReviewPreview>('/t3/submissions/' + encodeURIComponent(latest.submissionId) + '/ai-review-draft', {
+        method: 'POST', signal, headers: contextId ? {'X-Context-Assignment-Id': contextId} : {},
+        body: JSON.stringify({verdict, expectedSubmissionVersion: latest.versionNo}),
+      });
+      if (result.sourceRef !== undefined && (result.sourceRef !== 'submission:' + latest.submissionId || result.sourceVersion !== latest.versionNo)) throw new Error('Phiên bản gợi ý không còn phù hợp. Hãy tạo lại.');
+      return result;
+    }, result => ({comment: result.comment}));
+  };
   return <section className="panel stack t3-workflow" aria-label="Bài nộp và trao đổi">
     {student ? <header className="student-submission-header"><span className={'t3-state t3-state-' + current.state}>{assignmentStateLabel(current.state)}</span>
       <button type="button" className="secondary" disabled={command.busy || command.pending} onClick={reload}>Tải lại bài nộp</button></header> : <>
     <header className="t3-card-heading t3-submission-heading"><div><h4>Bài nộp <small>{caseNames?.[current.caseId] || 'Hồ sơ ' + formatEntityShort(current.caseId)}</small></h4>
       <span className={'t3-state t3-state-' + current.state}>{assignmentStateLabel(current.state)}</span></div>
       <button type="button" className="secondary" disabled={command.busy} onClick={reload}>Tải lại bài nộp</button></header></>}
+    {student && currentReady && <StudentChecklist key={current.assignmentId} taskId={taskId} taskVersion={taskVersion} taskTitle={taskTitle} assignment={current} userId={viewerUserId} denied={denied} onPrepare={!blocked&&current.state==='IN_PROGRESS'?()=>{setTab('submission');requestAnimationFrame(()=>document.querySelector<HTMLElement>('.student-submit-form')?.focus());}:undefined}/>}
     {student && <nav className="student-submission-tabs" aria-label="Chi tiết bài nộp">{([
       ['submission','Bài nộp'],['comments','Trao đổi'],['history','Lịch sử']
     ] as const).map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}{id==='comments' && comments.length>0 ? ` (${comments.length})` : ''}</button>)}</nav>}
@@ -78,7 +94,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
     {student && ['NEW', 'REVISION_REQUIRED'].includes(current.state) && <button disabled={blocked}
       onClick={() => command.run('/t3/assignments/' + current.assignmentId + '/status',
         { expectedVersion: current.version, state: 'IN_PROGRESS' }, () => {reload();onChanged?.();}, 'PATCH')}>{current.state==='NEW'?'Bắt đầu làm':'Bắt đầu bản sửa'}</button>}
-    {student && current.state === 'IN_PROGRESS' && <form onSubmit={event => {
+    {student && current.state === 'IN_PROGRESS' && <form className="student-submit-form" aria-label="Chuẩn bị bài nộp" tabIndex={-1} onSubmit={event => {
       event.preventDefault(); if (!(artifactMode==='url'?httpsArtifact(url):fileIds.length>0&&filesReady) || !textWithin(note, 0, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/submissions',
         { expectedAssignmentVersion: current.version, fileIds:artifactMode==='files'?fileIds:[], url:artifactMode==='url'?url:null, note: note.trim() || null }, () => { setUrl('');setFileIds([]);setNote('');setSelectedReview('');reload();onChanged?.(); });
@@ -100,7 +116,7 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
       : history.length === 0 ? <p>Chưa có bài nộp cho nhiệm vụ này.</p> : history.filter(item=>!student || item.submissionId===(tab==='history'?reviewedSubmission?.submissionId:current.currentSubmissionId)).map(item => <article className="panel t3-submission-record" key={item.submissionId}>
         <div className="t3-sub-head">
           <h5>Bản nộp v{item.versionNo}{item.submissionId === current.currentSubmissionId ? ' · Hiện tại' : ''}</h5>
-          <p className="t3-sub-meta"><span>{formatDateTimeDMY(item.submittedAt)}</span><span className={'t3-sub-timeliness ' + (item.lateFlag ? 'is-late' : 'is-ontime')}>{item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</span></p>
+          <p className="t3-sub-meta"><span>{formatDateTimeDMY(item.submittedAt,'Asia/Ho_Chi_Minh')}</span><span className={'t3-sub-timeliness ' + (item.lateFlag ? 'is-late' : 'is-ontime')}>{item.lateFlag ? 'Nộp trễ' : 'Đúng hạn'}</span></p>
         </div>
         {item.url && (httpsArtifact(item.url) ? <a href={item.url} target="_blank" rel="noopener noreferrer">Mở URL bản v{item.versionNo}</a> : <p>URL không hợp lệ; không mở liên kết.</p>)}
         {item.note && <p className="t3-preserve-text t3-sub-note">{item.note}</p>}
@@ -118,34 +134,22 @@ export function SubmissionWorkspace({ taskId, assignment, contextId, student, me
         {mentor && !loading && !historyError && current.state === 'SUBMITTED' && latest && <form className="t3-mentor-review" onSubmit={event => {
           event.preventDefault(); if (!textWithin(reviewText, 1, 2000)) return;
           command.run<Review>('/t3/submissions/' + latest.submissionId + '/reviews',
-            { expectedAssignmentVersion: current.version, verdict, comment: reviewText.trim() }, () => { setSelectedReview(latest.submissionId); setReviewText(''); setAiReviewNote(''); reload(); });
+            { expectedAssignmentVersion: current.version, verdict, comment: reviewText.trim() }, () => { setSelectedReview(latest.submissionId); setReviewText(''); ai.cancel(); reload(); });
         }}><fieldset disabled={blocked}><legend>Nhận xét bản nộp hiện tại</legend>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-            <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
-              setAiReviewBusy(true); setAiReviewNote('');
-              const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
-              void api<{ mode: string; suggestedVerdict?: Review['verdict']; comment: string; privacySummary?: string }>(
-                '/t3/submissions/' + encodeURIComponent(latest.submissionId) + '/ai-review-draft',
-                { method: 'POST', headers, body: JSON.stringify({ verdict }) },
-              ).then(res => {
-                setReviewText(res.comment);
-                if (res.suggestedVerdict === 'ACCEPT' || res.suggestedVerdict === 'REQUEST_REVISION') setVerdict(res.suggestedVerdict);
-                setAiReviewNote(res.privacySummary || 'Đã tạo bản nháp nhận xét. Hãy xem lại trước khi gửi.');
-              }).catch(err => setAiReviewNote(workflowError(err)))
-                .finally(() => setAiReviewBusy(false));
-            }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
-            {aiReviewNote && <small role="status" className="muted">{aiReviewNote}</small>}
+            <button type="button" className="secondary" disabled={blocked || ai.session.busy} onClick={generateReview}>{ai.session.busy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
           </div>
           <label>Kết quả nhận xét<select value={verdict} onChange={event => setVerdict(event.target.value as Review['verdict'])}>
             <option value="REQUEST_REVISION">Yêu cầu sửa</option><option value="ACCEPT">Chấp nhận</option></select></label>
           <label>Nhận xét bài nộp<textarea required value={reviewText} onChange={event => setReviewText(event.target.value)} /></label>
+          <AiDraftPreview draft={ai} values={{comment: reviewText}} labels={{comment:'Nhận xét'}} apply={(_, value) => setReviewText(value)} regenerate={generateReview} note={ai.session.preview?.result.privacySummary}/>
           <button disabled={!textWithin(reviewText, 1, 2000)}>Gửi nhận xét bài nộp</button>
         </fieldset></form>}
     <h4>Trao đổi về nhiệm vụ</h4>
     {commentError && <p role="alert">{commentError}</p>}
     {!student && !loading && !commentError && !comments.length && <p className="muted">Chưa có trao đổi.</p>}
     {student && !comments.length && !commentError && <p className="muted">Chưa có trao đổi về nhiệm vụ này.</p>}
-    {comments.map(item => <article className="student-task-comment" key={item.commentId}><p>{student ? (item.authorUserId===viewerUserId?'Bạn':userNames?.[item.authorUserId] || 'Thành viên trong nhiệm vụ') : <strong title={item.authorUserId}>{userNames?.[item.authorUserId] || formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt)}</p><p className="t3-preserve-text">{item.text}</p></article>)}
+    {comments.map(item => <article className="student-task-comment" key={item.commentId}><p>{student ? (item.authorUserId===viewerUserId?'Bạn':userNames?.[item.authorUserId] || 'Thành viên trong nhiệm vụ') : <strong title={item.authorUserId}>{userNames?.[item.authorUserId] || formatUserLabel(item.authorUserId, undefined, 'Thành viên')}</strong>} · {formatDateTimeDMY(item.createdAt,'Asia/Ho_Chi_Minh')}</p><p className="t3-preserve-text">{item.text}</p></article>)}
     {(student || mentor) && <form onSubmit={event => { event.preventDefault(); if (!textWithin(comment, 1, 2000)) return;
       command.run('/t3/assignments/' + current.assignmentId + '/comments', { text: comment.trim() }, () => { setComment(''); reload(); });
     }}><fieldset disabled={blocked}><label>Nội dung trao đổi<textarea required value={comment} onChange={event => setComment(event.target.value)} /></label>
@@ -188,7 +192,7 @@ function SubmissionFeedback({ submission, contextId, denied, student, userNames 
       <p role="alert">{message}</p><button type="button" onClick={() => setRetry(n => n + 1)}>Tải lại nhận xét bài nộp</button>
     </> : review ? <>
       <p className="t3-preserve-text t3-feedback-body">{review.comment}</p>
-      <p className="t3-feedback-author">Người nhận xét: <strong title={student ? undefined : review.reviewerUserId}>{userNames?.[review.reviewerUserId] || (student ? 'Người hướng dẫn' : formatUserLabel(review.reviewerUserId, undefined, 'Người hướng dẫn'))}</strong> · {formatDateTimeDMY(review.createdAt)}</p>
+      <p className="t3-feedback-author">Người nhận xét: <strong title={student ? undefined : review.reviewerUserId}>{userNames?.[review.reviewerUserId] || (student ? 'Người hướng dẫn' : formatUserLabel(review.reviewerUserId, undefined, 'Người hướng dẫn'))}</strong> · {formatDateTimeDMY(review.createdAt,'Asia/Ho_Chi_Minh')}</p>
     </> : <p className="t3-feedback-empty">{student?'Đang chờ Mentor phản hồi.':'Bản nộp này chưa có nhận xét.'}</p>}
   </section>;
 }

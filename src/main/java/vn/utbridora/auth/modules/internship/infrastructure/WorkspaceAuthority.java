@@ -72,13 +72,17 @@ public class WorkspaceAuthority implements CoreWorkspaceAccess.BusinessAuthority
             throw new WorkspaceRuleException(SCOPE_MISMATCH);
     }
     @Override public boolean canReadTask(Authentication actor,WorkspaceScope scope,InternshipTask task,UUID caseId) {
+        return canReadTaskGroup(actor,scope,task.value().groupId(),caseId);
+    }
+    /** Identical current-group/handover rule without loading Task content for an AI preflight. */
+    public boolean canReadTaskGroup(Authentication actor,WorkspaceScope scope,UUID taskGroupId,UUID caseId) {
         try {
             Assignment selected=selected(actor);
             return same(selected.scope,scope) && (selected.kind.equals("HR") || selected.kind.equals("MENTOR")
                 && (selected.scope.caseId==null || selected.scope.caseId.equals(caseId.toString()))
-                && (String.valueOf(task.value().groupId()).equals(selected.scope.groupId)
-                    && currentCaseGroup(caseId,task.value().groupId().toString())
-                    || handedOver(selected,task.value().groupId(),caseId)));
+                && (String.valueOf(taskGroupId).equals(selected.scope.groupId)
+                    && currentCaseGroup(caseId,taskGroupId.toString())
+                    || handedOver(selected,taskGroupId,caseId)));
         } catch(WorkspaceRuleException unavailable) {return false;}
     }
     /** Background notifications have no selected-header context; check the same current task scope. */

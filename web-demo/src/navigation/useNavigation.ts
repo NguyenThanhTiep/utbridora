@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {api,ApiError,SessionPausedError,type Grant,type Me} from '../api';
 import type {ContextAssignment} from '../modules/internship/types';
 import type {ManagementScope} from '../modules/internship/management/read';
@@ -8,6 +8,8 @@ import {entryScreens} from './entryPoints';
 import {buildNavigation,routeContext} from './model';
 import {availableAudiences,chooseAudience,navigationFacts,audienceHome,type Mandate,type Source,type SchoolScope,type SchoolCapability} from './authority';
 import type {Audience} from './placements';
+import {enterpriseScopeMatches,uniformEnterpriseKind} from './enterpriseMenu';
+import {readWorkingAssignment,rememberWorkingAssignment} from '../modules/internship/workingAssignment';
 
 export async function readNavigationPages<T>(url:string,signal:AbortSignal):Promise<T[]> {
   const read=(page:number)=>api<{content:T[];totalPages:number}>(url+(url.includes('?')?'&':'?')+new URLSearchParams({page:String(page),size:'100'}),{signal});
@@ -57,18 +59,50 @@ export function useNavigation(me:Me|null,grants:Grant[],route:ViewRoute,go:(rout
   },[assignments,mandates,management,schoolCapabilities,now]);
   useEffect(()=>{const focus=()=>{setNow(Date.now());setRevision(n=>n+1);};window.addEventListener('focus',focus);window.addEventListener('session-restored',focus);return()=>{window.removeEventListener('focus',focus);window.removeEventListener('session-restored',focus);};},[]);
   const usable=me&&assignments.state==='ready'?usableAssignments(assignments.data,me,grants,now):[];
-  const selectedId=assignmentChoice?.viewer===viewer?assignmentChoice.id:undefined;
-  const selected=usable.find(a=>a.id===selectedId)||(selectedId===undefined&&usable.length===1?usable[0]:undefined);
-  const context={...routeContext(route,audience),...(audience==='enterprise'&&selected?{assignmentId:selected.id,internshipKind:selected.kind}:{})};
+  const remembered=useMemo(()=>readWorkingAssignment(viewer),[viewer]);
+  // A per-tab presentation preference, never a role, assignment or authority.
+  const portalKey='utbridora-enterprise-home:'+viewer;
+  const rememberedPortal=useMemo(()=>{try{return !!viewer&&sessionStorage.getItem('utbridora-enterprise-home:'+viewer)==='portal';}catch{return false;}},[viewer]);
+  const [portalChoice,setPortalChoice]=useState<{viewer:string;enabled:boolean}|null>(null);
+  const explicitPortal=portalChoice?.viewer===viewer?portalChoice.enabled:rememberedPortal;
+  const selectedId=assignmentChoice?.viewer===viewer?assignmentChoice.id:remembered;
+  const chosen=usable.find(a=>a.id===selectedId)||(selectedId===undefined&&usable.length===1?usable[0]:undefined);
+  const routeScope=routeContext(route,audience);
+  // School/term filters belong to portal statistics, not the user's working assignment.
+  // A different company still cannot inherit this working profile.
+  const selected=chosen&&(audience!=='enterprise'||enterpriseScopeMatches(chosen.scope,{orgId:routeScope.orgId}))?chosen:undefined;
+  const context={...routeScope,...(audience==='enterprise'&&selected?{assignmentId:selected.id,internshipKind:selected.kind}:{})};
+  const profileSourcesReady=[assignments,mandates,management].every(source=>source.state==='ready');
+  const scoped=usable.filter(a=>enterpriseScopeMatches(a.scope,{orgId:routeScope.orgId}));
+  const primary=mandates.state==='ready'&&mandates.data.some(m=>m.subjectUserId===viewer&&m.kind==='ENTERPRISE_PRIMARY'&&m.state==='ACTIVE'&&m.effective
+    &&Date.parse(m.validFrom)<=now&&now<Date.parse(m.validUntil)&&(!routeScope.orgId||m.organizationId===routeScope.orgId));
+  const coordinator=management.state==='ready'&&management.data.some(m=>m.mode==='COORDINATOR'&&Date.parse(m.validFrom)<=now&&now<Date.parse(m.validUntil)
+    &&(!routeScope.orgId||m.enterpriseOrgId===routeScope.orgId));
+  const defaultWorkspace=profileSourcesReady&&!explicitPortal&&!primary&&!coordinator&&scoped.length>0;
+  const displayKind=audience==='enterprise'?(selected?.kind??(defaultWorkspace?uniformEnterpriseKind(scoped):undefined)):undefined;
+  const enterpriseEntry=explicitPortal?'portal' as const:[assignments,mandates,management].some(source=>source.state==='loading')?'loading' as const
+    :[assignments,mandates,management].some(source=>source.state==='error')?'error' as const:defaultWorkspace?'workspace' as const:'portal' as const;
   const facts=me?navigationFacts(me,grants,context,sources,now):{};
   const entryIds=entryScreens(me,grants,route).map(s=>s.id);
-  const model=buildNavigation({viewerId:viewer,context,entryIds,facts,currentRoute:route});
+  const model=buildNavigation({viewerId:viewer,context,entryIds,facts,currentRoute:route,enterpriseDisplayKind:displayKind});
   const selectAudience=(next:Audience)=>{
     if(!available.includes(next))return;
     if(go(audienceHome(next,entryIds.includes('demands')))){setChoice({viewer,audience:next});setAssignmentChoice(null);}
   };
-  return {model,audience,available,context,sources,assignments:usable,selectedAssignmentId:selected?.id??'',
-    selectAssignment:(id:string)=>{if(!id||usable.some(a=>a.id===id))setAssignmentChoice({viewer,id});},
+  const selectAssignment=useCallback((id:string)=>{
+    const current=me&&assignments.state==='ready'?usableAssignments(assignments.data,me,grants,Date.now()):[];
+    if(!viewer||id&&!current.some(item=>item.id===id))return false;
+    setAssignmentChoice(previous=>previous?.viewer===viewer&&previous.id===id?previous:{viewer,id});
+    rememberWorkingAssignment(viewer,id);
+    if(id){setPortalChoice({viewer,enabled:false});try{sessionStorage.removeItem('utbridora-enterprise-home:'+viewer);}catch{}}
+    return true;
+  },[viewer,me,grants,assignments]);
+  return {model,audience,available,context,sources,displayKind,enterpriseEntry,assignments:usable,selectedAssignmentId:selected?.id??'',
+    openEnterprisePortal:()=>{if(audience==='enterprise'&&entryIds.includes('demands')&&go(audienceHome('enterprise',true))){
+      setAssignmentChoice({viewer,id:''});rememberWorkingAssignment(viewer,'');setPortalChoice({viewer,enabled:true});
+      try{sessionStorage.setItem(portalKey,'portal');}catch{}
+    }},
+    selectAssignment,
     refresh:()=>{setNow(Date.now());setRevision(n=>n+1);},selectAudience,
     errors:Object.entries(sources).flatMap(([source,value])=>value.state==='error'?[{source,message:value.message,denied:value.denied}]:[])};
 }

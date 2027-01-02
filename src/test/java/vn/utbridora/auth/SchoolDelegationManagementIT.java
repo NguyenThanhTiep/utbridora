@@ -129,6 +129,9 @@ class SchoolDelegationManagementIT {
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_REVOKED' AND resource_id=?",Integer.class,rootId));
     }
     @Test @Order(3) void amendmentKeepsScopeEnforcesCurrentCeilingAndNarrowsDescendantFields() throws Exception {
+        // This method owns its authority chain. A failed earlier browser case
+        // must not leave another live root that changes which deny gate runs.
+        jdbc.update("UPDATE school_delegations SET active=false WHERE user_id=? AND school_org_id=? AND term_id=?",id(2),id(11),id(21));
         String adminId=jdbc.queryForObject("SELECT id FROM users WHERE email='admin@example.test'",String.class);
         SecurityContextHolder.getContext().setAuthentication(core.currentSubject(adminId).orElseThrow());
         for(int i:List.of(202,203)) {
@@ -173,7 +176,12 @@ class SchoolDelegationManagementIT {
         assertEquals(409,call(school,"PUT","/school/delegations/"+child,amendment,key(),true).status());
         var frozen=new LinkedHashMap<>(amendment);frozen.put("userId",id(203));assertEquals(400,call(school,"PUT","/school/delegations/"+child,frozen,key(),true).status());
         jdbc.update("UPDATE school_delegations SET active=false WHERE id=(SELECT parent_id FROM (SELECT parent_id FROM school_delegations WHERE id=?) x)",child);
-        assertEquals(404,call(login("school@example.test"),"PUT","/school/delegations/"+child,amendment,operation,true).status());
+        var revokedSession=login("school@example.test");
+        assertEquals(0,get(revokedSession,"/school/school-delegations/scopes").body().get("totalElements").asInt());
+        var deniedReplay=call(revokedSession,"PUT","/school/delegations/"+child,amendment,operation,true);
+        assertEquals(404,deniedReplay.status(),String.valueOf(deniedReplay.body()));
+        assertEquals(2,jdbc.queryForObject("SELECT version FROM school_delegations WHERE id=?",Integer.class,child));
+        assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM audit_logs WHERE action='CAPABILITY_AMENDED' AND resource_id=?",Integer.class,child));
     }
     @Test @Order(2) void browserUsesRealGrantReadAndRevokeApis() throws Exception {
         Assumptions.assumeTrue(Boolean.getBoolean("frontend.e2e"),"Enable frontend.e2e for Chromium verification");

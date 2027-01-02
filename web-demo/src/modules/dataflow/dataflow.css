@@ -1,28 +1,77 @@
-.dataflow-shell { min-width: 0; }
-.dataflow-panel { padding: clamp(16px, 2vw, 26px); min-width: 0; }
-.dataflow-panel h2 { margin: 0 0 12px; }
-.dataflow-panel h3 { margin: 0; }
-.dataflow-panel-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
-.dataflow-muted { color: var(--muted); margin: 0; }
-.dataflow-state-picker { display: grid; gap: 4px; align-self: start; }
-.dataflow-state-picker select { min-width: 12rem; }
-.dataflow-context, .dataflow-sources {
-  display: grid;
-  gap: 12px 20px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-}
-.dataflow-source { border: 1px solid var(--line); padding: 14px; border-radius: 12px; }
-.dataflow-source p { color: var(--muted); margin: 4px 0 10px; }
-.dataflow-source dl { display: grid; gap: 5px; margin: 0; }
-.dataflow-source dl div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
-.dataflow-panel dt { color: var(--muted); }
-.dataflow-panel dd { margin: 0; }
-.dataflow-table-region { overflow-x: auto; max-width: 100%; }
-.dataflow-table-region table { width: 100%; border-collapse: collapse; }
-.dataflow-table-region th, .dataflow-table-region td {
-  padding: 10px 12px;
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-.dataflow-table-region:focus-visible,
-.dataflow-state-picker select:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+﻿/* Desktop DataFlow: one context, one active area, bounded reading surfaces. */
+#root .dataflow-shell {min-width:0;gap:12px;align-content:start;align-items:start;--muted:#526171;--brand-dark:#097b69;color:#142f40}
+#root .dataflow-panel {padding:18px 20px;min-width:0;margin:0}
+#root .dataflow-panel :is(h2,h3) {margin:0}
+.dataflow-panel-head {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.dataflow-muted {color:var(--muted);margin:0}
+.dataflow-kicker {color:#086854;font-weight:650;margin:0 0 4px}
+.dataflow-badge {display:inline-block;border-radius:20px;padding:4px 10px;background:#e8f5ef;color:#075c4c;font-size:.875rem}
+#root .dataflow-toolbar {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));align-items:center;gap:12px 24px}
+#root .dataflow-toolbar h2 {font-size:1.25rem;margin:0 0 4px}
+#root .dataflow-context-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,12rem);align-items:end;gap:12px;margin:0;min-width:0}
+.dataflow-context-controls label,.dataflow-decision label,.dataflow-feedback>label,.dataflow-action-picker {display:grid;gap:6px;min-width:0}
+#root .dataflow-context-controls select {min-width:0;width:100%}
+#root .dataflow-context-controls input {width:12rem;max-width:100%}
+.dataflow-notices {padding:0 4px;min-width:0}
+.dataflow-notices .dataflow-panel-head>p {flex:1;min-width:14rem}
+#root .dataflow-notices p {margin:6px 0}
+.dataflow-tabs,.dataflow-segments {display:flex;flex-wrap:wrap;gap:6px;padding:0}
+#root .dataflow-tabs button,#root .dataflow-segments button {background:white;color:#234656;border:1px solid #b8c9d1}
+#root .dataflow-tabs button[aria-current],#root .dataflow-segments button[aria-pressed=true] {background:#097b69;color:white;border-color:#097b69}
+#root .dataflow-shell button:not(.secondary):not(:disabled),.dataflow-drawer button:not(.secondary):not(:disabled) {background:#097b69;color:#fff}
+#root .dataflow-tabs button:not([aria-current]):not(:disabled) {background:white;color:#234656}
+.dataflow-shell :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible,.dataflow-drawer :is(button,a,input,select,textarea,summary):focus-visible {outline:3px solid #075c4c;outline-offset:3px}
+.dataflow-shell button:disabled,.dataflow-drawer button:disabled {cursor:not-allowed}
+.dataflow-sources {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:12px;margin-top:12px}
+.dataflow-source {border:1px solid #cfdae0;padding:14px;border-radius:10px;min-width:0}
+#root .dataflow-source h4 {margin:0 0 8px}
+.dataflow-source p {margin:4px 0 10px}
+.dataflow-source dl {display:grid;gap:6px;margin:0}
+.dataflow-source dl div {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.dataflow-panel dt {color:#526171}
+.dataflow-panel dd {margin:0}
+.dataflow-counters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:10px 16px;margin:14px 0}
+.dataflow-counters div {border-top:1px solid #cfdae0;padding-top:8px}
+.dataflow-counters dd {font-size:1.4rem;font-weight:650;color:#142f40}
+.dataflow-segments {margin-top:12px}
+#root .dataflow-table-region {overflow:auto;max-height:clamp(12rem,calc(100dvh - 27rem),34rem);max-width:100%;margin:12px 0;border:1px solid #dce5e8;border-radius:8px}
+.dataflow-table-region table {width:100%;border-collapse:collapse;table-layout:fixed}
+#root .dataflow-table-region :is(th,td) {padding:10px 12px;text-align:left;vertical-align:top;border-bottom:1px solid #dce5e8;min-width:0;overflow-wrap:anywhere}
+.dataflow-table-region :is(th,td):first-child {width:34%}
+.dataflow-table-region :is(th,td):last-child {width:23%}
+.dataflow-table-region thead th {background:#f5f9fa;position:sticky;top:0;z-index:1}
+.dataflow-cell-title {display:block;font-weight:400;margin-top:4px}
+.dataflow-cell-state {display:block;font-size:.875rem;font-weight:400;color:#526171;margin-top:4px}
+.dataflow-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.dataflow-unsaved,.dataflow-warning {background:#fff6df;color:#64420a;padding:10px 12px;border-radius:8px}
+.dataflow-unsaved button {margin-left:12px}
+.dataflow-error {background:#fff0ef;color:#842b29;padding:12px;border-left:3px solid #a93630;border-radius:6px}
+.dataflow-status {color:#075c4c}
+.dataflow-check {display:flex!important;align-items:flex-start;gap:10px!important;margin:12px 0;line-height:1.5}
+.dataflow-check input {margin-top:5px;flex:0 0 auto}
+.dataflow-projection {margin:12px 0}
+.dataflow-report-text {max-height:18rem;overflow:auto;overscroll-behavior:contain;border:1px solid #cfdae0;border-radius:8px;padding:12px 16px;margin:10px 0}
+#root .dataflow-projection h4 {margin:0 0 8px}
+.dataflow-projection small {color:#526171;font-weight:400;margin-left:8px}
+.dataflow-projection p {white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 8px}
+.dataflow-feedback {border-top:1px solid #cfdae0;margin-top:18px;padding-top:14px}
+#root .dataflow-feedback h4 {margin:10px 0}
+.dataflow-shell details {margin:12px 0}
+.dataflow-shell summary,.dataflow-drawer summary {cursor:pointer;color:#075c4c;font-weight:600}
+.dataflow-shell blockquote,.dataflow-drawer blockquote {white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0;padding:12px;background:#f3f7f8}
+.dataflow-native-link {color:#075c4c;font-weight:650;text-underline-offset:3px;padding:8px}
+.dataflow-drawer {box-sizing:border-box;margin:0 0 0 auto;height:var(--dataflow-visible-height,100dvh);max-height:var(--dataflow-visible-height,100dvh);width:min(42rem,85vw);max-width:100%;border:0;padding:0;color:#142f40;background:white;overflow:visible}
+.dataflow-drawer[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.dataflow-drawer::backdrop {background:rgb(20 47 64 / 40%)}
+.dataflow-drawer-head {display:flex;justify-content:space-between;align-items:start;gap:16px;padding:18px 24px;border-bottom:1px solid #cfdae0}
+.dataflow-drawer h2 {font-size:1.25rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
+.dataflow-drawer-body {overflow:auto;overscroll-behavior:contain;padding:16px 24px;min-height:0}
+.dataflow-drawer textarea {display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:6rem;font:inherit;line-height:1.5}
+.dataflow-detail-list {display:grid;gap:8px;margin:0 0 12px}
+.dataflow-detail-list div {display:grid;grid-template-columns:9rem minmax(0,1fr);gap:12px}
+.dataflow-detail-list dt {color:#526171}
+.dataflow-detail-list dd {margin:0;overflow-wrap:anywhere}
+.dataflow-drawer details {margin:12px 0}
+.dataflow-decision {margin-top:12px;display:grid;gap:8px}
+.dataflow-drawer-foot {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 24px;border-top:1px solid #cfdae0;background:#f5faf8}
+.dataflow-drawer-foot p {margin:0;color:#526171;font-size:.875rem}

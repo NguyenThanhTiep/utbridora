@@ -28,337 +28,100 @@ public class AssistantLiveStatsService {
         + "|\\b(tien do|tinh hinh|cong viec|nhiem vu|loi moi|ho so|nhom|ky nang)\\s+(?:cua )?(?:toi|minh|em|nhom minh|nhom toi|truong minh|cong ty minh|doanh nghiep minh)\\b");
 
     private final JdbcTemplate jdbc;
-    private final JsonMapper json = JsonMapper.builder().build();
+    private final AssistantStatsAccess access;
+    private final AssistantAdminStats admin;
+    public AssistantLiveStatsService(JdbcTemplate jdbc,AssistantStatsAccess access){this(jdbc,access,null);}
+    @org.springframework.beans.factory.annotation.Autowired
+    public AssistantLiveStatsService(JdbcTemplate jdbc,AssistantStatsAccess access,AssistantAdminStats admin){this.jdbc=jdbc;this.access=access;this.admin=admin;}
 
-    public AssistantLiveStatsService(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    public Optional<Answer> tryAnswer(AppPrincipal principal, AssistantKnowledge.Context context, Chat chat) {
-        if (principal == null || context == null || context.publicPage() || chat == null || chat.message() == null) {
-            return Optional.empty();
-        }
-        String q = TrainedIntentModel.fold(chat.message());
-        if (q.isBlank() || HOW_OR_WHERE.matcher(q).find() || !LIVE_INTENT.matcher(q).find()) {
-            return Optional.empty();
-        }
+    @org.springframework.transaction.annotation.Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Optional<Answer> tryAnswer(AppPrincipal principal,AssistantKnowledge.Context context,Chat chat) {
+        if(principal==null||context==null||context.publicPage()||chat==null||chat.message()==null)return Optional.empty();
+        String q=TrainedIntentModel.fold(chat.message());
+        if(q.isBlank()||HOW_OR_WHERE.matcher(q).find()||!LIVE_INTENT.matcher(q).find())return Optional.empty();
         try {
-            return switch (context.role()) {
-                case "STUDENT" -> answerStudent(principal, context, q);
-                case "ENTERPRISE" -> answerEnterprise(principal, context, q);
-                case "SCHOOL_STAFF" -> answerSchool(principal, context, q);
-                case "ADMIN" -> answerAdmin(context, q);
-                default -> Optional.empty();
+            var scope=access.resolve(principal,context,chat);
+            Answer result=switch(scope.role()) {
+                case "STUDENT"->mentions(q,"ky nang")?new AssistantSkillGap(jdbc).answer(principal.userId(),scope):student(principal,scope,q);
+                case "ENTERPRISE"->scope.caseId()!=null?caseTasks(principal,scope):"MENTOR".equals(scope.kind())?mentor(principal,scope):enterprise(principal,scope);
+                case "SCHOOL_STAFF"->scope.caseId()!=null?caseTasks(principal,scope):school(principal,scope);
+                case "ADMIN"->admin==null?unavailable("Chưa kết nối được các hàng đợi quản trị.",scope.label()):admin.answer(principal);
+                default->unavailable("Chưa xác nhận được phạm vi thống kê.",scope.label());
             };
-        } catch (RuntimeException ex) {
-            log.debug("Live stats lookup skipped: {}", ex.getMessage());
-            return Optional.empty();
+            if(!scope.equals(access.resolve(principal,context,chat)))return Optional.of(unavailable("Phạm vi vừa thay đổi. Hãy chọn lại phạm vi rồi hỏi lại.","chưa xác nhận"));
+            return Optional.of(result);
+        }catch(AssistantStatsAccess.SelectionRequired missing){return Optional.of(unavailable("Hãy chọn tổ chức, trường/kỳ hoặc phân công thực tập trước khi hỏi thống kê.","chưa chọn"));}
+        catch(RuntimeException failure){
+            log.debug("Local stats unavailable: {}",failure.getClass().getSimpleName());
+            return Optional.of(unavailable("Dữ liệu chưa đầy đủ hoặc quyền đã đổi; chưa thể xác nhận thống kê. Chọn lại phạm vi hoặc mở màn hình nghiệp vụ để kiểm tra.","chưa xác nhận"));
         }
     }
-
-    private Optional<Answer> answerStudent(AppPrincipal principal, AssistantKnowledge.Context context, String q) {
-        String userId = principal.userId();
-        boolean asksSkills = mentions(q, "ky nang", "thieu ky nang", "so sanh ky nang");
-        boolean asksInvites = mentions(q, "loi moi", "nguyen vong", "offer", "freelance");
-        boolean asksTasks = mentions(q, "viec", "nhiem vu", "bai", "nop", "qua han", "chua xong", "chua lam", "tien do", "can sua", "hoan thanh");
-
-        if (asksSkills) {
-            return Optional.of(answerStudentSkillGap(userId));
+    private Answer student(AppPrincipal p,AssistantStatsAccess.Scope s,String q) {
+        if(mentions(q,"loi moi","nguyen vong","offer","freelance")&&!mentions(q,"nhiem vu","tien do","qua han","chua nop")) {
+            long invites=count("SELECT COUNT(*) FROM internship_invitations i JOIN proposal_items pi ON pi.id=i.proposal_item_id JOIN proposal_batches pb ON pb.id=pi.batch_id JOIN cooperations c ON c.id=pb.cooperation_id WHERE i.student_user_id=? AND i.state='PENDING' AND c.school_org_id=? AND c.term_id=?",p.userId(),s.school(),s.term());
+            boolean permitted=access.metric(p,s,"student:preference:self:manage");
+            String preferences=permitted?String.valueOf(count("SELECT COUNT(*) FROM student_preferences WHERE student_user_id=? AND school_org_id=? AND term_id=?",p.userId(),s.school(),s.term())):"chưa có quyền đọc";
+            return answer("Lời mời đang chờ: "+invites+"; nguyện vọng đã gửi trong kỳ: "+preferences+". Số liệu Freelance thuộc phạm vi riêng; mở Freelance để kiểm tra.","LIVE_STATS_STUDENT",s,permitted&&!mentions(q,"freelance","offer"),List.of(new Action("Lời mời","route","/loi-moi")),null,null);
         }
-
-        if (asksInvites && !asksTasks) {
-            long pendingInv = count("SELECT COUNT(*) FROM internship_invitations WHERE student_user_id=? AND state='PENDING'", userId);
-            long prefs = count("SELECT COUNT(*) FROM student_preferences WHERE student_user_id=?", userId);
-            long pendingOffers = count("""
-                SELECT COUNT(*) FROM freelance_offers o
-                JOIN freelance_applications a ON a.id = o.application_id
-                WHERE a.student_user_id=? AND o.state='PENDING'
-                """, userId);
-            String reply = "Tình hình lời mời và nguyện vọng của bạn hiện tại:\n"
-                + "• Lời mời thực tập đang chờ phản hồi: " + pendingInv + "\n"
-                + "• Nguyện vọng thực tập đã gửi: " + prefs + "\n"
-                + "• Offer Freelance đang chờ bạn xác nhận: " + pendingOffers;
-            List<Action> actions = new ArrayList<>();
-            actions.add(new Action("Lời mời", "route", "/loi-moi"));
-            actions.add(pendingOffers > 0
-                ? new Action("Freelance", "route", "/freelance")
-                : new Action("Nguyện vọng", "route", "/nguyen-vong"));
-            return Optional.of(localDbAnswer(reply, "LIVE_STATS_STUDENT", actions,
-                List.of("Mình còn mấy nhiệm vụ chưa nộp?", "Bật chia sẻ họ tên và xem kỳ thực tập ở đâu?")));
-        }
-
-        if (asksTasks || mentions(q, "cua toi", "cua minh", "cua em")) {
-            var rows = jdbc.queryForList("""
-                SELECT a.state,
-                       CASE WHEN t.due_at < UTC_TIMESTAMP(6) AND a.state NOT IN ('SUBMITTED','COMPLETED') THEN 1 ELSE 0 END AS is_overdue
-                FROM internship_task_assignments a
-                JOIN internship_tasks t ON t.id = a.task_id
-                WHERE a.student_user_id = ?
-                """, userId);
-            int total = rows.size(), open = 0, submitted = 0, revision = 0, completed = 0, overdue = 0;
-            for (var r : rows) {
-                String state = String.valueOf(r.get("state"));
-                switch (state) {
-                    case "NEW", "IN_PROGRESS" -> open++;
-                    case "SUBMITTED" -> submitted++;
-                    case "REVISION_REQUIRED" -> revision++;
-                    case "COMPLETED" -> completed++;
-                }
-                if (((Number) r.get("is_overdue")).intValue() == 1) overdue++;
+        if(!access.metric(p,s,"t3:workspace:read"))return unavailable("Chưa có quyền đọc công việc trong phạm vi này.",s.label());
+        return tasks(p,s,"a.student_user_id=? AND c.school_org_id=? AND c.term_id=? AND (? IS NULL OR a.case_id=?)",new Object[]{p.userId(),s.school(),s.term(),s.caseId(),s.caseId()},"LIVE_STATS_STUDENT");
+    }
+    private Answer mentor(AppPrincipal p,AssistantStatsAccess.Scope s) {
+        if(s.group()==null||!access.metric(p,s,"t3:workspace:read"))return unavailable("Chưa xác nhận được nhóm Mentor đang chọn.",s.label());
+        return tasks(p,s,"c.enterprise_org_id=? AND c.school_org_id=? AND c.term_id=? AND t.group_id=? AND (? IS NULL OR a.case_id=?)",new Object[]{s.organization(),s.school(),s.term(),s.group(),s.caseId(),s.caseId()},"LIVE_STATS_MENTOR");
+    }
+    private Answer caseTasks(AppPrincipal p,AssistantStatsAccess.Scope s) {
+        if(!access.metric(p,s,"t3:workspace:read"))return unavailable("Chưa có quyền đọc hồ sơ đang chọn.",s.label());
+        return tasks(p,s,"c.school_org_id=? AND c.term_id=? AND a.case_id=? AND (? IS NULL OR c.enterprise_org_id=?)",new Object[]{s.school(),s.term(),s.caseId(),s.organization(),s.organization()},"LIVE_STATS_CASE");
+    }
+    private Answer tasks(AppPrincipal p,AssistantStatsAccess.Scope s,String where,Object[] params,String intent) {
+        String from=" FROM internship_task_assignments a JOIN internship_tasks t ON t.id=a.task_id JOIN internship_groups g ON g.id=t.group_id JOIN internship_cohorts c ON c.id=g.cohort_id WHERE "+where;
+        long total=count("SELECT COUNT(*)"+from,params);boolean complete=total<=1000,denied=false;long read=0,open=0,submitted=0,revision=0,done=0,overdue=0;Set<String> seen=new HashSet<>();
+        for(int offset=0;offset<Math.min(total,1000);offset+=100) {
+            var args=new ArrayList<Object>(Arrays.asList(params));args.add(100);args.add(offset);
+            var rows=jdbc.queryForList("SELECT a.id,a.case_id,t.group_id,a.state,CASE WHEN t.due_at<UTC_TIMESTAMP(6) AND a.state NOT IN ('SUBMITTED','COMPLETED') THEN 1 ELSE 0 END AS is_overdue"+from+" ORDER BY a.id LIMIT ? OFFSET ?",args.toArray());
+            for(var row:rows) {
+                if(!seen.add(String.valueOf(row.get("id")))){complete=false;continue;}
+                if(!access.task(p,s,String.valueOf(row.get("group_id")),String.valueOf(row.get("case_id")))){complete=false;denied=true;continue;}
+                switch(String.valueOf(row.get("state"))){case "NEW","IN_PROGRESS"->open++;case "SUBMITTED"->submitted++;case "REVISION_REQUIRED"->revision++;case "COMPLETED"->done++;default->{complete=false;continue;}}
+                read++;if(row.get("is_overdue") instanceof Number n&&n.intValue()==1)overdue++;
             }
-            long pendingInv = count("SELECT COUNT(*) FROM internship_invitations WHERE student_user_id=? AND state='PENDING'", userId);
-            String reply = total == 0
-                ? "Hiện bạn chưa có nhiệm vụ thực tập nào được giao trong hệ thống"
-                    + (pendingInv > 0 ? " (bạn đang có " + pendingInv + " lời mời thực tập chờ phản hồi)." : ".")
-                : "Tiến độ nhiệm vụ thực tập hiện tại của bạn (" + total + " nhiệm vụ):\n"
-                    + "• Chưa xong (Mới / Đang làm): " + open + "\n"
-                    + "• Cần sửa theo nhận xét Mentor: " + revision + "\n"
-                    + "• Đã nộp, đang chờ Mentor nhận xét: " + submitted + "\n"
-                    + "• Đã hoàn thành: " + completed + "\n"
-                    + (overdue > 0 ? "• Lưu ý: có " + overdue + " nhiệm vụ đang quá hạn." : "• Hiện chưa có nhiệm vụ nào quá hạn.");
-            List<Action> actions = new ArrayList<>();
-            actions.add(new Action("Nhiệm vụ thực tập", "route", "/thuc-tap/nhiem-vu"));
-            if (pendingInv > 0) actions.add(new Action("Lời mời", "route", "/loi-moi"));
-            return Optional.of(localDbAnswer(reply, "LIVE_STATS_STUDENT", actions,
-                List.of("Mình có mấy lời mời đang chờ?", "Nộp bài tập và báo cáo tuần ở đâu?")));
+            if(rows.size()<100)break;
         }
-        return Optional.empty();
+        if(read!=total)complete=false;
+        String label="STUDENT".equals(s.role())?read+" nhiệm vụ":"MENTOR".equals(s.kind())&&s.caseId()==null?"1 nhóm đang phụ trách trong phân công được chọn, "+read+" lượt giao việc":read+" lượt giao việc trong hồ sơ đang chọn";
+        return answer("Tiến độ ("+label+"):\n• Việc chưa bắt đầu / đang làm: "+open+"\n• Bài nộp đang chờ Mentor nhận xét: "+submitted+"\n• Cần sửa: "+revision+"\n• Đã hoàn thành: "+done+"\n• "+overdue+("STUDENT".equals(s.role())?" nhiệm vụ đang quá hạn.":" lượt đang quá hạn."),intent,s,complete,List.of(new Action("Nhiệm vụ thực tập","route","STUDENT".equals(s.role())?"/thuc-tap/nhiem-vu":"/workspace/internship/groups")),read,denied?null:total);
     }
-
-    private Optional<Answer> answerEnterprise(AppPrincipal principal, AssistantKnowledge.Context context, String q) {
-        String userId = principal.userId();
-        boolean asksHrScope = !context.isMentor() && mentions(q, "hop tac", "xac minh", "ung vien", "dot", "tiep nhan", "cong ty", "doanh nghiep");
-        boolean asksMentorInv = mentions(q, "loi moi huong dan", "loi moi mentor");
-
-        if (context.isMentor() || (!asksHrScope && mentions(q, "bai", "cho duyet", "cho nhan xet", "qua han", "nhom", "nhiem vu", "viec", "can sua", "tien do", "loi moi huong dan"))) {
-            long mentorGroups = count("""
-                SELECT COUNT(DISTINCT group_id) FROM internship_context_assignments
-                WHERE user_id=? AND kind='MENTOR' AND active=TRUE
-                  AND valid_from<=UTC_TIMESTAMP(6) AND valid_until>=UTC_TIMESTAMP(6)
-                  AND group_id IS NOT NULL
-                """, userId);
-            long pendingMentorInv = count("""
-                SELECT COUNT(*) FROM mentor_invitation_refs
-                WHERE (user_id=? OR LOWER(email)=LOWER(?)) AND state='PENDING'
-                """, userId, principal.getUsername() == null ? "" : principal.getUsername());
-
-            if (asksMentorInv && mentorGroups == 0) {
-                String reply = pendingMentorInv > 0
-                    ? "Bạn đang có " + pendingMentorInv + " lời mời hướng dẫn thực tập ở trạng thái chờ chấp thuận."
-                    : "Hiện bạn không có lời mời hướng dẫn thực tập nào đang chờ chấp thuận.";
-                return Optional.of(localDbAnswer(reply, "LIVE_STATS_MENTOR",
-                    List.of(new Action("Lời mời hướng dẫn", "route", "/workspace/mentor-invitations")),
-                    List.of("Tạo tài khoản và luồng hoạt động của Mentor thế nào?", "Dùng @chatbot và AI chia việc cho sinh viên thế nào?")));
-            }
-
-            if (mentorGroups > 0 || context.isMentor()) {
-                var rows = jdbc.queryForList("""
-                    SELECT a.state,
-                           CASE WHEN t.due_at < UTC_TIMESTAMP(6) AND a.state NOT IN ('SUBMITTED','COMPLETED') THEN 1 ELSE 0 END AS is_overdue
-                    FROM internship_task_assignments a
-                    JOIN internship_tasks t ON t.id = a.task_id
-                    WHERE t.group_id IN (
-                        SELECT DISTINCT group_id FROM internship_context_assignments
-                        WHERE user_id=? AND kind='MENTOR' AND active=TRUE
-                          AND valid_from<=UTC_TIMESTAMP(6) AND valid_until>=UTC_TIMESTAMP(6)
-                          AND group_id IS NOT NULL
-                    )
-                    """, userId);
-                int total = rows.size(), open = 0, submitted = 0, revision = 0, completed = 0, overdue = 0;
-                for (var r : rows) {
-                    switch (String.valueOf(r.get("state"))) {
-                        case "NEW", "IN_PROGRESS" -> open++;
-                        case "SUBMITTED" -> submitted++;
-                        case "REVISION_REQUIRED" -> revision++;
-                        case "COMPLETED" -> completed++;
-                    }
-                    if (((Number) r.get("is_overdue")).intValue() == 1) overdue++;
-                }
-                String reply = "Tổng hợp nhanh phạm vi Mentor của bạn (" + mentorGroups + " nhóm đang phụ trách, " + total + " lượt giao việc):\n"
-                    + "• Bài nộp đang chờ Mentor nhận xét: " + submitted + "\n"
-                    + "• Việc sinh viên đang làm / chưa bắt đầu: " + open + "\n"
-                    + "• Việc đang yêu cầu sửa: " + revision + "\n"
-                    + "• Việc đã hoàn thành: " + completed + "\n"
-                    + (overdue > 0 ? "• Lưu ý: có " + overdue + " lượt đang quá hạn." : "• Hiện chưa có nhiệm vụ nào quá hạn.")
-                    + (pendingMentorInv > 0 ? "\n• Bạn còn " + pendingMentorInv + " lời mời hướng dẫn chờ chấp thuận." : "");
-                List<Action> actions = new ArrayList<>();
-                actions.add(new Action("Nhóm thực tập", "route", "/workspace/internship/groups"));
-                if (pendingMentorInv > 0) actions.add(new Action("Lời mời hướng dẫn", "route", "/workspace/mentor-invitations"));
-                return Optional.of(localDbAnswer(reply, "LIVE_STATS_MENTOR", actions,
-                    List.of("Dùng @chatbot xem tiến độ, nhắc hạn và chờ duyệt thế nào?", "Đánh giá sinh viên ở đâu?")));
-            }
-        }
-
-        if (!context.isMentor()) {
-            long pendingCoops = count("""
-                SELECT COUNT(*) FROM cooperations c
-                JOIN memberships m ON m.organization_id = c.enterprise_org_id
-                WHERE m.user_id=? AND m.role='ENTERPRISE' AND m.active=TRUE
-                  AND c.state IN ('SUBMITTED','NEEDS_CHANGES')
-                """, userId);
-            long approvedCoops = count("""
-                SELECT COUNT(*) FROM cooperations c
-                JOIN memberships m ON m.organization_id = c.enterprise_org_id
-                WHERE m.user_id=? AND m.role='ENTERPRISE' AND m.active=TRUE
-                  AND c.state='APPROVED'
-                """, userId);
-            long sharedCandidates = count("""
-                SELECT COUNT(*) FROM proposal_items pi
-                JOIN proposal_batches pb ON pb.id = pi.batch_id
-                JOIN cooperations c ON c.id = pb.cooperation_id
-                JOIN memberships m ON m.organization_id = c.enterprise_org_id
-                WHERE m.user_id=? AND m.role='ENTERPRISE' AND m.active=TRUE
-                  AND pi.state='SHARED'
-                """, userId);
-            long activeCases = count("""
-                SELECT COUNT(*) FROM internship_cases ic
-                JOIN memberships m ON m.organization_id = ic.enterprise_org_id
-                WHERE m.user_id=? AND m.role='ENTERPRISE' AND m.active=TRUE
-                  AND ic.state='IN_PROGRESS'
-                """, userId);
-            long cohorts = count("""
-                SELECT COUNT(*) FROM internship_cohorts ic
-                JOIN memberships m ON m.organization_id = ic.enterprise_org_id
-                WHERE m.user_id=? AND m.role='ENTERPRISE' AND m.active=TRUE
-                """, userId);
-            String reply = "Tổng hợp nhanh phạm vi doanh nghiệp của bạn:\n"
-                + "• Đề nghị hợp tác đang chờ duyệt / bổ sung: " + pendingCoops + " (đã duyệt: " + approvedCoops + ")\n"
-                + "• Ứng viên đã được trường chia sẻ hồ sơ chờ phản hồi: " + sharedCandidates + "\n"
-                + "• Đợt thực tập đang quản lý: " + cohorts + " | Hồ sơ thực tập đang thực hiện: " + activeCases;
-            List<Action> actions = new ArrayList<>();
-            if (sharedCandidates > 0) actions.add(new Action("Ứng viên đề xuất", "route", "/enterprise/proposals"));
-            else if (pendingCoops > 0) actions.add(new Action("Hợp tác", "route", "/enterprise/cooperations"));
-            actions.add(new Action("Không gian thực tập", "route", "/workspace/internship/overview"));
-            return Optional.of(localDbAnswer(reply, "LIVE_STATS_ENTERPRISE", actions.stream().limit(2).toList(),
-                List.of("Tạo đợt thực tập và chia nhóm sinh viên thế nào?", "Theo dõi vấn đề thực tập và ghi nhận ý định tuyển dụng ở đâu?")));
-        }
-        return Optional.empty();
+    private Answer enterprise(AppPrincipal p,AssistantStatsAccess.Scope s) {
+        List<String> lines=new ArrayList<>();boolean complete=true;
+        String filter="enterprise_org_id=? AND (? IS NULL OR school_org_id=?) AND (? IS NULL OR term_id=?)";
+        Object[] args={s.organization(),s.school(),s.school(),s.term(),s.term()};
+        if(access.metric(p,s,"cooperation:enterprise:create")) {
+            lines.add("• Nhu cầu thực tập: "+count("SELECT COUNT(*) FROM demands WHERE "+filter+" AND soft_deleted_at IS NULL",args));
+            lines.add("• Đề nghị hợp tác chờ duyệt / bổ sung: "+count("SELECT COUNT(*) FROM cooperations WHERE "+filter+" AND state IN ('SUBMITTED','NEEDS_CHANGES')",args));
+            lines.add("• Hợp tác đã duyệt: "+count("SELECT COUNT(*) FROM cooperations WHERE "+filter+" AND state='APPROVED'",args));
+        }else complete=false;
+        if(access.metric(p,s,"t3:workspace:read") && "HR".equals(s.kind())) {
+            // Current HR assignment is mandatory for T3 aggregate data, including requests from another screen.
+            if(s.term()!=null && s.school()!=null && access.assignedHr(p,s)) {
+                lines.add("• Đợt thực tập đang quản lý: "+count("SELECT COUNT(*) FROM internship_cohorts WHERE "+filter,args));
+                lines.add("• Hồ sơ thực tập đang thực hiện: "+count("SELECT COUNT(*) FROM internship_cases WHERE "+filter+" AND state='IN_PROGRESS'",args));
+            }else {complete=false;lines.add("• Chọn phân công HR để xem đợt và hồ sơ thực tập.");}
+        }else complete=false;
+        return answer(String.join("\n",lines),"LIVE_STATS_ENTERPRISE",s,complete,List.of(new Action("Không gian thực tập","route","/workspace/internship/overview")),null,null);
     }
-
-    private Optional<Answer> answerSchool(AppPrincipal principal, AssistantKnowledge.Context context, String q) {
-        String userId = principal.userId();
-        long pendingVerif = count("""
-            SELECT COUNT(*) FROM enterprise_verifications ev
-            JOIN memberships m ON m.organization_id = ev.school_org_id
-            WHERE m.user_id=? AND m.role='SCHOOL_STAFF' AND m.active=TRUE
-              AND ev.state='SUBMITTED'
-            """, userId);
-        long pendingCoops = count("""
-            SELECT COUNT(*) FROM cooperations c
-            JOIN memberships m ON m.organization_id = c.school_org_id
-            WHERE m.user_id=? AND m.role='SCHOOL_STAFF' AND m.active=TRUE
-              AND c.state='SUBMITTED'
-            """, userId);
-        long activeCases = count("""
-            SELECT COUNT(*) FROM internship_cases ic
-            JOIN memberships m ON m.organization_id = ic.school_org_id
-            WHERE m.user_id=? AND m.role='SCHOOL_STAFF' AND m.active=TRUE
-              AND ic.state='IN_PROGRESS'
-            """, userId);
-        String reply = "Tổng hợp nhanh hồ sơ thuộc phạm vi nhà trường của bạn:\n"
-            + "• Hồ sơ xác minh doanh nghiệp chờ duyệt: " + pendingVerif + "\n"
-            + "• Đề nghị hợp tác chờ duyệt: " + pendingCoops + "\n"
-            + "• Hồ sơ thực tập đang thực hiện (IN_PROGRESS): " + activeCases;
-        List<Action> actions = new ArrayList<>();
-        if (pendingVerif > 0) actions.add(new Action("Xác minh doanh nghiệp", "route", "/school/verifications"));
-        if (pendingCoops > 0) actions.add(new Action("Duyệt hợp tác", "route", "/school/cooperations"));
-        if (actions.size() < 2) actions.add(new Action("Theo dõi hồ sơ thực tập", "route", "/school/internship-cases"));
-        return Optional.of(localDbAnswer(reply, "LIVE_STATS_SCHOOL", actions.stream().limit(2).toList(),
-            List.of("Duyệt và kích hoạt tiếp nhận thực tập ở đâu?", "Công bố đánh giá và thiết lập rubric ở đâu?")));
+    private Answer school(AppPrincipal p,AssistantStatsAccess.Scope s) {
+        List<String> lines=new ArrayList<>();boolean complete=true;
+        if(access.metric(p,s,"enterprise_verification:school:review"))lines.add("• Hồ sơ xác minh chờ duyệt theo trường (không gắn kỳ): "+count("SELECT COUNT(*) FROM enterprise_verifications WHERE school_org_id=? AND state='SUBMITTED'",s.school()));else complete=false;
+        if(access.metric(p,s,"cooperation:school:review"))lines.add("• Hợp tác chờ duyệt trong kỳ: "+count("SELECT COUNT(*) FROM cooperations WHERE school_org_id=? AND term_id=? AND state='SUBMITTED'",s.school(),s.term()));else complete=false;
+        if(access.metric(p,s,"t3:workspace:read"))lines.add("• Hồ sơ thực tập đang thực hiện trong kỳ: "+count("SELECT COUNT(*) FROM internship_cases WHERE school_org_id=? AND term_id=? AND state='IN_PROGRESS'",s.school(),s.term()));else complete=false;
+        return answer(String.join("\n",lines),"LIVE_STATS_SCHOOL",s,complete,List.of(new Action("Theo dõi thực tập","route","/school/internship-cases")),null,null);
     }
-
-    private Optional<Answer> answerAdmin(AssistantKnowledge.Context context, String q) {
-        long pendingApps = count("SELECT COUNT(*) FROM organization_applications WHERE state IN ('SUBMITTED','UNDER_REVIEW')");
-        long pendingSensitive = count("SELECT COUNT(*) FROM network_sensitive_decisions WHERE state='PROPOSED'");
-        long openReviewCases = count("SELECT COUNT(*) FROM network_review_cases WHERE state IN ('SUBMITTED','UNDER_REVIEW')");
-        String reply = "Tổng hợp nhanh hàng đợi quản trị hệ thống:\n"
-            + "• Hồ sơ đăng ký tổ chức chờ xét duyệt: " + pendingApps + "\n"
-            + "• Quyết định nhạy cảm chờ phê duyệt: " + pendingSensitive + "\n"
-            + "• Hồ sơ rà soát mạng lưới đang xử lý: " + openReviewCases;
-        List<Action> actions = List.of(
-            new Action("Xét duyệt tổ chức", "route", "/admin/organization-applications"),
-            new Action("Quyết định nhạy cảm", "route", "/admin/sensitive-decisions")
-        );
-        return Optional.of(localDbAnswer(reply, "LIVE_STATS_ADMIN", actions,
-            List.of("Xử lý hồ sơ rà soát mạng lưới ở đâu?", "Xem nhật ký kiểm toán ở đâu?")));
+    private long count(String sql,Object... args){Long n=jdbc.queryForObject(sql,Long.class,args);if(n==null||n<0)throw new IllegalStateException("Unknown count");return n;}
+    private static boolean mentions(String q,String... terms){for(String term:terms)if(AssistantKnowledge.contains(q,term))return true;return false;}
+    private static Answer answer(String text,String intent,AssistantStatsAccess.Scope scope,boolean complete,List<Action> actions,Long read,Long total) {
+        String notice=complete?"Số liệu thuộc phạm vi đã xác nhận.":"Dữ liệu chưa đầy đủ: một số mục chưa có quyền đọc hoặc chỉ được tổng hợp một phần.";
+        return new Answer(notice+"\nPhạm vi: "+scope.label()+".\n"+text,"local-db",intent,1,actions,List.of(),List.of(),new StatsCoverage(complete,read,total,scope.label(),notice));
     }
-
-    private Answer answerStudentSkillGap(String userId) {
-        var studentRows = jdbc.queryForList("""
-            SELECT sps.skill_code, COALESCE(s.name, sps.skill_code) AS skill_name
-            FROM student_profile_skills sps
-            JOIN student_profiles sp ON sp.id = sps.profile_id
-            LEFT JOIN skills s ON s.skill_code = sps.skill_code
-            WHERE sp.user_id = ?
-            """, userId);
-        Set<String> ownCodes = new HashSet<>();
-        for (var r : studentRows) {
-            ownCodes.add(String.valueOf(r.get("skill_code")).toUpperCase(Locale.ROOT));
-        }
-        var demandRows = jdbc.queryForList("""
-            SELECT d.data_json
-            FROM demands d
-            JOIN cooperations c ON c.demand_id = d.id
-            JOIN memberships m ON m.organization_id = d.school_org_id
-            WHERE m.user_id = ? AND m.role = 'STUDENT' AND m.active = TRUE
-              AND c.state = 'APPROVED' AND d.soft_deleted_at IS NULL
-            LIMIT 40
-            """, userId);
-        Map<String, Integer> missingFreq = new HashMap<>();
-        for (var r : demandRows) {
-            try {
-                JsonNode data = json.readTree(String.valueOf(r.get("data_json")));
-                for (String key : List.of("requiredSkills", "preferredSkills")) {
-                    JsonNode arr = data.path(key);
-                    if (arr.isArray()) {
-                        for (JsonNode item : arr) {
-                            String code = item.isString() ? item.asString() : item.path("skillCode").asString(item.path("code").asString(""));
-                            if (!code.isBlank() && !ownCodes.contains(code.toUpperCase(Locale.ROOT))) {
-                                missingFreq.merge(code.toUpperCase(Locale.ROOT), "requiredSkills".equals(key) ? 2 : 1, Integer::sum);
-                            }
-                        }
-                    }
-                }
-            } catch (Exception ignored) {}
-        }
-        List<String> topMissingCodes = missingFreq.entrySet().stream()
-            .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
-            .limit(5)
-            .map(Map.Entry::getKey)
-            .toList();
-        List<String> topMissingNames = new ArrayList<>();
-        for (String code : topMissingCodes) {
-            var names = jdbc.queryForList("SELECT name FROM skills WHERE UPPER(skill_code)=? LIMIT 1", String.class, code);
-            topMissingNames.add(names.isEmpty() ? code : names.getFirst() + " (" + code + ")");
-        }
-        String reply;
-        if (demandRows.isEmpty()) {
-            reply = "Hồ sơ của bạn hiện đã khai báo " + ownCodes.size() + " kỹ năng chuẩn. Hiện chưa có nhu cầu thực tập đã duyệt trong trường để đối chiếu kỹ năng còn thiếu.";
-        } else if (topMissingNames.isEmpty()) {
-            reply = "Hồ sơ của bạn đã khai báo " + ownCodes.size() + " kỹ năng chuẩn và đã phủ hầu hết kỹ năng đang được các doanh nghiệp trong trường tìm kiếm! Bạn có thể bổ sung thêm dự án hoặc CV để tăng sức thuyết phục.";
-        } else {
-            reply = "Đối chiếu hồ sơ của bạn (" + ownCodes.size() + " kỹ năng đã khai báo) với các vị trí thực tập đã duyệt tại trường:\n"
-                + "• Những kỹ năng đang được doanh nghiệp tìm nhiều mà hồ sơ bạn chưa có: " + String.join(", ", topMissingNames) + ".\n"
-                + "• Gợi ý: Nếu bạn đã học hoặc thực hành các kỹ năng này, hãy cập nhật ngay tại Hồ sơ và đính kèm minh chứng/dự án ở Hồ sơ năng lực.";
-        }
-        return localDbAnswer(reply, "LIVE_STATS_STUDENT_SKILLS",
-            List.of(new Action("Hồ sơ", "route", "/ho-so"), new Action("Hồ sơ năng lực", "route", "/ho-so/nang-luc")),
-            List.of("Tìm cơ hội thực tập ở đâu?", "Mình còn mấy nhiệm vụ chưa nộp?"));
-    }
-
-    private long count(String sql, Object... args) {
-        Long value = jdbc.queryForObject(sql, Long.class, args);
-        return value == null ? 0L : value;
-    }
-
-    private static boolean mentions(String q, String... terms) {
-        for (String t : terms) {
-            if (AssistantKnowledge.contains(q, t)) return true;
-        }
-        return false;
-    }
-
-    private static Answer localDbAnswer(String reply, String intent, List<Action> actions, List<String> suggestions) {
-        return new Answer(reply, "local-db", intent, 1.0, List.copyOf(actions), List.copyOf(suggestions), List.copyOf(suggestions));
-    }
+    private static Answer unavailable(String text,String scope){return new Answer(text,"local-db","LIVE_STATS_UNAVAILABLE",1,List.of(),List.of(),List.of(),new StatsCoverage(false,0L,null,scope,"Dữ liệu chưa đầy đủ; chưa thể kết luận."));}
 }

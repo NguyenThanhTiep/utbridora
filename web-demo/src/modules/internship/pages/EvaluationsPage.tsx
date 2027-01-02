@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
@@ -17,10 +18,11 @@ import {readCase} from '../cases';
 import {ReminderPolicy} from '../../notifications/ReminderPolicy';
 import {canLeaveDemand} from '../../cooperation/navigation';
 import './task-workbench.css';
+import {useWorkingAssignmentSelection,type WorkingAssignmentChange} from '../workingAssignment';
 
 type Mode='ENTERPRISE'|'SCHOOL_STAFF'|'STUDENT';
 const modeNames:Record<Mode,string>={ENTERPRISE:'Mentor / HR',SCHOOL_STAFF:'Nhà trường',STUDENT:'Sinh viên'};
-export function EvaluationsPage({me,grants}:{me:Me;grants:Grant[]}) {
+export function EvaluationsPage({me,grants,initialAssignmentId,onAssignmentChange}:{me:Me;grants:Grant[];initialAssignmentId?:string;onAssignmentChange?:WorkingAssignmentChange}) {
   const modes=(['ENTERPRISE','SCHOOL_STAFF','STUDENT'] as Mode[]).filter(role=>grants.some(g=>g.role===role && !!g.organizationId));
   const [mode,setMode]=useState<Mode>(modes[0]),[generation,setGeneration]=useState(0),[closed,setClosed]=useState(false);
   const denied=()=>setClosed(true);
@@ -31,7 +33,7 @@ export function EvaluationsPage({me,grants}:{me:Me;grants:Grant[]}) {
     {closed?<section className="panel"><p role="alert">Quyền truy cập đã thay đổi. Dữ liệu đánh giá đã được đóng.</p>
       <button onClick={()=>{setClosed(false);setGeneration(n=>n+1);}}>Xác nhận lại quyền đánh giá</button></section>
       :<div key={me.userId+':'+mode+':'+generation}>
-        {mode==='ENTERPRISE'?<EnterpriseEvaluations me={me} grants={grants} denied={denied}/>
+        {mode==='ENTERPRISE'?<EnterpriseEvaluations me={me} grants={grants} denied={denied} initialAssignmentId={initialAssignmentId} onAssignmentChange={onAssignmentChange}/>
           :mode==='SCHOOL_STAFF'?<SchoolScope grants={grants} denied={denied}/>
           :<StudentEvaluationWorkspace userId={me.userId} denied={denied}/>}
       </div>}
@@ -113,8 +115,8 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,actions,onGroupLa
       {fixedCase ? (
         <p className="ev-fixed-case">Hồ sơ được phân công: <strong>{studentNames[fixedCase] || studentCodes[fixedCase] || `Hồ sơ ${formatEntityShort(fixedCase)}`}</strong></p>
       ) : choices.length > 0 ? (
-        <details className="ev-manual-case">
-          <summary>Hoặc nhập mã hồ sơ thủ công</summary>
+        <details className="ev-manual-case guide-toggle">
+          <summary><GuideSummary icon="search" title="Hoặc nhập mã hồ sơ thủ công" hint="Mở đánh giá bằng mã hồ sơ thực tập" /></summary>
           {manualForm}
         </details>
       ) : (
@@ -125,10 +127,10 @@ function CaseChooser({children,contextId,fixedCase,mentorGroup,actions,onGroupLa
   </section>;
 }
 
-function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:()=>void}) {
+function EnterpriseEvaluations({me,grants,denied,initialAssignmentId,onAssignmentChange}:{me:Me;grants:Grant[];denied:()=>void;initialAssignmentId?:string;onAssignmentChange?:WorkingAssignmentChange}) {
   const focusedCase=useNoticeFocus('result');
   const orgNames=useOrganizationNames();
-  const [assignments,setAssignments]=useState<ContextAssignment[]>([]),[selected,setSelected]=useState(''),[error,setError]=useState('');
+  const [assignments,setAssignments]=useState<ContextAssignment[]>([]),[error,setError]=useState('');
   const [loading,setLoading]=useState(true),[refresh,setRefresh]=useState(0),[now,setNow]=useState(Date.now());
   const [schoolNames,setSchoolNames]=useState<Record<string,string>>({}),[termNames,setTermNames]=useState<Record<string,string>>({});
   const [groupNames,setGroupNames]=useState<Record<string,string>>({});
@@ -146,15 +148,15 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
   const usable=assignments.filter(a=>a.userId===me.userId && ['MENTOR','HR'].includes(a.kind) && a.active
     && Date.parse(a.validFrom)<=now && now<Date.parse(a.validUntil) && a.scope.enterpriseOrgId && a.scope.schoolOrgId && a.scope.termId
     && grants.some(g=>g.role==='ENTERPRISE' && g.organizationId===a.scope.enterpriseOrgId && g.permissions.includes(a.kind==='MENTOR'?'internship:enterprise:evaluate':'t3:grade_visibility:manage')));
-  const assignment=usable.find(a=>a.id===selected);
+  const {assignment,setSelected,choose,syncError}=useWorkingAssignmentSelection(usable,initialAssignmentId,onAssignmentChange);
   useEffect(()=>{if(!focusedCase||!assignments.length)return;const c=new AbortController();
     const exact=usable.find(a=>a.scope.caseId===focusedCase);if(exact){setSelected(exact.id);return;}
     void readCase(focusedCase,me,grants,c.signal).then(value=>{if(!c.signal.aborted&&value.contextAssignmentId&&usable.some(a=>a.id===value.contextAssignmentId))setSelected(value.contextAssignmentId);}).catch(()=>{});return()=>c.abort();
   },[focusedCase,assignments,me.userId]);
   const nextAssignmentId=usable[0]?.id;
   useEffect(()=>{
-    if(!assignment && nextAssignmentId) setSelected(nextAssignmentId);
-  },[assignment,nextAssignmentId]);
+    if(!onAssignmentChange && !assignment && nextAssignmentId && !initialAssignmentId) setSelected(nextAssignmentId);
+  },[assignment,nextAssignmentId,initialAssignmentId,onAssignmentChange,setSelected]);
   const scopePairsKey=usable.map(a=>`${a.scope.enterpriseOrgId||''}:${a.scope.schoolOrgId||''}`).sort().join('|');
   useEffect(()=>{
     if(!usable.length)return;
@@ -184,13 +186,14 @@ function EnterpriseEvaluations({me,grants,denied}:{me:Me;grants:Grant[];denied:(
       <label className="ev-scope-field">
         <span>Phân công đánh giá</span>
         {loading ? <p role="status" className="ev-muted">Đang xác nhận phân công…</p> : error ? <p role="alert">{error}</p> : (
-          <select aria-label="Phân công đánh giá" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
+          <select aria-label="Phân công đánh giá" value={assignment?.id || ''} onChange={e=>choose(e.target.value)}>
             <option value="">Chọn phân công…</option>{usable.map(a=><option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {(a.scope.schoolOrgId && (schoolNames[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId])) || 'Nhà trường đối tác'} · {(a.scope.termId && termNames[a.scope.termId]) || 'Kỳ thực tập'} · {a.scope.caseId?'Hồ sơ '+formatEntityShort(a.scope.caseId):a.scope.groupId?groupNames[a.scope.groupId] || 'Nhóm '+formatEntityShort(a.scope.groupId):'Toàn doanh nghiệp'}</option>)}
           </select>
         )}
       </label>
     </div>
     <button type="button" className="secondary ev-reload-btn" onClick={()=>setRefresh(n=>n+1)}><Icon name="refresh" size={14} />Tải lại</button>
+    {syncError&&<p role="alert">{syncError}</p>}
     {!loading && !error && usable.length===0 && <div className="ev-scope-empty"><EmptyState icon="users" title="Chưa có phân công Mentor/HR phù hợp còn hiệu lực." /></div>}
   </section>{assignment && <div className={assignment.kind === 'MENTOR' ? 't3-evaluation-case' : undefined} key={assignment.id+':'+assignment.version+':'+refresh}>
     {assignment.kind==='MENTOR'?<CaseChooser fixedCase={assignment.scope.caseId} mentorGroup={assignment.scope.groupId}
@@ -265,7 +268,7 @@ function SchoolTerm({schoolField,schoolId,grant,denied,initialTerm}:{schoolField
     {loading && <p role="status">Đang tải kỳ đánh giá…</p>}
     {!loading && !error && terms.length===0 && <p>Chưa có kỳ đánh giá để chọn.</p>}
     {error && <p role="alert">{error}</p>}
-    {!loading && <details className="school-evaluation-manual"><summary>Nhập mã kỳ được phân công</summary><form className="school-evaluation-fields" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setTerm(input.toLowerCase());}}>
+    {!loading && <details className="school-evaluation-manual guide-toggle"><summary><GuideSummary icon="calendar" title="Nhập mã kỳ được phân công" hint="Dùng khi kỳ cần xem không có trong danh sách chọn" /></summary><form className="school-evaluation-fields" onSubmit={e=>{e.preventDefault();if(uuidPattern.test(input))setTerm(input.toLowerCase());}}>
       <label>Mã kỳ thực tập<input value={input} onChange={e=>{setInput(e.target.value);setTerm('');}}/></label><button disabled={!uuidPattern.test(input)}>Mở kỳ đánh giá</button>
     </form></details>}
   </section>{term && <SchoolEvaluations key={schoolId+':'+term} schoolId={schoolId} termId={term} denied={denied}

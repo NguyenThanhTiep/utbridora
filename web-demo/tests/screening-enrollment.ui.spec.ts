@@ -8,6 +8,7 @@ async function fixture(page:Page,{mode='AUTO',student=true,state='INVITED',progr
  const row=(id=first)=>({id,planId,proposalItemId:self,roundNo:id===first?1:2,planRoundNo:id===first?1:2,roundCount:2,studentUserId:student?self:second,method:id===first?'WRITTEN':'INTERVIEW',state:id===first?currentState:'CONFIRMED',latestAllowedAt:plan.decisionDueAt,version:4,planVersion:3,progressionMode:mode,progressionState:currentProgress,activityAllowed:!['ACCEPT_CHANGES','SOURCE_BLOCKED'].includes(currentProgress),capabilities:currentProgress==='ACCEPT_CHANGES'?['READ','ACCEPT_PLAN','WITHDRAW']:currentProgress==='SOURCE_BLOCKED'?['READ']:id===second?['READ','WITHDRAW']:student?['READ',currentState==='INVITED'?'RESPOND':'WITHDRAW']:['READ','MANAGE',...(currentProgress==='READY'?['ADVANCE']:[])],roundProgress:rounds.map((r,i)=>({...r,caseId:i===0?first:currentProgress==='ROUND_IN_PROGRESS'?second:null,state:i===0?currentState:currentProgress==='ROUND_IN_PROGRESS'?'CONFIRMED':'NOT_INVITED',passed:i===0&&currentState==='RESULT_PUBLISHED'}))});
  await page.route('**/api/v1/**',route=>{
   const req=route.request(),path=new URL(req.url()).pathname.replace('/api/v1','');
+  if(path.startsWith('/screening/next-actions'))return route.fulfill({json:{source:'java',version:'fixture',actions:[],coverage:'Synthetic current scope'}});
   if(path==='/auth/csrf')return route.fulfill({json:{headerName:'X-CSRF-TOKEN',token:'fixture'}});
   if(path==='/screening/status')return route.fulfill({json:{enabled:true,available:true}});
   if(path==='/collaboration/status'||path==='/meetings/status')return route.fulfill({json:{enabled:false}});
@@ -70,13 +71,13 @@ test('legacy plan preserves its separate round response without new checkbox',as
 });
 test('new plan defaults to auto progression and offers a manager gate and legacy choice',async({page})=>{
  await fixture(page,{create:true,student:false});await page.getByRole('button',{name:'Kế hoạch tuyển chọn',exact:true}).click();
- await page.locator('summary').filter({hasText:'Tạo kế hoạch tuyển chọn'}).click();
+ await page.getByRole('button',{name:'Tạo kế hoạch tuyển chọn',exact:true}).click();
  const mode=page.getByLabel('Cách mời và chuyển vòng',{exact:true});await expect(mode).toHaveValue('AUTO');await mode.selectOption('MANAGER');await expect(page.getByText('người quản lý chọn cho tiếp tục',{exact:false})).toBeVisible();await mode.selectOption('EACH_ROUND');await expect(page.getByText('Mỗi vòng gửi lời mời',{exact:false})).toBeVisible();
 });
-test('desktop plan journey is readable without horizontal overflow',async({page})=>{
+test('desktop plan journey is readable without horizontal overflow',async({page},testInfo)=>{
  await page.setViewportSize({width:1440,height:1100});await fixture(page,{student:false,mode:'MANAGER',state:'RESULT_PUBLISHED',progress:'READY'});
  const journey=page.locator('[aria-label="Tham gia toàn bộ kế hoạch"]');await expect(journey).toBeVisible();await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await journey.screenshot({path:'D:/HKDN-TTTV-UTH/outputs/screening-plan-enrollment-20261213/CHUYEN_VONG_KE_HOACH.png'});
+ await journey.screenshot({path:testInfo.outputPath('CHUYEN_VONG_KE_HOACH.png')});
 });
 
 test('plan and case read-version mismatch prevents acknowledging unseen requirements',async({page})=>{

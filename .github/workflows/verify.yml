@@ -107,12 +107,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v6
         with: {python-version: '3.12'}
-      - run: python scripts/ci/integration_shards.py plan --shard ${{ matrix.shard }} --shards 5
+      - run: python scripts/ci/integration_shards.py plan --shard ${{ matrix.shard }} --shards 6
       - run: python -m pip install -r scripts/ops/requirements.txt
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21', cache: maven}
@@ -144,9 +144,9 @@ jobs:
           mvn -B --settings scripts/ci/maven-settings.xml --strict-checksums
           test-compile failsafe:integration-test failsafe:verify
           -Dfailsafe.includesFile=target/ci-includes.txt
-          -Dfrontend.e2e=true -Dt5.week3.browser=true
+          -Dfrontend.e2e=true -Dfrontend.e2e.project=core-accounts -Dt5.week3.browser=true
       - name: Verify official scanner deployment on isolated runner
-        if: matrix.shard == 2
+        if: matrix.shard == 3
         run: python scripts/ci/scanner_deployment.py
       - run: python scripts/ci/integration_shards.py check
       - name: Report integration results
@@ -176,10 +176,52 @@ jobs:
             target/new-account-authority/BROWSER.log
             target/new-account-authority/BROWSER_RESULT.json
             web-demo/test-results/
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      # These tests own their HTTP fixtures and must not reach a business backend.
+      API_PROXY_TARGET: http://127.0.0.1:9
+      E2E_REPORT_FILE: ../target/core-isolated-browser-results.xml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24', cache: npm, cache-dependency-path: web-demo/package-lock.json}
+      - run: npm ci
+        working-directory: web-demo
+      - name: Install Chromium and system dependencies
+        working-directory: web-demo
+        run: |
+          retry() {
+            for attempt in 1 2 3; do
+              if "$@"; then return 0; fi
+              if [ "$attempt" -lt 3 ]; then sleep 10; fi
+            done
+            return 1
+          }
+          retry npx playwright install chromium
+          if ! node scripts/ci-browser-ready.cjs; then
+            retry npx playwright install-deps chromium
+            node scripts/ci-browser-ready.cjs
+          fi
+      - name: Run isolated browser fixtures
+        working-directory: web-demo
+        run: npm run test:core -- --project isolated-ui --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-results-${{ matrix.shard }}
+          path: |
+            target/core-isolated-browser-results.xml
+            web-demo/test-results/
   # Keep the existing required-check name, and fail if any dependency is skipped/failed.
   verify:
     if: ${{ always() }}
-    needs: [contracts, fast, integration]
+    needs: [contracts, fast, integration, browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -193,5 +235,5 @@ jobs:
           failed = {name: job['result'] for name, job in results.items() if job['result'] != 'success'}
           if failed:
               raise SystemExit(f'Verification did not pass: {failed}')
-          print('Contracts, unit/build and all integration shards passed.')
+          print('Contracts, unit/build, integration shards and browser shards passed.')
           PY

@@ -12,7 +12,7 @@ import { readinessText, reportProgressText, type CloseReadiness } from './CaseDi
 import {useOperationDraft} from '../useOperationDraft';
 
 const lost=(e:unknown)=>e instanceof ApiError && [401,403,404].includes(e.status) && e.errorCode!=='CSRF_INVALID';
-export function CaseOperations({scope,initialCaseId='',schoolStudentLabel,onDenied}:{scope:OperationsScope;initialCaseId?:string;schoolStudentLabel?:string;onDenied?:()=>void}) {
+export function CaseOperations({scope,initialCaseId='',schoolStudentLabel,onDenied,onClose}:{scope:OperationsScope;initialCaseId?:string;schoolStudentLabel?:string;onDenied?:()=>void;onClose?:()=>void}) {
   const [tab,setTab]=useState(new URLSearchParams(location.search).get('followup')==='close'?'close':'issues');
   const [input,setInput]=useState(initialCaseId),[id,setId]=useState(initialCaseId),[value,setValue]=useState<CaseRef|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0),[message,setMessage]=useState('');
   const [sharedStudentLabel,setSharedStudentLabel]=useState('');
@@ -37,7 +37,10 @@ export function CaseOperations({scope,initialCaseId='',schoolStudentLabel,onDeni
     return ()=>{window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check);};},[]);
   const studentLabel=scope.mode==='school' ? schoolStudentLabel : sharedStudentLabel;
   return <section className="panel stack t3-case-operations operations-case-panel enterprise-workspace">
-    <header className="operations-panel-heading"><h2>Quản lý hồ sơ thực tập</h2></header>
+    <header className={'operations-panel-heading' + (onClose ? ' operations-case-dialog-heading' : '')}>
+      <h2>Quản lý hồ sơ thực tập</h2>
+      {onClose && <button type="button" className="secondary" onClick={onClose}><Icon name="close" size={16} />Đóng</button>}
+    </header>
     {!initialCaseId && <form className="operations-case-picker" onSubmit={e=>{e.preventDefault();setValue(null);setMessage('');setError('');if(uuidPattern.test(input.trim())){setId(input.trim().toLowerCase());setRevision(n=>n+1);}}}>
       <label>Mã hồ sơ được cấp<input aria-label="Mã hồ sơ được cấp" placeholder="Nhập mã hồ sơ" value={input} onChange={e=>{setInput(e.target.value);setId('');setValue(null);setMessage('');}} required/></label>
       <button disabled={!uuidPattern.test(input.trim())}>Mở hồ sơ vận hành</button></form>}
@@ -137,7 +140,7 @@ export function EnterpriseQualityForm({scope,denied,showUnavailable=false}:{scop
       ratings:template.criteria.map(c=>({criterionCode:c.code,stars:ratings[c.code]?.stars || 3,comment:ratings[c.code]?.comment.trim() || null})),note:note.trim() || null},v=>{
       if(v.schoolOrgId!==scope.schoolId || v.input.termId!==scope.termId || v.input.enterpriseOrgId!==enterprise.toLowerCase()){denied();return;}setReceipt(v);
     });}}><fieldset disabled={command.busy || command.pending}><div className="operations-scope-fields"><label>Mã doanh nghiệp được đánh giá<input value={enterprise} readOnly={!!scope.enterpriseId} onChange={e=>{setEnterprise(e.target.value);setReceipt(null);}} required/></label>
-      <label>Mẫu đánh giá<select aria-label="Mẫu đánh giá" value={selected} onChange={e=>{setSelected(e.target.value);setRatings({});setReceipt(null);}}><option value="">Chọn mẫu…</option>{templates.map(t=><option key={t.templateId+':'+t.version} value={t.templateId+':'+t.version}>Mẫu …{t.templateId.slice(-6)} · Phiên bản {t.version}</option>)}</select></label></div>
+      <label>Mẫu đánh giá<select aria-label="Mẫu đánh giá" value={selected} onChange={e=>{setSelected(e.target.value);setRatings({});setReceipt(null);}}><option value="">Chọn mẫu…</option>{templates.map(t=><option key={t.templateId+':'+t.version} value={t.templateId+':'+t.version}>{t.criteria.slice(0,2).map(c=>c.label).join(' / ') || 'Mẫu đánh giá doanh nghiệp'} · Phiên bản {t.version} · #{t.templateId.slice(-6).toUpperCase()}</option>)}</select></label></div>
       {template?.criteria.map(c=><div className="operations-quality-criterion" key={c.code}><label>{c.label}<select value={ratings[c.code]?.stars || 3} onChange={e=>setRatings(old=>({...old,[c.code]:{stars:Number(e.target.value),comment:old[c.code]?.comment || ''}}))}>{[1,2,3,4,5].map(n=><option value={n} key={n}>{n} sao</option>)}</select></label>
         <label>Nhận xét — {c.label}<textarea maxLength={2000} value={ratings[c.code]?.comment || ''} onChange={e=>setRatings(old=>({...old,[c.code]:{stars:old[c.code]?.stars || 3,comment:e.target.value}}))}/></label></div>)}
       <label>Ghi chú đánh giá doanh nghiệp<textarea maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/></label><button disabled={!template || !uuidPattern.test(enterprise)}>Lưu đánh giá doanh nghiệp</button></fieldset></form>}

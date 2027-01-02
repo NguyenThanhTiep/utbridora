@@ -1,3 +1,4 @@
+import {InternshipNextActions} from './InternshipNextActions';
 import {localCalendarDate} from '../../../ui/localDate';
 import { formatDateTimeDMY } from '../../../ui/dateFormat';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -32,6 +33,12 @@ const deadline = (value: string) => {
   return Number.isFinite(date.getTime()) ? deadlineFormat.format(date) : 'chưa xác định';
 };
 const taskTitle = (title: string) => title.replace(/^DEMO-[\w-]+\s+[-–—]\s+/i, '').trim() || title;
+/** Relative deadline chip on student cards: late, due today, soon (≤ 3 days) or later. */
+const dueChip = (value: string) => {
+  const days = Math.ceil((Date.parse(value) - Date.now()) / 86400000);
+  if (!Number.isFinite(days)) return null;
+  return days < 0 ? { tone: 'late', label: 'Quá hạn ' + -days + ' ngày' } : days === 0 ? { tone: 'soon', label: 'Hạn hôm nay' } : { tone: days <= 3 ? 'soon' : 'ok', label: 'Còn ' + days + ' ngày' };
+};
 
 function forwardTaskListWheel(element: HTMLDivElement | null) {
   if (!element) return;
@@ -52,7 +59,7 @@ function forwardTaskListWheel(element: HTMLDivElement | null) {
 type View = 'all' | 'overview' | 'board' | 'list' | 'calendar' | 'reports' | 'create' | 'ai';
 type BoardProps = { initialView?: View; assignment?: WorkspaceAssignment; group?: InternshipGroup; student?: boolean; showReports?: boolean; viewerUserId?: string; onTaskChange?: () => void };
 export function TaskBoard(props: BoardProps) {
-  return <ScopedTaskBoard key={(props.assignment?.id || 'student') + ':' + (props.assignment?.version || '') + ':' + (props.group?.groupId || '')} {...props} />;
+  return <ScopedTaskBoard key={(props.viewerUserId || '') + ':' + String(!!props.student) + ':' + (props.assignment?.id || 'student') + ':' + (props.assignment?.version || '') + ':' + (props.group?.groupId || '')} {...props} />;
 }
 function ScopedTaskBoard(props: BoardProps) {
   const [denied, setDenied] = useState(false);
@@ -82,7 +89,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       const detail = (event as CustomEvent<{ groupId?: string; taskIds?: string[] }>).detail;
       const targetGroupId = detail?.groupId;
       if (!targetGroupId || !group || targetGroupId === group.groupId) {
-        if (detail?.taskIds?.length) {
+        if (!student && detail?.taskIds?.length) {
           setRecentTaskIds(prev => [...new Set([...detail.taskIds!, ...prev])]);
         }
         setQuery('');
@@ -96,7 +103,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     };
     window.addEventListener('utbridora:tasks-updated', onTasksUpdated);
     return () => window.removeEventListener('utbridora:tasks-updated', onTasksUpdated);
-  }, [group?.groupId, onTaskChange]);
+  }, [group?.groupId, onTaskChange, student, viewerUserId]);
   useEffect(() => {
     if (!group || !assignment || student) { setCaseNames({}); setUserNames({}); return; }
     const c = new AbortController();
@@ -207,6 +214,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
   const dueSoon = entries.filter(({task, assignment}) => !['COMPLETED', 'SUBMITTED'].includes(assignment.state) && Date.parse(task.dueAt) <= Date.now() + 3 * 86400000)
     .sort((a, b) => Date.parse(a.task.dueAt) - Date.parse(b.task.dueAt)).slice(0, 4);
   return <div className="stack workflow-surface student-task-workbench"><h3>Bảng công việc</h3>
+    <InternshipNextActions refresh={refresh} denied={denied} blocked={busy} onTask={(taskId,assignmentId)=>openCalendarTask({taskId,assignmentId,title:"",dueAt:"",state:null})}/>
     {initialView!=='all'&&<nav className="t3-view-nav" aria-label="Cách xem công việc của tôi"><button type="button" className="secondary" aria-pressed={view!=='calendar'} onClick={()=>setView('board')}>Bảng nhiệm vụ</button><button type="button" className="secondary" aria-pressed={view==='calendar'} onClick={()=>setView('calendar')}>Lịch công việc</button></nav>}
     <div className="student-board-body" hidden={initialView!=='all'&&view==='calendar'}>
     <div className="ws-summary-grid" aria-label="Tiến độ nhiệm vụ đã tải">{columns.map(({status, cards}) => <div className="ws-summary-item" data-state={status} key={status}>
@@ -232,10 +240,12 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       <div className="student-column-cards">
       {cards.map(({task, assignment: a}) => <article key={a.assignmentId} className={selected===task.taskId?'is-selected':''}>
         <button type="button" className="text-button" aria-pressed={selected===task.taskId && artifactAssignment===a.assignmentId} onClick={() => openTask(task.taskId, a.assignmentId)}>{taskTitle(task.title)}</button>
+        <div className="student-task-chips"><span className="t3-priority" data-priority={task.priority}>Ưu tiên {priorities[task.priority].toLowerCase()}</span>
+          {!['SUBMITTED', 'COMPLETED'].includes(a.state) && dueChip(task.dueAt) && <span className="student-task-due" data-tone={dueChip(task.dueAt)!.tone}>{dueChip(task.dueAt)!.label}</span>}</div>
         <p><Icon name="clock" size={14} /> <time dateTime={task.dueAt}>{deadline(task.dueAt)}</time></p>
-        {['NEW', 'REVISION_REQUIRED'].includes(a.state) && <button disabled={busy} onClick={() => void command('/t3/assignments/' + a.assignmentId + '/status', 'PATCH', { expectedVersion: a.version, state: 'IN_PROGRESS' })}>Bắt đầu làm</button>}
+        {['NEW', 'REVISION_REQUIRED'].includes(a.state) && <button disabled={busy} onClick={() => void command('/t3/assignments/' + a.assignmentId + '/status', 'PATCH', { expectedVersion: a.version, state: 'IN_PROGRESS' })}>{a.state==='REVISION_REQUIRED'?'Bắt đầu chỉnh sửa':'Bắt đầu làm'}</button>}
       </article>)}
-      {!cards.length && <p className="student-column-empty">{loading ? 'Đang tải…' : 'Chưa có nhiệm vụ'}</p>}
+      {!cards.length && <p className="student-column-empty"><Icon name={stateIcons[status]} size={18} />{loading ? 'Đang tải…' : 'Chưa có nhiệm vụ'}</p>}
       </div>
     </section>)}</div>
     <PagerNav page={page} totalPages={total} onChange={setPage} ariaLabel="Phân trang nhiệm vụ" />
@@ -267,6 +277,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
     <div className="t3-task-facts"><span className="t3-priority" data-priority={detail.priority}>Ưu tiên {priorities[detail.priority].toLowerCase()}</span><span><Icon name="clock" size={14} /> Hạn {deadline(detail.dueAt)}</span></div>
   </div>;
   return <div className={'stack workflow-surface t3-workbench' + (detail ? ' is-detail-open' : '')}><h3>Bảng công việc</h3>
+    {assignment?.kind==='MENTOR'&&!!group?.caseIds.length&&<InternshipNextActions caseId={person||detail?.assignments.find(a=>a.assignmentId===artifactAssignment)?.caseId||group.caseIds[0]} contextId={assignment.id} refresh={refresh} denied={denied} blocked={busy} onTask={(taskId,assignmentId)=>openCalendarTask({taskId,assignmentId,title:'',dueAt:'',state:null})}/>}
     {assignment&&group&&!assignment.scope.caseId&&<ReminderPolicy groupId={group.groupId} contextId={assignment.id}/>}
     <nav className="t3-view-nav" aria-label="Màn công việc thực tập">{([['overview','Tổng quan nhiệm vụ'],['board','Bảng tiến độ'],['list','Danh sách nhiệm vụ'],['calendar','Lịch công việc'],...(showReports?[['reports','Báo cáo tuần']]:[]),...(assignment?.kind==='MENTOR'&&group?[['create','Giao nhiệm vụ mới']]:[]),...(group&&assignment&&['MENTOR','HR'].includes(assignment.kind)?[['ai','AI chia việc']]:[])] as [View,string][]).map(([id,label])=><button key={id} type="button" className="secondary" aria-pressed={view===id} onClick={()=>changeView(id)}>{label}</button>)}</nav>
     <Notice message={message} tone="error" />
@@ -378,7 +389,7 @@ function TaskBoardContent({ assignment, group, student = false, showReports = tr
       {reports && <WeeklyReports contextId={assignment?.id} groupId={group?.groupId} caseIds={group?.caseIds} student={student} mentor={assignment?.kind === 'MENTOR'} denied={denied} />}
     </section>}
     {assignment?.kind === 'MENTOR' && group && <div hidden={!visible('create')}><CreateTask key={group.groupId+':'+created} group={group} busy={busy} command={command} caseNames={caseNames} /></div>}
-    {group && assignment && ['MENTOR', 'HR'].includes(assignment.kind) && <div hidden={!visible('ai')}><AiTaskPlanner key={group.groupId + ':ai'} groupId={group.groupId} contextId={assignment.id} onCommitted={res => { setRecentTaskIds(prev => [...new Set([...res.tasks.map(t => t.taskId), ...prev])]); setQuery(''); setState(''); setPerson(''); setUntil(''); setPage(0); setCreated(n => n + 1); setRefresh(n => n + 1); onTaskChange?.(); }} onViewBoard={() => changeView('board')} /></div>}
+    {group && assignment && ['MENTOR', 'HR'].includes(assignment.kind) && <div hidden={!visible('ai')}><AiTaskPlanner key={group.groupId + ':ai'} groupId={group.groupId} contextId={assignment.id} onCommitted={res => { setRecentTaskIds(prev => [...new Set([...res.tasks.map(t => t.taskId), ...prev])]); setQuery(''); setState(''); setPerson(''); setUntil(''); setPage(0); setCreated(n => n + 1); setRefresh(n => n + 1); onTaskChange?.(); }} onViewBoard={() => changeView('board')} onViewTask={(taskId,assignmentId) => { setView('board'); openCalendarTask({taskId,assignmentId:assignmentId||null,title:'',dueAt:'',state:null}); }} /></div>}
   </div>;
 }
 function CreateTask({ group, busy, command, caseNames }: { group: InternshipGroup; busy: boolean; command: (path: string, method: string, data: unknown) => Promise<void>; caseNames?: Record<string, string> }) {

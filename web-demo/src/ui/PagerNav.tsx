@@ -66,9 +66,11 @@ export function PagerNav({
     return () => window.clearTimeout(timer);
   }, [cur, safeTotal, slots.join(',')]);
 
+  // A single page has nowhere to go: keep only the result count, without page buttons.
+  const single = safeTotal <= 1;
   const summaryContent = summary !== undefined ? summary
     : totalElements !== undefined
-      ? <><strong>{totalElements}</strong> {unitLabel}<span className="u-pager-divider">·</span>Trang {cur}/{safeTotal}</>
+      ? <><strong>{totalElements}</strong> {unitLabel}{!single && <><span className="u-pager-divider">·</span>Trang {cur}/{safeTotal}</>}</>
       : null;
 
   const wrapperClass = [
@@ -76,6 +78,10 @@ export function PagerNav({
     summaryContent ? '' : 'is-standalone',
     inline ? 'is-inline' : '',
   ].filter(Boolean).join(' ');
+
+  if (single) return summaryContent || extra
+    ? <div className={wrapperClass}>{summaryContent && <span className="u-pager-summary">{summaryContent}</span>}{extra && <div className="u-pager-bar">{extra}</div>}</div>
+    : null;
 
   return (
     <div className={wrapperClass}>

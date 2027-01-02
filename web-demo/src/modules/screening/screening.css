@@ -15,3 +15,38 @@
 /* Plan-wide agreement and progression, scoped to the screening desktop workspace. */
 .screening-workspace .screening-plan-journey,.screening-workspace .screening-progression-choice{background:linear-gradient(125deg,#f0faf7,#f6f9ff);border:1px solid #b8ded6;border-radius:16px;padding:20px;display:grid;gap:12px;min-width:0}
 .screening-plan-journey header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.screening-plan-journey h4,.screening-plan-journey p{margin:0}.screening-plan-journey .screening-plan-ack{display:flex;align-items:flex-start;gap:10px;padding:14px;background:white;border:1px solid #bbd7d1;border-radius:10px;line-height:1.6}.screening-plan-ack input{width:18px!important;height:18px;margin-top:4px;flex:none}.screening-round-shortcuts{display:flex;gap:10px;flex-wrap:wrap}.screening-plan-journey.is-accept_changes,.screening-plan-journey.is-source_blocked,.screening-plan-journey.is-activity_closed{border-color:#dfc48e;background:#fffbef}.screening-plan-journey.is-failed,.screening-plan-journey.is-stopped{border-color:#edc1c6;background:#fff6f6}
+/* Same pattern as Freelance: the tab bar fills the width, case cards fill a grid and the selected case opens in DetailDialog. */
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid #dbe7ea;border-radius:14px;background:#fff;box-shadow:0 2px 10px #18435510}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs:not(:has(>button+button)){width:fit-content;max-width:100%}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;margin:0;padding:8px 18px;border:0;border-radius:10px;background:transparent;color:#4c616e;text-align:left;font-weight:600;box-shadow:none}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button>svg{box-sizing:border-box;width:36px;height:36px;padding:8px;flex:none;border:0;border-radius:50%;background:#e6f5f0;color:#0d6b5b}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button>span{display:grid;gap:2px;font-size:14px}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs small{font-size:12px;font-weight:400;color:#6b8592}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button:hover:not(:disabled):not([aria-pressed=true]){background:#f0f7f5;color:#075b58}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button[aria-pressed=true]{background:linear-gradient(135deg,#097b69,#075f52);color:#fff;box-shadow:0 6px 14px rgba(9,123,105,.24)}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button[aria-pressed=true]>svg{background:rgba(255,255,255,.2);color:#fff}
+#root#root .screening-workspace.ux7-lumen-scope .screening-tabs button[aria-pressed=true] small{color:#d7f1ea}
+#root#root .screening-workspace.ux7-lumen-scope .screening-case-layout{display:block}
+#root#root .screening-workspace.ux7-lumen-scope .screening-case-sidebar{padding:18px!important;border-radius:16px}
+#root#root .screening-workspace.ux7-lumen-scope .screening-case-sidebar .screening-record-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;max-height:none;overflow:visible;margin:0;padding:0;list-style:none}
+/* Case cards: status strip as a background layer, coloured icon tile, lift on hover. */
+#root#root .screening-workspace.ux7-lumen-scope .screening-record{--sc-accent:#2f6fd6;--sc-accent-2:#7fb0f2;--sc-tint:#eaf1fd;--sc-ink:#2457a8;display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;height:100%;margin:0;padding:18px;border:1px solid #dbe7ea;border-radius:14px;background:linear-gradient(90deg,var(--sc-accent),var(--sc-accent-2)) top/100% 4px no-repeat,#fff;color:#173b48;text-align:left;box-shadow:0 1px 3px #1843550d;transition:transform .15s,box-shadow .15s,border-color .15s}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record:has(.ws-badge.ws-warning){--sc-accent:#c27b0e;--sc-accent-2:#f2c46b;--sc-tint:#fff6e6;--sc-ink:#8a5a00}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record:has(.ws-badge.ws-success){--sc-accent:#0b927c;--sc-accent-2:#5cc9a7;--sc-tint:#e6f5f0;--sc-ink:#0d6b5b}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record:is(:hover:not(:disabled),:focus-visible){transform:translateY(-2px);border-color:var(--sc-accent-2);background:linear-gradient(90deg,var(--sc-accent),var(--sc-accent-2)) top/100% 4px no-repeat,#fff;box-shadow:0 10px 24px #18435518}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record.is-selected{border-color:var(--sc-accent-2);box-shadow:0 0 0 2px var(--sc-tint)}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record .screening-record-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--sc-tint);color:var(--sc-ink)}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record>strong{font-size:15px;line-height:1.45;color:#142d3c}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record .screening-record-meta{align-self:flex-start;padding:3px 10px;border-radius:999px;background:var(--sc-tint);color:var(--sc-ink);font-size:12.5px;font-weight:600}
+#root#root .screening-workspace.ux7-lumen-scope .screening-record .screening-record-open{display:inline-flex;align-items:center;gap:4px;align-self:flex-end;margin-top:auto;padding-top:6px;border:0;color:#087b68;font-size:13px;font-weight:700}
+/* Case detail inside the dialog: one hue per date, coloured round cards. */
+#root#root .ux7-lumen-scope .screening-detail-dialog .screening-case-detail{border:0;border-radius:0;padding:0;box-shadow:none;background:transparent}
+#root#root .ux7-lumen-scope .screening-detail-dialog .ws-date-facts>div{border-top:3px solid var(--sc-hue);background:#fff}
+#root .screening-detail-dialog .ws-date-facts>div dt .icon{color:var(--sc-hue)}
+#root .screening-detail-dialog .ws-date-facts>div:nth-child(1){--sc-hue:#2f6fd6}
+#root .screening-detail-dialog .ws-date-facts>div:nth-child(2){--sc-hue:#c27b0e}
+#root .screening-detail-dialog .ws-date-facts>div:nth-child(3){--sc-hue:#7b4fc9}
+#root .screening-detail-dialog .screening-round-progress{border:1px solid #d6ebe3;border-radius:14px;background:linear-gradient(120deg,#e9f7f1,#f2f8ff)}
+#root .screening-detail-dialog .screening-round-progress li{border-left:4px solid #9fb6c2;background:#fff}
+#root .screening-detail-dialog .screening-round-progress li[aria-current=step]{border-left-color:#2f6fd6;box-shadow:0 0 0 2px #dbe8fb}
+#root .screening-detail-dialog .screening-round-progress li.is-passed{border-left-color:#0b927c}

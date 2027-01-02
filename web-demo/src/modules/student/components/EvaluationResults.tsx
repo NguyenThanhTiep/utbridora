@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError } from '../../../api';
 import { EmptyState, Icon, LoadingState } from '../../../components';
 import { accessLost, workflowRead } from '../../internship/workflow-api';
 import { uuidPattern } from '../../internship/workflow';
 import { getMyResult } from '../api';
-import { useMyInternshipCases } from '../my-cases';
+import { useMyInternshipCases,myInternshipCaseLabel } from '../my-cases';
 import { dateTime } from '../preferences';
 import { StudentIcon, StudentNote } from './StudentUI';
 import type { EvaluationDto, StudentResultDto } from '../types';
@@ -79,7 +80,7 @@ export function EvaluationResults({ userId }: { userId: string }) {
     <div className="section-heading"><div><p className="section-kicker">KẾT QUẢ THỰC TẬP</p><h2>Kết quả kỳ thực tập</h2>
       <p className="section-description">Chỉ hiển thị sau khi nhà trường công bố và cho phép sinh viên xem.</p></div>
       <button type="button" className="secondary" disabled={!caseId} onClick={() => setAttempt(previous => previous + 1)}><Icon name="refresh" size={16} />Tải lại kết quả</button></div>
-    <details><summary>Mở hồ sơ bằng mã được cấp</summary><form onSubmit={event => { event.preventDefault();
+    <details className="guide-toggle"><summary><GuideSummary icon="search" title="Mở hồ sơ bằng mã được cấp" hint="Nhập mã hồ sơ thực tập để xem kết quả đã công bố" /></summary><form onSubmit={event => { event.preventDefault();
       if (uuidPattern.test(lookup)) { setResult(null); setCaseId(''); setVerified(''); setLookupError(''); setLookupId(lookup.toLowerCase()); setLookupAttempt(n => n + 1); }
     }}><label>Mã hồ sơ để xem kết quả<input required value={lookup} onChange={event => setLookup(event.target.value)} /></label>
       <p>Có thể mở hồ sơ chưa được giao nhiệm vụ. Máy chủ kiểm tra quyền sở hữu trước khi hiển thị.</p>
@@ -91,7 +92,7 @@ export function EvaluationResults({ userId }: { userId: string }) {
       : choices.length === 0 ? <EmptyState icon="briefcase" title="Chưa có hồ sơ thực tập" description="Chưa có hồ sơ thực tập mà bạn được phép xem." />
       : <>
         {choices.length > 1 && <label>Hồ sơ thực tập<select value={caseId} onChange={event => setCaseId(event.target.value)}>
-          <option value="" disabled>Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>Hồ sơ …{id.slice(-6)}</option>)}</select></label>}
+          <option value="" disabled>Chọn hồ sơ thực tập…</option>{choices.map(id => <option key={id} value={id}>{myInternshipCaseLabel(items?.find(item=>item.caseId===id),id)}</option>)}</select></label>}
         <div role="region" aria-label="Kết quả đánh giá" aria-live="polite">
           {!caseId ? <p className="muted">Chọn hồ sơ thực tập để xem kết quả.</p>
             : error ? <p className="student-error-note" role="alert">{error}</p>

@@ -4,7 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vn.utbridora.auth.operations.OperationErrors.Error;
-@RestControllerAdvice(assignableTypes={ScreeningController.class,ScreeningOptionsController.class})
+@RestControllerAdvice(assignableTypes={ScreeningController.class,ScreeningOptionsController.class,ScreeningAiController.class,ScreeningNextActionsController.class})
 public class ScreeningErrors {
     @ExceptionHandler({IllegalArgumentException.class,org.springframework.http.converter.HttpMessageNotReadableException.class,org.springframework.web.bind.ServletRequestBindingException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
     public ResponseEntity<Error> invalid(Exception e,HttpServletRequest r){return error(r,400,"SCHEMA_VALIDATION");}

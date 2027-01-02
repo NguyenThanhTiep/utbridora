@@ -1,9 +1,20 @@
 import {test,expect,type Page} from '@playwright/test';
 import {isSessionActivity} from '../helpers/session-activity';
+import {openWorkspacePage} from '../helpers/workspace';
+import type {ContextAssignment} from '../../src/modules/internship/types';
 const compactFixtureId=(id:string)=>Buffer.from(id.replaceAll('-',''),'hex').toString('base64url');
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 const captures=resolve(process.env.NAVIGATION_CAPTURE_DIR||'test-results/navigation-captures');
+
+test('enterprise account opens the assignment chooser before selecting a Mentor context',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});
+ await page.goto('/tai-khoan');await ready(page);
+ await openWorkspacePage(page,'Không gian thực tập');
+ const select=page.getByLabel('Phân công đang làm việc',{exact:true});
+ await expect(select).toHaveValue('');await select.selectOption(mentorA.id);await mentorLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
 test.beforeAll(()=>mkdirSync(captures,{recursive:true}));
 const school='22222222-2222-4222-8222-222222222222',enterprise='33333333-3333-4333-8333-333333333333',term='44444444-4444-4444-8444-444444444444',viewer='55555555-5555-4555-8555-555555555555';
 const permissions=['schoolRosterImport:manage','enterprise_verification:school:review','cooperation:school:review','matching:run:execute','matching:school:detail_read','t5:proposal:manage','placement:school:write','student_profile:self:read','t3:workspace:read','student:preference:school:review','school:delegation:manage','t3:coordinator:confirm','t3:hr:manage','t3:mentors:manage','t3:mentor:invite','t3:grades:publish','t3:result_policy:manage','cooperation:enterprise:create','taxonomy:skills:read','account:admin:status','membership:admin:write','organization:admin:review','organization:sensitive:confirm','organization:concern:review','audit:global:read'];
@@ -17,9 +28,23 @@ const assignment=(kind:'HR'|'MENTOR'='HR',validUntil=end)=>({id:kind==='HR'?'666
 const mandate=(kind:string,org:string)=>({id:org,organizationId:org,subjectUserId:viewer,kind,state:'ACTIVE',effective:true,version:1,validFrom:start,validUntil:end,permissionCeiling:['partner:directory:read','partner:profile:manage','partner:connection:manage'],profileFieldCeiling:[]});
 const paged=(content:unknown[])=>({content,items:content,facets:[],page:0,number:0,size:100,totalElements:content.length,totalPages:content.length?1:0});
 const studentCase={caseId:'99999999-9999-4999-8999-999999999999',studentUserId:viewer,schoolOrgId:school,schoolName:'Trường kiểm thử',enterpriseOrgId:enterprise,enterpriseName:'Doanh nghiệp tiếp nhận',termId:term,termCode:'TEST',state:'WAITING_START',version:1};
-type Fixture={grants:Grant[];assignments?:ReturnType<typeof assignment>[];mandates?:ReturnType<typeof mandate>[];mandateError?:boolean;schoolPermissions?:string[];capabilityError?:boolean;holdSchoolDelegations?:Promise<void>;cases?:typeof studentCase[];caseError?:boolean};
+type Fixture={assignmentError?:boolean;holdAssignments?:Promise<void>;grants:Grant[];assignments?:ContextAssignment[];navigationAssignments?:ContextAssignment[];mandates?:ReturnType<typeof mandate>[];mandateError?:boolean;schoolPermissions?:string[];capabilityError?:boolean;holdSchoolDelegations?:Promise<void>;cases?:typeof studentCase[];caseError?:boolean};
 async function fixture(page:Page,data:Fixture){
  const errors:string[]=[],mutations:string[]=[],external:string[]=[];
+ // The shell and the module read the same endpoint independently. Tag only the
+ // synthetic request's initiator so stale-source tests can model both snapshots
+ // even when navigation legitimately refreshes its own copy in the background.
+ await page.addInitScript(()=>{
+  const request=window.fetch.bind(window);
+  window.fetch=(input,init)=>{
+   const url=typeof input==='string'?input:input instanceof URL?input.href:input.url;
+   if(url.includes('/t3/context-assignments/me')&&new Error().stack?.includes('/src/navigation/useNavigation.ts')){
+    const headers=new Headers(init?.headers);headers.set('X-Synthetic-Assignment-Reader','navigation');
+    return request(input,{...init,headers});
+   }
+   return request(input,init);
+  };
+ });
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());
@@ -39,12 +64,14 @@ async function fixture(page:Page,data:Fixture){
     body=paged(data.mandates??[]);
   }
   else if(path==='/partner-discovery/eligibility')body={eligible:true};
-  else if(path==='/t3/context-assignments/me')body=data.assignments??[];
+  else if(path==='/t3/context-assignments/me'){if(data.holdAssignments)await data.holdAssignments;if(data.assignmentError){await route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});return;}body=req.headers()['x-synthetic-assignment-reader']==='navigation'?(data.navigationAssignments??data.assignments??[]):data.assignments??[];}
+  else if(/^\/t3\/(hr|mentor)\/dashboard$/.test(path))body={cohortCount:0,caseCount:0,groupCount:0,mentorCount:0,lateAssignmentCount:0,pendingReviewCount:0,assignmentCounts:['NEW','IN_PROGRESS','SUBMITTED','REVISION_REQUIRED','COMPLETED'].map(state=>({state,count:0}))};
   else if(path==='/t3/me/cases'){
     if(data.caseError){await route.fulfill({status:503,json:{errorCode:'DEPENDENCY_UNAVAILABLE'}});return;}
     body=paged(data.cases??[]);
   }
   else if(path==='/t3/me/results')body={caseId:studentCase.caseId,visibility:'HIDDEN',reasonCode:'NOT_PUBLISHED',evaluation:null};
+  else if(/^\/t3\/organizations\/[^/]+\/grade-visibility$/.test(path))body={enabled:false,version:0,enterpriseOrgId:path.split('/')[3],termId:url.searchParams.get('termId'),caseId:url.searchParams.get('caseId'),scope:url.searchParams.has('caseId')?'CASE':'ORGANIZATION_TERM'};
   else if(['/cooperation/organizations','/onboarding/organizations'].includes(path))body=[{id:school,name:'Trường A · dữ liệu kiểm thử',type:'UNIVERSITY',status:'VERIFIED'},{id:enterprise,name:'Doanh nghiệp A · dữ liệu kiểm thử',type:'ENTERPRISE',status:'VERIFIED'}];
   else if(path==='/school/preferences/scopes')body=paged([{schoolOrgId:school,termId:term,termCode:'TEST'}]);
   else if(path==='/t3/assignment-management/scopes')body=paged([{id:'scope-school',mode:'SCHOOL',schoolOrgId:school,enterpriseOrgId:null,termId:term,termCode:'TEST',validFrom:start,validUntil:end,contextId:null},{id:'scope-hr',mode:'HR',schoolOrgId:school,enterpriseOrgId:enterprise,termId:term,termCode:'TEST',validFrom:start,validUntil:end,contextId:'hr'}]);
@@ -59,6 +86,19 @@ async function fixture(page:Page,data:Fixture){
  return {data,errors,mutations,external};
 }
 const nav=(page:Page)=>page.getByTestId('workspace-navigation');
+const mentorGrant={...enterpriseGrant,permissions:[...enterpriseGrant.permissions,'internship:enterprise:evaluate','t3:grade_visibility:manage']};
+const mentorA=assignment('MENTOR');
+const mentorB={...mentorA,id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',scope:{...mentorA.scope,groupId:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}};
+async function rememberAssignment(page:Page,id:string,owner=viewer){
+ await page.addInitScript(({id,owner})=>{const key='utbridora-internship:'+owner;if(sessionStorage.getItem(key)===null)sessionStorage.setItem(key,id);},{id,owner});
+}
+async function mentorLayout(page:Page){
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Nhóm được giao','Freelance','Theo dõi thực tập','Đánh giá thực tập']);
+ await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText('Mentor');
+}
+async function enterpriseMenuSection(page:Page,label:string){
+ await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const menu=page.locator('.role-menu-popover');await menu.locator('summary').filter({hasText:label}).click();return menu;
+}
 async function ready(page:Page){
  await expect(nav(page)).toBeAttached();
  await expect(page.locator('#main-navigation .navigation-switcher, #main-navigation select')).toHaveCount(0);
@@ -78,11 +118,12 @@ async function currentRole(page:Page,name:string){
 }
 test('school retains all authorized groups and personal workflow entry points',async({page})=>{
  const f=await fixture(page,{grants:[schoolGrant],mandates:[mandate('SCHOOL_PRIMARY',school)]});await page.goto('/school/overview');await ready(page);
- await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);await expect(nav(page)).not.toContainText('TIỆN ÍCH');await expect(nav(page)).not.toContainText('Tài khoản của tôi');
- await nav(page).getByRole('button',{name:'Cơ hội và ứng tuyển',exact:true}).click();for(const name of ['Tuyển chọn','Freelance'])await expect(nav(page).getByRole('button',{name,exact:true})).toBeVisible();
- await nav(page).getByRole('button',{name:'Tài khoản và tiện ích',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Vận hành tổ chức',exact:true})).toBeVisible();
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Tổng quan','Sinh viên','Doanh nghiệp đối tác','Tuyển chọn','Đợt thực tập','Báo cáo']);await expect(nav(page)).not.toContainText('TIỆN ÍCH');await expect(nav(page)).not.toContainText('Tài khoản của tôi');
+ for(const name of ['Vận hành tổ chức','Danh mục kỹ năng','Yêu cầu xem xét'])await expect(nav(page).getByRole('button',{name,exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
+ const organizationMenu=page.locator('.role-menu-popover');await organizationMenu.locator('summary').filter({hasText:'Tổ chức và phân quyền'}).click();await expect(organizationMenu.getByRole('button',{name:'Vận hành tổ chức',exact:true})).toBeVisible();await page.keyboard.press('Escape');
  await page.screenshot({path:resolve(captures,'SCHOOL_DESKTOP.png')});
- await nav(page).getByRole('button',{name:'Doanh nghiệp đối tác',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toBeVisible();
+ await nav(page).getByRole('button',{name:'Doanh nghiệp đối tác',exact:true}).click();await expect(nav(page).locator('.workspace-nav-children .workspace-nav-item')).toHaveText(['Khám phá đối tác','Danh bạ đối tác','Đề nghị kết nối','Xác minh doanh nghiệp','Duyệt hợp tác']);
  await nav(page).getByRole('button',{name:'Đợt thực tập',exact:true}).click();for(const name of ['Phân công thực tập','Đánh giá thực tập','Tiếp nhận thực tập'])await expect(nav(page).getByRole('button',{name,exact:true})).toBeVisible();
  await expect(nav(page).getByRole('button',{name:'Theo dõi hồ sơ thực tập',exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Phân công thực tập',exact:true}).click();await expect(page.getByLabel('Phạm vi cấp quyền',{exact:true}).locator('option')).toHaveCount(2);
@@ -90,7 +131,7 @@ test('school retains all authorized groups and personal workflow entry points',a
  await nav(page).getByRole('button',{name:'Quản lý thực tập',exact:true}).click();await expect(page.getByRole('button',{name:'Theo dõi hồ sơ thực tập',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Theo dõi hồ sơ thực tập',exact:true}).click();await expect(page).toHaveURL(/\/school\/internship-cases$/);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();await expect(page.getByRole('region',{name:'Chuyển vai trò làm việc',exact:true})).toHaveCount(0);
- const menu=page.locator('.role-menu-popover');await expect(menu.getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await menu.getByRole('button',{name:'Tài khoản của tôi',exact:true}).click();
+ const menu=page.locator('.role-menu-popover');await expect(menu.getByRole('button',{name:'Tài khoản của tôi',exact:true})).toBeVisible();await expect(menu.getByRole('button',{name:'Đăng xuất',exact:true})).toBeVisible();await menu.getByRole('button',{name:'Tài khoản của tôi',exact:true}).click();
  const personal=page.locator('.account-personal-links');await expect(personal).not.toHaveAttribute('open');await personal.locator('summary').click();await expect(personal.getByRole('button')).toHaveCount(4);
  await personal.getByRole('button',{name:'Hồ sơ đăng ký tổ chức',exact:true}).click();await expect(page).toHaveURL(/\/onboarding$/);
  expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
@@ -118,8 +159,8 @@ test('delegated scope lookup failure blocks the school links until a successful 
  f.data.capabilityError=false;await page.getByRole('button',{name:'Tải lại phạm vi',exact:true}).click();await ready(page);
  await expect(nav(page).getByRole('button',{name:'Danh sách và kích hoạt',exact:true})).toBeEnabled();expect(f.errors).toEqual([]);
 });
-test('student retains profile, opportunities, internship, discovery and catalogue',async({page})=>{
- const f=await fixture(page,{grants:[studentGrant]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(7);
+test('student keeps four primary groups and personal workflows in account',async({page})=>{
+ const f=await fixture(page,{grants:[studentGrant]});await page.goto('/tai-khoan');await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(4);
  await expect(nav(page)).not.toContainText('Vận hành tổ chức');await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
  await expect(page.locator('.role-menu-popover').getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.keyboard.press('Escape');
  const personal=page.locator('.account-personal-links');await expect(personal).not.toHaveAttribute('open');await personal.locator('summary').click();await expect(personal.getByRole('button')).toHaveCount(4);
@@ -152,9 +193,9 @@ test('student case screen rejects an unexpected owner and mobile keeps the same 
  await page.screenshot({path:resolve(captures,'STUDENT_MY_INTERNSHIP_MOBILE.png'),fullPage:true});expect(f.errors).toEqual([]);
 });
 
-test('student discovery remains contextual and personal invitations keep direct access',async({page})=>{
- const f=await fixture(page,{grants:[studentGrant]});await page.goto('/co-hoi');await ready(page);await nav(page).getByRole('button',{name:'Đối tác và hợp tác',exact:true}).click();
- await expect(page.getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await page.getByRole('button',{name:'Khám phá đối tác',exact:true}).click();await expect(page).toHaveURL(/\/partners\/discovery$/);
+test('student discovery and personal invitation URLs remain accessible outside the sidebar',async({page})=>{
+ const f=await fixture(page,{grants:[studentGrant]});await page.goto('/co-hoi');await ready(page);await expect(nav(page).getByRole('button',{name:'Đối tác và hợp tác',exact:true})).toHaveCount(0);
+ await page.goto('/partners/discovery');await expect(page).toHaveURL(/\/partners\/discovery$/);
  await page.goto('/onboarding/member-invitations');await expect(page.locator('h1')).toHaveText('Lời mời thành viên');
  await page.goto('/loi-moi');await expect(page.getByRole('tab',{name:/Lời mời và chia sẻ hồ sơ/})).toBeVisible();expect(f.errors).toEqual([]);
 });
@@ -182,9 +223,9 @@ test('Mentor sees assigned groups and does not see HR cohort/mentor management s
 });
 test('Admin gets administrative groups without school/enterprise workflows',async({page})=>{
  const f=await fixture(page,{grants:[adminGrant]});await page.goto('/tai-khoan');await ready(page);
- await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);await expect(nav(page)).not.toContainText('Phân công thực tập');await expect(nav(page)).not.toContainText('Sinh viên');
- await expect(nav(page).getByRole('button',{name:'Danh mục kỹ năng',exact:true})).toBeVisible();
- await nav(page).getByRole('button',{name:'Nhật ký và thống kê',exact:true}).click();await expect(nav(page).getByRole('button',{name:'Thống kê Matching',exact:true})).toBeVisible();await nav(page).getByRole('button',{name:'Nhật ký hệ thống',exact:true}).click();await expect(page).toHaveURL(/\/admin\/audit$/);
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(5);await expect(nav(page)).not.toContainText('Phân công thực tập');await expect(nav(page)).not.toContainText('Sinh viên');
+ for(const name of ['Danh mục kỹ năng','Thống kê Matching','Tuyển chọn','Freelance','Khám phá đối tác'])await expect(nav(page).getByRole('button',{name,exact:true})).toHaveCount(0);
+ await nav(page).getByRole('button',{name:'Nhật ký hệ thống',exact:true}).click();await expect(page).toHaveURL(/\/admin\/audit$/);await expect(page.getByRole('navigation',{name:'Nhật ký và thống kê'}).getByRole('button',{name:'Thống kê Matching',exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Tổng quan quản trị',exact:true}).click();await expect(page.locator('.admin-shortcuts')).not.toContainText('Danh mục kỹ năng');
  expect(f.errors).toEqual([]);await page.getByRole('button',{name:/Mở menu tài khoản/}).click();await expect(page.getByRole('region',{name:'Chuyển vai trò làm việc',exact:true})).toHaveCount(0);
  const menu=page.locator('.role-menu-popover');await expect(menu.getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.screenshot({path:resolve(captures,'ADMIN_DESKTOP.png')});
@@ -207,8 +248,8 @@ test('mixed role selection updates route and the inner evaluation mode',async({p
  await chooseRole(page,'Quản trị hệ thống');await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
  await expect(page.getByRole('region',{name:'Chuyển vai trò làm việc',exact:true}).getByRole('button')).toHaveCount(4);
  await expect(page.locator('.role-menu-popover').getByRole('button',{name:'Hồ sơ đăng ký tổ chức',exact:true})).toBeVisible();await page.keyboard.press('Escape');
- await chooseRole(page,'Doanh nghiệp');await expect(page).toHaveURL(/\/enterprise\/overview/);
- await page.getByRole('button',{name:/Mở menu tài khoản/}).click();await expect(page.locator('.role-menu-popover').getByRole('button',{name:'Hồ sơ đăng ký tổ chức',exact:true})).toBeVisible();
+ await chooseRole(page,'Doanh nghiệp');await expect(page).toHaveURL(/\/workspace\/internship\/overview/);
+ await page.getByRole('button',{name:/Mở menu tài khoản/}).click();await page.locator('.role-menu-popover summary').filter({hasText:'Lời mời và đăng ký'}).click();await expect(page.locator('.role-menu-popover').getByRole('button',{name:'Hồ sơ đăng ký tổ chức',exact:true})).toBeVisible();
 });
 
 test('enterprise representative without HR keeps business workflows and contextual reports',async({page})=>{
@@ -220,24 +261,23 @@ test('enterprise representative without HR keeps business workflows and contextu
  for(const label of ['Ứng viên đề xuất','Tiếp nhận thực tập'])await expect(nav(page).getByRole('button',{name:label,exact:true})).toBeVisible();
  await nav(page).getByRole('button',{name:'Đối tác và hợp tác',exact:true}).click();
  await expect(nav(page).getByRole('button',{name:'Xác minh theo trường',exact:true})).toBeVisible();
- await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toBeVisible();
+ await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true})).toHaveCount(0);
  const statistics = '/enterprise/statistics?'+new URLSearchParams({o:compactFixtureId(enterprise),s:compactFixtureId(school),t:compactFixtureId(term)});
  await page.goto(statistics);
- await expect(page.getByRole('heading', { name: 'Thống kê bảo mật', level: 1, exact: true })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Thống kê ứng viên', level: 1, exact: true })).toBeVisible();
  await expect(page).toHaveURL(statistics);
  await page.goBack();await expect(page).toHaveURL(/\/enterprise\/demands\?/);
  await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const menu=page.locator('.role-menu-popover');
  await expect(menu.getByRole('button')).toContainText(['Tài khoản của tôi','Đăng xuất']);await page.screenshot({path:resolve(captures,'ENTERPRISE_REPRESENTATIVE.png')});
  await menu.getByRole('button',{name:'Tài khoản của tôi',exact:true}).click();const links=page.locator('.account-personal-links');
  await expect(links).not.toHaveAttribute('open');await links.locator('summary').click();await expect(links.getByRole('button')).toHaveCount(4);
- await nav(page).getByRole('button',{name:'Đối tác và hợp tác',exact:true}).click();await nav(page).getByRole('button',{name:'Yêu cầu xem xét',exact:true}).click();await expect(page).toHaveURL(/\/partners\/review-cases$/);
+ await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const supportMenu=page.locator('.role-menu-popover');await supportMenu.locator('summary').filter({hasText:'Tiện ích và hỗ trợ'}).click();await supportMenu.getByRole('button',{name:'Yêu cầu xem xét',exact:true}).click();await expect(page).toHaveURL(/\/partners\/review-cases$/);
  expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
 });
 
 test('enterprise staff without mandate keeps discovery but cannot see organization management',async({page})=>{
  const f=await fixture(page,{grants:[enterpriseGrant]});await page.goto('/enterprise/overview');await ready(page);
- await nav(page).getByRole('button',{name:'Tổ chức và phân quyền',exact:true}).click();
-  await expect(nav(page).getByRole('button',{name:'Vận hành tổ chức',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const orgMenu=page.locator('.role-menu-popover');await orgMenu.locator('summary').filter({hasText:'Tổ chức và phân quyền'}).click();await expect(orgMenu.getByRole('button',{name:'Vận hành tổ chức',exact:true})).toHaveCount(0);await page.keyboard.press('Escape');
  await nav(page).getByRole('button',{name:'Đối tác và hợp tác',exact:true}).click();
  await expect(nav(page).getByRole('button',{name:'Khám phá đối tác',exact:true})).toBeVisible();
  await expect(nav(page)).not.toContainText('Danh bạ đối tác');expect(f.errors).toEqual([]);
@@ -255,7 +295,7 @@ test('enterprise directory exposes discovery contextually and the mobile account
 test('menu navigation keeps portal scope, drops detail IDs and Back restores deep link',async({page})=>{
  await fixture(page,{grants:[schoolGrant]});const initial='/school/proposals?orgId='+school+'&termId='+term+'&recordId=old&cooperationId=coop';await page.goto(initial);await ready(page);
  await nav(page).getByRole('button',{name:'Sinh viên',exact:true}).click();await nav(page).getByRole('button',{name:'Danh sách và kích hoạt',exact:true}).click();await expect(page).toHaveURL('/school/students?'+new URLSearchParams({o:compactFixtureId(school),t:compactFixtureId(term)}));
- await page.goBack();await expect(page).toHaveURL(new RegExp('recordId=old'));await page.reload();await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(8);
+ await page.goBack();await expect(page).toHaveURL(new RegExp('recordId=old'));await page.reload();await ready(page);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveCount(6);
 });
 test('scope API failure is an error with retry, not an empty-permissions result',async({page})=>{
  const f=await fixture(page,{grants:[schoolGrant],mandates:[mandate('SCHOOL_PRIMARY',school)],mandateError:true});await page.goto('/partners/directory');await ready(page);
@@ -314,7 +354,7 @@ test('the active screening item keeps its highlight away from the pointer', asyn
  await page.goto('/tuyen-chon');
  await ready(page);
  const active = nav(page).getByRole('button', { name: 'Tuyển chọn', exact: true });
- const sibling = nav(page).getByRole('button', { name: 'Freelance', exact: true });
+ const sibling = nav(page).getByRole('button', { name: 'Nhu cầu thực tập', exact: true });
  const activeBackground = 'rgb(19, 123, 108)';
  await expect(active).toHaveAttribute('aria-current', 'page');
  await expect(active).toHaveCSS('background-color', activeBackground);
@@ -327,6 +367,289 @@ test('the active screening item keeps its highlight away from the pointer', asyn
 
 for(const role of [schoolGrant,enterpriseGrant,studentGrant,adminGrant])test('desktop account menu exposes personal workflows for '+role.role,async({page})=>{
  const f=await fixture(page,{grants:[role]});await page.goto('/tai-khoan');await ready(page);await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
- const menu=page.locator('.role-menu-popover');for(const name of ['Hồ sơ đăng ký tổ chức','Đề nghị đại diện','Lời mời thành viên','Lời mời hướng dẫn'])await expect(menu.getByRole('button',{name,exact:true})).toBeVisible();
+ if(['SCHOOL_STAFF','ENTERPRISE'].includes(role.role))await page.locator('.role-menu-popover summary').filter({hasText:'Lời mời và đăng ký'}).click();
+ const menu=page.locator('.role-menu-popover');if(role.role==='STUDENT'){await page.keyboard.press('Escape');const links=page.locator('.account-personal-links');await links.locator('summary').click();await links.getByRole('button',{name:'Lời mời hướng dẫn',exact:true}).click();await expect(page).toHaveURL(/\/workspace\/mentor-invitations$/);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);return;}for(const name of ['Hồ sơ đăng ký tổ chức','Đề nghị đại diện','Lời mời thành viên','Lời mời hướng dẫn'])await expect(menu.getByRole('button',{name,exact:true})).toBeVisible();
  await menu.getByRole('button',{name:'Lời mời hướng dẫn',exact:true}).click();await expect(page).toHaveURL(/\/workspace\/mentor-invitations$/);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('school internship steps run from matching through final evaluation',async({page})=>{
+ const f=await fixture(page,{grants:[schoolGrant],mandates:[mandate('SCHOOL_PRIMARY',school)]});
+ await page.goto('/school/matching?orgId='+school+'&termId='+term);await ready(page);
+ await expect(nav(page).locator('.workspace-nav-children .workspace-nav-item')).toHaveText(['Đối chiếu hồ sơ','Đề xuất sinh viên','Tiếp nhận thực tập','Phân công thực tập','Quản lý thực tập','Theo dõi hồ sơ thực tập','Đánh giá thực tập']);
+ await nav(page).getByRole('button',{name:'Đề xuất sinh viên',exact:true}).click();await expect(page).toHaveURL(/\/school\/proposals\?/);
+ const scope=new URL(page.url()).searchParams;expect(scope.get('o')).toBe(compactFixtureId(school));expect(scope.get('t')).toBe(compactFixtureId(term));
+ await page.goBack();await expect(nav(page).getByRole('button',{name:'Đối chiếu hồ sơ',exact:true})).toHaveAttribute('aria-current','page');
+ await page.reload();await expect(nav(page).getByRole('button',{name:'Đối chiếu hồ sơ',exact:true})).toHaveAttribute('aria-current','page');
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+
+for(const width of [1440,768,390,320])test('school right menu keeps every moved function reachable by keyboard at '+width,async({page})=>{
+ const f=await fixture(page,{grants:[schoolGrant],mandates:[mandate('SCHOOL_PRIMARY',school)]});await page.setViewportSize({width,height:900});
+ await page.goto('/school/overview');await ready(page);await page.getByRole('button',{name:/Mở menu tài khoản/}).click();
+ const menu=page.locator('.role-menu-popover');
+ const sections=[
+  ['Tổ chức và phân quyền',['Vận hành tổ chức','Hồ sơ tổ chức của tôi','Phân công quyền cán bộ','Quản lý quyền và phân công']],
+  ['Lời mời và đăng ký',['Đề nghị đại diện','Lời mời thành viên','Hồ sơ đăng ký tổ chức','Lời mời hướng dẫn']],
+  ['Tiện ích và hỗ trợ',['Danh mục kỹ năng','Yêu cầu xem xét']],
+ ] as const;
+ for(const [label,names] of sections){
+  const summary=menu.locator('summary').filter({hasText:label});await summary.focus();await page.keyboard.press('Enter');
+  for(const name of names){const button=menu.getByRole('button',{name,exact:true});await expect(button).toHaveCount(1);await button.scrollIntoViewIfNeeded();await expect(button).toBeVisible();}
+ }
+ await menu.getByRole('button',{name:'Đăng xuất',exact:true}).scrollIntoViewIfNeeded();await expect(menu.getByRole('button',{name:'Đăng xuất',exact:true})).toBeVisible();
+ const box=await menu.boundingBox();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width+1);expect(box!.y+box!.height).toBeLessThanOrEqual(901);
+ await page.screenshot({path:resolve(captures,'SCHOOL_ACCOUNT_'+width+'.png')});await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toBeFocused();
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+
+test('representative layout has four groups and confirmed missing assignment is an explanation on overview',async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});await page.goto('/enterprise/overview');await ready(page);
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Tổng quan','Đối tác và hợp tác','Nhu cầu và tuyển chọn','Thực tập']);
+ await expect(page.getByRole('region',{name:'Phân công thực tập',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:/Không gian thực tập/})).toHaveCount(0);
+ const menu=await enterpriseMenuSection(page,'Tổ chức và phân quyền');
+ for(const name of ['Quản lý quyền và phân công','Hồ sơ tổ chức của tôi','Vận hành tổ chức','Phân công thực tập'])await expect(menu.getByRole('button',{name,exact:true})).toBeVisible();
+ await page.keyboard.press('Escape');expect(f.mutations).toEqual([]);expect(f.errors).toEqual([]);
+});
+test('HR layout keeps scope, one overview, recruitment and result visibility entry',async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],assignments:[assignment()],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});await page.goto('/workspace/internship/overview');await ready(page);
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Tổng quan HR','Tuyển chọn','Thực tập']);
+ await nav(page).getByRole('button',{name:'Thực tập',exact:true}).click();await expect(nav(page).locator('.workspace-nav-children .workspace-nav-item')).toHaveText(['Ứng viên đề xuất','Tiếp nhận thực tập','Quản lý thực tập','Quyền hiển thị kết quả','Lời mời Mentor đã gửi']);
+ await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue(assignment().id);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('Mentor layout retains existing operations and evaluation while HR business routes stay out of sidebar',async({page})=>{
+ const grants=[{...enterpriseGrant,permissions:[...enterpriseGrant.permissions,'internship:enterprise:evaluate']}];
+ const f=await fixture(page,{grants,assignments:[assignment('MENTOR')],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});await page.goto('/workspace/internship/overview');await ready(page);
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Nhóm được giao','Freelance','Theo dõi thực tập','Đánh giá thực tập']);
+ for(const name of ['Ứng viên đề xuất','Tiếp nhận thực tập','Tuyển chọn','Người hướng dẫn'])await expect(nav(page).getByRole('button',{name,exact:true})).toHaveCount(0);
+ const menu=await enterpriseMenuSection(page,'Chức năng khác được cấp quyền');await expect(menu.getByRole('button',{name:'Tuyển chọn',exact:true})).toBeVisible();expect(f.mutations).toEqual([]);expect(f.errors).toEqual([]);
+});
+test('portal switch from HR respects unsaved guard before changing working context',async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],assignments:[assignment()],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});await page.goto('/workspace/internship/overview');await ready(page);
+ await expect(nav(page).getByRole('button',{name:'Tổng quan HR',exact:true})).toBeVisible();
+ await page.evaluate(()=>{const guard=(event:Event)=>event.preventDefault();(window as unknown as {enterpriseGuard:(e:Event)=>void}).enterpriseGuard=guard;window.addEventListener('demand-before-leave',guard);});
+ let menu=await enterpriseMenuSection(page,'Chức năng khác được cấp quyền');await menu.getByRole('button',{name:'Khu vực doanh nghiệp',exact:true}).click();
+ await expect(page).toHaveURL(/\/workspace\/internship\/overview$/);await expect(nav(page).getByRole('button',{name:'Tổng quan HR',exact:true})).toBeVisible();
+ await page.evaluate(()=>window.removeEventListener('demand-before-leave',(window as unknown as {enterpriseGuard:(e:Event)=>void}).enterpriseGuard));
+ menu=await enterpriseMenuSection(page,'Chức năng khác được cấp quyền');await menu.getByRole('button',{name:'Khu vực doanh nghiệp',exact:true}).click();
+ await expect(page).toHaveURL(/\/enterprise\/overview$/);await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Tổng quan','Đối tác và hợp tác','Nhu cầu và tuyển chọn','Thực tập']);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('expired assignment does not become HR from role permissions',async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],assignments:[assignment('HR','2020-01-01T00:00:00Z')]});await page.goto('/enterprise/overview');await ready(page);
+ await expect(page.getByRole('region',{name:'Phân công thực tập',exact:true})).toBeVisible();await expect(nav(page).getByRole('button',{name:'Tổng quan HR',exact:true})).toHaveCount(0);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('assignment load failure remains an error and never becomes no assignment notice',async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],assignmentError:true});await page.goto('/enterprise/overview');await ready(page);
+ await expect(page.locator('.navigation-scope-status [role="alert"]')).toBeVisible();await expect(page.getByRole('region',{name:'Phân công thực tập',exact:true})).toHaveCount(0);
+ await nav(page).getByRole('button',{name:'Thực tập',exact:true}).click();await expect(nav(page).getByRole('button',{name:/Không gian thực tập/})).toBeDisabled();expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('assignment loading remains loading and multiple assignments require explicit choice',async({page})=>{
+ let release!:()=>void;const pending=new Promise<void>(resolve=>{release=resolve;});const f=await fixture(page,{grants:[enterpriseGrant],assignments:[assignment(),assignment('MENTOR')],holdAssignments:pending});await page.goto('/enterprise/overview');await expect(nav(page)).toBeAttached();await expect(page.locator('.navigation-scope-status')).toContainText('Đang kiểm tra');
+ await expect(page.getByRole('region',{name:'Phân công thực tập',exact:true})).toHaveCount(0);await expect(nav(page).getByRole('button',{name:'Tổng quan HR',exact:true})).toHaveCount(0);
+ release();await ready(page);await expect(page).toHaveURL(/\/workspace\/internship\/overview$/);await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toBeEnabled();await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue('');
+ await page.getByLabel('Phân công đang làm việc',{exact:true}).selectOption(assignment('MENTOR').id);await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toBeVisible();expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('mixed HR and Mentor account carries validated working selection into tracking and evaluation',async({page})=>{
+ const grant={...enterpriseGrant,permissions:[...enterpriseGrant.permissions,'internship:enterprise:evaluate','t3:grade_visibility:manage']};
+ const f=await fixture(page,{grants:[grant],assignments:[assignment(),assignment('MENTOR')]});await page.goto('/workspace/internship/overview');await ready(page);
+ await page.getByLabel('Phân công đang làm việc',{exact:true}).selectOption(assignment('MENTOR').id);await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toBeVisible();
+ await nav(page).getByRole('button',{name:'Theo dõi thực tập',exact:true}).click();await expect(page.getByLabel('Phân công quản lý thực tập',{exact:true})).toHaveValue(assignment('MENTOR').id);
+ await expect(page.getByRole('heading',{name:'Tiến độ thực tập',exact:true})).toBeVisible();
+ await nav(page).getByRole('button',{name:'Đánh giá thực tập',exact:true}).click();await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue(assignment('MENTOR').id);expect(f.mutations).toEqual([]);expect(f.errors).toEqual([]);
+});
+test('tracking revalidates an inherited assignment and rejects another owner',async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],assignments:[assignment('MENTOR')]});await page.goto('/workspace/internship/overview');await ready(page);await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toBeVisible();
+ f.data.assignments=[{...assignment('MENTOR'),userId:'different-synthetic-viewer'}];
+ await nav(page).getByRole('button',{name:'Theo dõi thực tập',exact:true}).click();await expect(page.getByLabel('Phân công quản lý thực tập',{exact:true})).toHaveValue('');await expect(page.locator('.operations-dashboard')).toHaveCount(0);expect(f.mutations).toEqual([]);expect(f.errors).toEqual([]);
+});
+test('evaluation does not silently fall back to HR when inherited Mentor is no longer authorized',async({page})=>{
+ const grant={...enterpriseGrant,permissions:[...enterpriseGrant.permissions,'internship:enterprise:evaluate','t3:grade_visibility:manage']};
+ const f=await fixture(page,{grants:[grant],assignments:[assignment('MENTOR')]});await page.goto('/workspace/internship/overview');await ready(page);await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toBeVisible();
+ f.data.navigationAssignments=[assignment('MENTOR')];
+ f.data.assignments=[assignment(),{...assignment('MENTOR'),userId:'different-synthetic-viewer'}];
+ await nav(page).getByRole('button',{name:'Đánh giá thực tập',exact:true}).click();await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');await expect(page.getByText('Cấu hình hiển thị kết quả',{exact:true})).toHaveCount(0);expect(f.mutations).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('assignment sync: evaluation selects a working Mentor before visiting the workspace',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});await page.goto('/workspace/evaluations');await ready(page);
+ const select=page.getByLabel('Phân công đánh giá',{exact:true});await expect(select.locator('option')).toHaveCount(3);await expect(select).toHaveValue('');
+ await select.selectOption(mentorA.id);await mentorLayout(page);
+ expect(await page.evaluate(key=>sessionStorage.getItem(key),'utbridora-internship:'+viewer)).toBe(mentorA.id);
+ await nav(page).getByRole('button',{name:'Theo dõi thực tập',exact:true}).click();await expect(page.getByLabel('Phân công quản lý thực tập',{exact:true})).toHaveValue(mentorA.id);
+ await nav(page).getByRole('button',{name:'Nhóm được giao',exact:true}).click();await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue(mentorA.id);await mentorLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+
+test('assignment sync: tracking changes propagate to evaluation and survive reload and Back',async({page})=>{
+ await rememberAssignment(page,mentorA.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});await page.goto('/workspace/operations');await ready(page);
+ const select=page.getByLabel('Phân công quản lý thực tập',{exact:true});await expect(select).toHaveValue(mentorA.id);await select.selectOption(mentorB.id);await mentorLayout(page);
+ await nav(page).getByRole('button',{name:'Đánh giá thực tập',exact:true}).click();await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue(mentorB.id);
+ await page.reload();await ready(page);await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue(mentorB.id);await mentorLayout(page);
+ await page.goBack();await expect(page.getByLabel('Phân công quản lý thực tập',{exact:true})).toHaveValue(mentorB.id);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('assignment sync: an older remembered workspace cannot override the newly selected evaluation group',async({page})=>{
+ await rememberAssignment(page,mentorB.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});await page.goto('/workspace/evaluations');await ready(page);
+ await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue(mentorB.id);await page.getByLabel('Phân công đánh giá',{exact:true}).selectOption(mentorA.id);await mentorLayout(page);
+ // Recreate an old workspace preference, while the active shell selection remains A.
+ await page.evaluate(({owner,id})=>sessionStorage.setItem('utbridora-internship:'+owner,id),{owner:viewer,id:mentorB.id});
+ const contexts:string[]=[];page.on('request',r=>{if(new URL(r.url()).pathname==='/api/v1/t3/cohorts')contexts.push(r.headers()['x-context-assignment-id']);});
+ await nav(page).getByRole('button',{name:'Nhóm được giao',exact:true}).click();await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue(mentorA.id);
+ await expect.poll(()=>contexts.length).toBeGreaterThan(0);expect(contexts.every(id=>id===mentorA.id)).toBe(true);await mentorLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+for(const module of ['evaluation','tracking','workspace'] as const)test('assignment sync: unsaved guard blocks scope changes in '+module,async({page})=>{
+ await rememberAssignment(page,mentorA.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});
+ await page.goto(module==='evaluation'?'/workspace/evaluations':module==='tracking'?'/workspace/operations':'/workspace/internship/overview');await ready(page);await mentorLayout(page);
+ const select=page.getByLabel(module==='evaluation'?'Phân công đánh giá':module==='tracking'?'Phân công quản lý thực tập':'Phân công đang làm việc',{exact:true});await expect(select).toHaveValue(mentorA.id);
+ await page.evaluate(()=>{const guard=(event:Event)=>event.preventDefault();(window as unknown as {assignmentGuard:(event:Event)=>void}).assignmentGuard=guard;window.addEventListener('demand-before-leave',guard);});
+ await select.selectOption(mentorB.id);await expect(select).toHaveValue(mentorA.id);expect(await page.evaluate(key=>sessionStorage.getItem(key),'utbridora-internship:'+viewer)).toBe(mentorA.id);
+ await page.evaluate(()=>window.removeEventListener('demand-before-leave',(window as unknown as {assignmentGuard:(event:Event)=>void}).assignmentGuard));
+ await select.selectOption(mentorB.id);await expect(select).toHaveValue(mentorB.id);await mentorLayout(page);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('assignment sync: overview school and term filters retain Mentor identity and explain the other scope',async({page})=>{
+ await rememberAssignment(page,mentorA.id);const otherSchool='cccccccc-cccc-4ccc-8ccc-cccccccccccc',otherTerm='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});await page.goto('/enterprise/overview?o='+compactFixtureId(enterprise)+'&s='+compactFixtureId(otherSchool)+'&t='+compactFixtureId(otherTerm));await ready(page);
+ await mentorLayout(page);const notice=page.getByRole('region',{name:'Phân công và bộ lọc tổng quan',exact:true});await expect(notice).toContainText('Bộ lọc này chỉ thay đổi số liệu tổng quan');
+ expect(new URL(page.url()).searchParams.get('s')).toBe(compactFixtureId(otherSchool));await notice.getByRole('button',{name:'Về Nhóm được giao',exact:true}).click();
+ await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue(mentorA.id);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('assignment sync: a different company never inherits the remembered Mentor profile',async({page})=>{
+ await rememberAssignment(page,mentorA.id);const otherOrg='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+ const f=await fixture(page,{grants:[mentorGrant,{...enterpriseGrant,organizationId:otherOrg}],assignments:[mentorA]});await page.goto('/enterprise/overview?o='+compactFixtureId(otherOrg));await ready(page);
+ await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).not.toContainText('Mentor');await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toHaveCount(0);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+for(const invalid of ['expired','other-owner','unknown'] as const)test('assignment sync: invalid remembered '+invalid+' does not select another assignment',async({page})=>{
+ const invalidId=invalid==='unknown'?'ffffffff-ffff-4fff-8fff-ffffffffffff':mentorB.id;
+ await rememberAssignment(page,invalidId);const stale=invalid==='expired'?{...mentorB,validUntil:'2020-01-01T00:00:00Z'}:{...mentorB,userId:'foreign-user'};
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,stale]});await page.goto('/workspace/evaluations');await ready(page);
+ await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText('Mentor');
+ await page.getByLabel('Phân công đánh giá',{exact:true}).selectOption(mentorA.id);await mentorLayout(page);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('assignment sync: another viewer preference is ignored and delayed authority does not choose a random group',async({page})=>{
+ await rememberAssignment(page,mentorA.id,'another-viewer');let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB],holdAssignments:held});await page.goto('/workspace/evaluations');await expect(page.locator('.navigation-scope-status')).toContainText('Đang kiểm tra');
+ release();await ready(page);await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');
+ await page.getByLabel('Phân công đánh giá',{exact:true}).selectOption(mentorB.id);await mentorLayout(page);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('assignment sync: case-only evaluation never establishes a whole-group workspace',async({page})=>{
+ const caseOnly={...mentorA,scope:{...mentorA.scope,caseId:studentCase.caseId}};const f=await fixture(page,{grants:[mentorGrant],assignments:[caseOnly]});await page.goto('/workspace/evaluations');await ready(page);
+ const select=page.getByLabel('Phân công đánh giá',{exact:true});await expect(select).toHaveValue('');await select.selectOption(caseOnly.id);await expect(select).toHaveValue(caseOnly.id);
+ await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).not.toContainText('Mentor');await expect(nav(page).getByRole('button',{name:'Nhóm được giao',exact:true})).toHaveCount(0);
+ expect(await page.evaluate(key=>sessionStorage.getItem(key),'utbridora-internship:'+viewer)).toBeNull();expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+for(const profile of ['REPRESENTATIVE','HR','MENTOR'] as const)for(const width of [1440,768,390,320])test('enterprise account sections preserve navigation and keyboard '+profile+' '+width,async({page})=>{
+ const f=await fixture(page,{grants:[enterpriseGrant],assignments:profile==='REPRESENTATIVE'?[]:[assignment(profile)],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});await page.setViewportSize({width,height:900});await page.goto('/tai-khoan');await ready(page);
+ const expected=profile==='HR'?['Tổng quan HR','Tuyển chọn','Thực tập']:profile==='MENTOR'?['Nhóm được giao','Freelance','Theo dõi thực tập','Đánh giá thực tập']:['Tổng quan','Đối tác và hợp tác','Nhu cầu và tuyển chọn','Thực tập'];
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(expected);await page.getByRole('button',{name:/Mở menu tài khoản/}).click();const menu=page.locator('.role-menu-popover');
+ for(const [label,names]of [
+  ['Tổ chức và phân quyền',['Quản lý quyền và phân công','Hồ sơ tổ chức của tôi','Vận hành tổ chức','Phân công thực tập']],
+  ['Lời mời và đăng ký',['Đề nghị đại diện','Lời mời thành viên','Hồ sơ đăng ký tổ chức','Lời mời hướng dẫn']],
+  ['Tiện ích và hỗ trợ',['Danh mục kỹ năng','Yêu cầu xem xét']],
+ ] as const){const summary=menu.locator('summary').filter({hasText:label});await summary.focus();await page.keyboard.press('Enter');for(const name of names){const item=menu.getByRole('button',{name,exact:true});await expect(item).toHaveCount(1);await item.scrollIntoViewIfNeeded();await expect(item).toBeVisible();}}
+ await menu.getByRole('button',{name:'Đăng xuất',exact:true}).scrollIntoViewIfNeeded();const bounds=await menu.boundingBox();expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width+1);expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(901);
+ await page.screenshot({path:resolve(captures,profile+'_ACCOUNT_'+width+'.png')});await page.keyboard.press('Escape');await expect(menu).toHaveCount(0);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toBeFocused();expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+
+const hrA=assignment('HR');
+async function expandHRInternship(page:Page){const group=nav(page).getByRole('button',{name:'Thực tập',exact:true});if(await group.getAttribute('aria-expanded')!=='true')await group.click();}
+const hrB={...hrA,id:'abababab-abab-4bab-8bab-abababababab',scope:{...hrA.scope,schoolOrgId:'cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd'}};
+async function hrLayout(page:Page){
+ await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Tổng quan HR','Tuyển chọn','Thực tập']);
+ await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText('HR');
+}
+test('assignment sync HR: evaluation selects and shares the chosen HR school with tracking and overview',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[hrA,hrB]});await page.goto('/workspace/evaluations');await ready(page);
+ const select=page.getByLabel('Phân công đánh giá',{exact:true});await expect(select.locator('option')).toHaveCount(3);await expect(select).toHaveValue('');
+ await select.selectOption(hrB.id);await hrLayout(page);await expandHRInternship(page);await nav(page).getByRole('button',{name:'Quản lý thực tập',exact:true}).click();
+ const tracking=page.getByLabel('Phân công quản lý thực tập',{exact:true});await expect(tracking).toHaveValue(hrB.id);await tracking.selectOption(hrA.id);await hrLayout(page);
+ await nav(page).getByRole('button',{name:'Tổng quan HR',exact:true}).click();await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue(hrA.id);
+ await page.reload();await ready(page);await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue(hrA.id);await hrLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+test('assignment sync HR: one valid HR initializes evaluation without first visiting overview',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[hrA]});await page.goto('/workspace/evaluations');await ready(page);await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue(hrA.id);await hrLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('assignment sync HR: switching HR and Mentor updates both menus and the next module',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[hrA,mentorA]});await page.goto('/workspace/evaluations');await ready(page);
+ await page.getByLabel('Phân công đánh giá',{exact:true}).selectOption(hrA.id);await hrLayout(page);
+ await page.getByLabel('Phân công đánh giá',{exact:true}).selectOption(mentorA.id);await mentorLayout(page);await nav(page).getByRole('button',{name:'Theo dõi thực tập',exact:true}).click();
+ const tracking=page.getByLabel('Phân công quản lý thực tập',{exact:true});await expect(tracking).toHaveValue(mentorA.id);await tracking.selectOption(hrA.id);await hrLayout(page);
+ await expandHRInternship(page);await nav(page).getByRole('button',{name:'Quyền hiển thị kết quả',exact:true}).click();await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue(hrA.id);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('assignment sync HR: an expired saved HR never falls through to an active Mentor',async({page})=>{
+ await rememberAssignment(page,hrA.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[{...hrA,validUntil:'2020-01-01T00:00:00Z'},mentorA]});await page.goto('/workspace/evaluations');await ready(page);
+ await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText('Mentor');
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+test('assignment sync HR: choosing no assignment remains explicit across reload',async({page})=>{
+ await rememberAssignment(page,hrA.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[hrA,hrB]});await page.goto('/workspace/evaluations');await ready(page);
+ await page.getByLabel('Phân công đánh giá',{exact:true}).selectOption('');await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText('HR');
+ await page.reload();await ready(page);await expect(page.getByLabel('Phân công đánh giá',{exact:true})).toHaveValue('');expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('assignment sync: a stale shell rejects a newly granted group until both authority reads agree',async({page})=>{
+ await rememberAssignment(page,mentorA.id);const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA]});await page.goto('/workspace/internship/overview');await ready(page);await mentorLayout(page);
+ f.data.navigationAssignments=[mentorA];
+ f.data.assignments=[mentorB];await nav(page).getByRole('button',{name:'Theo dõi thực tập',exact:true}).click();
+ const select=page.getByLabel('Phân công quản lý thực tập',{exact:true});await expect(select.locator('option[value="'+mentorB.id+'"]').first()).toBeAttached();await expect(select).toHaveValue('');
+ await select.selectOption(mentorB.id);await expect(select).toHaveValue('');await expect(page.getByRole('alert')).toContainText('chưa chuyển phân công làm việc');
+ expect(await page.evaluate(key=>sessionStorage.getItem(key),'utbridora-internship:'+viewer)).toBe(mentorA.id);
+ delete f.data.navigationAssignments;await page.reload();await ready(page);await expect(select).toHaveValue('');await select.selectOption(mentorB.id);await expect(select).toHaveValue(mentorB.id);await mentorLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+
+for(const kind of ['MENTOR','HR'] as const)test('entry profile: fresh homogeneous '+kind+' opens its selector without selecting a random scope',async({page})=>{
+ const a=assignment(kind),b={...a,id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',scope:{...a.scope,groupId:kind==='MENTOR'?'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb':null,termId:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'}};
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[a,b]});const scoped:string[]=[];
+ page.on('request',r=>{if(/\/t3\/(hr|mentor)\/dashboard|\/t3\/case-directory|\/t3\/cohorts|\/t3\/groups/.test(new URL(r.url()).pathname))scoped.push(new URL(r.url()).pathname);});
+ await page.goto('/enterprise/overview');await ready(page);await expect(page).toHaveURL(/\/workspace\/internship\/overview$/);
+ const select=page.getByLabel('Phân công đang làm việc',{exact:true});await expect(select).toBeEnabled();await expect(select).toHaveValue('');await expect(select.locator('option')).toHaveCount(3);
+ await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText(kind==='MENTOR'?'Mentor':'HR');
+ if(kind==='MENTOR')await mentorLayout(page);else await expect(nav(page).locator('.workspace-nav-toggle')).toHaveText(['Tổng quan HR','Tuyển chọn','Thực tập']);
+ expect(scoped).toEqual([]);await page.screenshot({path:resolve(captures,'FRESH_'+kind+'_SELECTOR.png'),fullPage:true});
+ await select.selectOption(b.id);await expect(select).toHaveValue(b.id);await page.reload();await expect(select).toHaveValue(b.id);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).toContainText(kind==='MENTOR'?'Mentor':'HR');
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+
+test('entry profile: homogeneous Mentor display never turns a pending assignment response into authority',async({page})=>{
+ let release!:()=>void;const held=new Promise<void>(r=>{release=r;});const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB],holdAssignments:held});
+ await page.goto('/enterprise/overview');await expect(page.locator('.navigation-scope-status')).toContainText('Đang kiểm tra');
+ await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).not.toContainText('Mentor');await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveCount(0);
+ release();await ready(page);await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toBeEnabled();await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toHaveValue('');expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+test('entry profile: explicit enterprise portal stays available after reload and workspace selection restores Mentor',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB]});await page.goto('/enterprise/overview');await ready(page);
+ await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toBeEnabled();await page.getByLabel('Phân công đang làm việc',{exact:true}).selectOption(mentorA.id);await mentorLayout(page);
+ const menu=await enterpriseMenuSection(page,'Chức năng khác được cấp quyền');await menu.getByRole('button',{name:'Khu vực doanh nghiệp',exact:true}).click();await expect(page).toHaveURL(/\/enterprise\/overview$/);await page.reload();await ready(page);
+ await expect(page).toHaveURL(/\/enterprise\/overview$/);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).not.toContainText('Mentor');
+ await nav(page).getByRole('button',{name:'Thực tập',exact:true}).click();await nav(page).getByRole('button',{name:/Không gian thực tập/}).click();await expect(page.getByLabel('Phân công đang làm việc',{exact:true})).toBeEnabled();await page.getByLabel('Phân công đang làm việc',{exact:true}).selectOption(mentorB.id);await mentorLayout(page);
+ expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
+});
+
+test('entry profile: a representative with multiple Mentor duties retains enterprise landing until choosing a duty',async({page})=>{
+ const f=await fixture(page,{grants:[mentorGrant],assignments:[mentorA,mentorB],mandates:[mandate('ENTERPRISE_PRIMARY',enterprise)]});await page.goto('/enterprise/overview');await ready(page);
+ await expect(page).toHaveURL(/\/enterprise\/overview$/);await expect(page.getByRole('button',{name:/Mở menu tài khoản/})).not.toContainText('Mentor');await expect(nav(page).getByRole('button',{name:'Tổng quan',exact:true})).toBeVisible();expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);
+});
+
+for(const role of ['SCHOOL','REPRESENTATIVE','HR','MENTOR','STUDENT'] as const)test('Freelance primary entry '+role,async({page})=>{
+ const enterpriseRole=['REPRESENTATIVE','HR','MENTOR'].includes(role),kind=role==='HR'?'HR':'MENTOR';
+ const f=await fixture(page,{grants:[role==='SCHOOL'?schoolGrant:role==='STUDENT'?studentGrant:mentorGrant],assignments:enterpriseRole&&role!=='REPRESENTATIVE'?[assignment(kind)]:[],mandates:role==='REPRESENTATIVE'?[mandate('ENTERPRISE_PRIMARY',enterprise)]:[]});
+ await page.goto(role==='SCHOOL'?'/school/overview':role==='STUDENT'?'/tai-khoan':role==='REPRESENTATIVE'?'/enterprise/overview':'/workspace/internship/overview');await ready(page);
+ const freelance=nav(page).getByRole('button',{name:'Freelance',exact:true});if(!await freelance.isVisible())await nav(page).locator('[aria-controls="workspace-group-opportunities"]').click();
+ await expect(freelance).toBeVisible();await expect(nav(page)).not.toContainText('Thống kê ứng viên');
+ await page.getByRole('button',{name:/Mở menu tài khoản/}).click();await expect(page.locator('.role-menu-popover').getByRole('button',{name:'Freelance',exact:true})).toHaveCount(0);await page.keyboard.press('Escape');
+ await page.screenshot({path:resolve(captures,'FREELANCE_'+role+'.png'),fullPage:true});await freelance.click();await expect(page).toHaveURL(/\/freelance$/);expect(f.errors).toEqual([]);expect(f.mutations).toEqual([]);expect(f.external).toEqual([]);
 });

@@ -1,6 +1,14 @@
+import {useBrowserRouting} from '../../../routing/BrowserRouting';
+import {readRoute} from '../../../routing/routes';
+import {AiDraftPreview, useAiPreview, type AiReviewPreview} from '../AiDraftPreview';
 import {caseStateLabel} from '../displayLabels';
 import { DateInput } from '../../../ui/DateInput';
 import { formatDateDMY, formatDateTimeDMY } from '../../../ui/dateFormat';
+import { academicTermScopeLabel } from '../../../ui/academicTerms';
+import '../../../ui/guide-toggle.css';
+
+// Case choices must stay distinguishable: keep the term code unless a readable term name exists.
+const termChoiceLabel = (code: string) => { const label = academicTermScopeLabel(code); return label === 'Kỳ thực tập' ? code : label; };
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { api } from '../../../api';
 import { Icon } from '../../../components';
@@ -31,6 +39,8 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
   contextId?: string; groupId?: string; caseIds?: string[]; student: boolean; mentor: boolean; denied: () => void;
 }) {
   const focusedCase=useNoticeFocus('case');
+  const browserRoute=useBrowserRouting()?.route||readRoute(location.pathname,location.search,location.hash);
+  const focusedWeek=browserRoute.kind==='workspace'?browserRoute.weekStart:undefined;
   const [caseLabels,setCaseLabels]=useState<Record<string,string>>({});
   const [caseIdentities,setCaseIdentities]=useState<Record<string,StudentIdentity>>({});
   const guided = !student && !!groupId;
@@ -69,7 +79,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     const c = new AbortController(); setMessage(''); setChoicesBusy(true);
     // All pages, independent of board filters. Canonical API still enforces student ownership.
     const read=student?workflowPages<{caseId:string;enterpriseName?:string;schoolName?:string;termCode?:string;state?:string}>('/t3/me/cases',undefined,c.signal).then(rows=>{
-        if(!c.signal.aborted)setCaseLabels(Object.fromEntries(rows.map(row=>[row.caseId,[row.enterpriseName,row.termCode,row.state?caseStateLabel(row.state):null].filter(Boolean).join(' · ')])));
+        if(!c.signal.aborted)setCaseLabels(Object.fromEntries(rows.map(row=>[row.caseId,[row.enterpriseName,row.termCode?termChoiceLabel(row.termCode):null,row.state?caseStateLabel(row.state):null].filter(Boolean).join(' · ')])));
         return rows.filter(row=>!caseIds||caseIds.includes(row.caseId)).map(row=>row.caseId);
       })
       :workflowPages<InternshipTask>('/t3/tasks',undefined,c.signal).then(tasks=>tasks.flatMap(task=>task.assignments.map(a=>a.caseId)));
@@ -202,8 +212,12 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
     )}
 
     {student && (
-      <details className="wr-lookup">
-        <summary>Tìm hồ sơ chưa có nhiệm vụ</summary>
+      <details className="wr-lookup guide-toggle">
+        <summary>
+          <span className="guide-summary-icon" aria-hidden="true"><Icon name="search" size={18} /></span>
+          <span className="guide-summary-text"><strong>Tìm hồ sơ chưa có nhiệm vụ</strong><small>Nhập mã hồ sơ được cấp để mở báo cáo tuần</small></span>
+          <span className="guide-summary-chevron" aria-hidden="true"><Icon name="chevron-down" size={16} /></span>
+        </summary>
         <form onSubmit={event => {
           event.preventDefault();
           if (!sharing && uuidPattern.test(lookup) && canLeaveDemand()) { setLookupId(lookup); setAttempt(n => n + 1); }
@@ -214,7 +228,7 @@ export function WeeklyReports({ contextId, groupId, caseIds, student, mentor, de
       </details>
     )}
 
-    {activeCase && (student ? <StudentWeeklyReports key={activeCase} caseId={activeCase} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} onSharingChange={setSharing} scopeBlocked={lookupBusy||choicesBusy}/> :
+    {activeCase && (student ? <StudentWeeklyReports key={activeCase} caseId={activeCase} initialWeek={focusedCase===activeCase?focusedWeek:undefined} contextId={contextId} denied={denied} reviewerLabel={reviewerLabel} onSharingChange={setSharing} scopeBlocked={lookupBusy||choicesBusy}/> :
       <ReportList
         key={activeCase}
         caseId={activeCase}
@@ -392,7 +406,6 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
   const [revision, setRevision] = useState(''), [refresh, setRefresh] = useState(0), [message, setMessage] = useState(''), [loading, setLoading] = useState(true);
   const [completedWork, setCompletedWork] = useState(''), [difficulties, setDifficulties] = useState(''), [nextPlan, setNextPlan] = useState('');
   const [dirty, setDirty] = useState(false), [comment, setComment] = useState(''), [reason, setReason] = useState('');
-  const [aiReviewBusy, setAiReviewBusy] = useState(false), [aiReviewNote, setAiReviewNote] = useState('');
   const [review, setReview] = useState<ReportReview | null>(null), [reviewError, setReviewError] = useState('');
   const [evidence, setEvidence] = useState<string[]>([]), [upload, setUpload] = useState<File | null>(null), [uploadReset, setUploadReset] = useState(0);
   const command = useWorkflowCommand(contextId, denied);
@@ -430,6 +443,16 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
     !validVersion(current.version) || (listedVersion !== undefined && current.version < listedVersion);
   const blocked = sourceBlocked || sharing;
   const isCurrent = !!view && !!current && !revision && view.revisionNo === current.revisionNo;
+  const ai = useAiPreview<AiReviewPreview>([reportId, caseId, contextId, mentor, blocked, revision, refresh, current?.version, view?.revisionNo, view?.weekStart, view?.state], denied);
+  const generateReview = () => {
+    if (blocked || !mentor || !isCurrent || view?.state !== 'SUBMITTED') return;
+    void ai.generate({comment}, async signal => {
+      const result = await api<AiReviewPreview>('/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft?revisionNo=' + view.revisionNo,
+        {method: 'POST', signal, headers: contextId ? {'X-Context-Assignment-Id': contextId} : {}});
+      if (result.sourceRef !== undefined && (result.sourceRef !== 'report:' + reportId || result.sourceVersion !== view.revisionNo)) throw new Error('Phiên bản gợi ý không còn phù hợp. Hãy tạo lại.');
+      return result;
+    }, result => ({comment:result.comment}));
+  };
   const uploadValid = !!upload && upload.size > 0 && upload.size <= 10 * 1024 * 1024
     && ['application/pdf', 'image/png', 'image/jpeg'].includes(upload.type);
 
@@ -589,25 +612,14 @@ function ReportEditor({ reportId, listedVersion, caseId, studentName, reviewerLa
       {mentor && isCurrent && view.state === 'SUBMITTED' && (
         <form className="t3-mentor-review wr-mentor-form" onSubmit={event => {
           event.preventDefault(); if (current && textWithin(comment, 1, 2000)) command.run('/t3/reports/' + reportId + '/reviews',
-            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); setAiReviewNote(''); done(); });
+            { expectedVersion: current.version, comment: comment.trim() }, () => { setComment(''); ai.cancel(); done(); });
         }}>
           <fieldset disabled={blocked}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
-              <button type="button" className="secondary" disabled={blocked || aiReviewBusy} onClick={() => {
-                setAiReviewBusy(true); setAiReviewNote('');
-                const headers: Record<string, string> = contextId ? { 'X-Context-Assignment-Id': contextId } : {};
-                void api<{ mode: string; comment: string; privacySummary?: string }>(
-                  '/t3/reports/' + encodeURIComponent(reportId) + '/ai-review-draft',
-                  { method: 'POST', headers },
-                ).then(res => {
-                  setComment(res.comment);
-                  setAiReviewNote(res.privacySummary || 'Đã tạo gợi ý nhận xét. Hãy xem lại trước khi gửi.');
-                }).catch(err => setAiReviewNote(workflowError(err)))
-                  .finally(() => setAiReviewBusy(false));
-              }}>{aiReviewBusy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
-              {aiReviewNote && <small role="status" className="wr-muted">{aiReviewNote}</small>}
+              <button type="button" className="secondary" disabled={blocked || ai.session.busy} onClick={generateReview}>{ai.session.busy ? 'Đang soạn gợi ý…' : 'Gợi ý nhận xét'}</button>
             </div>
             <label>Nhận xét báo cáo<textarea required placeholder="Nhập nhận xét chi tiết cho sinh viên…" value={comment} onChange={event => setComment(event.target.value)} /></label>
+            <AiDraftPreview draft={ai} values={{comment}} labels={{comment:'Nhận xét'}} apply={(_,value)=>setComment(value)} regenerate={generateReview} note={ai.session.preview?.result.privacySummary}/>
             <button disabled={!textWithin(comment, 1, 2000)}>Gửi nhận xét báo cáo</button>
           </fieldset>
         </form>

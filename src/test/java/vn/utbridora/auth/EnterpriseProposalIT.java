@@ -94,7 +94,7 @@ class EnterpriseProposalIT {
         var skills=input.required().skills().stream().map(s->new StudentProfileDtos.CanonicalSkillInput(s.skillCode(),5,new java.math.BigDecimal("10"),null)).toList();
         var update=new StudentProfileDtos.ProfileInput(profile.profileVersion(),id(21),old.majorCode(),true,skills,List.of(),true,List.of(new StudentProfileDtos.DateRange(range.startDate().toString(),range.endDate().toString())),old.orientationCodes(),old.subjectCodes(),old.projects(),old.certificates(),old.cvFileId(),old.phone());
         profiles.save(as(6),key(),JSON.writeValueAsString(update));
-        eligibility.decide(as(2),key(),new StudentEligibilityService.EligibilityDecision(id(6),id(21),1L,true,"ELIGIBLE","WEEK3-ELIGIBILITY"));
+        eligibility.decide(as(2),key(),new StudentEligibilityService.EligibilityDecision(id(6),id(21),eligibilityVersion(),true,"ELIGIBLE","WEEK3-ELIGIBILITY"));
         hr=login("hr@example.test");coordinator=login("coordinator@example.test");student=login("student@example.test");school=login("school@example.test");
     }
     @BeforeEach void fixture() {

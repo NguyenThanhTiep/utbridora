@@ -8,9 +8,10 @@ export type FormData = {
 };
 export const skillRow = (skill?: SkillCriterion): SkillRow => ({ id: crypto.randomUUID(), skillCode: skill?.skillCode || '',
   minLevel: skill?.minLevel?.toString() || '', minYearsPractice: skill?.minYearsPractice?.toString() || '' });
-function localDateTime(value: string) {
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+export function localDateTime(value: string) {
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value));
+  const at=(name:string)=>parts.find(p=>p.type===name)?.value||'';
+  return `${at('year')}-${at('month')}-${at('day')}T${at('hour')}:${at('minute')}:${at('second')}`;
 }
 export function initialForm(existing: Demand | null): FormData {
   const data = existing?.data;
@@ -72,7 +73,7 @@ export function demandInput(form: FormData, existing: Demand | null): DemandInpu
   if (!form.academicCatalogVersion.trim() || !form.taxonomyVersion.trim()) throw new Error('Chọn danh mục ngành của trường và danh mục kỹ năng trước khi lưu.');
   return { schoolOrgId: form.schoolOrgId.trim(), termId: form.termId.trim(), title: form.title.trim(), quantity: Number(form.quantity),
     description: form.description.trim(), location: form.location.trim() || null, benefits: form.benefits.trim() || null,
-    deadline: existing && form.deadline === localDateTime(existing.data.deadline) ? existing.data.deadline : new Date(form.deadline).toISOString(),
+    deadline: existing && form.deadline === localDateTime(existing.data.deadline) ? existing.data.deadline : new Date(form.deadline+'+07:00').toISOString(),
     required: { majorCodes: form.majorCodes.split(/[,;]+/).map(code => code.trim()).filter(Boolean), skills: required,
       dateRange: { startDate: form.startDate, endDate: form.endDate } }, preferred,
     academicCatalogVersion: form.academicCatalogVersion.trim(), taxonomyVersion: form.taxonomyVersion.trim() };

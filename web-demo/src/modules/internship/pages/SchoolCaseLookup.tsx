@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError, type Grant } from '../../../api';
 import { Icon, Notice } from '../../../components';
 import { useOrganizationNames } from '../../useOrganizationNames';
@@ -44,7 +45,7 @@ function SchoolDirectory(props:{schoolField:React.ReactNode;schoolId:string;user
   const scope=useMemo<OperationsScope>(()=>({mode:'school',schoolId:props.schoolId,termId:term,userId:props.userId,permissions:props.permissions}),[props.schoolId,term,props.userId,props.permissions]);
   return <><section className="panel stack"><h2>Theo dõi hồ sơ thực tập</h2><div className="case-directory-toolbar">{props.schoolField}<label>Kỳ theo dõi hồ sơ<select value={term} onChange={e=>setTerm(e.target.value)}><option value="">Chọn kỳ thực tập…</option>{terms.map(t=><option key={t.termId} value={t.termId}>{academicTermDisplay(t).name}</option>)}</select></label></div>{error&&<p role="alert">{error}</p>}</section>
     {closed?<p role="alert">Quyền truy cập đã thay đổi. Hãy tải lại trang để xác nhận phạm vi.</p>:term&&<CaseDirectory key={props.userId+':'+props.schoolId+':'+term} scope={scope} denied={()=>setClosed(true)}/>}
-    <details><summary>Tra cứu nâng cao bằng mã hồ sơ</summary><ScopedLookup {...props} schoolField={null}/></details></>;
+    <details className="guide-toggle"><summary><GuideSummary icon="search" title="Tra cứu nâng cao bằng mã hồ sơ" hint="Mở một hồ sơ thực tập bằng mã được cấp" /></summary><ScopedLookup {...props} schoolField={null}/></details></>;
 }
 
 function ScopedLookup({ schoolField,schoolId,userId,permissions }: { schoolField: React.ReactNode;schoolId: string;userId:string;permissions:string[] }) {

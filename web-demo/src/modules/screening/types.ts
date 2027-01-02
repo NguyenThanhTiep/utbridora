@@ -16,3 +16,6 @@ export const stateLabel:Record<string,string>={DRAFT:'Bản nháp',PUBLISHED:'Đ
 export function localTime(iso:string){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 
 export function localTimeSecond(iso:string){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,19);}
+
+/** Native local datetime binding; unchanged fields retain the original Instant in the command. */
+export function localTimePrecise(iso:string){const d=new Date(iso);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,-1);}

@@ -508,8 +508,8 @@
    Thanh tab phân đoạn: 4 tab nằm liền trong một khung trắng bo 18; mỗi tab có ô biểu tượng tròn mint, tên mục, dòng phụ số lượng;
    tab đang mở nền xanh chuyển màu đậm (chữ trắng ≥ 5,2:1) đổ bóng xanh; rê chuột nền mint nhạt. */
 .student-tabs-segmented { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 10px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--student-shadow); }
-/* Thanh chỉ có 2 tab (Lời mời & nguyện vọng) không kéo hết chiều ngang. */
-.student-tabs-segmented:not(:has(> :nth-child(3))) { max-width: 640px; }
+/* Thanh chỉ có 2 tab (Lời mời & nguyện vọng) không kéo hết chiều ngang, nhưng đủ rộng để dòng mô tả không rớt một chữ xuống dòng. */
+.student-tabs-segmented:not(:has(> :nth-child(3))) { max-width: 780px; }
 .student-page .student-tabs-segmented > button.student-tab { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-content: stretch; gap: 0 12px;
   min-height: 0; padding: 10px 14px; text-align: left; background: #f7fbfa; border: 1px solid #e1efea; border-radius: 14px; box-shadow: none; }
 .student-page .student-tabs-segmented > button.student-tab > .icon { box-sizing: content-box; grid-row: span 2; width: 19px; height: 19px; padding: 10px; color: var(--brand); background: var(--brand-light); border-radius: 50%; transition: background .2s, color .2s, box-shadow .2s, transform .2s; }
@@ -714,7 +714,8 @@
 @container jobs-search (max-width: 510px) {
   .student-jobs-filter { grid-template-columns: minmax(0, 1fr); }
 }
-.student-page { padding-bottom: 64px; }
+/* The page shell already leaves room above the footer; an extra bottom pad left a blank band on every student page. */
+.student-page { padding-bottom: 0; }
 /* Thanh kết quả: số cơ hội lớn màu thương hiệu bên trái, ghi chú công bố gọn bên phải. */
 .student-jobs-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .student-jobs-count { color: #33495a; font-size: 15px; font-weight: 600; }
@@ -1647,3 +1648,34 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Student internship case page (/workspace/cases/{id}): summary card, progress tiles and shortcuts instead of a bare code + status. */
+.student-case-overview { display: grid; gap: 16px; }
+.student-case-hero { display: grid; gap: 14px; padding: 22px 24px; border-top: 4px solid #0b927c; }
+.student-case-hero-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.student-case-hero-head h2 { margin: 4px 0 0; font-size: 22px; color: #142d3c; }
+.student-case-status { display: flex; flex-wrap: wrap; gap: 8px; }
+.student-case-status p { margin: 0; padding: 4px 12px; border-radius: 999px; background: #eef5f4; color: #2f5b55; font-size: 13px; font-weight: 600; }
+.student-case-status .t3-case-state { background: #e4f7ee; color: #006f5c; }
+.student-case-status .t3-case-waiting-note { flex-basis: 100%; border-radius: 10px; background: #fff6e6; color: #8a5a00; font-weight: 500; }
+.student-case-facts { margin: 0; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.student-case-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.student-case-tile { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border: 1px solid #dbe7ea; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #1843550d; }
+.student-case-tile > div { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.student-case-tile span:not(.student-case-tile-icon) { font-size: 13px; color: #4a6470; }
+.student-case-tile strong { font-size: 24px; line-height: 1.2; color: #142d3c; }
+.student-case-tile small { font-size: 12px; color: #6b8592; }
+.student-case-tile-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; background: #e6f5f0; color: #0d6b5b; }
+.student-case-tile.is-open .student-case-tile-icon { background: #fff4df; color: #8a5a00; }
+.student-case-tile.is-reports .student-case-tile-icon { background: #eaf1fd; color: #2457a8; }
+.student-case-bar { width: 100%; height: 6px; margin-top: 4px; border: 0; border-radius: 999px; overflow: hidden; background: #e8eff1; appearance: none; }
+.student-case-bar::-webkit-progress-bar { background: #e8eff1; border-radius: 999px; }
+.student-case-bar::-webkit-progress-value { background: linear-gradient(90deg, #0b927c, #5cc9a7); border-radius: 999px; }
+.student-case-bar::-moz-progress-bar { background: linear-gradient(90deg, #0b927c, #5cc9a7); border-radius: 999px; }
+.student-case-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+#root .student-case-links button { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px 16px; border: 1px solid #dbe7ea; border-radius: 12px; background: #fff; color: #173b48; text-align: left; font-weight: 700; box-shadow: none; }
+#root .student-case-links button:hover { border-color: #9fcfc3; background: #f3faf7; }
+.student-case-links button > span { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.student-case-links button small { font-size: 12px; font-weight: 400; color: #5a7380; }
+.student-case-links button > .icon:first-child { color: #0b7f6c; flex: none; }
+@media (max-width: 860px) { .student-case-progress, .student-case-links { grid-template-columns: minmax(0, 1fr); } .student-case-hero { padding: 18px 16px; } }

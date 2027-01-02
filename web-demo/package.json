@@ -11,7 +11,11 @@
     "test:core": "playwright test --config playwright.core.config.ts",
     "test:internship": "playwright test internship",
     "test:unit": "playwright test --config playwright.unit.config.ts",
-    "test:navigation": "node scripts/test-navigation.cjs"
+    "test:navigation": "node scripts/test-navigation.cjs",
+    "codecept:install": "playwright install chromium",
+    "test:codecept": "node scripts/run-codecept.mjs",
+    "test:codecept:headed": "node scripts/run-codecept.mjs --headed",
+    "test:codecept:headless": "node scripts/run-codecept.mjs --headless"
   },
   "dependencies": {
     "livekit-client": "2.26.2",
@@ -24,6 +28,8 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "codeceptjs": "4.2.12",
+    "playwright": "1.64.1",
     "typescript": "~5.9.2",
     "vite": "^7.1.0"
   }

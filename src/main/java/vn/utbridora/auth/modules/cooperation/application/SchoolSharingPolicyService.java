@@ -15,7 +15,7 @@ public class SchoolSharingPolicyService implements SchoolSharingPolicyPort {
     public record Update(Long expectedVersion,List<String> allowedFields) {}
     private final JdbcTemplate jdbc;private final SchoolDelegationAccess scope;private final OperationLedger ledger;private final AuditService audit;
     public SchoolSharingPolicyService(JdbcTemplate jdbc,SchoolDelegationAccess scope,OperationLedger ledger,AuditService audit) {this.jdbc=jdbc;this.scope=scope;this.ledger=ledger;this.audit=audit;}
-    @Override @Transactional(propagation=Propagation.MANDATORY) public SchoolSharingPolicy current(String school,String term) {
+    @Override @Transactional(propagation=Propagation.MANDATORY,noRollbackFor=vn.utbridora.auth.operations.OperationFailure.class) public SchoolSharingPolicy current(String school,String term) {
         // Lock the term even when the policy row is missing; first policy writes serialize with grants.
         if(jdbc.queryForList("SELECT id FROM terms WHERE id=? AND school_org_id=? FOR SHARE",String.class,uuid(term),uuid(school)).isEmpty()) throw failure(404,"RESOURCE_NOT_FOUND");
         return jdbc.query("SELECT * FROM school_sharing_policies WHERE school_org_id=? AND term_id=? FOR SHARE",(r,n)->new SchoolSharingPolicy(school,term,r.getLong("version"),List.of(JSON.readValue(r.getString("allowed_fields"),String[].class)),instant(r,"updated_at"),r.getString("updated_by")),school,term).stream().findFirst().orElse(new SchoolSharingPolicy(school,term,0,List.of("majorCode","skills","projects"),null,null));

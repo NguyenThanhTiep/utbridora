@@ -5436,8 +5436,8 @@
             "selectedRelationships": [
               "Original"
             ],
-            "backPressureObjectThreshold": 3,
-            "backPressureDataSizeThreshold": "128 KB",
+            "backPressureObjectThreshold": 64,
+            "backPressureDataSizeThreshold": "128 MB",
             "flowFileExpiration": "0 sec",
             "prioritizers": [],
             "bends": [],

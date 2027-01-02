@@ -1,6 +1,88 @@
-.notification-hub-dialog{width:min(960px,94vw);max-height:90vh;padding:0;border:1px solid #cedfe2;border-radius:18px;color:#173b48;background:#fff;box-shadow:0 20px 70px #102f4566}.notification-hub-dialog::backdrop{background:#12314180}.unified-notification-center{padding:24px;max-width:100%;box-sizing:border-box}.unified-notification-center>header{display:flex;justify-content:space-between;gap:16px;align-items:start}.unified-notification-center h2{margin:0;font-size:25px}.notification-auto-policy{padding:12px 16px;background:#e9f7f2;border-radius:10px;color:#175346}.notification-hub-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.notification-hub-filters label{display:flex;flex-direction:column;gap:6px;font-weight:600}.notification-hub-filters select,.notification-hub-filters input{width:100%;min-width:0;padding:10px;border:1px solid #b9d0d6;border-radius:8px;background:white;color:#173b48;box-sizing:border-box}.notification-hub-search{grid-column:1/-1}.notification-hub-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}.notification-hub-list{list-style:none;padding:0;display:grid;gap:12px}.notification-hub-list>li{border:1px solid #d3e3e5;border-radius:12px;padding:16px;background:#fff}.notification-hub-list>li.is-unread{border-left:4px solid #079b83;background:#f2fbf7}.notification-hub-list h3{font-size:17px;margin:10px 0 6px}.notification-hub-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#4a6470}.notification-hub-meta time{margin-left:auto}.notification-hub-count{background:#0a927d;color:white;border-radius:16px;padding:2px 8px;min-width:18px;font-size:12px}.notification-hub-empty{padding:24px;background:#f6f9fa;border-radius:10px}.notification-hub-error{padding:12px;color:#982b35;background:#fff0f0;border-radius:8px}@media(max-width:680px){.notification-hub-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.unified-notification-center{padding:16px}.notification-hub-meta time{margin-left:0}}
-/* Shared desktop inbox: filters stay outside the scrolling result list. */
+/* Shared notification center: topbar dialog and embedded inbox pages use the same compact layout. */
+.notification-hub-dialog{box-sizing:border-box;width:min(640px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);padding:0;overflow-y:auto;border:1px solid #d3e3e5;border-radius:16px;color:#173b48;background:#fff;box-shadow:0 24px 64px #102f4540}
+.notification-hub-dialog::backdrop{background:#12314140}
+.unified-notification-center{display:flex;flex-direction:column;gap:8px;padding:14px 16px;max-width:100%;box-sizing:border-box}
+/* Compact head: title, the two list actions and close share one row. */
+.unified-notification-center>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 10px;align-items:center}
+.unified-notification-center>header>div:first-child{flex:1 1 auto;min-width:0}
+.unified-notification-center h2{margin:0;font-size:18px;line-height:1.25}
+.unified-notification-center>header p{margin:1px 0 0;font-size:12.5px;color:#4a6470}
+.unified-notification-center>header>button{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;min-height:34px;padding:0;border-radius:10px}
+.unified-notification-center>header .notification-hub-actions button{min-height:32px;padding:5px 10px;font-size:12.5px}
+.notification-auto-policy{margin:0;padding:6px 10px;border-radius:8px;background:#f0f8f5;color:#2e5a50;font-size:12px;line-height:1.4}
+.notification-hub-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}
+.notification-hub-filters label{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:11.5px;font-weight:600;color:#4a6470}
+.notification-hub-filters select,.notification-hub-filters input{box-sizing:border-box;width:100%;min-width:0;height:34px;min-height:34px;padding:0 10px;border:1px solid #c9dadf;border-radius:8px;background-color:#fff;color:#173b48;font-size:13px}
+.notification-hub-filters select{padding-right:32px;background-position:right 10px center;text-overflow:ellipsis}
+/* Form-wide label/control margins and the 40px select floor would undo the compact head. */
+#root .unified-notification-center .notification-hub-filters label{margin:0}
+#root .unified-notification-center .notification-hub-filters :is(select,input){margin:0;height:34px;min-height:34px}
+.notification-hub-search{grid-column:1/-1;order:-1}
+.notification-hub-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.notification-hub-actions button{min-height:34px;padding:6px 12px;border-radius:8px;font-size:13px}
+.notification-hub-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.notification-hub-list>li{min-width:0;padding:12px 14px;border:1px solid #dde9eb;border-radius:12px;background:#fff;overflow-wrap:anywhere}
+.notification-hub-list>li.is-unread{border-color:#bfe3d8;background:#f4fbf8;box-shadow:inset 3px 0 0 #079b83}
+.notification-hub-meta{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:12px;color:#5a7380}
+.notification-hub-meta>span:first-child{padding:2px 8px;border-radius:999px;background:#e6f2ef;color:#0f6b5c;font-weight:600}
+.notification-hub-meta time{margin-left:auto}
+.notification-hub-list>li.is-unread .notification-hub-meta>span:last-child{color:#0b7f6c;font-weight:600}
+.notification-hub-list h3{margin:8px 0 4px;font-size:15px;line-height:1.4}
+.notification-hub-list li>p{margin:0;font-size:13.5px;line-height:1.5;color:#3d5a66}
+.notification-email-state{display:inline-block;margin-top:6px;font-size:12px;color:#5a7380}
+.notification-hub-list .notification-hub-actions{margin-top:10px}
+.notification-hub-list .notification-hub-actions button{min-height:32px;padding:5px 12px}
+.notification-hub-list .notification-hub-actions>span{font-size:12.5px;color:#7a4b14}
+.notification-hub-scroll>button{margin-top:10px}
+.notification-hub-empty{margin:0;padding:20px;border-radius:10px;background:#f6f9fa;color:#4a6470;text-align:center}
+.notification-hub-error{margin:0;padding:10px 12px;border-radius:8px;color:#982b35;background:#fff0f0}
+@media(max-width:680px){
+  .notification-hub-dialog{width:100%;max-height:92dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:18px 18px 0 0}
+  .notification-hub-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .unified-notification-center{padding:14px}
+  .unified-notification-center>header .notification-hub-actions{order:3;width:100%}
+  .notification-hub-meta time{margin-left:0}
+}
+/* Desktop: the dialog opens as a panel under the bell; filters stay outside the scrolling result list. */
 @media (min-width: 1000px) {
+  #root .notification-hub-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  @supports (appearance: base-select) and selector(::picker(select)) {
+    #root .notification-hub-term-filter select,
+    #root .notification-hub-term-filter select::picker(select) {
+      appearance: base-select;
+    }
+    #root .unified-notification-center .notification-hub-term-filter select {
+      height: auto;
+      min-height: 34px;
+      padding: 6px 10px;
+      background-image: none;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-overflow: clip;
+    }
+    #root .notification-hub-term-filter select::picker(select) {
+      box-sizing: border-box;
+      inline-size: anchor-size(self-inline);
+      max-inline-size: calc(100dvw - 32px);
+      max-block-size: min(280px, 45dvh);
+      margin-block: 4px;
+      padding: 4px;
+      overflow-y: auto;
+      border: 1px solid #c9dadf;
+      border-radius: 8px;
+      background: #fff;
+      color: #173b48;
+      box-shadow: 0 8px 24px #102f4524;
+    }
+    #root .notification-hub-term-filter option {
+      padding: 8px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
   #root .notification-hub-scroll {
     min-width: 0;
     min-height: 0;
@@ -17,15 +99,12 @@
     outline: 2px solid #079b83;
     outline-offset: 3px;
   }
-  #root .notification-hub-scroll > .notification-hub-list { margin: 0; }
-  #root .notification-hub-list > li { min-width: 0; overflow-wrap: anywhere; }
-  #root .notification-hub-scroll > button { margin-top: 12px; }
-  #root .notification-hub-dialog { overflow: hidden; }
-  #root .notification-hub-dialog > .unified-notification-center {
-    display: flex;
-    flex-direction: column;
-    max-height: calc(90dvh - 2px);
+  #root .notification-hub-dialog {
+    margin: 72px max(16px, env(safe-area-inset-right)) auto auto;
+    max-height: calc(100dvh - 88px);
+    overflow: hidden;
   }
+  #root .notification-hub-dialog > .unified-notification-center { max-height: calc(100dvh - 90px); }
   #root .notification-hub-dialog .unified-notification-center > :is(header,.notification-auto-policy,.notification-hub-filters,.notification-hub-actions) { flex-shrink: 0; }
   #root .notification-hub-dialog .notification-hub-scroll { flex: 0 1 auto; }
 }

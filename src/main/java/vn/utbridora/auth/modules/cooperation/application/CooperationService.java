@@ -120,8 +120,7 @@ public class CooperationService {
         if(d.version()!=expectedDemand) throw failure(409,"VERSION_CONFLICT");
         if(d.deletedAt()!=null || d.data().deadline().isBefore(Instant.now())) throw failure(422,"INVALID_CRITERIA");
         refs.validate(c.enterpriseOrgId(),d.data());
-        var verified=jdbc.queryForList("SELECT id FROM enterprise_verifications WHERE enterprise_org_id=? AND school_org_id=? AND state='APPROVED' FOR SHARE",String.class,c.enterpriseOrgId(),c.schoolOrgId());
-        if(verified.isEmpty()) throw failure(422,"SCHOOL_VERIFICATION_REQUIRED");
+        requireActiveVerification(c.enterpriseOrgId(),c.schoolOrgId(),c.termId(),false);
         var ready=ready(auth,d,"READY");Instant now=Instant.now();
         jdbc.update("UPDATE cooperations SET state='SUBMITTED',submission_no=submission_no+1,version=version+1,submitted_at=?,decision_ref=NULL WHERE id=?",utc(now),c.cooperationId());
         var result=read(c.cooperationId());
@@ -137,7 +136,7 @@ public class CooperationService {
         return ledger.execute(new OperationLedger.Command(actor(auth),school,"COOPERATION_DECIDE",key,Map.of("id",id,"request",request),200),CooperationDto.class,()->{
             var c=read(id);if(c.version()!=request.expectedVersion()) throw failure(409,"VERSION_CONFLICT");
             if(!c.state().equals("SUBMITTED")) throw failure(409,"STATE_CONFLICT");
-            if(request.decision().equals("APPROVE") && jdbc.queryForList("SELECT v.id FROM enterprise_verifications v JOIN organizations o ON o.id=v.enterprise_org_id WHERE v.enterprise_org_id=? AND v.school_org_id=? AND v.state='APPROVED' AND o.status='VERIFIED' FOR SHARE",String.class,c.enterpriseOrgId(),school).isEmpty()) throw failure(422,"SCHOOL_VERIFICATION_REQUIRED");
+            if(request.decision().equals("APPROVE")) requireActiveVerification(c.enterpriseOrgId(),school,c.termId(),true);
             String state=switch(request.decision()) {case "APPROVE"->"APPROVED";case "REJECT"->"REJECTED";default->"NEEDS_CHANGES";};
             jdbc.update("UPDATE cooperations SET state=?,version=version+1,decision_ref=? WHERE id=?",state,request.decisionRef(),id);
             if(state.equals("NEEDS_CHANGES")) ready(auth,demands.findLocked(c.demandId(),c.enterpriseOrgId()).orElseThrow(),"DRAFT");
@@ -145,6 +144,37 @@ public class CooperationService {
             var meta=new HashMap<String,Object>();meta.put("decision",request.decision());meta.put("submissionNo",result.submissionNo());meta.put("version",result.version());if(request.reasonCode()!=null) meta.put("reasonCode",request.reasonCode());
             audit.workflow(actor(auth),"COOPERATION_REVIEWED",id,school,meta);return result;
         },CooperationDto::cooperationId);
+    }
+    private void requireActiveVerification(String enterpriseOrgId,String schoolOrgId,String termId,boolean requireVerifiedOrg) {
+        String sql=requireVerifiedOrg
+            ? "SELECT v.state,v.verified_term_id,v.valid_until FROM enterprise_verifications v JOIN organizations o ON o.id=v.enterprise_org_id WHERE v.enterprise_org_id=? AND v.school_org_id=? AND v.state IN ('APPROVED','EXPIRED') AND o.status='VERIFIED' ORDER BY v.created_at DESC,v.id DESC LIMIT 1 FOR SHARE"
+            : "SELECT v.state,v.verified_term_id,v.valid_until FROM enterprise_verifications v WHERE v.enterprise_org_id=? AND v.school_org_id=? AND v.state IN ('APPROVED','EXPIRED') ORDER BY v.created_at DESC,v.id DESC LIMIT 1 FOR SHARE";
+        var rows=jdbc.queryForList(sql,enterpriseOrgId,schoolOrgId);
+        if(rows.isEmpty()) throw failure(422,"SCHOOL_VERIFICATION_REQUIRED");
+        var row=rows.getFirst();
+        String state=String.valueOf(row.get("state"));
+        if("EXPIRED".equals(state)) throw failure(422,"SCHOOL_VERIFICATION_EXPIRED");
+        Object rawValid=row.get("valid_until");
+        Instant validUntil=rawValid instanceof java.sql.Timestamp ts?ts.toInstant():(rawValid instanceof java.time.LocalDateTime ldt?ldt.toInstant(java.time.ZoneOffset.UTC):null);
+        if(validUntil!=null) {
+            if(validUntil.isBefore(Instant.now())) throw failure(422,"SCHOOL_VERIFICATION_EXPIRED");
+            String verifiedTerm=row.get("verified_term_id")==null?null:String.valueOf(row.get("verified_term_id"));
+            if(termId!=null && !termId.isBlank() && (verifiedTerm==null || !verifiedTerm.equals(termId))) {
+                var termRows=jdbc.queryForList("SELECT start_date,end_date FROM terms WHERE id=?",termId);
+                if(!termRows.isEmpty()) {
+                    Object startObj=termRows.getFirst().get("start_date");
+                    Object endObj=termRows.getFirst().get("end_date");
+                    java.time.LocalDate startDate=startObj instanceof java.sql.Date d?d.toLocalDate():(startObj instanceof java.time.LocalDate ld?ld:null);
+                    java.time.LocalDate endDate=endObj instanceof java.sql.Date d?d.toLocalDate():(endObj instanceof java.time.LocalDate ld?ld:null);
+                    if(startDate!=null && validUntil.isBefore(startDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant())) {
+                        throw failure(422,"SCHOOL_VERIFICATION_EXPIRED");
+                    }
+                    if(verifiedTerm!=null && endDate!=null && validUntil.isBefore(endDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant())) {
+                        throw failure(422,"SCHOOL_VERIFICATION_EXPIRED");
+                    }
+                }
+            }
+        }
     }
     @Transactional public CooperationDto reopen(Authentication auth,String org,String id,String key,Reopen request) {
         enterprise(auth,org);owned(id,org,false);version(request.expectedVersion());reason(request.reasonCode());

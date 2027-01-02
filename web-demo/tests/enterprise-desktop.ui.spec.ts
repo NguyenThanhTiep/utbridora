@@ -7,6 +7,7 @@ const agreement='33333333-3333-4333-8333-333333333333',application='44444444-444
 const terms={schoolId:ids.school,title:'Công cụ đối soát dữ liệu doanh nghiệp',scope:'Đối soát dữ liệu và tổng hợp kết quả có thể kiểm chứng.',deliverables:'Sản phẩm và tài liệu hướng dẫn',acceptanceCriteria:'Đạt các tình huống kiểm thử đã thỏa thuận',skills:['TypeScript','SQL'],capacity:3,referenceFee:'2500000',currency:'VND',applyFrom:'2026-12-01T00:00:00Z',applyUntil:'2026-12-20T00:00:00Z',workStart:'2026-12-21T00:00:00Z',dueAt:'2027-01-20T00:00:00Z'};
 const row={id:application,projectId:ids.other,projectRevision:1,studentUserId:ids.user,state:'SELECTED_PENDING_CONFIRM',version:2,message:'Sẵn sàng thực hiện công việc theo phạm vi đã thống nhất.',sharedFields:['DISPLAY_NAME']};
 async function setup(page:Page){
+ await page.clock.setFixedTime(new Date('2026-12-10T08:00:00Z'));
  const requests:string[]=[];let revoked=false;
  await page.addInitScript(()=>{class Stream extends EventTarget{onopen=null;onerror=null;close(){}}Object.defineProperty(window,'EventSource',{value:Stream});});
  const messages=[
@@ -145,6 +146,8 @@ test('mentor report picker uses a neutral label when the student name and code a
 test('agreement deep link resolves once and list refresh never changes the chosen workspace',async({page})=>{
  const api=await setup(page);await page.goto(url('freelance','&type=AGREEMENT&record='+agreement));
  await expect(page.getByRole('region',{name:'Thực hiện thỏa thuận công việc'})).toBeVisible();
+ // The deep link opens a modal detail; the list behind it is reachable after closing it.
+ await page.getByRole('button',{name:'Đóng chi tiết việc đã nhận',exact:true}).click();
  await page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/}).click();const before=api.requests.filter(p=>p==='/freelance/agreements/'+agreement).length;
  await page.getByRole('button',{name:'Tải lại',exact:true}).click();await expect(page.getByRole('button',{name:'Tải lại',exact:true})).toBeEnabled();
  await expect(page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/})).toHaveAttribute('aria-current','page');
@@ -155,9 +158,11 @@ test('offer deep link finds an authorized application on a later page and keeps 
  await expect(page.locator('.fl-offer')).toContainText('Offer gốc được liên kết');
  expect(api.requests).toContain('/freelance/me/applications?cursor=page-two');
  expect(api.requests.some(p=>p.endsWith('/applications/'+application+'/offer'))).toBe(false);
+ // Closing the modal detail ends the deep-link context; refreshing the list must still not fetch the latest offer.
+ await page.getByRole('button',{name:'Đóng chi tiết đơn ứng tuyển',exact:true}).click();
  await page.getByRole('button',{name:'Tải lại',exact:true}).click();
  await expect(page.getByRole('button',{name:'Tải lại',exact:true})).toBeEnabled();
- await expect(page.locator('.fl-offer')).toContainText('Offer gốc được liên kết');
+ expect(api.requests.some(p=>p.endsWith('/applications/'+application+'/offer'))).toBe(false);
  await page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/}).click();await page.getByRole('button',{name:'Tải lại',exact:true}).click();
  await expect(page.getByRole('navigation',{name:'Chức năng Freelance'}).getByRole('button',{name:/Khám phá dự án/})).toHaveAttribute('aria-current','page');
 });
@@ -255,6 +260,22 @@ test('student chat and meetings match HR and Mentor controls at desktop width', 
   await page.getByRole('tab',{name:mode==='student'?'Trao đổi nhóm':'Trao đổi',exact:true}).click();
   const search=page.locator('.chat-header-search');
   await expect(search).toBeVisible();
+  const layout = await search.evaluate(element => {
+   const conversation = element.closest('.chat-conversation')!;
+   const tabs = conversation.closest('.ws-views')!.querySelector('.ws-view-tabs')!;
+   const chat = conversation.getBoundingClientRect();
+   return {
+    extraWidth: chat.width - tabs.getBoundingClientRect().width,
+    bodyHeight: conversation.querySelector('.chat-main')!.getBoundingClientRect().height,
+    composerGap: chat.bottom - conversation.querySelector('.chat-composer')!.getBoundingClientRect().bottom,
+    fits: chat.left >= 0 && chat.right <= window.innerWidth,
+   };
+  });
+  expect(layout.extraWidth).toBeGreaterThanOrEqual(23);
+  expect(layout.bodyHeight).toBeGreaterThanOrEqual(596);
+  expect(layout.composerGap).toBeGreaterThanOrEqual(0);
+  expect(layout.composerGap).toBeLessThanOrEqual(14);
+  expect(layout.fits).toBe(true);
   const chat=await search.evaluate(element=>{
    const composer=document.querySelector('.chat-compose-line > label')!;
    return {direction:getComputedStyle(element).flexDirection, searchHeight:element.getBoundingClientRect().height,

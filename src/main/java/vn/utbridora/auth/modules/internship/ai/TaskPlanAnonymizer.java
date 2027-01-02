@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
  * tokens back to real caseIds strictly inside the backend.
  */
 public final class TaskPlanAnonymizer {
+    private static final Pattern INTERNAL_UUID = Pattern.compile("(?i)\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b");
     private static final Pattern EMAIL_PII = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
     private static final Pattern PHONE_PII = Pattern.compile("(?<!\\d)(?:\\+?84|0)[235789](?:[\\s.-]?\\d){8,9}(?!\\d)");
     private static final Pattern TAX_ID_PII = Pattern.compile("(?i)(?:\\b(?:mst|mã số thuế|ma so thue)\\s*[:#-]?\\s*)?\\b\\d{10}-\\d{3}\\b|\\b(?:mst|mã số thuế|ma so thue)\\s*[:#-]?\\s*\\d{10}\\b");
@@ -63,6 +64,13 @@ public final class TaskPlanAnonymizer {
     }
 
     private TaskPlanAnonymizer() {}
+
+    /** Retain aliases for redaction of every visible name, but never offer an unselected recipient. */
+    public static SanitizedInput restrict(SanitizedInput input,Set<UUID> selected) {
+        var slots=input.slots().stream().filter(s->selected.contains(s.caseId())).toList();
+        var tokens=new LinkedHashMap<String,StudentSlot>();for(var slot:slots)tokens.put(slot.token(),slot);
+        return new SanitizedInput(input.sanitizedText(),slots,Map.copyOf(tokens),input.redactedCount());
+    }
 
     public static SanitizedInput sanitize(String rawText, List<Candidate> candidates) {
         List<Candidate> ordered = candidates.stream()
@@ -134,6 +142,9 @@ public final class TaskPlanAnonymizer {
         if (input == null || input.isBlank()) return new RedactionResult("", 0);
         String text = input;
         int count = 0;
+
+        var uuidMatcher = INTERNAL_UUID.matcher(text);
+        if (uuidMatcher.find()) {count += countMatches(INTERNAL_UUID,text);text=uuidMatcher.replaceAll("[ID]");}
 
         var emailMatcher = EMAIL_PII.matcher(text);
         if (emailMatcher.find()) { count += countMatches(EMAIL_PII, text); text = emailMatcher.replaceAll("[EMAIL]"); }

@@ -41,5 +41,18 @@
       <configuration><forkCount>1</forkCount><reuseForks>false</reuseForks></configuration>
       <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
     </plugin>
+
+    <!-- Cross-service tests share DataFlow fixtures only on the test classpath.
+         DataFlow production code remains outside the Native application artifact. -->
+    <plugin><groupId>org.codehaus.mojo</groupId><artifactId>build-helper-maven-plugin</artifactId><version>3.6.2</version>
+      <executions>
+        <execution><id>dataflow-cross-service-test-sources</id><phase>generate-test-sources</phase><goals><goal>add-test-source</goal></goals>
+          <configuration><sources><source>${project.basedir}/dataflow/backend/src/main/java</source><source>${project.basedir}/dataflow/backend/src/test/java</source></sources></configuration>
+        </execution>
+        <execution><id>dataflow-cross-service-test-migrations</id><phase>generate-test-resources</phase><goals><goal>add-test-resource</goal></goals>
+          <configuration><resources><resource><directory>${project.basedir}/dataflow/backend/src/main/resources/db</directory><targetPath>db</targetPath></resource></resources></configuration>
+        </execution>
+      </executions>
+    </plugin>
   </plugins></build>
 </project>

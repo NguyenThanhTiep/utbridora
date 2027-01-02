@@ -33,6 +33,39 @@ for(const role of ['ADMIN','SCHOOL_STAFF','ENTERPRISE','STUDENT'])for(const widt
   expect(f.mutations.every(path=>path.startsWith('/notification-center/'))).toBe(true);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+test('desktop notification term names are readable, wrap and preserve the selected scope',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  const f=await fixture(page,'ENTERPRISE');
+  const termId='44444444-4444-4444-8444-444444444444';
+  const longTerm='Kỳ thực tập tốt nghiệp dành cho sinh viên chương trình liên kết doanh nghiệp và thực hành chuyên sâu năm học 2026–2027';
+  await page.route('**/api/v1/notification-center/scopes',r=>r.fulfill({json:{organizations:[],terms:[
+    {id:termId,name:'utb-synth-20261128-v1-2026-2027'},
+    {id:'55555555-5555-4555-8555-555555555555',name:longTerm},
+  ]}}));
+  await page.goto('/workspace/evaluations');
+  await page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true}).click();
+  const hub=page.getByRole('dialog',{name:'Trung tâm thông báo'});
+  const select=hub.getByRole('combobox',{name:'Kỳ thực tập',exact:true});
+  await expect(select.getByRole('option',{name:'Kỳ thực tập 2026–2027',exact:true})).toHaveCount(1);
+  const request=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/v1/notification-center'&&new URL(r.url()).searchParams.get('termId')===termId);
+  await select.selectOption(termId);
+  await request;
+  await expect(select).toHaveAttribute('title','Kỳ thực tập 2026–2027');
+  await select.selectOption({label:longTerm});
+  await select.click();
+  const option=select.getByRole('option',{name:longTerm,exact:true});
+  await expect(option).toBeVisible();
+  for(const control of [select,option]){
+    expect(await control.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBe(true);
+    const box=(await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(1440);
+    expect(box.height).toBeGreaterThan(34);
+  }
+  await page.keyboard.press('Escape');
+  expect(f.mutations).toEqual([]);
+});
+
 test('open checks current access and keeps history after revocation',async({page})=>{
   const f=await fixture(page,'ENTERPRISE');await page.goto('/tai-khoan');await page.getByRole('button',{name:'Mở trung tâm thông báo',exact:true}).click();
   f.revoke();await page.getByRole('dialog').getByRole('button',{name:'Mở nội dung',exact:true}).click();await expect(page.getByRole('dialog').getByText('Nội dung không còn được phép mở.')).toBeVisible();expect(f.mutations.filter(p=>p.endsWith('/read'))).toHaveLength(0);

@@ -8,7 +8,7 @@ import vn.utbridora.auth.contracts.ActorContext;
 import vn.utbridora.auth.contracts.profile.ProfileAccessPort;
 import vn.utbridora.auth.modules.student.port.StudentProfileProjectionPort;
 
-/** An expected denied projection must not mark the enclosing candidate-list transaction rollback-only. */
+/** Share the caller transaction: retain actor/privacy locks and avoid waiting on a suspended parent. Expected domain denials remain catchable by the list owner. */
 @Service
 public class PlacementCandidateIdentity {
     public record Identity(List<String> allowedFields,String displayName,String studentCode) {
@@ -17,7 +17,7 @@ public class PlacementCandidateIdentity {
     }
     private final StudentProfileProjectionPort profiles;
     public PlacementCandidateIdentity(StudentProfileProjectionPort profiles) {this.profiles=profiles;}
-    @Transactional(propagation=Propagation.REQUIRES_NEW)
+    @Transactional(propagation=Propagation.REQUIRED,noRollbackFor=vn.utbridora.auth.operations.OperationFailure.class)
     public Identity read(Authentication actor,String enterprise,String student,String term,String share) {
         var projection=profiles.readAllowed(ActorContext.fromAuthenticatedWorkflow(actor,enterprise),
             new ProfileAccessPort.Query(student,term,share,List.of("displayName","studentCode"),"INTERNSHIP_SELECTION"));

@@ -7,7 +7,7 @@ const ids = { actor: '00000000-0000-4000-8000-000000000001', school: '00000000-0
   target: '00000000-0000-4000-8000-000000000005', grant: '00000000-0000-4000-8000-000000000006',
   group: '00000000-0000-4000-8000-000000000007', case: '00000000-0000-4000-8000-000000000008' };
 const pageOf = (content: unknown[]) => ({ content, page: 0, size: 25, totalElements: content.length, totalPages: content.length ? 1 : 0 });
-async function fixtures(page: Page, mode: 'SCHOOL' | 'HR', seededDecision?: string) {
+async function fixtures(page: Page, mode: 'SCHOOL' | 'HR', seededDecision?: string, termCalls?: { school: string[]; enterprise: { url: string; orgHeader?: string }[] }) {
   await page.clock.install({ time: new Date('2026-11-25T03:00:00Z') });
   let assigned = !!seededDecision, revoked = false;
   const role = mode === 'SCHOOL' ? 'SCHOOL_STAFF' : 'ENTERPRISE', organizationId = mode === 'SCHOOL' ? ids.school : ids.enterprise;
@@ -17,6 +17,12 @@ async function fixtures(page: Page, mode: 'SCHOOL' | 'HR', seededDecision?: stri
   await page.route('**/api/v1/**', async route => {
     const request = route.request(), url = new URL(request.url()), path = url.pathname.replace('/api/v1', '');
     const respond = (json: unknown, status = 200) => route.fulfill({ json, status });
+    if (path === '/terms') { termCalls?.school.push(url.toString()); return respond({ errorCode: 'RESOURCE_NOT_FOUND' }, 404); }
+    if (path === '/enterprise/demand-references/terms') {
+      termCalls?.enterprise.push({ url: url.toString(), orgHeader: request.headers()['x-organization-id'] });
+      return respond(pageOf([{ termId: ids.term, termCode: 'utb-synth-20261128-v1-2026-2027', startDate: '2026-10-05', endDate: '2027-01-17' }]));
+    }
+    if (path === '/t3/context-assignments/me') return respond([]);
     if (path === '/auth/me') return respond({ userId: ids.actor, email: 'synthetic@example.test', displayName: 'Người thử giao diện', memberships: [{ role, organizationId }] });
     if (path === '/auth/me/permissions') return respond([{ role, organizationId, permissions: ['t3:coordinator:confirm', 't3:mentors:manage', 't3:hr:manage', 't3:workspace:read'] }]);
     if (path === '/auth/csrf') return respond({ headerName: 'X-CSRF-TOKEN', token: 'ui-fixture' });
@@ -37,7 +43,9 @@ async function fixtures(page: Page, mode: 'SCHOOL' | 'HR', seededDecision?: stri
     }
     return respond({ errorCode: 'RESOURCE_NOT_FOUND' }, 404);
   });
-  await page.goto('/dang-nhap'); await openWorkspacePage(page, 'Phân công thực tập');
+  await page.goto('/dang-nhap');
+  if (termCalls) await page.goto('/workspace/assignments');
+  else await openWorkspacePage(page, 'Phân công thực tập');
   return commands;
 }
 test('scope and candidate selects remain labelled after async options; confirmation and revocation work at 390px', async ({ page }) => {
@@ -80,4 +88,14 @@ test('HR can select the case and eligible mentor using accessible labels at 390p
   expect(commands[0]).toMatchObject({ path: '/t3/cases/' + ids.case + '/mentor-handover', body: { caseId: ids.case, newMentorUserId: ids.target, expectedCaseVersion: 2, reasonCode: 'MENTOR_HANDOVER' } });
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('enterprise assignment scopes use enterprise demand-reference terms instead of school /terms on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const termCalls = { school: [] as string[], enterprise: [] as { url: string; orgHeader?: string }[] };
+  await fixtures(page, 'HR', undefined, termCalls);
+  await expect(page.getByLabel('Phạm vi cấp quyền', { exact: true }).locator('option', { hasText: 'Kỳ thực tập 2026–2027' })).toHaveCount(1);
+  await expect.poll(() => termCalls.enterprise.length).toBeGreaterThan(0);
+  expect(termCalls.enterprise[0].orgHeader).toBe(ids.enterprise);
+  expect(termCalls.school).toHaveLength(0);
 });

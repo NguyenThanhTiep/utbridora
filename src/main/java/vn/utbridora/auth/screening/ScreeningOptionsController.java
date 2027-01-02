@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController @RequestMapping("/api/v1/screening") @ConditionalOnProperty(name="app.screening.enabled",havingValue="true")
 public class ScreeningOptionsController {
     private final ScreeningOptions s;public ScreeningOptionsController(ScreeningOptions s){this.s=s;}
+    @GetMapping("/manage-scopes/{id}") public Object scope(Authentication a,@PathVariable UUID id){return s.scopeOption(a,id.toString());}
     @GetMapping("/manage-scopes") public Object scopes(Authentication a,@RequestParam(required=false)String cursor,@RequestParam(defaultValue="25")int limit){return s.scopes(a,cursor,limit);}
     @GetMapping("/plans") public Object plans(Authentication a,@RequestParam(required=false)String cursor,@RequestParam(defaultValue="25")int limit){return s.plans(a,cursor,limit);}
     @GetMapping("/plans/{id}/options") public Object planOption(Authentication a,@PathVariable UUID id){return s.planOption(a,id.toString());}

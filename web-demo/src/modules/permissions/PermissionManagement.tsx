@@ -49,6 +49,15 @@ export function PermissionManagement({ area: initialArea = 'general' }: { area?:
   const [area, setArea] = useState<PermissionArea>(initialArea), [revision, setRevision] = useState(0), [message, setMessage] = useState('');
   const [sessionChanged, setSessionChanged] = useState(false);
   const overview = useRead<Overview>('/permission-management/overview', revision);
+  // Presentation only: the server projection already filters manageable grants and grant routes.
+  // Role names and received grants cannot establish management access.
+  const canGrant = (overview.data?.routes.length ?? 0) > 0;
+  const canInspectIssued = canGrant || (overview.data?.issuedTotal ?? 0) > 0;
+  const visibleTab: Tab = tab === 'issued' && !canInspectIssued || tab === 'grant' && !canGrant ? 'received' : tab;
+  const selfOnly = !!overview.data && !canInspectIssued;
+  useEffect(() => {
+    if (overview.data && (tab === 'issued' && !canInspectIssued || tab === 'grant' && !canGrant)) setTab('received');
+  }, [overview.data, tab, canInspectIssued, canGrant]);
   useEffect(() => { setArea(initialArea); if (initialArea !== 'general') setTab('help'); }, [initialArea]);
   useEffect(() => {
     const refresh = () => { setRevision(value => value + 1); setSessionChanged(true); };
@@ -58,32 +67,32 @@ export function PermissionManagement({ area: initialArea = 'general' }: { area?:
   const changed = (text: string) => { setMessage(text); setRevision(value => value + 1); };
   return <div className="permission-management stack">
     <section className="permission-intro panel">
-      <div><span className="permission-kicker">QUYỀN VÀ PHÂN CÔNG</span><h2>Một nơi để biết ai được làm gì</h2>
-        <p>Xem quyền hiện hành, người cấp, tổ chức và thời hạn. Chỉ quản lý các phân công thuộc thẩm quyền của bạn.</p></div>
+      <div><span className="permission-kicker">QUYỀN VÀ PHÂN CÔNG</span><h2>{selfOnly ? 'Quyền truy cập của tôi' : 'Một nơi để biết ai được làm gì'}</h2>
+        <p>{selfOnly ? 'Xem quyền được giao, người cấp, phạm vi và thời hạn của bạn. Nếu cần bổ sung, mở hướng dẫn tìm nơi cấp quyền.' : 'Xem quyền hiện hành, người cấp, tổ chức và thời hạn. Chỉ quản lý các phân công thuộc thẩm quyền của bạn.'}</p></div>
       <button type="button" className="secondary" onClick={() => { setRevision(value => value + 1); setSessionChanged(false); }}><Icon name="refresh" size={16}/>Tải lại quyền</button>
     </section>
     <Notice message={message} tone="success"/>
     <Notice message={sessionChanged ? 'Đã đăng nhập lại. Dữ liệu quyền đang được đối chiếu lại với máy chủ.' : ''}/>
     <nav className="permission-tabs" aria-label="Các phần quản lý quyền">
-      {([['received', 'Quyền tôi được giao'], ['issued', 'Phân công tôi quản lý'], ['grant', 'Cấp quyền đúng nơi'], ['help', 'Thiếu quyền: tìm nơi cấp']] as const).map(([id, label]) =>
-        <button key={id} type="button" className="permission-tab" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}
+      {([['received', 'Quyền tôi được giao'], ['issued', 'Phân công tôi quản lý'], ['grant', 'Cấp quyền đúng nơi'], ['help', 'Thiếu quyền: tìm nơi cấp']] as const).filter(([id]) => id === 'issued' ? canInspectIssued : id === 'grant' ? canGrant : true).map(([id, label]) =>
+        <button key={id} type="button" className="permission-tab" aria-current={visibleTab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>)}
     </nav>
     {overview.loading ? <LoadingState/> : overview.error ? <section className="panel"><Notice message={overview.error} tone="error"/>
       <p>Chưa xác minh được quyền hiện hành. Hãy tải lại; các thao tác quản lý đang tạm khóa.</p>
       <button type="button" className="secondary" onClick={() => setRevision(value => value + 1)}>Thử tải lại</button></section>
       : overview.data && <>
-        <div className="permission-summary" aria-label="Tổng quan quyền"><button type="button" className="permission-summary-card" onClick={() => setTab('received')}><span className="permission-summary-icon"><Icon name="shield"/></span><span><strong>{overview.data.receivedTotal}</strong><small>Phân công được giao</small></span><Icon name="chevron-right" size={17}/></button>
-          <button type="button" className="permission-summary-card" onClick={() => setTab('issued')}><span className="permission-summary-icon"><Icon name="users"/></span><span><strong>{overview.data.issuedTotal}</strong><small>Phân công được quản lý</small></span><Icon name="chevron-right" size={17}/></button>
-          <button type="button" className="permission-summary-card" onClick={() => setTab('grant')}><span className="permission-summary-icon"><Icon name="key"/></span><span><strong>{overview.data.routes.length}</strong><small>Nơi cấp quyền hiện hành</small></span><Icon name="chevron-right" size={17}/></button></div>
+        <div className={'permission-summary' + (selfOnly ? ' is-self' : '')} aria-label="Tổng quan quyền"><button type="button" className="permission-summary-card" onClick={() => setTab('received')}><span className="permission-summary-icon"><Icon name="shield"/></span><span><strong>{overview.data.receivedTotal}</strong><small>Phân công được giao</small></span><Icon name="chevron-right" size={17}/></button>
+          {canInspectIssued && <button type="button" className="permission-summary-card" onClick={() => setTab('issued')}><span className="permission-summary-icon"><Icon name="users"/></span><span><strong>{overview.data.issuedTotal}</strong><small>Phân công được quản lý</small></span><Icon name="chevron-right" size={17}/></button>}
+          {canGrant && <button type="button" className="permission-summary-card" onClick={() => setTab('grant')}><span className="permission-summary-icon"><Icon name="key"/></span><span><strong>{overview.data.routes.length}</strong><small>Nơi cấp quyền hiện hành</small></span><Icon name="chevron-right" size={17}/></button>}</div>
         <p className="permission-asof">Đối chiếu lúc {formatDateTimeDMY(overview.data.asOf)} · Thời gian hiển thị theo máy của bạn.</p>
-        {(tab === 'received' || tab === 'issued') && <GrantList key={tab} mode={tab} catalog={overview.data.catalog} revision={revision} changed={changed} openHelp={target => { setArea(target || 'general'); setTab('help'); }}/>}
-        {tab === 'grant' && <section className="panel permission-routes"><h2>Cấp mới theo đúng nghiệp vụ</h2>
+        {(visibleTab === 'received' || visibleTab === 'issued') && <GrantList key={visibleTab} mode={visibleTab} catalog={overview.data.catalog} revision={revision} changed={changed} openHelp={target => { setArea(target || 'general'); setTab('help'); }}/>}
+        {visibleTab === 'grant' && <section className="panel permission-routes"><h2>Cấp mới theo đúng nghiệp vụ</h2>
           <p>Chọn nhiệm vụ cần giao. Danh sách này chỉ gồm nơi bạn đang được phép quản lý; form sẽ kiểm lại người nhận, phạm vi và quyền nguồn.</p>
           {overview.data.routes.length === 0 ? <EmptyState title="Bạn chưa có phạm vi cấp quyền" description="Mở phần Thiếu quyền để biết người có thể cấp cho bạn. Chức danh và quyền đọc không tự cho phép cấp lại."/>
             : <div className="permission-route-grid">{overview.data.routes.map(route => <article key={route.id}><span>{route.category}</span><h3>{route.title}</h3><p>{route.description}</p><ManageLink path={route.path}>Mở nơi cấp quyền</ManageLink></article>)}</div>}
           <p className="permission-hint">Bổ sung hoặc giảm quyền đã cấp: mở “Phân công tôi quản lý” → “Chi tiết và điều chỉnh”. Quyền đại diện chính cần quy trình duyệt của Admin.</p>
         </section>}
-        {tab === 'help' && <PermissionHelpPanel area={area} changeArea={setArea} revision={revision}/>}
+        {visibleTab === 'help' && <PermissionHelpPanel area={area} changeArea={setArea} revision={revision}/>}
       </>}
   </div>;
 }
@@ -109,7 +118,7 @@ function GrantList({ mode, catalog, revision, changed, openHelp }: { mode: 'rece
     {rows.loading ? <LoadingState/> : rows.error ? <Notice message={rows.error} tone="error"/> : rows.data && <>
       <p className="permission-result" role="status">Tìm thấy {rows.data.totalElements} phân công{query || kind || state ? ' theo bộ lọc' : ''}.</p>
       {rows.data.content.length === 0 ? <EmptyState icon="key" title={query || kind || state ? 'Không có kết quả phù hợp' : mode === 'received' ? 'Chưa có phân công để hiển thị' : 'Chưa có phân công trong phạm vi quản lý'}
-        description={query || kind || state ? 'Thử đổi từ khóa hoặc bỏ bộ lọc. Tìm kiếm không mở rộng phạm vi bạn được xem.' : 'Xem Cấp quyền đúng nơi hoặc Thiếu quyền để biết bước tiếp theo.'}/>
+        description={query || kind || state ? 'Thử đổi từ khóa hoặc bỏ bộ lọc. Tìm kiếm không mở rộng phạm vi bạn được xem.' : 'Mở Thiếu quyền: tìm nơi cấp để biết bước tiếp theo.'}/>
         : <div className="permission-cards">{rows.data.content.map(row => <GrantCard key={row.kind + row.id} row={row} catalog={catalog} select={() => setSelected(row)} help={() => openHelp(permissionAreaForKind(row.kind))}/>)}</div>}
       {rows.data.totalPages > 1 && <PagerNav ariaLabel="Phân trang phân công" page={rows.data.page} totalPages={rows.data.totalPages} totalElements={rows.data.totalElements} unitLabel="phân công" onChange={setPage} busy={rows.loading}/>}
     </>}

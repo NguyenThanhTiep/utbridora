@@ -528,14 +528,22 @@ class CorePlatformIT {
     @org.junit.jupiter.api.condition.EnabledIfSystemProperty(named="frontend.e2e",matches="true")
     void frontendMustFlowsInChromium() throws Exception {
         UserAccount resetUser=user(Role.STUDENT,university.id);
-        // These fixtures must remain valid through the existing 1200-second UI
+        long browserTimeoutSeconds=1440;
+        // These fixtures must remain valid through the complete UI
         // inventory. Expiry and single-use policy have separate backend tests.
-        Instant browserFixtureExpiresAt=Instant.now().plusSeconds(1260);
+        Instant browserFixtureExpiresAt=Instant.now().plusSeconds(browserTimeoutSeconds+60);
         String invitation=token(null,OneTimeToken.Purpose.INVITATION,browserFixtureExpiresAt);
         String invitationEmail=tokens.findByTokenHashAndPurpose(TokenCodec.hash(invitation),OneTimeToken.Purpose.INVITATION).orElseThrow().email;
         String reset=token(resetUser,OneTimeToken.Purpose.PASSWORD_RESET,browserFixtureExpiresAt);
         boolean windows=System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win");
-        ProcessBuilder builder=windows?new ProcessBuilder("cmd.exe","/c","npm.cmd run test:core"):new ProcessBuilder("npm","run","test:core");
+        List<String> command=new ArrayList<>(windows?List.of("cmd.exe","/c","npm.cmd"):List.of("npm"));
+        command.addAll(List.of("run","test:core"));
+        String project=System.getProperty("frontend.e2e.project","");
+        if(!project.isBlank()) {
+            assertEquals("core-accounts",project,"Only the shared-account partition may run separately in this harness");
+            command.addAll(List.of("--","--project",project));
+        }
+        ProcessBuilder builder=new ProcessBuilder(command);
         builder.directory(new java.io.File("web-demo"));
         Map<String,String> env=builder.environment();env.put("API_PROXY_TARGET","http://localhost:"+port);
         env.put("E2E_REPORT_FILE","../target/core-browser-results.xml");
@@ -547,7 +555,7 @@ class CorePlatformIT {
         Process process=builder.start();
         // The inventory verifier keeps every UI case exactly once. Shared account
         // mutations remain sequential while independent fixture files can overlap.
-        if(!process.waitFor(1440,TimeUnit.SECONDS)) {
+        if(!process.waitFor(browserTimeoutSeconds,TimeUnit.SECONDS)) {
             process.descendants().forEach(child->child.destroyForcibly());process.destroyForcibly();
             fail("Frontend E2E timed out; see target/frontend-e2e.log");
         }

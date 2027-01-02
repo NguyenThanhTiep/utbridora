@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 // Interface fixtures only. Backend authorization, source ancestry and CAS are covered by separate MySQL tests.
 const ids = { actor: '11111111-1111-4111-8111-111111111111', user: '22222222-2222-4222-8222-222222222222',
@@ -58,7 +58,7 @@ async function fixtures(page: Page, options: { conflict?: boolean; forbidden?: b
     return respond({ code: 'RESOURCE_NOT_FOUND' }, 404);
   });
   await page.goto('/workspace/permissions');
-  await expect(page.getByRole('heading', { name: 'Một nơi để biết ai được làm gì' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: options.empty ? 'Quyền truy cập của tôi' : 'Một nơi để biết ai được làm gì' })).toBeVisible();
   return { commands, queries };
 }
 const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Các phần quản lý quyền' }).getByRole('button', { name, exact: true });
@@ -66,10 +66,12 @@ async function issuedDetail(page: Page) {
   await tab(page, 'Phân công tôi quản lý').click();
   await expect(page.getByText('minhanh@permission-ui.example.test', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true }).click();
-  return page.getByRole('dialog', { name: 'Chi tiết phân quyền' });
+  const dialog = page.getByRole('dialog', { name: 'Chi tiết phân quyền' });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
-async function prepareAmendment(page: Page) {
-  const dialog = await issuedDetail(page);
+async function prepareAmendment(page: Page, opened?: Locator) {
+  const dialog = opened ?? await issuedDetail(page);
   await dialog.getByRole('button', { name: 'Bổ sung / giảm quyền / thời hạn', exact: true }).click();
   await dialog.getByRole('checkbox', { name: 'Chọn / bỏ cả nhóm Hồ sơ sinh viên', exact: true }).check();
   await dialog.getByLabel('Căn cứ quyết định', { exact: true }).fill('QĐ phân công 12/2026');
@@ -156,8 +158,8 @@ test('blocked explicit mutation points immediately to relevant grant help withou
 
 test('new account can discover missing-authority guidance without displaying grant commands', async ({ page }) => {
   await fixtures(page, { empty: true });
-  await tab(page, 'Cấp quyền đúng nơi').click();
-  await expect(page.getByRole('heading', { name: 'Bạn chưa có phạm vi cấp quyền' })).toBeVisible();
+  await expect(tab(page, 'Cấp quyền đúng nơi')).toHaveCount(0);
+  await expect(tab(page, 'Phân công tôi quản lý')).toHaveCount(0);
   await tab(page, 'Thiếu quyền: tìm nơi cấp').click();
   await page.getByLabel('Bạn đang vướng ở nghiệp vụ nào?', { exact: true }).selectOption('screening');
   await expect(page.getByText('Liên hệ người quản lý phân công', { exact: true })).toBeVisible();
@@ -173,6 +175,7 @@ test('unavailable authority source is an error and locks management rather than 
 
 test('desktop overview and detail have a readable density and preserve keyboard dialog focus', async ({ page }) => {
   await page.setViewportSize({ width: 1536, height: 1000 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await fixtures(page);
   await tab(page, 'Phân công tôi quản lý').click();
   await expect(page.getByText('minhanh@permission-ui.example.test', { exact: true })).toBeVisible();
@@ -188,7 +191,9 @@ test('desktop overview and detail have a readable density and preserve keyboard 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Chi tiết và điều chỉnh', exact: true })).toBeFocused();
-  const review = await prepareAmendment(page);
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeVisible();
+  const review = await prepareAmendment(page, dialog);
   if (process.env.PERMISSION_SCREENSHOT_DIR) await review.locator('.permission-change-review').screenshot({ path: process.env.PERMISSION_SCREENSHOT_DIR + '/permission-management-review-desktop.png' });
   await review.getByRole('button', { name: 'Đóng chi tiết', exact: true }).click();
   const discard = page.getByRole('button', { name: 'Bỏ chỉnh sửa và đóng', exact: true });

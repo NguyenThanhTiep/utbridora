@@ -23,6 +23,8 @@ import { readMeetingResume } from '../../collaboration/meetingResume';
 import { useWorkspaceLogo } from '../../cooperation/portal/workspaceLogo';
 import { useContextBarCollapsed } from '../../cooperation/portal/useContextBarCollapsed';
 import '../../cooperation/portal/context-bar.css';
+import {canLeaveDemand} from '../../cooperation/navigation';
+import {type WorkingAssignmentChange,workingAssignmentKey} from '../workingAssignment';
 
 type ReadState<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'error'; error: unknown };
 
@@ -75,7 +77,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   headingRef?: RefObject<HTMLHeadingElement | null>;
   onOpenSentInvitations?: () => void;
   selectedAssignmentId?: string;
-  onAssignmentChange?: (id:string)=>void;
+  onAssignmentChange?: WorkingAssignmentChange;
   onRefreshAssignments?: ()=>void;
 }) {
   const [attempt, setAttempt] = useState(0);
@@ -84,7 +86,7 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   const [state, setState] = useState<ReadState<ContextAssignment[]>>({ status: 'loading' });
   const [selectedId, setSelectedId] = useState('');
   const [now, setNow] = useState(Date.now);
-  const selectionKey = gateway === liveWorkspaceGateway && !initialCase ? 'utbridora-internship:' + me.userId : undefined;
+  const selectionKey = gateway === liveWorkspaceGateway && !initialCase ? workingAssignmentKey(me.userId) : undefined;
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' }); setSelectedId('');
@@ -121,10 +123,10 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
   // Restore only a choice revalidated by both workspace reads and the shell's
   // assignment callback; stored identifiers never establish authority.
   useEffect(() => {
-    if (selectedAssignmentId === '' && selectedId && assignments.some(item => item.id === selectedId)) {
+    if (pageVisible && selectedAssignmentId === '' && selectedId && assignments.some(item => item.id === selectedId)) {
       onAssignmentChange?.(selectedId);
     }
-  }, [selectedAssignmentId, selectedId, state, now, onAssignmentChange]);
+  }, [pageVisible, selectedAssignmentId, selectedId, state, now, onAssignmentChange]);
   const organizationLogo = useWorkspaceLogo(gateway === liveWorkspaceGateway ? selected?.scope.enterpriseOrgId ?? undefined : undefined, attempt);
   const organizationIds = [...new Set(assignments.flatMap(item =>
     [item.scope.enterpriseOrgId, item.scope.schoolOrgId].filter((id): id is string => !!id)))].sort();
@@ -177,15 +179,26 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
     ? scopeState : { schools: {}, terms: {} };
   const schoolNameFor = (schoolOrgId?: string) => (schoolOrgId && (scopeMaps.schools[schoolOrgId] || organizationNames[schoolOrgId])) || '';
   const termNameFor = (termId?: string) => (termId && scopeMaps.terms[termId]) || '';
-  const optionLabel = (item: WorkspaceAssignment) => {
+  const optionTitle = (item: WorkspaceAssignment) => {
     const role = item.kind === 'HR' ? 'Nhân sự' : 'Người hướng dẫn';
     const enterprise = item.scope.enterpriseOrgId ? organizationNames[item.scope.enterpriseOrgId] || 'Doanh nghiệp' : 'Chưa xác định doanh nghiệp';
     const school = schoolNameFor(item.scope.schoolOrgId) || 'Trường tiếp nhận';
     const term = termNameFor(item.scope.termId);
+    return [role, enterprise, school, term,
+      item.scope.groupId ? 'Nhóm ' + formatEntityShort(item.scope.groupId) : ''].filter(Boolean).join(' · ');
+  };
+  const optionLabel = (item: WorkspaceAssignment) => {
+    const role = item.kind === 'HR' ? 'Nhân sự' : 'Người hướng dẫn';
+    const enterprise = item.scope.enterpriseOrgId ? organizationNames[item.scope.enterpriseOrgId] || 'Doanh nghiệp' : 'Chưa xác định doanh nghiệp';
+    const hasDifferentSchool = assignments.some(other => other.id !== item.id && other.kind === item.kind
+      && other.scope.enterpriseOrgId === item.scope.enterpriseOrgId
+      && other.scope.schoolOrgId !== item.scope.schoolOrgId);
     const hasDuplicateTerm = assignments.some(other => other.id !== item.id && other.kind === item.kind
       && other.scope.enterpriseOrgId === item.scope.enterpriseOrgId && other.scope.schoolOrgId === item.scope.schoolOrgId
       && other.scope.termId !== item.scope.termId);
-    return [role, enterprise, school, term || (hasDuplicateTerm ? 'Kỳ ' + formatEntityShort(item.scope.termId) : ''),
+    const school = hasDifferentSchool ? (schoolNameFor(item.scope.schoolOrgId) || 'Trường tiếp nhận') : '';
+    const term = hasDuplicateTerm ? (termNameFor(item.scope.termId) || 'Kỳ ' + formatEntityShort(item.scope.termId)) : '';
+    return [role, enterprise, school, term,
       item.scope.groupId ? 'Nhóm ' + formatEntityShort(item.scope.groupId) : ''].filter(Boolean).join(' · ');
   };
   useEffect(() => { if (pageVisible) onKindChange?.(selected?.kind || null); }, [selected?.kind, pageVisible]);
@@ -213,12 +226,12 @@ export function InternshipWorkspace({ me, grants, gateway = liveWorkspaceGateway
         </span>
           <div className="portal-context-select">
             <label htmlFor="internship-assignment" className="t3-select-kicker">Phân công đang làm việc</label>
-            <select id="internship-assignment" title={selected ? optionLabel(selected) : undefined} value={selected?.id || ''} disabled={state.status !== 'ready' || !assignments.length}
+            <select id="internship-assignment" title={selected ? optionTitle(selected) : undefined} value={selected?.id || ''} disabled={state.status !== 'ready' || !assignments.length}
               onChange={event => {
                 const id = event.target.value;
+                if(!canLeaveDemand() || onAssignmentChange?.(id)===false)return;
                 setSelectedId(id);
                 rememberSelection(selectionKey, id);
-                onAssignmentChange?.(id);
               }}>
               <option value="">{state.status === 'loading' ? 'Đang tải phân công…' : 'Chọn phân công…'}</option>
               {assignments.map(item => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}
@@ -325,6 +338,7 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
   const cohortActions = cohort && gateway === liveWorkspaceGateway && assignment.kind === 'HR' &&
     (section === 'all' || section === 'cohorts' || section === 'groups') && <HrCohortManagement
       key={cohort.cohortId} assignment={assignment} cohort={cohort} section={section}
+      lockChanged={setIntakeLocked} onIntake={()=>goToJourneyStep('intake')} onOpenSentInvitations={onOpenSentInvitations}
       changed={() => setReload(value => value + 1)} denied={reset}
       versionChanged={version => setState(previous => previous.status === 'ready'
         ? {...previous,value:previous.value.map(item=>item.cohortId===cohort.cohortId?{...item,version}:item)}:previous)} />;
@@ -333,8 +347,8 @@ function AssignmentWorkspace({ assignment, viewerName, gateway, reset, initialCa
     {state.status === 'loading' ? <LoadingState label="Đang tải đợt thực tập…" />
       : state.status === 'error' ? <Failure error={state.error} retry={reset} />
       : state.value.length === 0 ? <EmptyState icon="calendar" title="Chưa có đợt thực tập" description="Chưa có đợt thực tập trong phạm vi phân công này." />
-      : <div className="internship-context"><label htmlFor="internship-cohort">Đợt thực tập</label>
-        <select id="internship-cohort" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
+      : <div className="internship-context">
+        <select id="internship-cohort" aria-label="Đợt thực tập" value={cohortId} disabled={intakeLocked} onChange={event => selectCohort(event.target.value)}>
           <option value="">Chọn đợt thực tập…</option>
           {state.value.map(item => {
             const title = cohortTitle(item);

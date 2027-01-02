@@ -1,0 +1,366 @@
+[
+  {
+    "id": "school:overview",
+    "screen": "school",
+    "title": "Tổng quan",
+    "href": "/school/overview",
+    "placement": {
+      "group": "overview",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:students",
+    "screen": "school",
+    "title": "Danh sách và kích hoạt",
+    "href": "/school/students",
+    "placement": {
+      "group": "students",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:verifications",
+    "screen": "school",
+    "title": "Xác minh doanh nghiệp",
+    "href": "/school/verifications",
+    "placement": {
+      "group": "partners",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:cooperations",
+    "screen": "school",
+    "title": "Duyệt hợp tác",
+    "href": "/school/cooperations",
+    "placement": {
+      "group": "partners",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:matching",
+    "screen": "school",
+    "title": "Đối chiếu hồ sơ",
+    "href": "/school/matching",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:proposals",
+    "screen": "school",
+    "title": "Đề xuất sinh viên",
+    "href": "/school/proposals",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:placements",
+    "screen": "school",
+    "title": "Tiếp nhận thực tập",
+    "href": "/school/placements",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:reports",
+    "screen": "school",
+    "title": "Thống kê đối chiếu",
+    "href": "/school/reports",
+    "placement": {
+      "group": "reports",
+      "audiences": [
+        "school"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "school:notifications",
+    "screen": "school",
+    "title": "Thông báo",
+    "href": "/school/notifications",
+    "placement": {
+      "group": "portal",
+      "audiences": [
+        "school"
+      ],
+      "surface": "notifications"
+    }
+  },
+  {
+    "id": "enterprise:overview",
+    "screen": "demands",
+    "title": "Tổng quan",
+    "href": "/enterprise/overview",
+    "placement": {
+      "group": "overview",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:verifications",
+    "screen": "demands",
+    "title": "Xác minh theo trường",
+    "href": "/enterprise/verifications",
+    "placement": {
+      "group": "partners",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:demands",
+    "screen": "demands",
+    "title": "Nhu cầu thực tập",
+    "href": "/enterprise/demands",
+    "placement": {
+      "group": "opportunities",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:statistics",
+    "screen": "demands",
+    "title": "Thống kê ứng viên",
+    "href": "/enterprise/statistics",
+    "placement": {
+      "group": "opportunities",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:cooperations",
+    "screen": "demands",
+    "title": "Hợp tác",
+    "href": "/enterprise/cooperations",
+    "placement": {
+      "group": "partners",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:proposals",
+    "screen": "demands",
+    "title": "Ứng viên đề xuất",
+    "href": "/enterprise/proposals",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:placements",
+    "screen": "demands",
+    "title": "Tiếp nhận thực tập",
+    "href": "/enterprise/placements",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "enterprise:notifications",
+    "screen": "demands",
+    "title": "Thông báo",
+    "href": "/enterprise/notifications",
+    "placement": {
+      "group": "portal",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "notifications"
+    }
+  },
+  {
+    "id": "internship:overview",
+    "screen": "internship",
+    "title": "Tổng quan HR",
+    "href": "/workspace/internship/overview",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "sidebar"
+    }
+  },
+  {
+    "id": "internship:cohorts",
+    "screen": "internship",
+    "title": "Đợt thực tập",
+    "href": "/workspace/internship/cohorts",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "internship:groups",
+    "screen": "internship",
+    "title": "Nhóm thực tập",
+    "href": "/workspace/internship/groups",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "internship:mentors",
+    "screen": "internship",
+    "title": "Người hướng dẫn",
+    "href": "/workspace/internship/mentors",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "internship:cases",
+    "screen": "internship",
+    "title": "Theo dõi Case",
+    "href": "/workspace/internship/cases",
+    "placement": {
+      "group": "internship",
+      "audiences": [
+        "enterprise"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "capability:projects",
+    "screen": "student-capability",
+    "title": "Dự án",
+    "href": "/ho-so/nang-luc?tab=du-an",
+    "placement": {
+      "group": "profile",
+      "audiences": [
+        "student"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "capability:certificates",
+    "screen": "student-capability",
+    "title": "Chứng chỉ",
+    "href": "/ho-so/nang-luc?tab=chung-chi",
+    "placement": {
+      "group": "profile",
+      "audiences": [
+        "student"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "capability:cv",
+    "screen": "student-capability",
+    "title": "CV",
+    "href": "/ho-so/nang-luc?tab=cv",
+    "placement": {
+      "group": "profile",
+      "audiences": [
+        "student"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "capability:evidence",
+    "screen": "student-capability",
+    "title": "Minh chứng",
+    "href": "/ho-so/nang-luc?tab=minh-chung",
+    "placement": {
+      "group": "profile",
+      "audiences": [
+        "student"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "student-response:invitations",
+    "screen": "student-invitations",
+    "title": "Lời mời",
+    "href": "/loi-moi",
+    "placement": {
+      "group": "opportunities",
+      "audiences": [
+        "student"
+      ],
+      "surface": "tab"
+    }
+  },
+  {
+    "id": "student-response:preferences",
+    "screen": "student-invitations",
+    "title": "Nguyện vọng",
+    "href": "/nguyen-vong",
+    "placement": {
+      "group": "opportunities",
+      "audiences": [
+        "student"
+      ],
+      "surface": "tab"
+    }
+  }
+]

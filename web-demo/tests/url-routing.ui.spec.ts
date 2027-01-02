@@ -79,6 +79,8 @@ test('Admin route restores by URL and mail token is removed while its form remai
   await page.goto('/reset-password#token=synthetic-one-time-token');await expect(page.getByRole('heading',{name:'Tiếp tục với liên kết email',exact:true})).toBeVisible();expect(await page.evaluate(()=>location.hash)).toBe('');expect(await page.evaluate(()=>JSON.stringify(history.state))).not.toContain('synthetic-one-time-token');
 });
 for(const kind of ['HR','MENTOR'] as const)test(`${kind} workspace preserves its allowed section on Reload`,async({page})=>{
+  // These synthetic assignments are valid during 2026, independently of the host date.
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'));
   await session(page,'ENTERPRISE');
   await page.route('**/api/v1/**',route=>{
     const path=new URL(route.request().url()).pathname.replace('/api/v1','');
@@ -89,7 +91,11 @@ for(const kind of ['HR','MENTOR'] as const)test(`${kind} workspace preserves its
     if(path.endsWith('/groups'))return route.fulfill({json:rows([group])});
     return route.fallback();
   });
-  const path='/workspace/internship/'+(kind==='HR'?'cohorts':'overview');await page.goto(path);await expect(page).toHaveURL(path);await expect(page.locator('.workspace')).toBeVisible();await page.reload();await expect(page).toHaveURL(path);
+  const assignment=page.getByRole('combobox',{name:'Phân công đang làm việc',exact:true});
+  const selected=kind==='HR'?hr.id:mentor.id;
+  const path='/workspace/internship/'+(kind==='HR'?'cohorts':'overview');await page.goto(path);await expect(page).toHaveURL(path);await expect(page.locator('.workspace')).toBeVisible();
+  await expect(assignment).toHaveValue(selected);
+  await page.reload();await expect(page).toHaveURL(path);await expect(assignment).toHaveValue(selected);
   if(kind==='MENTOR'){await page.goto('/workspace/internship/cohorts');await expect(page).toHaveURL('/workspace/internship/overview');}
 });
 test('canceled popstate keeps the mounted editor, URL and Forward entries intact',async({page})=>{

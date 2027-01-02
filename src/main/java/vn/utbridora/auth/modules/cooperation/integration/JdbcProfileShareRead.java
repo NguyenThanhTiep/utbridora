@@ -12,7 +12,7 @@ import static vn.utbridora.auth.operations.WorkflowValues.*;
 public class JdbcProfileShareRead implements ProfileShareReadPort {
     private final JdbcTemplate jdbc;
     public JdbcProfileShareRead(JdbcTemplate jdbc) {this.jdbc=jdbc;}
-    @Override @Transactional(propagation=Propagation.MANDATORY)
+    @Override @Transactional(propagation=Propagation.MANDATORY,noRollbackFor=vn.utbridora.auth.operations.OperationFailure.class)
     public CurrentShare readCurrent(ActorContext context,String id) {
         actor(context.authentication());
         var s=jdbc.query("SELECT data_json FROM profile_shares WHERE id=? FOR SHARE",

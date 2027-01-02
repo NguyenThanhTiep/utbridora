@@ -1,0 +1,54 @@
+import {test,expect} from '@playwright/test';
+import {actor,receipt,screenshot,root} from './native-support';
+import fs from 'node:fs';
+import path from 'node:path';
+
+test('G6A1 FRE01 company explicitly creates four-student six-week project and confirmed milestone proposals 2 4 6',async({browser})=>{
+  test.setTimeout(180000);const manager=await actor(browser,'coordinator@example.test');
+  const linked=JSON.parse(fs.readFileSync(path.join(root,'E02_LINKED_COOPERATION.json'),'utf8'));
+  const writes:string[]=[];
+  manager.page.on('request',r=>{if(r.method()!=='GET'&&new URL(r.url()).pathname.startsWith('/api/v1/freelance/')&&!new URL(r.url()).pathname.startsWith('/api/v1/freelance/ai/'))writes.push(new URL(r.url()).pathname);});
+  try{
+    await manager.page.goto('/freelance');await manager.page.getByRole('button',{name:/^Dự án phụ trách/}).click();
+    await manager.page.getByRole('button',{name:'Tạo dự án',exact:true}).click();
+    await manager.page.getByLabel('Phạm vi hợp tác',{exact:false}).selectOption(linked.cooperationId);
+    for(const [name,value] of [['Mở đơn','2026-12-22T09:00'],['Đóng đơn','2027-01-05T17:00'],['Bắt đầu công việc','2027-01-11T09:00'],['Hạn bàn giao','2027-02-22T09:00']])await manager.page.getByLabel(name,{exact:true}).fill(value);
+    await manager.page.getByLabel('Cách tuyển',{exact:true}).selectOption('PROFILE');
+    await expect(manager.page.getByText('Tổng trọng số: 100%',{exact:true})).toBeVisible();
+    const ai=manager.page.getByRole('region',{name:'Gợi ý nội dung dự án',exact:true});
+    await ai.getByRole('button',{name:'Gợi ý nội dung dự án',exact:true}).click();
+    await ai.getByText('Xem ví dụ theo vai trò',{exact:true}).click();
+    await expect(ai.getByLabel('Thông tin muốn đưa vào gợi ý',{exact:true})).toHaveValue('');
+    await expect(manager.page.getByLabel('Tên dự án',{exact:true})).toHaveValue('');
+    const details=['Bản mẫu danh mục và tìm kiếm; kiểm tra dữ liệu mẫu có kết quả mong đợi.','Giỏ hàng và đặt hàng; kiểm tra giá, số lượng và thông báo lỗi.','Website hoàn chỉnh và hướng dẫn; đối chiếu luồng mua hàng và bàn giao mã nguồn.'];
+    const description='Tên: Website bán hàng G6A1\nPhạm vi: Xây dựng website bán hàng trong 6 tuần, làm việc theo ba mốc đã thống nhất.\nSản phẩm: Website, mã nguồn, dữ liệu mẫu và hướng dẫn sử dụng\nTiêu chí: Kiểm tra danh mục, giỏ hàng, đặt hàng và hướng dẫn bằng dữ liệu thử.\nKỹ năng: Thiết kế web, Kiểm thử\nSố người: 4\nThù lao: 12000000.25\n'+details.map((d,i)=>'Mốc tuần '+(i+1)*2+': '+d).join('\n');
+    await ai.getByLabel('Thông tin muốn đưa vào gợi ý',{exact:true}).fill(description);
+    await ai.getByLabel('Đề xuất mốc theo tuần',{exact:true}).fill('2, 4, 6');
+    const generate=manager.page.waitForResponse(r=>r.url().endsWith('/freelance/ai/draft')&&r.request().method()==='POST');
+    await ai.getByRole('button',{name:'Xem trước gợi ý',exact:true}).click();
+    const generated=await generate,draft=await generated.json();receipt('FRE01-preview',{status:generated.status(),draft});expect(generated.status()).toBe(200);expect(draft.source).toBe('java');
+    const milestones=JSON.parse(draft.proposals.milestones);expect(milestones).toHaveLength(3);expect(milestones.map((m:{acceptanceCriteria:string})=>m.acceptanceCriteria)).toEqual(details);
+    expect(milestones.map((m:{dueAt:string})=>m.dueAt)).toEqual(['2027-01-25T02:00:00Z','2027-02-08T02:00:00Z','2027-02-22T02:00:00Z']);
+    expect(writes).toEqual([]);await expect(ai.getByRole('button',{name:'Áp dụng Mốc bàn giao',exact:true})).toBeDisabled();
+    const title='G6A1 Website bán hàng — kiểm thử liên kết';await ai.getByLabel('Gợi ý Tên dự án',{exact:true}).fill(title);
+    await ai.getByRole('button',{name:'Áp dụng Tên dự án',exact:true}).click();
+    await expect(manager.page.getByLabel('Tên dự án',{exact:true})).toHaveValue(title);
+    await ai.getByRole('checkbox',{name:'Tôi đã kiểm tra và xác nhận đề xuất mốc, tiêu chí và hạn. Áp dụng vẫn chưa lưu.',exact:true}).check();
+    await ai.getByRole('button',{name:'Áp dụng tất cả phần hợp lệ',exact:true}).click();
+    await expect(manager.page.getByLabel('Số chỗ',{exact:true})).toHaveValue('4');
+    await expect(manager.page.getByLabel('Thù lao tham khảo (VND)',{exact:true})).toHaveValue('12000000.25');
+    expect(writes).toEqual([]);await screenshot(manager.page,'FRE01-applied-not-saved');
+    const save=manager.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/freelance/projects'&&r.request().method()==='POST');
+    await manager.page.getByRole('button',{name:'Tạo bản nháp',exact:true}).click();
+    const saved=await save,project=await saved.json();receipt('FRE01-created',{status:saved.status(),project});expect(saved.status()).toBe(201);expect(project.terms.referenceFee).toBe('12000000.25');expect(project.terms.milestones).toHaveLength(3);expect(project.terms.capacity).toBe(4);expect(project.terms.selection.criteria.reduce((sum:number,c:{weight:number})=>sum+c.weight,0)).toBe(100);
+    fs.writeFileSync(path.join(root,'FRE01_LINKED_PROJECT.json'),JSON.stringify(project,null,2),{flag:'wx'});
+    await manager.page.goto('/freelance?recordId='+project.id+'&resourceType=PROJECT');
+    await expect(manager.page.getByRole('heading',{name:title,exact:true})).toBeVisible();
+    const read=await manager.context.request.get('/api/v1/freelance/projects/'+project.id);expect(read.status()).toBe(200);expect((await read.json()).terms).toEqual(project.terms);
+    await expect(manager.page.getByText('Phiên bản 1',{exact:true}).first()).toBeVisible();
+    await manager.page.getByRole('button',{name:'Gửi trường duyệt',exact:true}).click();
+    const submit=manager.page.waitForResponse(r=>r.url().endsWith('/projects/'+project.id+'/submit')&&r.request().method()==='POST');
+    await manager.page.getByRole('dialog').getByRole('button',{name:'Xác nhận',exact:true}).click();
+    const submitted=await submit;expect(submitted.status()).toBe(200);receipt('FRE01-submitted',await submitted.json());await screenshot(manager.page,'FRE01-submitted');
+  }finally{receipt('FRE01-final-dom',{manager:await manager.page.locator('body').innerText(),writes});await manager.context.close();}
+});

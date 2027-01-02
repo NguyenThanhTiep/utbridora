@@ -55,6 +55,11 @@ public class NotificationReminders {
             Instant due=vn.utbridora.auth.modules.internship.domain.WeeklyReportPolicy.dueAt(week);if(due.isBefore(cutoff))continue;
             var reports=jdbc.queryForList("SELECT r.current_revision_no,v.state FROM internship_weekly_reports r JOIN internship_weekly_report_revisions v ON v.report_id=r.id AND v.revision_no=r.current_revision_no WHERE r.case_id=? AND r.week_start=?",c.get("id"),week);
             if(!reports.isEmpty()&&!"DRAFT".equals(reports.getFirst().get("state")))continue;
+            if(friday(week,now)) {
+                var friday=notice("WEEKLY_FRIDAY:"+str(c,"id")+":"+week,"REMINDER",str(c,"id"),"reports","CASE",str(c,"id"),"WEEKLY_REPORT",null,c,"Bạn có báo cáo tuần cần hoàn thiện",
+                    "Hãy kiểm tra nội dung và nộp trước hạn "+due.atZone(ZoneId.of("Asia/Ho_Chi_Minh")).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))+".",now);
+                projection.deliverInApp(str(c,"student_user_id"),friday);
+            }
             int generation=reports.isEmpty()?1:((Number)reports.getFirst().get("current_revision_no")).intValue();var p=policy(str(c,"group_id"),str(c,"term_id"));int slot=slot(due,now,p);if(slot<0)continue;
             var n=notice("WEEKLY_DUE:"+str(c,"id")+":"+week+":"+generation+":"+slot,"REMINDER",str(c,"id"),"reports","CASE",str(c,"id"),"WEEKLY_REPORT",null,c,slot==0?"Báo cáo tuần đã quá hạn nộp":"Báo cáo tuần sắp đến hạn nộp","Tuần từ "+week+". Mở Báo cáo tuần để hoàn tất và nộp báo cáo.",now);
             projection.deliver(str(c,"student_user_id"),n);
@@ -66,6 +71,10 @@ public class NotificationReminders {
         if(!now.isBefore(due.plusSeconds(p.overdueMinutes()*60L)))return 0;
         if(now.isBefore(due))for(int offset:p.beforeMinutes().stream().distinct().sorted().toList())if(!now.isBefore(due.minusSeconds(offset*60L)))return offset;
         return -1;
+    }
+    static boolean friday(LocalDate week,Instant now){
+        var date=now.atZone(vn.utbridora.auth.modules.internship.domain.WeeklyReportPolicy.ZONE).toLocalDate();
+        return week.getDayOfWeek()==DayOfWeek.MONDAY&&date.equals(week.plusDays(4));
     }
     private void rsvp(){
         for(var m:jdbc.queryForList("SELECT * FROM workspace_meetings WHERE state IN ('SCHEDULED','OPEN') AND starts_at<=DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 15 MINUTE) AND ends_at>UTC_TIMESTAMP(6) ORDER BY starts_at,id LIMIT 100")){

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { EmptyState, Icon, Notice } from '../../components';
 import type { CooperationRecord, VerificationRecord } from './WorkflowViews';
 import type { Demand } from './types';
+import { demandStatus } from './demand/DemandStatus';
 import type { Resource } from './portal/data';
 import type { PortalPage, PortalSide } from './portal/navigation';
 import type { NotificationStore } from './notifications/useNotifications';
@@ -13,12 +14,19 @@ import { recordRow } from './ui/recordRow';
 import { OverviewNotifications } from './portal/OverviewNotifications';
 import './portal/overview.css';
 
-export function PortalDashboard({ side, organizationId, revision, demands, cooperations, verifications, navigate, openTask, notifications, termId = '' }: {
+export function PortalDashboard({ side, organizationId, revision, demands, cooperations, verifications, navigate, openTask, notifications, termId = '', openDrafts }: {
   organizationId: string; revision: number; termId?: string;
   side: PortalSide; demands: Resource<Demand>; cooperations: Resource<CooperationRecord>;
   verifications: Resource<VerificationRecord>; navigate: (page: PortalPage) => void; openTask: (target: NotificationTarget) => void; notifications?: NotificationStore;
+  openDrafts?: () => void;
 }) {
   const school = side === 'school';
+  const drafts = demands.items.filter(record => !record.softDeletedAt && demandStatus(record,
+    cooperations.items.find(item => item.cooperationId === record.cooperationId
+      && item.demandId === record.demandId && item.termId === record.data.termId
+      && (!item.enterpriseOrgId || item.enterpriseOrgId === organizationId)
+      && (!item.schoolOrgId || item.schoolOrgId === record.data.schoolOrgId))?.state) === 'DRAFT');
+  const draftResource = { ...demands, loading: demands.loading || cooperations.loading, error: demands.error || cooperations.error };
   const demandTitleById = new Map(demands.items.map(item => [item.demandId, item.data.title]));
   const pendingCooperations = cooperations.items.filter(row => row.state === (school ? 'SUBMITTED' : 'NEEDS_CHANGES'));
   const titles = useCooperationTitles(organizationId, school, pendingCooperations);
@@ -29,7 +37,7 @@ export function PortalDashboard({ side, organizationId, revision, demands, coope
       resource: verifications, value: verifications.items.filter(row => row.state === (school ? 'SUBMITTED' : 'NEEDS_CHANGES')).length, tone: school ? 'blue' : 'warm',
       hint: 'Hồ sơ cần bổ sung hoặc cập nhật' },
     { title: school ? 'Hợp tác chờ xét duyệt' : 'Bản nháp nhu cầu', icon: 'briefcase', page: school ? 'cooperations' as const : 'demands' as const,
-      resource: school ? cooperations : demands, value: school ? cooperations.items.filter(row => row.state === 'SUBMITTED').length : demands.items.filter(row => row.state === 'DRAFT' && !row.softDeletedAt).length, tone: 'blue',
+      resource: school ? cooperations : draftResource, value: school ? cooperations.items.filter(row => row.state === 'SUBMITTED').length : drafts.length, tone: 'blue',
       hint: 'Nhu cầu đang soạn thảo theo kỳ' },
     { title: 'Hợp tác đang chờ / phản hồi', icon: 'clock', page: 'cooperations' as const, resource: cooperations,
       value: cooperations.items.filter(row => ['SUBMITTED', 'NEEDS_CHANGES'].includes(row.state)).length, tone: 'warm',
@@ -112,7 +120,7 @@ export function PortalDashboard({ side, organizationId, revision, demands, coope
     <div className="portal-overview-kpis">
     {school ? <SchoolOverviewCards organizationId={organizationId} revision={revision} cooperations={cooperations} verifications={verifications} navigate={navigate} termId={termId} />
       : <div className="portal-stat-grid">{cards.map((card, index) => <button key={card.title} className={'portal-stat tone-' + card.tone + (card.resource.loading ? ' is-sk-loading' : '')}
-      style={{ '--d': `${index * 65}ms` } as CSSProperties} onClick={() => navigate(card.page)}>
+      style={{ '--d': `${index * 65}ms` } as CSSProperties} onClick={() => card.page === 'demands' && openDrafts ? openDrafts() : navigate(card.page)}>
       <span className="portal-stat-title"><span>{card.title}</span><span className="portal-stat-icon" aria-hidden="true"><Icon name={card.icon} size={18} /></span></span>
       <div className="u-sk-slot"><strong className="u-sk-real">{card.resource.loading || card.resource.error ? '—' : card.value}</strong><i className="u-sk-ph u-sk-bar is-metric" aria-hidden="true" /></div>
       <small className="portal-stat-sub">{card.hint}</small>

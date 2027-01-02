@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../../api';
 import { PermissionPicker } from '../../components/PermissionPicker';
-import { ConfirmAction, dateTime } from '../workspace-ui';
+import { ConfirmAction } from '../workspace-ui';
 import type { Commands, DirtyChange } from './ScreeningWorkspace';
 import { useScreeningDirty } from './useScreeningDirty';
 import { localTime, localTimeSecond, type Plan } from './types';
@@ -16,6 +16,7 @@ const capabilityOptions = [
   { code: 'INTERVIEW', label: 'Tham gia phỏng vấn', description: 'Thực hiện phỏng vấn trong kế hoạch được giao.' },
   { code: 'ASSESS', label: 'Chấm và công bố kết quả', description: 'Chấm bản đã nộp, ghi nhận và công bố kết quả tuyển chọn theo quy định.' },
 ];
+import { screeningDateTime } from './screeningLabels';
 const label = (member: Member) => member.displayName || member.label;
 
 export function PlanDelegation({ plan, commands, disabled, onDirty }: { plan: Plan; commands: Commands; disabled: boolean; onDirty: DirtyChange }) {
@@ -57,12 +58,13 @@ export function PlanDelegation({ plan, commands, disabled, onDirty }: { plan: Pl
   }
   const selected = context.members.find(member => member.userId === user), query = search.trim().toLocaleLowerCase('vi');
   const members = context.members.filter(member => member.userId === user || !query || [label(member), member.email || ''].some(value => value.toLocaleLowerCase('vi').includes(query)));
+  const assignmentLabel = (assignment: Assignment) => { const member = context.members.find(member => member.userId === assignment.userId); return assignment.displayName || (member && label(member)) || 'Thành viên ' + assignment.userId.slice(-8); };
   const allowed = context.allowedCapabilities || ['MANAGE', 'INTERVIEW', 'ASSESS'];
   const options = capabilityOptions.filter(option => allowed.includes(option.code));
   const periodValid = Date.parse(from) < Date.parse(until) && (!context.delegationFrom || Date.parse(from) >= Date.parse(context.delegationFrom))
     && (!context.delegationUntil || Date.parse(until) <= Date.parse(context.delegationUntil));
   const locked = disabled || loading || sourceError.current;
-  return <section className="stack permission-native-editor" aria-label="Phân công tuyển chọn"><h4>Phân công quản lý, phỏng vấn và chấm bài</h4>
+  return <section className="stack permission-native-editor screening-delegation-editor" aria-label="Phân công tuyển chọn"><h4>Phân công quản lý, phỏng vấn và chấm bài</h4>
     <p className="permission-native-scope">{[context.enterpriseName, context.schoolName, context.termCode].filter(Boolean).join(' · ') || 'Trong kế hoạch tuyển chọn đang mở'}</p>
     {loading && <p role="status">Đang kiểm tra thành viên và quyền nguồn…</p>}
     <form onSubmit={event => { event.preventDefault(); if (selected && caps.length && reference.trim() && periodValid && !locked)
@@ -77,6 +79,7 @@ export function PlanDelegation({ plan, commands, disabled, onDirty }: { plan: Pl
         <PermissionPicker label="Chọn nhiệm vụ tuyển chọn" value={caps} onChange={value => { setCaps(value); dirty.setDirty(true); }} groups={[{ id: 'screening', label: 'Tuyển chọn sinh viên', description: 'Chỉ chọn nhiệm vụ cần giao. Quyền quản lý, phỏng vấn và chấm kết quả được kiểm tra riêng.', options }]}/>
         <div className="permission-native-grid"><label>Phân công từ<input aria-label="Phân công từ" type="datetime-local" step={1} min={context.delegationFrom && localTimeSecond(context.delegationFrom)} required value={from} onChange={event => { setFrom(event.target.value); dirty.setDirty(true); }}/></label>
           <label>Phân công đến<input aria-label="Phân công đến" type="datetime-local" max={context.delegationUntil && localTime(context.delegationUntil)} required value={until} onChange={event => { setUntil(event.target.value); dirty.setDirty(true); }}/></label></div>
+        <p className="permission-native-hint">Các ô ngày giờ dùng múi giờ trình duyệt ({Intl.DateTimeFormat().resolvedOptions().timeZone}); thời hạn trong danh sách hiển thị giờ Việt Nam.</p>
         {!periodValid && <p role="alert">Thời hạn phải nằm trong quyền nguồn và kế hoạch; ngày kết thúc phải sau ngày bắt đầu.</p>}
         <label>Căn cứ phân công/thu hồi<input required value={reference} maxLength={120} onChange={event => { setReference(event.target.value); dirty.setDirty(true); }}/></label>
         <p className="permission-native-hint">Quyền chấm bài chỉ mở các bản đã nộp. Người nhận không được là chính người cấp.</p>{error && <p role="alert">{error}</p>}
@@ -84,10 +87,10 @@ export function PlanDelegation({ plan, commands, disabled, onDirty }: { plan: Pl
       </fieldset>
     </form>
     <div className="permission-native-existing"><h4>Phân công đã cấp trong kế hoạch</h4>{context.assignments.length === 0 && !loading && !sourceError.current && <p>Chưa có phân công trong kế hoạch.</p>}
-      <ul>{context.assignments.map(assignment => <li key={assignment.id} data-screening-assignment-user={assignment.userId}><div><strong>{assignment.displayName || context.members.find(member => member.userId === assignment.userId)?.displayName || 'Thành viên ' + assignment.userId.slice(-8)}</strong>
+      <ul>{context.assignments.map(assignment => <li key={assignment.id} data-screening-assignment-user={assignment.userId}><div><strong>{assignmentLabel(assignment)}</strong>
         {assignment.email && <span>{assignment.email}</span>}<span>{context.enterpriseName || 'Doanh nghiệp của kế hoạch'}</span>
-        <span>{assignment.capabilities.map(code => capabilityOptions.find(option => option.code === code)?.label || code).join(', ')}</span><span>{assignment.active ? 'Còn phân công' : 'Đã thu hồi'} · đến {dateTime(assignment.effectiveUntil)}</span></div>
-        {assignment.active && <ConfirmAction danger className="secondary" disabled={locked || !reference.trim()} title="Thu hồi phân công tuyển chọn?" description={<><p>{assignment.displayName || 'Thành viên đang chọn'}{assignment.email ? ' · ' + assignment.email : ''}</p><p>Thu hồi nhiệm vụ trong kế hoạch này. Kết quả đã công bố vẫn được giữ lịch sử.</p><p>Căn cứ: {reference}</p></>} confirmText="Xác nhận thu hồi phân công" onConfirm={() => void commands.command('/screening/assignments/' + assignment.id + '/revoke', { expectedVersion: assignment.version, reasonCode: 'REVOKED', decisionRef: reference })}>Thu hồi phân công {assignment.displayName || assignment.userId.slice(-8)}</ConfirmAction>}
+        <span>{assignment.capabilities.map(code => capabilityOptions.find(option => option.code === code)?.label || code).join(', ')}</span><span>{assignment.active ? 'Còn phân công' : 'Đã thu hồi'} · đến {screeningDateTime(assignment.effectiveUntil)}</span></div>
+        {assignment.active && <ConfirmAction danger className="secondary" disabled={locked || !reference.trim()} title="Thu hồi phân công tuyển chọn?" description={<><p>{assignmentLabel(assignment)}{assignment.email ? ' · ' + assignment.email : ''}</p><p>Thu hồi nhiệm vụ trong kế hoạch này. Kết quả đã công bố vẫn được giữ lịch sử.</p><p>Căn cứ: {reference}</p></>} confirmText="Xác nhận thu hồi phân công" onConfirm={() => void commands.command('/screening/assignments/' + assignment.id + '/revoke', { expectedVersion: assignment.version, reasonCode: 'REVOKED', decisionRef: reference })}>Thu hồi phân công {assignmentLabel(assignment)}</ConfirmAction>}
       </li>)}</ul>{context.nextAssignmentCursor && <button disabled={locked} onClick={() => void more('assignments')}>Xem thêm phân công đã cấp</button>}
       <a href="/workspace/permissions">Quản lý bổ sung, giảm quyền, thời hạn và lịch sử tập trung →</a>
     </div>

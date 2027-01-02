@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ApiError, api, type Grant } from '../../api';
 import { EmptyState, Icon, Notice } from '../../components';
 import { PagerNav } from '../../ui/PagerNav';
-import { formatDateDMY } from '../../ui/dateFormat';
+import { formatDateDMY, formatDateTimeDMY } from '../../ui/dateFormat';
 import type { ContractPage } from '../student/types';
 import { resolveMajorLabel, resolveSkillLabel, useMajorNames, useTaxonomySkillNames } from '../cooperation/referenceNames';
 import { useSchoolTermNames } from '../cooperation/workflow/useSchoolTermNames';
@@ -14,7 +14,7 @@ import './matching-results.css';
 
 type Demand = {
   demandId: string; state: 'DRAFT' | 'READY'; version: number; criteriaVersion: number;
-  validationState: string; softDeletedAt: string | null; data: { title: string; quantity: number; termId: string; schoolOrgId: string;
+  validationState: string; softDeletedAt: string | null; data: { title: string; quantity: number; termId: string; schoolOrgId: string; deadline?: string | null;
     required: { majorCodes?: string[]; skills: { skillCode: string; minLevel: number | null; minYearsPractice: number | null }[];
       dateRange: { startDate: string; endDate: string } } };
 };
@@ -36,6 +36,8 @@ type CandidateEligibility = { selectable: boolean; reasonCode: string | null };
 type NominationCandidatesResponse = { candidates: { content: { selectable: boolean; reasonCode: string | null; match: { studentUserId: string } }[] } };
 type SelectedRun = { evaluation: Evaluated; cooperationVersion: number; termId: string };
 
+/** Term names such as "Kỳ thực tập 2026–2027" already start with "Kỳ"; avoid showing "Kỳ Kỳ …". */
+const termLabel = (name?: string) => !name ? 'Kỳ hiện tại' : name.toLocaleLowerCase('vi').startsWith('kỳ') ? name : 'Kỳ ' + name;
 const outcomeLabels: Record<string, string> = { MATCH: 'Đáp ứng', MISSING_DATA: 'Thiếu dữ liệu', NOT_MATCH: 'Không đáp ứng' };
 const eligibilityReasons: Record<string, string> = {
   PROPOSAL_ALREADY_EXISTS: 'Đã có trong đề xuất',
@@ -45,12 +47,33 @@ const eligibilityReasons: Record<string, string> = {
   ACCESS_DENIED: 'Không còn hiệu lực',
 };
 const fieldNames = ['studentCode', 'displayName', 'majorCode', 'skills'];
+const reservationExpiredMessage = 'Máy chủ xác nhận thời hạn giữ chỗ đã hết. Tải lại nhu cầu để kiểm tra hạn tuyển trước khi đề cử tiếp.';
+
+function useRecruitmentDeadline(deadline: string | null | undefined) {
+  const at = typeof deadline === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/i.test(deadline) ? Date.parse(deadline) : NaN;
+  const [, setObservedAt] = useState(Date.now);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sync = () => {
+      const now = Date.now();
+      setObservedAt(now);
+      clearTimeout(timer);
+      if (Number.isFinite(at) && now < at) timer = setTimeout(sync, Math.min(at - now, 2147483647));
+    };
+    sync();
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => { clearTimeout(timer); window.removeEventListener('focus', sync); document.removeEventListener('visibilitychange', sync); };
+  }, [at]);
+  return { at, state: !Number.isFinite(at) ? 'unknown' : Date.now() >= at ? 'expired' : 'open' };
+}
 
 function explain(error: unknown, fallback: string) {
   if (!(error instanceof ApiError)) return fallback;
   const messages: Record<string, string> = {
     CRITERIA_STALE: 'Nhu cầu hoặc tiêu chí vừa thay đổi. Tải lại danh sách rồi chạy Matching lại.',
     MATCH_RUN_STALE: 'Kết quả đã cũ. Hãy chạy Matching lại trước khi đề cử.',
+    RESERVATION_EXPIRED: reservationExpiredMessage,
     CAPACITY_EXCEEDED: 'Số sinh viên chọn vượt chỉ tiêu còn trống. Cập nhật lựa chọn theo sức chứa mới.',
     CANDIDATE_NOT_MATCH: 'Chỉ được đề cử sinh viên thuộc nhóm Đáp ứng.',
     PROFILE_STALE: 'Hồ sơ sinh viên đã thay đổi sau lần Matching. Chạy lại để cập nhật kết quả.',
@@ -99,6 +122,8 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
   const [refresh, setRefresh] = useState(0);
   const [capacityRevision, setCapacityRevision] = useState(0);
   const pendingNomination = useRef<{ signature: string; key: string } | null>(null);
+  const [serverExpiredFor, setServerExpiredFor] = useState<DemandScope | null>(null);
+  const deadlineNoticeId = useId();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -133,6 +158,13 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
   }, [organizationId, termId, refresh]);
 
   const current = useMemo(() => scopes.find(item => item.cooperation.cooperationId === selectedId) || null, [scopes, selectedId]);
+  const deadline = useRecruitmentDeadline(current?.demand.data.deadline);
+  const deadlineBlocked = deadline.state !== 'open' || current === serverExpiredFor;
+  const deadlineNotice = current === serverExpiredFor ? reservationExpiredMessage
+    : deadline.state === 'expired' ? 'Nhu cầu đã hết hạn tuyển. Không thể đề cử mới; chọn nhu cầu còn hạn hoặc liên hệ doanh nghiệp và nhà trường kiểm tra thời hạn.'
+    : deadline.state === 'unknown' ? 'Chưa xác định được hạn tuyển. Tải lại nhu cầu trước khi đề cử.' : '';
+  const inlineError = deadlineBlocked && error === deadlineNotice ? '' : error;
+  const deadlineWarning = current && <div id={deadlineNoticeId} className="matching-deadline-notice" aria-live="polite"><Notice message={deadlineNotice} tone="error" /></div>;
   const skillNames = useTaxonomySkillNames();
   const { majorNames } = useMajorNames({ side: 'school', schoolOrgId: organizationId, termId: current?.cooperation.termId });
 
@@ -208,6 +240,8 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
 
   const nominate = async () => {
     if (!run || !current || !capacity || selectedStudents.length === 0) return;
+    // Recheck on click as the deadline may pass before the expiry timer renders.
+    if (deadlineBlocked || Date.now() >= deadline.at) { setError(deadlineNotice || 'Nhu cầu đã hết hạn tuyển. Tải lại nhu cầu trước khi đề cử.'); return; }
     if (capacity.openForNomination < selectedStudents.length) {
       setError('Số sinh viên chọn vượt chỉ tiêu còn trống.'); return;
     }
@@ -233,6 +267,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
       setNotice(`Đã đề cử ${result.items.length} sinh viên. Chuyển sang Đề xuất sinh viên để gửi lời mời và chia sẻ hồ sơ.`);
       setCapacityRevision(value => value + 1);
     } catch (failure) {
+      if (failure instanceof ApiError && failure.errorCode === 'RESERVATION_EXPIRED') setServerExpiredFor(current);
       if (failure instanceof ApiError && failure.errorCode === 'SCHOOL_APPROVAL_REQUIRED') {
         setSelectedStudents([]);
         setCapacityRevision(value => value + 1);
@@ -301,7 +336,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
         {current && <span className="workflow-count-pill">{current.demand.data.quantity} vị trí</span>}
       </div>
 
-      <Notice message={error || notice} tone={error ? 'error' : 'success'} />
+      <Notice message={inlineError || notice} tone={inlineError ? 'error' : 'success'} />
       {handoffReason && handoffCoopId && onOpenProposals && (
         <div className="matching-handoff-banner">
           <span>Bước tiếp theo: gửi lời mời thực tập và chia sẻ hồ sơ cho sinh viên vừa đề cử.</span>
@@ -322,8 +357,9 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
           </div>
         <div className="matching-demand-summary" hidden={!current}>
           {current && <>
-            <span>Kỳ {termNames[current.cooperation.termId] || 'hiện tại'}</span>
+            <span>{termLabel(termNames[current.cooperation.termId])}</span>
             <span>Chỉ tiêu {current.demand.data.quantity} vị trí</span>
+            <span>Hạn tuyển: {Number.isFinite(deadline.at) ? formatDateTimeDMY(deadline.at, 'Asia/Ho_Chi_Minh') + ' (giờ Việt Nam)' : 'Chưa xác định'}</span>
             {(current.demand.data.required.majorCodes?.length ?? 0) > 0 && (
               <span>Ngành: {current.demand.data.required.majorCodes!.map(code => resolveMajorLabel(majorNames, code)).join(', ')}</span>
             )}
@@ -331,6 +367,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
             <span>Thời gian: {formatDateDMY(current.demand.data.required.dateRange.startDate)} – {formatDateDMY(current.demand.data.required.dateRange.endDate)}</span>
           </>}
         </div>
+        {!run && deadlineWarning}
         </>}
 
       {summary}
@@ -377,11 +414,12 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
             </p>}
           </div>
           <div className="matching-run-right">
-            {canNominate && status === 'MATCH' && <button onClick={() => void nominate()} disabled={busy || !selectedStudents.length || !capacity || selectedStudents.length > capacity.openForNomination}>
+            {canNominate && status === 'MATCH' && <button onClick={() => void nominate()} aria-describedby={deadlineBlocked ? deadlineNoticeId : undefined} disabled={busy || deadlineBlocked || !selectedStudents.length || !capacity || selectedStudents.length > capacity.openForNomination}>
               Đề cử {selectedStudents.length ? `(${selectedStudents.length})` : 'sinh viên đã chọn'}
             </button>}
           </div>
         </div>
+        {deadlineWarning}
         {details ? details.results.content.length === 0 ? <EmptyState title="Không có sinh viên trong nhóm này" description="Hãy xem nhóm kết quả khác hoặc kiểm tra tiêu chí của nhu cầu." />
           : <div className="table-scroll matching-table-wrap matching-results-table" data-selectable={canNominate && status === 'MATCH'}><table>
             <colgroup><col className="matching-col-person" /><col className="matching-col-skills" /><col className="matching-col-criteria" /><col className="matching-col-score" /></colgroup>
@@ -393,7 +431,7 @@ export function MatchingWorkspace({ organizationId, grants, onOpenProposals, ter
               const blockedByCapacity = !!capacity && (capacity.openForNomination <= 0 || (!checked && selectedStudents.length >= capacity.openForNomination));
               return <Candidate key={result.studentUserId} result={result}
                 profile={profiles[result.studentUserId]} selectable={canNominate && status === 'MATCH'}
-                selectDisabled={busy || blockedByEligibility || blockedByCapacity}
+                selectDisabled={busy || deadlineBlocked || blockedByEligibility || blockedByCapacity}
                 eligibility={eligibility}
                 annotation={details.annotations?.[result.studentUserId]}
                 onEditAcademics={capabilities?.canManageAcademics ? () => setEditingStudent(result.studentUserId) : undefined}

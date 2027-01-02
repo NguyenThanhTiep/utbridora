@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { ApiError, type Grant, type Me } from '../../../api';
 import { EmptyState, Icon } from '../../../components';
 import { academicTermDisplay, academicTermScopeLabel, type AcademicTermReference } from '../../../ui/academicTerms';
@@ -13,8 +14,10 @@ import { CaseOperations, EnterpriseQualityForm } from './CaseOperations';
 import { OperationsCalendar } from './OperationsCalendar';
 import { SchoolEvaluations } from './EvaluationPanels';
 import { CaseDirectory, type DirectoryCase } from './CaseDirectory';
+import { WorkflowDetailDialog } from '../../cooperation/ui/WorkflowDetailDialog';
 import '../styles.css';
 import './operations-workspace.css';
+import {useWorkingAssignmentSelection,type WorkingAssignmentChange} from '../workingAssignment';
 
 const lost=(e:unknown)=>e instanceof ApiError && [401,403,404].includes(e.status) && e.errorCode!=='CSRF_INVALID';
 const stateLabels:Record<string,string>={NEW:'Mới giao',IN_PROGRESS:'Đang thực hiện',SUBMITTED:'Chờ nhận xét',REVISION_REQUIRED:'Cần bổ sung',COMPLETED:'Hoàn thành'};
@@ -38,7 +41,7 @@ function OperationsHeader({ actions, children }: { actions: ReactNode; children?
   </section>;
 }
 
-export function OperationsPage({me,grants}:{me:Me;grants:Grant[]}) {
+export function OperationsPage({me,grants,initialAssignmentId,onAssignmentChange}:{me:Me;grants:Grant[];initialAssignmentId?:string;onAssignmentChange?:WorkingAssignmentChange}) {
   const schools=grants.filter(g=>g.role==='SCHOOL_STAFF' && !!g.organizationId && g.permissions.includes('t3:workspace:read'));
   const enterprise=grants.some(g=>g.role==='ENTERPRISE' && g.permissions.includes('t3:workspace:read'));
   const [mode,setMode]=useState<'school'|'enterprise'>(schools.length?'school':'enterprise'),[closed,setClosed]=useState(false),[generation,setGeneration]=useState(0);
@@ -50,7 +53,7 @@ export function OperationsPage({me,grants}:{me:Me;grants:Grant[]}) {
   </div>;
   return <div className="stack t3-operations operations-workspace">{closed?<OperationsHeader actions={heading}><p role="alert">Quyền truy cập đã thay đổi. Hãy xác nhận lại quyền quản lý.</p></OperationsHeader>
     :<div key={me.userId+':'+mode+':'+generation}>{mode==='school'?<SchoolOperations heading={heading} userId={me.userId} grants={schools} denied={()=>setClosed(true)}/>
-      :<EnterpriseOperations heading={heading} me={me} grants={grants} denied={()=>setClosed(true)}/>}</div>}
+      :<EnterpriseOperations heading={heading} me={me} grants={grants} denied={()=>setClosed(true)} initialAssignmentId={initialAssignmentId} onAssignmentChange={onAssignmentChange}/>}</div>}
   </div>;
 }
 
@@ -80,16 +83,17 @@ function SchoolTerm({heading,schoolField,school,userId,grant,denied}:{heading:Re
   </OperationsHeader>
     {term && <ScopeOperations key={school+':'+term} scope={scope} denied={denied}/>}</div>;
 }
-function EnterpriseOperations({heading,me,grants,denied}:{heading:React.ReactNode;me:Me;grants:Grant[];denied:()=>void}) {
+function EnterpriseOperations({heading,me,grants,denied,initialAssignmentId,onAssignmentChange}:{heading:React.ReactNode;me:Me;grants:Grant[];denied:()=>void;initialAssignmentId?:string;onAssignmentChange?:WorkingAssignmentChange}) {
   const orgNames=useOrganizationNames();
-  const [items,setItems]=useState<ContextAssignment[]>([]),[selected,setSelected]=useState(''),[error,setError]=useState(''),[now,setNow]=useState(Date.now());
+  const [items,setItems]=useState<ContextAssignment[]>([]),[error,setError]=useState(''),[now,setNow]=useState(Date.now());
   useEffect(()=>{const c=new AbortController();void workflowRead<ContextAssignment[]>('/t3/context-assignments/me',undefined,c.signal).then(v=>{if(!c.signal.aborted)setItems(v);})
     .catch(e=>{if(!c.signal.aborted){if(lost(e))denied();else setError(workflowError(e));}});return ()=>c.abort();},[me.userId]);
   useEffect(()=>{const future=items.flatMap(a=>[Date.parse(a.validFrom),Date.parse(a.validUntil)]).filter(n=>n>now).sort((a,b)=>a-b)[0];if(!future)return;
     const timer=setTimeout(()=>setNow(Date.now()),Math.min(future-Date.now()+1,2147483647));return ()=>clearTimeout(timer);},[items,now]);
   const usable=items.filter(a=>a.userId===me.userId && a.active && ['HR','MENTOR'].includes(a.kind) && Date.parse(a.validFrom)<=now && now<Date.parse(a.validUntil)
     && grants.some(g=>g.role==='ENTERPRISE' && g.organizationId===a.scope.enterpriseOrgId && g.permissions.includes('t3:workspace:read')));
-  const assignment=usable.find(a=>a.id===selected),grant=grants.find(g=>g.role==='ENTERPRISE' && g.organizationId===assignment?.scope.enterpriseOrgId);
+  const {assignment,choose,syncError}=useWorkingAssignmentSelection(usable,initialAssignmentId,onAssignmentChange);
+  const grant=grants.find(g=>g.role==='ENTERPRISE' && g.organizationId===assignment?.scope.enterpriseOrgId);
   const scopePairsKey = usable.map(item => `${item.scope.enterpriseOrgId || ''}:${item.scope.schoolOrgId || ''}`).sort().join('|');
   const [scopeRefs, setScopeRefs] = useState<{ key: string; schools: Record<string, string>; terms: Record<string, string> }>({ key: '', schools: {}, terms: {} });
   useEffect(() => {
@@ -123,13 +127,13 @@ function EnterpriseOperations({heading,me,grants,denied}:{heading:React.ReactNod
   const refMaps: { schools: Record<string, string>; terms: Record<string, string> } = scopeRefs.key === scopePairsKey ? scopeRefs : { schools: {}, terms: {} };
   const scope=useMemo<OperationsScope|null>(()=>assignment && grant?{schoolId:assignment.scope.schoolOrgId!,enterpriseId:assignment.scope.enterpriseOrgId!,termId:assignment.scope.termId!,contextId:assignment.id,mode:assignment.kind==='HR'?'hr':'mentor',permissions:grant.permissions,userId:me.userId}:null,[assignment,grant,me.userId]);
   return <div className="stack"><OperationsHeader actions={heading}><label>Phân công quản lý thực tập
-    <select aria-label="Phân công quản lý thực tập" value={assignment?.id || ''} onChange={e=>setSelected(e.target.value)}>
+    <select aria-label="Phân công quản lý thực tập" value={assignment?.id || ''} onChange={e=>choose(e.target.value)}>
       <option value="">Chọn phân công…</option>{usable.map(a=>{
         const schoolLabel = a.scope.schoolOrgId ? (refMaps.schools[a.scope.schoolOrgId] || orgNames[a.scope.schoolOrgId] || 'Trường tiếp nhận') : 'Theo phạm vi';
         const termLabel = refMaps.terms[a.scope.termId] || 'Kỳ thực tập hiện hành';
         return <option key={a.id} value={a.id}>{roleKindLabel(a.kind)} · {schoolLabel} · {termLabel}</option>;
       })}
-    </select></label>{error && <p role="alert">{error}</p>}{!error && usable.length===0 && <p>Chưa có phân công HR hoặc Mentor còn hiệu lực.</p>}</OperationsHeader>
+    </select></label>{syncError&&<p role="alert">{syncError}</p>}{error && <p role="alert">{error}</p>}{!error && usable.length===0 && <p>Chưa có phân công HR hoặc Mentor còn hiệu lực.</p>}</OperationsHeader>
     {scope && <ScopeOperations key={assignment!.id+':'+assignment!.version} scope={scope} denied={denied}/>}</div>;
 }
 
@@ -139,14 +143,18 @@ export function ScopeOperations({scope,denied,caseId,includePolicy=false,showQua
   const selectedCase=caseId||selectedRow?.caseId;
   const [selectedEnterprise,setSelectedEnterprise]=useState(scope.enterpriseId);
   const casePanel=useRef<HTMLDivElement>(null);
-  useEffect(()=>{if(!caseId&&selectedCase)casePanel.current?.scrollIntoView({block:'start'});},[selectedCase,caseId]);
   const school = scope.mode === 'school';
   const canPublish = scope.permissions.includes('t3:grades:publish');
   const canPolicy = scope.permissions.includes('t3:result_policy:manage');
-  return <div className="stack t3-scope-operations operations-scope">{caseId?<details className="panel"><summary>Tổng quan toàn kỳ / phân công</summary><p>Số liệu tổng hợp của phạm vi đang xem, không chỉ riêng hồ sơ bên dưới.</p><Dashboard scope={scope} denied={denied}/></details>:<Dashboard scope={scope} denied={denied}/>}
+  return <div className="stack t3-scope-operations operations-scope">{caseId?<details className="panel guide-toggle"><summary><GuideSummary icon="activity" title="Tổng quan toàn kỳ / phân công" hint="Số liệu tổng hợp của phạm vi đang xem" /></summary><p>Số liệu tổng hợp của phạm vi đang xem, không chỉ riêng hồ sơ bên dưới.</p><Dashboard scope={scope} denied={denied}/></details>:<Dashboard scope={scope} denied={denied}/>}
     {!caseId && <CaseDirectory scope={scope} denied={denied} onOpen={row=>{setSelectedRow(row);setSelectedEnterprise(row.enterpriseOrgId);}}/>}
-    {selectedCase && <div ref={casePanel} style={{scrollMarginTop:120}}><CaseOperations key={selectedCase} scope={scope} initialCaseId={selectedCase}
-      schoolStudentLabel={selectedRow && selectedRow.caseId===selectedCase ? selectedRow.displayName || selectedRow.studentCode || undefined : undefined} onDenied={denied}/></div>}
+    {caseId && <div ref={casePanel} style={{scrollMarginTop:120}}><CaseOperations key={caseId} scope={scope} initialCaseId={caseId} onDenied={denied}/></div>}
+    {!caseId && selectedCase && <WorkflowDetailDialog key={selectedCase} className="operations-case-dialog" label="Quản lý hồ sơ thực tập" onClose={()=>setSelectedRow(undefined)}>
+      <CaseOperations scope={scope} initialCaseId={selectedCase}
+        schoolStudentLabel={selectedRow && selectedRow.caseId===selectedCase ? selectedRow.displayName || selectedRow.studentCode || undefined : undefined}
+        onDenied={()=>{setSelectedRow(undefined);denied();}}
+        onClose={()=>setSelectedRow(undefined)}/>
+    </WorkflowDetailDialog>}
     {!school && <OperationsCalendar scope={scope} denied={denied}/>}
     {school && scope.permissions.includes('t3:enterprise_quality:school:write') && <EnterpriseQualityForm key={selectedEnterprise||'unselected'} scope={selectedEnterprise?{...scope,enterpriseId:selectedEnterprise}:scope} denied={denied} showUnavailable={showQualityUnavailable}/>}
     {school && includePolicy && (evaluationDenied || !(canPublish || canPolicy)

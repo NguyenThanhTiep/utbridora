@@ -2,7 +2,7 @@ import { DateInput } from '../../../ui/DateInput';
 import { useEffect, useState } from 'react';
 import type { ContextAssignment, WorkspacePage } from '../types';
 import { CommandFeedback, useWorkflowCommand } from '../useWorkflowCommand';
-import { caseStateLabel } from '../displayLabels';
+import { caseStateLabel,formatGroupTitle } from '../displayLabels';
 import { ManagementPager, localDateTime, managementBase, shortId, useManagementRead, type CaseOption, type GroupOption, type Member, type ManagementScope } from './read';
 
 export type ManagementCommand = ReturnType<typeof useWorkflowCommand>;
@@ -55,7 +55,7 @@ export function GrantAssignment({ scope, schoolName, enterpriseName, enterprise,
       {target && members.data?.content.some(m => m.userId === target.userId) && <SelectedIdentity member={target} organizationName={enterpriseName} label="Người nhận phân công đã chọn" />}
       {!coordinator && <div className="assignment-limit"><label className="assignment-check"><input type="checkbox" checked={limited} onChange={e => { setLimited(e.target.checked); setGroupId(''); setCaseId(''); setGroupPage(0); setCasePage(0); }} />Giới hạn quyền HR theo nhóm hoặc hồ sơ</label>
         {limited && <p className="muted">Phạm vi giới hạn chỉ áp dụng cho nghiệp vụ điểm.</p>}
-        {limited && <><label>Nhóm được phân công<select aria-label="Nhóm được phân công" value={groupId} onChange={e => { setGroupId(e.target.value); setCaseId(''); setCasePage(0); }}><option value="">Chọn nhóm…</option>{groups.data?.content.map(g => <option key={g.groupId} value={g.groupId}>{g.cohortCode} · {g.code}</option>)}</select></label>
+        {limited && <><label>Nhóm được phân công<select aria-label="Nhóm được phân công" value={groupId} onChange={e => { setGroupId(e.target.value); setCaseId(''); setCasePage(0); }}><option value="">Chọn nhóm…</option>{groups.data?.content.map(g => <option key={g.groupId} value={g.groupId}>{formatGroupTitle(g)} · Đợt {g.cohortCode}</option>)}</select></label>
           {groups.error && <p role="alert">{groups.error}</p>}{!!groups.data && groups.data.totalPages > 1 && <ManagementPager data={groups.data} disabled={busy || groups.loading} change={p => { setGroupId(''); setCaseId(''); setGroupPage(p); }} />}
           {groupId && <><label>Giới hạn thêm một hồ sơ<select aria-label="Giới hạn thêm một hồ sơ" value={caseId} onChange={e => setCaseId(e.target.value)}><option value="">Tất cả hồ sơ trong nhóm</option>{cases.data?.content.map(c => <option key={c.caseId} value={c.caseId}>Hồ sơ {shortId(c.caseId)} · {caseStateLabel(c.state)}</option>)}</select></label>
             {cases.error && <p role="alert">{cases.error}</p>}{!!cases.data && cases.data.totalPages > 1 && <ManagementPager data={cases.data} disabled={busy || cases.loading} change={p => { setCaseId(''); setCasePage(p); }} />}</>}
@@ -90,7 +90,7 @@ export function MentorHandover({ scope, query, command, changed }: Omit<FormProp
         setSelected(null); setMentor(''); setReason(''); setRevision(n => n + 1); changed('Đã ghi nhận bàn giao Mentor. Mentor cần đăng nhập lại để cập nhật quyền.');
       });
     }} className="assignment-editor"><fieldset disabled={busy}>
-      <label>Hồ sơ cần bàn giao<select aria-label="Hồ sơ cần bàn giao" value={selected?.caseId || ''} onChange={e => { setSelected(cases.data?.content.find(c => c.caseId === e.target.value) || null); setMentor(''); setMentorPage(0); }}><option value="">Chọn hồ sơ đang thực tập…</option>{cases.data?.content.map(c => <option key={c.caseId} value={c.caseId}>Hồ sơ {shortId(c.caseId)} · {c.groupCode} · {caseStateLabel(c.state)}</option>)}</select></label>
+      <label>Hồ sơ cần bàn giao<select aria-label="Hồ sơ cần bàn giao" value={selected?.caseId || ''} onChange={e => { setSelected(cases.data?.content.find(c => c.caseId === e.target.value) || null); setMentor(''); setMentorPage(0); }}><option value="">Chọn hồ sơ đang thực tập…</option>{cases.data?.content.map(c => <option key={c.caseId} value={c.caseId}>Hồ sơ {shortId(c.caseId)} · {formatGroupTitle({code:c.groupCode})} · {caseStateLabel(c.state)}</option>)}</select></label>
       {cases.error && <p role="alert">{cases.error}</p>}{!!cases.data && cases.data.totalPages > 1 && <ManagementPager data={cases.data} disabled={busy || cases.loading} change={p => { setSelected(null); setMentor(''); setCasePage(p); }} />}
       {selected && <><label>Mentor tiếp nhận<select aria-label="Mentor tiếp nhận" value={mentor} onChange={e => setMentor(e.target.value)}><option value="">Chọn Mentor đủ điều kiện…</option>{mentors.data?.content.map(m => <option key={m.userId} value={m.userId}>{memberLabel(m)}</option>)}</select></label>
         {selectedMentor && <SelectedIdentity member={selectedMentor} label="Mentor tiếp nhận đã chọn" />}

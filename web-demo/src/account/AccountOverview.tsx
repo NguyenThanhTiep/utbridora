@@ -388,7 +388,7 @@ export function AccountOverview({
               <select aria-label="Vai trò đang xem" value={context} onChange={event => setContext(event.target.value)}>
                 {me.memberships.map((item, index) => (
                   <option key={index} value={index}>
-                    {roleNames[item.role]} · {item.organizationId ? (organizationNames[item.organizationId] || `Tổ chức ${index + 1}`) : 'Toàn hệ thống'}
+                    {roleNames[item.role]} · {item.organizationId ? (organizationNames[item.organizationId] || `Chưa tải được tên tổ chức · #${item.organizationId.slice(-6).toUpperCase()}`) : 'Toàn hệ thống'}
                   </option>
                 ))}
               </select>

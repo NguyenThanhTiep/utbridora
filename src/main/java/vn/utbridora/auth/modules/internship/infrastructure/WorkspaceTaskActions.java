@@ -17,6 +17,9 @@ public class WorkspaceTaskActions {
     public record CalendarEvent(String taskId,String assignmentId,String title,Instant dueAt,String state) {}
     private final JdbcTemplate jdbc;private final WorkspaceRuntime runtime;private final JdbcWorkspaceSession session;private final CaseRuntime cases;
     private final AuthorizationPolicy core;private final OperationLedger ledger;private final AuditService audit;
+    @org.springframework.beans.factory.annotation.Autowired(required=false)
+    @org.springframework.beans.factory.annotation.Qualifier("onboardingClock")
+    private Clock clock = Clock.systemUTC();
     public WorkspaceTaskActions(JdbcTemplate jdbc,WorkspaceRuntime runtime,JdbcWorkspaceSession session,CaseRuntime cases,AuthorizationPolicy core,OperationLedger ledger,AuditService audit) {this.jdbc=jdbc;this.runtime=runtime;this.session=session;this.cases=cases;this.core=core;this.ledger=ledger;this.audit=audit;}
     @Transactional public AssignmentDto start(Authentication auth,String id,String key,StartAssignment request) {
         uuid(id);version(request.expectedVersion());if(!"IN_PROGRESS".equals(request.state())) throw failure(409,"STATE_CONFLICT");
@@ -25,7 +28,7 @@ public class WorkspaceTaskActions {
         var assignment=task.assignments().stream().filter(a->a.assignmentId().toString().equals(id)).findFirst().orElseThrow(()->failure(404,"RESOURCE_NOT_FOUND"));
         var c=cases.read(assignment.caseId());if(!core.holdOrganization(auth,c.schoolOrgId().toString(),Role.STUDENT,"internship:student:submission_write")) throw failure(404,"RESOURCE_NOT_FOUND");
         return ledger.execute(new OperationLedger.Command(actor(auth),c.schoolOrgId().toString(),"T3_ASSIGNMENT_START",key,Map.of("id",id,"request",request),200),AssignmentDto.class,()->{
-            var group=session.group(task.groupId());var cohort=session.cohort(group.cohortId());cases.requireTaskParticipant(auth,cohort,group,assignment.caseId(),Instant.now());
+            var group=session.group(task.groupId());var cohort=session.cohort(group.cohortId());cases.requireTaskParticipant(auth,cohort,group,assignment.caseId(),clock.instant());
             var current=jdbc.queryForMap("SELECT state,version FROM internship_task_assignments WHERE id=? FOR UPDATE",id);
             if(((Number)current.get("version")).longValue()!=request.expectedVersion()) throw failure(409,"VERSION_CONFLICT");
             String from=(String)current.get("state");if(!Set.of("NEW","REVISION_REQUIRED").contains(from)) throw failure(409,"STATE_CONFLICT");

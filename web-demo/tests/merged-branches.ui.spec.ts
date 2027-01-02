@@ -24,11 +24,21 @@ async function session(page: Page, role: 'ADMIN'|'STUDENT', review = true) {
 }
 
 for (const [width, height] of [[1280,800],[1440,900],[1920,1080]]) {
-  test(`Duy moderation and workspace modules coexist in the role shell at ${width}`, async ({page}) => {
+  test(`admin moderation and direct workspace links retain the role shell at ${width}`, async ({page}) => {
     await page.setViewportSize({width, height});
     const reads = await session(page, 'ADMIN');
-    for (const [title, path] of [['Đánh giá cộng đồng','/admin/community-reviews'],['Tin tức và hoạt động','/admin/articles'],['Tuyển chọn','/tuyen-chon'],['Freelance','/freelance']]) {
+    for (const [title, path] of [['Đánh giá cộng đồng','/admin/community-reviews'],['Tin tức và hoạt động','/admin/articles']]) {
       await openWorkspacePage(page, title);
+      await expect(page).toHaveURL(new RegExp(path+'$'));
+      await expect(page.locator('#main-content')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+    // Admin keeps moderation in its menu; existing direct module links still
+    // resolve inside the same shell and read their normal feature status.
+    const sidebar = page.getByRole('navigation', {name: 'Điều hướng chính'});
+    for (const [title, path] of [['Tuyển chọn','/tuyen-chon'],['Freelance','/freelance']]) {
+      await expect(sidebar.getByRole('button', {name: title, exact: true})).toHaveCount(0);
+      await page.goto(path);
       await expect(page).toHaveURL(new RegExp(path+'$'));
       await expect(page.locator('#main-content')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

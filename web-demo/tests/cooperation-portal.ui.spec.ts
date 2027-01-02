@@ -547,6 +547,7 @@ async function session(page: Page, schoolSide = false, signedOut = false, autoLo
       schoolOrgId: school, termId: term, permissionCode, validFrom: '2026-01-01T00:00:00Z', validUntil: '2030-01-01T00:00:00Z',
     })) : [] });
     if (path === '/organization-mandates') return route.fulfill({ json: rows([]) });
+    if (path === '/t3/context-assignments/me') return route.fulfill({ json: [] });
     if (path === '/partner-discovery/eligibility') return route.fulfill({ json: { eligible: false } });
     const user = { userId: 'test-user', email: 'test@example.test', displayName: 'Portal tester', memberships: [{ role, organizationId: org }] };
     if (path === '/auth/login') { authenticated = true; return route.fulfill({ json: user }); }
@@ -752,6 +753,10 @@ test('school dashboard verification task opens and expands the exact dossier out
   await page.route('**/api/v1/school/verifications?*', route => route.fulfill({ json: new URL(route.request().url()).searchParams.get('size') === '25'
     ? { ...rows([dossiers[0]]), size: 25, totalElements: 26, totalPages: 2 } : rows(dossiers) }));
   for (const dossier of dossiers) await page.route('**/api/v1/school/verifications/' + dossier.verificationId, route => route.fulfill({ json: dossier }));
+  const termEnd = '2099-06-30';
+  await page.route('**/api/v1/terms?*', route => route.fulfill({ json: rows([
+    { termId: term, schoolOrgId: school, termCode: 'HK2', status: 'ACTIVE', endDate: termEnd },
+  ]) }));
   await page.reload();
   const tasks = page.locator('.portal-dashboard-tasks');
   await tasks.getByRole('row').filter({ hasText: dossiers[1].data.registeredName }).getByRole('button', { name: 'Xem hồ sơ', exact: true }).click();
@@ -760,6 +765,10 @@ test('school dashboard verification task opens and expands the exact dossier out
   await expect(detail.locator('.bm03-expanded-section')).toBeVisible();
   await expect(detail).toContainText(dossiers[1].data.address);await expect(detail).not.toContainText(dossiers[0].data.registeredName);
   await expect(detail).toBeFocused();
+  const validity = detail.getByRole('region', { name: 'Thiết lập thời hạn xác thực theo kỳ' });
+  const termSelect = validity.getByRole('combobox', { name: 'Kỳ thực tập áp dụng' });
+  await termSelect.selectOption(term);
+  await expect(validity.getByLabel('Có hiệu lực đến ngày', { exact: true })).toHaveValue(termEnd);
   await detail.getByRole('button', { name: 'Đóng chi tiết hồ sơ', exact: true }).click();
   await page.getByRole('row').filter({ hasText: dossiers[0].data.registeredName }).click();
   await expect(detail.getByRole('heading', { name: 'Hồ sơ · ' + dossiers[0].data.registeredName, exact: true })).toBeVisible();
@@ -813,7 +822,9 @@ test('demand cards expose actual required and preferred skill counts without cha
 });
 
 test('enterprise candidates use the approved cooperation API and switching organization clears the old scope', async ({ page }) => {
-  await session(page);
+  await session(page, false, false, false);
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
+  await page.goto('/dang-nhap');
   await openWorkspacePage(page, "Ứng viên đề xuất");
   await page.getByLabel('Hợp tác đang xem', { exact: true }).selectOption(cooperationId);
   await expect(page.getByLabel('Hợp tác đang xem', { exact: true }).locator('option:checked')).toHaveText(demand.data.title);
@@ -1439,6 +1450,7 @@ test('batch UI reads the API and displays empty when no shared batch is visible'
 });
 
 test('enterprise batch uses live-shaped API data and opens the same cooperation candidates', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'));
   await session(page);let candidateReads = 0;
   const batchId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   await page.route(`**/api/v1/enterprise/cooperations/${cooperationId}/proposal-batches?*`, route => {
@@ -1755,7 +1767,7 @@ for (const width of [1440, 390, 320]) test(`enterprise page frames keep one head
     ['Tổng quan', 'Tổng quan doanh nghiệp', 'overview'],
     ['Xác minh theo trường', 'Xác minh theo trường', 'verifications'],
     ['Nhu cầu thực tập', 'Nhu cầu thực tập', 'demands'],
-    ['Thống kê bảo mật', 'Thống kê bảo mật', 'statistics'],
+    ['Thống kê ứng viên', 'Thống kê ứng viên', 'statistics'],
     ['Hợp tác', 'Hợp tác', 'cooperations'],
     ['Ứng viên đề xuất', 'Ứng viên đề xuất', 'proposals'],
     ['Tiếp nhận thực tập', 'Tiếp nhận thực tập', 'placements'],
@@ -1873,13 +1885,13 @@ test('demand redesign filters only the current page, opens saved details and pre
   const headingBox = (await editor.getByRole('heading', { name: 'Sửa bản nháp nhu cầu', exact: true }).boundingBox())!;
   const contextBox = (await page.locator('.portal-context-bar').boundingBox())!;
   expect(headingBox.y).toBeGreaterThanOrEqual(contextBox.y + contextBox.height + 8);
-  const catalogList = editor.getByRole('list', { name: 'Kết quả tra cứu kỹ năng', exact: true });
+  await expect(table).toHaveCount(0);
+  const skillSearch = editor.getByRole('combobox', { name: 'Tìm và thêm kỹ năng bắt buộc', exact: true });
+  await skillSearch.fill('Excel');
+  const catalogList = page.getByRole('listbox', { name: 'Danh sách kỹ năng bắt buộc', exact: true });
   await expect(catalogList).toBeVisible();
-  const applyVersionBtn = editor.getByRole('button', { name: 'Áp dụng danh mục kỹ năng', exact: true });
-  const firstCatalogItem = catalogList.getByRole('listitem').first();
-  const applyBox = (await applyVersionBtn.boundingBox())!;
-  const firstItemBox = (await firstCatalogItem.boundingBox())!;
-  expect(firstItemBox.y).toBeGreaterThanOrEqual(applyBox.y + applyBox.height - 1);
+  await expect(catalogList.getByRole('option', { name: /Excel/ })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(editor.locator('.demand-skill-name-tag', { hasText: 'React' })).toBeVisible();
   await page.screenshot({ path: '../target/demand-editor-redesign-1440.png', fullPage: true, animations: 'disabled' });
   for (const width of [390, 320]) {
@@ -2000,7 +2012,8 @@ test('enterprise cooperation searches real demand and school names and labels pa
 });
 
 for (const state of ['DRAFT', 'SUBMITTED', 'NEEDS_CHANGES', 'APPROVED', 'REJECTED']) test(`enterprise cooperation ${state} keeps feedback and workflow actions consistent`, async ({ page }) => {
-  await session(page);
+  await session(page, false, false, false);
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
   const record = { ...cooperation, state };
   const feedback = ['NEEDS_CHANGES', 'REJECTED', 'APPROVED'].includes(state)
     ? { reasonCode: state === 'NEEDS_CHANGES' ? 'ADDITIONAL_INFO_REQUIRED' : state === 'REJECTED' ? 'REVIEW_REJECTED' : null,
@@ -2195,7 +2208,7 @@ for (const width of [1440, 390, 320]) test(`enterprise final review keeps verifi
 
 for (const [band, value] of [['SUPPRESSED', 'Được bảo vệ'], ['5-9', '5–9'], ['10-19', '10–19'], ['20+', '20+']] as const)
   test(`enterprise final review presents ${band} in plain language without running statistics on entry`, async ({ page }) => {
-    await session(page);
+    await session(page, false, false, false);
     let requests = 0;
     await page.route('**/api/v1/matching/evaluate', route => {
       requests++;
@@ -2216,7 +2229,7 @@ for (const [band, value] of [['SUPPRESSED', 'Được bảo vệ'], ['5-9', '5�
 
 for (const [status, code] of [[503, 'PRIVACY_RELEASE_UNAVAILABLE'], [409, 'PRIVACY_RELEASE_LOCKED']] as const)
   test(`enterprise final review shows an unavailable statistic honestly for ${code}`, async ({ page }) => {
-    await session(page);
+    await session(page, false, false, false);
     await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ status, json: { errorCode: code } }));
     await page.goto('/enterprise/statistics');
     const summary = page.locator('.p30-agg-section');
@@ -2235,7 +2248,9 @@ for (const schoolSide of [true, false]) for (const width of [1920, 1440, 390, 32
     const topbar = page.locator('.workspace-main > .workspace-topbar'), scope = page.locator('.portal-context-bar');
     const initialHeader = (await topbar.boundingBox())!, initialScope = (await scope.boundingBox())!;
     expect(initialScope.y).toBeGreaterThanOrEqual(initialHeader.y + initialHeader.height);
-    expect(initialScope.y - initialHeader.y - initialHeader.height).toBeLessThanOrEqual(13);
+    const assignmentNotice = page.getByRole('region', { name: 'Phân công thực tập', exact: true });
+    const preceding = await assignmentNotice.isVisible() ? (await assignmentNotice.boundingBox())! : initialHeader;
+    expect(initialScope.y - preceding.y - preceding.height).toBeLessThanOrEqual(13);
     await expect(page.locator('.portal-header-artwork')).toHaveCount(0);
     const period = scope.getByLabel('Kỳ theo dõi', { exact: true });
     await expect(topbar.locator('.context-collapse-orb')).toHaveCount(0);
@@ -2300,15 +2315,16 @@ for (const schoolSide of [true, false]) for (const fullDirectory of [false,true]
     await expect(image).toHaveCount(0);
     await expect(page.locator('.workspace-topbar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   } else {
-    await expect(image).toBeVisible();
-    await expect.poll(()=>image.evaluate(node=>(node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(image).toHaveCount(1);
+    await expect(page.locator('.workspace-topbar > .portal-header-artwork')).toHaveCSS('display', 'none');
+    await expect(page.locator('.workspace-topbar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   }
   await page.screenshot({path:testInfo.outputPath(schoolSide ? 'school-header-white.png' : 'portal-pinned-with-cover.png')});
   if(!schoolSide&&!fullDirectory){
     await page.getByLabel('Doanh nghiệp đang làm việc',{exact:true}).selectOption(other);
     await expect(image).toHaveCount(0);
     await page.getByLabel('Doanh nghiệp đang làm việc',{exact:true}).selectOption(enterprise);
-    await expect(image).toBeVisible();
+    await expect(image).toHaveCount(1);
   }
   for(const next of ['empty','denied','wrong-org'] as const){
     state=next;
@@ -2460,6 +2476,7 @@ test('school matching displays canonical major and skill names instead of raw co
 });
 
 for (const width of [1440, 390, 320]) test(`compact school matching keeps full skills, criterion outcomes and manual nomination at ${width}px`, async ({ page }, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-12-01T00:00:00Z'));
   await page.setViewportSize({ width, height: 900 }); await page.emulateMedia({ reducedMotion: 'reduce' });
   await session(page, true);
   await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school,
@@ -2843,4 +2860,180 @@ for (const width of [1440,390,320]) test(`school cooperation keeps six desktop r
   await page.getByLabel('Tìm kiếm đề nghị hợp tác',{exact:true}).fill('Hồ sơ hợp tác kiểm thử 15');
   await expect(queue.locator('tbody tr')).toHaveCount(1);await expect.poll(()=>queue.evaluate(node=>node.scrollTop)).toBe(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+
+
+
+
+// Desktop-only regression cases for recruitment deadlines, using synthetic API fixtures.
+async function nominationDeadlineFixture(page: Page, initial: string | null | undefined, options: { readonly?: boolean; errorCode?: string; openSlots?: number; eligible?: boolean } = {}) {
+  await page.clock.install({ time: new Date('2026-12-27T03:00:00Z') });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await session(page, true, false, false);
+  const fixture = { deadline: initial, errorCode: options.errorCode, sent: [] as { body: unknown; key?: string }[], errors: [] as string[] };
+  page.on('pageerror', error => fixture.errors.push(error.message));
+  const secondCoop = { ...cooperation, cooperationId: 'second-deadline-coop', demandId: 'second-deadline-demand' };
+  const permissions = ['cooperation:school:review','matching:run:execute','matching:school:detail_read',
+    ...(!options.readonly ? ['matching:school:nominate','t5:proposal:manage'] : [])];
+  await page.route('**/api/v1/auth/me/permissions', route => route.fulfill({ json: [{ role: 'SCHOOL_STAFF', organizationId: school, permissions }] }));
+  await page.route('**/api/v1/school/cooperations?*', route => route.fulfill({ json: rows([cooperation, secondCoop]) }));
+  await page.route('**/api/v1/school/cooperations/*', route => {
+    const second = new URL(route.request().url()).pathname.endsWith('/second-deadline-coop');
+    return route.fulfill({ json: { cooperation: second ? secondCoop : cooperation, demand: { ...demand,
+      demandId: second ? secondCoop.demandId : demand.demandId, data: { ...demand.data,
+        title: second ? 'Z - Nhu cầu còn hạn khác' : 'A - Nhu cầu kiểm thử thời hạn', quantity:15,
+        deadline: second ? '2027-01-31T17:00:00Z' : fixture.deadline } } } });
+  });
+  const run = { matchRunId: 'deadline-run', demandId: demand.demandId, demandVersion: demand.version, criteriaVersion: demand.criteriaVersion,
+    criteriaHash:'h',datasetSnapshotId:'ds',profileSnapshotVersion:'v',ruleVersion:'strict-v1',taxonomyVersion:'v1',scoringVersion:'preferred-v1',state:'COMPLETED' };
+  const match = { studentUserId:'deadline-student',profileSnapshotId:'snapshot',profileVersion:1,relevantHash:'h',overallStatus:'MATCH',fitScore:100,details:[] };
+  await page.route('**/api/v1/matching/evaluate', route => route.fulfill({ json: { audience:'SCHOOL',summary:{run,matched:1,missingData:0,notMatched:0} } }));
+  await page.route('**/api/v1/school/matching/runs/*/candidates?*', route => route.fulfill({ json: {
+    run,results:rows([match]),annotations:{},reviewedMatchingCount:0,capabilities:{canSearchNames:true,canReviewPreferences:true,canManageAcademics:false},
+  } }));
+  await page.route('**/api/v1/school/cooperations/*/capacity', route => route.fulfill({ json: {
+    quantity:15,placedCount:options.openSlots===0?15:10,activeReservations:0,openForNomination:options.openSlots ?? 5,batchVersion:1,
+  } }));
+  await page.route('**/api/v1/school/cooperations/*/nomination-candidates?*', route => route.fulfill({ json: {
+    candidates: rows([{match,selectable:options.eligible ?? true,reasonCode:options.eligible === false ? 'SCHOOL_APPROVAL_REQUIRED' : null}]),
+  } }));
+  await page.route('**/api/v1/students/deadline-student/profile?*', route => route.fulfill({ json: {
+    studentUserId:'deadline-student',allowedFields:['displayName','studentCode','majorCode','skills'],data:{displayName:'Sinh viên giả lập thời hạn',studentCode:'DEADLINE001',majorCode:'BIO',skills:[]},
+  } }));
+  await page.route('**/api/v1/matching/runs/*/nominate', route => {
+    fixture.sent.push({body:route.request().postDataJSON(),key:route.request().headers()['idempotency-key']});
+    return fixture.errorCode ? route.fulfill({status:409,json:{errorCode:fixture.errorCode,message:'Thông báo chung giả lập'}})
+      : route.fulfill({status:201,json:{batchVersion:2,items:[{studentUserId:'deadline-student'}]}});
+  });
+  await page.goto('/school/matching?orgId='+school+'&termId='+term);
+  await expect(page.getByRole('combobox',{name:'Nhu cầu đã duyệt',exact:true})).toHaveValue(cooperationId);
+  // Let the real application finish its startup timers before freezing the test clock.
+  await page.clock.setSystemTime(new Date('2026-12-27T03:00:00Z'));
+  await page.clock.pauseAt(new Date('2026-12-27T03:00:01Z'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  return fixture;
+}
+async function deadlineResults(page: Page) {
+  await page.getByRole('button',{name:/^Chạy (lại )?Matching$/}).click();
+  await expect(page.locator('.matching-results-table tbody tr')).toHaveCount(1);
+  await expect(page.locator('.matching-quota-hint')).toBeVisible();
+}
+const deadlineCheckbox = (page: Page) => page.getByRole('checkbox',{name:'Chọn sinh viên DEADLINE001',exact:true});
+const deadlineButton = (page: Page) => page.getByRole('button',{name:/^Đề cử/});
+
+for (const timezoneId of ['UTC','America/Los_Angeles']) test.describe(`deadline timezone ${timezoneId}`,()=>{
+test.use({timezoneId});
+test(`nomination deadline expired demand stays readable and shows Vietnam time in ${timezoneId}`,async({page},testInfo)=>{
+  const f=await nominationDeadlineFixture(page,'2026-10-03T17:00:00Z');
+  await expect(page.locator('.matching-demand-summary')).toContainText('04/10/2026 · 00:00 (giờ Việt Nam)');
+  await expect(page.locator('.matching-deadline-notice')).toContainText('Nhu cầu đã hết hạn tuyển');
+  await deadlineResults(page);await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();
+  await expect(page.locator('.matching-quota-hint')).toContainText('Còn 5 / 15 vị trí');
+  await expect(deadlineButton(page)).toHaveAttribute('aria-describedby',await page.locator('.matching-deadline-notice').getAttribute('id') as string);
+  const actionBox=(await page.locator('.matching-run-meta').boundingBox())!,warningBox=(await page.locator('.matching-deadline-notice').boundingBox())!;
+  expect(warningBox.y).toBeGreaterThanOrEqual(actionBox.y+actionBox.height);await expect(page.locator('.matching-demand-summary')).toContainText('Chỉ tiêu 15 vị trí');
+  expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+  if(timezoneId==='UTC')await page.screenshot({path:testInfo.outputPath('EXPIRED_DESKTOP.png'),fullPage:true});
+});
+});
+
+test('nomination deadline open demand preserves explicit selection versions and idempotency header',async({page},testInfo)=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z');await deadlineResults(page);
+  await expect(deadlineButton(page)).toBeDisabled();await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();expect(f.sent).toEqual([]);
+  await page.screenshot({path:testInfo.outputPath('OPEN_DESKTOP.png'),fullPage:true});
+  await deadlineButton(page).click();await expect.poll(()=>f.sent.length).toBe(1);
+  expect(f.sent[0].body).toEqual({studentUserIds:['deadline-student'],expectedDemandVersion:demand.version,expectedCriteriaVersion:demand.criteriaVersion,expectedCooperationVersion:cooperation.version,expectedBatchVersion:1});
+  expect(f.sent[0].key).toBeTruthy();await expect(page.getByRole('button',{name:'Mở Đề xuất sinh viên →'})).toBeVisible();expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline locks exactly at expiry while the page stays open',async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2026-12-27T03:00:11Z');await deadlineResults(page);await deadlineCheckbox(page).check();
+  await page.clock.runFor(9999);await expect(deadlineButton(page)).toBeEnabled();
+  await page.clock.runFor(1);await expect(deadlineButton(page)).toBeDisabled();await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineCheckbox(page)).toBeChecked();
+  await expect(page.locator('.matching-deadline-notice')).toContainText('Nhu cầu đã hết hạn tuyển');expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+for(const event of ['focus','visibilitychange'])test(`nomination deadline rechecks ${event} after a sleeping tab or clock change`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2026-12-27T03:01:01Z');await deadlineResults(page);await deadlineCheckbox(page).check();
+  await page.clock.setSystemTime(new Date('2026-12-27T03:02:00Z'));
+  await page.evaluate(type=>type==='focus'?window.dispatchEvent(new Event(type)):document.dispatchEvent(new Event(type)),event);
+  await expect(deadlineButton(page)).toBeDisabled();expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+for(const [name,value] of [['missing',undefined],['null',null],['malformed','not-a-date'],['without timezone','2027-01-31T17:00:00']] as const)test(`nomination deadline ${name} blocks nomination and asks to reload`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,value);await deadlineResults(page);
+  await expect(page.locator('.matching-demand-summary')).toContainText('Hạn tuyển: Chưa xác định');await expect(page.locator('.matching-deadline-notice')).toContainText('Tải lại nhu cầu trước khi đề cử');
+  await expect(deadlineButton(page)).toBeDisabled();await expect(deadlineCheckbox(page)).toBeDisabled();expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline server rejection gives a specific toast and remains locked until reloading demand',async({page},testInfo)=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{errorCode:'RESERVATION_EXPIRED'});await deadlineResults(page);await deadlineCheckbox(page).check();await deadlineButton(page).click();
+  await expect(page.getByText('Đã hết thời hạn đề cử',{exact:true})).toBeVisible();await expect(page.locator('.matching-deadline-notice')).toContainText('Máy chủ xác nhận thời hạn giữ chỗ đã hết');
+  await expect(page.getByText('Máy chủ xác nhận thời hạn giữ chỗ đã hết. Tải lại nhu cầu để kiểm tra hạn tuyển trước khi đề cử tiếp.',{exact:true})).toHaveCount(1);
+  await expect(deadlineButton(page)).toBeDisabled();expect(f.sent).toHaveLength(1);
+  await page.screenshot({path:testInfo.outputPath('SERVER_REJECTION_DESKTOP.png'),fullPage:true});
+  await deadlineResults(page);await expect(deadlineButton(page)).toBeDisabled();expect(f.sent).toHaveLength(1);
+  f.errorCode=undefined;await page.getByRole('button',{name:'Tải lại nhu cầu',exact:true}).click();await expect(page.locator('.matching-deadline-notice')).toHaveText('');
+  await deadlineResults(page);await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();expect(f.sent).toHaveLength(1);expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline server rejection does not block another demand',async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{errorCode:'RESERVATION_EXPIRED'});await deadlineResults(page);await deadlineCheckbox(page).check();await deadlineButton(page).click();
+  await expect(deadlineButton(page)).toBeDisabled();await page.getByRole('combobox',{name:'Nhu cầu đã duyệt',exact:true}).selectOption('second-deadline-coop');
+  await expect(page.locator('.matching-deadline-notice')).toHaveText('');await deadlineResults(page);await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();expect(f.sent).toHaveLength(1);expect(f.errors).toEqual([]);
+});
+
+for(const openAfterReload of [true,false])test(`nomination deadline demand reload applies ${openAfterReload?'extended':'shortened'} deadline`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,openAfterReload?'2026-10-03T17:00:00Z':'2027-01-31T17:00:00Z');await deadlineResults(page);
+  f.deadline=openAfterReload?'2027-01-31T17:00:00Z':'2026-10-03T17:00:00Z';await page.getByRole('button',{name:'Tải lại nhu cầu',exact:true}).click();await deadlineResults(page);
+  if(openAfterReload){await deadlineCheckbox(page).check();await expect(deadlineButton(page)).toBeEnabled();}else{await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();}
+  expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+test('nomination deadline does not replace the profile stale error with expiry or retry automatically',async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{errorCode:'PROFILE_STALE'});await deadlineResults(page);await deadlineCheckbox(page).check();await deadlineButton(page).click();
+  await expect(page.locator('.matching-workspace')).toContainText('Hồ sơ sinh viên đã thay đổi');await expect(deadlineButton(page)).toBeEnabled();await expect(page.locator('.matching-deadline-notice')).toHaveText('');expect(f.sent).toHaveLength(1);expect(f.errors).toEqual([]);
+});
+
+for(const reason of ['capacity','eligibility','permission'])test(`nomination deadline open demand keeps the ${reason} guard`,async({page})=>{
+  const f=await nominationDeadlineFixture(page,'2027-01-31T17:00:00Z',{openSlots:reason==='capacity'?0:5,eligible:reason!=='eligibility',readonly:reason==='permission'});
+  if(reason==='permission'){
+    await page.getByRole('button',{name:'Chạy Matching',exact:true}).click();await expect(page.locator('.matching-results-table tbody tr')).toHaveCount(1);await expect(deadlineButton(page)).toHaveCount(0);await expect(deadlineCheckbox(page)).toHaveCount(0);
+  }else{await deadlineResults(page);await expect(deadlineCheckbox(page)).toBeDisabled();await expect(deadlineButton(page)).toBeDisabled();}
+  expect(f.sent).toEqual([]);expect(f.errors).toEqual([]);
+});
+
+
+for (const kind of ['missing', 'empty']) test(`enterprise needs changes shows explicit guidance for ${kind} school feedback on desktop`, async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await session(page, false, false, false);
+  await page.route('**/api/v1/t3/context-assignments/me', route => route.fulfill({ json: [] }));
+  const record = { ...cooperation, state: 'NEEDS_CHANGES' };
+  const feedback = kind === 'missing' ? null : {
+    reasonCode: 'ADDITIONAL_INFO_REQUIRED', missingFields: [], decisionRef: 'TB-BOSUNG-2027',
+  };
+  await page.route('**/api/v1/enterprise/cooperations?*', route => route.fulfill({ json: rows([record]) }));
+  await page.route('**/api/v1/enterprise/cooperations/' + cooperationId, route => route.fulfill({ json: {
+    demand: { ...demand, data: { ...demand.data, description: 'Nội dung vị trí thực tập, không phải nhận xét của trường.' } },
+    cooperation: record, feedback,
+  } }));
+  const writes: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('/api/v1/') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) && !isSessionActivity(request)) writes.push(request.url());
+  });
+  await openEnterpriseCooperations(page);
+  await page.getByRole('button', { name: 'Xem nội dung đề nghị 1', exact: true }).click();
+  const response = page.getByRole('region', { name: 'Phản hồi nhà trường', exact: true });
+  await expect(response).toBeVisible();
+  await expect(response.getByRole('heading', { name: 'Yêu cầu bổ sung của nhà trường', exact: true })).toBeVisible();
+  await expect(response).toContainText(kind === 'missing' ? 'Chưa có chi tiết yêu cầu bổ sung cho hồ sơ này.' : 'Chưa ghi rõ nội dung cần bổ sung.');
+  await expect(response).toContainText('Vui lòng liên hệ nhà trường');
+  await expect(response).not.toContainText('Không có');
+  await expect(response).not.toContainText('Nội dung vị trí thực tập');
+  if (feedback) await expect(response).toContainText(feedback.decisionRef);
+  const responseBox = await response.boundingBox();
+  const metaBox = await page.locator('.enterprise-coop-meta').boundingBox();
+  expect(responseBox!.y + responseBox!.height).toBeLessThanOrEqual(metaBox!.y);
+  expect(writes).toEqual([]);
 });

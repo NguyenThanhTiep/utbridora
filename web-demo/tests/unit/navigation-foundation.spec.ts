@@ -14,7 +14,7 @@ const context:NavigationContext={audience:'school',orgId:a,termId:'term-a'};
 const key=navigationContextKey('viewer',context);
 const fact=(status:EntryStatus='entry'):NavigationFact=>({status,contextKey:key,source:'synthetic-scoped-api-fixture'});
 const entries=screens.map(s=>s.id);
-const nodes=(model:ReturnType<typeof buildNavigation>)=>[...model.groups.flatMap(g=>g.items),...model.personal,...model.notifications,...model.contextual];
+const nodes=(model:ReturnType<typeof buildNavigation>)=>[...model.groups.flatMap(g=>g.items),...model.personal,...model.supplementary,...model.notifications,...model.contextual];
 
 type Baseline={scenarios:{name:string;grants:Grant[];destination:{screen:string;orgId?:string}|null;expected:{menuIds:string[];portalSide:string|null;internshipShell:boolean;defaultDestination:ViewRoute}}[]};
 const baseline:Baseline=JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/navigation-baseline.json',import.meta.url)),'utf8'));
@@ -23,7 +23,8 @@ for(const fixture of baseline.scenarios)test('legacy entry/default parity: '+fix
   const route=fixture.destination?view(fixture.destination.screen,{orgId:fixture.destination.orgId}):view('account');
   const adminReview=fixture.grants.some(g=>g.role==='ADMIN'&&g.organizationId===null&&g.permissions.includes('organization:admin:review'));
   // The self-service permission hub is the only new universal entry. It does not change any business entry or landing.
-  const additions=['permission-management','conversation','screening','freelance',...(adminReview?['community-reviews-admin','public-articles-admin']:[])];
+  const delivery=fixture.grants.some(g=>g.role==='ADMIN'&&g.organizationId===null&&g.permissions.includes('DELIVERY_OPERATE'));
+  const additions=['permission-management','conversation','screening','freelance',...(delivery?['delivery-operations']:[]),...(adminReview?['community-reviews-admin','public-articles-admin']:[])];
   expect(entryScreens(me,fixture.grants,route).map(s=>s.id)).toEqual([...additions,...fixture.expected.menuIds]);
   expect(defaultDestination(me,fixture.grants)).toEqual(fixture.expected.defaultDestination);
   expect(defaultPortalSide(fixture.grants)).toBe(fixture.expected.portalSide);
@@ -31,15 +32,19 @@ for(const fixture of baseline.scenarios)test('legacy entry/default parity: '+fix
 });
 
 test('mapping covers every screen and child including student self cases',()=>{
-  expect(screens).toHaveLength(48);expect(childDestinations).toHaveLength(28);
+  expect(screens).toHaveLength(49);expect(childDestinations).toHaveLength(29);
+  const dataflow=childDestinations.filter(child=>child.id==='student-internship:dataflow');
+  expect(dataflow).toEqual([{id:'student-internship:dataflow',screen:'student-internship',title:'DataFlow',href:'/thuc-tap/dataflow',placement:{group:'internship',audiences:['student'],surface:'sidebar'}}]);
+  const nativeMain=JSON.parse(readFileSync(fileURLToPath(new URL('./fixtures/navigation-native-main-c357.json',import.meta.url)),'utf8'));
+  expect(childDestinations.filter(child=>child.id!=='student-internship:dataflow')).toEqual(nativeMain);
   expect(Object.keys(placements).sort()).toEqual([...entries].sort());
-  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(76);
+  expect(new Set([...entries,...childDestinations.map(c=>c.id)]).size).toBe(78);
 });
 test('self permission hub is discoverable in each audience without adding any mutation authority',()=>{
   for(const audience of ['personal','student','school','enterprise','admin'] as const){
     const context:NavigationContext={audience},contextKey=navigationContextKey('viewer',context);
     const model=buildNavigation({viewerId:'viewer',context,entryIds:['permission-management'],facts:{'permission-management':{status:'entry',contextKey,source:'self-overview-api'}}});
-    const entries=model.groups.flatMap(group=>group.items);
+    const entries=[...model.groups.flatMap(group=>group.items),...model.supplementary,...model.personal];
     expect(entries.map(entry=>entry.id)).toEqual(['permission-management']);
     expect(entries[0].route).toEqual(view('permission-management'));
     expect(entries.every(entry=>!('canMutate' in entry))).toBe(true);
@@ -48,7 +53,8 @@ test('self permission hub is discoverable in each audience without adding any mu
 test('combined modules remain discoverable in every audience without changing owner authority',()=>{
   for(const audience of ['personal','student','school','enterprise','admin'] as const){
     const model=buildNavigation({viewerId:'viewer',context:{audience},entryIds:['screening','freelance','conversation']});
-    expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(['screening','freelance']);
+    expect(model.groups.flatMap(g=>g.items).map(n=>n.id)).toEqual(audience==='admin'?[]:['screening','freelance']);
+    if(['school','enterprise'].includes(audience))expect(model.supplementary.map(n=>n.id)).toEqual([]);
     expect(model.contextual.find(n=>n.id==='conversation')?.route).toBeNull();
   }
 });
@@ -58,7 +64,7 @@ test('changing workspace does not merge school and enterprise entries',()=>{
   expect(school.personal.some(n=>n.screen==='account')).toBe(true);
   const enterprise=buildNavigation({viewerId:'viewer',context:{audience:'enterprise'},entryIds:entries});
   expect(nodes(enterprise).some(n=>n.id==='school:students')).toBe(false);
-  expect(enterprise.groups.some(g=>g.id==='catalogue')).toBe(true);
+  expect(enterprise.groups.some(g=>g.id==='catalogue')).toBe(false);expect(enterprise.supplementary.some(n=>n.id==='taxonomy')).toBe(true);
 });
 test('hints alone leave business entries loading and do not become authority',()=>{
   const model=buildNavigation({viewerId:'viewer',context,entryIds:['school','account']});

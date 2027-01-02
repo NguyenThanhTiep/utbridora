@@ -1,4 +1,5 @@
 import '../../workspace-ui/enterprise-workspace.css';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import './hr-group-management.css';
 import { useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../../../api';
@@ -149,7 +150,7 @@ export function HrGroupManagement({ assignment, group, groups, groupLabels, chan
       </>}
     </section>
     {canManage && roster && !deniedBulk && <div className="t3-group-forms-pane">
-      <details><summary>Thêm / chuyển nhiều sinh viên</summary><div className="stack case-directory-actions">
+      <details className="guide-toggle"><summary><GuideSummary icon="users" title="Thêm / chuyển nhiều sinh viên" hint="Chọn nhiều hồ sơ để thêm vào hoặc chuyển nhóm" /></summary><div className="stack case-directory-actions">
         <label>Thao tác với danh sách<select disabled={busy} value={bulkAction} onChange={e=>{setBulkAction(e.target.value as 'add'|'move');setBulkIds([]);}}><option value="add">Thêm sinh viên chưa xếp nhóm</option><option value="move">Chuyển sinh viên đang trong nhóm</option></select></label>
         <label>Tìm trong danh sách chọn<input value={query} onChange={e=>{setQuery(e.target.value);setBulkIds([]);}}/></label>
         <div className="button-row"><button type="button" className="secondary" onClick={()=>setBulkIds(bulkCandidates.map(s=>s.caseId))}>Chọn tất cả {bulkCandidates.length} sinh viên</button><button type="button" className="secondary" onClick={()=>setBulkIds([])}>Bỏ chọn</button></div>

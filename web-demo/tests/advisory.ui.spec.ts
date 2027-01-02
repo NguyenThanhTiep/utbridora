@@ -13,6 +13,7 @@ const cooperate = { cooperationId: id, demandId: id, termId: id, state: 'APPROVE
 const capacity = { quantity: 2, placedCount: 0, activeReservations: 0, openForNomination: 2, batchVersion: null };
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-25T03:00:00Z'));
   await page.route('**/api/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url()), endpoint = url.pathname;
@@ -23,7 +24,7 @@ test.beforeEach(async ({ page }) => {
     if (endpoint === '/api/v1/school/cooperations') return route.fulfill({ json: { content: [cooperate], totalPages: 1 } });
     if (endpoint === `/api/v1/school/cooperations/${id}`) return route.fulfill({ json: { cooperation: cooperate, demand: {
       demandId: id, state: 'READY', version: 2, criteriaVersion: 1, validationState: 'VALID', softDeletedAt: null,
-      data: { title: 'Thực tập phát triển phần mềm', quantity: 2, termId: id, schoolOrgId: id,
+      data: { title: 'Thực tập phát triển phần mềm', quantity: 2, termId: id, schoolOrgId: id, deadline: '2026-11-30T10:00:00Z',
         required: { majorCodes: ['7480201'], skills: [], dateRange: { startDate: '2026-12-01', endDate: '2026-12-31' } } },
     } } });
     if (endpoint === '/api/v1/matching/evaluate') return route.fulfill({ json: { audience: 'SCHOOL', summary: { run, matched: 2, missingData: 0, notMatched: 0 } } });

@@ -10,11 +10,24 @@ import static vn.utbridora.auth.operations.WorkflowValues.utc;
 @Component
 public class NotificationStore {
     final JdbcTemplate jdbc;
-    public NotificationStore(JdbcTemplate jdbc){this.jdbc=jdbc;}
+    private final org.springframework.transaction.support.TransactionTemplate delivery;
+    public NotificationStore(JdbcTemplate jdbc,org.springframework.transaction.PlatformTransactionManager manager){
+        this.jdbc=jdbc;delivery=new org.springframework.transaction.support.TransactionTemplate(manager);
+        delivery.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+    /** A committed source may be replayed if its cursor transaction fails. Recipient/event uniqueness makes this safe.
+     * Keep recipient/authority/FK locks inside one delivery, never across a source batch. */
+    <T> T delivery(java.util.function.Supplier<T> action){return delivery.execute(status->action.get());}
     public record Notice(String key,String source,String sourceId,String category,String resource,String resourceId,
                          String ownerType,String ownerId,String school,String enterprise,String term,
                          String title,String message,Instant createdAt) {}
     public String insert(String user,Notice n,Instant readAt,boolean sendEmail) {
+        return insert(user,n,readAt,sendEmail,()->true);
+    }
+    public String insert(String user,Notice n,Instant readAt,boolean sendEmail,java.util.function.BooleanSupplier authorized) {
+        return delivery(()->authorized.getAsBoolean()?insertCurrent(user,n,readAt,sendEmail):null);
+    }
+    private String insertCurrent(String user,Notice n,Instant readAt,boolean sendEmail) {
         String id=UUID.randomUUID().toString();
         int added=jdbc.update("INSERT IGNORE INTO notification_center_items(id,recipient_id,event_key,source_type,source_id,category,resource_type,resource_id,owner_type,owner_id,school_org_id,enterprise_org_id,term_id,title,message,created_at,read_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? FROM users WHERE id=? AND status='ACTIVE'",
             id,user,n.key(),n.source(),n.sourceId(),n.category(),n.resource(),n.resourceId(),n.ownerType(),n.ownerId(),n.school(),n.enterprise(),n.term(),n.title(),n.message(),utc(n.createdAt()),readAt==null?null:utc(readAt),user);

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
+import { GuideSummary } from '../../../ui/GuideSummary';
 import { EmptyState, Icon, LoadingState } from '../../../components';
 import { getMyCase, listMyInvitations } from '../../student/api';
-import { useMyInternshipCases } from '../../student/my-cases';
+import { useMyInternshipCases,myInternshipCaseLabel } from '../../student/my-cases';
 import { gradeAccessLost, studentEvaluation, type Evaluation, type StudentResult } from '../evaluation';
 import { workflowRead } from '../workflow-api';
 import { uuidPattern } from '../workflow';
@@ -25,8 +26,8 @@ export function StudentEvaluationWorkspace({ userId, denied }: { userId: string;
   const [labels, setLabels] = useState<Record<string, PlacementLabel>>({});
   const choices = [...new Set([...(cases ?? []).map(item => item.caseId), ...(openedCase ? [openedCase] : [])])];
   const caseId = choices.includes(selected) ? selected : choices.length === 1 ? choices[0] : '';
-  const labelOf = (id: string, index: number) => labels[id]?.title || (choices.length > 1 ? `Hồ sơ thực tập ${index + 1}` : 'Hồ sơ thực tập');
-  const companyOf = (id: string) => labels[id]?.company || cases?.find(item => item.caseId === id)?.enterpriseName;
+  const labelOf = (id: string, _index: number) => labels[id]?.title || myInternshipCaseLabel(cases?.find(item=>item.caseId===id),id);
+  const companyOf = (id: string) => labels[id]?.title ? labels[id].company : undefined;
 
   useEffect(() => {
     const ids = [...new Set([...(cases ?? []).map(item => item.caseId), ...(openedCase ? [openedCase] : [])])];
@@ -84,8 +85,8 @@ export function StudentEvaluationWorkspace({ userId, denied }: { userId: string;
             description="Nếu đã được cấp hồ sơ, bạn có thể mở hồ sơ đó ở bên dưới." />}
       </section>}
 
-    {(cases !== null || !!error) && <details className="student-evaluation-lookup">
-      <summary>Mở hồ sơ khác</summary>
+    {(cases !== null || !!error) && <details className="student-evaluation-lookup guide-toggle">
+      <summary><GuideSummary icon="search" title="Mở hồ sơ khác" hint="Nhập mã hồ sơ để xem đánh giá của hồ sơ khác" /></summary>
       <form className="t3-inline-form" onSubmit={event => {
         event.preventDefault();
         const id = lookup.trim().toLowerCase();

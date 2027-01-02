@@ -179,7 +179,8 @@ function PreferenceScope({scope,title,lock,denied}:{scope:Scope;title:string;loc
           }}>
             <fieldset disabled={busy || stale}>
               <label>Mã lý do rà soát<input aria-label="Mã lý do rà soát" value={reason} onChange={event => setReason(event.target.value.toUpperCase())}
-                pattern="[A-Z0-9_]{3,64}" minLength={3} maxLength={64} required /></label>
+                pattern="[A-Z0-9_]{3,64}" minLength={3} maxLength={64} required aria-describedby="preference-reason-hint" /></label>
+              <small id="preference-reason-hint" className="muted" role={reason && !/^[A-Z0-9_]{3,64}$/.test(reason) ? 'alert' : undefined}>Chỉ dùng chữ in hoa, chữ số và dấu gạch dưới, 3–64 ký tự. Ví dụ: DU_DIEU_KIEN.</small>
               <label className="preference-review-confirm"><input type="checkbox" checked={confirm}
                 onChange={event => setConfirm(event.target.checked)} />Tôi xác nhận đã rà soát ý định này.</label>
               <button disabled={!confirm || !/^[A-Z0-9_]{3,64}$/.test(reason)}>Ghi nhận đã rà soát</button>

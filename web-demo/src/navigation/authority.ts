@@ -88,7 +88,7 @@ export function navigationFacts(me:Me,grants:Grant[],context:NavigationContext,s
   for(const id of ['student-overview','student-profile','student-capability','student-opportunities','student-invitations','student-tasks','student-reports'])
     put(id,studentGrants(grants).length?'entry':'unavailable','/auth/me/permissions:SELF_ENTRY_HINT_ONLY');
   put('student-internship',studentGrants(grants).some(g=>g.permissions.includes('t3:workspace:read'))?'entry':'unavailable','/auth/me/permissions:SELF_WORKSPACE_HINT_ONLY');
-  for(const id of ['community-reviews-admin','public-articles-admin','admin-overview','users','organizations','organization-review','organization-governance','partner-campaigns','network-case-admin','audit','matching-statistics','taxonomy'])
+  for(const id of ['community-reviews-admin','public-articles-admin','admin-overview','users','organizations','organization-review','organization-governance','partner-campaigns','network-case-admin','audit','matching-statistics','taxonomy','delivery-operations'])
     put(id,'entry','/auth/me/permissions:ENTRY_HINT_ONLY'); // entryScreens remains the candidate boundary.
   for(const id of ['conversation','screening','freelance'])put(id,'entry','SELF_ENTRY_HINT_ONLY:MODULE_STATUS_AND_OWNER_RECHECK');
   put('network-cases','entry','RELATED_PARTICIPANT_DISCOVERY:ENDPOINT_RECHECKS');

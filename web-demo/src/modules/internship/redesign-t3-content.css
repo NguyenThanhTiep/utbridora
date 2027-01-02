@@ -73,9 +73,9 @@
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .t3-chrome-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px 14px;
+  gap: 10px 12px;
   padding: 10px 18px;
 }
 
@@ -107,15 +107,15 @@
 }
 
 #root .workspace-native-t3:not(.workspace-student):not(:has(.student-nav-group)) .t3-topbar .portal-organization-icon.has-logo {
-  flex: 0 0 68px;
-  width: 68px;
-  height: 68px;
-  min-height: 68px;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
   padding: 2px;
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  border-radius: 11px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
   overflow: hidden;
 }
 
@@ -522,7 +522,8 @@
 
   & :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]), select):not(:where(.t3-context-bar *)) {
     border: 1px solid var(--t3-border-strong);
-    background: var(--t3-surface);
+    /* Color only: the shorthand removed the shared select chevron that padding-right below makes room for. */
+    background-color: var(--t3-surface);
     color: var(--t3-ink);
     font-size: var(--t3-control-size);
     padding: 8px 12px;
@@ -951,6 +952,24 @@
     min-width: 140px;
   }
   & .t3-group-toolbar .t3-cohort-actions { display: contents; }
+  & .t3-group-toolbar .hr-preparation {
+    border-block: 0;
+    padding: 0;
+    margin: 0;
+    align-self: end;
+  }
+  & .t3-group-toolbar .hr-preparation:has(> div:not([hidden])) {
+    order: 10;
+    flex: 1 0 100%;
+    padding-top: 14px;
+    margin-top: 8px;
+    border-top: 1px solid var(--t3-border);
+  }
+  & .t3-group-toolbar .hr-preparation > .hr-preparation-toggle {
+    height: 42px;
+    min-height: 42px;
+    white-space: nowrap;
+  }
   & .t3-group-toolbar .t3-grouping-toolbar {
     display: inline-flex;
     flex-wrap: wrap;
@@ -971,12 +990,13 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
   }
   & .t3-group-toolbar .t3-grouping-toolbar label {
-    flex: 0 0 118px;
-    min-width: 100px;
+    flex: 0 0 auto;
+    min-width: 148px;
     margin: 0;
     display: grid;
     align-content: end;
     gap: 6px;
+    white-space: nowrap;
   }
   & .t3-group-toolbar .t3-grouping-toolbar label input {
     height: 42px;

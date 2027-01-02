@@ -18,6 +18,7 @@ export function RoleAccountMenu({
   onLogout,
   logoutDisabled = false,
   items = [],
+  sections = [],
   workspaces = [],
 }: {
   badge: string;
@@ -35,6 +36,7 @@ export function RoleAccountMenu({
   onLogout: () => void;
   logoutDisabled?: boolean;
   items?: {id:string;label:string;disabled?:boolean;onClick:()=>void}[];
+  sections?: {id:string;label:string;items:{id:string;label:string;hint?:string;disabled?:boolean;current?:boolean;onClick:()=>void}[]}[];
   workspaces?: {id:string;label:string;current:boolean;onClick:()=>void}[];
 }) {
   const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export function RoleAccountMenu({
       </button>
 
       {open && (
-        <div className="role-menu-popover" role="region" aria-label={`Menu ${label}`}>
+        <div className={'role-menu-popover'+(sections.length?' has-sections':'')} role="region" aria-label={`Menu ${label}`}>
           <div className="role-menu-header">
             <span className="role-menu-header-avatar">{badge}</span>
             <div className="role-menu-header-meta">
@@ -131,6 +133,10 @@ export function RoleAccountMenu({
               </button>
             )}
             {items.map(item=><button type="button" key={item.id} className="role-menu-item" disabled={item.disabled} onClick={()=>{setOpen(false);item.onClick();}}><Icon name="layers" size={16}/><span>{item.label}</span></button>)}
+            {sections.map(section=><details key={section.id} className="role-menu-extra-section">
+              <summary><Icon name="layers" size={16}/><span>{section.label}</span><Icon name="chevron-down" size={14}/></summary>
+              <div role="group" aria-label={section.label}>{section.items.map(item=><button type="button" key={item.id} className="role-menu-item" disabled={item.disabled} aria-current={item.current?'page':undefined} onClick={()=>{setOpen(false);item.onClick();}}><Icon name="layers" size={16}/><span>{item.label}{item.hint&&<small>{item.hint}</small>}</span></button>)}</div>
+            </details>)}
             {workspaces.length>1&&<section className="role-menu-workspaces" aria-label="Chuyển vai trò làm việc">
               <div className="role-menu-divider" aria-hidden="true" />
               <p className="role-menu-section-title">Vai trò làm việc</p>

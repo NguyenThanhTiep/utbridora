@@ -1,4 +1,6 @@
 import { Icon } from '../../../components';
+import { formatDateTimeDMY } from '../../../ui/dateFormat';
+import {CooperationNextSteps} from '../CooperationNextSteps';
 import { fieldLabels, states, type Detail } from './types';
 import { CooperationDescription } from './CooperationDescription';
 import { CooperationSkillCriteria, SKILL_PREVIEW_COUNT } from './CooperationSkillCriteria';
@@ -17,7 +19,7 @@ export function SchoolCooperationSummary({ detail, termName, close, busy = false
   const requiredCard = <CooperationSkillCriteria key="required" label="Tiêu chí bắt buộc" skills={data.required.skills} majorCodes={data.required.majorCodes} majorNames={majorNames} skillNames={skillNames} wide={wideCriteria} />;
   const timeCard = <section key="dates" className="school-coop-fact"><span className="school-coop-fact-icon" aria-hidden="true"><Icon name="calendar" size={18} /></span><h4>Thời gian thực tập</h4>
     <p className="school-coop-period"><time dateTime={data.required.dateRange.startDate}>{date(data.required.dateRange.startDate)}</time><span aria-hidden="true">→</span><time dateTime={data.required.dateRange.endDate}>{date(data.required.dateRange.endDate)}</time></p>
-    {data.deadline && <p className="school-coop-deadline"><span>Hạn tuyển:</span> <time dateTime={data.deadline}>{date(data.deadline)}</time></p>}
+    {data.deadline && <p className="school-coop-deadline"><span>Hạn tuyển:</span> <time dateTime={data.deadline}>{formatDateTimeDMY(data.deadline,'Asia/Ho_Chi_Minh')} (giờ Việt Nam)</time></p>}
   </section>;
   const benefits = (data.benefits || '').trim();
   const messages: Record<string, string> = {
@@ -38,6 +40,7 @@ export function SchoolCooperationSummary({ detail, termName, close, busy = false
         <button type="button" className="secondary school-coop-close" disabled={busy} onClick={close}><Icon name="close" size={15} />Đóng chi tiết</button></div>
     </header>
     {c.state !== 'APPROVED' && <p className="school-coop-status-note" role="note"><Icon name="shield" size={17} /><span>{messages[c.state] || status}</span></p>}
+    <CooperationNextSteps organizationId={c.schoolOrgId!} id={c.cooperationId} version={c.version} side="school"/>
     <CooperationDescription text={data.description} />
     <div className={'school-coop-facts' + (wideCriteria ? ' has-wide-criteria' : '')}>
       <section className="school-coop-fact"><span className="school-coop-fact-icon" aria-hidden="true"><Icon name="users" size={18} /></span><h4>Quy mô và Địa điểm</h4>

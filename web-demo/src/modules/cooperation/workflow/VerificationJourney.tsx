@@ -4,6 +4,7 @@ const nextSteps: Record<string, string> = {
   NEEDS_CHANGES: 'Kiểm tra các mục trường yêu cầu, bổ sung hồ sơ rồi gửi lại.',
   APPROVED: 'Doanh nghiệp đã được xác minh tại trường nhận hồ sơ.',
   REJECTED: 'Xem kết quả và căn cứ quyết định của trường trong hồ sơ.',
+  EXPIRED: 'Xác thực kỳ trước đã hết hạn. Chọn Gia hạn cho kỳ mới để gửi lại hồ sơ xác minh nhanh.',
 };
 
 export function VerificationJourney({ state, hasEvidence }: { state?: string; hasEvidence?: boolean }) {

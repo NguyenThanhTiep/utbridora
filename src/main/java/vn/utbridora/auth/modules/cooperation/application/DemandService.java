@@ -109,7 +109,7 @@ public class DemandService implements DemandCriteriaPort {
     }
     @Transactional
     public Page<DemandDto> list(Authentication authentication,String organization,String termId,String state,boolean includeDeleted,int page,int size,String schoolOrgId) {
-        String org=DemandValidator.uuid(organization,"X-Organization-Id"); authorize(authentication,org);
+        String org=DemandValidator.uuid(organization,"X-Organization-Id"); authorize(authentication,org,false);
         if(page<0 || page>10000 || size<1 || size>100) throw new DemandFailure(400,"INVALID_PAGINATION","Phân trang không hợp lệ.");
         String term=termId==null?null:DemandValidator.uuid(termId,"termId");
         if(state!=null && !state.equals("DRAFT") && !state.equals("READY")) throw new DemandFailure(400,"SCHEMA_VALIDATION","Trạng thái nhu cầu không hợp lệ.");
@@ -118,7 +118,7 @@ public class DemandService implements DemandCriteriaPort {
     }
     @Transactional
     public void checkWorkspaceAccess(Authentication authentication,String organization) {
-        authorize(authentication,DemandValidator.uuid(organization,"X-Organization-Id"));
+        authorize(authentication,DemandValidator.uuid(organization,"X-Organization-Id"),false);
     }
     @Override @Transactional
     public DemandCriteriaSnapshot read(Authentication authentication,String organization,String id,Long expectedCriteriaVersion,Purpose purpose) {
@@ -143,9 +143,13 @@ public class DemandService implements DemandCriteriaPort {
         return snapshot(demand);
     }
     private String authorize(Authentication authentication,String org) {
+        return authorize(authentication,org,true);
+    }
+    /** Readers hold revocation protection without queuing an exclusive actor lock against nested profile reads. */
+    private String authorize(Authentication authentication,String org,boolean exclusive) {
         if(authentication==null || !authentication.isAuthenticated() || !(authentication.getPrincipal() instanceof AppPrincipal principal))
             throw new DemandFailure(401,"SESSION_EXPIRED","Phiên đăng nhập không hợp lệ.");
-        var user=users.findByIdForUpdate(principal.userId()).orElseThrow(() -> new DemandFailure(401,"SESSION_EXPIRED","Phiên đăng nhập không hợp lệ."));
+        var user=(exclusive?users.findByIdForUpdate(principal.userId()):users.findByIdForRead(principal.userId())).orElseThrow(() -> new DemandFailure(401,"SESSION_EXPIRED","Phiên đăng nhập không hợp lệ."));
         if(user.status!=AccountStatus.ACTIVE || user.securityVersion!=principal.securityVersion())
             throw new DemandFailure(401,"SESSION_EXPIRED","Phiên đăng nhập đã hết hiệu lực.");
         if(!authorization.hasOrganization(authentication,org,Role.ENTERPRISE,"cooperation:enterprise:create"))
