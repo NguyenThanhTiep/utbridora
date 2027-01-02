@@ -425,6 +425,7 @@ test('DEV06 School filter uses scoped list, empty state and removes old decision
   s.intercept(async r=>{const u=new URL(r.request().url());if(u.pathname.endsWith('/school/evaluations') && u.searchParams.has('caseId')){
     query=u.search;await r.fulfill({json:pageOf([])});return true;}return false;});
   await open(page,'school');await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await page.getByLabel('Căn cứ quyết định').fill('PRIVATE-DRAFT');
+    await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('PRIVATE-DRAFT');
   await page.getByRole('dialog',{name:'Chi tiết đánh giá'}).getByRole('button',{name:'Đóng',exact:true}).click();
   await page.getByLabel('Lọc theo mã hồ sơ').fill(caseId);await page.getByRole('button',{name:'Áp dụng bộ lọc'}).click();
   await expect(page.getByText(/Chưa có đánh giá trong phạm vi này/)).toBeVisible();
@@ -432,6 +433,7 @@ test('DEV06 School filter uses scoped list, empty state and removes old decision
   await expect(page.getByLabel('Căn cứ quyết định')).toHaveCount(0);
   await page.getByLabel('Lọc theo mã hồ sơ').fill('');await page.getByRole('button',{name:'Áp dụng bộ lọc'}).click();
   await page.getByRole('button',{name:/Hồ sơ .*Chờ công bố/}).click();await expect(page.getByLabel('Căn cứ quyết định')).toHaveValue('');
+    expect(s.mutations).toHaveLength(0);
 });
 
 test('DEV06 School revoked access clears private score and draft on refresh',async({page})=>{
