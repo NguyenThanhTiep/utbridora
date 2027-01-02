@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { ApiError } from '../../src/api';
 import {
   uploadVerificationFile,
@@ -61,21 +61,74 @@ test('VT02 encodes metadata identifier and only sends the requested organization
   }
 });
 
-test('VT03 explains an attachment pending safety confirmation', () => {
-  expect(verificationFileError(new ApiError(409, 'not clean', null, 'FILE_NOT_CLEAN')))
-    .toBe('Tài liệu chưa được xác nhận an toàn.');
+test('VT03 decodes an HTTP scan rejection before showing the pending safety message', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ errorCode: 'FILE_NOT_CLEAN' }, {
+    status: 409, headers: { 'X-Request-ID': 'fixture-scan-409' },
+  });
+  try {
+    const error = await captureFailure(verificationFileMetadata(org, 'pending-file', new AbortController().signal));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, errorCode: 'FILE_NOT_CLEAN', requestId: 'fixture-scan-409' });
+    expect(verificationFileError(error)).toBe('Tài liệu chưa được xác nhận an toàn.');
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
-test('VT04 gives the same non-disclosing message for missing or inaccessible evidence', () => {
-  const absent = new ApiError(404, 'absent', null, 'RESOURCE_NOT_FOUND');
-  const inaccessible = new ApiError(404, 'not entitled to view', null, 'RESOURCE_NOT_FOUND');
-  expect(verificationFileError(absent)).toBe('Tài liệu không còn tồn tại hoặc bạn không có quyền truy cập.');
-  expect(verificationFileError(inaccessible)).toBe(verificationFileError(absent));
+test('VT04 maps distinct 404 responses to the same public message', async () => {
+  const original = globalThis.fetch;
+  globalThis.fetch = async input => Response.json({
+    code: 'RESOURCE_NOT_FOUND',
+    traceId: String(input).includes('missing-file') ? 'fixture-missing' : 'fixture-inaccessible',
+  }, { status: 404 });
+  try {
+    const signal = new AbortController().signal;
+    const absent = await captureFailure(verificationFileMetadata(org, 'missing-file', signal));
+    const inaccessible = await captureFailure(verificationFileMetadata(org, 'inaccessible-file', signal));
+    expect(absent).toMatchObject({ status: 404, errorCode: 'RESOURCE_NOT_FOUND', requestId: 'fixture-missing' });
+    expect(inaccessible).toMatchObject({ status: 404, errorCode: 'RESOURCE_NOT_FOUND', requestId: 'fixture-inaccessible' });
+    const expected = 'Tài liệu không còn tồn tại hoặc bạn không có quyền truy cập.';
+    expect(verificationFileError(absent)).toBe(expected);
+    expect(verificationFileError(inaccessible)).toBe(expected);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
 
-test('VT05 distinguishes a transport ambiguity from an unmapped API error', () => {
-  expect(verificationFileError(new TypeError('network unavailable')))
-    .toBe('Chưa xác nhận được kết quả tải tài liệu. Thử lại sẽ dùng đúng yêu cầu vừa gửi.');
-  expect(verificationFileError(new ApiError(409, 'Unmapped fixture error', null, 'FIXTURE_ERROR')))
-    .toBe('Unmapped fixture error');
+test('VT05 caller retry reuses attachment scope and idempotency key after a transport error', async () => {
+  const original = globalThis.fetch;
+  const attempts: Array<{ key: string | null; org: string | null; record: FormDataEntryValue | null; data: string }> = [];
+  globalThis.fetch = async (input, init) => {
+    if (String(input).endsWith('/auth/csrf')) return ok({ headerName: 'X-QA-CSRF', token: 'synthetic' });
+    if (!(init?.body instanceof FormData)) throw new Error('Expected multipart');
+    const file = init.body.get('file');
+    if (!(file instanceof File)) throw new Error('Expected file');
+    const headers = new Headers(init.headers);
+    attempts.push({ key: headers.get('Idempotency-Key'), org: headers.get('X-Organization-Id'),
+      record: init.body.get('resourceId'), data: await file.text() });
+    if (attempts.length === 1) throw new TypeError('Synthetic disconnect');
+    return ok({ fileId: 'retried-file' });
+  };
+  try {
+    const file = new File(['retry payload'], 'retry.pdf', { type: 'application/pdf' });
+    const send = () => uploadVerificationFile(org, record, file, 'fixture-retry-key', new AbortController().signal);
+    const error = await captureFailure(send());
+    expect(verificationFileError(error)).toBe('Chưa xác nhận được kết quả tải tài liệu. Thử lại sẽ dùng đúng yêu cầu vừa gửi.');
+    expect(attempts).toHaveLength(1);
+    expect((await send()).fileId).toBe('retried-file');
+    const expected = { key: 'fixture-retry-key', org, record, data: 'retry payload' };
+    expect(attempts).toEqual([expected, expected]);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
+
+async function captureFailure(request: Promise<unknown>) {
+  try {
+    await request;
+  } catch (error) {
+    return error;
+  }
+  throw new Error('Expected verification request to fail');
+}
