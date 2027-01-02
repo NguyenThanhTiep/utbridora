@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import type { ViteDevServer } from 'vite';
 
@@ -35,6 +35,9 @@ test('DG02 saving one form reports it clean without clearing its sibling', async
   await expectStatus(page, 'true', 'true');
   await click(page, 'Save A');
   await expectStatus(page, 'false', 'true');
+  await expect(page.locator('#resets')).toHaveText('');
+  await click(page, 'Edit A');
+  await expectStatus(page, 'true', 'true');
 });
 test('DG03 discarding calls each reset and clears both dirty statuses', async ({ page }) => {
   await click(page, 'Edit A');
@@ -43,6 +46,11 @@ test('DG03 discarding calls each reset and clears both dirty statuses', async ({
   await click(page, 'Discard');
   await expectStatus(page, 'false', 'false');
   await expect(page.locator('#resets')).toHaveText('A:1,B:1');
+  await click(page, 'Edit B');
+  await expectStatus(page, 'false', 'true');
+  await click(page, 'Discard');
+  await expectStatus(page, 'false', 'false');
+  await expect(page.locator('#resets')).toHaveText('A:1,A:1,B:1,B:1');
 });
 test('DG04 unmount notifies clean and removes the former listener', async ({ page }) => {
   await click(page, 'Edit A');
