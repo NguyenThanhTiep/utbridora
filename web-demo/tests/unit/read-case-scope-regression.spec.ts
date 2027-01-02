@@ -22,8 +22,8 @@ test('UCCT-380 readCase percent-encodes caseId and rejects mismatched caseId on 
         userId: 'u-hr-1',
         kind: 'HR',
         active: true,
-        validFrom: '2026-01-01T00:00:00Z',
-        validUntil: '2027-01-01T00:00:00Z',
+        validFrom: new Date(Date.now() - 86_400_000).toISOString(),
+        validUntil: new Date(Date.now() + 86_400_000).toISOString(),
         scope: { schoolOrgId: 'sch-1', enterpriseOrgId: 'ent-1', termId: 'term-1', groupId: null, caseId: null },
       }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
