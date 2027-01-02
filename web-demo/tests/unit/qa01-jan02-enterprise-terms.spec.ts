@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import type { ViteDevServer } from 'vite';
 
@@ -72,6 +72,13 @@ test('WL05 does not restore earlier organization labels after scope changes', as
   const pendingOld = new Promise<void>(resolve => { releaseOld = resolve; });
   let oldRequests = 0;
   let finished = 0;
+  const aborted: string[] = [];
+  page.on('requestfailed', request => {
+    const school = new URL(request.url()).searchParams.get('schoolOrgId');
+    if (request.url().includes('/demand-references/terms') && school && request.failure()?.errorText.includes('ABORTED')) {
+      aborted.push(school);
+    }
+  });
   await page.route(path, async route => {
     const school = new URL(route.request().url()).searchParams.get('schoolOrgId');
     if (school === 'school-c') {
@@ -90,6 +97,7 @@ test('WL05 does not restore earlier organization labels after scope changes', as
   try {
     await page.getByRole('button', { name: 'Switch scope' }).click();
     await expectTerms(page, { new: 'New scope' });
+    await expect.poll(() => [...aborted].sort()).toEqual(['school-a', 'school-b']);
   } finally { releaseOld(); }
   await expect.poll(() => finished).toBe(2);
   await expectTerms(page, { new: 'New scope' });
