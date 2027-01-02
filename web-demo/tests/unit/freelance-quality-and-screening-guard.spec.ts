@@ -64,7 +64,7 @@ test.describe('Freelance QualityFields and Screening acceptance guard', () => {
   test('TC06: screeningBlocksAcceptance fails closed on null, undefined, and non-passing statuses', () => {
     expect(screeningBlocksAcceptance(null)).toBe(true);
     expect(screeningBlocksAcceptance(undefined)).toBe(true);
-    for (const status of ['PENDING', 'FAILED', 'REVIEWING', 'INVALID', 'UNAVAILABLE', 'RESTRICTED']) {
+    for (const status of ['PENDING', 'FAILED', 'REVIEWING', 'INVALID', 'UNAVAILABLE', 'RESTRICTED'] as const) {
       expect(screeningBlocksAcceptance(makeSummary({ satisfied: true, status }))).toBe(true);
     }
   });
